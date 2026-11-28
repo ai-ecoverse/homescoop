@@ -4,6 +4,8 @@
 
 **Recommendation:** split out an unprivileged policy/check-only crate first. Compare decisions in shadow mode; do not install it over either builtin or translate existing grants on the strength of parser acceptance. In particular, switching parsers would both *lose* some currently valid argument rules and *activate* some currently invalid command-path rules.
 
+**[Follow-up: a kernel-backed replacement for PAM](pam/README.md).** A static guest `libpam.a` linked to the real sudo-rs PAM client, and a stamped SLICC request drove a successful or denied session without elevation. This removes the PAM compile diagnostics from the full `sudo` retry, not the remaining 94 platform errors or the need for a trusted approval endpoint.
+
 ## What was built and run (measurements)
 
 Pinned inputs: [sudo-rs `e4cfa9c`][up] (Apache-2.0 OR MIT), homescoop `8b3b6bab`, [`@ai-ecoverse/slicc-kernel@1.194.1`][kernel] (`6a44d78`), Node 26.11.1, Darwin arm64. [Reproduce the builds and the comparisons](REPRODUCE.md). No changes to the kernel, no installed host sudo, no privileged package or release artifact.
