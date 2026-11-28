@@ -1,0 +1,7 @@
+src/apparmor.rs:27:20: error[E0425]: cannot find function `dlerror` in crate `libc`
+src/apparmor.rs:30:33: error[E0425]: cannot find function `dlopen` in crate `libc`
+src/apparmor.rs:30:76: error[E0425]: cannot find value `RTLD_NOW` in crate `libc`: not found in `libc`
+src/apparmor.rs:34:34: error[E0425]: cannot find function `dlerror` in crate `libc`
+src/apparmor.rs:41:43: error[E0425]: cannot find function `dlsym` in crate `libc`: not found in `libc`
+src/apparmor.rs:45:34: error[E0425]: cannot find function `dlerror` in crate `libc`
+error: could not compile `sudo-rs` (lib) due to 175 previous errors; 8 warnings emitted
