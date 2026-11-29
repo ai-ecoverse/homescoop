@@ -1,0 +1,29 @@
+{
+  "name": "@ai-ecoverse/unkernel-pam-slicc",
+  "version": "0.1.0-1",
+  "description": "pam_slicc.so: sudo and su in an unkernel aarch64 guest ask SLICC's browser UI for approval over vsock",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/pam-slicc/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/pam-slicc",
+  "keywords": ["pam", "sudo", "unkernel", "vsock", "slicc", "homescoop", "aarch64"],
+  "files": ["README.md", "LICENSE", "lib"],
+  "publishConfig": { "access": "public" },
+  "homescoop": {
+    "recipe": "pam-slicc",
+    "upstream": "0.1.0"
+  },
+  "slicc": {
+    "abi": "linux-aarch64",
+    "unkernel": {
+      "pam": {
+        "aarch64-linux-gnu": "lib/aarch64-linux-gnu/security/pam_slicc.so",
+        "aarch64-linux-musl": "lib/aarch64-linux-musl/security/pam_slicc.so"
+      },
+      "vsockPort": 7117
+    }
+  }
+}

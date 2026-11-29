@@ -1,0 +1,20 @@
+# pam_slicc: a PAM module that asks SLICC's browser UI to approve sudo/su in the unkernel guest.
+name: pam-slicc
+builder: host
+version: "0.1.0"
+npm: "@ai-ecoverse/unkernel-pam-slicc"
+summary: "pam_slicc.so for aarch64 Linux guests of unkernel (glibc and musl)"
+source:
+  # Only the headers are used (security/pam_modules.h); the module links against the guest's libpam.so.0.
+  url: "https://github.com/linux-pam/linux-pam/releases/download/v1.7.0/Linux-PAM-1.7.0.tar.xz"
+  sha256: "57dcd7a6b966ecd5bbd95e1d11173734691e16b68692fa59661cdae9b13b1697"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/ai-ecoverse/homescoop/tree/main/packages/pam-slicc
+  license: Apache-2.0
+  notes: |
+    First-party source in src/. Cross-compiled with zig cc for aarch64-linux-gnu.2.17
+    (Debian 13 and any glibc >= 2.17) and aarch64-linux-musl (Alpine).
