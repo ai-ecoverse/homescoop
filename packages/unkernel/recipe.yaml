@@ -8,6 +8,8 @@
 # release; the three move together (renovate.json groups them).
 name: unkernel
 builder: host
+# Not an Emscripten build: the npm tarball unpacked and checked. No emsdk.
+emsdk: false
 # renovate: datasource=npm depName=unkernel
 version: "0.2.0-261127-3b71fa5"
 npm: "@ai-ecoverse/wasm-unkernel"

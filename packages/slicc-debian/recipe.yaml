@@ -8,6 +8,8 @@
 # packages/unkernel (renovate.json groups them).
 name: slicc-debian
 builder: host
+# Not an Emscripten build: the release image checked with the pinned erofs-utils. No emsdk.
+emsdk: false
 # renovate: datasource=npm depName=unkernel
 version: "0.2.0-261127-3b71fa5"
 npm: "@ai-ecoverse/slicc-debian"

@@ -2,6 +2,8 @@
 # @ai-ecoverse/wasm-boxedwine boots (-zip), for slicc-windows' 32-bit engine.
 name: boxedwine-fs
 builder: host
+# Not an Emscripten build: the upstream zip, checked and repackaged. No emsdk.
+emsdk: false
 reproducible: true
 version: "48"
 npm: "@ai-ecoverse/boxedwine-fs"
