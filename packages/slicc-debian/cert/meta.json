@@ -1,0 +1,12 @@
+{
+  "harness": "host-node",
+  "host": "node packages/slicc-debian/cert/check.mjs --tarball <package.tgz | npm spec>: as slicc-alpine's cert (rootfsCert in packages/unkernel/cert/lib/unkernel.mjs), with the Debian image. A root image has no commands of its own.",
+  "checklist": [
+    "slicc.rootfs is { distro: debian, image: rootfs/debian.erofs, abi, base, id, size, sha256 }; abi and base equal packages/unkernel's slicc.unkernel; abi, base, id, size and sha256 equal the release's distros.json; the image is the recipe's pinned asset (packages/unkernel/cert/lib/unkernel.mjs)",
+    "booted: /usr/lib/kw-distro debian, /usr/lib/kw-image the id, /usr/lib/kw-base the base, uname -m aarch64, as uid 1000; the user writes its home but not /usr (packages/unkernel/cert/lib/unkernel.mjs)",
+    "dynamically linked glibc programs run: /etc/debian_version 13.7, /lib/ld-linux-aarch64.so.1 --version is Debian GLIBC 2.41; dpkg-query -W reads libc6, apt and dpkg as installed and fails for a missing package; ls --version is GNU coreutils 9.7; sort and tr on pipes; sudo -n id -u is 0 (check.mjs)"
+  ],
+  "ci": [
+    "node packages/slicc-debian/cert/check.mjs --tarball .homescoop-out/package.tgz"
+  ]
+}

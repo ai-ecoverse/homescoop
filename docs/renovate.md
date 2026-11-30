@@ -188,6 +188,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | sqlite3 | `sqlite/sqlite` | tags `version-X.Y.Z` |
 | tar | savannah `tar.git` | |
 | tls-engine | `Mbed-TLS/mbedtls` | tags `mbedtls-X.Y.Z` |
+| unkernel, slicc-alpine, slicc-debian | npm `unkernel` | `npm` (one depName, so one branch bumps all three): wasm-unkernel repackages the npm tarball, the images are the same release's GitHub assets, and their `slicc.rootfs` must match the new `distros.json` (abi, base, id, size, sha256), so a bump also needs those fields, `homescoop.upstream`/description texts and `source.integrity` (npm's sha512) by hand; each build fails closed until they match |
 | tzdata | `data.iana.org/time-zones/releases/` | `custom.tzdata` (html listing, `versioning=loose`): releases are `2026f`; npm gets `2026.6.0-N` (docs/versioning.md) |
 | wasix-openssl, wasix-openssl-cli | `openssl/openssl` | github-releases, tags `openssl-3.5.Z` (the 3.5 LTS line); one branch bumps both recipes. wasix-openssl-cli's roots follow `curl-cacert` with tls-engine's |
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
@@ -195,6 +196,12 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
 | xxd | `vim/vim` | tags `vX.Y.Z` (vim patch level) |
 | zlib | `madler/zlib` | github-releases |
+
+slicc-box64 (Debian 13's `box64` and the amd64 cross libraries, five `.deb`s)
+and wine64-fs (Kron4ek's Wine 10.0 build) have no Renovate pin: box64 moves
+with Debian's archive, and Wine has to stay at 10 until a box64 runs Wine 11
+in unkernel (the wine64-fs recipe). Each `.deb` has a snapshot.debian.org
+mirror for when the pool drops it.
 
 **Tags Renovate can't read.** `extractVersion` keeps only its `version`
 group, so it can't turn `binutils-2_47`, `curl-8_22_0` or `VER-2-13-3` into

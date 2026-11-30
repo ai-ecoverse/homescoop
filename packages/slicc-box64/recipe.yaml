@@ -1,0 +1,62 @@
+# box64 (ptitSeb/box64), the x86-64 Linux user-space emulator for aarch64,
+# as Debian 13 builds it, plus the x86-64 runtime libraries it needs (glibc,
+# libgcc_s, libstdc++ from Debian's cross toolchains): five .debs from
+# Debian's archive, their data merged into one read-only erofs layer that
+# slicc-linux mounts in its Debian box (slicc-debian), where box64 runs
+# x86-64 ELF programs and Wine (wine64-fs). box64 is linked against
+# Debian 13's glibc (2.41), so the layer is for slicc-debian only.
+name: slicc-box64
+builder: host
+version: "0.3.4"
+npm: "@ai-ecoverse/slicc-box64"
+summary: "box64 0.3.4 from Debian 13 with its x86-64 libraries, as an erofs layer for slicc-linux's Debian box: run x86-64 Linux programs."
+inputs:
+  - scripts/erofs-layer.py
+source:
+  url: "https://deb.debian.org/debian/pool/main/b/box64/box64_{{version}}%2bdfsg-1_arm64.deb"
+  sha256: "1ab649e3642e8bb1e3041b3fd29627f303ffc9375d71bfd5c05444c103ece1f1"
+  mirrors:
+    - "https://snapshot.debian.org/file/534d7f28243b5342915ab1049c73463290beabb1"
+sources:
+  libc6_amd64_cross:
+    version: "2.41-11cross1"
+    url: "https://deb.debian.org/debian/pool/main/c/cross-toolchain-base/libc6-amd64-cross_{{version}}_all.deb"
+    sha256: "b0e7cce4eb4029b5f23a67c439f0e13b5b8418be949390fd22ebc67e30a659aa"
+    mirrors:
+      - "https://snapshot.debian.org/file/729c46640953cdebc5457982335b2779b0c60a55"
+  libgcc_s1_amd64_cross:
+    version: "14.2.0-19cross1"
+    url: "https://deb.debian.org/debian/pool/main/g/gcc-14-cross/libgcc-s1-amd64-cross_{{version}}_all.deb"
+    sha256: "b319ad73d3233bfe2ac72896a7a921208035c39ea27795377c9522c728846e53"
+    mirrors:
+      - "https://snapshot.debian.org/file/06a47c6fe6b531fd08e7ed5f1236a685a2030b05"
+  libstdcxx6_amd64_cross:
+    version: "14.2.0-19cross1"
+    url: "https://deb.debian.org/debian/pool/main/g/gcc-14-cross/libstdc%2b%2b6-amd64-cross_{{version}}_all.deb"
+    sha256: "3f129c30e478ef19694e6b3c796e90796316cc698395de98ecd52b1f91494912"
+    mirrors:
+      - "https://snapshot.debian.org/file/59b3429da4e25e23f0372f7a3348d7de6d636b3b"
+  gcc_14_cross_base:
+    version: "14.2.0-19cross1"
+    url: "https://deb.debian.org/debian/pool/main/g/gcc-14-cross/gcc-14-cross-base_{{version}}_all.deb"
+    sha256: "a6c277ad0961c1e69bebd2509151733961ea49bb53ff64aa1dac72b5929babf0"
+    mirrors:
+      - "https://snapshot.debian.org/file/82a947e4b214f251876ac9b3df2f3f878d038f90"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/ptitSeb/box64
+  license: MIT AND LGPL-2.1-or-later AND GPL-3.0-or-later WITH GCC-exception-3.1
+  notes: |
+    Debian's box64 0.3.4+dfsg-1 (arm64), libc6-amd64-cross 2.41-11cross1,
+    libgcc-s1-amd64-cross, libstdc++6-amd64-cross and gcc-14-cross-base
+    14.2.0-19cross1 (all), as Debian built them: build.sh takes each .deb's
+    data.tar, merges them (scripts/erofs-layer.py) and makes layer/box64.erofs
+    (scripts/erofs-layer.sh). The layer is a root-relative tree:
+    usr/bin/box64, etc/box64.box64rc, usr/x86_64-linux-gnu/{lib,lib64} and
+    the packages' usr/share/doc (their copyright files). Debian's
+    sources: the source packages box64, cross-toolchain-base and
+    gcc-14-cross at those versions. Box64 0.3.4 with Wine 10.0 is what the
+    polyglot spike ran (Wine 11 asserts under it).

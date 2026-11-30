@@ -1,0 +1,13 @@
+{
+  "harness": "host-node",
+  "host": "node packages/slicc-box64/cert/check.mjs --tarball <package.tgz | npm spec>: unpacks the tarball, checks slicc.layer against the image, then boots slicc-debian's pinned image with unkernel's SDK (packages/unkernel's pin) under Node with the layer as its second disk, mounts it and its binds as slicc-linux does (mountLayer in packages/unkernel/cert/lib/unkernel.mjs), and runs x86-64 programs from Debian's amd64 archive (pinned by sha256, snapshot.debian.org mirrors). A layer has no commands of its own.",
+  "checklist": [
+    "slicc.layer is { id: box64, image: layer/box64.erofs, format: erofs, rootfs: debian, size, sha256, unpacked, binds }; size and sha256 are the image's; the image is erofs with 4 KiB blocks (check.mjs)",
+    "before the layer: the Debian image has no box64, and the kernel can't run an x86-64 ELF (Exec format error) (check.mjs)",
+    "the layer mounts read-only from /dev/wdb and each bind lands: /usr/bin/box64 (root, 0755), /etc/box64.box64rc, /usr/x86_64-linux-gnu with libc.so.6, lib64/ld-linux-x86-64.so.2, libstdc++.so.6 and libgcc_s.so.1 (check.mjs)",
+    "as the user: box64 --version is v0.3.4; box64 runs Debian's amd64 GNU hello (dynamic glibc) with its argv (hello -g); coreutils' true and false give exit 0 and 1; tr and seq run on pipes between x86-64 programs (check.mjs)"
+  ],
+  "ci": [
+    "node packages/slicc-box64/cert/check.mjs --tarball .homescoop-out/package.tgz"
+  ]
+}

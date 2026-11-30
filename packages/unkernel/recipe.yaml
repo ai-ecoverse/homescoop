@@ -1,0 +1,37 @@
+# unkernel (pithings/unkernel), Linux on WebAssembly: the npm tarball
+# unkernel@<version>, unchanged, republished with homescoop's provenance as
+# the engine of slicc-linux. Nothing compiles: build.sh checks the tarball
+# against npm's sha512 integrity and the pinned sha256, copies dist/ and the
+# licences, and adds distros.json from the GitHub release of the same
+# version (the index of the distro images that go with this kernel's base
+# bundle). slicc-alpine and slicc-debian take their images from the same
+# release; the three move together (renovate.json groups them).
+name: unkernel
+builder: host
+# renovate: datasource=npm depName=unkernel
+version: "0.2.0-261127-3b71fa5"
+npm: "@ai-ecoverse/wasm-unkernel"
+summary: "unkernel 0.2.0-261127-3b71fa5, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux."
+source:
+  url: "https://registry.npmjs.org/unkernel/-/unkernel-{{version}}.tgz"
+  sha256: "eaab8bab3bd359b0e77865e187f2fa7b89ebc71d831f766f69886ec8f17bef42"
+  # npm's dist.integrity for this version; build.sh checks it too.
+  integrity: "sha512-GoHaEnhdJkK9JNU2q8uy1VYjhdnZrolQxPPpQIPr4wQQzK0PjICIOkvwSBo/PuEj8J0r4ygMHTKFEvJKsTRi8A=="
+sources:
+  distros:
+    url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/distros.json"
+    sha256: "c58ad52080fb5a546f49a25179f874e459459bb0941ba74e8936d1a9044dc7e5"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/pithings/unkernel
+  license: MIT AND GPL-2.0-only
+  notes: |
+    The npm tarball's dist/ (web.mjs, node.mjs, unkernel.wasm, virgl,
+    kwvk-naga) and its LICENSE (GPL-2.0), LICENSE-MIT and THIRD-PARTY.md,
+    byte for byte; package.json is homescoop's, with upstream's exports and
+    no bin (unkernel's CLI is for Node). distros.json is the release asset,
+    and package.json's slicc.unkernel carries its abi and base, which a
+    root image's slicc.rootfs must match.
