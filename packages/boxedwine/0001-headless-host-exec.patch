@@ -1,4 +1,4 @@
-From 858a91a4ec556c666f8c6ca53199709b1a19aa57 Mon Sep 17 00:00:00 2001
+From 7d0fffa646afe190d0d19fbd44e77c8a638d8563 Mon Sep 17 00:00:00 2001
 From: Pi <pi@earendil.works>
 Date: Sun, 29 Nov 2026 21:44:28 +0100
 Subject: [PATCH] Headless host-exec build for embedding Boxedwine in a web
@@ -14,9 +14,9 @@ Signed-off-by: Lars Trieloff <lars@trieloff.net>
 ---
  project/emscripten/boxedwine-net.js |   9 +-
  project/emscripten/makefile         |  13 +-
- source/sdl/emscripten/hostexec.cpp  | 241 ++++++++++++++++++++++++++++
+ source/sdl/emscripten/hostexec.cpp  | 242 ++++++++++++++++++++++++++++
  source/sdl/emscripten/mainloop.cpp  |   4 +
- 4 files changed, 264 insertions(+), 3 deletions(-)
+ 4 files changed, 265 insertions(+), 3 deletions(-)
  create mode 100644 source/sdl/emscripten/hostexec.cpp
 
 diff --git a/project/emscripten/boxedwine-net.js b/project/emscripten/boxedwine-net.js
@@ -78,10 +78,10 @@ index 95ed1298..d0563ba3 100644
  clean:
 diff --git a/source/sdl/emscripten/hostexec.cpp b/source/sdl/emscripten/hostexec.cpp
 new file mode 100644
-index 00000000..d34e27bf
+index 00000000..c6cd04bf
 --- /dev/null
 +++ b/source/sdl/emscripten/hostexec.cpp
-@@ -0,0 +1,241 @@
+@@ -0,0 +1,242 @@
 +/*
 + *  Copyright (C) 2012-2025  The BoxedWine Team
 + *
@@ -301,6 +301,7 @@ index 00000000..d34e27bf
 +            if (!node->isDirectory()) {
 +                return -1;
 +            }
++            Fs::makeNativeDirs(node->nativePath);
 +            parent = node;
 +            continue;
 +        }

@@ -20,7 +20,7 @@
     "cert/exec.mjs: _boxedwine_host_spawn starts /bin/busybox echo with a positive pid; Module.boxedwineHost.output gets 'hello from boxedwine\\n' on fd 1 and boxedwineHost.exit code 0",
     "cert/exec.mjs: sh -c 'echo to-stderr >&2; exit 7': stderr on fd 2 only, exit code 7",
     "cert/exec.mjs: _boxedwine_host_input then _boxedwine_host_end_input: cat echoes two lines and ends; 200000 bytes into wc -c count 200000 (stdin queued past the pipe buffer); seq 1 20000 arrives whole (stdout past the 64 KiB host buffer)",
-    "cert/exec.mjs: _boxedwine_host_write creates /tmp/homescoop/cert/note.txt and its directories (0), and the guest cats what it holds",
+    "cert/exec.mjs: _boxedwine_host_write creates /tmp/homescoop/cert/note.txt and its directories (0), and the guest cats what it holds; 26.1.0-2 (homescoop#2271): it writes /home/username/host-note.txt (0), a file directly in a directory the zip already has, the guest cats it, and ls -a still lists the image's .wine beside it. 26.1.0-1 returned -2 there (NEGATIVE.md)",
     "cert/exec.mjs: _boxedwine_host_kill(id, 9) on sleep 60 returns 0 and the run exits with signal 9",
     "cert/exec.mjs: NEGATIVE in-spec: a missing program fails (pid < 0 or a non-zero exit); a run id still running is refused (-1); an empty argv is refused (-1)",
     "cert/exec.mjs: busybox wget http://192.0.2.7:8080/ through a custom boxedwineNetworking.transport: the transport has net.allocateSocket and heap() (a Uint8Array) when the guest opens a socket, sees connect to 192.0.2.7:8080, and its ECONNREFUSED fails the guest",

@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-boxedwine",
-  "version": "26.1.0-1",
+  "version": "26.1.0-2",
   "description": "Boxedwine 26.1.0 (danoon2/Boxedwine 0fa70a84) as a headless WebAssembly engine with host-exec stdio, which runs 32-bit Windows programs in Wine for slicc-windows.",
   "license": "GPL-2.0-or-later",
   "repository": {

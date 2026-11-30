@@ -68,7 +68,7 @@ NUL-separated with a count):
 | `_boxedwine_host_input(id, ptr, len)` | queues bytes on its stdin |
 | `_boxedwine_host_end_input(id)` | closes its stdin once the queue drains |
 | `_boxedwine_host_kill(id, signal)` | signals it |
-| `_boxedwine_host_write(path, ptr, len)` | writes a file into the guest filesystem, creating its directories |
+| `_boxedwine_host_write(path, ptr, len)` | writes a file into the guest filesystem, creating its directories, also inside directories the zip already has (26.1.0-2) |
 
 The main loop drains each run's stdout and stderr into
 `Module.boxedwineHost.output` and reports its end to
