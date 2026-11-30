@@ -41,3 +41,8 @@ packages/wasm-emscripten/package/*
 !packages/wasm-emscripten/package/package.json
 !packages/wasm-emscripten/package/README.md
 packages/emscripten-cache/package/stamps/
+packages/boxedwine/package/engine/
+packages/boxedwine/package/source/
+packages/boxedwine-fs/package/fs/
+packages/boxedwine-fs/package/patches/
+packages/boxedwine/package/patches/

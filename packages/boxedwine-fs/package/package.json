@@ -1,0 +1,43 @@
+{
+  "name": "@ai-ecoverse/boxedwine-fs",
+  "version": "48.0.0-1",
+  "description": "Boxedwine's Wine 11.0 web filesystem, revision 48 (TinyCore Linux 15 with Wine), the zip wasm-boxedwine boots to run 32-bit Windows programs.",
+  "license": "LicenseRef-Boxedwine-Filesystem",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/boxedwine-fs/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/boxedwine-fs",
+  "keywords": [
+    "slicc",
+    "homescoop",
+    "boxedwine",
+    "wine",
+    "windows",
+    "filesystem"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "SOURCES.md",
+    "fs",
+    "patches"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "boxedwine-fs",
+    "upstream": "48"
+  },
+  "slicc": {
+    "boxedwine": {
+      "zip": "fs/TinyCore15Wine11.0-web.zip",
+      "filesystem": 48,
+      "wine": "11.0",
+      "bytes": 96629131,
+      "sha256": "be55b078d6937d4ad5d0fb45d152307121b193a6e51c43d7cab3ae26e001d64e"
+    }
+  }
+}
