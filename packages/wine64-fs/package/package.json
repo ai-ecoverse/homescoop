@@ -1,0 +1,48 @@
+{
+  "name": "@ai-ecoverse/wine64-fs",
+  "version": "10.0.0-1",
+  "description": "Wine 10.0 for x86-64 (Kron4ek's amd64 wow64 build), as an erofs layer that slicc-windows runs with box64 in slicc-linux's Debian box.",
+  "license": "LGPL-2.1-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/wine64-fs/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/wine64-fs",
+  "keywords": [
+    "wine",
+    "windows",
+    "x86-64",
+    "erofs",
+    "slicc",
+    "homescoop"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "layer"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "wine64-fs",
+    "upstream": "10.0",
+    "source": "Kron4ek/Wine-Builds 10.0 wine-10.0-amd64-wow64.tar.xz"
+  },
+  "slicc": {
+    "layer": {
+      "id": "wine64",
+      "image": "layer/wine64.erofs",
+      "format": "erofs",
+      "rootfs": "debian",
+      "requires": [
+        "box64"
+      ],
+      "size": 70066176,
+      "sha256": "0ba0f9e6e96f8652264e743e4288c25ae798123245252ed38bbbdc10bbaa7319",
+      "unpacked": 357547185,
+      "binds": {}
+    }
+  }
+}

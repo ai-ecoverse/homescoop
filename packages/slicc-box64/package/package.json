@@ -1,0 +1,50 @@
+{
+  "name": "@ai-ecoverse/slicc-box64",
+  "version": "0.3.4-1",
+  "description": "box64 0.3.4 from Debian 13 with its x86-64 libraries, as an erofs layer for slicc-linux's Debian box: run x86-64 Linux programs.",
+  "license": "MIT AND LGPL-2.1-or-later AND GPL-3.0-or-later WITH GCC-exception-3.1",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/slicc-box64/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/slicc-box64",
+  "keywords": [
+    "box64",
+    "x86-64",
+    "emulator",
+    "linux",
+    "erofs",
+    "slicc",
+    "homescoop"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "layer"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "slicc-box64",
+    "upstream": "0.3.4",
+    "source": "debian trixie box64_0.3.4+dfsg-1_arm64, libc6-amd64-cross_2.41-11cross1, libgcc-s1-amd64-cross_14.2.0-19cross1, libstdc++6-amd64-cross_14.2.0-19cross1, gcc-14-cross-base_14.2.0-19cross1"
+  },
+  "slicc": {
+    "layer": {
+      "id": "box64",
+      "image": "layer/box64.erofs",
+      "format": "erofs",
+      "rootfs": "debian",
+      "size": 7577600,
+      "sha256": "b57ff63444c23bfbcdfa08fb9ffd570cc1e4ced2cf9c294484ff67fa759a2a62",
+      "unpacked": 31580393,
+      "binds": {
+        "/usr/bin/box64": "usr/bin/box64",
+        "/etc/box64.box64rc": "etc/box64.box64rc",
+        "/usr/x86_64-linux-gnu": "usr/x86_64-linux-gnu"
+      }
+    }
+  }
+}

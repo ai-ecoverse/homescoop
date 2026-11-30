@@ -41,3 +41,6 @@ packages/wasm-emscripten/package/*
 !packages/wasm-emscripten/package/package.json
 !packages/wasm-emscripten/package/README.md
 packages/emscripten-cache/package/stamps/
+packages/*/package/rootfs/
+packages/*/package/layer/
+packages/unkernel/package/distros.json

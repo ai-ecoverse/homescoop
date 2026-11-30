@@ -1,0 +1,141 @@
+// The Linux runtime's packages (homescoop for slicc-linux and slicc-windows):
+// wasm-unkernel and the root images move together, and the erofs layers'
+// tar stream (scripts/erofs-layer.py) is deterministic and refuses what an
+// erofs layer can't hold.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const recipe = (name) => JSON.parse(execFileSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), name, '--json'], { encoding: 'utf8' }));
+const manifest = (name) => JSON.parse(readFileSync(join(root, 'packages', name, 'package', 'package.json'), 'utf8'));
+
+test('wasm-unkernel, slicc-alpine and slicc-debian pin one unkernel release, and the images carry its abi and base', () => {
+  const engine = recipe('unkernel');
+  const unkernel = manifest('unkernel').slicc.unkernel;
+  assert.equal(unkernel.release, `v${engine.version}`);
+  for (const distro of ['alpine', 'debian']) {
+    const r = recipe(`slicc-${distro}`);
+    assert.equal(r.version, engine.version, `slicc-${distro} is at unkernel ${engine.version}`);
+    assert.equal(r.sources.distros.sha256, engine.sources.distros.sha256, `slicc-${distro} pins the same distros.json`);
+    assert.equal(r.sources.distros.url, engine.sources.distros.url);
+    assert.equal(r.source.url, `https://github.com/pithings/unkernel/releases/download/v{{version}}/${distro}.erofs`);
+    const rootfs = manifest(`slicc-${distro}`).slicc.rootfs;
+    assert.deepEqual({ abi: rootfs.abi, base: rootfs.base }, { abi: unkernel.abi, base: unkernel.base }, `slicc-${distro}'s slicc.rootfs matches slicc.unkernel`);
+    assert.equal(rootfs.sha256, r.source.sha256, `slicc-${distro}'s slicc.rootfs.sha256 is the recipe's pin`);
+    assert.equal(rootfs.image, `rootfs/${distro}.erofs`);
+    assert.match(rootfs.id, new RegExp(`^${distro}-`));
+  }
+  assert.doesNotMatch(readFileSync(join(root, 'renovate.json'), 'utf8'), /"unkernel"/, 'no rule splits the shared npm depName');
+  for (const name of ['unkernel', 'slicc-alpine', 'slicc-debian']) {
+    assert.match(readFileSync(join(root, 'packages', name, 'recipe.yaml'), 'utf8'), /^# renovate: datasource=npm depName=unkernel\nversion:/m, `${name}: one Renovate depName, so one branch bumps all three`);
+  }
+});
+
+test('the layers declare slicc.layer for a Debian box, wine64 on box64', () => {
+  const box64 = manifest('slicc-box64').slicc.layer;
+  const wine = manifest('wine64-fs').slicc.layer;
+  for (const [l, id] of [[box64, 'box64'], [wine, 'wine64']]) {
+    assert.equal(l.id, id);
+    assert.equal(l.image, `layer/${id}.erofs`);
+    assert.equal(l.format, 'erofs');
+    assert.equal(l.rootfs, 'debian');
+    assert.match(l.sha256, /^[0-9a-f]{64}$/);
+    assert.ok(Number.isInteger(l.size) && l.size > 0 && l.unpacked > l.size);
+    for (const [to, from] of Object.entries(l.binds)) {
+      assert.match(to, /^\/[^.]/, `${id}: bind target ${to} is absolute`);
+      assert.doesNotMatch(from, /^\/|\.\./, `${id}: bind source ${from} is inside the image`);
+    }
+  }
+  assert.deepEqual(Object.keys(box64.binds).sort(), ['/etc/box64.box64rc', '/usr/bin/box64', '/usr/x86_64-linux-gnu']);
+  assert.deepEqual(wine.requires, ['box64']);
+  assert.deepEqual(wine.binds, {});
+});
+
+function tarOf(dir, name, members) {
+  execFileSync('python3', ['-c', `
+import io, sys, tarfile
+out, spec = sys.argv[1], sys.argv[2:]
+with tarfile.open(out, 'w:xz') as t:
+    for s in spec:
+        kind, path, rest = (s.split(':', 2) + [''])[:3]
+        ti = tarfile.TarInfo(path)
+        ti.uid, ti.gid, ti.mtime, ti.uname = 1234, 1234, 1700000000, 'kron'
+        data = None
+        if kind == 'd': ti.type, ti.mode = tarfile.DIRTYPE, 0o755
+        elif kind == 'f': ti.mode, data = 0o644, rest.encode(); ti.size = len(data)
+        elif kind == 'x': ti.mode, data = 0o755, rest.encode(); ti.size = len(data)
+        elif kind == 'l': ti.type, ti.linkname, ti.mode = tarfile.SYMTYPE, rest, 0o777
+        elif kind == 'h': ti.type, ti.linkname = tarfile.LNKTYPE, rest
+        elif kind == 'c': ti.type = tarfile.CHRTYPE
+        t.addfile(ti, io.BytesIO(data) if data is not None else None)
+`, join(dir, `${name}.tar.xz`), ...members]);
+  return join(dir, `${name}.tar.xz`);
+}
+
+function layer(dir, args) {
+  return spawnSync('python3', [join(root, 'scripts/erofs-layer.py'), join(dir, 'out.tar'), '--manifest', join(dir, 'manifest.txt'), ...args], { encoding: 'utf8' });
+}
+
+function listing(file) {
+  return execFileSync('python3', ['-c', `
+import sys, tarfile
+for m in tarfile.open(sys.argv[1]):
+    print(m.type.decode() or '0', oct(m.mode), m.uid, m.gid, m.mtime, m.name, m.linkname)
+`, file], { encoding: 'utf8' }).trim().split('\n');
+}
+
+test('erofs-layer.py: one sorted stream, owners and times 0, the top directory stripped, excludes dropped, hard links after their file', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'homescoop-erofs-layer-'));
+  try {
+    const tb = tarOf(dir, 'wine', [
+      'd:wine-x/', 'x:wine-x/bin/wine:ELF', 'l:wine-x/bin/wine64:wine', 'f:wine-x/lib/wine/x86_64-windows/b.dll:B',
+      'h:wine-x/lib/wine/x86_64-windows/a.dll:wine-x/lib/wine/x86_64-windows/b.dll', 'f:wine-x/lib/wine/i386-windows/c.dll:C',
+    ]);
+    const r = layer(dir, ['--tar', tb, '--strip', '1', '--exclude', 'lib/wine/i386-*']);
+    assert.equal(r.status, 0, r.stderr);
+    assert.equal(r.stdout.trim(), '4', 'file data bytes: ELF and B');
+    assert.deepEqual(listing(join(dir, 'out.tar')), [
+      '5 0o755 0 0 0 bin ',
+      '0 0o755 0 0 0 bin/wine ',
+      '2 0o777 0 0 0 bin/wine64 wine',
+      '5 0o755 0 0 0 lib ',
+      '5 0o755 0 0 0 lib/wine ',
+      '5 0o755 0 0 0 lib/wine/x86_64-windows ',
+      '0 0o644 0 0 0 lib/wine/x86_64-windows/a.dll ',
+      '1 0o644 0 0 0 lib/wine/x86_64-windows/b.dll lib/wine/x86_64-windows/a.dll',
+    ]);
+    const first = readFileSync(join(dir, 'out.tar'));
+    assert.equal(layer(dir, ['--tar', tb, '--strip', '1', '--exclude', 'lib/wine/i386-*']).status, 0);
+    assert.ok(first.equals(readFileSync(join(dir, 'out.tar'))), 'the same input gives the same bytes');
+    assert.match(readFileSync(join(dir, 'manifest.txt'), 'utf8'), /^f 0755 3 [0-9a-f]{64} - bin\/wine$/m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('erofs-layer.py: NEGATIVE: a path twice, a device node, a link to a left-out file and an empty layer fail', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'homescoop-erofs-layer-'));
+  try {
+    const cases = [
+      [['f:a/x:1', 'f:a/x:2'], /a\/x is in the layer twice/, []],
+      [['c:dev/null'], /is a device, FIFO or socket/, []],
+      [['f:a/skip/x:1', 'h:a/y:a/skip/x'], /which is left out/, ['--exclude', 'a/skip']],
+      [['d:top/'], /the layer is empty/, ['--strip', '1']],
+    ];
+    for (const [i, [members, want, extra]] of cases.entries()) {
+      const r = layer(dir, ['--tar', tarOf(dir, `c${i}`, members), ...extra]);
+      assert.equal(r.status, 1, `case ${i}`);
+      assert.match(r.stderr, want, `case ${i}: ${r.stderr}`);
+    }
+    writeFileSync(join(dir, 'not.deb'), 'nope');
+    const r = layer(dir, ['--deb', join(dir, 'not.deb')]);
+    assert.match(r.stderr, /is not an ar archive/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});

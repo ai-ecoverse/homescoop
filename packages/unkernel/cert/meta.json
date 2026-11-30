@@ -1,0 +1,12 @@
+{
+  "harness": "host-node",
+  "host": "node packages/unkernel/cert/check.mjs --tarball <package.tgz | npm spec>: unpacks the tarball and upstream's npm tarball unkernel@<version> (the recipe's pin, by sha256), compares them file by file, checks distros.json and slicc.unkernel, then boots slicc-alpine's pinned image with the package's own SDK under Node. A kernel package has no commands of its own.",
+  "checklist": [
+    "every file but package.json and README.md is upstream's unkernel@0.2.0-261127-3b71fa5 byte for byte and keeps its mode (dist/ with unkernel.wasm, web.mjs, node.mjs, virgl, kwvk-naga, and LICENSE, LICENSE-MIT, THIRD-PARTY.md); package.json keeps upstream's exports and licence, adds ./distros.json, and has no bin (check.mjs)",
+    "distros.json is the GitHub release's asset at the recipe's sha256; slicc.unkernel is { abi, base, release } from it (abi 4, base-1790052c697a11d3, v0.2.0-261127-3b71fa5), and unkernel.wasm carries that base bundle's id (check.mjs)",
+    "the package's own dist/node.mjs boots slicc-alpine's pinned alpine.erofs: the guest's /usr/lib/kw-base is distros.json's base, uname -sm is Linux aarch64, /etc/alpine-release 3.24.4; a program's stdout and exit status 3 come back (check.mjs)"
+  ],
+  "ci": [
+    "node packages/unkernel/cert/check.mjs --tarball .homescoop-out/package.tgz"
+  ]
+}

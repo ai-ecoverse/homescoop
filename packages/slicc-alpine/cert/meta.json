@@ -1,0 +1,12 @@
+{
+  "harness": "host-node",
+  "host": "node packages/slicc-alpine/cert/check.mjs --tarball <package.tgz | npm spec>: unpacks the tarball, checks slicc.rootfs against the image, the release's distros.json and wasm-unkernel's slicc.unkernel, then boots the image with unkernel's SDK (upstream's npm tarball at packages/unkernel's pin) under Node (rootfsCert in packages/unkernel/cert/lib/unkernel.mjs). A root image has no commands of its own.",
+  "checklist": [
+    "slicc.rootfs is { distro: alpine, image: rootfs/alpine.erofs, abi, base, id, size, sha256 }; abi and base equal packages/unkernel's slicc.unkernel; abi, base, id, size and sha256 equal the release's distros.json; the image is the recipe's pinned asset (packages/unkernel/cert/lib/unkernel.mjs)",
+    "booted: /usr/lib/kw-distro alpine, /usr/lib/kw-image the id, /usr/lib/kw-base the base, uname -m aarch64, as uid 1000; the user writes its home but not /usr (packages/unkernel/cert/lib/unkernel.mjs)",
+    "dynamically linked musl programs run: /etc/alpine-release 3.24.4 and musl's loader /lib/ld-musl-aarch64.so.1 answers; apk --version, apk info -e lists musl, busybox and apk-tools and fails for a missing package; busybox applets on pipes (check.mjs)"
+  ],
+  "ci": [
+    "node packages/slicc-alpine/cert/check.mjs --tarball .homescoop-out/package.tgz"
+  ]
+}
