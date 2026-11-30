@@ -32,6 +32,13 @@ export default async function (ctx) {
   const read = await spawn(ctx, ['/bin/busybox', 'cat', '/tmp/homescoop/cert/note.txt']);
   assert.equal(read.stdout, 'written by the host\n', 'the guest reads what the host wrote');
 
+  assert.equal(await write(ctx, '/home/username/host-note.txt', 'beside the prefix\n'), 0, 'host write into a directory the image already has (homescoop#2271)');
+  const beside = await spawn(ctx, ['/bin/busybox', 'cat', '/home/username/host-note.txt']);
+  assert.equal(beside.stdout, 'beside the prefix\n', 'the guest reads it there');
+  const listed = await spawn(ctx, ['/bin/busybox', 'ls', '-a', '/home/username']);
+  assert.match(listed.stdout, /^\.wine$/m, 'and the image\'s own entries are still there');
+  assert.match(listed.stdout, /^host-note\.txt$/m);
+
   const sleeper = spawn(ctx, ['/bin/busybox', 'sleep', '60'], { kill: { afterMs: 500, signal: 9 } });
   const slept = await sleeper;
   assert.equal(slept.killed, 0, 'host kill signals the run');
