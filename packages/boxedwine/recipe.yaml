@@ -39,6 +39,6 @@ about:
     Module.boxedwineHost.output/exit callbacks and a custom
     boxedwineNetworking.transport that gets the socket table (net) and heap.
     Boxedwine is GPL-2.0-or-later, so the package carries its complete
-    corresponding source in source/: the upstream tree at the pinned commit,
-    the two patches, build.sh and pins.json (the commit, tree, emsdk
+    corresponding source: the two patches in patches/, and in source/ the
+    upstream tree at the pinned commit, build.sh and pins.json (the commit, tree, emsdk
     release and its sha256s).

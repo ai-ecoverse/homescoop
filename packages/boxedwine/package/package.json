@@ -23,7 +23,8 @@
     "LICENSE",
     "THIRD-PARTY-NOTICES.md",
     "engine",
-    "source"
+    "source",
+    "patches"
   ],
   "publishConfig": {
     "access": "public"

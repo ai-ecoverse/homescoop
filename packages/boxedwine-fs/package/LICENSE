@@ -7,10 +7,36 @@ It is an aggregate of separately licensed programs, each under its own licence:
 - The TinyCore Linux 15 userland and libraries (/bin, /lib, /usr, /usr/local):
   mostly GPL-2.0 and LGPL-2.1 (the texts below), and other free licences,
   per package.
-- The addons in C:\ddraw (cnc-ddraw, MIT) and C:\webgl (a WineD3D build,
-  LGPL-2.1-or-later).
+- cnc-ddraw 6.9 (C:\ddraw\ddraw.dll): MIT, below. The shaders in
+  C:\ddraw\Shaders are libretro's glsl-shaders, each under the licence
+  in its own header.
+- The WebGL WineD3D build in C:\webgl: LGPL-2.1-or-later, as Wine.
 
-SOURCES.md says where each part's source is.
+
+Sources. Each part's upstream source (also in SOURCES.md); the patches
+the zip was built with are in patches/, at the paths they have in
+Boxedwine 0fa70a84992fb5bf638f05eaf889e0b465282d90:
+
+- Wine 11.0: https://github.com/wine-mirror/wine/tree/db11d0fe6a169c457e23d007e20404643d067aa8
+  (tag wine-11.0), with patches/tools/buildWine/patches/ applied as
+  patches/tools/buildWine/wine_builds.json says.
+- Boxedwine's filesystem builder, profile tools/buildWine/filesystem_wine11.json
+  (revision 48): https://github.com/danoon2/Boxedwine/tree/0fa70a84992fb5bf638f05eaf889e0b465282d90/tools/buildWine
+- The WebGL WineD3D (C:\webgl): Wine db11d0fe with the v58 d3dToWebGL series,
+  https://github.com/danoon2/Boxedwine/tree/0fa70a84992fb5bf638f05eaf889e0b465282d90/tools/d3dToWebGL
+  (patches/tools/d3dToWebGL/, listed in
+  patches/tools/testing/wine/webgl-test-divergences-v58.json).
+- cnc-ddraw 6.9: https://github.com/FunkyFr3sh/cnc-ddraw/tree/v6.9.0.0
+  (commit a902db06e9830a9feafda69da05c766a81722b9b), with
+  patches/tools/third_party/cnc-ddraw/patches/.
+- The TinyCore Linux 15 base (https://boxedwine.org/v2/37/TinyCore15WineBase.zip):
+  http://tinycorelinux.net/15.x/x86/release/src/ and, for each extension
+  in /installed.txt, http://tinycorelinux.net/15.x/x86/tcz/src/
+- The XF86VidMode gamma bridge (/usr/local/lib/libXxf86vm.so.1):
+  https://github.com/danoon2/Boxedwine/blob/0fa70a84992fb5bf638f05eaf889e0b465282d90/tools/fs_passthrough/x11/Xxf86vm.c
+- The GStreamer media, WAV and AVI parser layers: build_media_base.py,
+  build_wav_base.py and build_avi_base.py in
+  https://github.com/danoon2/Boxedwine/tree/0fa70a84992fb5bf638f05eaf889e0b465282d90/tools/buildWine
 
 ================================================================================
 Wine
@@ -885,3 +911,29 @@ proprietary programs.  If your program is a subroutine library, you may
 consider it more useful to permit linking proprietary applications with the
 library.  If this is what you want to do, use the GNU Library General
 Public License instead of this License.
+
+================================================================================
+cnc-ddraw (FunkyFr3sh/cnc-ddraw v6.9.0.0 LICENSE)
+================================================================================
+
+MIT License
+
+Copyright (c) 2022 github.com/FunkyFr3sh
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

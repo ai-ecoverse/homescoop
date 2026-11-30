@@ -66,8 +66,8 @@ echo "== boxedwine: make headless (emsdk $EMSDK_VERSION, -j$JOBS)"
 
 OUT="$SRC/project/emscripten/Build/Headless"
 DEST="$HOMESCOOP_PKG/package"
-rm -rf "$DEST/engine" "$DEST/source"
-mkdir -p "$DEST/engine" "$DEST/source"
+rm -rf "$DEST/engine" "$DEST/source" "$DEST/patches"
+mkdir -p "$DEST/engine" "$DEST/source" "$DEST/patches"
 cp "$OUT/boxedwine.js" "$OUT/boxedwine.wasm" "$DEST/engine/"
 chmod 644 "$DEST/engine/"*
 for sym in boxedwine_host_spawn boxedwine_host_input boxedwine_host_end_input boxedwine_host_kill boxedwine_host_write; do
@@ -107,7 +107,9 @@ with lzma.open(out, 'wb', preset=9) as xz, tarfile.open(fileobj=xz, mode='w', fo
             with open(data, 'rb') as f:
                 tar.addfile(info, f)
 PY
-cp "$HOMESCOOP_PKG"/*.patch "$HOMESCOOP_PKG/build.sh" "$DEST/source/"
+cp "$HOMESCOOP_PKG"/*.patch "$DEST/patches/"
+chmod 644 "$DEST/patches/"*
+cp "$HOMESCOOP_PKG/build.sh" "$DEST/source/"
 node -e '
 const [commit, tree, epoch, emsdk, release, linux, mac] = process.argv.slice(1);
 const pins = { repository: "https://github.com/danoon2/Boxedwine", commit, tree, source_date_epoch: Number(epoch), make: "make -C project/emscripten headless", emsdk: { version: emsdk, release, sha256: { "linux-x86_64": linux, "darwin-arm64": mac } } };
@@ -127,7 +129,7 @@ homescoop_notice_emscripten
 {
   printf '\n## Modifications to Boxedwine (GPL-2.0-or-later)\n\n'
   printf 'engine/ is Boxedwine %s with these patches, applied in this order. They, the\n' "$COMMIT"
-  printf 'unmodified tree and the build script are in source/.\n\n'
+  printf 'patches are in patches/, the unmodified tree and the build script in source/.\n\n'
   for p in "$HOMESCOOP_PKG"/*.patch; do
     files="$(grep -E '^\+\+\+ b/' "$p" | sed 's|^+++ b/||; s|[[:space:]].*||' | sort -u | paste -sd ',' - | sed 's/,/, /g')"
     printf -- '- `%s`: %s\n' "$(basename "$p")" "$files"

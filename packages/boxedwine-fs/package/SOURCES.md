@@ -21,8 +21,14 @@ at danoon2/Boxedwine `0fa70a84` (profile `filesystem_wine11.json`, revision
 The zip itself carries no licence files (upstream keeps them in separate
 release records); `LICENSE` has Wine's licence, the LGPL 2.1, the GPL 2 and cnc-ddraw's MIT notice.
 
-What this file doesn't give is a copy of those sources. Boxedwine's own
-source bundles for its base (`TinyCore15WineBase-media-sources.zip`,
-`-avi-sources.zip`) and its release records are not on boxedwine.org
-(404 on 2026-11-30), and the TinyCore links are to TinyCore's trees, not to a
-copy homescoop keeps (homescoop#2265).
+`patches/` has the patches the zip was built with, at the paths they have
+in Boxedwine `0fa70a84`: `tools/buildWine/patches/` (applied to Wine as
+`tools/buildWine/wine_builds.json` says), the v58 WebGL series in
+`tools/d3dToWebGL/` (listed in
+`tools/testing/wine/webgl-test-divergences-v58.json`), cnc-ddraw's patch,
+and the build profiles `filesystem_wine11.json` and `webgl_filesystems.json`.
+`LICENSE` repeats these pointers.
+
+Maintainer decision (Lars, 2026-11-30, homescoop#2265): the upstream source
+pointers in SOURCES.md and LICENSE, plus the patches in patches/, are this
+package's source provision.

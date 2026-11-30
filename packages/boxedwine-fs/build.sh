@@ -26,6 +26,34 @@ mkdir -p "$DEST/fs"
 cp "$ZIP" "$DEST/fs/$HOMESCOOP_TARBALL_NAME"
 chmod 644 "$DEST/fs/$HOMESCOOP_TARBALL_NAME"
 
+homescoop_load_recipe boxedwine-fs --source boxedwine
+BW_COMMIT="$(field sources.boxedwine.commit)"
+BW_TGZ="$WORK/boxedwine-$BW_COMMIT.tar.gz"
+homescoop_fetch "$BOXEDWINE_SRC_URL" "$BOXEDWINE_SRC_SHA" "$BW_TGZ"
+BW_SRC="$WORK/boxedwine-fs-boxedwine-$BW_COMMIT"
+rm -rf "$BW_SRC" "$DEST/patches"
+mkdir -p "$BW_SRC"
+tar -xzf "$BW_TGZ" -C "$BW_SRC" --strip-components=1 \
+  "Boxedwine-$BW_COMMIT/tools/buildWine" "Boxedwine-$BW_COMMIT/tools/d3dToWebGL" \
+  "Boxedwine-$BW_COMMIT/tools/third_party/cnc-ddraw/patches" "Boxedwine-$BW_COMMIT/tools/testing/wine"
+patches=0
+while read -r sha path; do
+  [[ -n "$path" && "$path" != *..* ]] || { echo "boxedwine-fs: bad filesystem_patches entry '$sha $path'" >&2; exit 1; }
+  echo "$sha  $BW_SRC/$path" | shasum -a 256 -c - >/dev/null || { echo "boxedwine-fs: $path at $BW_COMMIT is not sha256 $sha" >&2; exit 1; }
+  mkdir -p "$DEST/patches/$(dirname "$path")"
+  cp "$BW_SRC/$path" "$DEST/patches/$path"
+  chmod 644 "$DEST/patches/$path"
+  patches=$((patches + 1))
+done < <(node -e 'const j = JSON.parse(process.argv[1]); for (const l of j.filesystem_patches) console.log(l)' "$(node "$ROOT/scripts/read-recipe.mjs" boxedwine-fs --json)")
+find "$DEST/patches" -type d -exec chmod 755 {} +
+wanted="$(node -e 'const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(j.production_patches.length)' "$BW_SRC/tools/testing/wine/webgl-test-divergences-v58.json")"
+for p in $(node -e 'const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); for (const x of j.production_patches) console.log(x.path)' "$BW_SRC/tools/testing/wine/webgl-test-divergences-v58.json") \
+  $(node -e 'const w = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); const out = []; (function walk(o) { if (Array.isArray(o)) o.forEach(walk); else if (o && typeof o === "object") for (const [k, v] of Object.entries(o)) k === "apply_patch" ? out.push("tools/buildWine/patches/" + v) : walk(v); })(w); console.log(out.join("\n"))' "$BW_SRC/tools/buildWine/wine_builds.json") \
+  tools/third_party/cnc-ddraw/patches/0001-load-glGetIntegerv-from-opengl32.patch; do
+  [[ -f "$DEST/patches/$p" ]] || { echo "boxedwine-fs: $p is applied upstream but not in filesystem_patches" >&2; exit 1; }
+done
+echo "== boxedwine-fs: $patches files under patches/ ($wanted WebGL patches)"
+
 WINE=https://raw.githubusercontent.com/wine-mirror/wine/db11d0fe6a169c457e23d007e20404643d067aa8
 BOXEDWINE=https://raw.githubusercontent.com/danoon2/Boxedwine/0fa70a84992fb5bf638f05eaf889e0b465282d90
 mkdir -p "$WORK/notices"
@@ -54,7 +82,31 @@ cnc="$(fetch_text https://raw.githubusercontent.com/FunkyFr3sh/cnc-ddraw/v6.9.0.
     "  in its own header." \
     "- The WebGL WineD3D build in C:\\webgl: LGPL-2.1-or-later, as Wine." \
     "" \
-    "SOURCES.md says where each part's source is." \
+    "" \
+    "Sources. Each part's upstream source (also in SOURCES.md); the patches" \
+    "the zip was built with are in patches/, at the paths they have in" \
+    "Boxedwine $BW_COMMIT:" \
+    "" \
+    "- Wine 11.0: https://github.com/wine-mirror/wine/tree/db11d0fe6a169c457e23d007e20404643d067aa8" \
+    "  (tag wine-11.0), with patches/tools/buildWine/patches/ applied as" \
+    "  patches/tools/buildWine/wine_builds.json says." \
+    "- Boxedwine's filesystem builder, profile tools/buildWine/filesystem_wine11.json" \
+    "  (revision 48): https://github.com/danoon2/Boxedwine/tree/$BW_COMMIT/tools/buildWine" \
+    "- The WebGL WineD3D (C:\\webgl): Wine db11d0fe with the v58 d3dToWebGL series," \
+    "  https://github.com/danoon2/Boxedwine/tree/$BW_COMMIT/tools/d3dToWebGL" \
+    "  (patches/tools/d3dToWebGL/, listed in" \
+    "  patches/tools/testing/wine/webgl-test-divergences-v58.json)." \
+    "- cnc-ddraw 6.9: https://github.com/FunkyFr3sh/cnc-ddraw/tree/v6.9.0.0" \
+    "  (commit a902db06e9830a9feafda69da05c766a81722b9b), with" \
+    "  patches/tools/third_party/cnc-ddraw/patches/." \
+    "- The TinyCore Linux 15 base (https://boxedwine.org/v2/37/TinyCore15WineBase.zip):" \
+    "  http://tinycorelinux.net/15.x/x86/release/src/ and, for each extension" \
+    "  in /installed.txt, http://tinycorelinux.net/15.x/x86/tcz/src/" \
+    "- The XF86VidMode gamma bridge (/usr/local/lib/libXxf86vm.so.1):" \
+    "  https://github.com/danoon2/Boxedwine/blob/$BW_COMMIT/tools/fs_passthrough/x11/Xxf86vm.c" \
+    "- The GStreamer media, WAV and AVI parser layers: build_media_base.py," \
+    "  build_wav_base.py and build_avi_base.py in" \
+    "  https://github.com/danoon2/Boxedwine/tree/$BW_COMMIT/tools/buildWine" \
     "" \
     "================================================================================" \
     "Wine"

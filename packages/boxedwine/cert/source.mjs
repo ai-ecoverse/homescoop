@@ -6,7 +6,7 @@ export default async function ({ read, readBytes, assert }) {
   const notices = await read(`${PKG}/THIRD-PARTY-NOTICES.md`);
   for (const p of ['0001-headless-host-exec.patch', '0002-sorted-sources.patch']) {
     assert.ok(notices.includes(p), `THIRD-PARTY-NOTICES.md names ${p}`);
-    assert.ok((await read(`${PKG}/source/${p}`))?.includes('+++ b/'), `source/${p} is the patch`);
+    assert.ok((await read(`${PKG}/patches/${p}`))?.includes('+++ b/'), `patches/${p} is the patch`);
   }
   for (const name of ['zlib', 'SoftFloat', 'SIMDe', 'libudfread', 'SDL2', 'Emscripten']) {
     assert.ok(notices.includes(name), `THIRD-PARTY-NOTICES.md has ${name}`);

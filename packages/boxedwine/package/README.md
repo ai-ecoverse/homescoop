@@ -17,7 +17,8 @@ filesystem it boots is a separate package,
 ```text
 engine/boxedwine.js     Emscripten glue (ENVIRONMENT=web,worker,node)
 engine/boxedwine.wasm   the engine
-source/                 the GPL corresponding source (below)
+patches/                the two patches on upstream (below)
+source/                 the rest of the GPL corresponding source (below)
 ```
 
 `package.json` names them in `slicc.boxedwine` (`engine`, `glue`, `wasm`).
@@ -107,8 +108,9 @@ notices for what it compiles in (zlib and minizip, Berkeley SoftFloat,
 SIMDe, libudfread) and links (Emscripten's runtime, its SDL2 and zlib
 ports), and lists the modifications.
 
-`source/` is the complete corresponding source: the upstream tree at the
-pinned commit (`boxedwine-<commit>.tar.xz`), both patches, the `build.sh`
+`source/` and `patches/` are the complete corresponding source: the
+upstream tree at the pinned commit (`source/boxedwine-<commit>.tar.xz`),
+both patches (`patches/`), the `build.sh`
 that built this package, and `pins.json`: the commit, its git tree, the
 `SOURCE_DATE_EPOCH`, the make target and the emsdk release with the sha256
 of its binaries. The recipe is in

@@ -44,3 +44,5 @@ packages/emscripten-cache/package/stamps/
 packages/boxedwine/package/engine/
 packages/boxedwine/package/source/
 packages/boxedwine-fs/package/fs/
+packages/boxedwine-fs/package/patches/
+packages/boxedwine/package/patches/

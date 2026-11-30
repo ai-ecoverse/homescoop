@@ -25,6 +25,6 @@
     "cert/exec.mjs: NEGATIVE in-spec: a missing program fails (pid < 0 or a non-zero exit); a run id still running is refused (-1); an empty argv is refused (-1)",
     "cert/exec.mjs: busybox wget http://192.0.2.7:8080/ through a custom boxedwineNetworking.transport: the transport has net.allocateSocket and heap() (a Uint8Array) when the guest opens a socket, sees connect to 192.0.2.7:8080, and its ECONNREFUSED fails the guest",
     "cert/exec.mjs: /opt/wine/bin/wine cmd /c echo wine-ok exits 0 and prints wine-ok: Wine 11 from boxedwine-fs runs in the engine",
-    "cert/source.mjs: the package ships LICENSE (GPL 2), THIRD-PARTY-NOTICES.md naming each patch, and source/ with the upstream tree at the pinned commit, both patches, build.sh and pins.json (commit, emsdk 5.0.7 and its sha256s): the GPL corresponding source"
+    "cert/source.mjs: the package ships LICENSE (GPL 2), THIRD-PARTY-NOTICES.md naming each patch, both patches in patches/, and source/ with the upstream tree at the pinned commit, build.sh and pins.json (commit, emsdk 5.0.7 and its sha256s): the GPL corresponding source"
   ]
 }

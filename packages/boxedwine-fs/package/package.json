@@ -21,7 +21,8 @@
     "README.md",
     "LICENSE",
     "SOURCES.md",
-    "fs"
+    "fs",
+    "patches"
   ],
   "publishConfig": {
     "access": "public"
