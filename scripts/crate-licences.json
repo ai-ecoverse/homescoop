@@ -1,4 +1,14 @@
 {
+  "air2-core 0.1.0": {
+    "url": "https://raw.githubusercontent.com/kido-sh/air2/7d9a775216bd4272806682864ea97f4bf00502de/LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "note": "The crate ships no licence file; this is the air2 repository's LICENSE at the commit kido-wasm's Cargo.lock pins"
+  },
+  "air2-naga 0.1.0": {
+    "url": "https://raw.githubusercontent.com/kido-sh/air2/7d9a775216bd4272806682864ea97f4bf00502de/LICENSE",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "note": "The crate ships no licence file; this is the air2 repository's LICENSE at the commit kido-wasm's Cargo.lock pins"
+  },
   "archive-trait 0.0.15": {
     "url": "https://raw.githubusercontent.com/astral-sh/astral-codec/147d8d21524d5610e9488c93a7eac4a1cca7f3ab/LICENSE-MIT",
     "sha256": "860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c"

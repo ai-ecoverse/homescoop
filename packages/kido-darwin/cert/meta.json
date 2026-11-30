@@ -1,0 +1,15 @@
+{
+  "harness": "host-node",
+  "host": "node packages/kido-darwin/cert/boot.mjs --tarball <package.tgz | npm spec>: unpacks the package, checks share/darwin against the recipe's image pins, then cold-boots it under Node with @ai-ecoverse/wasm-kido (cert/lib/kido.mjs drives kido-wasm's raw ABI, as slicc-darwin's worker does). The image has no commands of its own.",
+  "peers": [
+    "kido"
+  ],
+  "checklist": [
+    "cert/boot.mjs layout: manifest.json is version 1 with no snapshot; image.manifest, image.index, image.layers (disk.img, kernel, initrd.cpio) and image.revision are the recipe's pins; coldBoot.bootArgs and guest.setup are the recipe's; kernel and initrd.cpio.gz have their manifest sizes and the initrd gunzips to a newc cpio of initrdUncompressedBytes; disk.manifest.json agrees with manifest.json's disk, is 8 GiB of 256 KiB chunks, and chunks/ holds exactly presentChunks, each inflating (raw deflate) to one non-zero chunk, packedBytes in all; LICENSE is kido-sh/darwin's LICENSING.md, with NOTICE and share/licenses/APSL-2.0.txt",
+    "cert/boot.mjs boot: @ai-ecoverse/wasm-kido (this run's host-kido-prN artifact, peers; else npm) cold-boots share/darwin to zsh's '# ' prompt in single-user mode; uname -a is Darwin 25.5.0 RELEASE_ARM64_VIRT arm64, sw_vers KidoDarwin 26.5, and a file written to /var reads back",
+    "cert/boot.mjs network: NEGATIVE in-spec: before guest.setup netcat to a name fails and no connection reaches the host; after it (netsetup, then launchctl load of notifyd and mDNSResponder) netcat to 192.0.2.7:7 and to cert.kido-darwin.invalid:7 both reach the host as Wisp streams, by IP and by name, and print what the host sent"
+  ],
+  "ci": [
+    "node packages/kido-darwin/cert/boot.mjs --tarball .homescoop-out/package.tgz"
+  ]
+}

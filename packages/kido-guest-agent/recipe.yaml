@@ -1,0 +1,50 @@
+# slicc-darwin's guest agent and GSS.framework stub, Mach-O arm64 for kido's
+# Darwin guest (KidoDarwin 26.5), cross-built on Linux: zig cc compiles
+# against zig's macOS headers, rust-lld (ld64.lld) links against zig's
+# libSystem.tbd and signs ad hoc. zig's own Mach-O linker is not used: its
+# binaries crash in KidoDarwin's dyld (recipe notes).
+name: kido-guest-agent
+builder: host
+emsdk: false
+version: "0.1.0"
+npm: "@ai-ecoverse/kido-guest-agent"
+summary: "slicc-darwin's guest agent and a GSS.framework stub, Mach-O arm64 for kido's Darwin guest"
+source:
+  # The agent (exec, stdio, signals and file uploads over one TCP connection
+  # per run). slicc-darwin owns the source and its protocol.
+  url: "https://raw.githubusercontent.com/ai-ecoverse/slicc-darwin/9725f88c8af8a8cc135bbb194edd24ccdad09edd/guest/agent.c"
+  sha256: "e5c31b92baa77e0383a2bfe4b4258b233a43028d456d88e36b9f73b914be7e44"
+sources:
+  # GSS.framework's symbols that curl links, every call failing: KidoDarwin
+  # has no GSS.framework.
+  gss:
+    url: "https://raw.githubusercontent.com/ai-ecoverse/slicc-darwin/9725f88c8af8a8cc135bbb194edd24ccdad09edd/guest/gss.c"
+    sha256: "1de4d80fc3c77340be3b7358079fe5f88d7fe011eea136f16084fee2018e0bd7"
+toolchain:
+  # scripts/install-zig.sh: zig cc -c, zig's macOS headers and libSystem.tbd.
+  zig: "0.16.0"
+  zig_sha256_linux_x64: "70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00"
+  zig_sha256_macos_arm64: "b23d70deaa879b5c2d486ed3316f7eaa53e84acf6fc9cc747de152450d401489"
+  # scripts/install-rust.sh: only for rust-lld, Rust's lld, as ld64.lld.
+  rust: "1.98.1"
+  minos: "11.0"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/ai-ecoverse/slicc-darwin
+  license: Apache-2.0
+  notes: |
+    guest/agent.c and guest/gss.c of slicc-darwin at 9725f88c (the same
+    bytes as slicc-bios spike/polyglot-darwin's src/darwin/, fc29da7bb),
+    where the agent and its protocol live. Each is compiled
+    with zig cc -target aarch64-macos.11.0 -Os -c and linked by rust-lld
+    -flavor darwin (LLD, Rust 1.98.1) with -platform_version macos 11.0 and
+    zig 0.16.0's libSystem.tbd as the SDK: page-aligned segments and an ad
+    hoc (linker-signed) code signature, as Apple's ld makes them. Linked by
+    zig's own Mach-O linker the same objects crash in KidoDarwin at their
+    first libSystem calls (SIGSEGV, SIGBUS), while Apple's ld and LLD
+    output runs. bin/slicc-darwin-agent links libSystem only; lib/GSS is
+    a dylib with install name /System/Library/Frameworks/GSS.framework/
+    Versions/A/GSS, which slicc-darwin uploads to that path.

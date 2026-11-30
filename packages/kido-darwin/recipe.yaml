@@ -1,0 +1,75 @@
+# kido's Darwin guest (KidoDarwin 26.5, XNU with a PureDarwin-derived
+# userland) for kido-wasm (@ai-ecoverse/wasm-kido): a repackage of kido's OCI
+# image ghcr.io/kido-sh/darwin, pinned by manifest digest, into the layout
+# kido-wasm cold-boots from (pack.mjs). No snapshot: slicc-darwin takes its
+# own at first boot.
+name: kido-darwin
+builder: host
+reproducible: true
+emsdk: false
+# The image tag is 26.5-<date>; npm gets 26.5.<date>-N.
+version: "26.5.20261129"
+npm: "@ai-ecoverse/kido-darwin"
+summary: "kido's Darwin guest (KidoDarwin 26.5) for kido-wasm: kernel, initrd and a packed 8 GiB disk"
+image:
+  ref: "ghcr.io/kido-sh/darwin"
+  release: "26.5-20261129"
+  # The release tag's image index; its one manifest (arm64 darwin) is source.url.
+  index: "sha256:62f8e0c7a40909f3b959b640c8198a1258814d680b91cb3cd20d766d9c3e4692"
+guest:
+  name: "Darwin 25.5.0"
+  arch: "arm64"
+  ramMib: "512"
+  bootArgs: "serial=3 rd=disk0s2 -s"
+  prompt: "# "
+  # A cold-booted guest (single-user, at the prompt) has no network until
+  # netsetup (en0 10.0.2.15, router 10.0.2.2, DNS 10.0.2.3), and resolves
+  # no names until notifyd and mDNSResponder run.
+  setup:
+    - "netsetup"
+    - "launchctl load /System/Library/LaunchDaemons/com.apple.notifyd.plist /System/Library/LaunchDaemons/com.apple.mDNSResponder.plist"
+source:
+  # The image manifest (application/vnd.kido.image.v1), by digest: pack.mjs
+  # checks it lists exactly the three layers below.
+  url: "https://ghcr.io/v2/kido-sh/darwin/manifests/sha256:f24dc7cf534329794272e0b2cefbc37c935327f56a00344f2660ed0dedc92baf"
+  sha256: "f24dc7cf534329794272e0b2cefbc37c935327f56a00344f2660ed0dedc92baf"
+sources:
+  disk:
+    url: "https://ghcr.io/v2/kido-sh/darwin/blobs/sha256:dc65992fbeb702073bded610416d2bbe6262a946a8051eacce43de4ba690a8bf"
+    sha256: "dc65992fbeb702073bded610416d2bbe6262a946a8051eacce43de4ba690a8bf"
+  kernel:
+    url: "https://ghcr.io/v2/kido-sh/darwin/blobs/sha256:9f32c5f4356c86d20260af6a112a0ab8af1061ee007574384d9504e4af90280a"
+    sha256: "9f32c5f4356c86d20260af6a112a0ab8af1061ee007574384d9504e4af90280a"
+  initrd:
+    url: "https://ghcr.io/v2/kido-sh/darwin/blobs/sha256:b86c487d64eb5a098ca9183d6ae9b8fce555c6630e105ed89c9afaefb589d948"
+    sha256: "b86c487d64eb5a098ca9183d6ae9b8fce555c6630e105ed89c9afaefb589d948"
+  # kido-sh/darwin at the image's revision (org.opencontainers.image.revision):
+  # LICENSING.md, NOTICE and LICENSES/ go into the package.
+  licensing:
+    url: "https://github.com/kido-sh/darwin/archive/dc29ad63f457a6e148d134356679f4feb6b27584.tar.gz"
+    sha256: "5ee38924e956f29dbe6754be7157f45a2e51fe49b63058e13ff6bafdcd7c20ef"
+    commit: "dc29ad63f457a6e148d134356679f4feb6b27584"
+    tree: "4ee218f47285d675bf53c3b1bddd66c78cfc9d33"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/kido-sh/darwin
+  license: "SEE LICENSE IN LICENSE"
+  notes: |
+    The three layers of ghcr.io/kido-sh/darwin:26.5-20261129 (image index
+    sha256:62f8e0c7…, manifest sha256:f24dc7cf…, built from kido-sh/darwin
+    dc29ad63 on 2026-11-29): disk.img (raw+zstd, 8 GiB), kernel and
+    initrd.cpio (zstd). kido-wasm reads its disk only in chunks
+    (host_fetch_disk_chunk and vm_configure_disk's present bitmap), so
+    pack.mjs streams the disk through zstd into 256 KiB chunks, leaves the
+    all-zero ones out and deflates the rest, as kido-wasm's
+    `kido-wasm-run --pack-disk` does (675 of 32768 chunks, about 39 MB).
+    The initrd becomes initrd.cpio.gz and the kernel stays as it is.
+    manifest.json is kido-wasm's assets manifest (version 1, as
+    build-demo-assets.sh writes it) without a snapshot, plus image (where
+    it came from) and guest.setup, the commands a cold-booted guest needs
+    before its network works. The image is a mix of licences (APSL-2.0,
+    Apache-2.0, BSD, MPL-2.0 and others): LICENSE is kido-sh/darwin's
+    LICENSING.md, with its NOTICE and LICENSES/ (share/licenses/).
