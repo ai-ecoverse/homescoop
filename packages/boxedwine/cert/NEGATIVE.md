@@ -22,8 +22,15 @@ the first release, 26.1.0-1):
 3. **26.1.0-1 (homescoop#2271).** `_boxedwine_host_write('/home/username/host-note.txt', …)`
    returns -2 on 26.1.0-1: the host write created native directories only
    for guest directories that didn't exist, so a directory the zip has had
-   no native directory to `fopen` in. `cert/exec.mjs` fails there on that
-   tarball.
+   no native directory to `fopen` in. `cert/exec.mjs` on the published
+   26.1.0-1 (2026-11-30):
+
+   ```text
+   browser-cert: FAIL packages/boxedwine/cert/exec.mjs
+   AssertionError [ERR_ASSERTION]: host write into a directory the image already has (homescoop#2271)
+   browser-cert: ok packages/boxedwine/cert/source.mjs
+   cert-run: FAIL boxedwine fail
+   ```
 
 4. **In every run** (`cert/exec.mjs`): a missing program fails, a run id
    that is still running and an empty argv are refused (-1), and a
