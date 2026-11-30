@@ -1,0 +1,30 @@
+# pam_slicc: a PAM module that asks SLICC's browser UI to approve sudo and su in unkernel's aarch64 guests.
+name: unkernel-pam-slicc
+builder: host
+# A native cross-compile (zig cc to aarch64 Linux): no emsdk.
+emsdk: false
+version: "0.1.0"
+npm: "@ai-ecoverse/unkernel-pam-slicc"
+summary: "pam_slicc.so for aarch64 Linux guests of unkernel (glibc and musl)"
+source:
+  # Only the headers are used (security/pam_modules.h); the module links against the guest's libpam.so.0.
+  url: "https://github.com/linux-pam/linux-pam/releases/download/v1.7.0/Linux-PAM-1.7.0.tar.xz"
+  sha256: "57dcd7a6b966ecd5bbd95e1d11173734691e16b68692fa59661cdae9b13b1697"
+toolchain:
+  # scripts/install-zig.sh: the zig cc that cross-compiles both modules.
+  zig: "0.16.0"
+  zig_sha256_linux_x64: "70e49664a74374b48b51e6f3fdfbf437f6395d42509050588bd49abe52ba3d00"
+  zig_sha256_macos_arm64: "b23d70deaa879b5c2d486ed3316f7eaa53e84acf6fc9cc747de152450d401489"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/ai-ecoverse/homescoop/tree/main/packages/unkernel-pam-slicc
+  license: Apache-2.0
+  notes: |
+    First-party source in src/ (from homescoop's spike/unkernel-pam,
+    8e6acfcd). Cross-compiled with zig cc 0.16.0 for aarch64-linux-gnu.2.17
+    (Debian 13 and any glibc >= 2.17) and aarch64-linux-musl (Alpine).
+    The module links against a stub libpam.so.0 (src/libpam-stub.c) for its
+    DT_NEEDED and binds to the guest's libpam at load time.
