@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # host-run.sh <package> — install recipe deps into $PREFIX, run build.sh, npm pack.
-# Runs on a host with Node + emcc (via emsdk npm or system PATH).
+# Runs on a host with Node + emcc (via emsdk npm or system PATH); a recipe
+# with `emsdk: false` brings its own toolchain and gets no emsdk.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -126,29 +127,41 @@ done < <(node "$ROOT/scripts/read-recipe.mjs" "$name" --deps || true)
 source "$ROOT/scripts/build-common.sh"
 homescoop_ensure_prefix_pcs
 
-# Cap binaryen parallelism — GHA runners can OOM wasm-opt at high -j.
-export BINARYEN_CORES="${BINARYEN_CORES:-2}"
-if ! command -v emconfigure >/dev/null 2>&1; then
-  if [[ -n "${HOMESCOOP_EMSDK_ROOT:-}" && -x "$HOMESCOOP_EMSDK_ROOT/emcc" ]]; then
-    export PATH="$HOMESCOOP_EMSDK_ROOT:$PATH"
-  else
-    echo "== host-run: installing emsdk 4.0.23 (pinned)"
-    eval "$(bash "$ROOT/scripts/install-emsdk.sh")"
-  fi
-fi
-command -v emconfigure >/dev/null
-command -v emmake >/dev/null
-command -v emcc >/dev/null
-emcc --version | head -1
+emsdk="$(node "$ROOT/scripts/read-recipe.mjs" "$name" --field emsdk 2>/dev/null || true)"
+case "${emsdk:-true}" in
+  true | false) ;;
+  *)
+    echo "host-run.sh: recipe emsdk is '$emsdk' (true, the default, or false)" >&2
+    exit 2
+    ;;
+esac
 em_debug="$(node "$ROOT/scripts/read-recipe.mjs" "$name" --field debug 2>/dev/null || true)"
-for map in "$ROOT=/src" "$WORK=/build" "$PREFIX=/prefix"; do
-  case " ${EMCC_CFLAGS-} " in
-    *" -ffile-prefix-map=$map "*) ;;
-    *) EMCC_CFLAGS="${EMCC_CFLAGS:+$EMCC_CFLAGS }-ffile-prefix-map=$map" ;;
-  esac
-done
-export EMCC_CFLAGS
-echo "== host-run: EMCC_CFLAGS=$EMCC_CFLAGS (homescoop#908)"
+if [[ "$emsdk" == false ]]; then
+  echo "== host-run: emsdk: false, no emsdk (the recipe's build.sh installs its own toolchain)"
+else
+  # Cap binaryen parallelism — GHA runners can OOM wasm-opt at high -j.
+  export BINARYEN_CORES="${BINARYEN_CORES:-2}"
+  if ! command -v emconfigure >/dev/null 2>&1; then
+    if [[ -n "${HOMESCOOP_EMSDK_ROOT:-}" && -x "$HOMESCOOP_EMSDK_ROOT/emcc" ]]; then
+      export PATH="$HOMESCOOP_EMSDK_ROOT:$PATH"
+    else
+      echo "== host-run: installing emsdk 4.0.23 (pinned)"
+      eval "$(bash "$ROOT/scripts/install-emsdk.sh")"
+    fi
+  fi
+  command -v emconfigure >/dev/null
+  command -v emmake >/dev/null
+  command -v emcc >/dev/null
+  emcc --version | head -1
+  for map in "$ROOT=/src" "$WORK=/build" "$PREFIX=/prefix"; do
+    case " ${EMCC_CFLAGS-} " in
+      *" -ffile-prefix-map=$map "*) ;;
+      *) EMCC_CFLAGS="${EMCC_CFLAGS:+$EMCC_CFLAGS }-ffile-prefix-map=$map" ;;
+    esac
+  done
+  export EMCC_CFLAGS
+  echo "== host-run: EMCC_CFLAGS=$EMCC_CFLAGS (homescoop#908)"
+fi
 
 # Prefer GNU make (Homebrew `make` formula → gmake). BSD make breaks
 # autoconf dependency-tracking and FreeType.

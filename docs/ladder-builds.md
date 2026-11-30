@@ -7,11 +7,30 @@ Each recipe declares **where** it builds:
 | --- | --- | --- | --- |
 | `slicc` | `build.jsh` | SLICC cone via `packages/github-workflow` | In-cone `/emscripten/slicc` (or future `@ai-ecoverse/emcc`) |
 | `host` | `build.sh` | GHA runner (or a laptop) | Native toolchain (`emsdk` npm / system emcc) |
+| `host`, `emsdk: false` | `build.sh` | GHA runner (or a laptop) | None: `build.sh` installs the toolchain it needs |
 | `retired` | — | — | Not built or published (kept for history / cleanup) |
 
 Default is **`slicc`**. Flip a recipe to `host` when you want the runner
 path (e.g. before in-cone emcc is ready). The dual-script framework is
 always present; CI only runs the script matching `builder`.
+
+**Builds that aren't Emscripten builds** (`emsdk: false`). A host recipe
+whose `build.sh` brings its own toolchain says `emsdk: false` in
+`recipe.yaml`, and `host-run.sh` then installs no emsdk, puts no emcc on the
+PATH and sets no `EMCC_CFLAGS` or `BINARYEN_CORES`; everything else is the
+same (deps, `build.sh`, the no-DWARF, cred, meta, pin and mode checks,
+`npm pack`). It is a host recipe in every other respect: CI classifies,
+builds, rebuilds, certifies and publishes it like any other (`builder: host`).
+`true` is the default, and any other value fails `host-run.sh`
+(`scripts/test/host-run-emsdk.test.mjs`). Such a build can't call
+`homescoop_wasm_opt` or any `em*` tool. The toolchains it installs instead:
+
+| Toolchain | How | Recipes |
+| --- | --- | --- |
+| zig | `eval "$(bash "$ROOT/scripts/install-zig.sh" <recipe> "$WORK/zig")"`: `toolchain.zig` and `toolchain.zig_sha256_linux_x64` / `_macos_arm64` from ziglang.org, sha256-checked; it exports `PATH` and a zig cache inside the directory | `unkernel-pam-slicc` (zig cc to aarch64 Linux) |
+
+`install-zig.sh` is a toolchain input like the others: a recipe that runs it
+rebuilds when it changes.
 
 ## CI: one workflow (`ladder-build.yml`)
 
