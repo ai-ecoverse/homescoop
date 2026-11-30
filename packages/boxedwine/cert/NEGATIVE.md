@@ -1,0 +1,28 @@
+# wasm-boxedwine: negative proof
+
+Recorded on slicc-kernel 1.194.5 with boxedwine-fs 48.0.0-1 (2026-11-30,
+the first release, 26.1.0-1):
+
+1. **No engine.** The tarball with `engine/boxedwine.wasm` emptied (what
+   `prove-negative.mjs` does):
+
+   ```text
+   browser-cert: FAIL packages/boxedwine/cert/exec.mjs
+   AssertionError [ERR_ASSERTION]: the engine boots from the zip in OPFS: {"type":"abort","what":"CompileError: WebAssembly.instantiate(): BufferSource argument is empty", …}
+   browser-cert: ok packages/boxedwine/cert/source.mjs
+   cert-run: FAIL boxedwine fail
+   ```
+
+2. **Without `0001-headless-host-exec.patch`** there is no `headless` make
+   target and no `_boxedwine_host_*` export: `make headless` fails, and so
+   does build.sh's check that `engine/boxedwine.js` exports each of them.
+   Upstream's `jit` target, the nearest one, has none of the five, so
+   `cert/exec.mjs` could not start a single run on it.
+
+3. **In every run** (`cert/exec.mjs`): a missing program fails, a run id
+   that is still running and an empty argv are refused (-1), and a
+   connection the custom transport refuses fails `wget`, so the passing
+   runs are the engine's and the transport's own.
+
+`0002-sorted-sources.patch` changes no behaviour; the `reproducible` job
+checks it (host-build and rebuild link the same wasm).

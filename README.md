@@ -9,6 +9,7 @@ Two build kinds (see [`docs/ladder-builds.md`](docs/ladder-builds.md)):
 | --- | --- | --- |
 | `slicc` | `build.jsh` | Inside a SLICC cone (`packages/github-workflow`) |
 | `host` | `build.sh` | GHA runner / laptop — native `emsdk` / emcc |
+| `host` with `emsdk: false` | `build.sh` | The same runner, with no emsdk: the recipe installs its own toolchain (zig, Rust) |
 | `retired` | — | Not built or published (e.g. ffmpeg) |
 
 Recipes stay **`slicc`** by default until an in-cone emcc exists. Flip a
@@ -87,6 +88,8 @@ versions are on npm.
 | [`@ai-ecoverse/azure-cli`](https://www.npmjs.com/package/@ai-ecoverse/azure-cli) | [recipe](packages/azure-cli) | The Azure CLI: az, to manage Azure resources from slicc. |
 | [`@ai-ecoverse/wasm-bash`](https://www.npmjs.com/package/@ai-ecoverse/wasm-bash) | [recipe](packages/bash) | GNU bash 5.3, the shell, with line editing, history, completion and job control. |
 | [`@ai-ecoverse/wasm-binutils`](https://www.npmjs.com/package/@ai-ecoverse/wasm-binutils) | [recipe](packages/binutils) | GNU binutils strings, size and readelf, to inspect object files and binaries. |
+| [`@ai-ecoverse/wasm-boxedwine`](https://www.npmjs.com/package/@ai-ecoverse/wasm-boxedwine) | [recipe](packages/boxedwine) | Boxedwine 26.1.0 (danoon2/Boxedwine 0fa70a84) as a headless WebAssembly engine with host-exec stdio, which runs 32-bit Windows programs in Wine for slicc-windows. |
+| [`@ai-ecoverse/boxedwine-fs`](https://www.npmjs.com/package/@ai-ecoverse/boxedwine-fs) | [recipe](packages/boxedwine-fs) | Boxedwine's Wine 11.0 web filesystem, revision 48 (TinyCore Linux 15 with Wine), the zip wasm-boxedwine boots to run 32-bit Windows programs. |
 | [`@ai-ecoverse/wasm-bzip2`](https://www.npmjs.com/package/@ai-ecoverse/wasm-bzip2) | [recipe](packages/bzip2) | bzip2, bunzip2, bzcat and bzip2recover, with libbz2. |
 | [`@ai-ecoverse/wasm-cmake`](https://www.npmjs.com/package/@ai-ecoverse/wasm-cmake) | [recipe](packages/cmake) | CMake, the build system generator, to configure and build C and C++ projects. |
 | [`@ai-ecoverse/wasm-coreutils`](https://www.npmjs.com/package/@ai-ecoverse/wasm-coreutils) | [recipe](packages/coreutils) | GNU coreutils 9.12: ls, cp, mv, cat, date, sort and the other core commands. |
@@ -160,6 +163,7 @@ versions are on npm.
 | [`@ai-ecoverse/wasm-tree`](https://www.npmjs.com/package/@ai-ecoverse/wasm-tree) | [recipe](packages/tree) | tree: list the contents of directories as a tree. |
 | [`@ai-ecoverse/tzdata`](https://www.npmjs.com/package/@ai-ecoverse/tzdata) | [recipe](packages/tzdata) | The IANA time zone database 2026f as compiled zone files, so TZ=Europe/Berlin works in python, perl and ruby. |
 | [`@ai-ecoverse/wasm-unkernel`](https://www.npmjs.com/package/@ai-ecoverse/wasm-unkernel) | [recipe](packages/unkernel) | unkernel 0.2.0-261127-3b71fa5, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux. |
+| [`@ai-ecoverse/unkernel-pam-slicc`](https://www.npmjs.com/package/@ai-ecoverse/unkernel-pam-slicc) | [recipe](packages/unkernel-pam-slicc) | pam_slicc.so: sudo and su in an unkernel aarch64 guest ask SLICC's browser UI for approval over vsock |
 | [`@ai-ecoverse/wasm-util-linux`](https://www.npmjs.com/package/@ai-ecoverse/wasm-util-linux) | [recipe](packages/util-linux) | util-linux text tools (rev, column, hexdump, colrm, look, getopt) and flock. |
 | [`@ai-ecoverse/wasi-bat`](https://www.npmjs.com/package/@ai-ecoverse/wasi-bat) | [recipe](packages/wasi-bat) | bat, a cat clone with syntax highlighting and line numbers, for SLICC. |
 | [`@ai-ecoverse/wasi-biome`](https://www.npmjs.com/package/@ai-ecoverse/wasi-biome) | [recipe](packages/wasi-biome) | Biome, the formatter and linter for JavaScript, TypeScript, JSON and CSS, for SLICC. |

@@ -44,3 +44,8 @@ packages/emscripten-cache/package/stamps/
 packages/*/package/rootfs/
 packages/*/package/layer/
 packages/unkernel/package/distros.json
+packages/boxedwine/package/engine/
+packages/boxedwine/package/source/
+packages/boxedwine-fs/package/fs/
+packages/boxedwine-fs/package/patches/
+packages/boxedwine/package/patches/

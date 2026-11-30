@@ -1,0 +1,20 @@
+{
+  "harness": "slicc-kernel",
+  "peers": [
+    "boxedwine"
+  ],
+  "needs": [
+    "@ai-ecoverse/wasm-boxedwine"
+  ],
+  "needsInstall": [],
+  "needsTarballScripts": [
+    "packages/boxedwine-fs/test/engine-tarball.mjs"
+  ],
+  "runTimeoutMs": 600000,
+  "checklist": [
+    "cert/boot.mjs: wasm-boxedwine (this run's peer artifact, else the registry's) boots in a dedicated worker from fs/TinyCore15Wine11.0-web.zip, a File out of OPFS (96629131 bytes) mounted with WORKERFS (packages/boxedwine/cert/lib/engine.mjs)",
+    "cert/boot.mjs: /version.txt, /wineVersion.txt and /dist.txt in the image say 48, 11.0 and TinyCore15; wine cmd /c ver answers Microsoft Windows 10.0.<build>",
+    "cert/boot.mjs: wine cmd /c in /home/username: %USERNAME% is username and C:\\webgl\\wined3d.dll is there; NEGATIVE in-spec: dir of a missing directory exits non-zero",
+    "cert/licence.mjs: the packed tarball's LICENSE has Wine's licence, the LGPL 2.1, the GPL 2 and cnc-ddraw's copyright and MIT permission notice (v6.9.0.0 LICENSE, for C:\\ddraw\\ddraw.dll), and points at each part's upstream source (Wine db11d0fe, Boxedwine 0fa70a84 tools/buildWine and tools/d3dToWebGL, cnc-ddraw v6.9.0.0, the TinyCore 15.x release/src and tcz/src trees, Xxf86vm.c, the GStreamer build scripts); patches/ has wine_builds.json, filesystem_wine11.json, every patch wine_builds.json applies, the 80 v58 WebGL production patches and cnc-ddraw's patch; SOURCES.md names the same sources; package.json slicc.boxedwine names the zip and revision 48"
+  ]
+}
