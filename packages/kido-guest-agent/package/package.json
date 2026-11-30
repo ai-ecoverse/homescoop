@@ -1,0 +1,45 @@
+{
+  "name": "@ai-ecoverse/kido-guest-agent",
+  "version": "0.1.0-1",
+  "description": "slicc-darwin's guest agent and a GSS.framework stub, Mach-O arm64 for kido's Darwin guest.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/kido-guest-agent/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/kido-guest-agent",
+  "keywords": [
+    "kido",
+    "darwin",
+    "macos",
+    "arm64",
+    "slicc",
+    "homescoop"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "SHA256SUMS",
+    "bin",
+    "lib"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "kido-guest-agent",
+    "upstream": "0.1.0"
+  },
+  "slicc": {
+    "darwin": {
+      "agent": "bin/slicc-darwin-agent",
+      "frameworks": {
+        "GSS": {
+          "file": "lib/GSS",
+          "path": "/System/Library/Frameworks/GSS.framework/Versions/A/GSS"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "harness": "host-node",
+  "host": "node packages/kido-guest-agent/cert/agent.mjs --tarball <package.tgz | npm spec>: unpacks the package, checks both Mach-Os, then boots kido's Darwin guest under Node (@ai-ecoverse/wasm-kido with @ai-ecoverse/kido-darwin, through kido-darwin's cert/lib/kido.mjs), starts the agent in it as slicc-darwin does and runs programs through it. The binaries run in the guest only.",
+  "peers": [
+    "kido",
+    "kido-darwin"
+  ],
+  "checklist": [
+    "check-macho.mjs (build.sh and cert/agent.mjs): bin/slicc-darwin-agent is an arm64 (not arm64e) MH_EXECUTE and lib/GSS an MH_DYLIB with install name /System/Library/Frameworks/GSS.framework/Versions/A/GSS; both LC_BUILD_VERSION macOS 11.0, 16 KiB-aligned segments, no chained fixups, an ad hoc code signature, libSystem.B.dylib their only dylib; SHA256SUMS matches both",
+    "test/macho.test.mjs: NEGATIVE in-spec: check-macho.mjs refuses the agent with segments that aren't page-sized (what zig's linker writes), arm64e, a minos other than 11.0, and no signature",
+    "cert/agent.mjs: after guest.setup the guest fetches the agent with netcat boot.slicc-darwin.invalid 1, and it starts, dials agent.slicc-darwin.invalid:2 and says READY",
+    "cert/agent.mjs: a HELLO run of /bin/sh -c in a cwd the agent creates streams stdout and stderr apart and ends with code 3; STDIN frames and STDIN_EOF reach cat; SIGNAL 15 ends sleep 60 with signal 15",
+    "cert/agent.mjs: FILE_BEGIN/FILE_DATA/FILE_END upload stunnel's static curl 8.23.0 for macOS (sha256-pinned); NEGATIVE in-spec: without GSS it does not run; after lib/GSS is uploaded to the framework's path, curl --version exits 0 and says curl 8.23.0"
+  ],
+  "ci": [
+    "node packages/kido-guest-agent/cert/agent.mjs --tarball .homescoop-out/package.tgz"
+  ]
+}

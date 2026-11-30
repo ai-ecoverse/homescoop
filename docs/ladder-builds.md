@@ -27,7 +27,10 @@ builds, rebuilds, certifies and publishes it like any other (`builder: host`).
 
 | Toolchain | How | Recipes |
 | --- | --- | --- |
-| zig | `eval "$(bash "$ROOT/scripts/install-zig.sh" <recipe> "$WORK/zig")"`: `toolchain.zig` and `toolchain.zig_sha256_linux_x64` / `_macos_arm64` from ziglang.org, sha256-checked; it exports `PATH` and a zig cache inside the directory | `unkernel-pam-slicc` (zig cc to aarch64 Linux) |
+| zig | `eval "$(bash "$ROOT/scripts/install-zig.sh" <recipe> "$WORK/zig")"`: `toolchain.zig` and `toolchain.zig_sha256_linux_x64` / `_macos_arm64` from ziglang.org, sha256-checked; it exports `PATH` and a zig cache inside the directory | `unkernel-pam-slicc` (zig cc to aarch64 Linux), `kido-guest-agent` (zig cc -c for arm64 macOS) |
+| Rust from rustup | `rustup toolchain install <toolchain.rust> --target <target>`, as `wasi-ripgrep` and `wasi-bat` do | `kido` (wasm32-unknown-unknown) |
+| Rust from `install-rust.sh` | its pinned components; `kido-guest-agent` uses only `rust-lld` from it (`-flavor darwin`, LLVM's ld64.lld) | `kido-guest-agent` |
+| Node | nothing to install | `kido-darwin` (`pack.mjs`) |
 
 `install-zig.sh` is a toolchain input like the others: a recipe that runs it
 rebuilds when it changes.
@@ -411,6 +414,18 @@ most runs (#1491's llvm-project archive).
 tree fails, with or without `--reroll`. the `recipe-sha` job also passes
 `--verify-tree`, so a pinned tree is checked on every PR that touches the package,
 even when the sha256 matches.
+
+### Sources in an OCI registry
+
+ghcr.io serves public images only with a token. A source whose url is a blob
+or manifest by digest (`https://ghcr.io/v2/<owner>/<image>/blobs/sha256:<d>`,
+`…/manifests/sha256:<d>`) is fetched with an anonymous pull token (and, for a
+manifest, the OCI `Accept` header) by `homescoop_fetch` and
+`refresh-recipe-sha.mjs`, both through `scripts/registry-auth.mjs`. The pin
+is the sha256 as for any source, and for a digest URL it is the digest
+itself. A tag is never a source url, since what it names moves: the recipe
+pins the image manifest, and the build checks that the manifest lists exactly
+the layer sources it pins (`kido-darwin`).
 
 ### Source mirrors
 
