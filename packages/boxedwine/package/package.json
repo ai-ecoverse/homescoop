@@ -1,0 +1,44 @@
+{
+  "name": "@ai-ecoverse/wasm-boxedwine",
+  "version": "26.1.0-1",
+  "description": "Boxedwine 26.1.0 (danoon2/Boxedwine 0fa70a84) as a headless WebAssembly engine with host-exec stdio, which runs 32-bit Windows programs in Wine for slicc-windows.",
+  "license": "GPL-2.0-or-later",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/boxedwine/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/boxedwine",
+  "keywords": [
+    "wasm",
+    "emscripten",
+    "slicc",
+    "homescoop",
+    "boxedwine",
+    "wine",
+    "windows"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "engine",
+    "source"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "boxedwine",
+    "upstream": "26.1.0",
+    "commit": "0fa70a84992fb5bf638f05eaf889e0b465282d90",
+    "emsdk": "5.0.7"
+  },
+  "slicc": {
+    "boxedwine": {
+      "engine": "engine/",
+      "glue": "engine/boxedwine.js",
+      "wasm": "engine/boxedwine.wasm"
+    }
+  }
+}

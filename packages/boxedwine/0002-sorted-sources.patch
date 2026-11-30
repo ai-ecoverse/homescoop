@@ -1,0 +1,15 @@
+Sort the makefile's source list, so the link order (and the wasm) does not
+depend on the order find(1) lists the tree in. homescoop-only.
+
+diff --git a/project/emscripten/makefile b/project/emscripten/makefile
+index d0563ba3..8aaa78a8 100644
+--- a/project/emscripten/makefile
++++ b/project/emscripten/makefile
+@@ -217,6 +217,7 @@ endif
+ 
+ SRCS += $(PROJDIR)/lib/libudfread/src/udfread.c $(PROJDIR)/lib/libudfread/src/ecma167.c
+ 
++SRCS := $(sort $(SRCS))
+ OBJS := $(SRCS:%=$(BUILD_DIR)/%.o)
+ SOFT_OBJS := $(SOFT_SOURCES:%=$(BUILD_DIR)/%.o)
+ ALL := $(OBJS)

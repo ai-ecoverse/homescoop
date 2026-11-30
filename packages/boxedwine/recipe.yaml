@@ -1,0 +1,44 @@
+# Boxedwine, the x86 Linux emulator that runs Wine in the browser, built as
+# a headless Emscripten worker module for slicc-windows' 32-bit engine.
+name: boxedwine
+builder: host
+reproducible: true
+version: "26.1.0"
+npm: "@ai-ecoverse/wasm-boxedwine"
+summary: "Boxedwine 26.1.0 (danoon2/Boxedwine 0fa70a84) as a headless WebAssembly engine with host-exec stdio, which runs 32-bit Windows programs in Wine for slicc-windows."
+source:
+  url: "https://github.com/danoon2/Boxedwine/archive/0fa70a84992fb5bf638f05eaf889e0b465282d90.tar.gz"
+  sha256: "685a34e94ae5ce81e4b7739eb9918f2417f3391b2850b239df98240dd16a7515"
+  commit: "0fa70a84992fb5bf638f05eaf889e0b465282d90"
+  tree: "3573e059862dbe1dfa72886567004280485b9d10"
+  source_date_epoch: 1795559676
+toolchain:
+  # The emsdk release the spike built and tested the engine with
+  # (emscripten-releases-tags.json: 5.0.7), not homescoop's 4.0.23 with
+  # slicc's libc patches: Boxedwine links no slicc shims.
+  emsdk: "5.0.7"
+  emsdk_release: "6cd98e86d7749ff98b82b7f2ae78eb4f01942788"
+  emsdk_sha256_linux_x64: "f96cc4df9263e386d70ad37c731959886cb2a7e983b7a68bdc9ccf32402be1bd"
+  emsdk_sha256_macos_arm64: "37554ed4c36abb1c802aa280f2c1ef9702e19e832a66c2fe6d940b65a2049b2c"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/danoon2/Boxedwine
+  license: GPL-2.0-or-later
+  notes: |
+    build.sh fetches the pinned Boxedwine commit (tree-pinned), applies
+    0001-headless-host-exec.patch (the slicc-bios spike's headless.patch,
+    proposed upstream) and 0002-sorted-sources.patch (homescoop-only: a
+    sorted source list, so the link order doesn't follow find(1)), and runs
+    `make -C project/emscripten headless` with emsdk 5.0.7. The headless
+    target is the ST WASM JIT in a worker: no window, no SDL audio, WORKERFS
+    to read the filesystem zip from a File (OPFS), and the host-exec exports
+    _boxedwine_host_spawn, _input, _end_input, _kill and _write, with
+    Module.boxedwineHost.output/exit callbacks and a custom
+    boxedwineNetworking.transport that gets the socket table (net) and heap.
+    Boxedwine is GPL-2.0-or-later, so the package carries its complete
+    corresponding source in source/: the upstream tree at the pinned commit,
+    the two patches, build.sh and pins.json (the commit, tree, emsdk
+    release and its sha256s).

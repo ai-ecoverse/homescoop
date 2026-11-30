@@ -1,0 +1,29 @@
+# Boxedwine's Wine 11.0 web filesystem (revision 48), repackaged: the zip
+# @ai-ecoverse/wasm-boxedwine boots (-zip), for slicc-windows' 32-bit engine.
+name: boxedwine-fs
+builder: host
+reproducible: true
+version: "48"
+npm: "@ai-ecoverse/boxedwine-fs"
+summary: "Boxedwine's Wine 11.0 web filesystem, revision 48 (TinyCore Linux 15 with Wine), the zip wasm-boxedwine boots to run 32-bit Windows programs."
+source:
+  url: "https://boxedwine.org/v2/{{version}}/TinyCore15Wine11.0-web.zip"
+  sha256: "be55b078d6937d4ad5d0fb45d152307121b193a6e51c43d7cab3ae26e001d64e"
+  size: 96629131
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/danoon2/Boxedwine/tree/0fa70a84992fb5bf638f05eaf889e0b465282d90/tools/buildWine
+  license: LicenseRef-Boxedwine-Filesystem
+  notes: |
+    A repackage: build.sh fetches the published zip (sha256- and
+    size-pinned), checks its version.txt and wineVersion.txt, and ships it
+    byte for byte as fs/TinyCore15Wine11.0-web.zip. Upstream builds it with
+    tools/buildWine (filesystem_wine11.json, revision 48) from the pinned
+    TinyCore 15 base (boxedwine.org/v2/37/TinyCore15WineBase.zip), Wine 11.0
+    (db11d0fe) with Boxedwine's patches, and the addons that profile pins.
+    It contains no licence files of its own, so build.sh writes LICENSE
+    from Wine's and the GNU licences (pinned), and package/SOURCES.md says
+    where each part's source is.
