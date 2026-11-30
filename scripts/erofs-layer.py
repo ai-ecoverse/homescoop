@@ -8,8 +8,8 @@ Reads the data.tar of each .deb (an ar archive) and/or one tarball, drops
 the first N path components of the tarball's members and every member that
 matches an --exclude glob (matched against the path after stripping, and
 against each of its parent directories), and writes one POSIX tar stream:
-members sorted by path, every directory once (parents added), owner and group
-0, mtime 0, the members' modes, symlinks and hard links kept. Two members
+the root directory first (0755), then the members sorted by path, every
+directory once (parents added), owner and group 0, mtime 0, the members' modes, symlinks and hard links kept. Two members
 with one path fail, unless both are the same directory. A group of hard
 links is written as a file at the path that sorts first and links to it, so
 every link follows its target in the stream. Device nodes, FIFOs
@@ -140,6 +140,9 @@ def main():
 
     manifest = []
     with open(a.out, 'wb') as f, tarfile.open(fileobj=f, mode='w', format=tarfile.PAX_FORMAT) as out:
+        top = tarfile.TarInfo('.')
+        top.type, top.mode, top.uid, top.gid, top.uname, top.gname, top.mtime = tarfile.DIRTYPE, 0o755, 0, 0, 'root', 'root', 0
+        out.addfile(top)
         for path in sorted(entries):
             e = entries[path]
             ti = tarfile.TarInfo(path)

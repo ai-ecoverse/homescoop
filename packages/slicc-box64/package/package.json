@@ -38,7 +38,7 @@
       "format": "erofs",
       "rootfs": "debian",
       "size": 7577600,
-      "sha256": "b57ff63444c23bfbcdfa08fb9ffd570cc1e4ced2cf9c294484ff67fa759a2a62",
+      "sha256": "b90ee31c02372e96c17f2b293c848861e0f6dd1a7ddab66f283bef6fbc70fe79",
       "unpacked": 31580393,
       "binds": {
         "/usr/bin/box64": "usr/bin/box64",

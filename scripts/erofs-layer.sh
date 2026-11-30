@@ -7,7 +7,11 @@
 # size; mkfs.erofs would take the build machine's, 16 KiB on Apple silicon,
 # which the guest can't mount), zstd level 15, 128 KiB physical clusters,
 # fragments, a fixed build time and a UUID derived from <label>,
-# so the same inputs give the same bytes. fsck.erofs then reads every file
+# so the same inputs give the same bytes. Two things of the build machine's
+# would otherwise reach the image: the root directory's owner and mode, which
+# mkfs.erofs takes from the process unless the stream has a "." entry
+# (erofs-layer.py writes one: root, 0755), and the packed inode's mode, which
+# follows the umask (022 here). fsck.erofs then reads every file
 # back, and the files it extracts must be the stream's (the manifest).
 # Prints "<image bytes> <file data bytes>". Needs python3 and the
 # install-erofs-utils.sh tools.
@@ -16,6 +20,7 @@ out="${1:?usage: erofs-layer.sh <out.erofs> <label> [erofs-layer.py args...]}"
 label="${2:?usage: erofs-layer.sh <out.erofs> <label> [erofs-layer.py args...]}"
 shift 2
 ROOT="${HOMESCOOP_ROOT:?}"
+umask 022
 WORK="${WORK:?}"
 eval "$(bash "$ROOT/scripts/install-erofs-utils.sh" "$WORK/tools")"
 scratch="$WORK/erofs-layer-$label"
@@ -27,6 +32,9 @@ rm -f "$out"
 mkfs.erofs --quiet --tar=f -b4096 -L "$label" -U "$uuid" -T 0 --mkfs-time -zzstd,level=15 -C131072 -Efragments \
   "$out" "$scratch/layer.tar" >&2
 fsck.erofs "$out" >&2
+root_inode="$(dump.erofs --path=/ "$out" 2>&1)"
+grep -E '^Uid: 0 +Gid: 0 +Access: 0755/' <<<"$root_inode" >/dev/null ||
+  { echo "erofs-layer: the image's root is not root:root 0755:" >&2; echo "$root_inode" >&2; exit 1; }
 fsck.erofs --extract="$scratch/x" --no-preserve-owner "$out" >&2
 python3 - "$scratch/manifest.txt" "$scratch/x" <<'PY'
 import hashlib, os, sys

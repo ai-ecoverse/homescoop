@@ -89,7 +89,7 @@ for m in tarfile.open(sys.argv[1]):
 `, file], { encoding: 'utf8' }).trim().split('\n');
 }
 
-test('erofs-layer.py: one sorted stream, owners and times 0, the top directory stripped, excludes dropped, hard links after their file', () => {
+test('erofs-layer.py: one sorted stream after a root "." entry (so mkfs.erofs takes no owner or mode from the build machine), owners and times 0, the top directory stripped, excludes dropped, hard links after their file', () => {
   const dir = mkdtempSync(join(tmpdir(), 'homescoop-erofs-layer-'));
   try {
     const tb = tarOf(dir, 'wine', [
@@ -100,6 +100,7 @@ test('erofs-layer.py: one sorted stream, owners and times 0, the top directory s
     assert.equal(r.status, 0, r.stderr);
     assert.equal(r.stdout.trim(), '4', 'file data bytes: ELF and B');
     assert.deepEqual(listing(join(dir, 'out.tar')), [
+      '5 0o755 0 0 0 . ',
       '5 0o755 0 0 0 bin ',
       '0 0o755 0 0 0 bin/wine ',
       '2 0o777 0 0 0 bin/wine64 wine',

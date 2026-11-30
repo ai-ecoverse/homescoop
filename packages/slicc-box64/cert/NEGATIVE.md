@@ -27,3 +27,9 @@ scripts/erofs-layer.sh now passes `-b4096`.
 ## What box64 0.3.4 gets wrong (not checked)
 
 Found while writing the spec, and left out of it: box64's wrapper of glibc's `error()` segfaults (`hello --no-such-option` exits 139, `SIGSEGV @… (my_error(/mnt/x86/hello))`), and static x86-64 glibc programs (Debian's busybox-static) come back with wrong exit statuses (`true` 128). Both are box64's, the same with Debian's .debs installed by dpkg.
+
+## A layer that depends on the build machine (the first CI run of #2263)
+
+The first push pinned the layer's sha256 from a darwin-arm64 build. CI's host-build and rebuild (ubuntu x86-64, the runner user) agreed with each other but not with the pin, and build.sh failed closed (`slicc-box64: the layer is {… "sha256":"5a9f86cd…"}; package.json slicc.layer says {… "sha256":"b57ff634…"}`). An arm64 Ubuntu container gave a third sha256. The tar streams were identical everywhere. The images differed in 7 bytes: the superblock checksum, and the root directory's uid and gid, which mkfs.erofs takes from the process when the stream has no `.` entry (501:20 on the Mac, 0:0 as root). Built as a user with umask 002, one more byte differed: the packed inode's mode, 0664 instead of 0644, from the umask.
+
+erofs-layer.py now writes a `.` entry first (root:root 0755), erofs-layer.sh sets `umask 022` and fails unless the image's root is `Uid: 0 Gid: 0 Access: 0755`. After that, darwin-arm64 (umask 002 and 077), and an arm64 Ubuntu container as root and as a user with umask 002, give the same bytes, for this layer (b90ee31c…) and for wine64-fs (547de0db…).
