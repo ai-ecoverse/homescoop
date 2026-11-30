@@ -1,0 +1,44 @@
+# kido-wasm (kido-sh/kido-wasm): kido's AArch64 system emulator and VMM as one
+# wasm32-unknown-unknown module with a raw extern "C" ABI, built from source.
+# It boots XNU and kido's Darwin guest (@ai-ecoverse/kido-darwin) for
+# slicc-darwin. A module only: no commands, no JS.
+name: kido
+builder: host
+reproducible: true
+# cargo and rustc from rustup; no Emscripten and no wasm-opt.
+emsdk: false
+# renovate: datasource=github-releases depName=kido-sh/kido-wasm extractVersion=^v(?<version>.*)$
+version: "0.3.1"
+npm: "@ai-ecoverse/wasm-kido"
+summary: "kido-wasm 0.3.1, kido's AArch64 VMM that boots Darwin, as a wasm module built from source"
+source:
+  url: "https://github.com/kido-sh/kido-wasm/archive/8e609d82fc435b43d55a8f325a54d0d40e2c03b8.tar.gz"
+  sha256: "aba47847d9940704d4ec70c58345c1db4388dc552d0d732916d0e6c8c896973f"
+  tag: "v{{version}}"
+  commit: "8e609d82fc435b43d55a8f325a54d0d40e2c03b8"
+  tree: "8c0e49f933d93e7d20015ae096d01fff3769257c"
+toolchain:
+  # The Rust that built kido-wasm's own v0.3.1 release wasm (its /rustc/
+  # paths name 0ef1bc38, 1.100.0).
+  rust: "1.100.0"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/kido-sh/kido-wasm
+  license: Apache-2.0
+  notes: |
+    cargo build --release --locked --offline --target wasm32-unknown-unknown
+    -p kido-wasm-entry from the v0.3.1 commit, its dependencies vendored
+    (crates.io and the air2 git crates its Cargo.lock pins), as upstream's
+    release workflow builds it, with build paths remapped. Not run through
+    wasm-opt, as upstream's isn't. abi.json is the ABI the build must
+    produce: every import and export with its signature. It is the ABI of
+    kido-wasm's own v0.3.1 release wasm (kido_wasm_entry.wasm, sha256
+    c9077ef9…), which slicc-darwin's driver was written against; the build
+    fails when the module's differs, so a bump that changes the ABI says
+    so. The bytes differ from the release only in the source paths of
+    panic locations (upstream's are /home/runner/.cargo/…).
+    THIRD-PARTY-NOTICES.md has every crate it links and Rust's standard
+    library.

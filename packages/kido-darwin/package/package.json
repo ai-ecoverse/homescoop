@@ -1,0 +1,41 @@
+{
+  "name": "@ai-ecoverse/kido-darwin",
+  "version": "26.5.20261129-1",
+  "description": "kido's Darwin guest (KidoDarwin 26.5) for kido-wasm: kernel, initrd and a packed 8 GiB disk",
+  "license": "SEE LICENSE IN LICENSE",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/kido-darwin/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/kido-darwin",
+  "keywords": [
+    "kido",
+    "darwin",
+    "xnu",
+    "puredarwin",
+    "arm64",
+    "slicc",
+    "homescoop"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "NOTICE",
+    "share"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "kido-darwin",
+    "upstream": "26.5.20261129"
+  },
+  "slicc": {
+    "kido": {
+      "assets": "share/darwin",
+      "manifest": "share/darwin/manifest.json",
+      "boot": "cold"
+    }
+  }
+}

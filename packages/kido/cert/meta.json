@@ -1,0 +1,16 @@
+{
+  "harness": "host-node",
+  "host": "node packages/kido/cert/boot.mjs --tarball <package.tgz | npm spec>: unpacks the package, checks the module's ABI, and cold-boots @ai-ecoverse/kido-darwin with it under Node (kido-darwin's cert/lib/kido.mjs, which drives the raw ABI as slicc-darwin's worker does). A module has no commands of its own.",
+  "peers": [
+    "kido-darwin"
+  ],
+  "checklist": [
+    "cert/boot.mjs abi: lib/kido_wasm_entry.wasm's imports and exports, with their signatures (check-abi.mjs), are lib/abi.json and the recipe's abi.json, the ABI of kido-wasm's own v0.3.1 release wasm; its one import is env.host_fetch_disk_chunk; slicc.kido names the recipe's upstream version and a 40-hex commit",
+    "cert/boot.mjs: NEGATIVE in-spec: the module does not instantiate without env.host_fetch_disk_chunk",
+    "cert/boot.mjs boot: with @ai-ecoverse/kido-darwin (this run's host-kido-darwin-prN artifact, peers; else npm) the module cold-boots to the '# ' prompt and `uname -sm` is Darwin arm64",
+    "cert/boot.mjs snapshot: vm_save_snapshot (lz4) after a write to /var restores with vm_restore_snapshot into a second instance, which runs commands at once and still has the file"
+  ],
+  "ci": [
+    "node packages/kido/cert/boot.mjs --tarball .homescoop-out/package.tgz"
+  ]
+}

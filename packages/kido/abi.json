@@ -1,0 +1,186 @@
+{
+  "imports": [
+    {
+      "module": "env",
+      "name": "host_fetch_disk_chunk",
+      "kind": "func",
+      "type": "(i32, i32, i32) -> (i32)"
+    }
+  ],
+  "exports": [
+    {
+      "name": "memory",
+      "kind": "memory"
+    },
+    {
+      "name": "vm_cold_boot",
+      "kind": "func",
+      "type": "(i32, f64, i32, i32, i32, i32, i32, i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_configure_disk",
+      "kind": "func",
+      "type": "(i64, i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_configure_metal",
+      "kind": "func",
+      "type": "(i32, i32, i32, i32, i64, i32, i32, i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_console_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_destroy",
+      "kind": "func",
+      "type": "() -> ()"
+    },
+    {
+      "name": "vm_drain_console",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_last_error_len",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_last_error_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_compile_metallib",
+      "kind": "func",
+      "type": "(i32, i32, i32, i32, i32, i32, i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_metal_compile_out_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_complete_req",
+      "kind": "func",
+      "type": "(i64, i32, i64, i64, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_metal_has_pending_req",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_list_metallib_kernels",
+      "kind": "func",
+      "type": "(i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_metal_req_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_reset_gen",
+      "kind": "func",
+      "type": "() -> (i64)"
+    },
+    {
+      "name": "vm_metal_shm_len",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_shm_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_take_req",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_net_drain_wisp",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_net_poll",
+      "kind": "func",
+      "type": "(f64) -> ()"
+    },
+    {
+      "name": "vm_net_push_wisp",
+      "kind": "func",
+      "type": "(i32, i32) -> ()"
+    },
+    {
+      "name": "vm_net_set_connected",
+      "kind": "func",
+      "type": "(i32) -> ()"
+    },
+    {
+      "name": "vm_net_stream_rx_room",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
+    },
+    {
+      "name": "vm_net_wisp_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_push_console_input",
+      "kind": "func",
+      "type": "(i32, i32) -> ()"
+    },
+    {
+      "name": "vm_restore_snapshot",
+      "kind": "func",
+      "type": "(i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_save_snapshot",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
+    },
+    {
+      "name": "vm_snapshot_clear",
+      "kind": "func",
+      "type": "() -> ()"
+    },
+    {
+      "name": "vm_snapshot_len",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_snapshot_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_stats",
+      "kind": "func",
+      "type": "(i32) -> ()"
+    },
+    {
+      "name": "vm_step_batch",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
+    },
+    {
+      "name": "wasm_alloc",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
+    },
+    {
+      "name": "wasm_dealloc",
+      "kind": "func",
+      "type": "(i32, i32) -> ()"
+    }
+  ]
+}
