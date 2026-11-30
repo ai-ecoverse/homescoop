@@ -5,6 +5,8 @@
 # has a 48-bit address space where Wine expects 47), Wine 10.0 runs.
 name: wine64-fs
 builder: host
+# Not an Emscripten build: an erofs layer made with the pinned erofs-utils. No emsdk.
+emsdk: false
 version: "10.0"
 npm: "@ai-ecoverse/wine64-fs"
 summary: "Wine 10.0 for x86-64 (Kron4ek's amd64 wow64 build), as an erofs layer that slicc-windows runs with box64 in slicc-linux's Debian box."

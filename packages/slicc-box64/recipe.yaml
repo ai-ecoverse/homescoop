@@ -7,6 +7,8 @@
 # Debian 13's glibc (2.41), so the layer is for slicc-debian only.
 name: slicc-box64
 builder: host
+# Not an Emscripten build: an erofs layer made with the pinned erofs-utils. No emsdk.
+emsdk: false
 version: "0.3.4"
 npm: "@ai-ecoverse/slicc-box64"
 summary: "box64 0.3.4 from Debian 13 with its x86-64 libraries, as an erofs layer for slicc-linux's Debian box: run x86-64 Linux programs."

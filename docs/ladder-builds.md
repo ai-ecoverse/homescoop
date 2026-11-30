@@ -31,6 +31,8 @@ builds, rebuilds, certifies and publishes it like any other (`builder: host`).
 | Rust from rustup | `rustup toolchain install <toolchain.rust> --target <target>`, as `wasi-ripgrep` and `wasi-bat` do | `kido` (wasm32-unknown-unknown) |
 | Rust from `install-rust.sh` | its pinned components; `kido-guest-agent` uses only `rust-lld` from it (`-flavor darwin`, LLVM's ld64.lld) | `kido-guest-agent` |
 | Node | nothing to install | `kido-darwin` (`pack.mjs`) |
+| erofs-utils | `eval "$(bash "$ROOT/scripts/install-erofs-utils.sh" "$WORK/tools")"`: erofs-utils 1.9.4 with zstd 1.5.7, from pinned sources, built with the host's cc and autotools | `slicc-alpine`, `slicc-debian` (fsck.erofs, dump.erofs), `slicc-box64`, `wine64-fs` (mkfs.erofs, through `scripts/erofs-layer.sh`) |
+| none | node, curl, openssl, unzip and zip from the runner | `unkernel` (the npm tarball), `boxedwine-fs` (the upstream zip) |
 
 `install-zig.sh` is a toolchain input like the others: a recipe that runs it
 rebuilds when it changes.
