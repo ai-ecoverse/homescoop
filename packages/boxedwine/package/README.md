@@ -71,7 +71,10 @@ NUL-separated with a count):
 
 The main loop drains each run's stdout and stderr into
 `Module.boxedwineHost.output` and reports its end to
-`Module.boxedwineHost.exit`, after the last output.
+`Module.boxedwineHost.exit`, after the last output. The exit is reported when
+the spawned process ends, and the host ends of its pipes close with it: a
+background child it leaves running (`sh -c 'sleep 1 & echo x'`) loses what it
+writes to the inherited stdout or stderr later.
 
 ## Networking
 

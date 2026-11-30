@@ -37,6 +37,7 @@ fetch_text() {
 wine_license="$(fetch_text "$WINE/LICENSE" ae025f125a5d639f0f7abe5146efa1e3d7453cc10b744b2910806fa3f46626ef)"
 lgpl="$(fetch_text "$WINE/COPYING.LIB" e237fa56668030e928551ddd60f05df5fe957f75eab874bbd017e085ed722e7c)"
 gpl="$(fetch_text "$BOXEDWINE/license.txt" 32b1062f7da84967e7019d01ab805935caa7ab7321a7ced0e30ebe75e5df1670)"
+cnc="$(fetch_text https://raw.githubusercontent.com/FunkyFr3sh/cnc-ddraw/v6.9.0.0/LICENSE a705144535bbfccc05e8310c4f8ab5f0b6f0ec2c9371b76ca5a522cf90e031f5)"
 {
   printf '%s\n' \
     "fs/$HOMESCOOP_TARBALL_NAME is Boxedwine's Wine 11.0 web filesystem, revision $VERSION," \
@@ -48,8 +49,10 @@ gpl="$(fetch_text "$BOXEDWINE/license.txt" 32b1062f7da84967e7019d01ab805935caa7a
     "- The TinyCore Linux 15 userland and libraries (/bin, /lib, /usr, /usr/local):" \
     "  mostly GPL-2.0 and LGPL-2.1 (the texts below), and other free licences," \
     "  per package." \
-    "- The addons in C:\\ddraw (cnc-ddraw, MIT) and C:\\webgl (a WineD3D build," \
-    "  LGPL-2.1-or-later)." \
+    "- cnc-ddraw 6.9 (C:\\ddraw\\ddraw.dll): MIT, below. The shaders in" \
+    "  C:\\ddraw\\Shaders are libretro's glsl-shaders, each under the licence" \
+    "  in its own header." \
+    "- The WebGL WineD3D build in C:\\webgl: LGPL-2.1-or-later, as Wine." \
     "" \
     "SOURCES.md says where each part's source is." \
     "" \
@@ -61,6 +64,8 @@ gpl="$(fetch_text "$BOXEDWINE/license.txt" 32b1062f7da84967e7019d01ab805935caa7a
   cat "$lgpl"
   printf '\n================================================================================\nGNU General Public License, version 2\n================================================================================\n\n'
   cat "$gpl"
+  printf '\n================================================================================\ncnc-ddraw (FunkyFr3sh/cnc-ddraw v6.9.0.0 LICENSE)\n================================================================================\n\n'
+  cat "$cnc"
 } >"$DEST/LICENSE"
 chmod 644 "$DEST/LICENSE"
 homescoop_assert_no_package_links "$DEST"

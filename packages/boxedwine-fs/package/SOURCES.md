@@ -19,4 +19,10 @@ at danoon2/Boxedwine `0fa70a84` (profile `filesystem_wine11.json`, revision
 | GStreamer AVI and WAV parsers, media libraries | `/usr/local/lib/gstreamer-1.0` | `tools/buildWine/build_media_base.py`, `build_wav_base.py` and `build_avi_base.py` at the Boxedwine commit, which pin their upstream sources |
 
 The zip itself carries no licence files (upstream keeps them in separate
-release records); `LICENSE` has Wine's licence, the LGPL 2.1 and the GPL 2.
+release records); `LICENSE` has Wine's licence, the LGPL 2.1, the GPL 2 and cnc-ddraw's MIT notice.
+
+What this file doesn't give is a copy of those sources. Boxedwine's own
+source bundles for its base (`TinyCore15WineBase-media-sources.zip`,
+`-avi-sources.zip`) and its release records are not on boxedwine.org
+(404 on 2026-11-30), and the TinyCore links are to TinyCore's trees, not to a
+copy homescoop keeps (homescoop#2265).

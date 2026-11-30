@@ -32,6 +32,6 @@ Revision 48 needs an engine built from Boxedwine `39a6f6599` or later;
 The zip is an aggregate of separately licensed programs: Wine (LGPL-2.1-or-later),
 the TinyCore Linux userland and libraries (mostly GPL-2.0 and LGPL-2.1), and
 cnc-ddraw (MIT). `LICENSE` has Wine's licence and the LGPL 2.1 and GPL 2
-texts. `SOURCES.md` says where each part's source is: Wine 11.0 with
+texts, and cnc-ddraw's MIT notice. `SOURCES.md` says where each part's source is: Wine 11.0 with
 Boxedwine's patches, the TinyCore base and extensions, and Boxedwine's
 filesystem builder.
