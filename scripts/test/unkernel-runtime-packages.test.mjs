@@ -5,6 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -69,6 +70,7 @@ with tarfile.open(out, 'w:xz') as t:
         if kind == 'd': ti.type, ti.mode = tarfile.DIRTYPE, 0o755
         elif kind == 'f': ti.mode, data = 0o644, rest.encode(); ti.size = len(data)
         elif kind == 'x': ti.mode, data = 0o755, rest.encode(); ti.size = len(data)
+        elif kind == 'g': ti.mode, data = 0o644, '\\n'.join(f'line {i} {(i * 7919) % 10007}' for i in range(int(rest))).encode(); ti.size = len(data)
         elif kind == 'l': ti.type, ti.linkname, ti.mode = tarfile.SYMTYPE, rest, 0o777
         elif kind == 'h': ti.type, ti.linkname = tarfile.LNKTYPE, rest
         elif kind == 'c': ti.type = tarfile.CHRTYPE
@@ -114,6 +116,42 @@ test('erofs-layer.py: one sorted stream after a root "." entry (so mkfs.erofs ta
     assert.equal(layer(dir, ['--tar', tb, '--strip', '1', '--exclude', 'lib/wine/i386-*']).status, 0);
     assert.ok(first.equals(readFileSync(join(dir, 'out.tar'))), 'the same input gives the same bytes');
     assert.match(readFileSync(join(dir, 'manifest.txt'), 'utf8'), /^f 0755 3 [0-9a-f]{64} - bin\/wine$/m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+// A small layer through the whole of erofs-layer.sh (the pinned mkfs.erofs,
+// built into node_modules/.cache once), under a umask of 077 as another
+// machine's user might have: its sha256 is pinned, so any field the build
+// machine still reaches fails here, before a package build's pin does. The
+// pin was made on darwin-arm64 and checked on arm64 Linux as a user with
+// umask 002; the pipeline's integration job runs it on x86-64.
+// big.txt (about 290 KB) is compressed in 128 KiB clusters, with its tail in
+// the packed inode (-Efragments), whose mode followed the umask before #2263.
+// ('g:' in tarOf generates it, since Linux caps one argument at 128 KiB).
+const BIG_LINES = 30000;
+const BIG = Array.from({ length: BIG_LINES }, (_, i) => `line ${i} ${(i * 7919) % 10007}`).join('\n');
+const FIXTURE_LAYER = { size: 126976, sha256: '9237e91a122617a2733493a4fee1563c7b5a61091ef3235fe249a3ecd86aa332' };
+
+test('erofs-layer.sh: a fixture layer has the same bytes on every build machine', { timeout: 900000 }, () => {
+  const dir = mkdtempSync(join(tmpdir(), 'homescoop-erofs-layer-sh-'));
+  try {
+    const tb = tarOf(dir, 'fixture', [
+      'd:top/', 'x:top/bin/tool:#!/bin/sh\necho tool', 'l:top/bin/alias:tool', 'f:top/share/doc/copyright:MIT',
+      'f:top/share/data/b.txt:same bytes', 'h:top/share/data/a.txt:top/share/data/b.txt', 'f:top/skip/x:left out',
+      `g:top/share/data/big.txt:${BIG_LINES}`,
+    ]);
+    const work = process.env.HOMESCOOP_EROFS_TEST_WORK || join(root, 'node_modules/.cache/homescoop-erofs-layer-test');
+    const out = join(dir, 'fixture.erofs');
+    const r = spawnSync('sh', ['-c', 'umask 077; exec bash "$@"', 'sh', join(root, 'scripts/erofs-layer.sh'), out, 'fixture', '--tar', tb, '--strip', '1', '--exclude', 'skip'], {
+      encoding: 'utf8',
+      env: { ...process.env, HOMESCOOP_ROOT: root, WORK: work },
+    });
+    assert.equal(r.status, 0, r.stderr.slice(-4000));
+    const bytes = readFileSync(out);
+    assert.equal(r.stdout.trim(), `${bytes.length} ${32 + BIG.length}`, 'erofs-layer.sh prints the image size and the file bytes');
+    assert.deepEqual({ size: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex') }, FIXTURE_LAYER);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
