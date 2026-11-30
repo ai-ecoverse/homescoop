@@ -102,6 +102,14 @@ function sha256File(path) {
 // curl --retry count; scripts/test/source-mirrors.test.mjs sets 0 so a 403 fails fast.
 const CURL_RETRY = /^\d+$/.test(process.env.HOMESCOOP_FETCH_RETRY || '') ? process.env.HOMESCOOP_FETCH_RETRY : '5';
 
+/** A ghcr.io blob or manifest url's token and Accept header (scripts/registry-auth.mjs), else nothing. */
+function registryAuth(url) {
+  if (!/^https:\/\/ghcr\.io\/v2\//.test(url)) return [];
+  const r = spawnSync(process.execPath, [join(root, 'scripts/registry-auth.mjs'), url], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`registry-auth ${url}: ${r.stderr}`);
+  return r.stdout.split('\n').filter(Boolean);
+}
+
 /** Download url into a temp dir; the caller removes `dir`. */
 function fetchBlob(url) {
   const dir = mkdtempSync(join(tmpdir(), 'homescoop-sha-'));
@@ -109,7 +117,7 @@ function fetchBlob(url) {
   try {
     execFileSync(
       'curl',
-      ['-fsSL', '--retry', CURL_RETRY, '--retry-all-errors', '--retry-delay', '2', '-o', file, url],
+      ['-fsSL', '--retry', CURL_RETRY, '--retry-all-errors', '--retry-delay', '2', ...registryAuth(url), '-o', file, url],
       { stdio: ['ignore', 'inherit', 'inherit'] }
     );
   } catch (e) {

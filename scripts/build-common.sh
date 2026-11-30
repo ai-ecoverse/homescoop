@@ -158,10 +158,16 @@ homescoop_fetch() {
   # When <url> fails, tries the recipe's mirrors for this pin
   # (source.mirrors, exported by recipe-env.mjs as HOMESCOOP_MIRRORS_<sha256>)
   # in order, and keeps a mirror's bytes only when they match <sha256>.
+  # An OCI registry URL (ghcr.io/v2/…/blobs/sha256:…) gets an anonymous pull
+  # token first (scripts/registry-auth.mjs).
   local url="$1" sha="$2" tarball="$3"
+  local -a auth=()
   if [[ ! -f "$tarball" ]]; then
     echo "== fetch $url"
-    if ! curl -fsSL --retry "${HOMESCOOP_FETCH_RETRY:-5}" --retry-all-errors --retry-delay 2 "$url" -o "$tarball"; then
+    if [[ "$url" == https://ghcr.io/v2/* ]]; then
+      mapfile -t auth < <(node "$HOMESCOOP_ROOT/scripts/registry-auth.mjs" "$url")
+    fi
+    if ! curl -fsSL --retry "${HOMESCOOP_FETCH_RETRY:-5}" --retry-all-errors --retry-delay 2 ${auth[@]+"${auth[@]}"} "$url" -o "$tarball"; then
       rm -f "$tarball"
       local mvar="HOMESCOOP_MIRRORS_$(printf '%s' "$sha" | tr 'A-F' 'a-f')" mirror got
       if [[ "$sha" =~ ^[0-9a-fA-F]{64}$ && -n "${!mvar:-}" ]]; then
@@ -581,7 +587,7 @@ homescoop_rust_wasm_refresh_alloc() {
 }
 
 # Notices for a Rust wasm (homescoop#343): every crate it links, then
-# Rust's standard library and the target's wasi-libc. Call after
+# Rust's standard library and, for a WASI target, its wasi-libc. Call after
 # homescoop_notices_begin. The cargo command and its arguments come from
 # HOMESCOOP_CARGO (an array name, default "cargo"); the same extra
 # arguments (--offline, --config for vendored sources) follow "--".
@@ -637,11 +643,13 @@ homescoop_notice_rust() {
       return 1
       ;;
   esac
-  node "$HOMESCOOP_ROOT/scripts/check-rust-wasi-sdk.mjs" "$rust" "$wasisdk"
   homescoop_notice "Rust $rust standard library (MIT OR Apache-2.0)" \
     "https://raw.githubusercontent.com/rust-lang/rust/$rust/COPYRIGHT" "$copyright" \
     "https://raw.githubusercontent.com/rust-lang/rust/$rust/LICENSE-MIT" "$mit" \
     "https://raw.githubusercontent.com/rust-lang/rust/$rust/LICENSE-APACHE" "$apache"
+  # wasm32-unknown-unknown links no libc: no wasi-libc notice.
+  [[ "$target" != wasm32-unknown-unknown ]] || return 0
+  node "$HOMESCOOP_ROOT/scripts/check-rust-wasi-sdk.mjs" "$rust" "$wasisdk"
   local wl=https://raw.githubusercontent.com/WebAssembly/wasi-libc/$wasisdk
   homescoop_notice "wasi-libc ($wasisdk; Rust's self-contained $target libc)" \
     "$wl/LICENSE" 2711a8b5a5cdfef0e639f96c1aca12ae23d7d64a02d0507f1bdf14d2b27bbc3a \
