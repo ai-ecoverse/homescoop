@@ -1,0 +1,12 @@
+{
+  "harness": "host-node",
+  "host": "node packages/unkernel-pam-slicc/cert/elf.mjs --tarball <package.tgz | npm spec>: unpacks the package and parses both modules' ELF headers, dynamic sections, dynamic symbols and version needs. The modules run inside an unkernel guest's sudo; slicc-linux's integration test runs them there.",
+  "checklist": [
+    "cert/elf.mjs: slicc.unkernel.pam names lib/aarch64-linux-gnu/security/pam_slicc.so and lib/aarch64-linux-musl/security/pam_slicc.so, and lib/SHA256SUMS matches both",
+    "cert/elf.mjs: each is ELF64 little-endian EM_AARCH64 ET_DYN with soname pam_slicc.so, DT_NEEDED libpam.so.0 and the guest's libc (libc.so.6 for glibc, libc.so for musl) only, and exports exactly pam_sm_authenticate and pam_sm_setcred (-fvisibility=hidden)",
+    "cert/elf.mjs: the glibc module needs no symbol version past GLIBC_2.17 (zig cc -target aarch64-linux-gnu.2.17), so Debian 13 and any glibc 2.17 or later loads it; the musl module has no version needs"
+  ],
+  "ci": [
+    "node packages/unkernel-pam-slicc/cert/elf.mjs --tarball .homescoop-out/package.tgz"
+  ]
+}
