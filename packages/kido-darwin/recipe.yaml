@@ -13,8 +13,8 @@ npm: "@ai-ecoverse/kido-darwin"
 summary: "kido's Darwin guest (KidoDarwin 26.5) for kido-wasm: kernel, initrd and a packed 8 GiB disk"
 image:
   ref: "ghcr.io/kido-sh/darwin"
-  tag: "26.5-20261129"
-  # The tag's image index; its one manifest (arm64 darwin) is source.url.
+  release: "26.5-20261129"
+  # The release tag's image index; its one manifest (arm64 darwin) is source.url.
   index: "sha256:62f8e0c7a40909f3b959b640c8198a1258814d680b91cb3cd20d766d9c3e4692"
 guest:
   name: "Darwin 25.5.0"

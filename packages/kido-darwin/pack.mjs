@@ -116,7 +116,7 @@ export async function packDisk(file, totalBytes, out) {
 export function spec(recipe) {
   const { image, guest, source } = recipe;
   return {
-    image: { ref: image.ref, tag: image.tag, index: image.index, manifest: { digest: source.sha256 } },
+    image: { ref: image.ref, tag: image.release, index: image.index, manifest: { digest: source.sha256 } },
     guest: { name: guest.name, arch: guest.arch, ramMib: Number(guest.ramMib), setup: guest.setup },
     boot: { args: guest.bootArgs, prompt: guest.prompt },
   };
