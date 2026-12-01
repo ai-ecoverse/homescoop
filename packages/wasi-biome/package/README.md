@@ -10,7 +10,7 @@ biome lint src
 ```
 
 `bin/biome.wasm` is Biome's CLI (`biome_cli`) built by homescoop from
-biomejs/biome 2.6.8 for `wasm32-wasip1-threads`, with the toolchain Biome
+biomejs/biome 2.6.9 for `wasm32-wasip1-threads`, with the toolchain Biome
 pins. `@biomejs/wasm-web` is a library for a JavaScript host, not a CLI, and
 Biome publishes no WASI build.
 
@@ -70,7 +70,7 @@ right one, and `BIOME_BINARY` would hide it. Guard it, for instance in
 [ "$(uname -m)" = wasm32 ] && export BIOME_BINARY=/usr/bin/biome
 ```
 
-`cert/npm-launcher.mjs` certifies the launcher (2.6.8's, verbatim): without
+`cert/npm-launcher.mjs` certifies the launcher (2.6.9's, verbatim): without
 `BIOME_BINARY` it fails, with it `--version` names this Biome and `ci` exits 0
 on a clean project and 1 on an unformatted file. biome-jsh is not certified here.
 
