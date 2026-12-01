@@ -13,14 +13,14 @@ inputs:
   - scripts/build-common.sh
   - scripts/rust-wasm-refresh-alloc.rs
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
-version: "0.1.28"
+version: "0.1.29"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
-summary: "impeccable engine 0.1.28 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
+summary: "impeccable engine 0.1.29 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
 source:
   url: "https://github.com/pbakaus/impeccable/archive/refs/tags/engine-v{{version}}.tar.gz"
-  sha256: "fafa269ad91ae95829d74865797eacdb2b176cce7a6aa56b60ac85cfaea0e635"
+  sha256: "2072b23a1c3b5d7e4b86231ce95ddc34fee9be6553105da038a0f391a3a8da96"
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 64MiB
@@ -177,3 +177,19 @@ about:
     only from loop connect / disconnect, which refuse off macOS.
     foundations-scan's new error-capture and legal-page checks build as
     is. No new crates.
+    0.1.29-1: 0001 rebased onto engine-v0.1.29. The router now buffers
+    its finite --json verbs and answers critique-storage and audit-storage
+    write as JSON ({path}, or reportsOff when the project turned reports
+    off), adding savedTo from account's upload receipts; on wasm it
+    buffers the same way with no receipts, since account stays native.
+    Reports on a path target land in the store of the workspace holding
+    it, named relative to that root (cert/stores.mjs). The new account
+    verbs taste and critique-frames (Chrome frames of an uploaded
+    critique, the new critique_frames module) stay native and refuse with
+    "needs Impeccable account sign-in". common's new detached-worker spawn
+    returns wasix-command's Child and is reached only from native code;
+    serve-question's state keeps process_id() beside its new startedAt.
+    context --focus, foundations --quiet / --github, doctor's compacted
+    DESIGN.md check build as is, and so does the detector's new source
+    line for each element finding (line 1: in the text, line in --json, a
+    SARIF region; cert/sampled.mjs expects it). No new crates.
