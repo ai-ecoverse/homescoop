@@ -57,6 +57,15 @@ impeccable`, which this build can't start, so Cursor is reported as not
 connected with its entry written. An opencode with only an
 `opencode.jsonc` gets the line to add by hand, and nothing is written.
 
+**Saved reports** (`critique-storage write`, `audit-storage write`) answer
+`--json` with one JSON document since 0.1.29: `{"path": …}`, or
+`{"saved": false, "reportsOff": true, "message": …}` when the project turned
+reports off. Without sign-in nothing uploads, so there is never a `savedTo`.
+Since 0.1.29 a report on a file lands in the store of the workspace that holds
+it (`apps/web/.impeccable/critique/`, as `context --target apps/web` resolves
+it), named relative to that workspace, so the same file gets the same name
+from any directory. `context --focus` takes `web`, `slides` or `motion`.
+
 **Foundations** (`impeccable foundations [path] [--json]`, since 0.1.24)
 checks the product foundations the project's files show (secrets in the
 repository, giant files, CI that runs the tests, dependency scanning, icons,
@@ -97,7 +106,8 @@ running app's DevTools port), `serve-question` and the capture verbs refuse
 with `not available in this build yet` instead of `Unknown command`, and so
 do the account verbs: `login`, `logout`, `whoami`, `health` since 0.1.22,
 `setup`, `critiques` since 0.1.23, `world`, `taste-refresh` since 0.1.24,
-`status` since 0.1.25, and `mcp` and `switches-refresh` since 0.1.27.
+`status` since 0.1.25, `mcp` and `switches-refresh` since 0.1.27, and
+`taste` and `critique-frames` since 0.1.29.
 `motion-capture` (since 0.1.25), `first-viewport` and `shot` (since 0.1.27)
 drive a Chrome and refuse the same way, and so do `agents running`
 (since 0.1.27), which lists the sessions `mcp` records, and `walkthrough`

@@ -177,3 +177,18 @@ about:
     only from loop connect / disconnect, which refuse off macOS.
     foundations-scan's new error-capture and legal-page checks build as
     is. No new crates.
+    0.1.29-1: 0001 rebased onto engine-v0.1.29. The router now buffers
+    its finite --json verbs and answers critique-storage and audit-storage
+    write as JSON ({path}, or reportsOff when the project turned reports
+    off), adding savedTo from account's upload receipts; on wasm it
+    buffers the same way with no receipts, since account stays native.
+    Reports on a path target land in the store of the workspace holding
+    it, named relative to that root (cert/stores.mjs). The new account
+    verbs taste and critique-frames (Chrome frames of an uploaded
+    critique, the new critique_frames module) stay native and refuse with
+    "needs Impeccable account sign-in". common's new detached-worker spawn
+    returns wasix-command's Child and is reached only from native code;
+    serve-question's state keeps process_id() beside its new startedAt.
+    context --focus, foundations --quiet / --github, doctor's compacted
+    DESIGN.md check and the detector's SARIF source lines build as is. No
+    new crates.
