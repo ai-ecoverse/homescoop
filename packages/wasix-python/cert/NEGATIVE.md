@@ -1,8 +1,8 @@
 ## Spawn attributes: 3.15.2-1 versus 3.15.2-2
 
-The CI control runs the same child probe with npm `@ai-ecoverse/wasix-python@3.15.2-1` on slicc-kernel 1.195.29. It checks for these differences: the `start_new_session=True` child keeps the parent's session, `process_group=0` is rejected by the old subprocess wrapper before a child starts, a direct `os.posix_spawn` with `setpgroup=0` keeps the parent group, and `setsigmask={SIGUSR1}` leaves the parent's SIGUSR2 mask in place. The probe reads the session and group from the child's `/proc/self/stat` (the WASIX libc's `getsid(0)` is a stub) and the mask from `signal.pthread_sigmask`.
+The CI control runs the same child probe with npm `@ai-ecoverse/wasix-python@3.15.2-1` on slicc-kernel 1.195.29. It checks for these differences: the `start_new_session=True` child keeps the parent's session, `process_group=0` is rejected by the old subprocess wrapper before a child starts, a direct `os.posix_spawn` with `setpgroup=0` keeps the parent group, and neither `setsigmask={SIGUSR1}` nor `setsigmask=()` replaces the parent's SIGUSR2 mask. The probe reads the session and group from the child's `/proc/self/stat` (the WASIX libc's `getsid(0)` is a stub) and the mask from `signal.pthread_sigmask`.
 
-The plain `os.posix_spawn` and `os.system` rows are controls for both versions: the plain child inherits the session, group and mask; the shell prints its environment marker and exits with status 7.
+The plain `os.posix_spawn` and `os.system` rows are controls for both versions: the plain child inherits the session, group and mask; the shell evaluates `6 * 7`, prints `42` and exits with status 7. Direct spawns with no flags and with `setsigmask=()` each pass the same explicit environment value to the child. The WASIX `system()` implementation supplies an empty environment on both revisions (#2316), so the shell control tests its command and status, not environment propagation.
 
 ## The no-repin guard: the patch-range py-* nest 3.15.0-10 under 3.15.2-1 (3.15.2-1; homescoop#1939; 2026-11-18)
 
