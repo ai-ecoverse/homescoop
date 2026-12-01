@@ -70,7 +70,7 @@ diff --git a/Cargo.toml b/Cargo.toml
 +reqsign-core = { path = "homescoop-crates/reqsign-core-3.3.2" }
 +reqsign-google = { path = "homescoop-crates/reqsign-google-3.2.0" }
 +reqsign-http-send-reqwest = { path = "homescoop-crates/reqsign-http-send-reqwest-4.0.7" }
-+rustls-native-certs = { path = "homescoop-crates/rustls-native-certs-0.8.4" }
++rustls-native-certs = { path = "homescoop-crates/rustls-native-certs-0.8.5" }
 diff --git a/crates/uv/Cargo.toml b/crates/uv/Cargo.toml
 --- a/crates/uv/Cargo.toml
 +++ b/crates/uv/Cargo.toml

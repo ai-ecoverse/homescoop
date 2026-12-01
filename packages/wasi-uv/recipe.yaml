@@ -4,12 +4,12 @@
 name: wasi-uv
 builder: host
 # renovate: datasource=github-releases depName=astral-sh/uv
-version: "0.13.9"
+version: "0.13.10"
 npm: "@ai-ecoverse/wasi-uv"
 summary: "uv 0.13 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
 source:
   url: "https://github.com/astral-sh/uv/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "66b26bd860dd35790bd7e3b721bbb3d39451cb18e3ff25fb0557d25a26f06c00"
+  sha256: "70ca6903100629c77f0539ed2944dcada30d05448eee8bae51a2b28c36b02ca9"
   epoch: "1792457197"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#675).
 reproducible: true
@@ -85,6 +85,11 @@ about:
     the series and lock.json apply unchanged, and no new crate needs a
     licence pin. cert/redirect.mjs covers 0.13.9's PEP 832 .venv
     redirect files for uv pip, uv sync and uv run.
+    0.13.10-1: rustls-native-certs 0.8.5 (crates/ renamed, the patch
+    applies unchanged; 0.8.5's read-once SSL_CERT_DIR check is cfg(unix),
+    so WASI still reads every file); 0001 names the new path. The rest of
+    the series and lock.json apply unchanged, and no new crate needs a
+    licence pin.
     crates/: hyper-util (dial via wasix-net), rustls-native-certs,
     cargo-util (compile on WASI), reqsign-core/-google/-http-send-reqwest
     and astral-reqwest-middleware/-retry (mechanical: wasm32 means
