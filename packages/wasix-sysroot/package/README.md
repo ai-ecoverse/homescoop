@@ -42,6 +42,7 @@ Since 2025.9.30-18:
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
 Since **2025.9.30-45**, `posix_spawn` now passes its `POSIX_SPAWN_*` attributes to the kernel and fails if the kernel refuses them. A null attribute pointer, zero flags, or `POSIX_SPAWN_USEVFORK` alone still use `proc_spawn3`. All other flag sets use `slicc.posix_spawn1` once, with no retry.
+A request with `POSIX_SPAWN_SETSCHEDPARAM` or `POSIX_SPAWN_SETSCHEDULER` now fails with `ENOTSUP` and starts no child; -44 silently dropped these flags.
 
 Programs linked against -45 require **slicc-kernel >=1.195.29**. Linking `posix_spawn` (including through `posix_spawnp` or musl’s `system()`) adds the import even if the program never calls it. On an older kernel such as 1.195.23 the WASIX loader supplies an `ENOSYS` stub: the program instantiates, but a spawn that needs the new import returns `ENOSYS` without starting a child. `system()` sets `SETSIGDEF | SETSIGMASK` and returns -1 with that errno. A prelinked command needs a rebuild and its own `engines.slicc-kernel` declaration; installing this package changes no existing command.
 
