@@ -2,6 +2,7 @@
 // NEW_RELIC_API_KEY through the kernel's network (ctx.serve): the transport
 // sees each request, Api-Key included, and nothing else.
 import { KEY, QUERY, asUser, output, requests, stub } from './lib/stub.mjs'
+import { userAgent, versionStdout } from './lib/version.mjs'
 
 export default async function (ctx) {
   const { assert } = ctx
@@ -10,7 +11,7 @@ export default async function (ctx) {
 
   const version = await newrelic(['newrelic', 'version'])
   assert.equal(version.status, 0, output(version))
-  assert.equal(version.stdout, 'newrelic version 0.117.0\n')
+  assert.equal(version.stdout, versionStdout())
 
   const help = await newrelic(['newrelic', '--help'])
   assert.equal(help.status, 0, output(help))
@@ -34,7 +35,7 @@ export default async function (ctx) {
   assert.equal(seen[0].method, 'POST')
   assert.equal(seen[0].url, 'https://api.newrelic.com/graphql')
   assert.equal(seen[0].key, KEY)
-  assert.equal(seen[0].agent, 'newrelic-cli/0.117.0 (https://github.com/newrelic/newrelic-cli)')
+  assert.equal(seen[0].agent, userAgent())
   assert.equal(JSON.parse(seen[0].body).query, QUERY)
 
   // nrql query is NerdGraph too.
