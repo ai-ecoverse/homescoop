@@ -190,5 +190,6 @@ about:
     returns wasix-command's Child and is reached only from native code;
     serve-question's state keeps process_id() beside its new startedAt.
     context --focus, foundations --quiet / --github, doctor's compacted
-    DESIGN.md check and the detector's SARIF source lines build as is. No
-    new crates.
+    DESIGN.md check build as is, and so does the detector's new source
+    line for each element finding (line 1: in the text, line in --json, a
+    SARIF region; cert/sampled.mjs expects it). No new crates.

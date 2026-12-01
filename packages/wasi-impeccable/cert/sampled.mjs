@@ -76,7 +76,7 @@ export default async function ({ run, write, read, assert }) {
   clean('detect --json light.html', light);
   assert.equal(light.status, 2, show('detect --json light.html', light));
   const found = JSON.parse(light.stdout);
-  assert.deepEqual(found.map((f) => [f.antipattern, f.file, f.snippet]), [['low-contrast', `${site}/light.html`, SAMPLED]], show('detect --json light.html', light));
+  assert.deepEqual(found.map((f) => [f.antipattern, f.file, f.line, f.snippet]), [['low-contrast', `${site}/light.html`, 1, SAMPLED]], show('detect --json light.html', light));
 
   const entry = JSON.parse((await read(`${H}/.impeccable/sample-cache/${fnv64(`${site}/light.png`)}.json`)) ?? 'null');
   assert.ok(entry, show('the sample cache entry for light.png', light));
@@ -91,7 +91,7 @@ export default async function ({ run, write, read, assert }) {
   const again = await imp(['detect', 'light.html']);
   clean('detect light.html (cached)', again);
   assert.equal(again.status, 2, show('detect light.html (cached)', again));
-  assert.ok(again.stderr.includes(`  [low-contrast] ${SAMPLED}\n`), show('detect light.html (cached)', again));
+  assert.ok(again.stderr.includes(`  line 1: [low-contrast] ${SAMPLED}\n`), show('detect light.html (cached)', again));
   assert.match(again.stderr, /^1 anti-pattern found\.$/m, show('detect light.html (cached)', again));
 
   const dark = await imp(['detect', '--json', 'dark.html']);
@@ -114,7 +114,7 @@ export default async function ({ run, write, read, assert }) {
   assert.equal(result.ruleId, 'low-contrast', show('detect --sarif light.html', sarif));
   assert.equal(result.level, 'warning', show('detect --sarif light.html', sarif));
   assert.ok(result.message.text.startsWith(`${SAMPLED}\n`), show('detect --sarif light.html', sarif));
-  assert.deepEqual(result.locations[0].physicalLocation.artifactLocation, { uri: 'light.html', uriBaseId: '%SRCROOT%' }, show('detect --sarif light.html', sarif));
+  assert.deepEqual(result.locations[0].physicalLocation, { artifactLocation: { uri: 'light.html', uriBaseId: '%SRCROOT%' }, region: { startLine: 1 } }, show('detect --sarif light.html', sarif));
 
   const quiet = await imp(['detect', '--sarif', 'dark.html']);
   clean('detect --sarif dark.html', quiet);

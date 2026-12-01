@@ -27,8 +27,10 @@ data-URI `background-image` against the image's pixels, decoded in the
 engine, and caches the samples under `~/.impeccable/sample-cache/`, which the
 edit hook reads. `detect --sarif` (since 0.1.27) writes a SARIF 2.1.0 log,
 and `detect --report-unused-ignores` lists inline waivers that waived
-nothing. `design-compact` (since 0.1.27) proposes a long DESIGN.md as the
-map `context` carries and, with `--write`, moves the original to
+nothing. Since 0.1.29 each finding on an element names the line its start tag
+opens on (`line 1: …`, `line` in `--json`, a SARIF `region`).
+`design-compact` (since 0.1.27) proposes a long DESIGN.md as the map `context`
+carries and, with `--write`, moves the original to
 `.impeccable/design-full.md`; `design-lookup <term>` finds a token or
 section in either. `font-fetch "<Family>"` (since 0.1.27) downloads a
 Google font's latin and latin-ext WOFF2 files into the project through the
