@@ -40,6 +40,8 @@ if [[ -n "$repack_from" ]]; then
   mkdir -p "$OUT"
   node "$ROOT/scripts/repack-published.mjs" "$name" --out "$OUT"
   node "$ROOT/scripts/sync-package-version.mjs" --assert-tarball "$OUT/package.tgz"
+  echo "== host-run: kernel imports need their engines.slicc-kernel floor (scripts/kernel-import-floors.json)"
+  node "$ROOT/scripts/gate.mjs" kernel-import-floor -- node "$ROOT/scripts/kernel-import-floor.mjs" "$OUT/package.tgz"
   echo "== host-run: $OUT/package.tgz"
   exit 0
 fi
@@ -209,4 +211,6 @@ cp "$OUT/$tgz" "$OUT/package.tgz"
 echo "== host-run: assert packed tarball version is npm-publishable"
 node "$ROOT/scripts/sync-package-version.mjs" --assert-tarball "$OUT/package.tgz"
 node "$ROOT/scripts/command-modes.mjs" --check "$OUT/package.tgz"
+echo "== host-run: kernel imports need their engines.slicc-kernel floor (scripts/kernel-import-floors.json)"
+node "$ROOT/scripts/gate.mjs" kernel-import-floor -- node "$ROOT/scripts/kernel-import-floor.mjs" "$OUT/package.tgz"
 echo "== host-run: $OUT/package.tgz"

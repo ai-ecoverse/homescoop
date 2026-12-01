@@ -52,6 +52,23 @@ version (`scripts/check-exact-pins.mjs`, [docs/versioning.md](docs/versioning.md
 a pin-only bump is a packaging-only repack of the published tarball
 ([docs/ladder-builds.md](docs/ladder-builds.md#packaging-only-repack)).
 
+A kernel import that older kernels lack needs a floor in the package's own
+`engines.slicc-kernel`. [`scripts/kernel-import-floors.json`](scripts/kernel-import-floors.json)
+lists each such import (`module`, `name`, the first `kernel` that has it, and
+`why`): today `slicc.posix_spawn1` at 1.195.29, which wasix-sysroot
+2025.9.30-45 links into `posix_spawn`, `posix_spawnp` and `system()`. An
+older kernel stubs it with ENOSYS, so the program loads and then fails to
+spawn. `host-run.sh` runs `scripts/kernel-import-floor.mjs` on every
+`package.tgz` it packs, on the build and the repack path, so CI's host-build
+and rebuild jobs check each package a PR builds. It reads the import section
+of every file in the tarball that starts with the wasm magic (extensionless
+commands and `.so` side modules included). If one imports a listed pair, the
+package fails unless its `engines.slicc-kernel` admits no kernel below that
+pair's floor: `>=1.195.29` and `>=1.196.0` pass; `>=1.195.28`,
+`>=1.195.0 <2`, `*` and no field fail. A module whose import section can't
+be read fails too. A package that is not rebuilt has no artifact and is not
+checked. The next kernel import is one more line in the JSON.
+
 ```bash
 node scripts/read-recipe.mjs zlib --field builder
 node scripts/list-touched-packages.mjs --base origin/main --head HEAD
