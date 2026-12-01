@@ -8,7 +8,8 @@ group = if actual == Process.pid then "own"
 puts "#{label}: #{group}"
 exit 7`;
 
-const PARENT = `parent = Integer(File.read("/proc/self/stat").split.fetch(4)).to_s
+const PARENT = `$stdout.sync = true
+parent = Integer(File.read("/proc/self/stat").split.fetch(4)).to_s
 ruby = ["ruby", "--disable-gems", "-e"]
 probe = [*ruby, ARGV.fetch(0)]
 check = ->(*args) {
