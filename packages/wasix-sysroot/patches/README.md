@@ -496,3 +496,11 @@ slicc-kernel 1.183.0 and later give a granted serial port a device file (`/dev/t
 - **Not changed:** `TCGETS`/`TCSETS*` still go through `tcgetattr`/`tcsetattr` (the kernel's `TCSADRAIN`/`TCSAFLUSH` drain a serial node first), `TIOCGWINSZ`/`TIOCSWINSZ` through `slicc_tty.winsize`. Requests not listed are EINVAL, as before, and never reach the kernel. The public `<sys/ioctl.h>` keeps WASIX's numbers; the Linux ones are `SLICC_LINUX_*` in `slicc_tty.h`.
 - **Build:** `tcsendbreak` joins the -21 members in `build-incremental.sh`, and every `libc.a` must import `__slicc_tty_ioctl`.
 - **Tests:** `test/r44.c`, on slicc-kernel 1.186.0 (`R44_KERNEL=1`) with `/dev/ttyUSB0` added by `kernel.devices.add` and a loopback hook in `test/r44.mjs` (writes come back as reads; `control('signals')` reports CTS and CD), opened through its `/dev/serial/by-id` link. Each request's answer is a row, and the hook's `control` calls (`signals`, `setSignals` for DTR/RTS and break, `flush`, `configure` with 250000, 460800, 921600 and 115200) are checked in order. The hook holds each write for 400 ms, so `TIOCOUTQ` reads 5 and `tcdrain` must wait for it, and after the hook removes the node both `FIONREAD` numbers must be EIO (the `poll_oneoff` fallback gives 0): those rows fail if either call skips the import. Pipes, a closed fd and a pty have rows too. On the cert kernel 1.132.1 the same program gives -43's answers.
+
+## -45: `posix-spawn-attributes.patch` — pass spawn attributes to the kernel
+
+`build-source.sh` patches wasix-libc v2026-07-03.1 before compiling each variant. The incremental overlays keep that `posix_spawn.o` and reject a source base without the import.
+
+The first 13 arguments of `slicc.posix_spawn1` use the `proc_spawn3` layout, including the ordered dispositions used by `SETSIGDEF`. After them come the musl flags (excluding the `USEVFORK` hint), the requested process group or zero, the low and high words of the requested signal mask or zeros (signal N is bit N−1), and the PID output address. On success libc stores the PID if the caller requested it; on error it returns the kernel errno without a second spawn.
+
+**Tests:** `cert/r45.c` reads the child’s session and process group from `/proc/self/stat` and its signal mask from `sigprocmask`. The error rows check both the errno and the absence of a child. No upstream report (project rule).

@@ -117,6 +117,7 @@ for v in "${VARIANTS[@]}"; do
   done
   "$LLVM_AR" r "$lib" "$FS_OBJ/$flavour/posix.o" "$FS_OBJ/$flavour/at_fdcwd.o"
   undef="$("$LLVM_NM" -u "$lib" 2>/dev/null)"
+  grep -qw __slicc_posix_spawn1 <<<"$undef" || { echo "homescoop: $lib lacks slicc.posix_spawn1; rebuild the source base" >&2; exit 1; }
   grep -q __slicc_fs_fd_chmod <<<"$undef" || { echo "homescoop: $lib lacks slicc_fs imports" >&2; exit 1; }
   echo "  $v ($flavour)"
 done

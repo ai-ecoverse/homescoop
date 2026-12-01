@@ -23,7 +23,7 @@
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { arg, asyncify, command, here, keepSync, kernel, meta, sideModule, sysroot, wasixcc } from './harness.mjs';
 import { ptySession } from '../../../scripts/browser-cert/context.mjs';
@@ -33,8 +33,10 @@ if (!arg(args, '--tarball')) {
   console.error('usage: run-modes.mjs --tarball <wasix-sysroot package.tgz> [--probe NAME] [--variant ehpic] [--kernel-dir <dir> | --kernel <npm spec>] [--allow-absent]');
   process.exit(2);
 }
-const tarball = resolve(arg(args, '--tarball'));
-const probe = arg(args, '--probe') ?? 'modes';
+const input = arg(args, '--tarball');
+const tarball = input.startsWith('@') ? input : resolve(input);
+const source = arg(args, '--probe') ?? 'modes';
+const probe = basename(source);
 // --variant ehpic builds the probe against sysroot-ehpic (legacy EH, PIC:
 // what wasix-python links) instead of wasixcc's default.
 const VARIANTS = {
@@ -55,10 +57,10 @@ try {
   const prefix = sysroot(tarball, join(work, 'sysroot'));
   console.log(`== ${probe}.wasm (pinned wasixcc, ${variant} variant)`);
   const pkg = join(work, `${probe}-pkg`);
-  const spec = await import(pathToFileURL(join(here, `${probe}.mjs`)).href);
+  const spec = await import(pathToFileURL(join(here, `${source}.mjs`)).href);
   const build = spec.build ?? {};
   const env = { ...wasixcc(work), ...VARIANTS[variant], ...(build.env ?? {}) };
-  command(env, prefix, probe, pkg, probe);
+  command(env, prefix, source, pkg, probe);
   if (build.asyncify) {
     keepSync(pkg, probe);
     build.preAsyncified = !asyncify(env, join(pkg, `bin/${probe}.wasm`));
@@ -72,10 +74,10 @@ try {
   const ctx = { assert, requireNative: meta.slicc_fs === true && !args.includes('--allow-absent'), run: k.run, kernel: k.kernel, pty: (argv, o) => ptySession(k.kernel, argv, o), wasm: join(pkg, `bin/${probe}.wasm`), kernelVersion: k.version, variant, preAsyncified: build.preAsyncified === true, side: side && `/tmp/lib${build.side}.so` };
   try {
     await spec.default(ctx);
-    console.log(`PASS test/${probe}.mjs`);
+    console.log(`PASS ${join('test', source)}.mjs`);
   } catch (e) {
     process.exitCode = 1;
-    console.log(`FAIL test/${probe}.mjs\n${e.stack}`);
+    console.log(`FAIL ${join('test', source)}.mjs\n${e.stack}`);
   }
   await k.kernel.terminate();
 } finally {
