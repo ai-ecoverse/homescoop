@@ -1,4 +1,4 @@
-const PATCHED = [
+export const PATCHED = [
   'astral-reqwest-middleware 0.5.1',
   'astral-reqwest-retry 0.9.1',
   'cargo-util 0.2.32',
@@ -6,11 +6,11 @@ const PATCHED = [
   'reqsign-core 3.3.2',
   'reqsign-google 3.2.0',
   'reqsign-http-send-reqwest 4.0.7',
-  'rustls-native-certs 0.8.4',
+  'rustls-native-certs 0.8.5',
 ];
 
-const ASTRAL_CODEC = ['archive-trait 0.0.16', 'tar-codec 0.0.16', 'tar-framing 0.0.16'];
-const ASTRAL_CODEC_LICENCE = 'https://raw.githubusercontent.com/astral-sh/astral-codec/072c722cbe4632ac4e938fa53bf15ce27ad4d5df/LICENSE-MIT';
+export const ASTRAL_CODEC = ['archive-trait 0.0.16', 'tar-codec 0.0.16', 'tar-framing 0.0.16'];
+export const ASTRAL_CODEC_LICENCE = 'https://raw.githubusercontent.com/astral-sh/astral-codec/072c722cbe4632ac4e938fa53bf15ce27ad4d5df/LICENSE-MIT';
 
 export default async function ({ read, assert, npmName }) {
   const text = await read(`/node_modules/${npmName}/THIRD-PARTY-NOTICES.md`);

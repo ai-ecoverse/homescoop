@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { REPORTS, olderThan, recipeVersion, reportsVersion } from '../../packages/wasi-uv/cert/lib/version.mjs';
 import { COMMAND, FIXED_IN, SPURIOUS, checkExport, expectedExport, exportsSpurious } from '../../packages/wasi-uv/cert/export.mjs';
 import { SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, checkPrefix, checkRedirectFile, checkSync } from '../../packages/wasi-uv/cert/redirect.mjs';
+import notices, { ASTRAL_CODEC, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
 
 const dir = new URL('../../packages/wasi-uv/', import.meta.url);
 const pkg = JSON.parse(readFileSync(new URL('package/package.json', dir), 'utf8'));
@@ -137,23 +138,51 @@ const crateVersions = () => readdirSync(new URL('crates/', dir))
 const firstPatch = readFileSync(new URL('0001-wasi-build-uv-for-wasm32-wasip1-threads.patch', dir), 'utf8');
 const certMeta = JSON.parse(source('meta.json'));
 
-function checkCrateRefresh (crates, patch, meta) {
+function checkCrateRefresh (crates, patch, meta, patched) {
   for (const [name, version] of crates) {
     assert.ok(patch.includes(`+${name} = { path = "homescoop-crates/${name}-${version}" }`), `0001's [patch.crates-io] names ${name} ${version}`);
     assert.ok(`crates/${name}-${version}.patch` in meta.patches, `cert/meta.json lists ${name} ${version}`);
+    assert.ok(patched.includes(`${name} ${version}`), `cert/notices.mjs's PATCHED names ${name} ${version}`);
   }
+  assert.equal(patched.length, crates.length, `cert/notices.mjs's PATCHED names exactly the ${crates.length} crates/*.patch crates`);
 }
 
-test('every crates/*.patch version matches 0001 and cert/meta.json', () => {
+test('every crates/*.patch version matches 0001, cert/meta.json and cert/notices.mjs', () => {
   assert.equal(crateVersions().length, 8);
-  checkCrateRefresh(crateVersions(), firstPatch, certMeta);
+  checkCrateRefresh(crateVersions(), firstPatch, certMeta, PATCHED);
 });
 
 test('NEGATIVE: a half-done crate refresh fails', () => {
   const crate = [['cargo-util', '0.2.32']];
+  const cargoUtil = PATCHED.filter((c) => c.startsWith('cargo-util '));
   const stale = (text) => text.replaceAll('0.2.32', '0.2.31');
-  assert.throws(() => checkCrateRefresh(crate, stale(firstPatch), certMeta), /0001's \[patch\.crates-io\] names cargo-util 0\.2\.32/);
-  assert.throws(() => checkCrateRefresh(crate, firstPatch, JSON.parse(stale(JSON.stringify(certMeta)))), /cert\/meta\.json lists cargo-util 0\.2\.32/);
+  assert.throws(() => checkCrateRefresh(crate, stale(firstPatch), certMeta, cargoUtil), /0001's \[patch\.crates-io\] names cargo-util 0\.2\.32/);
+  assert.throws(() => checkCrateRefresh(crate, firstPatch, JSON.parse(stale(JSON.stringify(certMeta))), cargoUtil), /cert\/meta\.json lists cargo-util 0\.2\.32/);
+  assert.throws(() => checkCrateRefresh(crate, firstPatch, certMeta, cargoUtil.map(stale)), /cert\/notices\.mjs's PATCHED names cargo-util 0\.2\.32/);
+});
+
+test("NEGATIVE: 0.13.9-1's cert/notices.mjs, which still names rustls-native-certs 0.8.4, fails the crates/ refresh", () => {
+  const [, current] = crateVersions().find(([name]) => name === 'rustls-native-certs');
+  const patched09 = PATCHED.map((c) => (c.startsWith('rustls-native-certs ') ? 'rustls-native-certs 0.8.4' : c));
+  assert.throws(() => checkCrateRefresh(crateVersions(), firstPatch, certMeta, patched09), new RegExp(`cert/notices\\.mjs's PATCHED names rustls-native-certs ${current.replaceAll('.', '\\.')}`));
+});
+
+const noticesOf = (crates) => [
+  '# Third-party notices\n',
+  '## Rust 1.99.0 standard library (MIT OR Apache-2.0)\n',
+  ...crates.map(([name, version]) => `## ${name} ${version} (MIT)\n`),
+  ...ASTRAL_CODEC.map((c) => `## ${c} (MIT OR Apache-2.0)\n\n${ASTRAL_CODEC_LICENCE}\n\nPermission is hereby granted, free of charge, to any person\n`),
+].join('\n');
+const runNotices = (text) => notices({ read: async () => text, assert, npmName: pkg.name });
+
+test('notices: a THIRD-PARTY-NOTICES.md with a heading for every crates/*.patch crate passes', async () => {
+  await runNotices(noticesOf(crateVersions()));
+});
+
+test('NEGATIVE: the published 0.13.9-1 notices, with ## rustls-native-certs 0.8.4, fail cert/notices.mjs', async () => {
+  const [, current] = crateVersions().find(([name]) => name === 'rustls-native-certs');
+  const published = crateVersions().map(([name, version]) => [name, name === 'rustls-native-certs' ? '0.8.4' : version]);
+  await assert.rejects(runNotices(noticesOf(published)), new RegExp(`patched homescoop-crates crate rustls-native-certs ${current.replaceAll('.', '\\.')}`));
 });
 
 test("timeout.mjs logs the timeout it causes on purpose as expected, not as a 'wasi-uv: FAIL' line", async () => {
