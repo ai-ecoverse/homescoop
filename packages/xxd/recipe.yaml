@@ -2,7 +2,7 @@
 name: xxd
 builder: host
 # renovate: datasource=github-tags depName=vim/vim extractVersion=^v(?<version>.*)$
-version: "9.2.1398"
+version: "9.2.1400"
 npm: "@ai-ecoverse/wasm-xxd"
 summary: "xxd from vim 9.2.1398 for slicc wasm realm"
 source:
