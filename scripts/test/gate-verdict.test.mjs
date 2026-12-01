@@ -25,6 +25,7 @@ const GATES = {
   'cert-leg': 'scripts/browser-cert/cert-leg.mjs',
   'certified-publish': 'scripts/assert-certified-publish.mjs',
   'threaded-heap': 'scripts/check-threaded-heap.mjs',
+  'kernel-import-floor': 'scripts/kernel-import-floor.mjs',
 };
 if (existsSync(join(root, 'scripts/check-no-debug.mjs'))) GATES['check-no-debug'] = 'scripts/check-no-debug.mjs';
 

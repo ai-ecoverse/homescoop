@@ -8,7 +8,7 @@ import { spawnSync } from 'node:child_process';
 
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..');
 const LICENSE = 'Permission is hereby granted, free of charge, to any person obtaining a copy of this software.\n';
-const FILES = ['host-run.sh', 'build-common.sh', 'read-recipe.mjs', 'recipe-env.mjs', 'check-exact-pins.mjs', 'gate.mjs', 'sync-package-version.mjs', 'check-package-meta.mjs', 'shim-notice.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json', 'check-no-debug.mjs', 'check-no-debug-allowlist.txt', 'check-slicc-cred.mjs', 'command-modes.mjs'];
+const FILES = ['host-run.sh', 'build-common.sh', 'read-recipe.mjs', 'recipe-env.mjs', 'check-exact-pins.mjs', 'gate.mjs', 'sync-package-version.mjs', 'check-package-meta.mjs', 'shim-notice.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json', 'check-no-debug.mjs', 'check-no-debug-allowlist.txt', 'check-slicc-cred.mjs', 'command-modes.mjs', 'kernel-import-floor.mjs', 'kernel-import-floors.json', 'cert-kernel-floor.mjs'];
 
 // A host recipe whose build.sh only writes a file: with `emsdk: false`
 // host-run.sh must not run install-emsdk.sh (a stub here that fails) nor
