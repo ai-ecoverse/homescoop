@@ -4,8 +4,8 @@
 [slicc](https://github.com/ai-ecoverse/slicc) WASIX realm: `ssh`, `ssh-keygen`,
 `scp`, `sftp`, and `ssh-add`.
 
-Built with the pinned wasixcc on **wasix-sysroot 2025.9.30-40** (since
-10.6.0-13; -12 was on -39, -11 on -34, -8 to -10 on -29, -7 on -28, -6 on -22, -5 on -18), linking
+Built with the pinned wasixcc on **wasix-sysroot 2025.9.30-45** (since
+10.6.0-14; -13 was on -40, -12 on -39, -11 on -34, -8 to -10 on -29, -7 on -28, -6 on -22, -5 on -18), linking
 **wasix-openssl 3.5.9-4** and **wasix-zlib 1.3.1-3** via pkg-config only
 (`-Wl,--fatal-warnings`). No `sshd` in this package.
 
@@ -14,6 +14,13 @@ ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
 ssh -o StrictHostKeyChecking=accept-new user@host true
 GIT_SSH_COMMAND=ssh git clone ssh://user@host/repo.git
 ```
+
+## 10.6.0-14
+
+Requires **slicc-kernel ≥ 1.195.29**. When `ssh` runs the X11 setup helper
+through musl `system()`, the requested signal defaults and mask now reach
+the kernel via `slicc.posix_spawn1`. If the kernel refuses those attributes,
+no child starts. `scp` and `sftp` still start `ssh` without attributes.
 
 ## 10.6.0-13
 
@@ -65,8 +72,8 @@ Outbound TCP uses kernel sockets (uplink-routed). Exec mode needs no fork.
 `scp` / `sftp` spawn the `ssh` helper with **`posix_spawnp`** (patch
 `0002-wasix-scp-sftp-posix-spawn.patch`) over a `socketpair`, building each
 call's argv on a **copy** of the option list so multi-source / `-3` stay
-correct. They need a kernel with working `sock_pair`
-(`engines.slicc-kernel` **≥ 1.41.0**; cert pin **1.41.3**).
+correct. These calls still use `proc_spawn3`; the package kernel floor
+and host-node cert pin are both **1.195.29**.
 
 **Unsupported (still `fork` in upstream OpenSSH):** `ProxyCommand`,
 `ProxyJump` (`-J`), and `SSH_ASKPASS` / `ssh-askpass`. They fail with
@@ -81,7 +88,8 @@ backs up `known_hosts` with a copy when `link()` is unavailable (patch
 
 ## Sysroot
 
-**wasix-sysroot 2025.9.30-40**: malloc that uses the initial memory (-40), select/pselect timeouts and socketpair
+**wasix-sysroot 2025.9.30-45**: spawn attributes (-45), serial tty ioctls
+(-44), relative paths, `getcwd` and `/etc/hostname` (-41 to -43), malloc that uses the initial memory (-40), select/pselect timeouts and socketpair
 flags (-18), signals and EINTR (-19), the kernel's users (-20), per-fd
 terminals (-21), the `slicc.libc` marker in every binary (-22), so
 slicc-kernel gives it EINTR semantics, real signal masks (-28,

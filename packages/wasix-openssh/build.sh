@@ -31,8 +31,8 @@ ZLIB_PREFIX="${WASIX_ZLIB_PREFIX:-$DEPS/wasix-zlib/package}"
 
 # Isolated toolchain with the pinned certified wasix-sysroot (until 10.6.0-5
 # this pinned -18 here, which is why it stayed behind).
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-40
-export HOMESCOOP_WASIX_SYSROOT_SHA=9960846c81c78d40a8dfdd58009e66d5ad671a6469947517661b486a4a3d3336
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-45
+export HOMESCOOP_WASIX_SYSROOT_SHA=5837de1938b76012edd58de055beba1ee0da01f056ca49192fd6df7d2d1632bf
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 SYSROOT_VER="$(sed -n 's/.*sysroot=\([^ ]*\).*/\1/p' "$WASIXCC_PREFIX/.homescoop-toolchain" | head -1)"
 [[ "$SYSROOT_VER" == "$HOMESCOOP_WASIX_SYSROOT_VERSION" ]] || { echo "homescoop wasix-openssh: $WASIXCC_PREFIX/.homescoop-toolchain has sysroot ${SYSROOT_VER:-none}, not $HOMESCOOP_WASIX_SYSROOT_VERSION" >&2; exit 1; }
