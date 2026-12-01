@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.125.0",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils",
@@ -54,7 +54,9 @@
     "@ai-ecoverse/wasm-sqlite3@3.54.0-3"
   ],
   "noRepin": true,
+  "ci": ["bash packages/wasix-python/test/spawn-baseline.sh"],
   "checklist": [
+    "3.15.2-2: cert/spawn-attributes.mjs checks the child's session, process group and signal mask, plain spawn inheritance and os.system output and status on slicc-kernel 1.195.29.",
     "base python / python3: sys.executable and sys._base_executable are /usr/bin/python(3) (sitecustomize.py)",
     "python -m venv v works; v/bin/python and /home/v/bin/python3 report sys.prefix /home/v and their own path (\"argv0Path\": true, slicc-kernel#168)",
     "v/bin/pip install requests installs into v/lib/python3.X/site-packages (the package's slicc.python.version), not the user site; base python cannot import it",
@@ -126,7 +128,7 @@
   "users": "enforce",
   "extra_kernels": [
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.186.0",
+      "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
       "why": "slicc-kernel 1.183.0+ serial nodes (kernel.devices) and slicc_tty.ioctl, which wasix-sysroot -44 routes the serial ioctls to: cert/serial/serial.mjs, pyserial and esptool's serial calls on fake ports",
       "specs": [
         "serial.mjs"

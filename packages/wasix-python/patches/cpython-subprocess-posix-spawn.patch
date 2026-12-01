@@ -77,22 +77,24 @@ proc_spawn2/3). The edit patch_subprocess_posix_spawn.py made.
 -                         errread, errwrite):
 -            """Execute program using os.posix_spawn()."""
 +                         errread, errwrite,
-+                         cwd=None, start_new_session=False, pass_fds=()):
++                         cwd=None, start_new_session=False, process_group=-1, pass_fds=()):
 +            """Execute program using os.posix_spawn() (WASIX: always this path)."""
              kwargs = {}
              if restore_signals:
                  # See _Py_RestoreSignals() in Python/pylifecycle.c
-@@ -1964,6 +1959,9 @@ class Popen:
+@@ -1964,6 +1959,11 @@ class Popen:
                          sigset.append(signum)
                  kwargs['setsigdef'] = sigset
  
 +            if start_new_session:
 +                kwargs['setsid'] = True
++            if process_group != -1:
++                kwargs['setpgroup'] = process_group
 +
              file_actions = []
              for fd in (p2cwrite, c2pread, errread):
                  if fd != -1:
-@@ -1976,13 +1974,53 @@ class Popen:
+@@ -1976,13 +1976,53 @@ class Popen:
                  if fd != -1:
                      file_actions.append((os.POSIX_SPAWN_DUP2, fd, fd2))
  
@@ -148,7 +150,7 @@ proc_spawn2/3). The edit patch_subprocess_posix_spawn.py made.
              self._child_created = True
  
              self._close_pipe_fds(p2cread, p2cwrite,
-@@ -1998,7 +2036,7 @@ class Popen:
+@@ -1998,7 +2038,7 @@ class Popen:
                             restore_signals,
                             gid, gids, uid, umask,
                             start_new_session, process_group):
@@ -157,7 +159,7 @@ proc_spawn2/3). The edit patch_subprocess_posix_spawn.py made.
  
              if isinstance(args, (str, bytes)):
                  args = [args]
-@@ -2011,7 +2049,6 @@ class Popen:
+@@ -2011,7 +2051,6 @@ class Popen:
                  args = list(args)
  
              if shell:
@@ -165,7 +167,7 @@ proc_spawn2/3). The edit patch_subprocess_posix_spawn.py made.
                  unix_shell = ('/system/bin/sh' if
                            hasattr(sys, 'getandroidapilevel') else '/bin/sh')
                  args = [unix_shell, "-c"] + args
-@@ -2023,141 +2060,46 @@ class Popen:
+@@ -2023,141 +2062,46 @@ class Popen:
  
              sys.audit("subprocess.Popen", executable, args, cwd, env)
  
@@ -253,10 +255,10 @@ proc_spawn2/3). The edit patch_subprocess_posix_spawn.py made.
 +                    "preexec_fn is not supported on WASIX (no fork); "
 +                    "use env=/cwd=/start_new_session= instead"
 +                )
-+            if process_group != -1 or gid is not None or gids is not None or uid is not None or umask >= 0:
++            if gid is not None or gids is not None or uid is not None or umask >= 0:
 +                raise OSError(
 +                    errno.ENOTSUP,
-+                    "uid/gid/umask/process_group are not supported via "
++                    "uid/gid/umask are not supported via "
 +                    "posix_spawn on this WASIX build"
 +                )
  
@@ -339,7 +341,7 @@ proc_spawn2/3). The edit patch_subprocess_posix_spawn.py made.
 +            self._posix_spawn(
 +                args, executable, env, restore_signals, close_fds,
 +                p2cread, p2cwrite, c2pread, c2pwrite, errread, errwrite,
-+                cwd=cwd, start_new_session=start_new_session, pass_fds=pass_fds,
++                cwd=cwd, start_new_session=start_new_session, process_group=process_group, pass_fds=pass_fds,
 +            )
  
          def _handle_exitstatus(self, sts, _del_safe=_del_safe):

@@ -1,0 +1,33 @@
+import { readFileSync } from 'node:fs';
+
+const script = readFileSync(new URL('./fixtures/spawn-attributes.py', import.meta.url), 'utf8');
+
+export async function observe({ run, write, assert }) {
+  const path = '/home/spawn-attributes.py';
+  await write(path, script);
+  const r = await run(['python3', path]);
+  assert.equal(r.status, 0, `rc=${r.status}\n${r.stdout}\n${r.stderr}`);
+  const rows = Object.fromEntries(r.stdout.trim().split('\n').map(line => JSON.parse(line)));
+  console.log('spawn-attributes:', JSON.stringify(rows));
+  const { parent, plain, shell, status } = rows;
+  assert.deepEqual(parent.mask, [12], 'parent blocks SIGUSR2');
+  assert.notEqual(plain.pid, parent.pid);
+  assert.equal(plain.session, parent.session, 'plain spawn inherits the session');
+  assert.equal(plain.group, parent.group, 'plain spawn inherits the process group');
+  assert.deepEqual(plain.mask, [12], 'plain spawn inherits the parent mask (SIGUSR2)');
+  assert.equal(shell, 'from the parent', 'os.system runs the command with its environment');
+  assert.equal(status, 7, 'os.system returns the command status');
+  return rows;
+}
+
+export default async function (ctx) {
+  const { parent, session, group, newgroup, mask } = await observe(ctx);
+  ctx.assert.notEqual(session.session, parent.session, 'start_new_session leaves the parent session');
+  ctx.assert.equal(session.session, session.pid, 'the child leads its new session');
+  ctx.assert.notEqual(group, 'ENOTSUP', 'process_group=0 starts a child');
+  ctx.assert.notEqual(group.group, parent.group, 'process_group=0 leaves the parent group');
+  ctx.assert.equal(group.group, group.pid, 'the child leads its new process group');
+  ctx.assert.equal(group.session, parent.session, 'a new group stays in the parent session');
+  ctx.assert.equal(newgroup.group, newgroup.pid, 'os.posix_spawn with setpgroup=0 creates a group');
+  ctx.assert.deepEqual(mask.mask, [10], 'setsigmask replaces SIGUSR2 with SIGUSR1');
+}
