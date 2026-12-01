@@ -53,3 +53,5 @@ about:
     homescoop_notice_rust's table).
     2.6.8-2: README and cert/npm-launcher.mjs only: npm's @biomejs/biome
     launcher runs in seven with BIOME_BINARY=/usr/bin/biome (biome-jsh too).
+    2.6.9-1: biome 2.6.9's biome_cli takes self_update and libc from the
+    workspace; 0001's wasi and non-wasi dependency tables do the same.

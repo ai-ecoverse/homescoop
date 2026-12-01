@@ -14,7 +14,7 @@ can reach them, or the wasi-libc malloc Rust links does.
 
 --- a/crates/biome_cli/src/main.rs
 +++ b/crates/biome_cli/src/main.rs
-@@ -32,6 +32,12 @@
+@@ -34,6 +34,12 @@
  #[global_allocator]
  static GLOBAL: std::alloc::System = std::alloc::System;
  
