@@ -2,7 +2,7 @@
 
 ## 10.6.0-14: the `system()` child’s signal mask
 
-`cert/spawn.mjs` compares the published 10.6.0-13 with the candidate on slicc-kernel 1.195.29, using the same loopback sshd. OpenSSH calls `system()` when preparing its X11 helper, not for `LocalCommand`. The cert supplies a guest `sh` that reads the blocked and ignored signals at entry, then exits 7 without contacting a display. `system()` temporarily blocks SIGCHLD in the parent and requests the **original** mask for the child.
+`cert/spawn.mjs` compares the published 10.6.0-13 with the candidate on slicc-kernel 1.195.29, using the same loopback sshd. OpenSSH calls `system()` when preparing its X11 helper, not for `LocalCommand`. The cert supplies a guest `sh` that reads the blocked and ignored signals at entry, writes them to stderr (ssh has already redirected its local stdout), then exits 7 without contacting a display. `system()` temporarily blocks SIGCHLD in the parent and requests the **original** mask for the child.
 
 The negative requires `INT/QUIT default; SIGCHLD blocked` from -13 rather than the candidate’s `INT/QUIT default; SIGCHLD clear`. Both must skip the subsequent X11 lookup and propagate the remote command’s exit 23. Failure to start the helper is not a negative result. The `scp` and `sftp` null-attribute controls must pass on **both** builds: their `ssh` child records the host key at the path from its environment and transfers the expected file contents.
 

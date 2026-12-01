@@ -10,7 +10,7 @@
   (func $print (param $str i32) (param $len i32)
     (i32.store (i32.const 0) (local.get $str))
     (i32.store (i32.const 4) (local.get $len))
-    (if (call $write (i32.const 1) (i32.const 0) (i32.const 1) (i32.const 8)) (then unreachable)))
+    (if (call $write (i32.const 2) (i32.const 0) (i32.const 1) (i32.const 8)) (then unreachable)))
   (func (export "_start")
     (if (call $mask (i32.const 0) (i32.const 0) (i32.const 0) (i32.const 16)) (then unreachable))
     (if (call $ignored (i32.const 24)) (then unreachable))

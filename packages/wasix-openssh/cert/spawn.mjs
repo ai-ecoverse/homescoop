@@ -22,7 +22,7 @@ export default async function spawn(ctx) {
     const removed = old.filter(i => !current.includes(i));
     console.log(`imports ${name}: added ${JSON.stringify(added)}, removed ${JSON.stringify(removed)}`);
     assert.deepEqual(removed, [], name);
-    assert.deepEqual(added, [...(spawners.includes(name) ? ['function slicc.posix_spawn1'] : []), 'function slicc_tty.ioctl'], name);
+    assert.deepEqual(added, spawners.includes(name) ? ['function slicc.posix_spawn1', 'function slicc_tty.ioctl'] : [], name);
   }
 
   const dir = `/tmp/${basename(work)}`;
@@ -40,14 +40,18 @@ export default async function spawn(ctx) {
   const payload = 'scp and sftp spawn ssh\n';
   writeFileSync(source, payload);
   try {
+    const shell = await run(['/bin/sh', '-c', 'exit 91']);
+    assert.equal(shell.status, 7, `probe shell: ${JSON.stringify(shell)}`);
+    assert.equal(shell.stderr.trim(), 'INT/QUIT default; SIGCHLD clear');
     for (const [label, bin, mask] of [['10.6.0-13', `${dir}/old/`, 'blocked'], ['candidate', '', 'clear']]) {
       const ssh = await run([`${bin}ssh`, '-vv', '-X', '-oForwardX11Trusted=no', '-oXAuthLocation=/bin/sh', host, 'exit 23'], { env: { DISPLAY: ':42' } });
       assert.equal(ssh.status, 23, ssh.stderr);
       assert.match(ssh.stderr, /xauth command: .* generate :42 /);
-      assert.equal(ssh.stdout.trim(), `INT/QUIT default; SIGCHLD ${mask}`, ssh.stderr);
+      const child = ssh.stderr.split(/\r?\n/).filter(line => line.startsWith('INT/QUIT '));
+      assert.deepEqual(child, [`INT/QUIT default; SIGCHLD ${mask}`], ssh.stderr);
       assert.match(ssh.stderr, /untrusted X11 forwarding setup failed/);
       assert.doesNotMatch(ssh.stderr, /x11_get_proto: .* list /);
-      console.log(`${label} system() child: ${ssh.stdout.trim()}; helper exit 7, remote exit ${ssh.status}`);
+      console.log(`${label} system() child: ${child[0]}; helper exit 7, remote exit ${ssh.status}`);
 
       for (const tool of ['scp', 'sftp']) {
         const dest = `${dir}/${label}-${tool}`;
