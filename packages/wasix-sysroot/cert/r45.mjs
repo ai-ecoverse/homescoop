@@ -27,10 +27,16 @@ export default async function ({ assert, kernel, kernelVersion, run, wasm }) {
     lines.push(baseline ? exit(n) : refused(n, stub ? 'ENOSYS' : e));
   }
   lines.push(exit('zero'), exit('hint'));
-  if (!baseline) lines.push(exit('null'), stub ? refused('sigdef', 'ENOSYS') : exit('sigdef'), stub ? 'system: ENOSYS' : 'system: exit 7');
-  await check(baseline ? ['baseline'] : [], lines, { user: name });
+  if (stub) lines.push(exit('null'), refused('sigdef', 'ENOSYS'), 'system: ENOSYS');
+  else if (!baseline) lines.push(exit('null'), 'sigdef child: default', exit('sigdef'),
+    'inherit-disposition child: ignored', exit('inherit-disposition'), refused('missing-group', 'EPERM'),
+    'inherit-mask child: 12', exit('inherit-mask'), 'empty-mask child:', exit('empty-mask'), 'system: exit 7');
+  await check(baseline ? ['baseline'] : stub ? ['stub'] : [], lines, { user: name });
   if (!baseline && !stub) {
     const b = await kernel.users.add({ name: 'spawn-b' });
-    await check(['ids', String(uid), String(b.uid)], ['ids child: matched 1', exit('ids'), 'ids parent: unchanged 1']);
+    await check(['ids', String(uid), String(b.uid)], [
+      `inherit-ids child: ${uid}:${b.uid}/${uid}:${b.uid}`, exit('inherit-ids'),
+      `ids child: ${uid}:${uid}/${uid}:${uid}`, exit('ids'), 'ids parent: unchanged 1',
+    ]);
   }
 }

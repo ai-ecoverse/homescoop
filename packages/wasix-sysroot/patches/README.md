@@ -503,4 +503,6 @@ slicc-kernel 1.183.0 and later give a granted serial port a device file (`/dev/t
 
 The first 13 arguments of `slicc.posix_spawn1` use the `proc_spawn3` layout, including the ordered dispositions used by `SETSIGDEF`. After them come the musl flags (excluding the `USEVFORK` hint), the requested process group or zero, the low and high words of the requested signal mask or zeros (signal N is bit N−1), and the PID output address. On success libc stores the PID if the caller requested it; on error it returns the kernel errno without a second spawn.
 
-**Tests:** `cert/r45.c` reads the child’s session and process group from `/proc/self/stat` and its signal mask from `sigprocmask`. The error rows check both the errno and the absence of a child. No upstream report (project rule).
+`SETSIGDEF` alone (also with `USEVFORK`) uses the new import: although 1.195.29 processes the disposition vector on both imports, 1.195.23’s `proc_spawn3` skips it. A kernel without `slicc.posix_spawn1` must return `ENOSYS` rather than report that the requested defaults were applied.
+
+**Tests:** `cert/r45.c` reads the child’s session and process group from `/proc/self/stat` and its signal mask from `sigprocmask`. The controls compare inherited and requested dispositions, an inherited mask and its replacement, and child IDs with and without `RESETIDS`. `SIGKILL` cannot be blocked. The error rows (including a nonexistent process group) check both the errno and the absence of a child. No upstream report (project rule).
