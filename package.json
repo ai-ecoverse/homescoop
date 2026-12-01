@@ -26,7 +26,7 @@
     "test": "node --test 'scripts/test/*.test.mjs'"
   },
   "devDependencies": {
-    "@ai-ecoverse/slicc-kernel": "1.195.21",
+    "@ai-ecoverse/slicc-kernel": "1.195.23",
     "@ai-ecoverse/slicc-shared-web": "2.20.0",
     "monocart-coverage-reports": "3.3.0",
     "playwright-core": "1.65.1",
