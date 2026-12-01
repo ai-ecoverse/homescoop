@@ -39,4 +39,39 @@ Since 2.6.3 Biome prints the command summary to stderr, not stdout.
 2.5.15-1 hangs on `--watch` and `__run_server` (Ctrl-C recovers it);
 2.5.15-2 refuses them with a message.
 
+## npm's @biomejs/biome and biome-jsh
+
+A project's `node_modules/.bin/biome` is npm's JavaScript launcher
+(`@biomejs/biome`). Under SLICC's `node` it sees `process.platform` linux and
+`arch` x64 and resolves `@biomejs/cli-linux-x64/biome`, Biome's native ELF.
+With pnpm that optional package isn't installed (`Cannot find module
+'@biomejs/cli-linux-x64/biome'`); where it is, spawning the ELF fails with
+`Exec format error`. So `npm run lint` and `npx biome` fail although the
+`biome` command works.
+
+The launcher takes `BIOME_BINARY` before anything else. Point it at this
+package's command, as an absolute path outside `node_modules/.bin`:
+
+```sh
+export BIOME_BINARY=/usr/bin/biome   # or $(command -v biome) outside node_modules/.bin
+npx biome ci .
+npm run lint
+```
+
+`@ai-ecoverse/biome-jsh` runs `node_modules/.bin/biome` (or `$BIOME_BIN`), so
+`BIOME_BINARY` reaches it through the environment; `BIOME_BIN=/usr/bin/biome`
+makes it spawn the command directly.
+
+Set it only in SLICC. On a real host or CI runner the native binary is the
+right one, and `BIOME_BINARY` would hide it. Guard it, for instance in
+`~/.profile`:
+
+```sh
+[ "$(uname -m)" = wasm32 ] && export BIOME_BINARY=/usr/bin/biome
+```
+
+`cert/npm-launcher.mjs` certifies the launcher (2.6.8's, verbatim): without
+`BIOME_BINARY` it fails, with it `--version` names this Biome and `ci` exits 0
+on a clean project and 1 on an unformatted file. biome-jsh is not certified here.
+
 MIT OR Apache-2.0; see `LICENSE`.
