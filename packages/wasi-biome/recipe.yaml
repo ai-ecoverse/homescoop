@@ -51,3 +51,5 @@ about:
     2.6.8-1: biome 2.6.8 pins Rust 1.100.0, whose wasm32-wasip1-threads
     wasi-libc is wasi-sdk-34 (its musl COPYRIGHT has its own sha256 in
     homescoop_notice_rust's table).
+    2.6.8-2: README and cert/npm-launcher.mjs only: npm's @biomejs/biome
+    launcher runs in seven with BIOME_BINARY=/usr/bin/biome (biome-jsh too).
