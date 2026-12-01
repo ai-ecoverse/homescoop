@@ -1,0 +1,60 @@
+--- a/libc-top-half/musl/src/process/posix_spawn.c
++++ b/libc-top-half/musl/src/process/posix_spawn.c
+@@ -300,6 +300,13 @@
+ #else
+ size_t __wasilibc_count_strings(char *const strings[]);
+ 
++__attribute__((import_module("slicc"), import_name("posix_spawn1")))
++extern int32_t __slicc_posix_spawn1(const char *, size_t,
++    char *const *, size_t, char *const *, size_t,
++    const __wasi_proc_spawn_fd_op_t *, size_t,
++    const __wasi_signal_disposition_t *, size_t, int, const char *, size_t,
++    int, pid_t, uint32_t, uint32_t, __wasi_pid_t *);
++
+ int __posix_spawn(pid_t *restrict res, const char *restrict path,
+ 				  const posix_spawn_file_actions_t *fa,
+ 				  const posix_spawnattr_t *restrict attr,
+@@ -426,7 +433,8 @@
+ 		}
+ 	}
+ 
+-	if (attr->__flags & POSIX_SPAWN_SETSIGDEF)
++	int flags = attr ? attr->__flags & ~POSIX_SPAWN_USEVFORK : 0;
++	if (flags & POSIX_SPAWN_SETSIGDEF)
+ 	{
+ 		for (int sig = 1; sig < _NSIG; sig++)
+ 		{
+@@ -451,19 +459,20 @@
+ 	}
+ 
+ 	__wasi_pid_t ret_pid;
+-	int err = __wasi_proc_spawn3(
+-		path,
+-		(const uint8_t **)argv,
+-		argc,
+-		envp ? (const uint8_t **)envp : NULL,
+-		envc,
+-		fdops,
+-		nfdops,
+-		signals,
+-		nsignals,
+-		use_path ? __WASI_BOOL_TRUE : __WASI_BOOL_FALSE,
+-		path_env,
+-		&ret_pid);
++	int err;
++	if (flags) {
++		_Static_assert(sizeof(attr->__mask.__bits[0]) == sizeof(uint32_t) &&
++			sizeof(attr->__mask) == 2 * sizeof(uint32_t), "wasm32 signal mask");
++		const sigset_t *mask = flags & POSIX_SPAWN_SETSIGMASK ? &attr->__mask : NULL;
++		err = __slicc_posix_spawn1(path, strlen(path), argv, argc, envp, envc,
++			fdops, nfdops, signals, nsignals, use_path, path_env, strlen(path_env),
++			flags, flags & POSIX_SPAWN_SETPGROUP ? attr->__pgrp : 0,
++			mask ? mask->__bits[0] : 0, mask ? mask->__bits[1] : 0, &ret_pid);
++	} else {
++		err = __wasi_proc_spawn3(path, (const uint8_t **)argv, argc,
++			(const uint8_t **)envp, envc, fdops, nfdops, signals, nsignals,
++			use_path ? __WASI_BOOL_TRUE : __WASI_BOOL_FALSE, path_env, &ret_pid);
++	}
+ 
+ 	free(signals);
+ 	if (fdops)

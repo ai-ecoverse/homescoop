@@ -38,3 +38,6 @@ about:
     compiler-rt, libc++/libc++abi/libunwind from llvm-project 6bb93a24) with
     wasix-org's LLVM 21.1.206, and build-incremental.sh layers our libc
     changes (patches/, slicc_*.c) on top. No input comes from our own npm.
+    Since -45, posix_spawn passes its POSIX_SPAWN_* attributes to the kernel
+    and fails if the kernel refuses them. Programs linked against -45 need
+    slicc-kernel >=1.195.29; this release does not relink existing commands.
