@@ -1,5 +1,9 @@
 # Negative proof (wasix-ruby)
 
+## 3.4.11-26: spawn ignores the requested process group
+
+CI runs the same Ruby probe on slicc-kernel 1.195.29 against both the candidate and the published 3.4.11-26 tarball. On -26 the children started with `pgroup: true` and `pgroup: 0` report the parent’s group rather than their own. The child asked to join a sibling’s group also reports the parent’s group. Requesting a nonexistent group starts a child in that same group instead of refusing the spawn. A spawn with no group option, `false` or `nil` inherits as expected, and `Kernel#system` still runs a child in the inherited group and reports its exit status of 7. The negative control requires those observations; an error launching Ruby or reading the process table does not count.
+
 ## File.utime(nil, nil) sets 1970 (published 3.4.11-10, wasix-sysroot -20)
 
 `times.mjs` (homescoop#294): 3.4.11-10's `File.utime(nil, nil, f)` and `FileUtils.touch(f)` call the libc's `utimensat(…, NULL)`, which up to wasix-sysroot -26 sent explicit times 0/0, so the file's mtime becomes 0 instead of now; `Process.times` mixed the wall clock into the CPU fields.

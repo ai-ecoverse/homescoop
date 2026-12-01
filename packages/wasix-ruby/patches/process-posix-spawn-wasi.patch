@@ -44,14 +44,11 @@
  static int
  exit_status_code(VALUE status)
  {
-@@ -4614,10 +4640,177 @@
+@@ -4614,10 +4640,161 @@
  }
  #endif
  
 +#if defined(HAVE_POSIX_SPAWN)
-+/* WASIX_POSIX_SPAWN: map rb_execarg redirects onto posix_spawn file_actions
-+ * (wasix-libc -> WASIX proc_spawn3). Never fork. */
-+
 +static int
 +wasix_posix_spawn_add_dup2(posix_spawn_file_actions_t *fa, VALUE ary, char *errmsg, size_t errmsg_buflen)
 +{
@@ -122,25 +119,12 @@
 +        if (err) { errno = err; ERRMSG("posix_spawn_file_actions_addchdir_np"); goto out; }
 +    }
 +
-+#ifdef POSIX_SPAWN_SETPGROUP
-+    if (eargp->pgroup_given) {
-+        short flags = 0;
-+        posix_spawnattr_getflags(&attr, &flags);
-+        flags |= POSIX_SPAWN_SETPGROUP;
-+        err = posix_spawnattr_setflags(&attr, flags);
-+        if (err) { /* unsupported — ignore pgroup */
-+            /* leave flags unchanged */
-+        }
-+        else {
-+            err = posix_spawnattr_setpgroup(&attr, eargp->pgroup_pgid);
-+            if (err) {
-+                /* ignore */
-+            }
-+        }
++    if (eargp->pgroup_given && eargp->pgroup_pgid != -1) {
++        err = posix_spawnattr_setpgroup(&attr, eargp->pgroup_pgid);
++        if (err) { errno = err; ERRMSG("posix_spawnattr_setpgroup"); goto out; }
++        err = posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP);
++        if (err) { errno = err; ERRMSG("posix_spawnattr_setflags"); goto out; }
 +    }
-+#else
-+    (void)eargp->pgroup_given;
-+#endif
 +
 +    if (eargp->umask_given) {
 +        saved_umask = umask(eargp->umask_mask);
@@ -222,7 +206,7 @@
  #if !defined HAVE_WORKING_FORK || USE_SPAWNV
      VALUE prog;
      struct rb_execarg sarg;
-@@ -4665,6 +4858,7 @@
+@@ -4665,6 +4842,7 @@
  #endif
  
      return pid;
@@ -230,7 +214,7 @@
  }
  
  struct spawn_args {
-@@ -5027,7 +5221,7 @@
+@@ -5027,7 +5205,7 @@
          RB_GC_GUARD(execarg_obj);
          rb_syserr_fail_str(err, fail_str);
      }

@@ -38,8 +38,8 @@ ZLIB_PREFIX="${WASIX_ZLIB_PREFIX:-$DEPS/wasix-zlib/package}"
 YAML_VER="0.2.5"
 YAML_SRC="$WORK/yaml-$YAML_VER"
 
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-40
-export HOMESCOOP_WASIX_SYSROOT_SHA=9960846c81c78d40a8dfdd58009e66d5ad671a6469947517661b486a4a3d3336
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-45
+export HOMESCOOP_WASIX_SYSROOT_SHA=5837de1938b76012edd58de055beba1ee0da01f056ca49192fd6df7d2d1632bf
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 SYSROOT_VER="$(node -p "require(process.argv[1]).version" "$WASIXCC_SYSROOT_PREFIX/package.json")"
 [[ "$SYSROOT_VER" == "$HOMESCOOP_WASIX_SYSROOT_VERSION" ]] || { echo "homescoop: installed wasix-sysroot $SYSROOT_VER, not $HOMESCOOP_WASIX_SYSROOT_VERSION" >&2; exit 1; }
@@ -315,7 +315,6 @@ ac_cv_func_setjmp=yes
 ac_cv_func_longjmp=yes
 ac_cv_func_sigsetjmp=yes
 # Never HAVE_WORKING_FORK: Kernel#fork / Process.fork -> NotImplementedError.
-# Spawn path is posix_spawn (wasix-libc -> WASIX proc_spawn3).
 ac_cv_func_fork=no
 ac_cv_func_fork_works=no
 ac_cv_func_vfork=no
@@ -433,7 +432,6 @@ need = {
     "HAVE_LOCALTIME_R": "1",
     "USE_MN_THREADS": "0",
     "RUBY_FUNCTION_NAME_STRING": "__func__",
-    # posix_spawn -> WASIX proc_spawn3 (Process.spawn / system / popen).
     "HAVE_POSIX_SPAWN": "1",
     "HAVE_SPAWN_H": "1",
 }
@@ -477,7 +475,6 @@ for path in (root / "enc.mk", root / "rbconfig.rb"):
 PY
     # Disable configure's POSTLINK during make — apply Binaryen once after link.
     # Parent decision: keep FULL Asyncify base (narrow proc_fork import cut is out).
-    # Spawn uses posix_spawn/proc_spawn3; do not compose proc_fork unwind with MRI.
     if grep -q '^POSTLINK' Makefile; then
       sed -i.bak 's|^POSTLINK = .*|POSTLINK = :|' Makefile && rm -f Makefile.bak
       echo "== wasix-ruby: POSTLINK disabled for make (explicit wasm-opt after link)"
@@ -968,8 +965,7 @@ pkg = {
     "name": "@ai-ecoverse/wasix-ruby",
     "version": pkg_ver,
     "description": "The Ruby 3.4 programming language, with gem, Bundler, rake, irb, the rdbg debugger and Ruby's other tools.",
-    # wasix-sysroot -20 asks slicc-kernel for user ids, with no fallback (homescoop#207).
-    "engines": {"slicc-kernel": ">=1.120.0"},
+    "engines": {"slicc-kernel": ">=1.195.29"},
     "license": "Ruby",
     "repository": {"type": "git", "url": "git+https://github.com/ai-ecoverse/homescoop.git", "directory": "packages/wasix-ruby/package"},
     "files": ["README.md", "LICENSE", "LEGAL", "THIRD-PARTY-NOTICES.md", "bin", "lib", "share", "PRESTAGE.md"],

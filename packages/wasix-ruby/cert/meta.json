@@ -1,12 +1,14 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
+  "ci": ["bash packages/wasix-ruby/cert/spawn-baseline.sh"],
   "checklist": [
+    "3.4.11-27: cert/spawn-attributes.mjs checks the child’s process group for pgroup: true, zero, an existing group and ordinary inheritance, and checks Kernel#system output and status. The same probe runs against npm 3.4.11-26 as a negative control.",
     "ruby -v 3.4.11 [wasm32-wasi]; numerics, bignum, format %d/%x/%o/%f/%e of 2**62 etc, pack q/Q",
     "zlib (wasix-zlib 1.3.1, the build THIRD-PARTY-NOTICES.md names): crc32/adler32 vectors, deflate/inflate, gzip file round trip (1f8b), ZLIB_VERSION",
     "openssl (wasix-openssl 3.5.9, thread-safe; the build THIRD-PARTY-NOTICES.md and homescoop.openssl name): OPENSSL_LIBRARY_VERSION 3.5.9, SHA256, HMAC-SHA256 vector, AES-256-GCM (GCM spec case 16), EC P-256 sign/verify + tampered, random bytes",
@@ -42,7 +44,7 @@
     "cert/stress.mjs (3.4.11-25, homescoop#1881, #1287, slicc-kernel#1172): bin/ruby is a threaded bulk-memory module linked with recipe.yaml's 96 MiB wasm.initial-memory. 3 rounds of ruby -e, 19 stdlib libraries with JSON/YAML/zlib/OpenSSL round trips and 200,000 objects, gem install --local of a built gem, ri String#upcase and irb from stdin, under SLICC_WASM_BACKTRACE=1: right output, 0 traps, and every row's VmSize is what ruby -e starts with (the initial heap plus at most 32 MiB of Ruby's startup mmap regions, 126.8 MiB), so the memory never grows after startup; then 8 threads each keeping 20 copied 1 MiB strings grow it past that while they copy, every string checked and 0 traps. The published 3.4.11-24 fails it (NEGATIVE.md)"
   ],
   "patches": {
-    "patches/process-posix-spawn-wasi.patch": "Process.spawn, system and backticks through posix_spawn (never fork): checklist.mjs (backticks, system, Process.spawn + wait, fork raises NotImplementedError), launcher.mjs (system(Gem.ruby), gem executables from ruby), signals.mjs (trap CHLD reaps spawned children)",
+    "patches/process-posix-spawn-wasi.patch": "Process.spawn, system and backticks through posix_spawn (never fork): spawn-attributes.mjs (new, existing and inherited process groups), checklist.mjs (backticks, system, Process.spawn + wait, fork raises NotImplementedError), launcher.mjs (system(Gem.ruby), gem executables from ruby), signals.mjs (trap CHLD reaps spawned children)",
     "patches/io-posix-spawn-wasi.patch": "IO.popen through posix_spawn: checklist.mjs's IO.popen case",
     "patches/internal-process-posix-spawn-wasi.patch": "the posix_spawn declarations process.c and io.c share: every spawn case above (checklist.mjs, launcher.mjs, signals.mjs)",
     "patches/wasm-thread-asyncify-tls.patch": "a pthread runs its Ruby block inside rb_wasm_rt_start, with per-thread Asyncify state: checklist.mjs (Thread value, Queue), threads.mjs (every case), net.mjs (the writer thread)",

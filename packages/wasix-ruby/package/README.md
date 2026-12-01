@@ -2,8 +2,7 @@
 
 MRI Ruby for slicc WASIX. No epoll (poll fallback). See PRESTAGE.md.
 
-Built on wasix-sysroot 2025.9.30-40 (the WASIX libc and headers; see
-PRESTAGE.md).
+Built on wasix-sysroot 2025.9.30-45. **Requires slicc-kernel ≥ 1.195.29.**
 
 ## The interpreter path (3.4.11-12)
 
@@ -37,9 +36,18 @@ fails. `io/console` is built, so `irb` and reline work.
 
 `TZ` works: POSIX rules (`EST5EDT,M3.2.0,M11.1.0`, from wasix-sysroot -18, homescoop#193) and zone names (`TZ=Europe/Berlin`) when `/usr/share/zoneinfo` has the zone files, which seven links to `@ai-ecoverse/tzdata`. `Time.now`, `Time#localtime` and `strftime('%Z')` follow it; with `TZ` unset ruby reads `/etc/localtime`, and with no zone files a zone name is UTC.
 
+## 3.4.11-27: spawn attributes reach the kernel
+
+`Process.spawn(..., pgroup: true)` and `pgroup: 0` start the child in its own
+process group. A positive `pgroup:` requests an existing group; without the
+option (or with `false` or `nil`), the child inherits the parent's group as
+before. If the kernel refuses the requested group, the spawn fails without
+starting a child. The libc uses `slicc.posix_spawn1` for attributes such as a
+process group or signal mask, and keeps `proc_spawn3` for ordinary spawns.
+
 ## 3.4.11-26: time zones (README only)
 
-This README said `TZ` was ignored. It isn't: ruby is built on wasix-sysroot
+This README said `TZ` was ignored. It isn't: 3.4.11-26 was built on wasix-sysroot
 -40, whose musl reads POSIX `TZ` rules and looks zone names up under
 `/usr/share/zoneinfo`, which slicc roots didn't have. seven links it to
 [`@ai-ecoverse/tzdata`](https://www.npmjs.com/package/@ai-ecoverse/tzdata), so
@@ -95,7 +103,7 @@ sources and inputs as 3.4.11-19.
   - a `dup` and a spawned child's inherited descriptor share the lock;
   - `LOCK_EX` on a read-only file excludes.
 - **Before:** -17 used whole-file fcntl record locks, which belonged to the process, covered regular files only, and on a read-only handle took a read lock instead of `LOCK_EX`.
-- **Kernel:** this needs slicc-kernel ≥ 1.120.0 (engines).
+- **Kernel:** 3.4.11-18 required slicc-kernel ≥ 1.120.0 for `flock`.
 
 ## 3.4.11-17: File#flock excludes other processes (up to -17)
 
