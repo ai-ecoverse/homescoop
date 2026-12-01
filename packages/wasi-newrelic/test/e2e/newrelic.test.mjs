@@ -8,6 +8,7 @@ import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { attachKernel, createNodeKernel } from '@ai-ecoverse/slicc-kernel/node'
+import { userAgent, versionStdout } from '../../cert/lib/version.mjs'
 
 const PACKAGE = fileURLToPath(new URL('../../package/', import.meta.url))
 const HOME = '/home/app'
@@ -84,7 +85,7 @@ test('newrelic version and --help run without the network', async () => {
   try {
     const version = await run(kernel, ['version'])
     assert.equal(version.status, 0, output(version))
-    assert.equal(version.stdout, 'newrelic version 0.117.0\n')
+    assert.equal(version.stdout, versionStdout())
     const help = await run(kernel, ['--help'])
     assert.equal(help.status, 0, output(help))
     assert.match(help.stdout, /^Usage:\n {2}newrelic \[command\]$/m)
@@ -106,7 +107,7 @@ for (const blocking of ['sync', 'async']) {
       assert.equal(seen[0].method, 'POST')
       assert.equal(seen[0].url, 'https://api.newrelic.com/graphql')
       assert.equal(seen[0].key, KEY)
-      assert.equal(seen[0].agent, 'newrelic-cli/0.117.0 (https://github.com/newrelic/newrelic-cli)')
+      assert.equal(seen[0].agent, userAgent())
       assert.equal(JSON.parse(seen[0].body).query, QUERY)
     } finally {
       kernel.terminate()
