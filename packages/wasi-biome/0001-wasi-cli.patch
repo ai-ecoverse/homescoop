@@ -6,6 +6,8 @@ sockets or a child process does not.
   `--use-server` finds no server and start/lsp-proxy/__run_server/
   __print_socket report ErrorKind::Unsupported. __run_server refuses before
   it starts the file watcher (the runtime would wait for it forever).
+  The daemon's rolling log (tracing-appender, which links the symlink
+  crate since 0.2.5; symlink has no WASI code) is not built on WASI.
 - --watch on check/format/lint: WASI has no file system events; refuse
   with the same Unsupported diagnostic instead of hanging.
 - `biome upgrade` replaces the binary with an HTTPS download; on WASI it
@@ -45,22 +47,27 @@ diff --git a/crates/biome_cli/Cargo.toml b/crates/biome_cli/Cargo.toml
  serde                    = { workspace = true, features = ["derive"] }
  serde_json               = { workspace = true }
  smallvec                 = { workspace = true }
-@@ -89,7 +88,6 @@
- tracing-appender         = { workspace = true }
+@@ -86,10 +85,8 @@
+   "time"
+ ] }
+ tracing                  = { workspace = true }
+-tracing-appender         = { workspace = true }
  tracing-subscriber       = { workspace = true, features = ["env-filter", "json"] }
  tracing-tree             = { workspace = true }
 -ureq                     = { workspace = true }
  
  [dev-dependencies]
  biome_css_formatter  = { path = "../biome_css_formatter" }
-@@ -108,6 +106,15 @@
+@@ -108,6 +105,17 @@
  [target.'cfg(all(target_family="unix", not(all(target_arch = "aarch64", target_env = "musl"))))'.dependencies]
  tikv-jemallocator = { workspace = true }
  
 +# `biome upgrade` downloads releases over HTTPS; a WASI build has no sockets.
++# The daemon's rolling log links the symlink crate, which has no WASI code.
 +[target.'cfg(not(target_os = "wasi"))'.dependencies]
-+self_update = { workspace = true, features = ["github", "rustls", "ureq"] }
-+ureq        = { workspace = true }
++self_update      = { workspace = true, features = ["github", "rustls", "ureq"] }
++tracing-appender = { workspace = true }
++ureq             = { workspace = true }
 +
 +# main.rs compares PWD with the working directory by device and inode.
 +[target.'cfg(target_os = "wasi")'.dependencies]
@@ -72,7 +79,15 @@ diff --git a/crates/biome_cli/Cargo.toml b/crates/biome_cli/Cargo.toml
 diff --git a/crates/biome_cli/src/commands/daemon.rs b/crates/biome_cli/src/commands/daemon.rs
 --- a/crates/biome_cli/src/commands/daemon.rs
 +++ b/crates/biome_cli/src/commands/daemon.rs
-@@ -68,6 +68,14 @@
+@@ -14,6 +14,7 @@
+ use tokio::io;
+ use tokio::runtime::Runtime;
+ use tracing::{Instrument, debug_span};
++#[cfg(not(target_os = "wasi"))]
+ use tracing_appender::rolling::Rotation;
+ use tracing_subscriber::{Layer, prelude::*, registry};
+ use tracing_tree::HierarchicalLayer;
+@@ -68,6 +69,15 @@
      watcher_options: WatcherOptions,
      log_options: LogOptions,
  ) -> Result<(), CliDiagnostic> {
@@ -84,9 +99,18 @@ diff --git a/crates/biome_cli/src/commands/daemon.rs b/crates/biome_cli/src/comm
 +        "the Biome daemon needs sockets and child processes, which this WASI build does not have",
 +    )));
 +
++    #[cfg(not(target_os = "wasi"))]
      setup_daemon_subscriber(
          log_options.log_path.clone(),
          log_options.log_prefix_name.clone(),
+@@ -206,6 +216,7 @@
+ /// is written to log files rotated on a hourly basis (in
+ /// `biome-logs/server.log.yyyy-MM-dd-HH` files inside the system temporary
+ /// directory)
++#[cfg(not(target_os = "wasi"))]
+ fn setup_daemon_subscriber(
+     log_path: Utf8PathBuf,
+     log_file_name_prefix: String,
 diff --git a/crates/biome_cli/src/commands/mod.rs b/crates/biome_cli/src/commands/mod.rs
 --- a/crates/biome_cli/src/commands/mod.rs
 +++ b/crates/biome_cli/src/commands/mod.rs
