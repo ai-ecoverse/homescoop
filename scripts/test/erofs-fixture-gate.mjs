@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { buildScripts } from '../list-touched-packages.mjs';
 
-export const FIXTURE_FILES = ['scripts/install-erofs-utils.sh', 'scripts/test/unkernel-runtime-packages.test.mjs', 'scripts/test/erofs-fixture-gate.mjs'];
+export const FIXTURE_FILES = ['scripts/install-erofs-utils.sh', 'scripts/test/unkernel-runtime-packages.test.mjs', 'scripts/test/erofs-fixture-gate.mjs', 'scripts/list-touched-packages.mjs'];
 
 export function erofsRecipes(root) {
   return readdirSync(join(root, 'packages'), { withFileTypes: true })

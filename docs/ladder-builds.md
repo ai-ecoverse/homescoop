@@ -181,7 +181,8 @@ bytes fails there. It builds erofs-utils and zstd from their tarballs
 (`scripts/install-erofs-utils.sh`), so it runs in a pull request or merge
 group only when that change touches one of its inputs: `scripts/erofs-layer*`,
 `scripts/install-erofs-utils.sh`, the test, its gate
-(`scripts/test/erofs-fixture-gate.mjs`), or a recipe whose build runs
+(`scripts/test/erofs-fixture-gate.mjs`), `scripts/list-touched-packages.mjs`
+(whose `buildScripts` finds those recipes), or a recipe whose build runs
 `erofs-layer.sh` (`slicc-box64`, `wine64-fs`). Otherwise it is skipped with
 the range it looked at, and an unrelated pull request never waits on a
 download from git.kernel.org or GitHub (#2308). The range is a pull request's

@@ -28,7 +28,7 @@ const TREE = {
 };
 const INPUTS = [
   'scripts/erofs-layer.sh', 'scripts/erofs-layer.py', 'scripts/install-erofs-utils.sh', 'scripts/test/unkernel-runtime-packages.test.mjs',
-  'scripts/test/erofs-fixture-gate.mjs', 'packages/box/recipe.yaml', 'packages/wrapped/build.sh',
+  'scripts/test/erofs-fixture-gate.mjs', 'scripts/list-touched-packages.mjs', 'packages/box/recipe.yaml', 'packages/wrapped/build.sh',
 ];
 const UNRELATED = ['README.md', 'packages/zlib/recipe.yaml', 'packages/rootfs/build.sh', 'packages/mention/build.sh', 'scripts/unkernel-rootfs.sh', 'scripts/wrap.sh'];
 
@@ -93,7 +93,7 @@ test('NEGATIVE (#2308): a pull request that touches none of the fixture\'s input
   const f = fixture(t);
   const r = f.prGate(UNRELATED);
   assert.equal(r.run, false, r.why);
-  assert.match(r.why, /^erofs-layer fixture: skipped, [0-9a-f]{12}\.\.[0-9a-f]{12} touches none of its inputs \(scripts\/erofs-layer\*, scripts\/install-erofs-utils\.sh, scripts\/test\/unkernel-runtime-packages\.test\.mjs, scripts\/test\/erofs-fixture-gate\.mjs, packages\/box\/, packages\/wrapped\/\), so it downloads nothing \(#2308\)$/);
+  assert.match(r.why, /^erofs-layer fixture: skipped, [0-9a-f]{12}\.\.[0-9a-f]{12} touches none of its inputs \(scripts\/erofs-layer\*, scripts\/install-erofs-utils\.sh, scripts\/test\/unkernel-runtime-packages\.test\.mjs, scripts\/test\/erofs-fixture-gate\.mjs, scripts\/list-touched-packages\.mjs, packages\/box\/, packages\/wrapped\/\), so it downloads nothing \(#2308\)$/);
 });
 
 test('a pull request that touches any one of its inputs runs it, and says which', (t) => {
@@ -105,7 +105,7 @@ test('a pull request that touches any one of its inputs runs it, and says which'
   }
   const all = f.prGate([...INPUTS, ...UNRELATED]);
   assert.equal(all.run, true);
-  assert.match(all.why, / touches (?:[^ ,]+, ){4}[^ ,]+ and 2 more$/);
+  assert.match(all.why, / touches (?:[^ ,]+, ){4}[^ ,]+ and 3 more$/);
 });
 
 test('a merge group entry runs it only when its own range (base_sha..head_sha) touches an input, from a shallow or a full checkout', (t) => {
