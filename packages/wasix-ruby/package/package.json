@@ -1,9 +1,9 @@
 {
   "name": "@ai-ecoverse/wasix-ruby",
-  "version": "3.4.11-26",
+  "version": "3.4.11-27",
   "description": "The Ruby 3.4 programming language, with gem, Bundler, rake, irb, the rdbg debugger and Ruby's other tools.",
   "engines": {
-    "slicc-kernel": ">=1.120.0"
+    "slicc-kernel": ">=1.195.29"
   },
   "license": "Ruby",
   "repository": {
