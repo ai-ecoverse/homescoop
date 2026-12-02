@@ -1,0 +1,22 @@
+--- a/libc-top-half/musl/src/process/system.c
++++ b/libc-top-half/musl/src/process/system.c
+@@ -11,6 +11,8 @@
+ #ifdef __wasilibc_unmodified_upstream
+ extern char **__environ;
+ #else
++#define __environ __wasilibc_environ
++extern char **__environ;
+ pid_t waitpid(pid_t pid, int *status, int options);
+ #endif
+ 
+@@ -43,8 +45,9 @@
+ 		(char *[]){"sh", "-c", (char *)cmd, 0}, __environ);
+ #else
+ 	char* envp = NULL;
++	__wasilibc_ensure_environ();
+ 	ret = posix_spawn(&pid, "/bin/sh", 0, &attr,
+-		(char *[]){"sh", "-c", (char *)cmd, 0}, &envp);
++		(char *[]){"sh", "-c", (char *)cmd, 0}, __environ ? __environ : &envp);
+ #endif
+ 	posix_spawnattr_destroy(&attr);
+ 
