@@ -66,6 +66,8 @@ PY
 ok "sysconfigdata $SC"
 
 IMPORTS=$("$OBJDUMP" -x -j Import "$WASM") || fail "wasm-objdump cannot read $WASM"
+grep -Eq '<- slicc\.posix_spawn1$' <<<"$IMPORTS" || fail "$WASM does not import slicc.posix_spawn1"
+ok "$WASM imports slicc.posix_spawn1"
 # 3.14.2-13 (H1, homescoop#207): user ids come from slicc-kernel through
 # wasix-sysroot -20's libc (slicc.cred_get), not uid-1000 --wrap stubs.
 echo "$IMPORTS" | grep -q '<- slicc\.cred_get' || fail "python.wasm does not import slicc.cred_get (wasix-sysroot -20 credentials)"

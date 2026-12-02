@@ -1,0 +1,4 @@
+{
+  "needs": ["@ai-ecoverse/wasm-bash"],
+  "users": "enforce"
+}
