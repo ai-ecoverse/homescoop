@@ -174,6 +174,27 @@ publishes: `publish`'s `if` refuses it (`merge-queue.test.mjs` checks this).
 `scripts/test/stress-agent-fixture.test.mjs`
 checks the lockfile's importers on every pull request, inside `ci`.
 
+**The erofs-layer fixture** (`scripts/test/unkernel-runtime-packages.test.mjs`)
+puts a small layer through `scripts/erofs-layer.sh` under a umask of 077 and
+checks its pinned size and sha256, so a build machine that still reaches the
+bytes fails there. It builds erofs-utils and zstd from their tarballs
+(`scripts/install-erofs-utils.sh`), so it runs in a pull request or merge
+group only when that change touches one of its inputs: `scripts/erofs-layer*`,
+`scripts/install-erofs-utils.sh`, the test, its gate
+(`scripts/test/erofs-fixture-gate.mjs`), or a recipe whose build runs
+`erofs-layer.sh` (`slicc-box64`, `wine64-fs`). Otherwise it is skipped with
+the range it looked at, and an unrelated pull request never waits on a
+download from git.kernel.org or GitHub (#2308). The range is a pull request's
+merge commit against its first parent, or a merge group's `base_sha..head_sha`;
+the gate fetches the base at depth 1 when the shallow checkout lacks it. When
+it can't tell what changed (no event payload, a checkout that isn't the merge
+commit or the group head, a base it can't fetch), and outside CI, it runs
+(`scripts/test/erofs-fixture-gate.test.mjs`). Those recipes' host builds,
+rebuilds and `reproducible` jobs run `erofs-layer.sh` for real whenever they
+or its scripts change: `scripts/list-touched-packages.mjs` follows a
+`build.sh` into the `scripts/*.sh` it runs, and both recipes list
+`scripts/erofs-layer.py` in `inputs:`.
+
 `scripts/list-touched-packages.mjs` maps changed paths → recipe names.
 `host-build` uploads `package.tgz` + sha256 as `host-<pkg>-prN`, runs
 `packages/<name>/smoke.c` via `scripts/host-smoke.sh` when present, then

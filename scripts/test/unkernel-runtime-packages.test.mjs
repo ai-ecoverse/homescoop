@@ -10,6 +10,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { erofsFixtureGate } from './erofs-fixture-gate.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const recipe = (name) => JSON.parse(execFileSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), name, '--json'], { encoding: 'utf8' }));
@@ -134,7 +135,10 @@ const BIG_LINES = 30000;
 const BIG = Array.from({ length: BIG_LINES }, (_, i) => `line ${i} ${(i * 7919) % 10007}`).join('\n');
 const FIXTURE_LAYER = { size: 126976, sha256: '9237e91a122617a2733493a4fee1563c7b5a61091ef3235fe249a3ecd86aa332' };
 
-test('erofs-layer.sh: a fixture layer has the same bytes on every build machine', { timeout: 900000 }, () => {
+test('erofs-layer.sh: a fixture layer has the same bytes on every build machine', { timeout: 900000 }, (t) => {
+  const gate = erofsFixtureGate(process.env, root);
+  if (!gate.run) return t.skip(gate.why);
+  t.diagnostic(gate.why);
   const dir = mkdtempSync(join(tmpdir(), 'homescoop-erofs-layer-sh-'));
   try {
     const tb = tarOf(dir, 'fixture', [
