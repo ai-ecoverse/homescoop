@@ -224,6 +224,7 @@ async function main() {
     '--no-audit',
     '--silent',
     meta.kernel,
+    'wabt@1.0.39',
     ...(meta.needsInstall || meta.needs || []),
   ]);
   const kernelRoot = join(nm, 'node_modules/@ai-ecoverse/slicc-kernel');
@@ -323,7 +324,9 @@ async function main() {
         cwd: o.cwd || '/root',
         env: { ...guestEnv, TERM: 'xterm-256color', ...(o.env || {}) },
       }),
-    writeFile: (path, data) => kernel.writeFile(path, data),
+    writeFile: (path, data, options) => kernel.writeFile(path, data, options),
+    readFile: path => kernel.readFile(path),
+    nodeModules: join(nm, 'node_modules'),
     // wasix-openssh 10.6.0-6 (wasix-sysroot -22): users, host keys, the package.
     pkgDir: pkg,
     addUser: (o) => kernel.users.add(o),

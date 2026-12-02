@@ -549,6 +549,21 @@
         "1.17.0-15": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-22","@ai-ecoverse/wasix-autoconf":"2.72.0-12"}}
       }
     },
+    "@ai-ecoverse/wasix-openssh": {
+      "tags": {"latest":"10.6.0-13"},
+      "versions": {
+        "0.0.0-stage": {},
+        "10.6.0-5": {"engines":">=1.41.0"},
+        "10.6.0-6": {"engines":">=1.44.0"},
+        "10.6.0-7": {"engines":">=1.44.0"},
+        "10.6.0-8": {"engines":">=1.44.0"},
+        "10.6.0-9": {"engines":">=1.44.0"},
+        "10.6.0-10": {"engines":">=1.44.0"},
+        "10.6.0-11": {"engines":">=1.44.0"},
+        "10.6.0-12": {"engines":">=1.44.0"},
+        "10.6.0-13": {"engines":">=1.44.0"}
+      }
+    },
     "@ai-ecoverse/wasix-perl": {
       "tags": {"latest":"5.42.0-23"},
       "versions": {
