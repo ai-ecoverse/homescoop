@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-sysroot",
-  "version": "2025.9.30-45",
+  "version": "2025.9.30-46",
   "engines": {
     "slicc-kernel": ">=1.195.29"
   },

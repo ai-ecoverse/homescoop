@@ -41,3 +41,7 @@ about:
     Since -45, posix_spawn passes its POSIX_SPAWN_* attributes to the kernel
     and fails if the kernel refuses them. Programs linked against -45 need
     slicc-kernel >=1.195.29; this release does not relink existing commands.
+    Since -46, system() passes the caller's environment to the shell, as
+    musl does (before, the shell started with an empty environment). No new
+    import: the floor stays >=1.195.29. Prelinked commands that call system()
+    get the fix at their next relink.

@@ -1,5 +1,9 @@
 # Negative proof (wasix-sysroot)
 
+## 2025.9.30-45: system() runs its shell with an empty environment (-46)
+
+CI builds `cert/r46.c` against both the candidate and the published `@ai-ecoverse/wasix-sysroot@2025.9.30-45` and runs both on slicc-kernel 1.195.29. The -45 binary must carry the `wasix-sysroot 2025.9.30-45` marker. Its shell prints the variable from the kernel's run and the one set with `setenv` as empty (`start: [] exit 0`, `var: [] exit 0`), its `sh -c` grandchild does not see the value, its `PATH` is not the caller's, and the bare command `r46-found` on the caller's `PATH` is not found (`bare:  exit 127`). The rows that do not depend on the environment must still match the candidate: `exit 7` gives 1792 (`7<<8`), `system(NULL)` gives 1, and a variable removed with `unsetenv` or cleared with `clearenv` is unset. The program has to exit 0 and print exactly nine rows, so a build or startup failure does not count.
+
 ## 2025.9.30-44: spawn attributes do not reach the kernel (-45)
 
 CI builds `cert/r45.c` against both the candidate and the published `@ai-ecoverse/wasix-sysroot@2025.9.30-44` and runs both on slicc-kernel 1.195.29. The -44 binary imports `proc_spawn3`, not `slicc.posix_spawn1`. Its SETSID and SETPGROUP(0) children keep the parent’s session and process group, and the SETSIGMASK child reports an empty mask instead of signals 1, 31, 40 and 64. Both scheduling flags and an unknown bit passed through the attribute object start a child instead of returning ENOTSUP and EINVAL, respectively. The negative control checks those specific differences and requires the ordinary spawn to succeed; a build or startup failure does not count.

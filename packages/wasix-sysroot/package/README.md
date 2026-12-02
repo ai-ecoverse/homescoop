@@ -41,6 +41,8 @@ Since 2025.9.30-18:
     `sleep` early with the seconds left.
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
+Since **2025.9.30-46**, `system()` passes the caller's environment to the shell, as musl does: the variables the program started with, as changed by `setenv`, `unsetenv`, `putenv` or `environ`. Before -46 the shell started with an empty environment, so it had no `PATH`, `HOME` or `LANG` and none of the caller's variables. After `clearenv()` the shell's environment is empty. The return status and signal handling are unchanged, and nothing new is imported: the floor stays slicc-kernel >=1.195.29. A prelinked command that calls `system()` gets the fix when it is relinked against -46.
+
 Since **2025.9.30-45**, `posix_spawn` now passes its `POSIX_SPAWN_*` attributes to the kernel and fails if the kernel refuses them. A null attribute pointer, zero flags, or `POSIX_SPAWN_USEVFORK` alone still use `proc_spawn3`. All other flag sets use `slicc.posix_spawn1` once, with no retry.
 A request with `POSIX_SPAWN_SETSCHEDPARAM` or `POSIX_SPAWN_SETSCHEDULER` now fails with `ENOTSUP` and starts no child; -44 silently dropped these flags.
 
