@@ -42,7 +42,7 @@ int main(void) {
   if (tool()) return 3;
   if (setenv("R46_VAR", "r46 spaced value", 1) || setenv("PATH", R46_PATH, 1) || unsetenv("R46_GONE")) return 4;
   if (row("var", "printf '[%s]' \"$R46_VAR\"") ||
-      row("child", "sh -c 'printf \"[%s]\" \"$R46_VAR\"'") ||
+      row("child", "/bin/sh -c 'printf \"[%s]\" \"$R46_VAR\"'; exit $?") ||
       row("path", "printf '[%s]' \"$PATH\"") ||
       row("bare", "r46-found one") ||
       row("gone", "printf '[%s]' \"${R46_GONE-unset}\"")) return 5;

@@ -6,10 +6,16 @@ const VALUE = 'r46 spaced value';
 export default async function ({ assert, kernelVersion, run, wasm }) {
   const baseline = process.env.R46_BASELINE === '1';
   assert.equal(kernelVersion, '1.195.29');
-  const marker = `wasix-sysroot 2025.9.30-${baseline ? 45 : 46}`;
-  assert.ok(readFileSync(wasm).includes(Buffer.from(marker)), `${wasm} lacks the slicc.libc marker ${marker}`);
+  const sections = WebAssembly.Module.customSections(new WebAssembly.Module(readFileSync(wasm)), 'slicc.libc');
+  assert.equal(sections.length, 1, `${wasm}: ${sections.length} slicc.libc sections`);
+  const marker = Buffer.from(sections[0]).toString('utf8');
+  if (baseline) assert.equal(marker, 'wasix-sysroot 2025.9.30-45');
+  else {
+    assert.match(marker, /^wasix-sysroot 2025\.9\.30-\d+$/, `slicc.libc: ${JSON.stringify(marker)}`);
+    assert.ok(Number(marker.split('-').pop()) >= 46, marker);
+  }
   const r = await run(['r46'], { cwd: '/tmp', env: { R46_START: 'from run', R46_GONE: 'set by run' } });
-  console.log(r.stdout.trimEnd());
+  console.log(`slicc.libc: ${marker}\n${r.stdout.trimEnd()}`);
   assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
   const lines = r.stdout.trimEnd().split('\n');
   const fixed = [
@@ -30,11 +36,8 @@ export default async function ({ assert, kernelVersion, run, wasm }) {
     return;
   }
   assert.equal(lines.length, 9, r.stdout);
-  assert.deepEqual(lines.slice(0, 2), ['start: [] exit 0', 'var: [] exit 0']);
-  assert.match(lines[2], /^child: /);
-  assert.ok(!lines[2].includes(VALUE), lines[2]);
+  assert.deepEqual(lines.slice(0, 3), ['start: [] exit 0', 'var: [] exit 0', 'child: [] exit 0']);
   assert.match(lines[3], /^path: \[.*\] exit 0$/);
   assert.notEqual(lines[3], `path: [${PATH}] exit 0`);
-  assert.equal(lines[4], 'bare:  exit 127');
-  assert.deepEqual(lines.slice(5), fixed);
+  assert.deepEqual(lines.slice(4), ['bare:  exit 127', ...fixed]);
 }
