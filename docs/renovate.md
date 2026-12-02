@@ -243,5 +243,12 @@ both.
 rule matches `depType: action` (a step), never `workflow` (the pipeline pin),
 so the pipeline pin stays manual, and a `slicc-shared-web` branch that moves
 both stays manual too. `scripts/test/renovate-ranges.test.mjs` checks it.
+The shared preset never offers a `slicc-shared-web` major, for the npm package
+or the `pipeline.yml` pin, so a pipeline major moves by hand, with the root
+`package.json`'s `@ai-ecoverse/slicc-shared-web` beside it (the test shards load
+its `harness/shard.cjs`, which must be at the pipeline's version or later;
+`scripts/test/pipeline-v3.test.mjs`). Minors and patches within the major keep
+coming: the npm package's automerge, the pipeline pin's wait for a hand, and the
+memory-peak steps stay on their own 1.x line.
 
 The Renovate GitHub App is installed org-wide on `ai-ecoverse`.

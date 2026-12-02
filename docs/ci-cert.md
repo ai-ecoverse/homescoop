@@ -398,6 +398,20 @@ green run (docs/ladder-builds.md, *Publish gate*).
 - **Every PR is reviewed,** Renovate's too (`review-renovate: '*'`), and a fork's
   PR can't be (it gets no secrets), so its `ci` stays red: open it again from
   a branch here.
+- **The pipeline's secrets:** `ladder-build.yml` calls pipeline.yml v3, which
+  reads only the secrets it declares, with an explicit `secrets:` map instead
+  of `secrets: inherit`. It passes one, the org's `AWS_BEARER_TOKEN_BEDROCK`
+  for the two reviewers. Lint, the tests and `scripts/review-browser.mjs` read
+  no secret, so no `PIPELINE_TEST_SECRET_<n>` slot is mapped and `test-secrets`
+  is unset; homescoop has no deploy or release in the pipeline. homescoop has
+  no `SLICC_ISSUES_TOKEN` (the reviewers file their `[cert]` issues here, with
+  the job token) and no `CLOUDFLARE_API_TOKEN` (a review screenshot links to
+  the run's `findings-<reviewer>` artifact). The renovate-refresh App key
+  never reaches the pipeline. v3.0.1 or later: v2.19.0 to v3.0.0 skip both
+  reviewers on a `private-fix` label. `scripts/test/pipeline-v3.test.mjs`
+  checks the pin, the map, the permissions and that the root package.json's
+  `@ai-ecoverse/slicc-shared-web` (whose `harness/shard.cjs` the test shards
+  load) is on the pipeline's major, at its version or later.
 - **The deterministic gates stay in the build jobs:** `npm-parity` (behind,
   drift, no-latest), the build-input root rule below, `reproducible`, and
   the cert specs. At publish, `assert-certified-publish.mjs` refuses a

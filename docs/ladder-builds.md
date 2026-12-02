@@ -59,7 +59,7 @@ pull_request
        (scripts/review-browser.mjs) · review: both approved
   ci ── every job above passed or was skipped, and the pipeline passed   ← the required check
 merge_group
-  detect · group (merge-group-check.mjs) · pipeline (lint, tests; review is green) · ci
+  detect · group (merge-group-check.mjs) · pipeline (lint, tests; review is green once lint passed) · ci
 push to main
   detect (list-touched-packages.mjs --publishable) → publish × package (OIDC) · close-listed-issues
 workflow_dispatch (main): publish named packages · issues / hourly: issue-labels · hourly: renovate-refresh
@@ -226,7 +226,7 @@ parent), and fires `merge_group`. The build jobs run on `pull_request` only,
 so a group builds **nothing**. It runs:
 
 - the pipeline's lint and integration tests on the group head (its review is
-  green in the queue: the pull request was reviewed already). These are the
+  green in the queue once lint passed: the pull request was reviewed already). These are the
   checks that caught both crossings of 10-16 (#814 with #816, #854 with
   reproducible-optin);
 - `detect`, with the cert-kernel check;
@@ -336,7 +336,12 @@ Some recipes stay hosted for reasons outside their bytes (#390 C2):
 `qpdf`, whose
 `qpdf.wasm` comes out differently on the pool in some runs (#804); and
 `wasix-python`, whose `build.sh` runs `sudo apt-get`.
-`cert`, `detect`, `reproducible` and the pipeline run on the pools as before;
+`cert`, `detect`, `reproducible` and the pipeline's lint, test shards and
+reviewers run on the pools as before (`runs-on: vars.CERT_RUNNER`); the
+pipeline's light jobs (`plan`, `integration`, `context`, `post`, `review`)
+run on GitHub-hosted `ubuntu-latest`, its `light-runs-on` default since v3.3.0,
+so `post`, which writes the review statuses, comments and issues, holds its
+write token on a hosted runner only;
 `recipe-sha` (read-only, it never pushes) runs on `CERT_LIGHT_RUNNER` for a same-repo head,
 whatever the recipe's `runner:`, so its source fetch may need the mirrors above. A
 fork PR runs everything on `ubuntu-latest`, since a pool job can reach the

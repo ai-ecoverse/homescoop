@@ -241,6 +241,17 @@ test('every other action and pin in the ladder workflows stays manual, the pipel
   assert.deepEqual(armed, []);
 });
 
+test('the pipeline.yml pin keeps getting its minors and patches offered, by hand: a major moves in its own pull request', () => {
+  assert.equal(pipeline.length, 1);
+  for (const updateType of ['minor', 'patch']) {
+    const r = resolve({ ...pipeline[0], updateType });
+    assert.equal(r.enabled, true, `${pipeline[0].target}@${pipeline[0].value} ${updateType}`);
+    assert.equal(r.automerge, false, `${pipeline[0].target}@${pipeline[0].value} ${updateType}`);
+  }
+  const off = { ...renovate, packageRules: [...renovate.packageRules, { matchFileNames: ['.github/workflows/ladder-*.yml'], enabled: false }] };
+  assert.equal(resolve({ ...pipeline[0], updateType: 'minor' }, off).enabled, false);
+});
+
 test('the slicc-shared-web group branch stays manual when it also moves the pipeline.yml pin', () => {
   for (const updateType of ['minor', 'patch']) {
     assert.equal(branchAutomerges(memoryPeak.map((d) => ({ ...d, updateType })), renovate), true, updateType);
