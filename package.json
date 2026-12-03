@@ -27,11 +27,11 @@
   },
   "devDependencies": {
     "@ai-ecoverse/slicc-kernel": "1.200.4",
-    "@ai-ecoverse/slicc-shared-web": "3.5.0",
+    "@ai-ecoverse/slicc-shared-web": "3.5.3",
     "monocart-coverage-reports": "3.3.0",
     "playwright-core": "1.65.1",
     "slicc-kernel-negative": "npm:@ai-ecoverse/slicc-kernel@1.78.0",
-    "slicc-shared-web-cert": "npm:@ai-ecoverse/slicc-shared-web@1.30.12"
+    "slicc-shared-web-cert": "npm:@ai-ecoverse/slicc-shared-web@1.30.13"
   },
   "license": "Apache-2.0"
 }
