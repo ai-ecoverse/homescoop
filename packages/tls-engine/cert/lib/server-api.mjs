@@ -1126,6 +1126,7 @@ describe('tls_server_select2: the client CA and cert flags chosen with the leaf,
   let bLeaf;
   let fromA;
   let fromB;
+  let serverOnlyB;
 
   before(() => {
     assert.equal(typeof engine.m._tls_server_select2, 'function', `${packageVersion} has no _tls_server_select2`);
@@ -1139,6 +1140,7 @@ describe('tls_server_select2: the client CA and cert flags chosen with the leaf,
     bLeaf = imported(bCert);
     fromA = clientCert(caA, 'from-a.test');
     fromB = clientCert(caB, 'from-b.test');
+    serverOnlyB = clientCert(caB, 'server-only-b.test', '1.3.6.1.5.5.7.3.1');
   });
 
   after(() => {
@@ -1186,7 +1188,7 @@ describe('tls_server_select2: the client CA and cert flags chosen with the leaf,
   };
 
   for (const version of ['TLSv1.3', 'TLSv1.2']) {
-    test(`over ${version}: two contexts, A (CA A, REQUIRE_CERT) and B (CA B, REQUIRE_CERT), on a session made with CA A and REQUIRE_CERT: each checks a client certificate against its own CA`, async () => {
+    test(`over ${version}: two contexts, A (CA A, REQUIRE_CERT) and B (CA B, REQUIRE_CERT), on a session made with CA A and REQUIRE_CERT: each checks a client certificate against its own CA and for client use`, async () => {
       const contexts = { 'a.test': [aLeaf, storeA, REQUIRE_CERT], 'b.test': [bLeaf, storeB, REQUIRE_CERT] };
       const pick = (session) => {
         const [leaf, ca, flags] = contexts[session.sni];
@@ -1198,9 +1200,10 @@ describe('tls_server_select2: the client CA and cert flags chosen with the leaf,
       accepted(await run({ ...base, servername: 'b.test', who: fromB }), fromB, 'B, a certificate from CA B');
       refused(await run({ ...base, servername: 'b.test', who: fromA }), ALERT.unknown_ca, 'B, a certificate from CA A (the session\'s own CA)');
       refused(await run({ ...base, servername: 'b.test' }), missing(version), 'B, no certificate');
+      refused(await run({ ...base, servername: 'b.test', who: serverOnlyB }), ALERT.unsupported_certificate, 'B, a serverAuth-only certificate from CA B');
     });
 
-    test(`over ${version}: contexts with other client-auth settings: A with none accepts a client without a certificate and asks for none, B with REQUEST_CERT passes without one and reports an untrusted one, and B with REQUIRE_CERT on a session made without a CA refuses a client without one`, async () => {
+    test(`over ${version}: contexts with other client-auth settings: A with none accepts a client without a certificate and asks for none, B with REQUEST_CERT on a session made with CA A passes without one, verifies CA B's and reports CA A's NOT_TRUSTED, and B with REQUIRE_CERT on a session made without a CA refuses a client without one and a serverAuth-only one from CA B`, async () => {
       const none = (session) => session.select2(aLeaf, '', 0, 0);
       const noneWithCa = (session) => session.select2(aLeaf, '', storeA, 0);
       const request = (session) => session.select2(bLeaf, '', storeB, REQUEST_CERT);
@@ -1214,17 +1217,20 @@ describe('tls_server_select2: the client CA and cert flags chosen with the leaf,
         accepted(offered, null, `A (${label}), a client with a certificate`);
         assert.equal(offered.peers.length, 0, `A (${label}): no certificate asked for`);
       }
-      const bare = await run({ ...strict, servername: 'b.test', pick: request });
+      const listener = { version, ca: storeA, flags: REQUIRE_CERT };
+      const bare = await run({ ...listener, servername: 'b.test', pick: request });
       accepted(bare, null, 'B REQUEST_CERT, no certificate');
       assert.equal(bare.peers.length, 0);
-      accepted(await run({ ...strict, servername: 'b.test', who: fromB, pick: request }), fromB, 'B REQUEST_CERT, a certificate from CA B');
-      const untrusted = await run({ ...strict, servername: 'b.test', who: fromA, pick: request });
-      assert.ok(untrusted.served, `B REQUEST_CERT leaves an untrusted certificate to the caller: ${untrusted.code}`);
-      assert.ok(untrusted.verify & NOT_TRUSTED, `tls_verify_result ${untrusted.verify}`);
+      const untrusted = await run({ ...listener, servername: 'b.test', who: fromA, pick: request });
+      assert.ok(untrusted.served, `B REQUEST_CERT leaves a certificate from CA A, the session's own CA, to the caller: ${untrusted.code}`);
+      assert.equal(untrusted.verify, NOT_TRUSTED, `tls_verify_result ${untrusted.verify}: checked against CA B, not CA A`);
+      assert.equal(untrusted.peers.length, 1);
       assert.deepEqual(untrusted.peers[0], Buffer.from(fromA.der));
+      accepted(await run({ ...listener, servername: 'b.test', who: fromB, pick: request }), fromB, 'B REQUEST_CERT, a certificate from CA B');
       refused(await run({ version, servername: 'b.test', pick: require }), missing(version), 'B REQUIRE_CERT on a session made with flags 0, no certificate');
       accepted(await run({ version, servername: 'b.test', who: fromB, pick: require }), fromB, 'B REQUIRE_CERT on a session made with flags 0, a certificate from CA B');
       refused(await run({ version, servername: 'b.test', who: fromA, pick: require }), ALERT.unknown_ca, 'B REQUIRE_CERT on a session made with flags 0, a certificate from CA A');
+      refused(await run({ version, servername: 'b.test', who: serverOnlyB, pick: require }), ALERT.unsupported_certificate, 'B REQUIRE_CERT on a session made with flags 0, a serverAuth-only certificate from CA B');
     });
   }
 
@@ -1232,6 +1238,7 @@ describe('tls_server_select2: the client CA and cert flags chosen with the leaf,
     const bare = engine.m._tls_leaf_new();
     const early = engine.server(0, { flags: SELECT });
     assert.equal(early.select2(aLeaf, '', storeA, REQUIRE_CERT), BADARG, 'before the ClientHello');
+    assert.equal(early.handshake(), 0, 'still waiting for the ClientHello');
     early.free();
     const errors = [];
     const out = await run({

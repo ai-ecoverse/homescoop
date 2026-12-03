@@ -347,5 +347,6 @@ For slicc-kernel#1537 (a CA per TLS context). The base is homescoop origin/main 
 ℹ tests 51  ℹ pass 42  ℹ fail 9
 ```
 
+  With only `mbedtls_ssl_set_hs_ca_chain` taken out (the authmode still set), the REQUEST_CERT row tells the session's CA A from the selected CA B on both versions: a certificate from CA A, under B selected with `REQUEST_CERT` on a session made with CA A, must give `tls_verify_result` NOT_TRUSTED, and gives 0. That's the first assertion to fail in that row (`tls_verify_result 0: checked against CA B, not CA A`), and the build fails the same 9 cases.
 - **The reference on `clientCa`:** without it (no `refs++` in `tls_server_select2`, no release in `session_free`), the lifetime case fails with `RuntimeError: memory access out of bounds`, because the handshake reads the store the caller freed. With the reference taken but never released, it fails at `the heap grew`: each of the 300 cycles leaks a roots.der store.
 - **4.3.0-2 as built:** server-api 51/51 (40 before, plus 9 select2 cases and 2 unchanged-select cases), engine-api 19/19, client-api 36/36, keylog 19/19, pkcs8 29/29. The wasm grows by 214 bytes (324083, the published 4.3.0-1's, to 324297).
