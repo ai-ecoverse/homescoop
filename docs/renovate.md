@@ -249,6 +249,11 @@ or the `pipeline.yml` pin, so a pipeline major moves by hand, with the root
 its `harness/shard.cjs`, which must be at the pipeline's version or later;
 `scripts/test/pipeline-v3.test.mjs`). Minors and patches within the major keep
 coming: the npm package's automerge, the pipeline pin's wait for a hand, and the
-memory-peak steps stay on their own 1.x line.
+memory-peak steps stay on their own 1.x line. Both `ai-ecoverse/**` workflow
+pins wait the preset's 1 hour, not the 3 days of other actions: with
+`internalChecksFilter: strict` the 3 days filtered out every slicc-shared-web
+release (several a day), so the pipeline pin sat at v3.3.2 while the
+devDependency was at 3.5.3, and drafts kept being reviewed (#2349, which needs
+v3.4.0).
 
 The Renovate GitHub App is installed org-wide on `ai-ecoverse`.

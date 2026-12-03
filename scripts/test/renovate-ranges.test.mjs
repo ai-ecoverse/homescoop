@@ -8,6 +8,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const renovate = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
 const before = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-b3c71d32.json'), 'utf8'));
 const mainBeforeMemoryPeak = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-84494621.json'), 'utf8'));
+const mainBeforeOwnPinAge = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-e308c231.json'), 'utf8'));
 
 const PRESET_NPM_RANGE_STRATEGY = 'pin';
 const MODELLED = new Set([
@@ -68,13 +69,15 @@ function resolve(dep, config = renovate) {
   let rangeStrategy = PRESET_NPM_RANGE_STRATEGY;
   let automerge = true;
   let enabled = true;
+  let minimumReleaseAge;
   for (const rule of config.packageRules) {
     if (!matches(rule, dep)) continue;
     if ('rangeStrategy' in rule) rangeStrategy = rule.rangeStrategy;
     if ('automerge' in rule) automerge = rule.automerge;
     if ('enabled' in rule) enabled = rule.enabled;
+    if ('minimumReleaseAge' in rule) minimumReleaseAge = rule.minimumReleaseAge;
   }
-  return { rangeStrategy, automerge, enabled };
+  return { rangeStrategy, automerge, enabled, minimumReleaseAge };
 }
 
 const UPDATE_TYPES = ['patch', 'minor', 'major', 'pin', 'bump'];
@@ -271,5 +274,24 @@ test('NEGATIVE: main\'s renovate.json before this change leaves memory-peak manu
       assert.equal(resolve({ ...d, updateType }, mainBeforeMemoryPeak).automerge, false, `${d.target}@${d.value} ${updateType}`);
       assert.equal(resolve({ ...d, updateType }).automerge, false, `${d.target}@${d.value} ${updateType}`);
     }
+  }
+});
+
+const PRESET_OWN_RELEASE_AGE = '1 hour';
+
+test('our own workflow pins (the pipeline.yml pin and memory-peak) wait the preset\'s 1 hour, not the 3 days of other actions', () => {
+  for (const d of [...pipeline, ...memoryPeak]) {
+    for (const updateType of ['minor', 'patch']) {
+      const age = resolve({ ...d, updateType }).minimumReleaseAge;
+      assert.ok(age === undefined || age === PRESET_OWN_RELEASE_AGE, `${d.target}@${d.value} ${updateType} waits ${age}`);
+    }
+  }
+  const checkout = actions.find((d) => d.name === 'actions/checkout');
+  assert.equal(resolve({ ...checkout, updateType: 'minor' }).minimumReleaseAge, '3 days', 'other actions keep their 3 days');
+});
+
+test('NEGATIVE: main\'s renovate.json before this change holds the pipeline.yml pin 3 days, so it trailed the 1-hour devDependency (v3.3.2 vs 3.5.3)', () => {
+  for (const updateType of ['minor', 'patch']) {
+    assert.equal(resolve({ ...pipeline[0], updateType }, mainBeforeOwnPinAge).minimumReleaseAge, '3 days', updateType);
   }
 });

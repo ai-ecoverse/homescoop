@@ -216,6 +216,16 @@
       "automerge": true
     },
     {
+      "description": "Our own workflow pins (ai-ecoverse/**: the slicc-shared-web pipeline.yml pin and memory-peak steps) wait 1 hour, as in the shared preset, not the 3 days above. The preset takes our own releases at once (1 hour for slicc-shared-web's tag cache); the 3-day rule overrode it here, and with internalChecksFilter strict every slicc-shared-web release younger than 3 days was filtered out. slicc-shared-web releases several times a day, so the pipeline pin trailed the root devDependency by days (v3.3.2 while the devDependency was 3.5.3, so drafts were still reviewed: #2349). The pipeline pin stays manual (ladder-* rule below). scripts/test/renovate-ranges.test.mjs checks it.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "ai-ecoverse/**"
+      ],
+      "minimumReleaseAge": "1 hour"
+    },
+    {
       "description": "The publish path (ladder-build.yml, the one workflow, including its slicc-shared-web pipeline pin): action and pin bumps there are reviewed by hand, never automerged.",
       "matchFileNames": [
         ".github/workflows/ladder-*.yml"

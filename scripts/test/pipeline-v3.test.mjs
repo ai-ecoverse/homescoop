@@ -52,6 +52,9 @@ export function pipelineCall(yml = text, pkg = rootPackage) {
   const ref = version(pin[1]);
   assert.ok(ref[0] >= 3, `pipeline.yml@v${pin[1]} is before v3: its deploy and release secrets come from secrets: inherit`);
   assert.ok(atLeast(ref, [3, 0, 1]), `pipeline.yml@v${pin[1]}: v2.19.0 to v3.0.0 skip both reviewers on a private-fix label`);
+  if (/^ {4}types: \[[^\]]*\bready_for_review\b[^\]]*\]$/m.test(yml)) {
+    assert.ok(atLeast(ref, [3, 4, 0]), `pipeline.yml@v${pin[1]} reviews drafts: only v3.4.0 and later hold a draft back until ready_for_review (#2349)`);
+  }
   const tooling = pkg.devDependencies?.['@ai-ecoverse/slicc-shared-web'];
   assert.ok(tooling, 'the root package.json has no @ai-ecoverse/slicc-shared-web devDependency, whose harness/shard.cjs the test shards load');
   const npm = version(tooling);
@@ -75,7 +78,8 @@ export function pipelineCall(yml = text, pkg = rootPackage) {
   return { ref: pin[1], tooling, secrets: Object.keys(secrets) };
 }
 
-test('the pipeline is slicc-shared-web v3.0.1 or later, with its tooling package on the same major, an explicit secrets map and the permissions its jobs request', () => {
+test('the pipeline is slicc-shared-web v3.0.1 or later (v3.4.0 or later with ready_for_review), with its tooling package on the same major, an explicit secrets map and the permissions its jobs request', () => {
+  assert.match(text, /^ {4}types: \[[^\]]*\bready_for_review\b/m, 'ladder-build.yml lists ready_for_review (#2349)');
   const call = pipelineCall();
   assert.deepEqual(call.secrets, ['AWS_BEARER_TOKEN_BEDROCK']);
 });
@@ -90,6 +94,8 @@ test('NEGATIVE: main before this change (pipeline.yml@v2.18.0, secrets: inherit,
   const ref = (v) => text.replace(/pipeline\.yml@v\d+\.\d+\.\d+$/m, `pipeline.yml@v${v}`);
   assert.throws(() => pipelineCall(ref('2.19.0')), /is before v3/);
   assert.throws(() => pipelineCall(ref('3.0.0')), /skip both reviewers on a private-fix label/);
+  assert.throws(() => pipelineCall(ref('3.3.2')), /reviews drafts: only v3\.4\.0 and later/);
+  assert.doesNotThrow(() => pipelineCall(ref('3.3.2').replace(/, ready_for_review\]/, ']')));
   assert.throws(() => pipelineCall(text, oldPackage), /not on pipeline\.yml@v3\.\d+\.\d+'s major/);
   const behind = { devDependencies: { ...rootPackage.devDependencies, '@ai-ecoverse/slicc-shared-web': '3.0.1' } };
   assert.throws(() => pipelineCall(text, behind), /is older than pipeline\.yml/);
