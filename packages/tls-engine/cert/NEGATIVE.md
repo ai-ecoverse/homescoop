@@ -323,3 +323,30 @@ The base is homescoop origin/main 578f69bf, with a `host-run.sh` build (emsdk 4.
 - **The des3 row** passes on 4.2.0-11 too: 3DES stays unsupported (README), refused before decryption with the same error for the right and the wrong passphrase.
 - **The cause:** PBES2's encryption-scheme table (`oid_cipher_alg` in `tf-psa-crypto/utilities/oid.c`) has only the AES-CBC OIDs. `mbedtls_cipher_info_from_type` returns Camellia's and ARIA's CBC ciphers in this build (`MBEDTLS_CAMELLIA_C` and `MBEDTLS_ARIA_C` follow from `PSA_WANT_KEY_TYPE_CAMELLIA`/`ARIA`, which TF-PSA-Crypto's default config sets, and `MBEDTLS_CIPHER_MODE_CBC` from `PSA_WANT_ALG_CBC_NO_PADDING`), and `pkcs5.c` decrypts with them through the same CBC/PKCS#7 path as AES: the rows with the right passphrase show it. `pbes2-camellia-aria.patch` adds the six OIDs.
 - **4.2.0-12 as built:** pkcs8 29/29, and engine-api 19/19, client-api 36/36, server-api 40/40 and keylog 19/19 unchanged. The wasm grows by 136 bytes (320389 to 320525).
+
+## 4.3.0-2: the client CA and cert flags chosen with the leaf (homescoop#2342; 2026-12-03)
+
+For slicc-kernel#1537 (a CA per TLS context). The base is homescoop origin/main 61aba524, with a `host-run.sh` build (emsdk 4.0.23), Node 26.11.1 and OpenSSL 4.1.0's `openssl s_client`.
+
+- **The published 4.3.0-1** (`npm pack @ai-ecoverse/wasm-tls-engine@4.3.0-1`, sha256 dff4c3d9f290be574d122bfacb987e19fcf89bc3cd9899717c3340a5f5b5ad09) has no `_tls_server_select2`. The #2342 select2 suite of `server-api.mjs` fails in its `before` hook, so its 9 cases are cancelled and `node --test packages/tls-engine/cert/lib/server-api.mjs` exits 1:
+
+```text
+✖ tls_server_select2: the client CA and cert flags chosen with the leaf, for this handshake only (homescoop#2342)
+  AssertionError [ERR_ASSERTION]: 4.3.0-1 has no _tls_server_select2
+ℹ tests 51  ℹ pass 42  ℹ fail 0  ℹ cancelled 9
+```
+
+- **Its `tls_server_select` keeps the first context's CA.** The two "tls_server_select is unchanged" rows pass on 4.3.0-1 and 4.3.0-2 alike. A session made with CA A and `REQUIRE_CERT` that selects context B's leaf still takes a client certificate from CA A, and refuses one from CA B with alert 48 (unknown_ca). So with 4.3.0-1, a context chosen at selection can't have a CA of its own.
+- **The rows test the mechanism, not only the export.** The 4.3.0-2 engine with the `mbedtls_ssl_set_hs_authmode` and `mbedtls_ssl_set_hs_ca_chain` calls taken out of the certificate callback (the export kept, so the cases run) behaves as 4.3.0-1 does. All 9 select2 cases fail and the other 42 pass:
+
+```text
+✖ over TLSv1.3: two contexts, A (CA A, REQUIRE_CERT) and B (CA B, REQUIRE_CERT), on a session made with CA A and REQUIRE_CERT: each checks a client certificate against its own CA
+  AssertionError [ERR_ASSERTION]: B, a certificate from CA B: ERR_SSL_TLSV1_ALERT_UNKNOWN_CA … SSL alert number 48
+✖ over TLSv1.3: contexts with other client-auth settings: …
+  AssertionError [ERR_ASSERTION]: A (clientCa 0, flags 0) on a REQUIRE_CERT session, no certificate: ERR_SSL_TLSV13_ALERT_CERTIFICATE_REQUIRED … SSL alert number 116
+ℹ tests 51  ℹ pass 42  ℹ fail 9
+```
+
+  With only `mbedtls_ssl_set_hs_ca_chain` taken out (the authmode still set), the REQUEST_CERT row tells the session's CA A from the selected CA B on both versions: a certificate from CA A, under B selected with `REQUEST_CERT` on a session made with CA A, must give `tls_verify_result` NOT_TRUSTED, and gives 0. That's the first assertion to fail in that row (`tls_verify_result 0: checked against CA B, not CA A`), and the build fails the same 9 cases.
+- **The reference on `clientCa`:** without it (no `refs++` in `tls_server_select2`, no release in `session_free`), the lifetime case fails with `RuntimeError: memory access out of bounds`, because the handshake reads the store the caller freed. With the reference taken but never released, it fails at `the heap grew`: each of the 300 cycles leaks a roots.der store.
+- **4.3.0-2 as built:** server-api 51/51 (40 before, plus 9 select2 cases and 2 unchanged-select cases), engine-api 19/19, client-api 36/36, keylog 19/19, pkcs8 29/29. The wasm grows by 214 bytes (324083, the published 4.3.0-1's, to 324297).
