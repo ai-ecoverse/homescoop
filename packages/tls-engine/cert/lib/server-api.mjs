@@ -153,6 +153,10 @@ class Session {
     const name = Buffer.from(alpn);
     return name.length ? this.e.with(name, (a) => this.m._tls_server_select(this.ptr, leaf, a, name.length)) : this.m._tls_server_select(this.ptr, leaf, 0, 0);
   }
+  select2(leaf, alpn, ca, flags) {
+    const name = Buffer.from(alpn);
+    return name.length ? this.e.with(name, (a) => this.m._tls_server_select2(this.ptr, leaf, a, name.length, ca, flags)) : this.m._tls_server_select2(this.ptr, leaf, 0, 0, ca, flags);
+  }
   refuse(alert) {
     return this.m._tls_server_refuse(this.ptr, alert);
   }
@@ -268,6 +272,8 @@ async function serve(session, { anyName, onSelect, ...options }) {
 const served = (r) => r.ok && r.echoed === 'ping' && r.state.error === null;
 
 let engine;
+let packageVersion;
+let rootsDer;
 let wasm;
 let createTlsEngine;
 let clientCa;
@@ -279,6 +285,8 @@ before(async () => {
   const dir = packageDir();
   const manifest = JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8'));
   console.log(`server-api: ${manifest.name}@${manifest.version} from ${dir}`);
+  packageVersion = manifest.version;
+  rootsDer = readFileSync(join(dir, 'dist/roots.der'));
   ({ default: createTlsEngine } = await import(pathToFileURL(join(dir, 'dist/slicc-tls-engine.mjs')).href));
   wasm = readFileSync(join(dir, 'dist/slicc-tls-engine.wasm'));
   engine = new Engine(await createTlsEngine({ wasmBinary: wasm }));
@@ -1105,4 +1113,303 @@ describe('SELECT: the leaf and ALPN chosen after the ClientHello (homescoop#1766
     for (let i = 0; i < 300; i++) await cycle();
     assert.equal(engine.m.HEAPU8.length, heap, 'the heap grew');
   });
+});
+
+describe('tls_server_select2: the client CA and cert flags chosen with the leaf, for this handshake only (homescoop#2342)', () => {
+  let caA;
+  let caB;
+  let storeA;
+  let storeB;
+  let aCert;
+  let bCert;
+  let aLeaf;
+  let bLeaf;
+  let fromA;
+  let fromB;
+
+  before(() => {
+    assert.equal(typeof engine.m._tls_server_select2, 'function', `${packageVersion} has no _tls_server_select2`);
+    caA = makeCa('homescoop tls-engine select2 CA A');
+    caB = makeCa('homescoop tls-engine select2 CA B');
+    storeA = engine.store([caA.der]);
+    storeB = engine.store([caB.der]);
+    aCert = selfSigned('a.test');
+    bCert = selfSigned('b.test', { type: 'rsa', modulusLength: 2048 });
+    aLeaf = imported(aCert);
+    bLeaf = imported(bCert);
+    fromA = clientCert(caA, 'from-a.test');
+    fromB = clientCert(caB, 'from-b.test');
+  });
+
+  after(() => {
+    for (const leaf of [aLeaf, bLeaf]) if (leaf) engine.m._tls_leaf_free(leaf);
+    for (const store of [storeA, storeB]) if (store) engine.m._tls_ca_free(store);
+  });
+
+  const missing = (version) => (version === 'TLSv1.3' ? ALERT.certificate_required : ALERT.handshake_failure);
+
+  const run = async ({ version = 'TLSv1.3', servername, who, ca = 0, flags = 0, pick, ...extra }) => {
+    const s = engine.server(0, { ca, flags: SELECT | flags });
+    assert.ok(s, `tls_server_new SELECT: ${engine.strerror(engine.error)}`);
+    const seen = [];
+    const r = await serve(s, {
+      servername,
+      ca: (servername === 'a.test' ? aCert : bCert).pem,
+      minVersion: version,
+      maxVersion: version,
+      ...(who ? { cert: who.cert, key: who.key } : {}),
+      ...extra,
+      onSelect(session) {
+        seen.push(pick(session));
+      },
+    });
+    const out = { served: served(r), seen, verify: s.verify, peers: s.peers, message: String(r.err?.message ?? ''), code: r.err?.code, engineError: r.state.error };
+    s.free();
+    return out;
+  };
+
+  const accepted = (out, who, label) => {
+    assert.deepEqual(out.seen, [0], `${label}: tls_server_select2`);
+    assert.ok(out.served, `${label}: ${out.code} ${out.message} ${engine.strerror(out.engineError ?? 0)}`);
+    if (who) {
+      assert.equal(out.verify, 0, `${label}: tls_verify_result`);
+      assert.equal(out.peers.length, 1, `${label}: the client's certificate`);
+      assert.deepEqual(out.peers[0], Buffer.from(who.der), `${label}: tls_peer_der`);
+    }
+  };
+
+  const refused = (out, alert, label) => {
+    assert.deepEqual(out.seen, [0], `${label}: tls_server_select2`);
+    assert.equal(out.served, false, `${label} was served`);
+    assert.match(out.message, new RegExp(`SSL alert number ${alert}\\b`), `${label}: ${out.code} ${out.message}`);
+    assert.ok(out.engineError < 0, `${label}: the engine reported no error`);
+  };
+
+  for (const version of ['TLSv1.3', 'TLSv1.2']) {
+    test(`over ${version}: two contexts, A (CA A, REQUIRE_CERT) and B (CA B, REQUIRE_CERT), on a session made with CA A and REQUIRE_CERT: each checks a client certificate against its own CA`, async () => {
+      const contexts = { 'a.test': [aLeaf, storeA, REQUIRE_CERT], 'b.test': [bLeaf, storeB, REQUIRE_CERT] };
+      const pick = (session) => {
+        const [leaf, ca, flags] = contexts[session.sni];
+        return session.select2(leaf, '', ca, flags);
+      };
+      const base = { version, ca: storeA, flags: REQUIRE_CERT, pick };
+      accepted(await run({ ...base, servername: 'a.test', who: fromA }), fromA, 'A, a certificate from CA A');
+      refused(await run({ ...base, servername: 'a.test', who: fromB }), ALERT.unknown_ca, 'A, a certificate from CA B');
+      accepted(await run({ ...base, servername: 'b.test', who: fromB }), fromB, 'B, a certificate from CA B');
+      refused(await run({ ...base, servername: 'b.test', who: fromA }), ALERT.unknown_ca, 'B, a certificate from CA A (the session\'s own CA)');
+      refused(await run({ ...base, servername: 'b.test' }), missing(version), 'B, no certificate');
+    });
+
+    test(`over ${version}: contexts with other client-auth settings: A with none accepts a client without a certificate and asks for none, B with REQUEST_CERT passes without one and reports an untrusted one, and B with REQUIRE_CERT on a session made without a CA refuses a client without one`, async () => {
+      const none = (session) => session.select2(aLeaf, '', 0, 0);
+      const noneWithCa = (session) => session.select2(aLeaf, '', storeA, 0);
+      const request = (session) => session.select2(bLeaf, '', storeB, REQUEST_CERT);
+      const require = (session) => session.select2(bLeaf, '', storeB, REQUIRE_CERT);
+      const strict = { version, ca: storeB, flags: REQUIRE_CERT };
+      for (const [pick, label] of [[none, 'clientCa 0, flags 0'], [noneWithCa, 'CA A, flags 0']]) {
+        const bare = await run({ ...strict, servername: 'a.test', pick });
+        accepted(bare, null, `A (${label}) on a REQUIRE_CERT session, no certificate`);
+        assert.equal(bare.peers.length, 0);
+        const offered = await run({ ...strict, servername: 'a.test', who: fromB, pick });
+        accepted(offered, null, `A (${label}), a client with a certificate`);
+        assert.equal(offered.peers.length, 0, `A (${label}): no certificate asked for`);
+      }
+      const bare = await run({ ...strict, servername: 'b.test', pick: request });
+      accepted(bare, null, 'B REQUEST_CERT, no certificate');
+      assert.equal(bare.peers.length, 0);
+      accepted(await run({ ...strict, servername: 'b.test', who: fromB, pick: request }), fromB, 'B REQUEST_CERT, a certificate from CA B');
+      const untrusted = await run({ ...strict, servername: 'b.test', who: fromA, pick: request });
+      assert.ok(untrusted.served, `B REQUEST_CERT leaves an untrusted certificate to the caller: ${untrusted.code}`);
+      assert.ok(untrusted.verify & NOT_TRUSTED, `tls_verify_result ${untrusted.verify}`);
+      assert.deepEqual(untrusted.peers[0], Buffer.from(fromA.der));
+      refused(await run({ version, servername: 'b.test', pick: require }), missing(version), 'B REQUIRE_CERT on a session made with flags 0, no certificate');
+      accepted(await run({ version, servername: 'b.test', who: fromB, pick: require }), fromB, 'B REQUIRE_CERT on a session made with flags 0, a certificate from CA B');
+      refused(await run({ version, servername: 'b.test', who: fromA, pick: require }), ALERT.unknown_ca, 'B REQUIRE_CERT on a session made with flags 0, a certificate from CA A');
+    });
+  }
+
+  test('refused with TLS_BADARG and nothing kept: flags 3, 4, 8, 16 and -1, a cert flag with clientCa 0, and what tls_server_select refuses; the session stays paused until a good call', async () => {
+    const bare = engine.m._tls_leaf_new();
+    const early = engine.server(0, { flags: SELECT });
+    assert.equal(early.select2(aLeaf, '', storeA, REQUIRE_CERT), BADARG, 'before the ClientHello');
+    early.free();
+    const errors = [];
+    const out = await run({
+      servername: 'b.test',
+      who: fromB,
+      ALPNProtocols: ['h2'],
+      ca: storeA,
+      flags: REQUIRE_CERT,
+      pick(session) {
+        const calls = [
+          () => session.select2(bLeaf, '', storeB, 3),
+          () => session.select2(bLeaf, '', storeB, SELECT),
+          () => session.select2(bLeaf, '', storeB, 8),
+          () => session.select2(bLeaf, '', storeB, 16),
+          () => session.select2(bLeaf, '', storeB, -1),
+          () => session.select2(bLeaf, '', storeB, SELECT | REQUIRE_CERT),
+          () => session.select2(bLeaf, '', 0, REQUEST_CERT),
+          () => session.select2(bLeaf, '', 0, REQUIRE_CERT),
+          () => session.select2(0, '', 0, 0),
+          () => session.select2(bLeaf, 'http/1.1', storeB, REQUIRE_CERT),
+          () => session.select2(bLeaf, 'h', storeB, REQUIRE_CERT),
+          () => session.select2(0, 'h2', storeB, REQUIRE_CERT),
+          () => session.select2(bare, 'h2', storeB, REQUIRE_CERT),
+        ];
+        const results = calls.map((call) => {
+          const ret = call();
+          errors.push(engine.error);
+          return ret;
+        });
+        results.push(session.handshake(), session.select2(bLeaf, 'h2', storeB, REQUIRE_CERT), session.select2(bLeaf, 'h2', storeB, REQUIRE_CERT), session.select(bLeaf, 'h2'), session.refuse(40));
+        return results;
+      },
+    });
+    engine.m._tls_leaf_free(bare);
+    assert.deepEqual(out.seen, [[...Array(13).fill(BADARG), 2, 0, BADARG, BADARG, BADARG]]);
+    assert.deepEqual(errors, Array(13).fill(BADARG), 'tls_last_error after each refused call');
+    assert.ok(out.served, `the good call after the refused ones: ${out.code} ${out.message}`);
+    assert.equal(out.verify, 0, 'checked against CA B, the good call\'s');
+    assert.deepEqual(out.peers[0], Buffer.from(fromB.der));
+  });
+
+  test('for this handshake only: two sessions made with CA A and REQUIRE_CERT at once, one selecting CA B with tls_server_select2 and the other with tls_server_select, each keep their own CA', async () => {
+    const sessions = [engine.server(0, { ca: storeA, flags: SELECT | REQUIRE_CERT }), engine.server(0, { ca: storeA, flags: SELECT | REQUIRE_CERT }), engine.server(0, { ca: storeA, flags: SELECT | REQUIRE_CERT })];
+    const picks = [(session) => session.select2(bLeaf, '', storeB, REQUIRE_CERT), (session) => session.select(bLeaf), (session) => session.select(bLeaf)];
+    const whos = [fromB, fromB, fromA];
+    const results = await Promise.all(sessions.map((s, i) => serve(s, { servername: 'b.test', ca: bCert.pem, cert: whos[i].cert, key: whos[i].key, onSelect: picks[i] })));
+    assert.ok(served(results[0]), `tls_server_select2 with CA B, a certificate from CA B: ${results[0].err?.code}`);
+    assert.equal(sessions[0].verify, 0);
+    assert.equal(served(results[1]), false, 'tls_server_select beside it, a certificate from CA B');
+    assert.match(String(results[1].err?.message), new RegExp(`SSL alert number ${ALERT.unknown_ca}\\b`), `${results[1].err?.code} ${results[1].err?.message}`);
+    assert.ok(served(results[2]), `tls_server_select beside it, a certificate from CA A: ${results[2].err?.code}`);
+    assert.equal(sessions[2].verify, 0);
+    for (const s of sessions) s.free();
+    const later = await run({ servername: 'b.test', who: fromB, ca: storeA, flags: REQUIRE_CERT, pick: (session) => session.select(bLeaf) });
+    assert.equal(later.served, false, 'a session made afterwards still checks against CA A');
+  });
+
+  test('TLS 1.3 HelloRetryRequest: one pause, and the second ClientHello\'s handshake checks against the selected CA', async () => {
+    const hrr = { ecdhCurve: 'brainpoolP256r1tls13:P-256', ca: storeA, flags: REQUIRE_CERT, pick: (session) => session.select2(bLeaf, '', storeB, REQUIRE_CERT) };
+    accepted(await run({ ...hrr, servername: 'b.test', who: fromB }), fromB, 'HRR, a certificate from CA B');
+    refused(await run({ ...hrr, servername: 'b.test', who: fromA }), ALERT.unknown_ca, 'HRR, a certificate from CA A');
+    refused(await run({ ...hrr, servername: 'b.test' }), ALERT.certificate_required, 'HRR, no certificate');
+    const probe = engine.server(0, { ca: storeA, flags: SELECT | REQUIRE_CERT });
+    probe.feed(await captureHello({ servername: 'b.test', ecdhCurve: hrr.ecdhCurve, minVersion: 'TLSv1.3' }));
+    assert.equal(probe.handshake(), 2);
+    assert.equal(probe.select2(bLeaf, '', storeB, REQUIRE_CERT), 0);
+    assert.equal(probe.handshake(), 0);
+    const out = Buffer.from(probe.take() ?? []);
+    assert.equal(out.subarray(11, 43).toString('hex'), HRR_RANDOM, 'the ServerHello is a HelloRetryRequest');
+    probe.free();
+  });
+
+  test('over TLS 1.2, openssl s_client: the CertificateRequest names the selected CA, not the session\'s', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tls-engine-select2-'));
+    const sessions = [];
+    const srv = createServer((socket) => {
+      socket.on('error', () => {});
+      const s = engine.server(0, { ca: storeA, flags: SELECT | REQUIRE_CERT });
+      sessions.push(s);
+      const { wire } = tunnel(s, (session) => session.select2(bLeaf, '', storeB, REQUEST_CERT));
+      socket.pipe(wire);
+      wire.pipe(socket);
+    });
+    try {
+      const caFile = join(dir, 'b.pem');
+      writeFileSync(caFile, bCert.pem);
+      await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+      const r = await openssl(['s_client', '-connect', `127.0.0.1:${srv.address().port}`, '-servername', 'b.test', '-CAfile', caFile, '-verify_return_error', '-tls1_2'], 'ping\n');
+      assert.match(r.out, /Acceptable client certificate CA names\n[^\n]*CN ?= ?homescoop tls-engine select2 CA B\nClient Certificate Types/, r.out);
+      assert.doesNotMatch(r.out, /select2 CA A/, r.out);
+      assert.match(r.out, /Verify return code: 0 \(ok\)/, r.out);
+    } finally {
+      await new Promise((resolve) => srv.close(resolve));
+      for (const s of sessions) s.free();
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('the session holds its own reference on clientCa: a store freed right after tls_server_select2 still verifies, and 300 select2 cycles with the whole roots.der store keep the heap where it was', async () => {
+    let fresh;
+    const out = await run({
+      servername: 'b.test',
+      who: fromB,
+      pick(session) {
+        fresh = engine.store([caB.der]);
+        const ret = session.select2(bLeaf, '', fresh, REQUIRE_CERT);
+        engine.m._tls_ca_free(fresh);
+        return ret;
+      },
+    });
+    accepted(out, fromB, 'a store freed after the call');
+    const hello = await captureHello({ servername: 'b.test', minVersion: 'TLSv1.2' });
+    const cycle = () => {
+      const s = engine.server(0, { ca: storeA, flags: SELECT | REQUIRE_CERT });
+      s.feed(hello);
+      assert.equal(s.handshake(), 2);
+      const store = engine.store([caB.der]);
+      assert.ok(engine.with(rootsDer, (p) => engine.m._tls_ca_add_bundle(store, p, rootsDer.length)) > 100);
+      assert.equal(s.select2(bLeaf, '', store, 3), BADARG);
+      assert.equal(s.select2(bLeaf, '', store, REQUIRE_CERT), 0);
+      engine.m._tls_ca_free(store);
+      assert.equal(s.handshake(), 0);
+      assert.ok(s.take(), 'the server\'s first flight');
+      s.free();
+    };
+    for (let i = 0; i < 20; i++) cycle();
+    const heap = engine.m.HEAPU8.length;
+    for (let i = 0; i < 300; i++) cycle();
+    assert.equal(engine.m.HEAPU8.length, heap, 'the heap grew');
+  });
+});
+
+describe('tls_server_select is unchanged: the client CA and cert flags stay tls_server_new\'s, whichever leaf is selected (homescoop#2342)', () => {
+  let caA;
+  let caB;
+  let storeA;
+  let aCert;
+  let bCert;
+  let aLeaf;
+  let bLeaf;
+
+  before(() => {
+    caA = makeCa('homescoop tls-engine select CA A');
+    caB = makeCa('homescoop tls-engine select CA B');
+    storeA = engine.store([caA.der]);
+    aCert = selfSigned('a.test');
+    bCert = selfSigned('b.test');
+    aLeaf = imported(aCert);
+    bLeaf = imported(bCert);
+  });
+
+  after(() => {
+    for (const leaf of [aLeaf, bLeaf]) if (leaf) engine.m._tls_leaf_free(leaf);
+    if (storeA) engine.m._tls_ca_free(storeA);
+  });
+
+  for (const version of ['TLSv1.3', 'TLSv1.2']) {
+    test(`over ${version}: a session made with CA A and REQUIRE_CERT that selects B's leaf checks against CA A; one made with flags 0 asks for nothing`, async () => {
+      const fromA = clientCert(caA, 'from-a.test');
+      const fromB = clientCert(caB, 'from-b.test');
+      const missing = version === 'TLSv1.3' ? ALERT.certificate_required : ALERT.handshake_failure;
+      for (const [ca, flags, who, ok, alert, label] of [
+        [storeA, REQUIRE_CERT, fromA, true, 0, 'a certificate from CA A'],
+        [storeA, REQUIRE_CERT, fromB, false, ALERT.unknown_ca, 'a certificate from CA B'],
+        [storeA, REQUIRE_CERT, null, false, missing, 'no certificate'],
+        [0, 0, fromB, true, 0, 'flags 0, a certificate from CA B'],
+      ]) {
+        const s = engine.server(0, { ca, flags: SELECT | flags });
+        assert.ok(s, engine.strerror(engine.error));
+        let result;
+        const r = await serve(s, { servername: 'b.test', ca: bCert.pem, minVersion: version, maxVersion: version, ...(who ? { cert: who.cert, key: who.key } : {}), onSelect: (session) => (result = session.select(bLeaf)) });
+        assert.equal(result, 0, label);
+        assert.equal(served(r), ok, `${label}: ${r.err?.code} ${r.err?.message}`);
+        if (!ok) assert.match(String(r.err?.message), new RegExp(`SSL alert number ${alert}\\b`), `${label}: ${r.err?.message}`);
+        else if (flags) assert.deepEqual(s.peers[0], Buffer.from(who.der), label);
+        else assert.equal(s.peers.length, 0, `${label}: no certificate asked for`);
+        s.free();
+      }
+    });
+  }
 });

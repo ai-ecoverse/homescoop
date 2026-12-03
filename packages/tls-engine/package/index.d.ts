@@ -21,6 +21,20 @@ export interface TlsEngineModule {
   _tls_server_new(leaf: number, alpn: number, alpnLen: number, clientCa: number, flags: number): number;
   _tls_sni(session: number, out: number, max: number): number;
   _tls_server_select(session: number, leaf: number, alpn: number, alpnLen: number): number;
+  /**
+   * The selection of `_tls_server_select` (same pause, `leaf`, `alpn`/`alpnLen` and refusals), plus the
+   * client CA and cert flags for this handshake only (since 4.3.0-2, homescoop#2342). `clientCa`: a
+   * `_tls_ca_new` store; `flags`: 0 asks for no client certificate (with or without `clientCa`),
+   * 1 (TLS_SERVER_REQUEST_CERT) asks for one and lets the handshake finish without one or with one
+   * that doesn't verify, 2 (TLS_SERVER_REQUIRE_CERT) fails the handshake without one that verifies
+   * against `clientCa`. They replace `_tls_server_new`'s `clientCa` and cert flags for this session's
+   * handshake, `clientCa` 0 and flags 0 included (no client certificate even when the session was made
+   * with REQUIRE_CERT), and never touch another session. A flag without `clientCa`, both flags, or any
+   * other bit is TLS_BADARG with nothing changed, and the session stays paused. The session takes its
+   * own reference on `clientCa` (released by `_tls_session_free`), so the store outlives the handshake
+   * even when the caller frees its handle with `_tls_ca_free` right after the call.
+   */
+  _tls_server_select2(session: number, leaf: number, alpn: number, alpnLen: number, clientCa: number, flags: number): number;
   _tls_server_refuse(session: number, alert: number): number;
   _tls_client_alpn(session: number, out: number, max: number): number;
   _tls_keylog(session: number, out: number, max: number): number;

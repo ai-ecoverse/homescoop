@@ -325,6 +325,9 @@ typedef struct {
   int server;
   int select;
   int refused;
+  int hs_set;
+  int hs_authmode;
+  ca *hs_trust;
   unsigned char *client_alpn;
   size_t client_alpn_len;
   size_t keylog_len;
@@ -385,6 +388,7 @@ static void session_free(session *s) {
   }
   if (s->leaf) leaf_release(s->leaf);
   if (s->trust) ca_release(s->trust);
+  if (s->hs_trust) ca_release(s->hs_trust);
   free(s->client_alpn);
   mbedtls_platform_zeroize(s->keylog, sizeof s->keylog);
   free(s);
@@ -810,7 +814,13 @@ static int on_selected(mbedtls_ssl_context *ssl) {
   const char *chosen = s->alpn[0];
   int same_name = n == s->sni_len && (n == 0 || (name && memcmp(name, s->sni, n) == 0));
   int same_alpn = chosen ? agreed && strcmp(agreed, chosen) == 0 : agreed == NULL;
-  if (s->select == SELECT_DONE && same_name && same_alpn) return 0;
+  if (s->select == SELECT_DONE && same_name && same_alpn) {
+    if (s->hs_set) {
+      mbedtls_ssl_set_hs_authmode(ssl, s->hs_authmode);
+      if (s->hs_trust) mbedtls_ssl_set_hs_ca_chain(ssl, &s->hs_trust->roots, NULL);
+    }
+    return 0;
+  }
   mbedtls_ssl_send_alert_message(ssl, MBEDTLS_SSL_ALERT_LEVEL_FATAL,
                                  MBEDTLS_SSL_ALERT_MSG_HANDSHAKE_FAILURE);
   return MBEDTLS_ERR_SSL_HANDSHAKE_FAILURE;
@@ -1046,6 +1056,25 @@ EMSCRIPTEN_KEEPALIVE int tls_server_select(session *s, leaf *l, const unsigned c
   }
   if (ret != 0) return refuse(s, MBEDTLS_SSL_ALERT_MSG_INTERNAL_ERROR);
   s->select = SELECT_DONE;
+  return 0;
+}
+
+EMSCRIPTEN_KEEPALIVE int tls_server_select2(session *s, leaf *l, const unsigned char *alpn,
+                                            size_t alpn_len, ca *client_ca, int flags) {
+  int auth = flags & (TLS_SERVER_REQUEST_CERT | TLS_SERVER_REQUIRE_CERT);
+  if (flags != auth || auth == (TLS_SERVER_REQUEST_CERT | TLS_SERVER_REQUIRE_CERT) ||
+      (auth != 0 && !client_ca))
+    return last_error = TLS_BADARG;
+  int ret = tls_server_select(s, l, alpn, alpn_len);
+  if (ret != 0) return ret;
+  if (auth != 0) {
+    s->hs_trust = client_ca;
+    client_ca->refs++;
+  }
+  s->hs_authmode = auth == TLS_SERVER_REQUIRE_CERT   ? MBEDTLS_SSL_VERIFY_REQUIRED
+                   : auth == TLS_SERVER_REQUEST_CERT ? MBEDTLS_SSL_VERIFY_OPTIONAL
+                                                     : MBEDTLS_SSL_VERIFY_NONE;
+  s->hs_set = 1;
   return 0;
 }
 
