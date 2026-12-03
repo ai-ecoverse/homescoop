@@ -16,7 +16,25 @@ function responder (req) {
   const url = new URL(req.url)
   window.fastlyLog.push({ method: req.method, url: req.url, key: header('fastly-key'), auth: header('authorization'), agent: header('user-agent'), body })
   const json = (status, value) => ({ status, statusText: status === 200 ? 'OK' : 'Error', headers: [['content-type', 'application/json']], body: JSON.stringify(value) })
-  if (url.hostname === 'accounts.fastly.com') return json(500, { error: 'accounts.fastly.com is down in this cert' })
+  const idp = window.fastlyIdp
+  if (url.hostname === 'accounts.fastly.com' && !idp) return json(500, { error: 'accounts.fastly.com is down in this cert' })
+  if (url.hostname === 'accounts.fastly.com') {
+    if (url.pathname.endsWith('/.well-known/openid-configuration')) return json(200, idp.metadata)
+    if (url.pathname.endsWith('/certs')) return json(200, { keys: [idp.jwk] })
+    if (req.method === 'POST' && url.pathname.endsWith('/token')) {
+      const form = new URLSearchParams(body)
+      const grant = { id_token: 'id-token', expires_in: 300, refresh_expires_in: 1800, token_type: 'Bearer' }
+      if (form.get('grant_type') === 'refresh_token' && form.get('refresh_token') === 'refresh-1') return json(200, { ...grant, access_token: idp.refreshed, refresh_token: 'refresh-2' })
+      if (form.get('grant_type') === 'authorization_code' && form.get('code') === 'the-code') return json(200, { ...grant, access_token: idp.login, refresh_token: 'refresh-1' })
+      return json(400, { error: 'invalid_grant' })
+    }
+    return json(404, { error: `no ${req.method} ${url.pathname} on the identity provider in this cert` })
+  }
+  if (idp && url.hostname === 'api.fastly.com' && req.method === 'POST' && url.pathname === '/login-enhanced') {
+    const bearer = header('authorization')
+    const token = bearer === `Bearer ${idp.login}` ? 'sso-api-token-0' : bearer === `Bearer ${idp.refreshed}` ? 'sso-api-token-1' : ''
+    return token ? json(200, { access_token: token, customer_id: 'c1', expires_at: '2099-01-01T00:00:00Z', id: 'tok1', name: 'sso', user_id: 'u1' }) : json(401, { msg: 'no bearer access token from the identity provider' })
+  }
   if (url.hostname === 'api.github.com' || url.hostname === 'developer.fastly.com') {
     return json(200, { tag_name: 'v99.0.0', name: 'v99.0.0', version: '99.0.0', url: 'https://example.invalid/fastly.tar.gz' })
   }
@@ -51,11 +69,14 @@ function responder (req) {
 }
 
 // tokens: the Fastly-Key values api.fastly.com accepts.
-export async function stub (ctx, tokens = [TOKEN]) {
-  await ctx.page.evaluate(list => {
+export async function stub (ctx, tokens = [TOKEN], identityProvider) {
+  const exp = Math.floor(Date.now() / 1000) + 3600
+  const idp = identityProvider && { metadata: identityProvider.metadata, jwk: identityProvider.jwk, login: identityProvider.accessToken({ exp, jti: 'login' }), refreshed: identityProvider.accessToken({ exp, jti: 'refreshed' }) }
+  await ctx.page.evaluate(([list, provider]) => {
     window.fastlyLog = []
     window.fastlyTokens = list
-  }, tokens)
+    window.fastlyIdp = provider
+  }, [tokens, idp ?? null])
   await ctx.serve(responder)
 }
 

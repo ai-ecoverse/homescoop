@@ -2,37 +2,19 @@
 // headless Node entry, with a network transport that records every request
 // and answers for api.fastly.com itself. Nothing leaves the machine.
 import assert from 'node:assert/strict'
-import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { attachKernel, createNodeKernel } from '@ai-ecoverse/slicc-kernel/node'
+import { identityProvider } from '../../cert/lib/idp.mjs'
 import { agentPattern, versionPattern } from '../../cert/lib/version.mjs'
 
 const PACKAGE = fileURLToPath(new URL('../../package/', import.meta.url))
 const HOME = '/home/app'
 const TOKEN = 'sealed-placeholder'
 const SERVICE = { id: 'SU1Z0isxPaozGVKXdv0eY', name: 'cert-service', type: 'vcl', version: 3, created_at: '2026-11-01T10:00:00Z', updated_at: '2026-11-02T10:00:00Z', versions: [{ number: 3, active: true }] }
-
-const b64url = value => Buffer.from(value).toString('base64url')
-
-// The identity provider's side of SSO: OpenID Connect metadata, a signing
-// key, and a token endpoint that hands back a JWT signed with it.
-function identityProvider () {
-  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
-  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key', alg: 'RS256', use: 'sig' }
-  const jwt = claims => {
-    const signing = `${b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: 'test-key' }))}.${b64url(JSON.stringify(claims))}`
-    return `${signing}.${createSign('RSA-SHA256').update(signing).sign(privateKey).toString('base64url')}`
-  }
-  const origin = 'https://accounts.fastly.com'
-  return {
-    jwk,
-    metadata: { authorization_endpoint: `${origin}/realms/fastly/protocol/openid-connect/auth`, jwks_uri: `${origin}/realms/fastly/protocol/openid-connect/certs`, token_endpoint: `${origin}/realms/fastly/protocol/openid-connect/token` },
-    accessToken: (extra = {}) => jwt({ azp: 'fastly-cli', aud: 'https://api.fastly.com', email: 'sso@example.invalid', exp: Math.floor(Date.now() / 1000) + 300, ...extra }),
-  }
-}
 
 function recorder () {
   const seen = []
@@ -229,6 +211,15 @@ test('commands that need a native toolchain, a local port or a new binary refuse
 })
 
 const configText = async kernel => new TextDecoder().decode(await kernel.readFile(`${HOME}/.config/fastly/config.toml`))
+const SENTINEL = 'piped-line-for-the-command'
+const REDIRECT = 'http://localhost:8080/callback?code=the-code&session_state=s1'
+const expireAccess = config => config
+  .replace(/access_expires_at = "[^"]*"/, 'access_expires_at = "2000-01-01T00:00:00Z"')
+  .replace(/api_token_expires_at = "[^"]*"/, 'api_token_expires_at = "2000-01-01T00:00:00Z"')
+const needsLogin = {
+  'an expired refresh token': { edit: config => expireAccess(config).replace(/refresh_expires_at = "[^"]*"/, 'refresh_expires_at = "2000-01-01T00:00:00Z"'), grants: [] },
+  'a rejected refresh token': { edit: config => expireAccess(config).replace(/refresh_token = "refresh-1"/, 'refresh_token = "refresh-revoked"'), grants: ['refresh_token'] },
+}
 
 for (const [name, pasted] of [
   ['the redirect URL', 'http://localhost:8080/callback?code=the-code&session_state=s1&iss=https%3A%2F%2Faccounts.fastly.com\n'],
@@ -271,8 +262,10 @@ for (const [name, pasted] of [
       // refreshes it with the stored refresh token, with no login.
       await kernel.writeFile(`${HOME}/.config/fastly/config.toml`, config.replace(/access_expires_at = "[^"]*"/, 'access_expires_at = "2000-01-01T00:00:00Z"'))
       seen.length = 0
-      const list = await run(kernel, ['service', 'list', '--json'])
+      const list = await run(kernel, ['service', 'list', '--json'], { stdin: `${SENTINEL}\n` })
       assert.equal(list.status, 0, output(list))
+      assert.doesNotMatch(output(list), /Do you want to continue|Redirect URL or code|following URL/)
+      assert.ok(seen.every(request => !request.body.includes(SENTINEL) && !request.url.includes(SENTINEL)), JSON.stringify(seen))
       assert.ok(seen.some(request => request.url.endsWith('/token') && new URLSearchParams(request.body).get('refresh_token') === 'refresh-1'), JSON.stringify(seen.map(request => request.url)))
       assert.equal(seen.at(-1).key, 'sso-api-token-1')
       assert.match(await configText(kernel), /refresh_token = "refresh-2"/)
@@ -298,6 +291,60 @@ test('auth login --sso refuses what is not a code or the callback URL, without r
     }
     assert.equal(seen.some(request => request.url.endsWith('/token') || request.url.endsWith('/login-enhanced')), false, 'a refused paste exchanges nothing')
     assert.doesNotMatch(await kernel.readFile(`${HOME}/.config/fastly/config.toml`).then(data => new TextDecoder().decode(data), () => ''), /sso/)
+  } finally {
+    kernel.terminate()
+  }
+})
+
+for (const [name, { edit, grants }] of Object.entries(needsLogin)) {
+  test(`service list with ${name} refuses with the login to run, and reads nothing from its stdin`, async () => {
+    const { kernel, seen } = await kernelWith()
+    try {
+      const login = await run(kernel, ['auth', 'login', '--sso', '--token', 'work'], { stdin: `${REDIRECT}\n` })
+      assert.equal(login.status, 0, output(login))
+      const stale = edit(await configText(kernel))
+      await kernel.writeFile(`${HOME}/.config/fastly/config.toml`, stale)
+      for (const [flags, stdin] of [
+        [[], SENTINEL],
+        [['--auto-yes'], SENTINEL],
+        [['--non-interactive'], SENTINEL],
+        [['--auto-yes'], REDIRECT],
+      ]) {
+        const what = `service list ${flags.join(' ')} < ${stdin}`
+        seen.length = 0
+        const list = await run(kernel, ['service', 'list', '--json', ...flags], { stdin: `${stdin}\n` })
+        assert.equal(list.status, 1, `${what}: ${output(list)}`)
+        assert.match(list.stderr, /Your auth token has expired and needs re-authentication\. The Fastly CLI for slicc does not sign in with SSO inside another command, because it would read the browser's redirect from that command's input\.\n/, what)
+        assert.match(list.stderr, /^Log in again with 'fastly auth login --sso --token work', then run the command again\.$/m, what)
+        assert.doesNotMatch(output(list), /Do you want to continue|Redirect URL or code|following URL|failed to authenticate|failed to exchange/, what)
+        assert.ok(!output(list).includes(stdin), `${what}: stdin is not echoed`)
+        assert.ok(seen.every(request => !request.body.includes(stdin) && !request.url.includes(stdin) && !request.body.includes('the-code')), `${what}: ${JSON.stringify(seen)}`)
+        assert.deepEqual(seen.filter(request => request.url.endsWith('/token')).map(request => new URLSearchParams(request.body).get('grant_type')), grants, what)
+        assert.ok(!seen.some(request => request.url.endsWith('/login-enhanced') || new URL(request.url).pathname === '/service'), `${what}: ${JSON.stringify(seen.map(request => request.url))}`)
+        assert.equal(await configText(kernel), stale, `${what}: config.toml is unchanged`)
+      }
+    } finally {
+      kernel.terminate()
+    }
+  })
+}
+
+test('auth login --sso still takes the redirect on stdin when the stored SSO token needs a new login', async () => {
+  const { kernel, seen } = await kernelWith()
+  try {
+    const first = await run(kernel, ['auth', 'login', '--sso', '--token', 'work'], { stdin: `${REDIRECT}\n` })
+    assert.equal(first.status, 0, output(first))
+    await kernel.writeFile(`${HOME}/.config/fastly/config.toml`, needsLogin['an expired refresh token'].edit(await configText(kernel)))
+    seen.length = 0
+    const again = await run(kernel, ['auth', 'login', '--sso', '--token', 'work'], { stdin: `${REDIRECT}\n` })
+    assert.equal(again.status, 0, output(again))
+    assert.match(output(again), /Authenticated via SSO/)
+    assert.ok(seen.some(request => request.url.endsWith('/token') && new URLSearchParams(request.body).get('code') === 'the-code'), JSON.stringify(seen.map(request => request.url)))
+    assert.doesNotMatch(await configText(kernel), /2000-01-01T00:00:00Z/)
+    seen.length = 0
+    const list = await run(kernel, ['service', 'list', '--json'])
+    assert.equal(list.status, 0, output(list))
+    assert.equal(seen.at(-1).key, 'sso-api-token-0')
   } finally {
     kernel.terminate()
   }

@@ -18,10 +18,36 @@ OpenID Connect metadata is fetched for these commands again
 stdin carries the redirect and nothing is opened. Errors never repeat the
 pasted text, which holds the code.
 
+Only those commands read the redirect. When a stored SSO token can no
+longer be renewed inside another command (its refresh token has expired or
+the token endpoint rejects it), upstream runs the login there
+(ssoAuthentication): it asks whether to continue and then waits for the
+redirect, and on wasip1 both answers come from that command's own stdin, so
+in producer | fastly service create ... the producer's first line becomes
+the answer or the code. On wasip1 that command now stops first, before it
+reads stdin or asks the token endpoint for a code exchange, with a
+RemediationError that says to log in again with fastly auth login --sso
+--token <name> and names the token (ReauthUnavailable). The refresh itself
+is unchanged: a token whose refresh token still works is renewed without a
+prompt.
+
 Upstream: not for upstream (a slicc build choice).
 removeWhen: a slicc command can receive the browser's redirect on a local
 port.
 
+diff --git a/pkg/app/run.go b/pkg/app/run.go
+--- a/pkg/app/run.go
++++ b/pkg/app/run.go
+@@ -596,6 +596,9 @@
+ 
+ // ssoAuthentication invokes the SSO runner to handle authentication.
+ func ssoAuthentication(outputMessage string, data *global.Data, forceReAuth bool) (token string, tokenSource lookup.Source, err error) {
++	if err := authcmd.ReauthUnavailable(data, outputMessage); err != nil {
++		return "", lookup.SourceUndefined, err
++	}
+ 	if data.SSORunner == nil {
+ 		return "", lookup.SourceUndefined, fmt.Errorf("SSO runner is not configured")
+ 	}
 diff --git a/pkg/auth/auth.go b/pkg/auth/auth.go
 --- a/pkg/auth/auth.go
 +++ b/pkg/auth/auth.go
@@ -187,15 +213,17 @@ diff --git a/pkg/commands/auth/sso.go b/pkg/commands/auth/sso.go
 diff --git a/pkg/commands/auth/slicc.go b/pkg/commands/auth/slicc.go
 --- /dev/null
 +++ b/pkg/commands/auth/slicc.go
-@@ -0,0 +1,38 @@
+@@ -0,0 +1,54 @@
 +package auth
 +
 +import (
 +	"errors"
++	"fmt"
 +	"io"
 +	"runtime"
 +
 +	"github.com/fastly/cli/pkg/auth"
++	fsterr "github.com/fastly/cli/pkg/errors"
 +	"github.com/fastly/cli/pkg/global"
 +	"github.com/fastly/cli/pkg/text"
 +)
@@ -225,4 +253,18 @@ diff --git a/pkg/commands/auth/slicc.go b/pkg/commands/auth/slicc.go
 +		return auth.AuthorizationResult{Err: err}
 +	}
 +	return server.AuthorizeWithCode(code)
++}
++
++func ReauthUnavailable(g *global.Data, reason string) error {
++	if runtime.GOOS != "wasip1" {
++		return nil
++	}
++	name := g.AuthTokenName()
++	if name == "" {
++		name = "<name>"
++	}
++	return fsterr.RemediationError{
++		Inner:       fmt.Errorf("%s. The Fastly CLI for slicc does not sign in with SSO inside another command, because it would read the browser's redirect from that command's input", reason),
++		Remediation: fmt.Sprintf("Log in again with 'fastly auth login --sso --token %s', then run the command again.", name),
++	}
 +}
