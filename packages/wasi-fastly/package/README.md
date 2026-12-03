@@ -23,6 +23,8 @@ an upstream release. The patches:
 - `patches/0004-lazy-oidc-metadata.patch`: a command with an API token makes
   no request to `accounts.fastly.com` before its own. Upstream fetches the
   OpenID Connect metadata before every such command.
+- `patches/0005-wasip1-sso-paste-redirect.patch`: SSO login by pasting the
+  browser's redirect (see *SSO*).
 
 On slicc-kernel's Cloudflare kernel (`createCloudflareKernel`), fastly runs in
 a Dynamic Worker, and the kernel calls the host module's
@@ -52,10 +54,32 @@ mode 0600 in a 0700 directory, so other users of the kernel can't read it.
 `errors.log` next to it records each failing command line, `--token`
 included, and is 0600 too.
 
-**SSO doesn't work.** `fastly auth login --sso` (and `fastly sso`, `fastly
-profile create --sso`) waits for the browser to come back to
-`http://localhost:8080/callback`, and a slicc command can't receive that
-redirect. They exit 1 and say to use a token.
+### SSO
+
+`fastly auth login --sso --token <name>` (and `fastly sso`, `fastly profile
+create --sso`) can't listen on `http://localhost:8080/callback`: that is the
+sandbox's loopback, and the browser that finishes the login is yours. It
+prints the authorization URL instead, opens nothing, and reads one line from
+stdin: the address the browser was sent back to, or only its `code`. Open
+the URL, sign in, and paste what the address bar shows after the redirect
+(the page itself fails to load, which is expected):
+
+```sh
+fastly auth login --sso --token work    # prints the URL, waits for the paste
+```
+
+From a script, `printf '%s\n' "$REDIRECT" | fastly auth login --sso --token
+work` works the same way, for instance with the URL read from a browser tab
+that `playwright-cli` opened. Don't take the redirect from a tab list: it
+redacts query values to `…`, and the CLI refuses a redacted code.
+
+The rest is upstream's: the PKCE (Proof Key for Code Exchange) verifier stays
+in the process, the JWT (JSON Web Token) is validated, `/login-enhanced`
+returns the Fastly API token, and the token, the refresh token and their
+expiry go into `config.toml`. Later commands renew the token with the
+refresh token, so you sign in again only when it has expired.
+`fastly auth login --sso` without a terminal needs the redirect on stdin;
+there is no confirmation prompt on this build.
 
 ## What works
 
@@ -92,5 +116,5 @@ On slicc-kernel, with the host module:
   `fastly vcl check` here, and `vcl serve` where it can listen.
 - `fastly update` and `fastly install`: they replace the binary. Install
   another version of this package instead.
-- SSO (above), and opening a browser.
+- Opening a browser: SSO prints its URL for you to open.
 - A hidden prompt for the token: there are no terminal ioctls on wasip1.

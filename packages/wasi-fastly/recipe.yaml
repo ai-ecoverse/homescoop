@@ -39,10 +39,15 @@ about:
     go-fastly's client on wasip1) through package/host/fastly-host.mjs
     (fastly_host imports), modes for the config directory, config.toml and
     errors.log, and a piped token for fastly auth login.
-    patches/0003-wasip1-unavailable-commands.patch: SSO, compute
+    patches/0003-wasip1-unavailable-commands.patch: compute
     build/publish/serve/init/install-tools, vcl serve, update and install
     refuse with a clear error; no update check, no build-data notice.
     patches/0004-lazy-oidc-metadata.patch: the OpenID Connect metadata is
     fetched only when an SSO token may need it.
+    patches/0005-wasip1-sso-paste-redirect.patch: SSO login without a
+    local server: the CLI prints the authorization URL and reads the
+    browser's redirect URL (or the code) from stdin; the PKCE exchange,
+    JWT validation, /login-enhanced and the stored refresh token are
+    upstream's.
     build.sh runs wasm-opt -Oz and fails above 62 MiB, so fastly.wasm fits
     a Cloudflare Dynamic Worker (64 MiB of code).

@@ -2,6 +2,7 @@
 // headless Node entry, with a network transport that records every request
 // and answers for api.fastly.com itself. Nothing leaves the machine.
 import assert from 'node:assert/strict'
+import { createHash, createSign, generateKeyPairSync } from 'node:crypto'
 import { readdir, readFile } from 'node:fs/promises'
 import { join, relative } from 'node:path'
 import { test } from 'node:test'
@@ -14,16 +15,58 @@ const HOME = '/home/app'
 const TOKEN = 'sealed-placeholder'
 const SERVICE = { id: 'SU1Z0isxPaozGVKXdv0eY', name: 'cert-service', type: 'vcl', version: 3, created_at: '2026-11-01T10:00:00Z', updated_at: '2026-11-02T10:00:00Z', versions: [{ number: 3, active: true }] }
 
+const b64url = value => Buffer.from(value).toString('base64url')
+
+// The identity provider's side of SSO: OpenID Connect metadata, a signing
+// key, and a token endpoint that hands back a JWT signed with it.
+function identityProvider () {
+  const { publicKey, privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
+  const jwk = { ...publicKey.export({ format: 'jwk' }), kid: 'test-key', alg: 'RS256', use: 'sig' }
+  const jwt = claims => {
+    const signing = `${b64url(JSON.stringify({ alg: 'RS256', typ: 'JWT', kid: 'test-key' }))}.${b64url(JSON.stringify(claims))}`
+    return `${signing}.${createSign('RSA-SHA256').update(signing).sign(privateKey).toString('base64url')}`
+  }
+  const origin = 'https://accounts.fastly.com'
+  return {
+    jwk,
+    metadata: { authorization_endpoint: `${origin}/realms/fastly/protocol/openid-connect/auth`, jwks_uri: `${origin}/realms/fastly/protocol/openid-connect/certs`, token_endpoint: `${origin}/realms/fastly/protocol/openid-connect/token` },
+    accessToken: (extra = {}) => jwt({ azp: 'fastly-cli', aud: 'https://api.fastly.com', email: 'sso@example.invalid', exp: Math.floor(Date.now() / 1000) + 300, ...extra }),
+  }
+}
+
 function recorder () {
   const seen = []
+  const idp = identityProvider()
+  let refreshes = 0
   const json = (status, value) => ({ status, statusText: status === 200 ? 'OK' : 'Error', headers: [['content-type', 'application/json']], body: JSON.stringify(value) })
   const answer = request => {
     const url = new URL(request.url)
     const header = name => Object.entries(request.headers ?? {}).concat(Array.isArray(request.headers) ? request.headers : [])
       .find(([key]) => key.toLowerCase() === name)?.[1] ?? ''
-    seen.push({ method: request.method, url: request.url, key: header('fastly-key'), agent: header('user-agent') })
+    const body = request.body instanceof Uint8Array ? new TextDecoder().decode(request.body) : String(request.body ?? '')
+    seen.push({ method: request.method, url: request.url, key: header('fastly-key'), agent: header('user-agent'), auth: header('authorization'), body })
+    if (url.hostname === 'accounts.fastly.com') {
+      if (url.pathname.endsWith('/.well-known/openid-configuration')) return json(200, idp.metadata)
+      if (url.pathname.endsWith('/certs')) return json(200, { keys: [idp.jwk] })
+      if (url.pathname.endsWith('/token')) {
+        const form = new URLSearchParams(body)
+        if (form.get('grant_type') === 'refresh_token') {
+          if (form.get('refresh_token') !== 'refresh-1') return json(400, { error: 'invalid_grant' })
+          refreshes += 1
+          return json(200, { access_token: idp.accessToken({ jti: `refreshed-${refreshes}` }), id_token: 'id-token', refresh_token: 'refresh-2', expires_in: 300, refresh_expires_in: 1800, token_type: 'Bearer' })
+        }
+        if (form.get('grant_type') !== 'authorization_code' || form.get('code') !== 'the-code') return json(400, { error: 'invalid_grant' })
+        return json(200, { access_token: idp.accessToken(), id_token: 'id-token', refresh_token: 'refresh-1', expires_in: 300, refresh_expires_in: 1800, token_type: 'Bearer' })
+      }
+    }
+    if (url.hostname === 'api.fastly.com' && url.pathname === '/login-enhanced' && request.method === 'POST') {
+      const token = header('authorization').startsWith('Bearer ') ? `sso-api-token-${refreshes}` : ''
+      return token ? json(200, { access_token: token, customer_id: 'c1', expires_at: '2099-01-01T00:00:00Z', id: 'tok1', name: 'sso', user_id: 'u1' }) : json(401, { msg: 'no bearer' })
+    }
+    if (url.hostname === 'api.fastly.com' && url.pathname === '/current_customer' && header('fastly-key').startsWith('sso-api-token')) return json(200, { id: 'c1', name: 'Cert Customer' })
     if (url.hostname !== 'api.fastly.com') return json(503, { msg: `not reachable in this test: ${url.hostname}` })
     if (header('fastly-key') === '') return json(401, { msg: 'Provided credentials are missing or invalid' })
+    if (header('fastly-key').startsWith('sso-api-token') && url.pathname !== '/service' && url.pathname !== '/tokens/self') return json(404, { msg: `no ${url.pathname}` })
     if (url.pathname === '/service') return json(200, [{ ...SERVICE, name: `cert-service for ${header('fastly-key')}` }])
     if (url.pathname === '/tokens/self') return json(200, { id: 'tok1', name: 'cert-token', user_id: 'u1', customer_id: 'c1', scope: 'global', created_at: '2026-11-01T10:00:00Z' })
     if (url.pathname === '/current_user') return json(200, { id: 'u1', login: 'cert@example.invalid', name: 'Cert', customer_id: 'c1' })
@@ -43,7 +86,7 @@ function recorder () {
       }
     },
   }
-  return { transport, seen }
+  return { transport, seen, idp }
 }
 
 async function install (kernel, { hostModule = true } = {}) {
@@ -62,14 +105,14 @@ async function install (kernel, { hostModule = true } = {}) {
 }
 
 async function kernelWith ({ hostModule = true, blocking } = {}) {
-  const { transport, seen } = recorder()
+  const { transport, seen, idp } = recorder()
   const kernel = await createNodeKernel({
     network: { transport },
     ...(blocking === 'async' ? { blocking: 'async', emscripten: 'kernel' } : {}),
   })
   await install(kernel, { hostModule })
   await kernel.writeFile(`${HOME}/.keep`, '')
-  return { kernel, seen }
+  return { kernel, seen, idp }
 }
 
 const output = result => `${result.stdout}${result.stderr}`
@@ -173,14 +216,88 @@ test('commands that need a native toolchain, a local port or a new binary refuse
       [['compute', 'install-tools'], /'fastly compute install-tools' is not available/],
       [['vcl', 'serve', 'recv.vcl'], /'fastly vcl serve' is not available in the Fastly CLI for slicc: it publishes the VCL to a Fiddle sandbox/],
       [['update'], /'fastly update' is not available/],
-      [['auth', 'login', '--sso', '--token', 'work'], /SSO is not available in the Fastly CLI for slicc: it waits for the browser to come back to http:\/\/localhost:8080\/callback/],
     ]) {
       const result = await run(kernel, argv, { env: { FASTLY_API_TOKEN: TOKEN } })
       assert.equal(result.status, 1, `fastly ${argv.join(' ')}: ${output(result)}`)
       assert.match(output(result), message, `fastly ${argv.join(' ')}`)
     }
-    // No OpenID Connect metadata for a refused SSO, nothing for the rest.
+    // A refused command makes no request.
     assert.deepEqual(seen, [])
+  } finally {
+    kernel.terminate()
+  }
+})
+
+const configText = async kernel => new TextDecoder().decode(await kernel.readFile(`${HOME}/.config/fastly/config.toml`))
+
+for (const [name, pasted] of [
+  ['the redirect URL', 'http://localhost:8080/callback?code=the-code&session_state=s1&iss=https%3A%2F%2Faccounts.fastly.com\n'],
+  ['the code alone', 'the-code\n'],
+]) {
+  test(`auth login --sso takes ${name} on stdin, stores the refresh token, and the CLI renews the token with it`, async () => {
+    const { kernel, seen } = await kernelWith()
+    try {
+      const login = await run(kernel, ['auth', 'login', '--sso', '--token', 'work'], { stdin: pasted })
+      assert.equal(login.status, 0, output(login))
+      assert.match(output(login), /Authenticated via SSO/)
+      assert.doesNotMatch(output(login), /opening the following URL|Starting a local server|Do you want to continue/)
+
+      // The CLI printed the authorization URL; its PKCE challenge is the
+      // S256 hash of the verifier it sent to the token endpoint.
+      const printed = output(login).match(/https:\/\/accounts\.fastly\.com\/realms\/fastly\/protocol\/openid-connect\/auth\?\S+/)
+      assert.ok(printed, output(login))
+      const authorize = new URL(printed[0].replace(/\u001b\[[0-9;]*m/g, ''))
+      assert.equal(authorize.searchParams.get('client_id'), 'fastly-cli')
+      assert.equal(authorize.searchParams.get('redirect_uri'), 'http://localhost:8080/callback')
+      assert.equal(authorize.searchParams.get('code_challenge_method'), 'S256')
+      const exchange = seen.find(request => request.url.endsWith('/token'))
+      const form = new URLSearchParams(exchange.body)
+      assert.equal(form.get('code'), 'the-code')
+      assert.equal(form.get('redirect_uri'), 'http://localhost:8080/callback')
+      assert.equal(createHash('sha256').update(form.get('code_verifier')).digest('base64url'), authorize.searchParams.get('code_challenge'))
+      assert.doesNotMatch(output(login), new RegExp(form.get('code_verifier')), 'the verifier is never printed')
+
+      // JWT validated, /login-enhanced called with the bearer access token.
+      const enhanced = seen.find(request => request.url.endsWith('/login-enhanced'))
+      assert.match(enhanced.auth, /^Bearer ey/)
+
+      const config = await configText(kernel)
+      assert.match(config, /\[auth\.tokens\.work\]/)
+      assert.match(config, /type = "sso"/)
+      assert.match(config, /token = "sso-api-token-0"/)
+      assert.match(config, /refresh_token = "refresh-1"/)
+
+      // The access token has expired by the clock below; the next command
+      // refreshes it with the stored refresh token, with no login.
+      await kernel.writeFile(`${HOME}/.config/fastly/config.toml`, config.replace(/access_expires_at = "[^"]*"/, 'access_expires_at = "2000-01-01T00:00:00Z"'))
+      seen.length = 0
+      const list = await run(kernel, ['service', 'list', '--json'])
+      assert.equal(list.status, 0, output(list))
+      assert.ok(seen.some(request => request.url.endsWith('/token') && new URLSearchParams(request.body).get('refresh_token') === 'refresh-1'), JSON.stringify(seen.map(request => request.url)))
+      assert.equal(seen.at(-1).key, 'sso-api-token-1')
+      assert.match(await configText(kernel), /refresh_token = "refresh-2"/)
+    } finally {
+      kernel.terminate()
+    }
+  })
+}
+
+test('auth login --sso refuses what is not a code or the callback URL, without repeating it', async () => {
+  const { kernel, seen } = await kernelWith()
+  try {
+    for (const [pasted, message] of [
+      ['https://example.invalid/other?code=secret-code\n', /expected the address the browser was sent back to/],
+      ['http://localhost:8080/callback?error=access_denied&error_description=nope\n', /the sign-in was refused: access_denied nope/],
+      ['http://localhost:8080/callback?code=\u2026\n', /the code is redacted/],
+      ['\n', /nothing was entered/],
+    ]) {
+      const login = await run(kernel, ['auth', 'login', '--sso', '--token', 'work'], { stdin: pasted })
+      assert.equal(login.status, 1, output(login))
+      assert.match(output(login), message)
+      assert.doesNotMatch(output(login), /secret-code/)
+    }
+    assert.equal(seen.some(request => request.url.endsWith('/token') || request.url.endsWith('/login-enhanced')), false, 'a refused paste exchanges nothing')
+    assert.doesNotMatch(await kernel.readFile(`${HOME}/.config/fastly/config.toml`).then(data => new TextDecoder().decode(data), () => ''), /sso/)
   } finally {
     kernel.terminate()
   }

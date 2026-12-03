@@ -1,0 +1,228 @@
+Log in with SSO on wasip1 by pasting the browser's redirect.
+
+Reason: fastly auth login --sso, fastly sso and profile create/update --sso
+listen on http://localhost:8080/callback for the browser to return the
+authorization code. A slicc command cannot receive that: its localhost is
+the sandbox's loopback, and the browser that finishes the login is the
+user's. On wasip1 the CLI now prints the authorization URL (it opens no
+browser and starts no server), and reads one line from stdin: the address
+the browser was sent back to (http://localhost:8080/callback?code=...), its
+query string, or the code alone. Everything after the code is upstream's:
+the PKCE (Proof Key for Code Exchange) verifier stays in the process, the
+code and verifier are exchanged at the token endpoint, the access token's
+signature, azp, aud and email claims are validated, /login-enhanced returns
+the Fastly API token, and the token, the refresh token and their expiry go
+into config.toml, so later commands renew the token without a new login. The
+OpenID Connect metadata is fetched for these commands again
+(commandRequiresAuthServer). The confirmation prompt is skipped, because
+stdin carries the redirect and nothing is opened. Errors never repeat the
+pasted text, which holds the code.
+
+Upstream: not for upstream (a slicc build choice).
+removeWhen: a slicc command can receive the browser's redirect on a local
+port.
+
+diff --git a/pkg/auth/auth.go b/pkg/auth/auth.go
+--- a/pkg/auth/auth.go
++++ b/pkg/auth/auth.go
+@@ -8,6 +8,7 @@
+ 	"io"
+ 	"net/http"
+ 	"net/url"
++	"runtime"
+ 	"strconv"
+ 	"strings"
+ 	"time"
+@@ -186,6 +187,12 @@
+ 
+ // Start starts a local server for handling authentication processing.
+ func (s *Server) Start() error {
++	if runtime.GOOS == "wasip1" {
++		// A slicc command cannot listen, and the browser that finishes the
++		// login is not on this loopback: the code is pasted instead (see
++		// AuthorizeWithCode).
++		return nil
++	}
+ 	server := &http.Server{
+ 		Addr:         ":8080",
+ 		Handler:      s.Router,
+diff --git a/pkg/auth/slicc.go b/pkg/auth/slicc.go
+--- /dev/null
++++ b/pkg/auth/slicc.go
+@@ -0,0 +1,75 @@
++package auth
++
++import (
++	"errors"
++	"fmt"
++	"net/url"
++	"strings"
++)
++
++// CodeFromRedirect returns the authorization code in what the user entered
++// after signing in on the Fastly CLI for slicc (GOOS=wasip1,
++// @ai-ecoverse/wasi-fastly): the address the browser was sent back to
++// (http://localhost:8080/callback?code=...), its query string, or the code
++// itself. Errors never repeat the input, which holds the code.
++func CodeFromRedirect(entered string) (string, error) {
++	entered = strings.TrimSpace(entered)
++	if entered == "" {
++		return "", errors.New("nothing was entered")
++	}
++	// A code has none of the characters of a URL or a query string.
++	if !strings.ContainsAny(entered, "?=&/:") {
++		return entered, nil
++	}
++	query := strings.TrimPrefix(entered, "?")
++	if strings.Contains(entered, "://") {
++		u, err := url.Parse(entered)
++		if err != nil {
++			return "", errors.New("that is not a valid URL")
++		}
++		if u.Scheme+"://"+u.Host+u.Path != redirectURL {
++			return "", fmt.Errorf("expected the address the browser was sent back to (%s?code=...)", redirectURL)
++		}
++		query = u.RawQuery
++	}
++	values, err := url.ParseQuery(query)
++	if err != nil {
++		return "", errors.New("that is not a valid query string")
++	}
++	if e := values.Get("error"); e != "" {
++		return "", fmt.Errorf("the sign-in was refused: %s %s", e, values.Get("error_description"))
++	}
++	code := values.Get("code")
++	if code == "" {
++		return "", errors.New("no code in what was entered")
++	}
++	if strings.Contains(code, "…") {
++		return "", errors.New("the code is redacted (…): copy the address from the browser's address bar, not from a tab list")
++	}
++	return code, nil
++}
++
++// AuthorizeWithCode finishes a sign-in with a code that did not arrive at
++// the local server (HandleCallback is its counterpart there): it exchanges
++// the code and the code verifier for a JWT, validates the access token and
++// exchanges it for a Fastly API token. The result carries the refresh token
++// the same way, so the CLI stores and renews the token as it does after a
++// browser login.
++func (s *Server) AuthorizeWithCode(code string) AuthorizationResult {
++	j, err := s.GetJWT(code)
++	if err != nil {
++		return AuthorizationResult{Err: fmt.Errorf("failed to exchange code for JWT: %w", err)}
++	}
++	if j.AccessToken == "" || j.IDToken == "" {
++		return AuthorizationResult{Err: errors.New("failed to exchange code for JWT")}
++	}
++	email, at, err := s.ValidateAndRetrieveAPIToken(j.AccessToken)
++	if err != nil {
++		return AuthorizationResult{Err: err}
++	}
++	return AuthorizationResult{
++		Email:        email,
++		Jwt:          j,
++		SessionToken: at.AccessToken,
++	}
++}
+diff --git a/pkg/commands/auth/sso.go b/pkg/commands/auth/sso.go
+--- a/pkg/commands/auth/sso.go
++++ b/pkg/commands/auth/sso.go
+@@ -6,6 +6,7 @@
+ 	"fmt"
+ 	"io"
+ 	"net/http"
++	"runtime"
+ 	"strconv"
+ 	"time"
+ 
+@@ -45,7 +46,9 @@
+ 		}
+ 	}
+ 
+-	if !skipPrompt && !g.Flags.AutoYes && !g.Flags.NonInteractive {
++	// On wasip1 nothing is opened, and stdin carries the pasted redirect, so
++	// there is nothing to confirm first.
++	if !skipPrompt && !g.Flags.AutoYes && !g.Flags.NonInteractive && runtime.GOOS != "wasip1" {
+ 		msg := fmt.Sprintf("We're going to authenticate the '%s' token", tokenName)
+ 		text.Important(out, "%s. We need to open your browser to authenticate you.", msg)
+ 		text.Break(out)
+@@ -73,7 +76,9 @@
+ 		return serverErr
+ 	}
+ 
+-	text.Info(out, "Starting a local server to handle the authentication flow.")
++	if runtime.GOOS != "wasip1" {
++		text.Info(out, "Starting a local server to handle the authentication flow.")
++	}
+ 
+ 	authorizationURL, err := g.AuthServer.AuthURL()
+ 	if err != nil {
+@@ -84,14 +89,20 @@
+ 	}
+ 
+ 	text.Break(out)
+-	text.Description(out, "We're opening the following URL in your default web browser so you may authenticate with Fastly", authorizationURL)
++	if runtime.GOOS == "wasip1" {
++		// No browser can be started from here (and none could reach this
++		// loopback): the user opens the URL, then pastes the redirect.
++		text.Description(out, "Open the following URL in your web browser so you may authenticate with Fastly", authorizationURL)
++	} else {
++		text.Description(out, "We're opening the following URL in your default web browser so you may authenticate with Fastly", authorizationURL)
+ 
+-	err = g.Opener(authorizationURL)
+-	if err != nil {
+-		return fmt.Errorf("failed to open your default browser: %w", err)
++		err = g.Opener(authorizationURL)
++		if err != nil {
++			return fmt.Errorf("failed to open your default browser: %w", err)
++		}
+ 	}
+ 
+-	ar := <-g.AuthServer.GetResult()
++	ar := awaitAuthorization(in, out, g)
+ 	if ar.Err != nil || ar.SessionToken == "" {
+ 		err := ar.Err
+ 		if ar.Err == nil {
+diff --git a/pkg/commands/auth/slicc.go b/pkg/commands/auth/slicc.go
+--- /dev/null
++++ b/pkg/commands/auth/slicc.go
+@@ -0,0 +1,38 @@
++package auth
++
++import (
++	"errors"
++	"io"
++	"runtime"
++
++	"github.com/fastly/cli/pkg/auth"
++	"github.com/fastly/cli/pkg/global"
++	"github.com/fastly/cli/pkg/text"
++)
++
++// awaitAuthorization returns the result of the browser sign-in. Everywhere
++// but wasip1 (the Fastly CLI for slicc, @ai-ecoverse/wasi-fastly) that is
++// what the local server reports. On wasip1 the browser cannot reach a
++// listener here, so the user pastes the address it was sent back to, or the
++// code in it, and everything after the code (JWT validation, the API token
++// exchange, the stored refresh token) runs as it does for the local server.
++func awaitAuthorization(in io.Reader, out io.Writer, g *global.Data) auth.AuthorizationResult {
++	if runtime.GOOS != "wasip1" {
++		return <-g.AuthServer.GetResult()
++	}
++	server, ok := g.AuthServer.(*auth.Server)
++	if !ok {
++		return auth.AuthorizationResult{Err: errors.New("the authentication server cannot take a pasted code")}
++	}
++	text.Info(out, "After you sign in, the browser goes to http://localhost:8080/callback, which does not load here. Copy that address from the browser's address bar (or only the code in it) and paste it below.")
++	text.Break(out)
++	entered, err := text.Input(out, "Redirect URL or code: ", in)
++	if err != nil {
++		return auth.AuthorizationResult{Err: err}
++	}
++	code, err := auth.CodeFromRedirect(entered)
++	if err != nil {
++		return auth.AuthorizationResult{Err: err}
++	}
++	return server.AuthorizeWithCode(code)
++}
