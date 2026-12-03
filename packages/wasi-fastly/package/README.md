@@ -24,7 +24,7 @@ an upstream release. The patches:
   no request to `accounts.fastly.com` before its own. Upstream fetches the
   OpenID Connect metadata before every such command.
 - `patches/0005-wasip1-sso-paste-redirect.patch`: SSO login by pasting the
-  browser's redirect (see *SSO*).
+  browser's redirect, and no SSO login inside another command (see *SSO*).
 
 On slicc-kernel's Cloudflare kernel (`createCloudflareKernel`), fastly runs in
 a Dynamic Worker, and the kernel calls the host module's
@@ -80,6 +80,20 @@ expiry go into `config.toml`. Later commands renew the token with the
 refresh token, so you sign in again only when it has expired.
 `fastly auth login --sso` without a terminal needs the redirect on stdin;
 there is no confirmation prompt on this build.
+
+Only `fastly auth login --sso`, `fastly sso` and `fastly profile
+create/update --sso` read a redirect from stdin. Upstream signs in again
+inside any command whose stored SSO token can no longer be renewed (its
+refresh token has expired or was rejected), and here that would read the
+command's own stdin: in `producer | fastly service create ...` the
+producer's first line. On this build that command stops instead, before it
+reads stdin or asks the token endpoint for anything, and says what to run:
+
+```text
+ERROR: Your auth token has expired and needs re-authentication. The Fastly CLI for slicc does not sign in with SSO inside another command, because it would read the browser's redirect from that command's input.
+
+Log in again with 'fastly auth login --sso --token work', then run the command again.
+```
 
 ## What works
 

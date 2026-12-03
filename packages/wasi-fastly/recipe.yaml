@@ -48,6 +48,9 @@ about:
     local server: the CLI prints the authorization URL and reads the
     browser's redirect URL (or the code) from stdin; the PKCE exchange,
     JWT validation, /login-enhanced and the stored refresh token are
-    upstream's.
+    upstream's. Only auth login --sso, sso and profile create/update --sso
+    read the redirect: another command whose stored SSO token needs a new
+    login stops before it reads stdin, with a clear error that names the
+    token and the login to run.
     build.sh runs wasm-opt -Oz and fails above 62 MiB, so fastly.wasm fits
     a Cloudflare Dynamic Worker (64 MiB of code).

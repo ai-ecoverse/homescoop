@@ -1,5 +1,82 @@
 # Negative proof (wasi-fastly)
 
+## 17.2.0-3: no SSO login inside another command
+
+**Date:** 2026-12-03
+
+`cert/sso-reauth.mjs` (new) and two new tests in `test/e2e/fastly.test.mjs`
+log in with `fastly auth login --sso --token work` and a pasted redirect
+against the stand-in identity provider (`cert/lib/idp.mjs`, now shared by
+the cert and the e2e test), then make the stored token need a new login: the
+access token expired and either the refresh token expired or one the token
+endpoint rejects (`invalid_grant`). `fastly service list --json` must then
+exit 1 with the refusal and `Log in again with 'fastly auth login --sso
+--token work', then run the command again.`, read nothing from stdin, send
+neither the piped line nor a code to the token endpoint (the rejected case
+sends only its refresh), and leave `config.toml` as it was. That holds piped,
+with `--auto-yes` and with `--non-interactive`, for a plain line and for a
+valid redirect on stdin. In the cert, `bash -c 'fastly service list --json;
+echo "fastly exited $?"; cat'` shows the piped line still unread. A valid
+refresh token still renews the token with no prompt, stdin unread.
+
+Run locally: `test/e2e/fastly.test.mjs` (slicc-kernel 1.189.2, Node entry),
+and `cert/sso-reauth.mjs` and the other cert specs driven by a Node kernel
+(slicc-kernel 1.200.13, users enforce, wasm-bash 5.3.0-23 and
+wasm-coreutils 9.12.0-15, `cert/lib/stub.mjs` behind a transport like the
+cert page's). The fixed build is this branch's patch series on
+`fastly/cli@23a945d`, built locally without wasm-opt (fastly.wasm sha256
+`ad8ff9da7a305d73f1b3cd01553f12c76bff4a58ef0a373e9bb8d6a953192c2a`): all 14
+e2e tests and every cert spec pass. CI's browser cert runs them for real.
+
+The published `@ai-ecoverse/wasi-fastly@17.2.0-2` (tarball sha256
+`bc0b471d775c64239d83f53613d47df6741500f7a40378091c7553d0ec41652c`,
+fastly.wasm sha256
+`0889eab12d4a41dc5e55ea414675606bfebbd10e5148da461e9e226515fc5708`) fails
+both new refusal tests of the 14 e2e tests, and `sso-reauth.mjs`:
+
+```text
+✖ service list with an expired refresh token refuses with the login to run, and reads nothing from its stdin
+  AssertionError [ERR_ASSERTION]: service list  < piped-line-for-the-command: IMPORTANT: Your auth token has expired and needs re-authentication. We need to open your browser to authenticate you.
+  Do you want to continue? [y/N]:
+  0 !== 1
+✖ service list with a rejected refresh token refuses with the login to run, and reads nothing from its stdin
+  (the same)
+cert-drive: FAIL cert/sso-reauth.mjs
+AssertionError [ERR_ASSERTION]: expired refresh token: the piped line is left unread for cat: "IMPORTANT: Your auth token has expired and needs re-authentication. We need to open your browser to authenticate you.\n\nDo you want to continue? [y/N]: \nfastly exited 0\n"
+```
+
+With no flag, 17.2.0-2 reads the piped line as the answer to `Do you want
+to continue?` and exits 0 without running the command. With `-y` or `-i` it
+prints the authorization URL, reads the line as the redirect or code and
+sends it to the token endpoint, then fails with an error about the code
+exchange. A redirect on stdin completes a new login and the command. Each
+row, from the e2e test's stand-in (the code verifier and challenge left out):
+
+```text
+expired: service list --json < piped-line-for-the-command: status 0
+  IMPORTANT: Your auth token has expired and needs re-authentication. We need to open your browser to authenticate you. | Do you want to continue? [y/N]:
+  GET https://accounts.fastly.com/realms/fastly/.well-known/openid-configuration
+expired: service list --json --non-interactive < piped-line-for-the-command: status 1 (--auto-yes: the same)
+  Open the following URL in your web browser so you may authenticate with Fastly: | https://accounts.fastly.com/realms/fastly/protocol/openid-connect/auth?… | Redirect URL or code:
+  ERROR: failed to authorize: failed to exchange code for JWT: failed to exchange code for jwt (status: 400 Bad Request).
+  Please re-run the command. If the problem persists, please file an issue: …
+  GET https://accounts.fastly.com/realms/fastly/.well-known/openid-configuration
+  POST https://accounts.fastly.com/realms/fastly/protocol/openid-connect/token grant_type=authorization_code&client_id=fastly-cli&code_verifier=…&code=piped-line-for-the-command&redirect_uri=http://localhost:8080/callback
+expired: service list --json --auto-yes < http://localhost:8080/callback?code=the-code&session_state=s1: status 0
+  Redirect URL or code: SUCCESS: Session token 'work' has been stored. …
+  POST …/token grant_type=authorization_code … code=the-code, POST https://api.fastly.com/login-enhanced, GET https://api.fastly.com/service
+rejected: the same rows, each after POST …/token grant_type=refresh_token&client_id=fastly-cli&refresh_token=refresh-revoked (invalid_grant)
+```
+
+The fixed build answers every row with exit 1 after the OpenID Connect
+metadata request (and, in the rejected case, its refresh), and nothing else:
+
+```text
+ERROR: Your auth token has expired and needs re-authentication. The Fastly CLI for slicc does not sign in with SSO inside another command, because it would read the browser's redirect from that command's input.
+
+Log in again with 'fastly auth login --sso --token work', then run the command again.
+```
+
 ## 17.2.0-1: version and commit from recipe.yaml, vcl check/run, vcl serve refused
 
 **Date:** 2026-11-25
