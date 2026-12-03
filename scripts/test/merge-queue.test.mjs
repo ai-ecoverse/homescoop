@@ -310,7 +310,7 @@ test('NEGATIVE: a commit that is not a queue merge commit fails closed', () => {
 
 test('ladder-build on a merge group builds, uploads and publishes nothing', () => {
   const yaml = readFileSync(join(ROOT, '.github/workflows/ladder-build.yml'), 'utf8');
-  assert.match(yaml, /^on:\n {2}pull_request:\n {2}merge_group:\n {2}push:\n {4}branches: \[main\]\n/m);
+  assert.match(yaml, /^on:\n {2}pull_request:\n {4}types: \[opened, synchronize, reopened, ready_for_review\]\n {2}merge_group:\n {2}push:\n {4}branches: \[main\]\n/m);
   const body = yaml.slice(yaml.indexOf('\njobs:\n'));
   const jobs = body.split(/\n(?= {2}[a-z][a-z0-9-]*:\n)/).slice(1);
   assert.ok(jobs.length > 15, 'parsed the jobs');
