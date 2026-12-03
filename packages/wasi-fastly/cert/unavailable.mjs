@@ -19,8 +19,6 @@ export default async function (ctx) {
     [['vcl', 'serve', 'recv.vcl'], /'fastly vcl serve' is not available in the Fastly CLI for slicc: it publishes the VCL to a Fiddle sandbox and then serves it on a local port/],
     [['update'], /'fastly update' is not available in the Fastly CLI for slicc/],
     [['install', '17.0.0'], /'fastly install' is not available in the Fastly CLI for slicc/],
-    [['auth', 'login', '--sso', '--token', 'work'], /SSO is not available in the Fastly CLI for slicc: it waits for the browser to come back to http:\/\/localhost:8080\/callback/],
-    [['profile', 'create', 'work', '--sso'], /SSO is not available in the Fastly CLI for slicc/],
   ]) {
     const result = await fastly(['fastly', ...argv], { cwd: '/home/builder/app', env })
     assert.equal(result.status, 1, `fastly ${argv.join(' ')}: ${output(result)}`)
@@ -33,6 +31,4 @@ export default async function (ctx) {
   const help = await fastly(['fastly', 'compute', 'build', '--help'], { cwd: '/home/builder/app' })
   assert.equal(help.status, 0, output(help))
   assert.match(output(help), /Build a Compute package locally/)
-  const sso = await fastly(['fastly', 'auth', 'login', '--sso', '--token', 'work'])
-  assert.match(output(sso), /set FASTLY_API_TOKEN, or store it with 'fastly auth add <name> --api-token <token>'/)
 }

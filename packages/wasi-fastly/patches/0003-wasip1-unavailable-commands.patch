@@ -12,15 +12,10 @@ says why and what to do instead:
 - vcl serve (it publishes the VCL to a Fiddle sandbox, then listens on a
   local port);
 - update and install (they replace the binary; the npm package is the
-  update);
-- SSO (auth login --sso, sso, profile create/update --sso): it waits for
-  the browser's redirect to http://localhost:8080/callback, which a slicc
-  command cannot receive; use FASTLY_API_TOKEN, auth add --api-token or
-  auth login with a pasted token.
+  update).
 On wasip1 there is also no update check (it would ask Fastly for a wasip1
-binary on every command), no build-data notice (no builds, and the notice
-waits 5 seconds), and the SSO-only commands fetch no OpenID Connect
-metadata first (commandRequiresAuthServer).
+binary on every command) and no build-data notice (no builds, and the
+notice waits 5 seconds).
 
 Upstream: not for upstream (a slicc build choice).
 removeWhen: these commands can run on slicc.
@@ -70,30 +65,16 @@ diff --git a/pkg/app/run.go b/pkg/app/run.go
  	switch command {
  	case "compute build", "compute hash-files", "compute publish", "compute serve":
  		return true
-@@ -746,6 +758,11 @@
- // commandRequiresAuthServer determines if the command to be executed is one that
- // requires just the authentication server to be running.
- func commandRequiresAuthServer(command string, args []string) bool {
-+	// On wasip1 SSO is refused (checkAvailable, auth.RunSSOWithTokenName),
-+	// so these commands need no OpenID Connect metadata.
-+	if runtime.GOOS == "wasip1" {
-+		return false
-+	}
- 	switch command {
- 	case "auth login":
- 		return slices.Contains(args, "--sso")
 diff --git a/pkg/app/slicc.go b/pkg/app/slicc.go
 --- /dev/null
 +++ b/pkg/app/slicc.go
-@@ -0,0 +1,70 @@
+@@ -0,0 +1,60 @@
 +package app
 +
 +import (
 +	"fmt"
 +	"runtime"
-+	"slices"
 +
-+	authcmd "github.com/fastly/cli/pkg/commands/auth"
 +	"github.com/fastly/cli/pkg/commands/compute"
 +	fsterr "github.com/fastly/cli/pkg/errors"
 +)
@@ -136,14 +117,6 @@ diff --git a/pkg/app/slicc.go b/pkg/app/slicc.go
 +	if runtime.GOOS != "wasip1" {
 +		return nil
 +	}
-+	switch commandName {
-+	case "sso":
-+		return authcmd.SSOUnavailable()
-+	case "auth login", "profile create", "profile update":
-+		if slices.Contains(args, "--sso") {
-+			return authcmd.SSOUnavailable()
-+		}
-+	}
 +	if commandName == "compute build" || commandName == "compute publish" {
 +		return compute.BuildUnavailable()
 +	}
@@ -156,45 +129,6 @@ diff --git a/pkg/app/slicc.go b/pkg/app/slicc.go
 +		Remediation: why[1],
 +	}
 +}
-diff --git a/pkg/commands/auth/slicc.go b/pkg/commands/auth/slicc.go
---- /dev/null
-+++ b/pkg/commands/auth/slicc.go
-@@ -0,0 +1,22 @@
-+package auth
-+
-+import (
-+	"errors"
-+	"runtime"
-+
-+	fsterr "github.com/fastly/cli/pkg/errors"
-+)
-+
-+// SSOUnavailable is what SSO answers on wasip1 (the Fastly CLI for slicc,
-+// @ai-ecoverse/wasi-fastly): fastly auth login --sso, fastly sso and
-+// profile create/update --sso, and a stored SSO token that can no longer be
-+// refreshed.
-+func SSOUnavailable() error {
-+	if runtime.GOOS != "wasip1" {
-+		return nil
-+	}
-+	return fsterr.RemediationError{
-+		Inner:       errors.New("SSO is not available in the Fastly CLI for slicc: it waits for the browser to come back to http://localhost:8080/callback, and a slicc command cannot receive that redirect"),
-+		Remediation: "Create an API token at https://manage.fastly.com/account/personal/tokens, then set FASTLY_API_TOKEN, or store it with 'fastly auth add <name> --api-token <token>' or 'fastly auth login' (paste the token).",
-+	}
-+}
-diff --git a/pkg/commands/auth/sso.go b/pkg/commands/auth/sso.go
---- a/pkg/commands/auth/sso.go
-+++ b/pkg/commands/auth/sso.go
-@@ -29,6 +29,9 @@
- // RunSSOWithTokenName is like RunSSO but accepts an explicit token name
- // instead of deriving it from the current context.
- func RunSSOWithTokenName(in io.Reader, out io.Writer, g *global.Data, forceReAuth bool, skipPrompt bool, tokenName string) error {
-+	if err := SSOUnavailable(); err != nil {
-+		return err
-+	}
- 	if forceReAuth {
- 		g.AuthServer.SetParam("prompt", "login select_account")
- 	} else {
 diff --git a/pkg/commands/compute/slicc.go b/pkg/commands/compute/slicc.go
 --- /dev/null
 +++ b/pkg/commands/compute/slicc.go
