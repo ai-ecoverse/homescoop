@@ -26,7 +26,7 @@ async function boot (options = {}) {
 const show = r => `status ${r.status}\n--- stdout\n${r.stdout}\n--- stderr\n${r.stderr}`
 
 async function cloexec (kernel, n, action) {
-  const report = `/tmp/probe-${n}-${action.replace(':', '-')}`
+  const report = `/tmp/probe-${n}-${action.replace(/[^a-z0-9]/g, '-')}`
   const r = await kernel.run(['spawn-test', 'cloexec', String(n), action, '/tmp/plain', report], { cwd: '/tmp' })
   assert.equal(r.status, 0, `${n} ${action}: ${show(r)}`)
   const lines = r.stdout.trim().split('\n')
@@ -61,8 +61,26 @@ test('stdio file actions keep their final mapping: dup2 from another fd, close, 
   await kernel.writeFile('/tmp/plain', 'plain\n')
   assert.deepEqual((await cloexec(kernel, 1, 'dup2:2')).sent, [[0, 2, 2], [[1, 2]]])
   assert.deepEqual((await cloexec(kernel, 2, 'dup2:1')).sent, [[0, 1, 1], [[2, 1]]])
-  assert.deepEqual((await cloexec(kernel, 0, 'close')).sent, [[-1, 1, 2], [[0, -1]]])
+  assert.deepEqual((await cloexec(kernel, 0, 'close')).sent, [[-1, 1, 2], []])
   assert.deepEqual((await cloexec(kernel, 5, 'dup2:1')).sent, [[0, 1, 2], [[5, 1]]])
+  assert.deepEqual((await cloexec(kernel, 5, 'dup2:5,close')).sent, [[0, 1, 2], [[5, 5], [5, -1]]])
+  await kernel.terminate()
+})
+
+test('a stdio slot is marked only when its last file action is a dup2', async () => {
+  const kernel = await boot()
+  await kernel.writeFile('/tmp/plain', 'plain\n')
+  for (const n of [0, 1, 2]) {
+    const stdio = (source) => [0, 1, 2].map((m) => (m === n ? source : m))
+    assert.deepEqual((await cloexec(kernel, n, `dup2:${n},dup2:${n}`)).sent, [stdio(n), [[n, n]]], `${n} dup2 twice`)
+    assert.deepEqual((await cloexec(kernel, n, `dup2:${n},close`)).sent, [stdio(-1), []], `${n} dup2 then close`)
+    const opened = (await cloexec(kernel, n, `dup2:${n},open`)).sent
+    assert.ok(opened[0][n] > 2, `${n} dup2 then open: ${JSON.stringify(opened)}`)
+    assert.deepEqual(opened, [stdio(opened[0][n]), []], `${n} dup2 then open`)
+    const redup = (await cloexec(kernel, n, `open,dup2:${n}`)).sent
+    assert.ok(redup[0][n] > 2, `${n} open then dup2: ${JSON.stringify(redup)}`)
+    assert.deepEqual(redup, [stdio(redup[0][n]), [[n, redup[0][n]]]], `${n} open then dup2`)
+  }
   await kernel.terminate()
 })
 

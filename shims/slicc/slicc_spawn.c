@@ -200,7 +200,7 @@ int posix_spawn(pid_t *restrict pid, const char *restrict path,
   // inherited stdin is -2: the wasm-realm kernel shares the tool's fd 0, the
   // node realm gives the child none (fd 0 is the terminal there).
   int stdio[3] = {-2, 1, 2};
-  int acted[3] = {0, 0, 0};
+  int duped[3] = {0, 0, 0};
   int opened[8];
   int nopened = 0;
   int err = 0;
@@ -231,7 +231,7 @@ int posix_spawn(pid_t *restrict pid, const char *restrict path,
     }
     if (target <= 2) {
       stdio[target] = src;
-      acted[target] = 1;
+      duped[target] = op->cmd == SLICC_FDOP_DUP2;
     } else if (nactions < 32) {
       actions[2 * nactions] = target;
       actions[2 * nactions + 1] = src == -2 ? 0 : src;
@@ -239,7 +239,7 @@ int posix_spawn(pid_t *restrict pid, const char *restrict path,
     }
   }
   for (int n = 0; n < 3; n++) {
-    if (!acted[n]) continue;
+    if (!duped[n]) continue;
     actions[2 * nactions] = n;
     actions[2 * nactions + 1] = stdio[n] == -2 ? 0 : stdio[n];
     nactions++;

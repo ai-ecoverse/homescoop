@@ -87,9 +87,14 @@ int main(int argc, char **argv) {
     }
     posix_spawn_file_actions_t fa;
     posix_spawn_file_actions_init(&fa);
-    if (strncmp(argv[3], "dup2:", 5) == 0) posix_spawn_file_actions_adddup2(&fa, atoi(argv[3] + 5), n);
-    else if (strcmp(argv[3], "close") == 0) posix_spawn_file_actions_addclose(&fa, n);
-    else if (strcmp(argv[3], "none") != 0) return 64;
+    char list[256];
+    snprintf(list, sizeof list, "%s", argv[3]);
+    for (char *step = strtok(list, ","); step; step = strtok(NULL, ",")) {
+      if (strncmp(step, "dup2:", 5) == 0) posix_spawn_file_actions_adddup2(&fa, atoi(step + 5), n);
+      else if (strcmp(step, "close") == 0) posix_spawn_file_actions_addclose(&fa, n);
+      else if (strcmp(step, "open") == 0) posix_spawn_file_actions_addopen(&fa, n, argv[4], O_RDONLY, 0);
+      else if (strcmp(step, "none") != 0) return 64;
+    }
     int watched = spawn_test_watch();
     char *cargv[] = {"spawn-test", "probe", argv[2], argv[5], NULL};
     fflush(stdout);
@@ -126,6 +131,6 @@ int main(int argc, char **argv) {
     printf("fa %s\n", r < 0 ? "child failed" : name(r));
     return 0;
   }
-  fprintf(stderr, "usage: spawn-test fa r|w PATH | env-i | env | child | cloexec N none|close|dup2:FD FILE OUT | probe N OUT\n");
+  fprintf(stderr, "usage: spawn-test fa r|w PATH | env-i | env | child | cloexec N none|ACTION[,ACTION...] FILE OUT | probe N OUT\n");
   return 64;
 }
