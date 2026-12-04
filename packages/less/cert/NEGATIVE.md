@@ -62,3 +62,7 @@ lessopen.mjs:95: an OSC8 handler or opener ran in the secure build
 ```
 
 The local build of 668.0.0-7 with both hunks passes `checklist.mjs` and `lessopen.mjs` on the same kernel.
+
+## 668.0.0-8: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
+
+668.0.0-8 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 668.0.0-7 in `bin/less.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.

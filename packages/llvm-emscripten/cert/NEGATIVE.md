@@ -34,3 +34,7 @@ Every other check passes as before. In slicc-kernel, the same empty main executa
 ## 24.0.0-3: the manifest's patch set (homescoop#1328; 2026-10-20)
 
 24.0.0-3 is a rebuild for wasm-emscripten's new patch 0013, which sorts the musl walk in `system_libs.py` (libc member names). llvm-emscripten compiles no libc, so its objects and libraries are the same. Only `manifest.json` changes, because it records the tree's patch list and digest. On #1335, npm-parity reported 24.0.0-2's manifest as drift (17119 vs 17084 bytes). The new `check.mjs` row requires the manifest to name this checkout's patch set, and the published 24.0.0-2 fails it: `12 recorded, missing 0013-libc-sorted-walk.patch`.
+
+## 24.0.0-4: the manifest lists each library once (homescoop#2371; 2026-12-04)
+
+24.0.0-4 is a rebuild, not a shim change: llvm-emscripten links no shims. Since 24.0.0-3, the CI runner moved to ubuntu-26.04 with a newer CMake, and each tool's `libs` in `manifest.json` now names every archive once, in first-occurrence order: clang 125 to 101, lld 78 to 74, llvm-ar 26 to 22, llvm-nm 34 to 27, llvm-objcopy 22 to 17, llvm-symbolizer 29 to 25. The set of libraries, the objects, the link flags and every other manifest key are the same. The other 2821 files are byte for byte the published 24.0.0-3's, apart from the version in `package.json`. wasm-clang already keeps the first occurrence of each library when it reads the manifest, and wasm-ld doesn't need the repeats. On #2371, npm-parity found `manifest.json` as the only drift from 24.0.0-3 (17119 vs 15502 bytes).
