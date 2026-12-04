@@ -25,6 +25,47 @@ async function boot (options = {}) {
 
 const show = r => `status ${r.status}\n--- stdout\n${r.stdout}\n--- stderr\n${r.stderr}`
 
+async function cloexec (kernel, n, action) {
+  const report = `/tmp/probe-${n}-${action.replace(':', '-')}`
+  const r = await kernel.run(['spawn-test', 'cloexec', String(n), action, '/tmp/plain', report], { cwd: '/tmp' })
+  assert.equal(r.status, 0, `${n} ${action}: ${show(r)}`)
+  const lines = r.stdout.trim().split('\n')
+  assert.deepEqual(lines.slice(0, 3), ['spawn 0', 'watched 1', `parent fd ${n} cloexec`], `${n} ${action}: ${show(r)}`)
+  assert.match(lines[3], /^kernel \[/, `${n} ${action}: ${show(r)}`)
+  const child = new TextDecoder().decode(await kernel.readFile(report)).trim()
+  return { sent: JSON.parse(lines[3].slice('kernel '.length)), child }
+}
+
+test('an explicit dup2(n, n) reaches the kernel apart from an untouched close-on-exec fd, for n 0, 1, 2 and 5', async () => {
+  const kernel = await boot()
+  await kernel.writeFile('/tmp/plain', 'plain\n')
+  for (const n of [0, 1, 2, 5]) {
+    const none = await cloexec(kernel, n, 'none')
+    const same = await cloexec(kernel, n, `dup2:${n}`)
+    assert.deepEqual(none.sent, [[0, 1, 2], []], `${n} untouched`)
+    assert.deepEqual(same.sent, [[0, 1, 2], [[n, n]]], `${n} dup2(${n}, ${n})`)
+    assert.notDeepEqual(none.sent, same.sent, `${n}: the kernel gets the same inputs for both`)
+    if (n <= 2) {
+      assert.equal(none.child, `fd ${n} open`, `${n} untouched: the 1.137.0 kernel changed`)
+      assert.equal(same.child, `fd ${n} open`, `${n} dup2: the 1.137.0 kernel changed`)
+    } else {
+      assert.equal(none.child, `fd ${n} closed`, `${n} untouched`)
+      assert.equal(same.child, `fd ${n} open`, `${n} dup2`)
+    }
+  }
+  await kernel.terminate()
+})
+
+test('stdio file actions keep their final mapping: dup2 from another fd, close, and an action on fd 5', async () => {
+  const kernel = await boot()
+  await kernel.writeFile('/tmp/plain', 'plain\n')
+  assert.deepEqual((await cloexec(kernel, 1, 'dup2:2')).sent, [[0, 2, 2], [[1, 2]]])
+  assert.deepEqual((await cloexec(kernel, 2, 'dup2:1')).sent, [[0, 1, 1], [[2, 1]]])
+  assert.deepEqual((await cloexec(kernel, 0, 'close')).sent, [[-1, 1, 2], [[0, -1]]])
+  assert.deepEqual((await cloexec(kernel, 5, 'dup2:1')).sent, [[0, 1, 2], [[5, 1]]])
+  await kernel.terminate()
+})
+
 test('a file action whose open() fails returns open\'s errno: ENOENT, EACCES, ENOTDIR', async () => {
   const kernel = await boot({ users: 'enforce' })
   await kernel.users.add({ name: 'cone' })

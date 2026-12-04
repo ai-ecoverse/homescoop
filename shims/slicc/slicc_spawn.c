@@ -32,7 +32,6 @@
 #include <sys/wait.h>
 
 // Returns the child's pid, or -errno (wasi numbering: ENOENT 44, EIO 29).
-// `actions`: `nactions` [target, source] pairs for the child's fds beyond 2.
 EM_JS(int, slicc_spawn_capture_js,
       (const char *path, char *const *argv, char *const *envp, const char *cwd, int in_fd,
        int out_fd, int err_fd, const int *actions, int nactions),
@@ -201,11 +200,11 @@ int posix_spawn(pid_t *restrict pid, const char *restrict path,
   // inherited stdin is -2: the wasm-realm kernel shares the tool's fd 0, the
   // node realm gives the child none (fd 0 is the terminal there).
   int stdio[3] = {-2, 1, 2};
+  int acted[3] = {0, 0, 0};
   int opened[8];
   int nopened = 0;
   int err = 0;
-  // File actions on the child's fds beyond 2: [target, source] (source -1 closes).
-  int actions[64];
+  int actions[70];
   int nactions = 0;
   const char *cwd = NULL;
   struct slicc_fdop *op = fa ? (struct slicc_fdop *)fa->__actions : NULL;
@@ -232,11 +231,18 @@ int posix_spawn(pid_t *restrict pid, const char *restrict path,
     }
     if (target <= 2) {
       stdio[target] = src;
+      acted[target] = 1;
     } else if (nactions < 32) {
       actions[2 * nactions] = target;
       actions[2 * nactions + 1] = src == -2 ? 0 : src;
       nactions++;
     }
+  }
+  for (int n = 0; n < 3; n++) {
+    if (!acted[n]) continue;
+    actions[2 * nactions] = n;
+    actions[2 * nactions + 1] = stdio[n] == -2 ? 0 : stdio[n];
+    nactions++;
   }
   int r = slicc_spawn_capture_js(path, argv, envp, cwd, stdio[0], stdio[1], stdio[2], actions,
                                  nactions);
