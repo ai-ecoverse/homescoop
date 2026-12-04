@@ -12,16 +12,16 @@ importers:
   .:
     dependencies:
       '@ai-ecoverse/slicc-agent':
-        specifier: 8.4.2
-        version: 8.4.2(@ai-ecoverse/slicc-kernel@1.203.14)(@smithy/signature-v4@5.7.4)
+        specifier: 8.4.3
+        version: 8.4.3(@ai-ecoverse/slicc-kernel@1.203.14)(@smithy/signature-v4@5.7.4)
       '@ai-ecoverse/slicc-kernel':
         specifier: 1.203.14
         version: 1.203.14
 
 packages:
 
-  '@ai-ecoverse/slicc-agent@8.4.2':
-    resolution: {integrity: sha512-l5UZPyDkHDu4cWXBIpQ3z7zbsrsNBxAUWHBYPwu3qLIi5sykFu5mt8pwVNcUg/NI9G5mEzjS+xWjEhqr4dg+pA==}
+  '@ai-ecoverse/slicc-agent@8.4.3':
+    resolution: {integrity: sha512-514nCpFs1TN0MUw5gqxHVq1/sCF6GnYzcAOGgzGBpbWmMdBwk7QEp1ZsBqXsP2anA01ADTzSevkyzSe3djPSYw==}
     engines: {node: '>=24'}
     peerDependencies:
       '@ai-ecoverse/slicc-kernel': '>=1.172.2 <2'
@@ -322,7 +322,7 @@ packages:
 
 snapshots:
 
-  '@ai-ecoverse/slicc-agent@8.4.2(@ai-ecoverse/slicc-kernel@1.203.14)(@smithy/signature-v4@5.7.4)':
+  '@ai-ecoverse/slicc-agent@8.4.3(@ai-ecoverse/slicc-kernel@1.203.14)(@smithy/signature-v4@5.7.4)':
     dependencies:
       '@ai-ecoverse/slicc-kernel': 1.203.14
       '@aws-sdk/middleware-websocket': 3.972.54
