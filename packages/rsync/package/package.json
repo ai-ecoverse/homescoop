@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-rsync",
-  "version": "3.5.2-1",
+  "version": "3.5.2-2",
   "description": "rsync 3.5.2, for fast incremental file copies.",
   "license": "GPL-3.0-or-later",
   "engines": {

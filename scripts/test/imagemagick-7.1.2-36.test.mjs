@@ -81,7 +81,7 @@ test('imagemagick and imagemagick-heif certs read recipe.yaml for magick -versio
   for (const dir of [im, heif, relink]) {
     const ver = /^version: "([^"]+)"$/m.exec(read(dir, 'recipe.yaml'))[1];
     assert.equal(ver, '7.1.2-36');
-    assert.equal(JSON.parse(read(dir, 'package/package.json')).version, '7.1.2-36-2');
+    assert.equal(JSON.parse(read(dir, 'package/package.json')).version, '7.1.2-36-3');
   }
 });
 

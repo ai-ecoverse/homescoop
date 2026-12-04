@@ -123,3 +123,7 @@ The `%Z` table was checked against the tz database (macOS `date`, TZ set) for ev
 - **Browser at UTC** (Chrome run with `TZ=UTC`, as on CI): 3 of the 5 `env -u TZ` rows fail. `date -d @0` is `Thu Jan  1 00:00:00 UTC-0000 1970`, `+%Z%z` is `UTC-0000+0000`, `@1720000000 +%H%Z` is `09UTC-0000`; mktime and `touch -d` are right.
 - **Browser at Europe/Berlin** (this Mac): all 5 fail. `date -d @0` is `01:00:00 UTC+0100`, `+%Z%z` `UTC+0100+0100`, `+%H%Z` `11UTC+0200`, `date -d '1970-01-02 00:00' +%s` is `82800` (86400), and `touch -d '2026-01-15 10:00'` reads back `09:00` in UTC0.
 - **9.12.0-15 as built** (`scripts/host-run.sh coreutils`, package.tgz sha256 `da7f9523…1c63`): the full checklist passes with Chrome's zone at Europe/Berlin, and `env-tz.mjs` with it at UTC and at America/New_York.
+
+## 9.12.0-16: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
+
+9.12.0-16 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 9.12.0-15 in `bin/coreutils.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.

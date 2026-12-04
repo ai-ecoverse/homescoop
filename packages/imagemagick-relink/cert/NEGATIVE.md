@@ -116,3 +116,7 @@ The kits ship 7.1.2-36-1's objects. constitute.o carries read-own-errors.patch, 
 ## 7.1.2-36-2: the kits follow wasm-imagemagick(-heif) 7.1.2-36-2 (homescoop#2219; 2026-11-24)
 
 The kits ship 7.1.2-36-2's objects. constitute.o carries write-temp-then-rename.patch with the rename judged on the write's own errors, so montage, composite and compare keep their output after a failed input. relink-check.mjs checks that each kit's kit.json names this version's `bin/magick.wasm`, so a 7.1.2-36-1 kit can't pass for 7.1.2-36-2. The behaviour negative is wasm-imagemagick's (see its NEGATIVE.md): on this PR's first head (53550132, run 45308971608, 7.1.2-36-1's patch), `multi-input-write.mjs` found none of m.png, mk.png, o.png and d.png written.
+
+## 7.1.2-36-3: the kits follow wasm-imagemagick(-heif) 7.1.2-36-3 (homescoop#2369, #2371; 2026-12-04)
+
+The kits ship 7.1.2-36-3's objects. wasm-imagemagick and wasm-imagemagick-heif 7.1.2-36-3 link the updated `shims/slicc/slicc_spawn.c` (posix_spawn sends a pair for each stdio slot whose last file action is a dup2), and ImageMagick's own code is unchanged. build.sh refuses a kit whose version differs from the runtime packages', so the kits move with them. relink-check.mjs checks that each kit's kit.json names this version's `bin/magick.wasm`, so a 7.1.2-36-2 kit can't pass for 7.1.2-36-3. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.

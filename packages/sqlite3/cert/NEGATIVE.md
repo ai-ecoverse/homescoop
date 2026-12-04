@@ -100,3 +100,7 @@ a binary reporting `3.54.0` or `3.54.10` under a package naming 3.54.1 fails,
 a `sqlite_version()` that disagrees with `-version` fails, and a package with
 no `homescoop.upstream` fails. On the old checklist the test fails at import
 (no `builtVersion` export), and its source check finds the version literal.
+
+## 3.54.1-2: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
+
+3.54.1-2 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 3.54.1-1 in `bin/sqlite3.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.

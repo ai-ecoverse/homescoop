@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-gmake",
-  "version": "4.4.1-9",
+  "version": "4.4.1-10",
   "description": "GNU make, which builds programs from Makefiles.",
   "license": "GPL-3.0-or-later",
   "repository": {
