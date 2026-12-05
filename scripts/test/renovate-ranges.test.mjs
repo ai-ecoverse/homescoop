@@ -9,8 +9,15 @@ const renovate = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
 const before = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-b3c71d32.json'), 'utf8'));
 const mainBeforeMemoryPeak = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-84494621.json'), 'utf8'));
 const mainBeforeOwnPinAge = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-e308c231.json'), 'utf8'));
+const mainBeforeGroup = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-4f666871.json'), 'utf8'));
 
 const PRESET_NPM_RANGE_STRATEGY = 'pin';
+const PRESET_GROUPS = [
+  {
+    matchPackageNames: ['@ai-ecoverse/slicc-shared-web', 'ai-ecoverse/slicc-shared-web'],
+    groupName: 'slicc-shared-web',
+  },
+];
 const MODELLED = new Set([
   'matchManagers',
   'matchFileNames',
@@ -58,11 +65,17 @@ function matches(rule, dep) {
   if (rule.matchDatasources && !rule.matchDatasources.includes(dep.datasource ?? 'npm')) return false;
   if (rule.matchDepTypes && !rule.matchDepTypes.includes(dep.depType)) return false;
   if (rule.matchFileNames && !rule.matchFileNames.some((p) => glob(p).test(dep.file))) return false;
-  if (rule.matchPackageNames && !matchList(rule.matchPackageNames, dep.name)) return false;
+  if (rule.matchPackageNames && !matchList(rule.matchPackageNames, dep.packageName ?? dep.name)) return false;
   if (rule.matchDepNames && !matchList(rule.matchDepNames, dep.name)) return false;
   if (rule.matchUpdateTypes && !rule.matchUpdateTypes.includes(dep.updateType)) return false;
   if (rule.matchCurrentValue && !pattern(rule.matchCurrentValue).test(dep.value)) return false;
   return true;
+}
+
+function branchName(dep, groupName, prefix) {
+  if (!groupName) return `renovate/${prefix}${dep.name.replace('@', '').replace(/\//g, '-').toLowerCase()}-<major>.x`;
+  const slug = groupName.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  return `renovate/${prefix}${dep.updateType === 'major' ? 'major-' : ''}${slug}`;
 }
 
 function resolve(dep, config = renovate) {
@@ -70,14 +83,18 @@ function resolve(dep, config = renovate) {
   let automerge = true;
   let enabled = true;
   let minimumReleaseAge;
-  for (const rule of config.packageRules) {
+  let groupName;
+  let additionalBranchPrefix = '';
+  for (const rule of [...PRESET_GROUPS, ...config.packageRules]) {
     if (!matches(rule, dep)) continue;
     if ('rangeStrategy' in rule) rangeStrategy = rule.rangeStrategy;
     if ('automerge' in rule) automerge = rule.automerge;
     if ('enabled' in rule) enabled = rule.enabled;
     if ('minimumReleaseAge' in rule) minimumReleaseAge = rule.minimumReleaseAge;
+    if ('groupName' in rule) groupName = rule.groupName;
+    if ('additionalBranchPrefix' in rule) additionalBranchPrefix = rule.additionalBranchPrefix;
   }
-  return { rangeStrategy, automerge, enabled, minimumReleaseAge };
+  return { rangeStrategy, automerge, enabled, minimumReleaseAge, groupName, branch: branchName(dep, groupName, additionalBranchPrefix) };
 }
 
 const UPDATE_TYPES = ['patch', 'minor', 'major', 'pin', 'bump'];
@@ -255,10 +272,94 @@ test('the pipeline.yml pin keeps getting its minors and patches offered, by hand
   assert.equal(resolve({ ...pipeline[0], updateType: 'minor' }, off).enabled, false);
 });
 
-test('the slicc-shared-web group branch stays manual when it also moves the pipeline.yml pin', () => {
+const rootManifest = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
+
+function rootDev(name) {
+  const value = rootManifest.devDependencies[name];
+  assert.ok(value, `no ${name} devDependency in the root package.json`);
+  const alias = /^npm:(@?[^@]+)@/.exec(value);
+  return { manager: 'npm', file: 'package.json', name, packageName: alias ? alias[1] : name, value, depType: 'devDependencies' };
+}
+
+const tooling = rootDev('@ai-ecoverse/slicc-shared-web');
+const certAlias = rootDev('slicc-shared-web-cert');
+const GROUP = 'slicc-shared-web';
+const COMBINED = 'renovate/slicc-shared-web';
+const MEMORY_PEAK_BRANCH = 'renovate/actions-slicc-shared-web';
+
+function branches(updates, config) {
+  const out = new Map();
+  for (const u of updates) {
+    const { branch } = resolve(u, config);
+    if (!out.has(branch)) out.set(branch, []);
+    out.get(branch).push(u.target ?? u.name);
+  }
+  return out;
+}
+
+function release(updateType) {
+  return [...memoryPeak, ...pipeline, tooling].map((d) => ({ ...d, updateType }));
+}
+
+test('the pipeline.yml pin and the root @ai-ecoverse/slicc-shared-web devDependency resolve to one group and one branch, renovate/slicc-shared-web', () => {
+  assert.equal(pipeline.length, 1);
   for (const updateType of ['minor', 'patch']) {
+    const pin = { ...pipeline[0], updateType };
+    const npm = { ...tooling, updateType };
+    assert.ok(renovate.packageRules.some((r) => r.groupName === GROUP && matches(r, pin) && matches(r, npm)), `renovate.json groups both itself, not only the shared preset (${updateType})`);
+    for (const d of [pin, npm]) {
+      const r = resolve(d);
+      assert.equal(r.groupName, GROUP, `${d.target ?? d.name} ${updateType}`);
+      assert.equal(r.branch, COMBINED, `${d.target ?? d.name} ${updateType}`);
+    }
+  }
+});
+
+test('memory-peak keeps its own branch, renovate/actions-slicc-shared-web, and its automerge', () => {
+  for (const d of memoryPeak) {
+    for (const updateType of ['minor', 'patch']) {
+      const r = resolve({ ...d, updateType });
+      assert.equal(r.branch, MEMORY_PEAK_BRANCH, `${d.target}@${d.value} ${updateType}`);
+      assert.notEqual(r.branch, resolve({ ...pipeline[0], updateType }).branch, `${d.target}@${d.value} ${updateType}`);
+      assert.equal(r.automerge, true, `${d.target}@${d.value} ${updateType}`);
+    }
+  }
+});
+
+test('the combined branch stays manual, because it moves ladder-build.yml; the memory-peak branch automerges', () => {
+  for (const updateType of ['minor', 'patch']) {
+    const byBranch = branches(release(updateType), renovate);
+    assert.deepEqual([...byBranch.keys()].sort(), [COMBINED, MEMORY_PEAK_BRANCH].sort(), updateType);
+    assert.deepEqual(byBranch.get(COMBINED).sort(), [PIPELINE, tooling.name].sort(), updateType);
+    assert.ok(byBranch.get(MEMORY_PEAK_BRANCH).every((t) => t === MEMORY_PEAK), updateType);
+    const combined = [...pipeline, tooling].map((d) => ({ ...d, updateType }));
+    assert.equal(branchAutomerges(combined, renovate), false, updateType);
     assert.equal(branchAutomerges(memoryPeak.map((d) => ({ ...d, updateType })), renovate), true, updateType);
-    assert.equal(branchAutomerges([...memoryPeak, ...pipeline].map((d) => ({ ...d, updateType })), renovate), false, updateType);
+    assert.equal(branchAutomerges([{ ...tooling, updateType }], renovate), true, `${updateType}: the devDependency alone, when the pin has already moved`);
+  }
+});
+
+test('the slicc-shared-web-cert alias (npm:@ai-ecoverse/slicc-shared-web@1.x) is left as it was', () => {
+  assert.match(certAlias.value, /^npm:@ai-ecoverse\/slicc-shared-web@1\./);
+  assert.equal(certAlias.packageName, '@ai-ecoverse/slicc-shared-web');
+  for (const updateType of ['minor', 'patch']) {
+    const d = { ...certAlias, updateType };
+    assert.deepEqual(resolve(d), resolve(d, mainBeforeGroup), updateType);
+    assert.ok(!renovate.packageRules.some((r) => r.groupName === GROUP && matches(r, d)), updateType);
+  }
+});
+
+test('NEGATIVE: main\'s renovate.json before this change puts the pipeline.yml pin and the devDependency on different branches (#2350/#2362, #2372, #2376, #2398)', () => {
+  for (const updateType of ['minor', 'patch']) {
+    const pin = resolve({ ...pipeline[0], updateType }, mainBeforeGroup);
+    const npm = resolve({ ...tooling, updateType }, mainBeforeGroup);
+    assert.equal(pin.branch, MEMORY_PEAK_BRANCH, updateType);
+    assert.equal(npm.branch, COMBINED, updateType);
+    assert.notEqual(pin.branch, npm.branch, updateType);
+    assert.ok(!mainBeforeGroup.packageRules.some((r) => r.groupName === GROUP), updateType);
+    const byBranch = branches(release(updateType), mainBeforeGroup);
+    assert.deepEqual(byBranch.get(COMBINED), [tooling.name], updateType);
+    assert.ok(byBranch.get(MEMORY_PEAK_BRANCH).includes(PIPELINE), updateType);
   }
 });
 
