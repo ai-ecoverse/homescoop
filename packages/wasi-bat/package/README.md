@@ -14,7 +14,7 @@ bat -r 10:20 -H 15 file.py   # a line range, one line highlighted
 cmd | bat                    # piped output is printed as is, as by cat
 ```
 
-`bin/bat.wasm` is bat 0.26.1 from its crates.io release, built by homescoop
+`bin/bat.wasm` is bat 0.27.0 from its crates.io release, built by homescoop
 for `wasm32-wasip1` with Rust 1.99.1 and upstream's default features except
 Git. Regular expressions run on Oniguruma, as in upstream's release builds,
 and bat's own syntax regression tests (196 files) give the same bytes as

@@ -10,7 +10,7 @@ npm: "@ai-ecoverse/wasi-bat"
 summary: "bat, a cat clone with syntax highlighting, for slicc WASI preview1 (command bat)"
 source:
   url: "https://static.crates.io/crates/bat/bat-{{version}}.crate"
-  sha256: "cf66d0164db6827afe1694b8d4939f36a5507b7186f8d3cc529c66baf03b0d09"
+  sha256: "c38c190ad9be27de088e1c77ded205e414c24c05491fdda8ada7113195a397e6"
 toolchain:
   rust: "1.99.1"
   # C in onig_sys (the Oniguruma regex engine syntect uses, as upstream bat).
