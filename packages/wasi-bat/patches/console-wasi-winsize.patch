@@ -1,6 +1,6 @@
 --- a/src/wasm_term.rs
 +++ b/src/wasm_term.rs
-@@ -30,7 +30,28 @@
+@@ -35,7 +35,28 @@
  
  #[inline]
  pub(crate) fn terminal_size(_out: &Term) -> Option<(u16, u16)> {

@@ -28,7 +28,7 @@ about:
     cargo build --release --locked --offline --target wasm32-wasip1
     --no-default-features --features application from the .crate (its
     Cargo.lock), dependencies vendored: upstream's default features without
-    git (libgit2, so no Git change markers in the gutter). Syntaxes and
+    git (gix, so no Git change markers in the gutter). Syntaxes and
     themes are bat's own prebuilt assets/*.bin; regexes run on Oniguruma
     (onig_sys's bundled C, compiled with wasi-sdk 34), as in upstream's
     release builds. Upstream's release profile (fat LTO, one codegen unit,
@@ -37,11 +37,14 @@ about:
         needs crossterm, which has no WASI backend; on WASI minus is not a
         dependency and --pager=builtin writes to stdout. An external pager
         can't be spawned from WASI preview1 either, so bat always writes to
-        stdout (its own fallback when a pager fails to start).
+        stdout (its own fallback when a pager fails to start). Since 0.27.0
+        that fallback warns on stderr ("Pager 'less' not found"); on WASI,
+        where no pager can ever start, the warning is compiled out, or it
+        would be the first line of every bat run on a terminal.
       patches/clircle-wasi.patch (vendored clircle 0.6.1): the Unix
         implementation on WASI too (device and inode from fd_filestat_get),
         so `bat f >> f` is refused as on Linux instead of not compiling.
-      patches/console-wasi-winsize.patch (vendored console 0.16.0): the
+      patches/console-wasi-winsize.patch (vendored console 0.16.4): the
         terminal size from slicc-kernel's slicc_tty.winsize (>= 1.48.0;
         older kernels answer ENOSYS and bat takes 80 columns), so the grid
         and wrapping fit a pty. bat.wasm's only import outside

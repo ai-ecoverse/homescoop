@@ -1,5 +1,62 @@
 # Negative proof (wasi-bat)
 
+## 0.27.0-1
+
+**Date:** 2026-12-05. slicc-kernel 1.167.1 (the browser harness,
+`scripts/browser-cert/run.mjs`), `users: enforce`, the four specs against a
+locally built `package.tgz` of bat 0.27.0 and against the published
+`@ai-ecoverse/wasi-bat@0.26.1-1` from npm. The 0.27.0 build passes all four
+specs. Recorded failures:
+
+- **Empty wasm** (`prove-negative.mjs`, the 0.27.0 build): all four specs
+  FAIL, as for 0.26.1-1.
+
+- **The published 0.26.1-1** fails three of the four specs. `users.mjs`
+  passes: nothing it checks changed in 0.27.0.
+  - `checklist.mjs`, the version row, which now reads the version from
+    recipe.yaml:
+
+    ```text
+    AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+    + 'bat 0.26.1\n'
+    - 'bat 0.27.0\n'
+    ```
+
+    With that row aside (a scratch copy whose recipe.yaml says 0.26.1), the
+    `--decorations=auto` row fails, because 0.26.1 numbers the lines of
+    `bat --color=always --style=numbers t.rs` on a pipe
+    (`stdout="\u001b[38;5;246m   1\u001b[0m \u001b[38;5;81mfn…`). With that row
+    aside too, the first-run cache row fails, because 0.26.1 does not build
+    the cache by itself:
+
+    ```text
+    AssertionError [ERR_ASSERTION]: the first run builds the cache: rc=0 stdout="\u001b[38;5;231mhello world\u001b[0m\n" stderr=""
+    ```
+
+  - `notices.mjs`: `an Oniguruma section` (0.26.1-1 links onig_sys 69.9.1,
+    not 69.9.3; console 0.16.0 and onig 6.5.1 differ too).
+  - `syntax.mjs`: 0.26.1-1 never finishes 0.27.0's 207 syntax tests
+    (`Runtime.evaluate: no answer in 120000 ms`, twice). It hangs on
+    `Svelte/comment_after_expression.svelte`, the JavaScript and Svelte
+    block-comment hang that bat 0.27.0 fixed. With that one file skipped,
+    `12 of 206 differ from upstream's highlighted output`: COBOL (2), CUE,
+    Caddyfile, the three Tcl and Expect shebang files and `XML/solution.slnx`
+    are new in 0.27.0, and CSV (2), Kotlin and Rust (`async`, `await`)
+    changed.
+
+- **Without the spawn-failure hunk of
+  `patches/bat-wasi-no-builtin-pager.patch`**: bat 0.27.0 warns on stderr
+  when a pager doesn't start, and on WASI no pager ever starts. The paging
+  rows of `checklist.mjs` FAIL, and with their stderr checks aside the pty
+  rows FAIL too, because the warning is the first line on the terminal:
+
+  ```text
+  AssertionError [ERR_ASSERTION]: --paging=always: rc=0 stdout="fn main() {\n    println!(\"hi\");\n}\n" stderr="\u001b[33m[bat warning]\u001b[0m: Pager 'less' not found, outputting to stdout instead\n"
+  AssertionError [ERR_ASSERTION]: pty 60: top rule
+  + "[bat warning]: Pager 'less' not found, outputting to stdout instead"
+  - '─────┬──────────────────────────────────────────────────────'
+  ```
+
 ## 0.26.1-1
 
 **Date:** 2026-10-25. slicc-kernel 1.167.1 (the browser harness,
@@ -72,7 +129,7 @@ Recorded failures:
 
 ## Wrong-output cases (in-spec)
 
-`cert/checklist.mjs` asserts exact bytes, taken from native bat 0.26.1
+`cert/checklist.mjs` asserts exact bytes, taken from native bat 0.27.0
 (aarch64-apple-darwin, the same .crate and features): the highlighted
 output of Rust, a Dockerfile and JSON in two themes, the full style's
 header and grid at a given width, `-r`, `-H`, `-A`, and the output and

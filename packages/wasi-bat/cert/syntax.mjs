@@ -5,7 +5,7 @@
  * --style=plain --color=always --theme="Monokai Extended"
  * --italic-text=always, plus the directory's bat_options, COLORTERM=truecolor)
  * and must equal upstream's tests/syntax-tests/highlighted byte for byte.
- * For 0.26.1 that is 196 files in 158 directories: the bundled syntaxes and Oniguruma's
+ * For 0.27.0 that is 207 files in 162 directories: the bundled syntaxes and Oniguruma's
  * regexes on them. The .crate is the recipe's source, checked against its
  * sha256.
  */
