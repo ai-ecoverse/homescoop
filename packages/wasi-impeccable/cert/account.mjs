@@ -3,7 +3,7 @@ export default async function ({ run, write, assert }) {
   await write(`${H.slice(1)}/.keep`, '');
   const show = (label, r) => `${label} → rc=${r.status}\n--- stdout\n${r.stdout.slice(0, 600)}\n--- stderr\n${r.stderr.slice(0, 600)}`;
 
-  for (const verb of ['login', 'logout', 'whoami', 'health', 'pro-refresh']) {
+  for (const verb of ['login', 'logout', 'whoami', 'health', 'pro-refresh', 'uploads']) {
     const r = await run(['impeccable', verb], { cwd: H, env: { HOME: H } });
     assert.equal(r.status, 1, show(verb, r));
     assert.match(
