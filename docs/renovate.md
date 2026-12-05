@@ -241,15 +241,24 @@ both.
 #1742, #1745, #1753 were armed by hand). Renovate names those steps and the
 `pipeline.yml` reusable-workflow pin both `ai-ecoverse/slicc-shared-web`; the
 rule matches `depType: action` (a step), never `workflow` (the pipeline pin),
-so the pipeline pin stays manual, and a `slicc-shared-web` branch that moves
-both stays manual too. `scripts/test/renovate-ranges.test.mjs` checks it.
+so the pipeline pin stays manual. `scripts/test/renovate-ranges.test.mjs` checks it.
 The shared preset never offers a `slicc-shared-web` major, for the npm package
 or the `pipeline.yml` pin, so a pipeline major moves by hand, with the root
 `package.json`'s `@ai-ecoverse/slicc-shared-web` beside it (the test shards load
 its `harness/shard.cjs`, which must be at the pipeline's version or later;
 `scripts/test/pipeline-v3.test.mjs`). Minors and patches within the major keep
-coming: the npm package's automerge, the pipeline pin's wait for a hand, and the
-memory-peak steps stay on their own 1.x line. Both `ai-ecoverse/**` workflow
+coming, and the memory-peak steps stay on their own 1.x line.
+**The pipeline pin and the tooling move in one PR:** the `pipeline.yml` pin
+(`depType: workflow`) and the root `@ai-ecoverse/slicc-shared-web`
+devDependency share the group `slicc-shared-web` and the branch
+`renovate/slicc-shared-web` ("chore(deps): update slicc-shared-web"), so the
+pin is never built before the tooling it needs; as two PRs, the pin's was red
+until a rebase after the tooling's merged (#2350/#2362, #2372, #2376, #2398).
+That branch moves `ladder-build.yml`, so it doesn't automerge: each release's
+tooling bump waits for the coordinator's arm with the pin. The memory-peak
+steps keep `renovate/actions-slicc-shared-web` and their automerge, and the
+`slicc-shared-web-cert` alias (1.x) is not in the rule.
+Both `ai-ecoverse/**` workflow
 pins wait the preset's 1 hour, not the 3 days of other actions: with
 `internalChecksFilter: strict` the 3 days filtered out every slicc-shared-web
 release (several a day), so the pipeline pin sat at v3.3.2 while the
