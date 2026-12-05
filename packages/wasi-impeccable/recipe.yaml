@@ -13,14 +13,14 @@ inputs:
   - scripts/build-common.sh
   - scripts/rust-wasm-refresh-alloc.rs
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
-version: "0.1.31"
+version: "0.1.32"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
-summary: "impeccable engine 0.1.31 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
+summary: "impeccable engine 0.1.32 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
 source:
   url: "https://github.com/pbakaus/impeccable/archive/refs/tags/engine-v{{version}}.tar.gz"
-  sha256: "5f66cb5d2a00848ac4818dbb11e2f4bb120d0f0a4be048f75f6d42cede7ecfde"
+  sha256: "3fcadb3eedc7acf8166bbb7a1fc0c925e749d26e7a21ded89eaf41e32592467a"
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 64MiB
@@ -193,3 +193,23 @@ about:
     DESIGN.md check build as is, and so does the detector's new source
     line for each element finding (line 1: in the text, line in --json, a
     SARIF region; cert/sampled.mjs expects it). No new crates.
+    0.1.32-1: 0001 rebased onto engine-v0.1.32. loop connect now gives
+    each agent the local impeccable mcp server (a launcher in
+    IMPECCABLE_HOME/bin on unix, else the running engine's own path), which
+    runs under the CLI's sign-in, and replaces the web entries earlier
+    connects wrote; the MCP URL code that 0001's three rejected
+    loop_connect.rs hunks rewrote is gone. On wasm neither the mcp server
+    nor the sign-in is built, and std::env::current_exe errs there, so 0001
+    makes loop connect --mcp-only refuse with "needs the Impeccable MCP
+    server; not available in this build yet" before anything is written
+    (cert/mcp.mjs); 0.1.28 to 0.1.31 wrote the web entry for Copilot and
+    opencode instead. account's config.rs still names the service origins
+    and IMPECCABLE_HOME, the sign-in check reads no stored session on wasm,
+    and OFFER_SIGN_IN is off. The new account verb uploads (the upload
+    choices) stays native and refuses with "needs Impeccable account
+    sign-in", login's new upload line with login (cert/account.mjs; the
+    rejected router.rs hunk was these account arms). The agents engine's
+    journal-owned MCP entries are now whole entries, written over an earlier
+    one of that name, which undo puts back; an older journal's URL is still
+    the agent's web entry. It builds as is (cert/journal.mjs, agents apply
+    and undo). No new crates: the lock only renumbers the workspace.

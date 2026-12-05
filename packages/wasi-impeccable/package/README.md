@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-impeccable`
 
-[Impeccable](https://impeccable.style) engine **0.1.31** for
+[Impeccable](https://impeccable.style) engine **0.1.32** for
 [slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm
 (`abi: "wasi"`: a module only, no Emscripten glue).
 
@@ -12,7 +12,7 @@ impeccable install --providers=claude -y   # downloads and verifies the signed s
 impeccable check
 impeccable generate-image --prompt "…" --out comps/hero.png   # needs OPENAI_API_KEY
 impeccable concept-seed --scope surface
-impeccable --version   # prints the engine version (e.g. 0.1.31)
+impeccable --version   # prints the engine version (e.g. 0.1.32)
 ```
 
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
@@ -46,18 +46,21 @@ handlers, ids, test hooks, scripts and label targets under the project's
 `detect --changed` (since 0.1.25) asks `git` for the changed UI files when
 the kernel has it; without it, it refuses as it does outside a git work tree.
 `loop connect --mcp-only` (since 0.1.25) adds the Impeccable MCP server to
-Claude Code's or Codex's own configuration, as upstream does on any OS. It
-adds it through the agent's CLI, which this build can't start, so here it
-finds a server already there or reports the agent as not connected.
-Cursor, GitHub Copilot CLI and opencode (since 0.1.28) get the server from
-the engine itself: it writes `~/.cursor/mcp.json`, `~/.copilot/mcp-config.json`
+each coding agent's own configuration, as upstream does on any OS. Since
+0.1.32 that server is the local `impeccable mcp`, which runs under the CLI's
+own sign-in. Neither the server nor the sign-in is in this build, so
+`loop connect --mcp-only` refuses with `needs the Impeccable MCP server; not
+available in this build yet` and changes nothing. Before 0.1.32 it wrote the
+web server's entry (`https://api.impeccable.style/mcp`) for GitHub Copilot
+CLI and opencode (since 0.1.28) instead.
+The agents engine still journals an agent's MCP entry on WASI
+(`impeccable agents apply` with `httpMcpServers` for Cursor, Copilot or
+opencode): it writes `~/.cursor/mcp.json`, `~/.copilot/mcp-config.json`
 (`COPILOT_HOME`) or `~/.config/opencode/opencode.json` (`XDG_CONFIG_HOME`),
-keeps what else is in the file, and journals the change, so
-`impeccable agents undo` restores the file byte for byte. That works here
-for Copilot and opencode. Cursor then runs `cursor-agent mcp enable
-impeccable`, which this build can't start, so Cursor is reported as not
-connected with its entry written. An opencode with only an
-`opencode.jsonc` gets the line to add by hand, and nothing is written.
+keeps what else is in the file, and `impeccable agents undo` restores the
+file byte for byte. Since 0.1.32 the entry is written as given, replacing an
+earlier one of that name, which undo puts back. An older journal's URL is
+still written and undone as that agent's web entry.
 
 **Saved reports** (`critique-storage write`, `audit-storage write`) answer
 `--json` with one JSON document since 0.1.29: `{"path": …}`, or
@@ -108,8 +111,8 @@ running app's DevTools port), `serve-question` and the capture verbs refuse
 with `not available in this build yet` instead of `Unknown command`, and so
 do the account verbs: `login`, `logout`, `whoami`, `health` since 0.1.22,
 `setup`, `critiques` since 0.1.23, `world`, `taste-refresh` since 0.1.24,
-`status` since 0.1.25, `mcp` and `switches-refresh` since 0.1.27, and
-`taste` and `critique-frames` since 0.1.29.
+`status` since 0.1.25, `mcp` and `switches-refresh` since 0.1.27,
+`taste` and `critique-frames` since 0.1.29, and `uploads` since 0.1.32.
 `motion-capture` (since 0.1.25), `first-viewport` and `shot` (since 0.1.27)
 drive a Chrome and refuse the same way, and so do `agents running`
 (since 0.1.27), which lists the sessions `mcp` records, and `walkthrough`
