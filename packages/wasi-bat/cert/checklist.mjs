@@ -1,13 +1,16 @@
 /**
- * wasi-bat checklist: bat 0.26.1 as a WASI command. --version, cat mode on
+ * wasi-bat checklist: bat 0.27.0 as a WASI command. --version, cat mode on
  * pipes, exact highlighting (Oniguruma regexes, the bundled syntaxes and
  * themes), decorations, line ranges, stdin, errors, the IO circle check
  * (patches/clircle-wasi.patch), paging (patches/bat-wasi-no-builtin-pager.patch),
  * the config and cache under $HOME (patches/etcetera-wasi-home.patch), custom
  * syntaxes (bat cache --build) and a tty's width (patches/console-wasi-winsize.patch).
- * Expected bytes come from native bat 0.26.1 (aarch64-apple-darwin, the same
+ * Expected bytes come from native bat 0.27.0 (aarch64-apple-darwin, the same
  * .crate and features).
  */
+import { readFileSync } from 'node:fs';
+
+const VERSION = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8').match(/^version: "(\d+\.\d+\.\d+)"$/m)[1];
 const RS = 'fn main() {\n    println!("hi");\n}\n';
 // bat --color=always -p t.rs (Monokai Extended, 8-bit colours).
 const RS_HL =
@@ -33,7 +36,7 @@ export default async function (ctx) {
   // --version without a git hash (GIT_CEILING_DIRECTORIES in build.sh).
   const ver = await bat(['--version']);
   assert.equal(ver.status, 0, out(ver));
-  assert.equal(ver.stdout, 'bat 0.26.1\n');
+  assert.equal(ver.stdout, `bat ${VERSION}\n`);
 
   // Not a terminal: cat, byte for byte, as upstream.
   const plain = await bat(['t.rs']);
@@ -73,9 +76,12 @@ export default async function (ctx) {
   ].join('\n'));
   // -r, -H, -A.
   assert.equal((await bat(['-r', '2:2', 't.rs'])).stdout, '    println!("hi");\n');
-  const hi = await bat(['--color=always', '--style=numbers', '-H', '2', '--terminal-width=30', 't.rs']);
+  const hi = await bat(['--color=always', '--decorations=always', '--style=numbers', '-H', '2', '--terminal-width=30', 't.rs']);
   assert.match(hi.stdout.split('\n')[1], /^\x1b\[38;5;246m {3}2\x1b\[0m \x1b\[48;5;236;38;5;231m {4}\x1b\[0m/, out(hi));
   assert.equal((await bat(['-A'], { stdin: 'a\tb\r\n' })).stdout, 'a├─┤b␍␊\n');
+  const piped = await bat(['--color=always', '--style=numbers', 't.rs']);
+  assert.equal(piped.stdout, RS_HL, `--decorations=auto on a pipe: no line numbers: ${out(piped)}`);
+  assert.equal((await bat(['-n', '--color=never', 't.rs'])).stdout, '   1 fn main() {\n   2     println!("hi");\n   3 }\n', '-n on a pipe');
 
   // Errors: a missing file and a directory; the other inputs still print.
   const miss = await bat(['--decorations=always', '--style=header', '--color=never', 't.rs', 'nope.txt', 'a.json']);
@@ -98,9 +104,11 @@ export default async function (ctx) {
     const r = await bat([...args, '-p', 't.rs']);
     assert.equal(r.status, 0, `${args.join(' ')}: ${out(r)}`);
     assert.equal(r.stdout, RS, args.join(' '));
+    assert.equal(r.stderr, '', `${args.join(' ')}: ${out(r)}`);
   }
   const pg = await bat(['-p', 't.rs'], { env: { BAT_PAGER: 'builtin', BAT_PAGING: 'always' } });
   assert.equal(pg.stdout, RS, `BAT_PAGER=builtin: ${out(pg)}`);
+  assert.equal(pg.stderr, '', `BAT_PAGER=builtin: ${out(pg)}`);
 
   // patches/etcetera-wasi-home.patch: config and cache under $HOME.
   assert.equal((await bat(['--config-dir'])).stdout, '/root/.config/bat\n');
@@ -127,18 +135,39 @@ export default async function (ctx) {
     "    - match: '\\bhello\\b'", '      scope: keyword.control.greet', '',
   ].join('\n'));
   await write(`${cwd}/x.greet`, 'hello world\n');
-  const before = await bat(['--color=always', '-p', 'x.greet']);
-  assert.equal(before.stdout, '\x1b[38;5;231mhello world\x1b[0m\n', 'no Greet syntax yet');
+  const builtin = '\x1b[38;5;231mhello world\x1b[0m\n';
+  const greet = '\x1b[38;5;203mhello\x1b[0m\x1b[38;5;231m world\x1b[0m\n';
+  const noCache = 'test -e /root/.cache/bat/metadata.yaml; echo $?';
+  const opt = await bat(['--no-custom-assets', '--color=always', '-p', 'x.greet']);
+  assert.equal(opt.stdout, builtin, `--no-custom-assets: ${out(opt)}`);
+  assert.equal(opt.stderr, '', `--no-custom-assets: ${out(opt)}`);
+  assert.equal((await sh(noCache)).stdout, '1\n', '--no-custom-assets builds no cache');
+  const first = await bat(['--color=always', '-p', 'x.greet']);
+  assert.equal(first.status, 0, out(first));
+  assert.equal(first.stdout, greet, `the first run builds the cache: ${out(first)}`);
+  assert.match(first.stderr, /^bat: custom themes or syntaxes found, building cache \.\.\.\n/, out(first));
+  assert.match(first.stderr, /Writing syntax set to \/root\/\.cache\/bat\/syntaxes\.bin \.\.\. okay/, out(first));
+  assert.ok(await read('/root/.cache/bat/metadata.yaml'), 'metadata.yaml written');
+  const cached = await bat(['--color=always', '-p', 'x.greet']);
+  assert.equal(cached.stdout, greet, out(cached));
+  assert.equal(cached.stderr, '', `the next run reads the cache: ${out(cached)}`);
+  let clear = await bat(['cache', '--clear']);
+  assert.equal(clear.status, 0, out(clear));
+  assert.equal((await sh(noCache)).stdout, '1\n', 'bat cache --clear');
   const build = await bat(['cache', '--build']);
   assert.equal(build.status, 0, out(build));
   assert.match(build.stdout, /Writing syntax set to \/root\/\.cache\/bat\/syntaxes\.bin \.\.\. okay/);
-  assert.ok(await read('/root/.cache/bat/metadata.yaml'), 'metadata.yaml written');
   const after = await bat(['--color=always', '-p', 'x.greet']);
-  assert.equal(after.stdout, '\x1b[38;5;203mhello\x1b[0m\x1b[38;5;231m world\x1b[0m\n', `custom syntax: ${out(after)}`);
+  assert.equal(after.stdout, greet, `custom syntax: ${out(after)}`);
+  assert.equal(after.stderr, '', out(after));
   assert.equal((await bat(['--list-languages'])).stdout.split('\n').filter((l) => l === 'Greet:greet').length, 1, 'Greet listed');
-  const clear = await bat(['cache', '--clear']);
+  clear = await bat(['cache', '--clear']);
   assert.equal(clear.status, 0, out(clear));
-  assert.equal((await bat(['--color=always', '-p', 'x.greet'])).stdout, before.stdout, 'back to the built-in assets');
+  assert.equal((await sh('rm -r /root/.config/bat/syntaxes')).status, 0, 'rm the custom syntax');
+  const back = await bat(['--color=always', '-p', 'x.greet']);
+  assert.equal(back.stdout, builtin, `back to the built-in assets: ${out(back)}`);
+  assert.equal(back.stderr, '', out(back));
+  assert.equal((await sh(noCache)).stdout, '1\n', 'no custom sources, no cache');
 
   // The bundled sets.
   const langs = (await bat(['--list-languages'])).stdout.split('\n');
@@ -162,8 +191,8 @@ export default async function (ctx) {
     assert.equal(lines[6], `${'─'.repeat(5)}┴${'─'.repeat(cols - 6)}`, `pty ${cols}: bottom rule`);
     assert.match(t.out, /\x1b\[38;2;102;217;239mfn\x1b\[0m/, `pty ${cols}: truecolour (the kernel's COLORTERM)`);
   }
-  // A long line wraps at the terminal's width, not at 80 (native bat 0.26.1
-  // with --terminal-width=50 prints the same).
+  // A long line wraps at the terminal's width, not at 80 (native bat 0.27.0
+  // with --decorations=always --terminal-width=50 prints the same).
   await write(`${cwd}/long.txt`, `${'x'.repeat(70)}\n`);
   const w = await pty(['bat', '--style=numbers', 'long.txt'], { cwd, cols: 50, rows: 20, timeoutMs: 30000 });
   assert.deepEqual(w.out.replace(/\x1b\[[0-9;]*m/g, '').split('\r\n'), [`   1 ${'x'.repeat(45)}`, `     ${'x'.repeat(25)}`, ''], `wrap: ${JSON.stringify(w.out)}`);
