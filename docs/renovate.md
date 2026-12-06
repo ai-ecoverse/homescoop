@@ -63,9 +63,11 @@ It picks an open PR by Renovate (not a draft, not from a fork, on a
 are all Renovate's and whose `recipe-sha` check failed on that head. For each,
 in a temporary worktree, it rebases onto main (so the branch's own scripts,
 which the `recipe-sha` job runs, are main's), runs the printed command for each
-touched recipe with `RECIPE_SHA_BASE=origin/main`, and commits only
+touched recipe with `RECIPE_SHA_BASE=origin/main` (and, for an unkernel bump,
+`scripts/refresh-unkernel-meta.mjs`, below), and commits only
 `packages/<pkg>/recipe.yaml`, `package/package.json`, `package/README.md` and
-`README.md` as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
+`README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
+and the images' `package/LICENSE`) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
 Renovate keeps rebasing the branch; a Renovate rebase drops the commit and the
 next run writes it again). It pushes with `--force-with-lease` against the head
 it read, so a push that races Renovate or a queued PR is refused and retried
@@ -133,6 +135,40 @@ version or has no sha256/sha384/sha512 integrity. `--check` and
 without `integrity:`, and any source that isn't an npm registry tarball, is
 left as it was. Before #2409 the refresh rewrote only sha256, so every unkernel
 bump arrived with the old version's integrity and failed in host-build (#2407).
+
+**An unkernel bump refreshes the release's metadata too.** wasm-unkernel,
+slicc-alpine and slicc-debian carry values from the unkernel release itself,
+which their builds check (`packages/unkernel/build.sh`,
+`scripts/unkernel-rootfs.sh`) but nothing wrote, so before #2410 every bump
+needed a commit by hand (#2407's a88a263c). When a refresh touches any of the
+three recipes, `renovate-refresh.mjs` runs `node scripts/refresh-unkernel-meta.mjs`
+(through `gate.mjs`, so a run without an `unkernel-meta: PASS` line fails) after
+the sha256 and version refresh. It downloads the npm tarball, `distros.json`
+and both images (about 80 MB) and checks them as the builds do: the tarball
+against the recipe's sha256 and `source.integrity`, and its `package.json`
+against ours (name, version, licence, exports, types); `distros.json` against
+its pin; each image against its recipe's pin and its `distros.json` entry (size
+and sha256). Then it writes:
+
+- wasm-unkernel: `homescoop.source` (`unkernel@<version>`), `homescoop.integrity`
+  (the recipe's `source.integrity`) and `slicc.unkernel` (`{ abi, base, release }`
+  from `distros.json`) in `package.json`; the README's `unkernel@<version>` and
+  its `slicc.unkernel` block; the version and base in `cert/meta.json`'s checklist;
+- slicc-alpine and slicc-debian: `homescoop.source` and `slicc.rootfs`
+  (`{ distro, image, abi, base, id, size, sha256 }`) in `package.json`; the
+  README's `slicc.rootfs` block and image size line; the release tag in `LICENSE`.
+
+Anything it can't vouch for fails closed, writes nothing and gets the PR the
+needs-a-hand comment: a failed download, bytes that don't match a pin or
+`distros.json`, the three recipes at different versions, an `abi` that moved
+(slicc-linux has to move with it), an image whose distro version moved (the
+summaries, READMEs and certs name it), upstream exports that moved, or a file not laid out as it expects. It leaves `cert/NEGATIVE.md` (a
+cert's negative proof is a person's) and the image's unpacked size in the
+README ("216 MB of files", which needs erofs-utils) alone. A second run changes
+nothing. `scripts/test/unkernel-meta-refresh.test.mjs` replays the
+0.2.0-261127-3b71fa5 → 0.2.0-261128-df6d726 bump from fixtures (Renovate's
+commit, the refresh's and a88a263c, with small stand-in images): the refresh
+writes exactly a88a263c's metadata.
 
 The PR run downloads the expanded URL and checks the PR branch's `sha256`
 (see above), and also refreshes sha256 in the host-build checkout. A bump whose patches no
@@ -203,7 +239,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | sqlite3 | `sqlite/sqlite` | tags `version-X.Y.Z` |
 | tar | savannah `tar.git` | |
 | tls-engine | `Mbed-TLS/mbedtls` | tags `mbedtls-X.Y.Z` |
-| unkernel, slicc-alpine, slicc-debian | npm `unkernel` | `npm` (one depName, so one branch bumps all three): wasm-unkernel repackages the npm tarball, the images are the same release's GitHub assets, and their `slicc.rootfs` must match the new `distros.json` (abi, base, id, size, sha256), so a bump also needs those fields and `homescoop.upstream`/description texts by hand (the refresh sets wasm-unkernel's `source.integrity`, npm's sha512, #2409); each build fails closed until they match |
+| unkernel, slicc-alpine, slicc-debian | npm `unkernel` | `npm` (one depName, so one branch bumps all three): wasm-unkernel repackages the npm tarball, the images are the same release's GitHub assets, and their `slicc.rootfs` must match the new `distros.json` (abi, base, id, size, sha256), and the refresh writes those fields, wasm-unkernel's `source.integrity` (npm's sha512, #2409) and the rest of the release's metadata (`scripts/refresh-unkernel-meta.mjs`, #2410); each build fails closed until they match, and an abi or distro version change is left to a person |
 | tzdata | `data.iana.org/time-zones/releases/` | `custom.tzdata` (html listing, `versioning=loose`): releases are `2026f`; npm gets `2026.6.0-N` (docs/versioning.md) |
 | wasix-openssl, wasix-openssl-cli | `openssl/openssl` | github-releases, tags `openssl-3.5.Z` (the 3.5 LTS line); one branch bumps both recipes. wasix-openssl-cli's roots follow `curl-cacert` with tls-engine's |
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |

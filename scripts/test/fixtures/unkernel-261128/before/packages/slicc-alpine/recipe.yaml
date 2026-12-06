@@ -1,0 +1,36 @@
+# unkernel's Alpine Linux 3.24.4 image (alpine.erofs, read-only erofs, zstd) from the
+# GitHub release of unkernel <version>, unchanged: the root file system
+# slicc-linux boots for dynamically linked musl programs. The release's
+# distros.json pins the image's size, sha256 and image id, and names the
+# kernel base bundle it was made for (abi, base), which package.json's
+# slicc.rootfs carries. mirror.unkernel.dev serves only recent releases, so
+# the source is the GitHub release asset. The version moves with
+# packages/unkernel (renovate.json groups them).
+name: slicc-alpine
+builder: host
+# Not an Emscripten build: the release image checked with the pinned erofs-utils. No emsdk.
+emsdk: false
+# renovate: datasource=npm depName=unkernel
+version: "0.2.0-261127-3b71fa5"
+npm: "@ai-ecoverse/slicc-alpine"
+summary: "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's alpine.erofs."
+source:
+  url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/alpine.erofs"
+  sha256: "2b4d5ce3a4eaec57d772bce26d15647b1fd9fd48d52eeb2563b3a1bd66735115"
+sources:
+  distros:
+    url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/distros.json"
+    sha256: "c58ad52080fb5a546f49a25179f874e459459bb0941ba74e8936d1a9044dc7e5"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/pithings/unkernel
+  license: GPL-2.0-only AND GPL-2.0-or-later AND MIT AND BSD-2-Clause AND ISC AND MPL-2.0 AND Apache-2.0 AND Zlib
+  notes: |
+    rootfs/alpine.erofs is the release asset byte for byte. build.sh
+    (scripts/unkernel-rootfs.sh) checks it against distros.json, runs
+    fsck.erofs over it (scripts/install-erofs-utils.sh), checks its
+    /usr/lib/kw-distro and kw-image, and lists its packages in
+    THIRD-PARTY-NOTICES.md from the image's own package database.
