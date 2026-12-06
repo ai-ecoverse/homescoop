@@ -11,7 +11,7 @@ builder: host
 # Not an Emscripten build: the release image checked with the pinned erofs-utils. No emsdk.
 emsdk: false
 # renovate: datasource=npm depName=unkernel
-version: "0.2.0-261127-3b71fa5"
+version: "0.2.0-261128-df6d726"
 npm: "@ai-ecoverse/slicc-alpine"
 summary: "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's alpine.erofs."
 source:

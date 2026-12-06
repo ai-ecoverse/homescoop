@@ -11,7 +11,7 @@ builder: host
 # Not an Emscripten build: the npm tarball unpacked and checked. No emsdk.
 emsdk: false
 # renovate: datasource=npm depName=unkernel
-version: "0.2.0-261127-3b71fa5"
+version: "0.2.0-261128-df6d726"
 npm: "@ai-ecoverse/wasm-unkernel"
 summary: "unkernel 0.2.0-261127-3b71fa5, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux."
 source:
