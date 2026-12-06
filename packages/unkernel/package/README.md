@@ -4,7 +4,7 @@ unkernel 0.2.0-261128-df6d726, Linux on WebAssembly: the kernel and its JavaScri
 
 [unkernel](https://github.com/pithings/unkernel) runs an aarch64 Linux
 kernel and its userland in WebAssembly, in Node or a browser. This package is
-the npm tarball `unkernel@0.2.0-261127-3b71fa5`, unchanged, republished by
+the npm tarball `unkernel@0.2.0-261128-df6d726`, unchanged, republished by
 homescoop with npm provenance, so that slicc's optional-package gate can
 install it. It is the engine of `@ai-ecoverse/slicc-linux`; nothing in it is
 a slicc command.
@@ -32,7 +32,7 @@ A distro image works with the kernel whose base bundle it was made for.
 `slicc.unkernel`:
 
 ```json
-{ "abi": 4, "base": "base-1790052c697a11d3", "release": "v0.2.0-261128-df6d726" }
+{ "abi": 4, "base": "base-3d0b295ec4a7926a", "release": "v0.2.0-261128-df6d726" }
 ```
 
 `@ai-ecoverse/slicc-alpine` and `@ai-ecoverse/slicc-debian` carry the same

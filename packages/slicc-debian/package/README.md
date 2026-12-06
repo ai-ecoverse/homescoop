@@ -13,7 +13,7 @@ dynamically linked glibc programs: an aarch64 ELF whose `PT_INTERP` is
 
 | Path | What |
 | --- | --- |
-| `rootfs/debian.erofs` | The image, 77,819,904 bytes (78 MB, 216 MB of files) |
+| `rootfs/debian.erofs` | The image, 77,783,040 bytes (78 MB, 216 MB of files) |
 | `THIRD-PARTY-NOTICES.md` | The image's packages, from its own package database |
 | `LICENSE` | What the image's licences are, and where the sources are |
 
@@ -24,10 +24,10 @@ dynamically linked glibc programs: an aarch64 ELF whose `PT_INTERP` is
   "distro": "debian",
   "image": "rootfs/debian.erofs",
   "abi": 4,
-  "base": "base-1790052c697a11d3",
-  "id": "debian-13.7-19d99edab284a175",
-  "size": 77819904,
-  "sha256": "18e863fd85a63b26f1b017ad76f560f169e8dde74619f0378f72bfaae22db30d"
+  "base": "base-3d0b295ec4a7926a",
+  "id": "debian-13.7-d52108f96c62d403",
+  "size": 77783040,
+  "sha256": "220c005af53267f26ab23afe540ca1ae8416463012f9ed1b7de2d19f0e055ab9"
 }
 ```
 

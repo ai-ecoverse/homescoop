@@ -38,6 +38,26 @@ test('wasm-unkernel, slicc-alpine and slicc-debian pin one unkernel release, and
   }
 });
 
+test('the three packages name that release in homescoop.source, LICENSE and README, and wasm-unkernel keeps the recipe\'s npm integrity', () => {
+  const engine = recipe('unkernel');
+  const pkg = manifest('unkernel');
+  const readme = (name) => readFileSync(join(root, 'packages', name, 'package', 'README.md'), 'utf8');
+  const jsonBlock = (name) => JSON.parse(readme(name).match(/```json\n([\s\S]*?)```/)[1]);
+  assert.match(engine.source.integrity, /^sha512-[A-Za-z0-9+/]{86}==$/);
+  assert.equal(pkg.homescoop.source, `unkernel@${engine.version}`);
+  assert.equal(pkg.homescoop.integrity, engine.source.integrity, "homescoop.integrity is the recipe's source.integrity");
+  assert.ok(readme('unkernel').includes(`\`unkernel@${engine.version}\``), 'README names the npm tarball');
+  assert.deepEqual(jsonBlock('unkernel'), pkg.slicc.unkernel, "README's slicc.unkernel is package.json's");
+  for (const distro of ['alpine', 'debian']) {
+    const name = `slicc-${distro}`;
+    const m = manifest(name);
+    assert.equal(m.homescoop.source, `pithings/unkernel@v${engine.version} ${distro}.erofs`);
+    assert.deepEqual(jsonBlock(name), m.slicc.rootfs, `${name}: README's slicc.rootfs is package.json's`);
+    assert.ok(readme(name).includes(`The image, ${m.slicc.rootfs.size.toLocaleString('en-US')} bytes`), `${name}: README gives the image size`);
+    assert.match(readFileSync(join(root, 'packages', name, 'package', 'LICENSE'), 'utf8'), new RegExp(`at tag v${engine.version.replace(/\./g, '\\.')}\\.`), `${name}: LICENSE names the release tag`);
+  }
+});
+
 test('the layers declare slicc.layer for a Debian box, wine64 on box64', () => {
   const box64 = manifest('slicc-box64').slicc.layer;
   const wine = manifest('wine64-fs').slicc.layer;

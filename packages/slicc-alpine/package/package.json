@@ -30,17 +30,17 @@
   "homescoop": {
     "recipe": "slicc-alpine",
     "upstream": "0.2.0-261128-df6d726",
-    "source": "pithings/unkernel@v0.2.0-261127-3b71fa5 alpine.erofs"
+    "source": "pithings/unkernel@v0.2.0-261128-df6d726 alpine.erofs"
   },
   "slicc": {
     "rootfs": {
       "distro": "alpine",
       "image": "rootfs/alpine.erofs",
       "abi": 4,
-      "base": "base-1790052c697a11d3",
-      "id": "alpine-3.24.4-93ad57964db113e1",
+      "base": "base-3d0b295ec4a7926a",
+      "id": "alpine-3.24.4-67cbd790ef2e3107",
       "size": 4046848,
-      "sha256": "2b4d5ce3a4eaec57d772bce26d15647b1fd9fd48d52eeb2563b3a1bd66735115"
+      "sha256": "9d6c94d4bede21d514c1648d82a148b9033445de5e9cf2016ac1ba272b8ce961"
     }
   }
 }

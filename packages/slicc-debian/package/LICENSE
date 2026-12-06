@@ -10,7 +10,7 @@ The source of every package is in Debian's archive under its source
 package's name and version (https://deb.debian.org/debian/pool/main, and
 https://snapshot.debian.org for versions that have left it); how unkernel
 assembles the image is in guest/distro/debian of
-https://github.com/pithings/unkernel at tag v0.2.0-261127-3b71fa5.
+https://github.com/pithings/unkernel at tag v0.2.0-261128-df6d726.
 
 The GNU General Public License version 2, under which many of the packages
 (bash, coreutils, util-linux, apt and others) are distributed, follows.

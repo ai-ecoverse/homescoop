@@ -18,7 +18,7 @@ source:
   url: "https://registry.npmjs.org/unkernel/-/unkernel-{{version}}.tgz"
   sha256: "0ebeec77c56961336cf2714de33e24566aaf940d55ea3b19fa4b08f642c16dfd"
   # npm's dist.integrity for this version; build.sh checks it too.
-  integrity: "sha512-GoHaEnhdJkK9JNU2q8uy1VYjhdnZrolQxPPpQIPr4wQQzK0PjICIOkvwSBo/PuEj8J0r4ygMHTKFEvJKsTRi8A=="
+  integrity: "sha512-nr1ci+83I3Fyfgkiem+Qyr3Eu8/ruk7Gw1IQJ+w+aU+ZVRiCIGG/1v5D1M4Keee3wmbTz9QqGNLZx1ZSHhlDOg=="
 sources:
   distros:
     url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/distros.json"

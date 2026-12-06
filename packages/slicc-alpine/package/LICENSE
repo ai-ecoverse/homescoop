@@ -9,7 +9,7 @@ The sources of these packages are Alpine Linux's aports (the packages'
 build recipes, https://gitlab.alpinelinux.org/alpine/aports, branch
 3.24-stable) with the upstream source archives they name; how unkernel
 assembles the image is in guest/distro/alpine of
-https://github.com/pithings/unkernel at tag v0.2.0-261127-3b71fa5.
+https://github.com/pithings/unkernel at tag v0.2.0-261128-df6d726.
 
 The GNU General Public License version 2, under which busybox, apk-tools,
 alpine-baselayout and others are distributed, follows.

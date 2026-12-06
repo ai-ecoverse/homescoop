@@ -62,14 +62,14 @@
   "homescoop": {
     "recipe": "unkernel",
     "upstream": "0.2.0-261128-df6d726",
-    "source": "unkernel@0.2.0-261127-3b71fa5",
-    "integrity": "sha512-GoHaEnhdJkK9JNU2q8uy1VYjhdnZrolQxPPpQIPr4wQQzK0PjICIOkvwSBo/PuEj8J0r4ygMHTKFEvJKsTRi8A=="
+    "source": "unkernel@0.2.0-261128-df6d726",
+    "integrity": "sha512-nr1ci+83I3Fyfgkiem+Qyr3Eu8/ruk7Gw1IQJ+w+aU+ZVRiCIGG/1v5D1M4Keee3wmbTz9QqGNLZx1ZSHhlDOg=="
   },
   "slicc": {
     "unkernel": {
       "abi": 4,
-      "base": "base-1790052c697a11d3",
-      "release": "v0.2.0-261127-3b71fa5"
+      "base": "base-3d0b295ec4a7926a",
+      "release": "v0.2.0-261128-df6d726"
     }
   }
 }
