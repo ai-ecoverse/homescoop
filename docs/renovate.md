@@ -119,6 +119,21 @@ commit carried over from the base, and only for a new tag: a tag the base
 pinned to another commit has moved upstream, which fails and writes nothing. `--check` re-pins nothing and fails on a stale pin. `about.notes` is
 not rewritten; update its version and commit by hand.
 
+**npm tarball sources pin npm's integrity too.** A source on an npm registry
+tarball (`https://registry.npmjs.org/<name>/-/<name>-<version>.tgz`, such as
+unkernel's) may pin `integrity:`, npm's `dist.integrity`, next to its sha256
+(unkernel's build.sh checks both). When the pinned integrity doesn't match the
+tarball it downloads, `refresh-recipe-sha.mjs` reads npm's version document
+(`https://registry.npmjs.org/<name>/<version>`) and writes its
+`dist.integrity` in place, keeping the line's comment and layout, but only when
+the downloaded tarball hashes to it. Otherwise it fails with both values and
+writes nothing, as it does when the document is missing, names another
+version or has no sha256/sha384/sha512 integrity. `--check` and
+`--verify-repack` fail on a stale integrity and never rewrite it. A source
+without `integrity:`, and any source that isn't an npm registry tarball, is
+left as it was. Before #2409 the refresh rewrote only sha256, so every unkernel
+bump arrived with the old version's integrity and failed in host-build (#2407).
+
 The PR run downloads the expanded URL and checks the PR branch's `sha256`
 (see above), and also refreshes sha256 in the host-build checkout. A bump whose patches no
 longer apply fails at `homescoop_apply_patches` with a patch error, not
@@ -188,7 +203,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | sqlite3 | `sqlite/sqlite` | tags `version-X.Y.Z` |
 | tar | savannah `tar.git` | |
 | tls-engine | `Mbed-TLS/mbedtls` | tags `mbedtls-X.Y.Z` |
-| unkernel, slicc-alpine, slicc-debian | npm `unkernel` | `npm` (one depName, so one branch bumps all three): wasm-unkernel repackages the npm tarball, the images are the same release's GitHub assets, and their `slicc.rootfs` must match the new `distros.json` (abi, base, id, size, sha256), so a bump also needs those fields, `homescoop.upstream`/description texts and `source.integrity` (npm's sha512) by hand; each build fails closed until they match |
+| unkernel, slicc-alpine, slicc-debian | npm `unkernel` | `npm` (one depName, so one branch bumps all three): wasm-unkernel repackages the npm tarball, the images are the same release's GitHub assets, and their `slicc.rootfs` must match the new `distros.json` (abi, base, id, size, sha256), so a bump also needs those fields and `homescoop.upstream`/description texts by hand (the refresh sets wasm-unkernel's `source.integrity`, npm's sha512, #2409); each build fails closed until they match |
 | tzdata | `data.iana.org/time-zones/releases/` | `custom.tzdata` (html listing, `versioning=loose`): releases are `2026f`; npm gets `2026.6.0-N` (docs/versioning.md) |
 | wasix-openssl, wasix-openssl-cli | `openssl/openssl` | github-releases, tags `openssl-3.5.Z` (the 3.5 LTS line); one branch bumps both recipes. wasix-openssl-cli's roots follow `curl-cacert` with tls-engine's |
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |

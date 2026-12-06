@@ -296,6 +296,90 @@ function replaceSha(text, { oldSha, newSha, urlHint }) {
   return text.replace(re, `sha256: "${newSha}"`);
 }
 
+const NPM_TARBALL = /^https:\/\/registry\.npmjs\.org\/((?:@[^/@]+\/)?[^/@]+)\/-\/([^/]+)\.tgz$/;
+const SRI = /^(sha256|sha384|sha512)-[A-Za-z0-9+/]+={0,2}$/;
+
+function npmTarball(url) {
+  const m = NPM_TARBALL.exec(url);
+  const short = m ? m[1].split('/').pop() : '';
+  if (!m || !m[2].startsWith(`${short}-`)) return null;
+  return { pkg: m[1], version: m[2].slice(short.length + 1) };
+}
+
+function sri(file, like) {
+  const algo = SRI.test(like) ? like.split('-')[0] : 'sha512';
+  return `${algo}-${createHash(algo).update(readFileSync(file)).digest('base64')}`;
+}
+
+function npmDistIntegrity(name, { pkg, version }) {
+  const doc = `https://registry.npmjs.org/${pkg.replace('/', '%2f')}/${encodeURIComponent(version)}`;
+  let meta;
+  try {
+    const body = execFileSync('curl', ['-fsSL', '--retry', CURL_RETRY, '--retry-all-errors', '--retry-delay', '2', doc], {
+      encoding: 'utf8',
+      maxBuffer: 1 << 26,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    meta = JSON.parse(body);
+  } catch (e) {
+    const why = String(e.stderr || e.message).trim().split('\n').pop();
+    throw new Error(`${name}: can't read npm's version document ${doc} (${why}). Nothing was written.`);
+  }
+  if (meta?.name !== pkg || meta?.version !== version) {
+    throw new Error(`${name}: ${doc} describes ${meta?.name}@${meta?.version}, not ${pkg}@${version}. Nothing was written.`);
+  }
+  const want = String(meta.dist?.integrity || '');
+  if (!SRI.test(want)) {
+    throw new Error(`${name}: npm's dist.integrity for ${pkg}@${version} is ${want ? `"${want}"` : 'missing'}, not one sha256, sha384 or sha512 hash. Nothing was written.`);
+  }
+  return want;
+}
+
+function replaceIntegrity(text, { label, oldValue, newValue, urlHint }) {
+  if (oldValue && text.split(oldValue).length === 2) return text.replace(oldValue, () => newValue);
+  const lines = text.split('\n');
+  const indent = (l) => /^ */.exec(l)[0].length;
+  const at = lines.findIndex((l) => /^\s*url:/.test(l) && l.includes(urlHint));
+  for (let i = at + 1; at >= 0 && i < lines.length; i++) {
+    const l = lines[i];
+    if (l.trim() && !l.trim().startsWith('#') && indent(l) < indent(lines[at])) break;
+    const m = /^(\s*integrity:\s*")([^"]*)("\s*)$/.exec(l);
+    if (m && indent(l) === indent(lines[at])) {
+      lines[i] = `${m[1]}${newValue}${m[3]}`;
+      return lines.join('\n');
+    }
+  }
+  throw new Error(`no ${label}.integrity line to replace`);
+}
+
+function pinIntegrity({ name, label, src, url, file, text, check, mismatches, why }) {
+  if (src.integrity === undefined || src.integrity === null) return text;
+  const npm = npmTarball(url);
+  if (!npm) {
+    console.log(`   ${label}.integrity left alone: ${url} is not an npm registry tarball`);
+    return text;
+  }
+  const pinned = String(src.integrity);
+  const have = sri(file, pinned);
+  if (have === pinned) {
+    console.log(`   integrity unchanged: ${pinned}`);
+    return text;
+  }
+  const stale = `${label}.integrity ${pinned || '(empty)'} != downloaded ${have}`;
+  if (mismatches) {
+    mismatches.push(stale);
+    return text;
+  }
+  if (check) throw new Error(`${name}: ${stale} for ${url}. ${why || `Refresh it with refresh-recipe-sha.mjs ${name}.`}`);
+  const want = npmDistIntegrity(name, npm);
+  const got = sri(file, want);
+  if (got !== want) {
+    throw new Error(`${name}: npm's dist.integrity for ${npm.pkg}@${npm.version} is ${want}, but ${url} hashes to ${got}. Nothing was written.`);
+  }
+  console.log(`   integrity: ${pinned || '(none)'} → ${want} (npm's dist.integrity, matches the download)`);
+  return replaceIntegrity(text, { label, oldValue: pinned, newValue: want, urlHint: String(src.url) });
+}
+
 /** @returns {Map<string, { line: string, issue: number }>} package → its allowlist entry */
 function readAllowlist(path) {
   const out = new Map();
@@ -480,6 +564,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
           const r = treeOk();
           if (!r.ok) throw new Error(`${url} does not match the pinned ${label}.tree ${pinTree}: ${r.problems[0]}`);
         }
+        text = pinIntegrity({ name, label, src, url, file: blob.file, text, check, mismatches, why });
         continue;
       }
       if (mismatches) {
@@ -551,6 +636,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
         urlHint: String(src.url || ''),
       });
       console.log(`   sha256: ${oldSha || '(none)'} → ${digest}`);
+      text = pinIntegrity({ name, label, src, url, file: blob.file, text, check, mismatches, why });
     } finally {
       rmSync(blob.dir, { recursive: true, force: true });
     }
