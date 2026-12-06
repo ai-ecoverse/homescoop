@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/slicc-debian",
-  "version": "0.2.0-261127-3b71fa5-1",
-  "description": "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's debian.erofs.",
+  "version": "0.2.0-261128-df6d726-1",
+  "description": "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261128-df6d726's debian.erofs.",
   "license": "LicenseRef-Debian-Packages",
   "repository": {
     "type": "git",
@@ -29,18 +29,18 @@
   },
   "homescoop": {
     "recipe": "slicc-debian",
-    "upstream": "0.2.0-261127-3b71fa5",
-    "source": "pithings/unkernel@v0.2.0-261127-3b71fa5 debian.erofs"
+    "upstream": "0.2.0-261128-df6d726",
+    "source": "pithings/unkernel@v0.2.0-261128-df6d726 debian.erofs"
   },
   "slicc": {
     "rootfs": {
       "distro": "debian",
       "image": "rootfs/debian.erofs",
       "abi": 4,
-      "base": "base-1790052c697a11d3",
-      "id": "debian-13.7-19d99edab284a175",
-      "size": 77819904,
-      "sha256": "18e863fd85a63b26f1b017ad76f560f169e8dde74619f0378f72bfaae22db30d"
+      "base": "base-3d0b295ec4a7926a",
+      "id": "debian-13.7-d52108f96c62d403",
+      "size": 77783040,
+      "sha256": "220c005af53267f26ab23afe540ca1ae8416463012f9ed1b7de2d19f0e055ab9"
     }
   }
 }

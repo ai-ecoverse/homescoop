@@ -11,18 +11,18 @@ builder: host
 # Not an Emscripten build: the npm tarball unpacked and checked. No emsdk.
 emsdk: false
 # renovate: datasource=npm depName=unkernel
-version: "0.2.0-261127-3b71fa5"
+version: "0.2.0-261128-df6d726"
 npm: "@ai-ecoverse/wasm-unkernel"
-summary: "unkernel 0.2.0-261127-3b71fa5, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux."
+summary: "unkernel 0.2.0-261128-df6d726, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux."
 source:
   url: "https://registry.npmjs.org/unkernel/-/unkernel-{{version}}.tgz"
-  sha256: "eaab8bab3bd359b0e77865e187f2fa7b89ebc71d831f766f69886ec8f17bef42"
+  sha256: "0ebeec77c56961336cf2714de33e24566aaf940d55ea3b19fa4b08f642c16dfd"
   # npm's dist.integrity for this version; build.sh checks it too.
-  integrity: "sha512-GoHaEnhdJkK9JNU2q8uy1VYjhdnZrolQxPPpQIPr4wQQzK0PjICIOkvwSBo/PuEj8J0r4ygMHTKFEvJKsTRi8A=="
+  integrity: "sha512-nr1ci+83I3Fyfgkiem+Qyr3Eu8/ruk7Gw1IQJ+w+aU+ZVRiCIGG/1v5D1M4Keee3wmbTz9QqGNLZx1ZSHhlDOg=="
 sources:
   distros:
     url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/distros.json"
-    sha256: "c58ad52080fb5a546f49a25179f874e459459bb0941ba74e8936d1a9044dc7e5"
+    sha256: "0fb080f99d7703149977393d5e275f1421e6c1d1b146a9dfa1fd87a24fa31e9e"
 dependencies:
   build: []
   host: []
