@@ -1,0 +1,39 @@
+diff --git a/packages/slicc-alpine/recipe.yaml b/packages/slicc-alpine/recipe.yaml
+index 3d8dd17d..2d4c0841 100644
+--- a/packages/slicc-alpine/recipe.yaml
++++ b/packages/slicc-alpine/recipe.yaml
+@@ -11,7 +11,7 @@ builder: host
+ # Not an Emscripten build: the release image checked with the pinned erofs-utils. No emsdk.
+ emsdk: false
+ # renovate: datasource=npm depName=unkernel
+-version: "0.2.0-261127-3b71fa5"
++version: "0.2.0-261128-df6d726"
+ npm: "@ai-ecoverse/slicc-alpine"
+ summary: "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's alpine.erofs."
+ source:
+diff --git a/packages/slicc-debian/recipe.yaml b/packages/slicc-debian/recipe.yaml
+index c3e98fd7..3f3a385e 100644
+--- a/packages/slicc-debian/recipe.yaml
++++ b/packages/slicc-debian/recipe.yaml
+@@ -11,7 +11,7 @@ builder: host
+ # Not an Emscripten build: the release image checked with the pinned erofs-utils. No emsdk.
+ emsdk: false
+ # renovate: datasource=npm depName=unkernel
+-version: "0.2.0-261127-3b71fa5"
++version: "0.2.0-261128-df6d726"
+ npm: "@ai-ecoverse/slicc-debian"
+ summary: "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's debian.erofs."
+ source:
+diff --git a/packages/unkernel/recipe.yaml b/packages/unkernel/recipe.yaml
+index bf4125f6..b8004c11 100644
+--- a/packages/unkernel/recipe.yaml
++++ b/packages/unkernel/recipe.yaml
+@@ -11,7 +11,7 @@ builder: host
+ # Not an Emscripten build: the npm tarball unpacked and checked. No emsdk.
+ emsdk: false
+ # renovate: datasource=npm depName=unkernel
+-version: "0.2.0-261127-3b71fa5"
++version: "0.2.0-261128-df6d726"
+ npm: "@ai-ecoverse/wasm-unkernel"
+ summary: "unkernel 0.2.0-261127-3b71fa5, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux."
+ source:

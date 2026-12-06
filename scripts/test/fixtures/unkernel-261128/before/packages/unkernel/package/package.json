@@ -1,0 +1,75 @@
+{
+  "name": "@ai-ecoverse/wasm-unkernel",
+  "version": "0.2.0-261127-3b71fa5-1",
+  "description": "unkernel 0.2.0-261127-3b71fa5, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux.",
+  "license": "MIT AND GPL-2.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/unkernel/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/unkernel",
+  "keywords": [
+    "unkernel",
+    "linux",
+    "wasm",
+    "slicc",
+    "homescoop"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "node": {
+        "types": "./dist/node.d.mts",
+        "default": "./dist/node.mjs"
+      },
+      "default": {
+        "types": "./dist/web.d.mts",
+        "default": "./dist/web.mjs"
+      }
+    },
+    "./node": {
+      "types": "./dist/node.d.mts",
+      "default": "./dist/node.mjs"
+    },
+    "./web": {
+      "types": "./dist/web.d.mts",
+      "default": "./dist/web.mjs"
+    },
+    "./unkernel.wasm": "./dist/unkernel.wasm",
+    "./virgl.mjs": "./dist/virgl.mjs",
+    "./virgl.wasm": "./dist/virgl.wasm",
+    "./kwvk-naga.wasm": "./dist/kwvk-naga.wasm",
+    "./distros.json": "./distros.json",
+    "./package.json": "./package.json"
+  },
+  "types": "./dist/node.d.mts",
+  "files": [
+    "README.md",
+    "LICENSE",
+    "LICENSE-MIT",
+    "THIRD-PARTY.md",
+    "dist",
+    "distros.json"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "unkernel",
+    "upstream": "0.2.0-261127-3b71fa5",
+    "source": "unkernel@0.2.0-261127-3b71fa5",
+    "integrity": "sha512-GoHaEnhdJkK9JNU2q8uy1VYjhdnZrolQxPPpQIPr4wQQzK0PjICIOkvwSBo/PuEj8J0r4ygMHTKFEvJKsTRi8A=="
+  },
+  "slicc": {
+    "unkernel": {
+      "abi": 4,
+      "base": "base-1790052c697a11d3",
+      "release": "v0.2.0-261127-3b71fa5"
+    }
+  }
+}

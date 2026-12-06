@@ -1,0 +1,198 @@
+diff --git a/packages/slicc-alpine/package/LICENSE b/packages/slicc-alpine/package/LICENSE
+index 29b4ecd3..66984312 100644
+--- a/packages/slicc-alpine/package/LICENSE
++++ b/packages/slicc-alpine/package/LICENSE
+@@ -9,7 +9,7 @@ The sources of these packages are Alpine Linux's aports (the packages'
+ build recipes, https://gitlab.alpinelinux.org/alpine/aports, branch
+ 3.24-stable) with the upstream source archives they name; how unkernel
+ assembles the image is in guest/distro/alpine of
+-https://github.com/pithings/unkernel at tag v0.2.0-261127-3b71fa5.
++https://github.com/pithings/unkernel at tag v0.2.0-261128-df6d726.
+ 
+ The GNU General Public License version 2, under which busybox, apk-tools,
+ alpine-baselayout and others are distributed, follows.
+diff --git a/packages/slicc-alpine/package/README.md b/packages/slicc-alpine/package/README.md
+index b068aa51..aea753cf 100644
+--- a/packages/slicc-alpine/package/README.md
++++ b/packages/slicc-alpine/package/README.md
+@@ -24,10 +24,10 @@ dynamically linked musl programs: an aarch64 ELF whose `PT_INTERP` is
+   "distro": "alpine",
+   "image": "rootfs/alpine.erofs",
+   "abi": 4,
+-  "base": "base-1790052c697a11d3",
+-  "id": "alpine-3.24.4-93ad57964db113e1",
++  "base": "base-3d0b295ec4a7926a",
++  "id": "alpine-3.24.4-67cbd790ef2e3107",
+   "size": 4046848,
+-  "sha256": "2b4d5ce3a4eaec57d772bce26d15647b1fd9fd48d52eeb2563b3a1bd66735115"
++  "sha256": "9d6c94d4bede21d514c1648d82a148b9033445de5e9cf2016ac1ba272b8ce961"
+ }
+ ```
+ 
+diff --git a/packages/slicc-alpine/package/package.json b/packages/slicc-alpine/package/package.json
+index 9a72e70f..b5ea1fa2 100644
+--- a/packages/slicc-alpine/package/package.json
++++ b/packages/slicc-alpine/package/package.json
+@@ -30,17 +30,17 @@
+   "homescoop": {
+     "recipe": "slicc-alpine",
+     "upstream": "0.2.0-261128-df6d726",
+-    "source": "pithings/unkernel@v0.2.0-261127-3b71fa5 alpine.erofs"
++    "source": "pithings/unkernel@v0.2.0-261128-df6d726 alpine.erofs"
+   },
+   "slicc": {
+     "rootfs": {
+       "distro": "alpine",
+       "image": "rootfs/alpine.erofs",
+       "abi": 4,
+-      "base": "base-1790052c697a11d3",
+-      "id": "alpine-3.24.4-93ad57964db113e1",
++      "base": "base-3d0b295ec4a7926a",
++      "id": "alpine-3.24.4-67cbd790ef2e3107",
+       "size": 4046848,
+-      "sha256": "2b4d5ce3a4eaec57d772bce26d15647b1fd9fd48d52eeb2563b3a1bd66735115"
++      "sha256": "9d6c94d4bede21d514c1648d82a148b9033445de5e9cf2016ac1ba272b8ce961"
+     }
+   }
+ }
+diff --git a/packages/slicc-debian/package/LICENSE b/packages/slicc-debian/package/LICENSE
+index 3767c0c8..7c63e329 100644
+--- a/packages/slicc-debian/package/LICENSE
++++ b/packages/slicc-debian/package/LICENSE
+@@ -10,7 +10,7 @@ The source of every package is in Debian's archive under its source
+ package's name and version (https://deb.debian.org/debian/pool/main, and
+ https://snapshot.debian.org for versions that have left it); how unkernel
+ assembles the image is in guest/distro/debian of
+-https://github.com/pithings/unkernel at tag v0.2.0-261127-3b71fa5.
++https://github.com/pithings/unkernel at tag v0.2.0-261128-df6d726.
+ 
+ The GNU General Public License version 2, under which many of the packages
+ (bash, coreutils, util-linux, apt and others) are distributed, follows.
+diff --git a/packages/slicc-debian/package/README.md b/packages/slicc-debian/package/README.md
+index cf78de96..a1c207d1 100644
+--- a/packages/slicc-debian/package/README.md
++++ b/packages/slicc-debian/package/README.md
+@@ -13,7 +13,7 @@ dynamically linked glibc programs: an aarch64 ELF whose `PT_INTERP` is
+ 
+ | Path | What |
+ | --- | --- |
+-| `rootfs/debian.erofs` | The image, 77,819,904 bytes (78 MB, 216 MB of files) |
++| `rootfs/debian.erofs` | The image, 77,783,040 bytes (78 MB, 216 MB of files) |
+ | `THIRD-PARTY-NOTICES.md` | The image's packages, from its own package database |
+ | `LICENSE` | What the image's licences are, and where the sources are |
+ 
+@@ -24,10 +24,10 @@ dynamically linked glibc programs: an aarch64 ELF whose `PT_INTERP` is
+   "distro": "debian",
+   "image": "rootfs/debian.erofs",
+   "abi": 4,
+-  "base": "base-1790052c697a11d3",
+-  "id": "debian-13.7-19d99edab284a175",
+-  "size": 77819904,
+-  "sha256": "18e863fd85a63b26f1b017ad76f560f169e8dde74619f0378f72bfaae22db30d"
++  "base": "base-3d0b295ec4a7926a",
++  "id": "debian-13.7-d52108f96c62d403",
++  "size": 77783040,
++  "sha256": "220c005af53267f26ab23afe540ca1ae8416463012f9ed1b7de2d19f0e055ab9"
+ }
+ ```
+ 
+diff --git a/packages/slicc-debian/package/package.json b/packages/slicc-debian/package/package.json
+index 777120d7..baa8d826 100644
+--- a/packages/slicc-debian/package/package.json
++++ b/packages/slicc-debian/package/package.json
+@@ -30,17 +30,17 @@
+   "homescoop": {
+     "recipe": "slicc-debian",
+     "upstream": "0.2.0-261128-df6d726",
+-    "source": "pithings/unkernel@v0.2.0-261127-3b71fa5 debian.erofs"
++    "source": "pithings/unkernel@v0.2.0-261128-df6d726 debian.erofs"
+   },
+   "slicc": {
+     "rootfs": {
+       "distro": "debian",
+       "image": "rootfs/debian.erofs",
+       "abi": 4,
+-      "base": "base-1790052c697a11d3",
+-      "id": "debian-13.7-19d99edab284a175",
+-      "size": 77819904,
+-      "sha256": "18e863fd85a63b26f1b017ad76f560f169e8dde74619f0378f72bfaae22db30d"
++      "base": "base-3d0b295ec4a7926a",
++      "id": "debian-13.7-d52108f96c62d403",
++      "size": 77783040,
++      "sha256": "220c005af53267f26ab23afe540ca1ae8416463012f9ed1b7de2d19f0e055ab9"
+     }
+   }
+ }
+diff --git a/packages/unkernel/cert/meta.json b/packages/unkernel/cert/meta.json
+index 54f34515..7419a399 100644
+--- a/packages/unkernel/cert/meta.json
++++ b/packages/unkernel/cert/meta.json
+@@ -2,8 +2,8 @@
+   "harness": "host-node",
+   "host": "node packages/unkernel/cert/check.mjs --tarball <package.tgz | npm spec>: unpacks the tarball and upstream's npm tarball unkernel@<version> (the recipe's pin, by sha256), compares them file by file, checks distros.json and slicc.unkernel, then boots slicc-alpine's pinned image with the package's own SDK under Node. A kernel package has no commands of its own.",
+   "checklist": [
+-    "every file but package.json and README.md is upstream's unkernel@0.2.0-261127-3b71fa5 byte for byte and keeps its mode (dist/ with unkernel.wasm, web.mjs, node.mjs, virgl, kwvk-naga, and LICENSE, LICENSE-MIT, THIRD-PARTY.md); package.json keeps upstream's exports and licence, adds ./distros.json, and has no bin (check.mjs)",
+-    "distros.json is the GitHub release's asset at the recipe's sha256; slicc.unkernel is { abi, base, release } from it (abi 4, base-1790052c697a11d3, v0.2.0-261127-3b71fa5), and unkernel.wasm carries that base bundle's id (check.mjs)",
++    "every file but package.json and README.md is upstream's unkernel@0.2.0-261128-df6d726 byte for byte and keeps its mode (dist/ with unkernel.wasm, web.mjs, node.mjs, virgl, kwvk-naga, and LICENSE, LICENSE-MIT, THIRD-PARTY.md); package.json keeps upstream's exports and licence, adds ./distros.json, and has no bin (check.mjs)",
++    "distros.json is the GitHub release's asset at the recipe's sha256; slicc.unkernel is { abi, base, release } from it (abi 4, base-3d0b295ec4a7926a, v0.2.0-261128-df6d726), and unkernel.wasm carries that base bundle's id (check.mjs)",
+     "the package's own dist/node.mjs boots slicc-alpine's pinned alpine.erofs: the guest's /usr/lib/kw-base is distros.json's base, uname -sm is Linux aarch64, /etc/alpine-release 3.24.4; a program's stdout and exit status 3 come back (check.mjs)"
+   ],
+   "ci": [
+diff --git a/packages/unkernel/package/README.md b/packages/unkernel/package/README.md
+index b2722406..ab8a1b3f 100644
+--- a/packages/unkernel/package/README.md
++++ b/packages/unkernel/package/README.md
+@@ -4,7 +4,7 @@ unkernel 0.2.0-261128-df6d726, Linux on WebAssembly: the kernel and its JavaScri
+ 
+ [unkernel](https://github.com/pithings/unkernel) runs an aarch64 Linux
+ kernel and its userland in WebAssembly, in Node or a browser. This package is
+-the npm tarball `unkernel@0.2.0-261127-3b71fa5`, unchanged, republished by
++the npm tarball `unkernel@0.2.0-261128-df6d726`, unchanged, republished by
+ homescoop with npm provenance, so that slicc's optional-package gate can
+ install it. It is the engine of `@ai-ecoverse/slicc-linux`; nothing in it is
+ a slicc command.
+@@ -32,7 +32,7 @@ A distro image works with the kernel whose base bundle it was made for.
+ `slicc.unkernel`:
+ 
+ ```json
+-{ "abi": 4, "base": "base-1790052c697a11d3", "release": "v0.2.0-261128-df6d726" }
++{ "abi": 4, "base": "base-3d0b295ec4a7926a", "release": "v0.2.0-261128-df6d726" }
+ ```
+ 
+ `@ai-ecoverse/slicc-alpine` and `@ai-ecoverse/slicc-debian` carry the same
+diff --git a/packages/unkernel/package/package.json b/packages/unkernel/package/package.json
+index e522e11b..46c15cf0 100644
+--- a/packages/unkernel/package/package.json
++++ b/packages/unkernel/package/package.json
+@@ -62,14 +62,14 @@
+   "homescoop": {
+     "recipe": "unkernel",
+     "upstream": "0.2.0-261128-df6d726",
+-    "source": "unkernel@0.2.0-261127-3b71fa5",
+-    "integrity": "sha512-GoHaEnhdJkK9JNU2q8uy1VYjhdnZrolQxPPpQIPr4wQQzK0PjICIOkvwSBo/PuEj8J0r4ygMHTKFEvJKsTRi8A=="
++    "source": "unkernel@0.2.0-261128-df6d726",
++    "integrity": "sha512-nr1ci+83I3Fyfgkiem+Qyr3Eu8/ruk7Gw1IQJ+w+aU+ZVRiCIGG/1v5D1M4Keee3wmbTz9QqGNLZx1ZSHhlDOg=="
+   },
+   "slicc": {
+     "unkernel": {
+       "abi": 4,
+-      "base": "base-1790052c697a11d3",
+-      "release": "v0.2.0-261127-3b71fa5"
++      "base": "base-3d0b295ec4a7926a",
++      "release": "v0.2.0-261128-df6d726"
+     }
+   }
+ }
+diff --git a/packages/unkernel/recipe.yaml b/packages/unkernel/recipe.yaml
+index 01355b2d..9575c698 100644
+--- a/packages/unkernel/recipe.yaml
++++ b/packages/unkernel/recipe.yaml
+@@ -18,7 +18,7 @@ source:
+   url: "https://registry.npmjs.org/unkernel/-/unkernel-{{version}}.tgz"
+   sha256: "0ebeec77c56961336cf2714de33e24566aaf940d55ea3b19fa4b08f642c16dfd"
+   # npm's dist.integrity for this version; build.sh checks it too.
+-  integrity: "sha512-GoHaEnhdJkK9JNU2q8uy1VYjhdnZrolQxPPpQIPr4wQQzK0PjICIOkvwSBo/PuEj8J0r4ygMHTKFEvJKsTRi8A=="
++  integrity: "sha512-nr1ci+83I3Fyfgkiem+Qyr3Eu8/ruk7Gw1IQJ+w+aU+ZVRiCIGG/1v5D1M4Keee3wmbTz9QqGNLZx1ZSHhlDOg=="
+ sources:
+   distros:
+     url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/distros.json"

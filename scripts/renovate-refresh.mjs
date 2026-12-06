@@ -35,6 +35,7 @@ import { mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RECIPES as UNKERNEL_RECIPES, writes as unkernelWrites } from './refresh-unkernel-meta.mjs';
 
 export const MARKER = '<!-- homescoop:renovate-refresh -->';
 export const AUTHOR = { name: 'homescoop renovate-refresh', email: 'renovate-refresh@homescoop.invalid' };
@@ -60,9 +61,12 @@ export function allowedPaths(pkgs) {
     out.add(`packages/${p}/recipe.yaml`);
     out.add(`packages/${p}/package/package.json`);
     out.add(`packages/${p}/package/README.md`);
+    for (const f of unkernelWrites(p)) out.add(`packages/${p}/${f}`);
   }
   return out;
 }
+
+export const touchesUnkernel = (pkgs) => pkgs.some((p) => UNKERNEL_RECIPES.includes(p));
 
 export const strayPaths = (changed, pkgs) => {
   const ok = allowedPaths(pkgs);
@@ -174,6 +178,10 @@ export function refresh(root, pr, { dryRun }) {
       if (!step(process.execPath, ['scripts/refresh-recipe-sha.mjs', p], { env })) return { hand: `refresh-recipe-sha.mjs ${p} failed`, log: logs.join('\n') };
       if (!step(process.execPath, ['scripts/sync-package-version.mjs', p, '--write'])) return { hand: `sync-package-version.mjs ${p} --write failed`, log: logs.join('\n') };
     }
+    const unkernel = touchesUnkernel(pkgs);
+    if (unkernel && !step(process.execPath, ['scripts/gate.mjs', 'unkernel-meta', '--', process.execPath, 'scripts/refresh-unkernel-meta.mjs'], { timeout: 10 * 60_000 })) {
+      return { hand: 'refresh-unkernel-meta.mjs failed', log: logs.join('\n') };
+    }
     if (!step(process.execPath, ['scripts/readme-table.mjs', '--write'])) return { hand: 'readme-table.mjs --write failed', log: logs.join('\n') };
     const changed = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: wt, encoding: 'utf8' })
       .split('\n')
@@ -188,6 +196,7 @@ export function refresh(root, pr, { dryRun }) {
       '',
       `scripts/renovate-refresh.mjs ran, after rebasing onto main:`,
       ...pkgs.map((p) => `  node scripts/refresh-recipe-sha.mjs ${p} && node scripts/sync-package-version.mjs ${p} --write`),
+      ...(unkernel ? ['  node scripts/refresh-unkernel-meta.mjs'] : []),
       '  node scripts/readme-table.mjs --write',
       '',
       `Signed-off-by: ${AUTHOR.name} <${AUTHOR.email}>`,

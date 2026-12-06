@@ -1,0 +1,198 @@
+diff --git a/packages/slicc-alpine/package/README.md b/packages/slicc-alpine/package/README.md
+index a56fba38..b068aa51 100644
+--- a/packages/slicc-alpine/package/README.md
++++ b/packages/slicc-alpine/package/README.md
+@@ -1,10 +1,10 @@
+ # `@ai-ecoverse/slicc-alpine`
+ 
+-The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's alpine.erofs.
++The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261128-df6d726's alpine.erofs.
+ 
+ [unkernel](https://github.com/pithings/unkernel)'s Alpine Linux 3.24.4 image, a
+ read-only erofs file system (zstd), from the GitHub release
+-`v0.2.0-261127-3b71fa5`, byte for byte. `@ai-ecoverse/slicc-linux` boots it as
++`v0.2.0-261128-df6d726`, byte for byte. `@ai-ecoverse/slicc-linux` boots it as
+ the root of its Linux box (under an overlay, so the guest can write) to run
+ dynamically linked musl programs: an aarch64 ELF whose `PT_INTERP` is
+ `/lib/ld-musl-aarch64.so.1`. It has apk (`doas` for root). Nothing in it is a slicc command.
+diff --git a/packages/slicc-alpine/package/package.json b/packages/slicc-alpine/package/package.json
+index f39fb53d..9a72e70f 100644
+--- a/packages/slicc-alpine/package/package.json
++++ b/packages/slicc-alpine/package/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "@ai-ecoverse/slicc-alpine",
+-  "version": "0.2.0-261127-3b71fa5-1",
+-  "description": "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's alpine.erofs.",
++  "version": "0.2.0-261128-df6d726-1",
++  "description": "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261128-df6d726's alpine.erofs.",
+   "license": "GPL-2.0-only AND GPL-2.0-or-later AND MIT AND BSD-2-Clause AND ISC AND MPL-2.0 AND Apache-2.0 AND Zlib",
+   "repository": {
+     "type": "git",
+@@ -29,7 +29,7 @@
+   },
+   "homescoop": {
+     "recipe": "slicc-alpine",
+-    "upstream": "0.2.0-261127-3b71fa5",
++    "upstream": "0.2.0-261128-df6d726",
+     "source": "pithings/unkernel@v0.2.0-261127-3b71fa5 alpine.erofs"
+   },
+   "slicc": {
+diff --git a/packages/slicc-alpine/recipe.yaml b/packages/slicc-alpine/recipe.yaml
+index 2d4c0841..0302eee9 100644
+--- a/packages/slicc-alpine/recipe.yaml
++++ b/packages/slicc-alpine/recipe.yaml
+@@ -13,14 +13,14 @@ emsdk: false
+ # renovate: datasource=npm depName=unkernel
+ version: "0.2.0-261128-df6d726"
+ npm: "@ai-ecoverse/slicc-alpine"
+-summary: "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's alpine.erofs."
++summary: "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261128-df6d726's alpine.erofs."
+ source:
+   url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/alpine.erofs"
+-  sha256: "2b4d5ce3a4eaec57d772bce26d15647b1fd9fd48d52eeb2563b3a1bd66735115"
++  sha256: "9d6c94d4bede21d514c1648d82a148b9033445de5e9cf2016ac1ba272b8ce961"
+ sources:
+   distros:
+     url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/distros.json"
+-    sha256: "c58ad52080fb5a546f49a25179f874e459459bb0941ba74e8936d1a9044dc7e5"
++    sha256: "0fb080f99d7703149977393d5e275f1421e6c1d1b146a9dfa1fd87a24fa31e9e"
+ dependencies:
+   build: []
+   host: []
+diff --git a/packages/slicc-debian/package/README.md b/packages/slicc-debian/package/README.md
+index 9e0bf2b6..cf78de96 100644
+--- a/packages/slicc-debian/package/README.md
++++ b/packages/slicc-debian/package/README.md
+@@ -1,10 +1,10 @@
+ # `@ai-ecoverse/slicc-debian`
+ 
+-The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's debian.erofs.
++The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261128-df6d726's debian.erofs.
+ 
+ [unkernel](https://github.com/pithings/unkernel)'s Debian 13.7 image, a
+ read-only erofs file system (zstd), from the GitHub release
+-`v0.2.0-261127-3b71fa5`, byte for byte. `@ai-ecoverse/slicc-linux` boots it as
++`v0.2.0-261128-df6d726`, byte for byte. `@ai-ecoverse/slicc-linux` boots it as
+ the root of its Linux box (under an overlay, so the guest can write) to run
+ dynamically linked glibc programs: an aarch64 ELF whose `PT_INTERP` is
+ `/lib/ld-linux-aarch64.so.1`. It has apt and dpkg (`sudo` for root). Nothing in it is a slicc command.
+diff --git a/packages/slicc-debian/package/package.json b/packages/slicc-debian/package/package.json
+index ccf4f769..777120d7 100644
+--- a/packages/slicc-debian/package/package.json
++++ b/packages/slicc-debian/package/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "@ai-ecoverse/slicc-debian",
+-  "version": "0.2.0-261127-3b71fa5-1",
+-  "description": "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's debian.erofs.",
++  "version": "0.2.0-261128-df6d726-1",
++  "description": "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261128-df6d726's debian.erofs.",
+   "license": "LicenseRef-Debian-Packages",
+   "repository": {
+     "type": "git",
+@@ -29,7 +29,7 @@
+   },
+   "homescoop": {
+     "recipe": "slicc-debian",
+-    "upstream": "0.2.0-261127-3b71fa5",
++    "upstream": "0.2.0-261128-df6d726",
+     "source": "pithings/unkernel@v0.2.0-261127-3b71fa5 debian.erofs"
+   },
+   "slicc": {
+diff --git a/packages/slicc-debian/recipe.yaml b/packages/slicc-debian/recipe.yaml
+index 3f3a385e..29a249ee 100644
+--- a/packages/slicc-debian/recipe.yaml
++++ b/packages/slicc-debian/recipe.yaml
+@@ -13,14 +13,14 @@ emsdk: false
+ # renovate: datasource=npm depName=unkernel
+ version: "0.2.0-261128-df6d726"
+ npm: "@ai-ecoverse/slicc-debian"
+-summary: "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's debian.erofs."
++summary: "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261128-df6d726's debian.erofs."
+ source:
+   url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/debian.erofs"
+-  sha256: "18e863fd85a63b26f1b017ad76f560f169e8dde74619f0378f72bfaae22db30d"
++  sha256: "220c005af53267f26ab23afe540ca1ae8416463012f9ed1b7de2d19f0e055ab9"
+ sources:
+   distros:
+     url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/distros.json"
+-    sha256: "c58ad52080fb5a546f49a25179f874e459459bb0941ba74e8936d1a9044dc7e5"
++    sha256: "0fb080f99d7703149977393d5e275f1421e6c1d1b146a9dfa1fd87a24fa31e9e"
+ dependencies:
+   build: []
+   host: []
+diff --git a/packages/unkernel/package/README.md b/packages/unkernel/package/README.md
+index 6ac6ba5f..b2722406 100644
+--- a/packages/unkernel/package/README.md
++++ b/packages/unkernel/package/README.md
+@@ -1,6 +1,6 @@
+ # `@ai-ecoverse/wasm-unkernel`
+ 
+-unkernel 0.2.0-261127-3b71fa5, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux.
++unkernel 0.2.0-261128-df6d726, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux.
+ 
+ [unkernel](https://github.com/pithings/unkernel) runs an aarch64 Linux
+ kernel and its userland in WebAssembly, in Node or a browser. This package is
+@@ -32,7 +32,7 @@ A distro image works with the kernel whose base bundle it was made for.
+ `slicc.unkernel`:
+ 
+ ```json
+-{ "abi": 4, "base": "base-1790052c697a11d3", "release": "v0.2.0-261127-3b71fa5" }
++{ "abi": 4, "base": "base-1790052c697a11d3", "release": "v0.2.0-261128-df6d726" }
+ ```
+ 
+ `@ai-ecoverse/slicc-alpine` and `@ai-ecoverse/slicc-debian` carry the same
+@@ -46,4 +46,4 @@ release together.
+ kernel and its base system are GPL-2.0 (`LICENSE`), and `THIRD-PARTY.md`
+ lists the rest. The kernel's source is Linux plus unkernel's patches, at
+ [pithings/unkernel](https://github.com/pithings/unkernel) tag
+-`v0.2.0-261127-3b71fa5`.
++`v0.2.0-261128-df6d726`.
+diff --git a/packages/unkernel/package/package.json b/packages/unkernel/package/package.json
+index 78a09a5e..e522e11b 100644
+--- a/packages/unkernel/package/package.json
++++ b/packages/unkernel/package/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "@ai-ecoverse/wasm-unkernel",
+-  "version": "0.2.0-261127-3b71fa5-1",
+-  "description": "unkernel 0.2.0-261127-3b71fa5, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux.",
++  "version": "0.2.0-261128-df6d726-1",
++  "description": "unkernel 0.2.0-261128-df6d726, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux.",
+   "license": "MIT AND GPL-2.0-only",
+   "repository": {
+     "type": "git",
+@@ -61,7 +61,7 @@
+   },
+   "homescoop": {
+     "recipe": "unkernel",
+-    "upstream": "0.2.0-261127-3b71fa5",
++    "upstream": "0.2.0-261128-df6d726",
+     "source": "unkernel@0.2.0-261127-3b71fa5",
+     "integrity": "sha512-GoHaEnhdJkK9JNU2q8uy1VYjhdnZrolQxPPpQIPr4wQQzK0PjICIOkvwSBo/PuEj8J0r4ygMHTKFEvJKsTRi8A=="
+   },
+diff --git a/packages/unkernel/recipe.yaml b/packages/unkernel/recipe.yaml
+index b8004c11..01355b2d 100644
+--- a/packages/unkernel/recipe.yaml
++++ b/packages/unkernel/recipe.yaml
+@@ -13,16 +13,16 @@ emsdk: false
+ # renovate: datasource=npm depName=unkernel
+ version: "0.2.0-261128-df6d726"
+ npm: "@ai-ecoverse/wasm-unkernel"
+-summary: "unkernel 0.2.0-261127-3b71fa5, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux."
++summary: "unkernel 0.2.0-261128-df6d726, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux."
+ source:
+   url: "https://registry.npmjs.org/unkernel/-/unkernel-{{version}}.tgz"
+-  sha256: "eaab8bab3bd359b0e77865e187f2fa7b89ebc71d831f766f69886ec8f17bef42"
++  sha256: "0ebeec77c56961336cf2714de33e24566aaf940d55ea3b19fa4b08f642c16dfd"
+   # npm's dist.integrity for this version; build.sh checks it too.
+   integrity: "sha512-GoHaEnhdJkK9JNU2q8uy1VYjhdnZrolQxPPpQIPr4wQQzK0PjICIOkvwSBo/PuEj8J0r4ygMHTKFEvJKsTRi8A=="
+ sources:
+   distros:
+     url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/distros.json"
+-    sha256: "c58ad52080fb5a546f49a25179f874e459459bb0941ba74e8936d1a9044dc7e5"
++    sha256: "0fb080f99d7703149977393d5e275f1421e6c1d1b146a9dfa1fd87a24fa31e9e"
+ dependencies:
+   build: []
+   host: []

@@ -118,6 +118,7 @@ test('refresh rebases onto main, writes sha256, version and README, and pushes o
     assert.ok(show('packages/fx/recipe.yaml').includes('summary: "fx 1.3.0 for tests"'));
     assert.equal(JSON.parse(show('packages/fx/package/package.json')).version, '1.3.0-1');
     assert.match(show('packages/fx/package/README.md'), /fx 1\.3\.0, for tests/);
+    assert.doesNotMatch(git(f.origin, 'log', '-1', '--format=%B', tip), /refresh-unkernel-meta/, 'only an unkernel bump runs the metadata refresh');
     assert.equal(git(f.clone, 'worktree', 'list').split('\n').length, 1, 'worktree left behind');
   } finally {
     f.cleanup();
