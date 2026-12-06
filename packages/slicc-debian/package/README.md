@@ -1,10 +1,10 @@
 # `@ai-ecoverse/slicc-debian`
 
-The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's debian.erofs.
+The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261128-df6d726's debian.erofs.
 
 [unkernel](https://github.com/pithings/unkernel)'s Debian 13.7 image, a
 read-only erofs file system (zstd), from the GitHub release
-`v0.2.0-261127-3b71fa5`, byte for byte. `@ai-ecoverse/slicc-linux` boots it as
+`v0.2.0-261128-df6d726`, byte for byte. `@ai-ecoverse/slicc-linux` boots it as
 the root of its Linux box (under an overlay, so the guest can write) to run
 dynamically linked glibc programs: an aarch64 ELF whose `PT_INTERP` is
 `/lib/ld-linux-aarch64.so.1`. It has apt and dpkg (`sudo` for root). Nothing in it is a slicc command.

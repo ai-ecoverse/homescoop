@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/slicc-alpine",
-  "version": "0.2.0-261127-3b71fa5-1",
-  "description": "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261127-3b71fa5's alpine.erofs.",
+  "version": "0.2.0-261128-df6d726-1",
+  "description": "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261128-df6d726's alpine.erofs.",
   "license": "GPL-2.0-only AND GPL-2.0-or-later AND MIT AND BSD-2-Clause AND ISC AND MPL-2.0 AND Apache-2.0 AND Zlib",
   "repository": {
     "type": "git",
@@ -29,7 +29,7 @@
   },
   "homescoop": {
     "recipe": "slicc-alpine",
-    "upstream": "0.2.0-261127-3b71fa5",
+    "upstream": "0.2.0-261128-df6d726",
     "source": "pithings/unkernel@v0.2.0-261127-3b71fa5 alpine.erofs"
   },
   "slicc": {

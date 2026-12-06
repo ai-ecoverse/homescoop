@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasm-unkernel",
-  "version": "0.2.0-261127-3b71fa5-1",
-  "description": "unkernel 0.2.0-261127-3b71fa5, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux.",
+  "version": "0.2.0-261128-df6d726-1",
+  "description": "unkernel 0.2.0-261128-df6d726, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux.",
   "license": "MIT AND GPL-2.0-only",
   "repository": {
     "type": "git",
@@ -61,7 +61,7 @@
   },
   "homescoop": {
     "recipe": "unkernel",
-    "upstream": "0.2.0-261127-3b71fa5",
+    "upstream": "0.2.0-261128-df6d726",
     "source": "unkernel@0.2.0-261127-3b71fa5",
     "integrity": "sha512-GoHaEnhdJkK9JNU2q8uy1VYjhdnZrolQxPPpQIPr4wQQzK0PjICIOkvwSBo/PuEj8J0r4ygMHTKFEvJKsTRi8A=="
   },
