@@ -97,7 +97,7 @@
  
 +    if (comp.homescoop_libc_src_missing) {
 +        comp.lockAndSetMiscFailure(.wasi_libc_crt_file, "wasi-libc for this target builds from its C sources, which are not installed; " ++
-+            "install them with: ipk install @ai-ecoverse/wasi-zig-libc-src", .{});
++            "install them with: pnpm add -g @ai-ecoverse/wasi-zig-libc-src", .{});
 +        return error.AlreadyReported;
 +    }
 +

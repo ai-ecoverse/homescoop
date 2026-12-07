@@ -54,3 +54,12 @@ A docs fix: zig.wasm is unchanged. 0.16.0-18/-19's README said that with the `-f
 ## 0.16.0-21: pnpm add -g in the README (homescoop#2432, 2026-12-07)
 
 A packaging-only repack of 0.16.0-20: README.md is the only new file, and zig.wasm is unchanged. 0.16.0-20's README tells you to install the libc sources with `ipk install @ai-ecoverse/wasi-zig-libc-src`, SLICC 6's installer. `scripts/test/package-readme-claims.test.mjs` against it: **FAIL**, `wasi-zig: README says "ipk install @ai-ecoverse/wasi-zig-libc-src": ipk is SLICC 6; SLICC 7 installs with pnpm add -g`. 0.16.0-21's README says `pnpm add -g @ai-ecoverse/wasi-zig-libc-src`, and the test passes. zig's own error for a missing libc-src (patch 0026) still says `ipk install`; changing it rebuilds zig.wasm, so it isn't in this release.
+
+## 0.16.0-22: zig's missing-libc-src error says pnpm add -g (homescoop#2436, 2026-12-07)
+
+A rebuild of zig.wasm, with no `repack:`. Patch 0026's error for missing libc sources now says `install them with: pnpm add -g @ai-ecoverse/wasi-zig-libc-src`, not SLICC 6's `ipk install`. That was the only `ipk` in the patch series. In the published 0.16.0-21, `bin/zig.wasm` has exactly one `ipk`: this message.
+
+`cert/libcsrc.mjs` installs wasi-zig without wasi-zig-libc-src and runs `zig cc -target wasm32-wasi -mcpu=generic+simd128 hello.c`. That CPU isn't the prebuilt baseline, so wasi-libc has to build from its C sources. The spec ran on slicc-kernel's Node entry (`createNodeKernel`, users enforce, in-memory root), on the cert kernel 1.134.3, through a throwaway ctx with `run`, `write` and `assert`, with wasm-bash 5.3.0-19 and wasm-coreutils 9.12.0-8 installed as the cert installs them. CI's cert job runs the real build in Chrome.
+
+- **The published 0.16.0-21:** **FAIL** in 9 s, at the pnpm assertion. zig exits 1 with `error: wasi-libc for this target builds from its C sources, which are not installed; install them with: ipk install @ai-ecoverse/wasi-zig-libc-src`. The precondition (wasi-zig has no lib/libc/wasi, and wasi-zig-libc-src isn't installed) passes, and so do the rc and the first half of the message, so the spec reaches the error it is about.
+- **0.16.0-21's zig.wasm with the 11 bytes `ipk install` overwritten by `pnpm add -g`**, the same length, as a stand-in for 0.16.0-22 before CI builds it: passes in 8 s.
