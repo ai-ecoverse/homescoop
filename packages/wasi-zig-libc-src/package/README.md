@@ -6,7 +6,7 @@ version, to link libc for a wasm32-wasi CPU or mode other than the baseline
 (for example `-mcpu=generic+simd128`, threads or PIC). The baseline target
 needs nothing from here: wasi-zig ships its libc prebuilt.
 
-    ipk install @ai-ecoverse/wasi-zig-libc-src
+    pnpm add -g @ai-ecoverse/wasi-zig-libc-src
 
 Licenses: wasi-libc is MIT / Apache-2.0 / Apache-2.0 WITH LLVM-exception
 (lib/libc/wasi/LICENSE*); musl is MIT (lib/libc/musl/COPYRIGHT); Zig is MIT

@@ -22,3 +22,7 @@ The only difference is `package.json` (version, repository directory, homepage, 
   With this package beside it, it builds wasi-libc from these sources: 7 min in a laptop kernel, and the program
   prints `simd128 libc 12` with preview1 imports only. That build ran past 45 min on the CI runner (two ladder-pr timeouts),
   so the cert checks the sources on the host instead.
+
+## 0.16.0-17: pnpm add -g in the README (homescoop#2432, 2026-12-07)
+
+A packaging-only repack of 0.16.0-16: README.md is the only new file, and `lib/` is unchanged. 0.16.0-16's README installs the package with `ipk install @ai-ecoverse/wasi-zig-libc-src`, SLICC 6's installer. `scripts/test/package-readme-claims.test.mjs` against it: **FAIL**, `wasi-zig-libc-src: README says "ipk install @ai-ecoverse/wasi-zig-libc-src": ipk is SLICC 6; SLICC 7 installs with pnpm add -g`. 0.16.0-17's README says `pnpm add -g @ai-ecoverse/wasi-zig-libc-src`, and the test passes.

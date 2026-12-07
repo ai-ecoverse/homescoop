@@ -36,9 +36,9 @@ second copy under wasm-git whenever your own top-level version differed
 installs the latest one when it's missing. A floor such as `>=4.10.0-6`
 wouldn't do: npm's semver lets a prerelease-style version like `4.11.0-1`
 match only a range that names the same `4.11.0`, so the next upstream's
-first release would fail with `ERESOLVE`. SLICC's `ipk` doesn't install
-peers: `ipk install @ai-ecoverse/wasm-git` alone doesn't bring bash and
-sed, so install them too unless your image has them already.
+first release would fail with `ERESOLVE`. In SLICC, add bash and sed
+with git unless your image has them already:
+`pnpm add -g @ai-ecoverse/wasm-git @ai-ecoverse/wasm-bash @ai-ecoverse/wasm-sed`.
 
 ## Users (2.55.0-14, slicc-kernel ≥ 1.47.1)
 

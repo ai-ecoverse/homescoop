@@ -20,3 +20,14 @@ bzip2recover: warning: output file(s) may be incomplete.
 ## 1.0.8-6: shim drift (homescoop#1491; 2026-10-20)
 
 1.0.8-6 links the updated `shims/slicc`: a failed posix_spawn `open()` file action returns its errno (#1302), an empty `envp` stays empty, getaddrinfo reads `/etc/hosts` first (#580), `slicc-env.js` builds the environment from the kernel's values only, and on kernels that don't answer uname(2) the node name comes from `/etc/hostname`, `HOSTNAME`, then `slicc`. On #1491, npm-parity found that the build differs from the published 1.0.8-5 in `THIRD-PARTY-NOTICES.md` and `bin/bzip2`, so this is a packaging bump. The package's own code is unchanged. `THIRD-PARTY-NOTICES.md` also gains the slicc-shims section that every wasm linking the shims now carries (homescoop#1388). The behaviour tests are `shims/slicc/test`'s spawn, resolve and uname tests.
+
+## 1.0.8-7: the README names only the commands it has (homescoop#2432; 2026-12-07)
+
+A packaging-only repack of 1.0.8-6: README.md is the only new file. 1.0.8-6's README says the package "also ships `bzgrep` / `bzdiff` shell scripts", but `slicc.commands` has only `bzip2`, `bunzip2`, `bzcat` and `bzip2recover`, so neither runs as a command in SLICC 7 (upstream's two scripts sit in `bin/` as plain files, as before). `scripts/test/package-readme-claims.test.mjs` against 1.0.8-6's README: **FAIL**:
+
+```text
+bzip2: README says "ships `bzgrep` / `bzdiff` shell scripts", but package.json's slicc.commands has no bzgrep (homescoop#2432)
+bzip2: README says "ships `bzgrep` / `bzdiff` shell scripts", but package.json's slicc.commands has no bzdiff (homescoop#2432)
+```
+
+1.0.8-7's README says they aren't commands, and the test passes.
