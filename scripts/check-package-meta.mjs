@@ -101,6 +101,7 @@ function npmManifest(npmName, version) {
     npmManifests.set(url, (async () => {
       let last;
       for (let i = 0; i < 3; i++) {
+        if (i) await new Promise((r) => setTimeout(r, i * 1000));
         try {
           const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
           if (res.status === 404) return null;
