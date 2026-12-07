@@ -6,6 +6,34 @@ GNU coreutils (single-binary) for slicc.
 pnpm add -g @ai-ecoverse/wasm-coreutils
 ```
 
+## What the wasm build can't do (9.12.0-17)
+
+`chcon` and `runcon` are no longer commands. coreutils is built without
+SELinux, so up to 9.12.0-16 both only printed
+`coreutils: unknown program 'chcon'` (or `'runcon'`). The package doesn't
+declare `kill`, `uptime` (wasm-procps has both), `arch` or `stdbuf` either
+(homescoop#2430).
+
+Three options don't work:
+- `split --filter=CMD` exits 1 with
+  `split: failed to run command: "/bin/sh -c CMD": Function not implemented`
+  and writes no piece.
+- `sort --compress-program=PROG` prints
+  `sort: could not run compress program 'PROG': Function not implemented`
+  once, when sort first needs a temp file. It still sorts, using plain
+  temp files, and exits 0.
+- `mv --exchange` exits 1 with `mv: cannot exchange 'A' and 'B': Not supported`
+  and leaves both files as they were.
+
+split and sort start CMD and PROG through gnulib's own `posix_spawn`, which
+forks, and the wasm build can't fork. homescoop#2433 tracks switching them
+to slicc's `posix_spawn`. `mv --exchange` needs `renameat2`, which
+Emscripten doesn't have.
+
+`[` is a command (`/usr/bin/[`, `env [ 1 = 1 ]`) on slicc-kernel 1.88.0 and
+later (slicc-kernel#530). Older kernels drop the name from their command
+catalog, so only bash's builtin `[` works there.
+
 ## No `TZ` means UTC (9.12.0-15)
 
 With `TZ` unset, as in seven's default environment, `date`, `touch`, `ls`

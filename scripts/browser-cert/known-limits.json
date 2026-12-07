@@ -2,12 +2,42 @@
   "limits": [
     {
       "package": "@ai-ecoverse/wasm-coreutils",
-      "spec": "base-sweep",
-      "case": "[",
+      "spec": "commands.mjs",
+      "case": "chcon|runcon",
       "kernel": "*",
-      "rc": 127,
-      "issue": "ai-ecoverse/slicc-kernel#530",
-      "why": "the kernel's command catalog takes only names matching [A-Za-z0-9._+-], so '[' is not found (bash's builtin covers shells); close the kernel range at the release with the fix"
+      "version": "<9.12.0-17",
+      "issue": "ai-ecoverse/homescoop#2430",
+      "why": "commands.mjs checks that every slicc.commands entry is a program coreutils --help lists as built in; 9.12.0-16 and older declare chcon and runcon, which the build (no SELinux) answers with \"coreutils: unknown program\" (NEGATIVE.md)"
+    },
+    {
+      "package": "@ai-ecoverse/wasm-coreutils",
+      "spec": "limits.mjs",
+      "case": "^split: failed to run command: \".+ -c .+\": Function not implemented$",
+      "kernel": "*",
+      "rc": 1,
+      "option": "split --filter=CMD",
+      "issue": "ai-ecoverse/homescoop#2433",
+      "why": "a limit of the wasm build, which cert/limits.mjs checks holds: split runs CMD through posix_spawn, which gnulib replaces with its fork-based rpl_posix_spawn, and Emscripten has no fork; split exits 1 before it writes a piece. homescoop#2433 is the fix"
+    },
+    {
+      "package": "@ai-ecoverse/wasm-coreutils",
+      "spec": "limits.mjs",
+      "case": "^sort: could not run compress program '.+': Function not implemented$",
+      "kernel": "*",
+      "rc": 0,
+      "option": "sort --compress-program=PROG",
+      "issue": "ai-ecoverse/homescoop#2433",
+      "why": "a limit of the wasm build, which cert/limits.mjs checks holds: sort starts PROG through posix_spawnp, which gnulib replaces with its fork-based rpl_posix_spawnp, and Emscripten has no fork; sort says so once, then sorts through plain temp files and exits 0. homescoop#2433 is the fix"
+    },
+    {
+      "package": "@ai-ecoverse/wasm-coreutils",
+      "spec": "limits.mjs",
+      "case": "^mv: cannot exchange '.+' and '.+': Not supported$",
+      "kernel": "*",
+      "rc": 1,
+      "option": "mv --exchange",
+      "issue": "ai-ecoverse/homescoop#2430",
+      "why": "a limit of the wasm build, which cert/limits.mjs checks holds: Emscripten has no renameat2, so gnulib answers RENAME_EXCHANGE with ENOTSUP, and mv exits 1 and leaves both files as they were"
     },
     {
       "package": "@ai-ecoverse/wasi-pnpm",

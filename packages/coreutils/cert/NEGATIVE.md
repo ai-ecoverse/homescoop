@@ -127,3 +127,17 @@ The `%Z` table was checked against the tz database (macOS `date`, TZ set) for ev
 ## 9.12.0-16: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 9.12.0-16 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 9.12.0-15 in `bin/coreutils.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## 9.12.0-17: chcon and runcon, the options the wasm build can't run, and `[` (homescoop#2430; 2026-12-07)
+
+The specs ran on slicc-kernel's Node entry (`createNodeKernel`, users enforce, in-memory root) through a throwaway ctx with `run`, `assert`, `installed` and `npmName`, on the cert kernel 1.100.4 and on 1.203.20. `9.12.0-17` here is the published 9.12.0-16 tarball with this change's package.json: the bump changes nothing else, and CI's cert job runs the real build in Chrome.
+
+- **`commands.mjs` on the published 9.12.0-16:** FAIL, 3 of 13 assertions, on both kernels. `slicc.commands has no chcon` and `has no runcon`, and the entries coreutils `--help` doesn't list are `['chcon', 'runcon']`. The `[` rows pass, since that fix is the kernel's.
+- **`commands.mjs` on 9.12.0-17:** passes on both kernels: 104 commands, every argv0 is listed, and `[` runs by name, by path and through `env`.
+- **`commands.mjs` on slicc-kernel 1.78.0** (before slicc-kernel#530's fix in 1.88.0): the `[` rows fail with rc 127 (`[: command not found`, `/usr/bin/[: No such file or directory`), so the spec isn't vacuous. This is the failure the removed `[` entry in `known-limits.json` covered with `"kernel": "*"`.
+- **`limits.mjs`** passes on 9.12.0-16 and on 9.12.0-17: the published binary already behaves as documented.
+  - With origin/main's `known-limits.json`, which has no `limits.mjs` entries, it fails at its first assertion: the file documents exactly the options limits.mjs runs, and it got `[]`.
+  - With the split case changed to another message and the mv rc to 0, it fails exactly those two assertions.
+- **`scripts/test/known-limits.test.mjs`** against origin/main's `scripts/browser-cert/known-limits.json`: 3 of its 4 tests fail. `[` rc 127 is still a known limit on 1.88.0–1.203.20, there are no `limits.mjs` entries, and nothing excuses `commands.mjs` on 9.12.0-16.
+
+Why split and sort say `Function not implemented`: the published `coreutils.wasm` has gnulib's `rpl_posix_spawn`, `rpl_posix_spawnp` and `_gl_posix_spawn_internal`, which fork. homescoop#2433 has the details and a likely fix.
