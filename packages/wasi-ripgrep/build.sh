@@ -34,13 +34,18 @@ if [[ ! -f "$OUT/bin/rg.wasm" || -n "${FORCE:-}" ]]; then
   GREP_CLI="$(cd "$VENDOR" && ls -d grep-cli-*)"
   for p in "$HOMESCOOP_PKG"/patches/grep-cli-*.patch; do
     echo "== patch $(basename "$p") → $GREP_CLI"
-    patch -d "$VENDOR/$GREP_CLI" -p1 --no-backup-if-mismatch < "$p"
+    patch -d "$VENDOR/$GREP_CLI" -p1 --fuzz=0 --no-backup-if-mismatch < "$p"
+  done
+  for p in "$HOMESCOOP_PKG"/patches/ripgrep-*.patch; do
+    echo "== patch $(basename "$p") → ripgrep-${VER}"
+    patch -d "$SRC" -p1 --fuzz=0 --no-backup-if-mismatch < "$p"
   done
   node -e 'const f=process.argv[1];const fs=require("fs");const j=JSON.parse(fs.readFileSync(f));j.files={};fs.writeFileSync(f,JSON.stringify(j))' \
     "$VENDOR/$GREP_CLI/.cargo-checksum.json"
   # Strip at link time — unstripped release is ~22 MB.
   # Keep host paths out of the wasm (panic and log locations).
   (cd "$SRC" && CARGO_TARGET_DIR="$WORK/ripgrep-target" \
+    GIT_CEILING_DIRECTORIES="$WORK" \
     RUSTFLAGS="--remap-path-prefix=$VENDOR=/vendor --remap-path-prefix=$SRC=/ripgrep --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$(rustc "+$RUST" --print sysroot)=/rustc" \
     CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=true \
     "${CARGO[@]}" build --release --locked --offline --target wasm32-wasip1 \

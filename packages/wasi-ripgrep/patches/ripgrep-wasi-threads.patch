@@ -1,0 +1,19 @@
+--- a/crates/core/flags/hiargs.rs
++++ b/crates/core/flags/hiargs.rs
+@@ -189,6 +189,16 @@
+             );
+             threads
+         };
++        #[cfg(all(target_os = "wasi", not(target_feature = "atomics")))]
++        let threads = {
++            if threads != 1 {
++                log::debug!(
++                    "WASI preview1 cannot spawn threads, \
++                     so using 1 thread instead of {threads}",
++                );
++            }
++            1
++        };
+         log::debug!("using {threads} thread(s)");
+         let with_filename = low
+             .with_filename

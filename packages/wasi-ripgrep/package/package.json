@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasi-ripgrep",
   "version": "16.0.0-1",
-  "description": "ripgrep 15 for slicc WASI preview1 (command rg)",
+  "description": "ripgrep (rg), fast recursive search of files by regex, for SLICC.",
   "license": "MIT OR Unlicense",
   "engines": {
     "slicc-kernel": ">=1.34.1"
