@@ -26,10 +26,6 @@ wasm:
   initial-memory: 96MiB
   measured-peak: 73MiB
   measured-by: "cert/heap.mjs: the highest block end wasi-libc's malloc handed out (HOMESCOOP_WASM_PEAK, measured in the allocating thread), over 3 rounds of 4 concurrent zig cc -O2 plus zig build-exe -OReleaseFast and a cold @cImport: 73 MiB (with zig's 57 MiB of data and stack below it); 0.16.0-19 on slicc-kernel 1.134.3. Zig's own allocator (BrkAllocator) grows the memory itself, above the initial heap"
-repack:
-  from: "0.16.0-20"
-  files:
-    - README.md
 dependencies:
   build: []
   host: []
@@ -60,3 +56,6 @@ about:
     scripts/wasm-refresh-malloc.c (the view refresh for blocks above a
     thread's view of the shared memory, #1287), and the initial memory is
     recipe.yaml's wasm.initial-memory.
+    0.16.0-22: 0026's error for missing libc sources says to install them
+    with pnpm add -g @ai-ecoverse/wasi-zig-libc-src, not ipk install
+    (#2436).
