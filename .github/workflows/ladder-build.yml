@@ -430,6 +430,14 @@ jobs:
           set -euo pipefail
           tag=$(node scripts/npm-tag.mjs "${{ matrix.package }}")
           node scripts/gate.mjs npm-parity -- node scripts/npm-parity.mjs .homescoop-out/package.tgz --tag "$tag" --drift fail
+      - name: The built package.json's engines.slicc-kernel against its exact @ai-ecoverse pins' floors, npm included (homescoop#2440)
+        env:
+          PKG: ${{ matrix.package }}
+        run: |
+          set -euo pipefail
+          manifest="$RUNNER_TEMP/engines-floor-package.json"
+          tar -xzOf .homescoop-out/package.tgz package/package.json > "$manifest"
+          node scripts/gate.mjs package-meta -- node scripts/check-package-meta.mjs --engines-floor --npm "$PKG" --manifest "$manifest"
       - name: A threaded bulk-memory module records its sized initial heap (homescoop#1287)
         run: node scripts/gate.mjs threaded-heap -- node scripts/check-threaded-heap.mjs "${{ matrix.package }}" .homescoop-out/package.tgz
       - name: Build inputs, the root rule (a build fetches its pinned source; a repack traces to an attested or reproduced build)
