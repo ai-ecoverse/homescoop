@@ -10,7 +10,7 @@ toolchain:
 summary: "ripgrep 15 for slicc WASI preview1 (command rg)"
 source:
   url: "https://static.crates.io/crates/ripgrep/ripgrep-{{version}}.crate"
-  sha256: "a30750b6d0743bfdd2656ebbaf4555aa278c43144b84bc389bcbfa399485ec71"
+  sha256: "bc0622e53bb9c097500ebbd2db7f00e4ec332cd1a2432cad3f127ee21655f41b"
 dependencies:
   build: []
   host: []
