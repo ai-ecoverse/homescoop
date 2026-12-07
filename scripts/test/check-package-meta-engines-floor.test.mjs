@@ -118,7 +118,7 @@ test('a pin at another version than this checkout\'s reads the floor from npm, o
     tool2: { ...tool('>=1.20.0', { '@ai-ecoverse/lib': '2.0.0-1' }), name: '@ai-ecoverse/tool2' },
     lib: lib('2.0.0-2', '>=1.5.0'),
   });
-  const r = await run(root, ['--engines-floor', 'tool', 'tool2'], { npm_config_registry: npm.url });
+  const r = await run(root, ['--engines-floor', '--npm', 'tool', 'tool2'], { npm_config_registry: npm.url });
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stderr, /check-package-meta --engines-floor \(tool\):\n {2}- package\.json engines\.slicc-kernel ">=1\.10\.0" is below ">=1\.20\.0", the floor of its exact dependencies\["@ai-ecoverse\/lib"\] = "2\.0\.0-1" \(npm\)/);
   assert.doesNotMatch(r.stderr, /\(tool2\)/);
@@ -128,10 +128,10 @@ test('a pin at another version than this checkout\'s reads the floor from npm, o
 test('a pin that is neither this checkout\'s version nor on npm fails, and so does an unreachable registry', async (t) => {
   const npm = await registry(t, {});
   const root = fixture(t, { tool: tool('>=1.30.0', { '@ai-ecoverse/lib': '2.0.0-1' }), lib: lib('2.0.0-2', '>=1.20.0') });
-  let r = await run(root, ['--engines-floor', 'tool'], { npm_config_registry: npm.url });
+  let r = await run(root, ['--engines-floor', '--npm', 'tool'], { npm_config_registry: npm.url });
   assert.equal(r.status, 1);
   assert.match(r.stderr, /its exact dependencies\["@ai-ecoverse\/lib"\] = "2\.0\.0-1" is neither this checkout's @ai-ecoverse\/lib nor on npm/);
-  r = await run(root, ['--engines-floor', 'tool']);
+  r = await run(root, ['--engines-floor', '--npm', 'tool']);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /cannot read the engines\.slicc-kernel of its exact dependencies\["@ai-ecoverse\/lib"\] = "2\.0\.0-1": GET http:\/\/127\.0\.0\.1:9\/@ai-ecoverse%2flib\/2\.0\.0-1: /);
   assert.match(r.stdout, /^package-meta: FAIL /m);
@@ -149,7 +149,7 @@ test('ENGINES_FLOOR_KNOWN lets main\'s wasi-uv 0.13.10-2 pass with a known line,
   let r = await run(root, ['--engines-floor', 'wasi-uv']);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /^package-meta: known: wasi-uv 0\.13\.10-2 \(homescoop#2441\): package\.json engines\.slicc-kernel ">=1\.104\.1" is below ">=1\.195\.29"/m);
-  assert.match(r.stdout, /^package-meta: PASS 1 packages: .*, 1 known violation\(s\) listed in ENGINES_FLOOR_KNOWN$/m);
+  assert.match(r.stdout, /^package-meta: PASS 1 packages: .*, 1 known violation\(s\) listed in ENGINES_FLOOR_KNOWN, 0 pin\(s\) not at this checkout's version left to --npm$/m);
 
   root = fixture(t, { 'wasi-uv': { ...WASI_UV_MAIN, dependencies: { ...WASI_UV_MAIN.dependencies, '@ai-ecoverse/lib': '2.0.0-1' } }, 'wasix-python': WASIX_PYTHON_MAIN, lib: lib('2.0.0-1', '>=1.110.0') });
   r = await run(root, ['--engines-floor', 'wasi-uv']);
@@ -184,7 +184,79 @@ test('--all checks every live recipe and fails an ENGINES_FLOOR_KNOWN entry for 
   assert.match(r.stdout, /^package-meta: FAIL 2 problem\(s\) in 3 package\(s\)/m);
   const usage = await run(root, ['--engines-floor']);
   assert.equal(usage.status, 2);
-  assert.match(usage.stderr, /--engines-floor \(--all \| <package>\.\.\.\)/);
+  assert.match(usage.stderr, /--engines-floor \[--npm\] \(--all \| <package>\.\.\. \| <package> --manifest <package\.json>\)/);
+  for (const args of [['--all', 'tool'], ['--all', '--manifest', 'x.json'], ['tool', 'wasi-uv', '--manifest', 'x.json'], ['tool', '--manifest'], ['tool', '--registry']]) {
+    const bad = await run(root, ['--engines-floor', ...args]);
+    assert.equal(bad.status, 2, args.join(' '));
+  }
+});
+
+const AUTOCONF = {
+  'wasix-autoconf': { name: '@ai-ecoverse/wasix-autoconf', version: '2.72.0-12', dependencies: { '@ai-ecoverse/wasix-perl': '5.42.0-22', '@ai-ecoverse/wasix-m4': '1.4.20-7' } },
+  'wasix-perl': { name: '@ai-ecoverse/wasix-perl', version: '5.42.0-23', engines: { 'slicc-kernel': '>=1.120.0' } },
+  'wasix-m4': { name: '@ai-ecoverse/wasix-m4', version: '1.4.20-7', engines: { 'slicc-kernel': '>=1.44.0' } },
+};
+
+test('without --npm nothing reads npm: a pin that is not this checkout\'s version is deferred, so an unreachable registry cannot fail a build', async (t) => {
+  const npm = await registry(t, { '/@ai-ecoverse%2fwasix-perl/5.42.0-22': { name: '@ai-ecoverse/wasix-perl', version: '5.42.0-22', engines: { 'slicc-kernel': '>=1.120.0' } } });
+  const root = fixture(t, AUTOCONF);
+  const deferred = /^package-meta: deferred: wasix-autoconf: dependencies\["@ai-ecoverse\/wasix-perl"\] = "5\.42\.0-22" is not this checkout's @ai-ecoverse\/wasix-perl \(5\.42\.0-23\), so its engines\.slicc-kernel floor is read from npm in ladder-build's npm-parity job/m;
+  for (const env of [{ npm_config_registry: npm.url }, {}]) {
+    const r = await run(root, ['--engines-floor', 'wasix-autoconf'], env);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, deferred);
+    assert.match(r.stdout, /^package-meta: known: wasix-autoconf 2\.72\.0-12 \(homescoop#2441\): .*wasix-m4/m);
+    assert.doesNotMatch(r.stdout + r.stderr, /no longer a violation/, 'a deferred dependency the entry names is not stale');
+    assert.match(r.stdout, /^package-meta: PASS 1 packages: .*, 1 known violation\(s\) listed in ENGINES_FLOOR_KNOWN, 1 pin\(s\) not at this checkout's version left to --npm$/m);
+  }
+  const pkg = { ...tool('>=1.10.0', { '@ai-ecoverse/wasix-perl': '5.42.0-22' }), version: '1.2.3-1', description: 'tool', license: 'MIT', files: ['LICENSE'], repository: { type: 'git', url: REPOSITORY, directory: 'packages/tool/package' }, homescoop: { recipe: 'tool', upstream: '1.2.3' } };
+  const build = fixture(t, { tool: pkg, 'wasix-perl': AUTOCONF['wasix-perl'] });
+  writeFileSync(join(build, 'packages', 'tool', 'package', 'LICENSE'), LICENSE);
+  const r = await run(build, ['tool'], { npm_config_registry: npm.url });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /^package-meta: deferred: tool: dependencies\["@ai-ecoverse\/wasix-perl"\] = "5\.42\.0-22"/m);
+  assert.match(r.stdout, /^package-meta: PASS tool$/m);
+  assert.deepEqual(npm.seen, [], 'the build mode and --engines-floor without --npm never fetch');
+  const online = await run(build, ['--engines-floor', '--npm', 'tool'], { npm_config_registry: npm.url });
+  assert.equal(online.status, 1);
+  assert.match(online.stderr, /engines\.slicc-kernel ">=1\.10\.0" is below ">=1\.120\.0", the floor of its exact dependencies\["@ai-ecoverse\/wasix-perl"\] = "5\.42\.0-22" \(npm\)/);
+});
+
+test('--npm reads the deferred pins: main\'s wasix-autoconf 2.72.0-12 passes with both its known dependencies', async (t) => {
+  const npm = await registry(t, { '/@ai-ecoverse%2fwasix-perl/5.42.0-22': { name: '@ai-ecoverse/wasix-perl', version: '5.42.0-22', engines: { 'slicc-kernel': '>=1.120.0' } } });
+  const root = fixture(t, AUTOCONF);
+  const r = await run(root, ['--engines-floor', '--npm', 'wasix-autoconf'], { npm_config_registry: npm.url });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout, /deferred/);
+  assert.match(r.stdout, /^package-meta: known: wasix-autoconf 2\.72\.0-12 \(homescoop#2441\): .*is below ">=1\.120\.0", the floor of its exact dependencies\["@ai-ecoverse\/wasix-perl"\] = "5\.42\.0-22" \(npm\)/m);
+  assert.match(r.stdout, /^package-meta: PASS 1 packages: .*, 2 known violation\(s\) listed in ENGINES_FLOOR_KNOWN$/m);
+  assert.deepEqual(npm.seen, ['/@ai-ecoverse%2fwasix-perl/5.42.0-22']);
+});
+
+test('--manifest checks the built package.json in place of the checkout\'s', async (t) => {
+  const root = fixture(t, { 'wasi-uv': WASI_UV_MAIN, 'wasix-python': WASIX_PYTHON_MAIN });
+  const built = join(root, 'built-package.json');
+  writeFileSync(built, JSON.stringify({ ...WASI_UV_MAIN, version: '0.13.10-3' }));
+  let r = await run(root, ['--engines-floor', '--npm', 'wasi-uv', '--manifest', built]);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /lists wasi-uv 0\.13\.10-2 \(homescoop#2441\), but package\.json is 0\.13\.10-3/);
+  writeFileSync(built, JSON.stringify({ ...WASI_UV_MAIN, version: '0.13.10-3', engines: { 'slicc-kernel': '>=1.195.29' } }));
+  r = await run(root, ['--engines-floor', '--npm', 'wasi-uv', '--manifest', built]);
+  assert.doesNotMatch(r.stderr, /is below/);
+  r = await run(root, ['--engines-floor', '--npm', 'wasi-uv', '--manifest', join(root, 'nope.json')]);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /missing .*nope\.json/);
+});
+
+test('ladder-build\'s npm-parity job runs the --npm half on the built tarball\'s package.json through gate.mjs, and host-run.sh never passes --npm', () => {
+  const yml = readFileSync(join(scripts, '..', '.github', 'workflows', 'ladder-build.yml'), 'utf8');
+  const job = yml.slice(yml.indexOf('\n  npm-parity:\n'), yml.indexOf('\n  test:\n'));
+  assert.ok(job.length > 100, 'the npm-parity job is in ladder-build.yml');
+  assert.match(job, /tar -xzOf \.homescoop-out\/package\.tgz package\/package\.json > "\$manifest"\n\s*node scripts\/gate\.mjs package-meta -- node scripts\/check-package-meta\.mjs --engines-floor --npm "\$PKG" --manifest "\$manifest"/);
+  assert.match(job, /PKG: \$\{\{ matrix\.package \}\}/);
+  const hostRun = readFileSync(join(scripts, 'host-run.sh'), 'utf8');
+  assert.match(hostRun, /check-package-meta\.mjs" "\$name"/);
+  assert.doesNotMatch(hostRun, /--npm/);
 });
 
 test('the build\'s check-package-meta <package> runs the rule', async (t) => {

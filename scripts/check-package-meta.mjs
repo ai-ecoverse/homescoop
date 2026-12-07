@@ -24,7 +24,7 @@ import { driftErrors, readText, sourcePinErrors } from './upstream-version-text.
 import { recipeTag, listRecipes } from './npm-tag.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const usage = 'usage: check-package-meta.mjs <package>\n       check-package-meta.mjs --drift (--all | <package>...)\n       check-package-meta.mjs --engines-floor (--all | <package>...)';
+const usage = 'usage: check-package-meta.mjs <package>\n       check-package-meta.mjs --drift (--all | <package>...)\n       check-package-meta.mjs --engines-floor [--npm] (--all | <package>... | <package> --manifest <package.json>)';
 
 function readRecipe(pkgName) {
   const r = spawnSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), pkgName, '--json'], {
@@ -122,15 +122,21 @@ const floorBelow = (a, b) => {
   return i >= 0 && a[i] < b[i];
 };
 
-async function enginesFloorCheck(pkgName, pkg) {
+async function enginesFloorCheck(pkgName, pkg, { npm = false } = {}) {
   const own = pkg.engines?.['slicc-kernel'];
   const ownFloor = floorOf(own);
   const problems = [];
   const found = [];
+  const deferred = [];
   for (const field of DEP_FIELDS) {
     for (const [dep, spec] of Object.entries(pkg[field] || {})) {
       if (!dep.startsWith('@ai-ecoverse/') || typeof spec !== 'string' || !EXACT_PIN.test(spec)) continue;
       const here = repoManifests(dep).find((r) => r.pkg.version === spec);
+      if (!here && !npm) {
+        const ours = repoManifests(dep).map((r) => r.pkg.version).join(', ');
+        deferred.push({ dep, message: `${pkgName}: ${field}["${dep}"] = "${spec}" is not ${ours ? `this checkout's ${dep} (${ours})` : 'in this checkout'}, so its engines.slicc-kernel floor is read from npm in ladder-build's npm-parity job (check-package-meta.mjs --engines-floor --npm)` });
+        continue;
+      }
       const from = here ? `packages/${here.dir}/package/package.json` : 'npm';
       let manifest = here?.pkg;
       if (!manifest) {
@@ -158,32 +164,45 @@ async function enginesFloorCheck(pkgName, pkg) {
     }
   }
   const known = ENGINES_FLOOR_KNOWN.get(pkgName);
-  if (!known) return { errors: [...problems, ...found.map((f) => f.message)], known: [] };
+  const notes = deferred.map((d) => d.message);
+  if (!known) return { errors: [...problems, ...found.map((f) => f.message)], known: [], deferred: notes };
   const entry = `ENGINES_FLOOR_KNOWN in scripts/check-package-meta.mjs lists ${pkgName} ${known.version} (homescoop${known.issue})`;
   if (pkg.version !== known.version) {
-    return { errors: [...problems, ...found.map((f) => f.message), `${entry}, but package.json is ${pkg.version}: a new version meets the rule, so drop the entry`], known: [] };
+    return { errors: [...problems, ...found.map((f) => f.message), `${entry}, but package.json is ${pkg.version}: a new version meets the rule, so drop the entry`], known: [], deferred: notes };
   }
   const listed = new Set(known.deps);
-  const stale = known.deps.filter((d) => !found.some((f) => f.dep === d));
+  const stale = known.deps.filter((d) => !found.some((f) => f.dep === d) && !deferred.some((f) => f.dep === d));
   const errors = [...problems, ...found.filter((f) => !listed.has(f.dep)).map((f) => f.message)];
   if (stale.length) errors.push(`${entry} for ${stale.join(', ')}, which ${stale.length > 1 ? 'are' : 'is'} no longer a violation: drop ${stale.length > 1 ? 'them' : 'it'} from the entry`);
-  return { errors, known: found.filter((f) => listed.has(f.dep)).map((f) => `${pkgName} ${known.version} (homescoop${known.issue}): ${f.message}`) };
+  return { errors, known: found.filter((f) => listed.has(f.dep)).map((f) => `${pkgName} ${known.version} (homescoop${known.issue}): ${f.message}`), deferred: notes };
 }
 
 if (process.argv.includes('--engines-floor')) {
-  const rest = process.argv.slice(2).filter((a) => a !== '--engines-floor');
-  const all = rest.includes('--all');
-  if (rest.some((a) => a.startsWith('-') && a !== '--all') || (!all && !rest.length)) {
+  const args = process.argv.slice(2).filter((a) => a !== '--engines-floor');
+  let all = false;
+  let npm = false;
+  let manifest = null;
+  let bad = false;
+  const given = [];
+  for (let i = 0; i < args.length; i++) {
+    if (args[i] === '--all') all = true;
+    else if (args[i] === '--npm') npm = true;
+    else if (args[i] === '--manifest' && args[i + 1] !== undefined && !args[i + 1].startsWith('-')) manifest = args[++i];
+    else if (args[i].startsWith('-')) bad = true;
+    else given.push(args[i]);
+  }
+  if (bad || (all ? given.length > 0 : !given.length) || (manifest !== null && given.length !== 1)) {
     console.error(usage);
     process.exit(2);
   }
   let failed = 0;
   let checked = 0;
   let knownCount = 0;
+  let deferredCount = 0;
   try {
-    const names = all ? listRecipes(root).filter((r) => !r.retired).map((r) => r.dir) : rest.filter((a) => !a.startsWith('-'));
+    const names = all ? listRecipes(root).filter((r) => !r.retired).map((r) => r.dir) : given;
     for (const n of names) {
-      const pj = join(root, 'packages', n, 'package', 'package.json');
+      const pj = manifest ?? join(root, 'packages', n, 'package', 'package.json');
       if (!existsSync(pj)) {
         if (all) continue;
         console.error(`missing ${pj}`);
@@ -191,9 +210,11 @@ if (process.argv.includes('--engines-floor')) {
         continue;
       }
       checked++;
-      const { errors, known } = await enginesFloorCheck(n, JSON.parse(readFileSync(pj, 'utf8')));
+      const { errors, known, deferred } = await enginesFloorCheck(n, JSON.parse(readFileSync(pj, 'utf8')), { npm });
       for (const k of known) console.log(`package-meta: known: ${k}`);
+      for (const d of deferred) console.log(`package-meta: deferred: ${d}`);
       knownCount += known.length;
+      deferredCount += deferred.length;
       if (errors.length) {
         failed++;
         console.error(`check-package-meta --engines-floor (${n}):`);
@@ -216,7 +237,7 @@ if (process.argv.includes('--engines-floor')) {
     console.log(`package-meta: FAIL ${failed} problem(s) in ${checked} package(s): engines.slicc-kernel against the floors of exact @ai-ecoverse dependencies`);
     process.exit(1);
   }
-  console.log(`package-meta: PASS ${checked} packages: engines.slicc-kernel at or above every exact @ai-ecoverse dependency's floor, ${knownCount} known violation(s) listed in ENGINES_FLOOR_KNOWN`);
+  console.log(`package-meta: PASS ${checked} packages: engines.slicc-kernel at or above every exact @ai-ecoverse dependency's floor, ${knownCount} known violation(s) listed in ENGINES_FLOOR_KNOWN${npm ? '' : `, ${deferredCount} pin(s) not at this checkout's version left to --npm`}`);
   process.exit(0);
 }
 
@@ -411,6 +432,7 @@ if (credUsers.length) {
   const floor = await enginesFloorCheck(name, pkg);
   errors.push(...floor.errors);
   for (const k of floor.known) console.log(`package-meta: known: ${k}`);
+  for (const d of floor.deferred) console.log(`package-meta: deferred: ${d}`);
 }
 
 // LLVM's Support library compiles in third-party code whose licences ask

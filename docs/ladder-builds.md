@@ -783,13 +783,18 @@ an `@ai-ecoverse/*` dependency it pins exactly (in `dependencies`,
 `optionalDependencies` or `peerDependencies`). It also fails a package with no
 floor when that dependency has one (homescoop#2440). npm installs exactly that
 version, so on a kernel between the two floors the package would claim to work
-while its dependency doesn't. The dependency's floor comes from this checkout's
-`packages/*/package/package.json` when that file is at the pinned version. If
-not, it comes from that version's npm manifest (`npm_config_registry`, or
-registry.npmjs.org), read once per version per run. Ranges aren't compared
+while its dependency doesn't. The build never reads npm: host-run.sh compares
+only pins at this checkout's `packages/*/package/package.json` version, and
+prints a `package-meta: deferred:` line for each other pin, so an unreachable
+registry can't fail a build. ladder-build's npm-parity job, which already reads
+npm for each built package, runs the full check on the built tarball's
+package.json: `check-package-meta.mjs --engines-floor --npm <pkg> --manifest
+<package.json>` reads each other pin's floor from that version's npm manifest
+(`npm_config_registry`, or registry.npmjs.org), once per version per run, and
+fails when it can't. Ranges aren't compared
 (py-* packages and wasm-emscripten take wasix-python as `>=X.Y.Z-N <…`), since
 npm installs the newest match. Today's violations are listed in
 `ENGINES_FLOOR_KNOWN`, each at its exact version and dependencies
 (homescoop#2441). A listed package's next -N fails until it raises its floor
 and drops its entry, and an entry that no longer matches a violation fails.
-`check-package-meta.mjs --engines-floor --all` checks every live recipe.
+`check-package-meta.mjs --engines-floor [--npm] --all` checks every live recipe.
