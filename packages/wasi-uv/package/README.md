@@ -6,6 +6,12 @@
 It replaces [`@ai-ecoverse/wasix-uv-shim`](https://www.npmjs.com/package/@ai-ecoverse/wasix-uv-shim)
 (both provide `uv`: install one).
 
+It runs on the Python 3.15 series, the one seven's catalog and the
+`@ai-ecoverse/py-*` packages use: since 0.13.10-2 it depends on a
+`@ai-ecoverse/wasix-python` 3.15 release. Up to 0.13.10-1 it pinned
+3.14.2-24, so installing it next to the catalog's Python added a second,
+older Python (homescoop#2431).
+
 ```bash
 pnpm add -g @ai-ecoverse/wasi-uv
 uv venv && uv pip install requests && uv run python -c 'import requests'

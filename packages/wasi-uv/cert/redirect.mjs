@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { esc, pythonUnderTest } from './lib/version.mjs';
 
 const IDNA = ['idna-3.20-py3-none-any.whl', 'ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c',
   'https://files.pythonhosted.org/packages/58/a2/bb081bab032533a855d44de1d56f8e8426114ff1ba5d1f07a438a0a654f8/idna-3.20-py3-none-any.whl'];
@@ -13,11 +14,11 @@ function notCrashed (assert, script, r) {
   assert.doesNotMatch(r.stderr, CRASH, `${show(script, r)}\nuv's own output, not a crash`);
 }
 
-export function checkPipInstall (assert, script, r) {
+export function checkPipInstall (assert, script, r, minor) {
   notCrashed(assert, script, r);
   assert.equal(r.status, 0, `${show(script, r)}\nuv pip follows proj/.venv, a PEP 832 redirect file naming ../envs/default (uv ${SINCE}); an older uv skips a .venv that is a file and finds no virtual environment`);
   assert.match(r.stderr, WARNING, `${show(script, r)}\nuv warns that .venv redirect files are a preview feature`);
-  assert.match(r.stderr, /^Using Python 3\.14\.\d+ environment at: \S*envs\/default$/m, `${show(script, r)}\nthe target is the redirect's environment`);
+  assert.match(r.stderr, new RegExp(`^Using Python ${esc(minor)}\\.\\d+ environment at: \\S*envs/default$`, 'm'), `${show(script, r)}\nthe target is the redirect's environment, on python ${minor}`);
   assert.match(r.stderr, /^ \+ idna==3\.20$/m, `${show(script, r)}\nidna is installed`);
 }
 
@@ -53,7 +54,8 @@ export function checkRedirectFile (assert, script, r, text) {
 }
 
 export default async function (ctx) {
-  const { run, write, assert } = ctx;
+  const { run, write, read, assert } = ctx;
+  const { minor } = await pythonUnderTest(read);
   const env = { UV_CONFIG_FILE: '/home/uvr.toml' };
   const sh = (script, cwd = '/home/uvr') => {
     console.log(`wasi-uv: ${cwd}$ ${script}`);
@@ -78,7 +80,7 @@ export default async function (ctx) {
   await ok('uv venv -q envs/default');
   await write('/home/uvr/proj/.venv', '../envs/default\n');
   const install = 'uv pip install idna';
-  checkPipInstall(assert, install, await sh(install, '/home/uvr/proj/sub'));
+  checkPipInstall(assert, install, await sh(install, '/home/uvr/proj/sub'), minor);
   const imported = "/home/uvr/envs/default/bin/python -c 'import idna, os, sys; print(idna.__version__, os.path.realpath(sys.prefix))'";
   checkPrefix(assert, imported, await sh(imported), '/home/uvr/envs/default');
   const kept = 'test -f proj/.venv && test ! -L proj/.venv && test ! -e proj/sub/.venv && cat proj/.venv';
@@ -92,7 +94,7 @@ export default async function (ctx) {
   assert.equal(nothing.status, 0, 'a redirect to a missing environment creates nothing');
 
   await ok('uv venv -q envs/app');
-  await write('/home/uvr/app/pyproject.toml', '[project]\nname = "redirect-app"\nversion = "0.1.0"\nrequires-python = ">=3.14"\ndependencies = ["idna"]\n');
+  await write('/home/uvr/app/pyproject.toml', `[project]\nname = "redirect-app"\nversion = "0.1.0"\nrequires-python = ">=${minor}"\ndependencies = ["idna"]\n`);
   await write('/home/uvr/app/.venv', '../envs/app\n');
   const sync = 'uv sync';
   checkSync(assert, sync, await sh(sync, '/home/uvr/app'));
