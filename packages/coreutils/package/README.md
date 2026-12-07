@@ -6,6 +6,27 @@ GNU coreutils (single-binary) for slicc.
 pnpm add -g @ai-ecoverse/wasm-coreutils
 ```
 
+## `split --filter` and `sort --compress-program` work (9.12.0-18)
+
+`split --filter=CMD` runs each piece through `$SHELL -c CMD` (`/bin/sh`
+without `SHELL`), and `sort --compress-program=PROG` compresses its temp
+files with PROG and reads them back with `PROG -d`, for example
+`sort -S 1M --compress-program=gzip` with wasm-gzip installed. Up to
+9.12.0-17, split exited 1 with
+`split: failed to run command: "/bin/sh -c CMD": Function not implemented`,
+and sort printed `sort: could not run compress program 'PROG': Function not implemented`
+and used plain temp files. Both started CMD and PROG through gnulib's own
+`posix_spawn`, which forks, and the wasm build can't fork. Now they use
+slicc's, which starts CMD and PROG as kernel processes and hands them
+split's and sort's pipes and temp files (homescoop#2433).
+
+One difference from Linux: split asks for CMD to start with SIGPIPE's
+default action, but slicc's `posix_spawn` ignores spawn attributes. So CMD
+starts with SIGPIPE ignored, as split runs, and its `/proc/self/status`
+shows `SigIgn: 0000000000001000`. A program in CMD that writes to a pipe
+whose reader has gone still dies of SIGPIPE, as with the default action:
+in `--filter='yes | head -c 3 > $FILE'`, yes ends with status 141.
+
 ## What the wasm build can't do (9.12.0-17)
 
 `chcon` and `runcon` are no longer commands. coreutils is built without
@@ -14,21 +35,11 @@ SELinux, so up to 9.12.0-16 both only printed
 declare `kill`, `uptime` (wasm-procps has both), `arch` or `stdbuf` either
 (homescoop#2430).
 
-Three options don't work:
-- `split --filter=CMD` exits 1 with
-  `split: failed to run command: "/bin/sh -c CMD": Function not implemented`
-  and writes no piece.
-- `sort --compress-program=PROG` prints
-  `sort: could not run compress program 'PROG': Function not implemented`
-  once, when sort first needs a temp file. It still sorts, using plain
-  temp files, and exits 0.
-- `mv --exchange` exits 1 with `mv: cannot exchange 'A' and 'B': Not supported`
-  and leaves both files as they were.
-
-split and sort start CMD and PROG through gnulib's own `posix_spawn`, which
-forks, and the wasm build can't fork. homescoop#2433 tracks switching them
-to slicc's `posix_spawn`. `mv --exchange` needs `renameat2`, which
-Emscripten doesn't have.
+One option doesn't work: `mv --exchange` exits 1 with
+`mv: cannot exchange 'A' and 'B': Not supported` and leaves both files as
+they were. It needs `renameat2`, which Emscripten doesn't have. Up to
+9.12.0-17, `split --filter=CMD` and `sort --compress-program=PROG` didn't
+work either (see 9.12.0-18).
 
 `[` is a command (`/usr/bin/[`, `env [ 1 = 1 ]`) on slicc-kernel 1.88.0 and
 later (slicc-kernel#530). Older kernels drop the name from their command

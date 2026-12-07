@@ -68,6 +68,8 @@ case "$NAME" in
     # timeout is only built when sigsuspend links; emsdk's probe says no.
     # timeout-slicc.patch replaces fork/timers/sigsuspend with spawn + polling.
     export ac_cv_func_sigsuspend=yes
+    export gl_cv_func_posix_spawn_works=yes gl_cv_func_posix_spawn_secure_exec=yes
+    export gl_cv_func_posix_spawnp_secure_exec=yes
     ;;
   gawk) EXTRA_CFG=(--disable-extensions --disable-mpfr) ;;
 esac
