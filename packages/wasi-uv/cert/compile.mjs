@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { pythonUnderTest } from './lib/version.mjs';
 
 const FILES = 'https://files.pythonhosted.org/packages';
 const DISTS = [
@@ -17,7 +18,8 @@ const DISTS = [
 const CRASH = /panicked|wasm trap|unreachable|RuntimeError/;
 
 export default async function (ctx) {
-  const { run, write, assert } = ctx;
+  const { run, write, read, assert } = ctx;
+  const { minor } = await pythonUnderTest(read);
   const env = { UV_CONFIG_FILE: '/home/uvc.toml' };
   const sh = (script, cwd = '/home/c') => {
     console.log(`wasi-uv: ${cwd}$ ${script}`);
@@ -60,7 +62,7 @@ export default async function (ctx) {
     '[project]',
     'name = "p"',
     'version = "0.1.0"',
-    'requires-python = ">=3.14"',
+    `requires-python = ">=${minor}"`,
     'dependencies = ["idna"]',
     '',
     '[tool.uv]',

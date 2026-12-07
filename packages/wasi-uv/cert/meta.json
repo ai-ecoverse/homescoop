@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.134.3",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils",
@@ -9,11 +9,14 @@
   "needsInstall": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils",
-    "@ai-ecoverse/wasix-python@3.14.2-24"
+    "@ai-ecoverse/wasix-python@3.15.2-2"
+  ],
+  "ci": [
+    "node packages/wasi-uv/cert/lib/one-python.mjs --tarball .homescoop-out/package.tgz"
   ],
   "checklist": [
     "uv --version is 'uv <recipe.yaml's version> ([…] wasm32-wasip1-threads)'; since 0.13.3-1 the spec reads that version from recipe.yaml (cert/lib/version.mjs) instead of naming it, so a Renovate bump needs no cert edit, and scripts/test/wasi-uv-cert.test.mjs fails a wrong expected version (an older uv, 0.13.30 for 0.13.3)",
-    "uv python find: /usr/bin/python3 (wasix-python), listed as cpython-3.14.x-wasi-wasm32-none",
+    "uv python find: /usr/bin/python3 (wasix-python), listed as cpython-<X.Y of the wasix-python installed beside uv>.x-wasi-wasm32-none (3.15 since 0.13.10-2; the specs read X.Y from /node_modules/@ai-ecoverse/wasix-python/package.json, cert/lib/version.mjs, so a re-pin needs no spec edit); --compile-bytecode's .venv/lib/python<X.Y>/site-packages, redirect.mjs's Using Python <X.Y>.x environment and the requires-python of the specs' projects (>=<X.Y>) follow it",
     "homescoop#103 done-when: uv venv && uv pip install requests && uv run python -c 'import requests' (sys.prefix is the venv; pyvenv.cfg's uv = line is recipe.yaml's version; bin/python symlinks wasix-python)",
     "requests is in the venv only; uv pip list shows it; uv pip uninstall removes it",
     "an sdist (six, --no-binary) builds with setuptools in an isolated environment; --compile-bytecode writes __pycache__",
@@ -33,7 +36,9 @@
     "cert/export.mjs (0.13.3-1, homescoop#1920): uv export --extra feature --frozen --no-header --no-annotate --no-hashes of upstream's requirements_txt_does_not_activate_extra_through_incompatible_path fixture (removed from astral-sh/uv's tests between 0.13.2 and 0.13.3; the root needs shared 1 on linux and shared 2 elsewhere, its extra feature adds bridge on linux only, and bridge activates shared's extra a) exits 0 with exactly the lines expected at recipe.yaml's version: uv 0.13.3 and 0.13.4 add leaf-c==1.0.0 ; sys_platform != 'linux', an extra with no compatible activation path (astral-sh/uv#22750 reverted astral-sh/uv#22234's fix for an export slowdown), and from 0.13.5 on (astral-sh/uv#22751 restores the fix) the row expects no leaf-c, as 0.13.2 printed. 0.13.2-1 prints no leaf-c and fails the row at 0.13.3 (NEGATIVE.md)",
     "cert/cwd.mjs (0.13.6-3): uv version --offline in /home/uvcwd/proj/sub prints cwdcase 1.2.3 (the project's pyproject.toml one level up) with PWD the cwd, /tmp, /nonexistent, sub, the cwd spelt with .., and /; with the cwd / and PWD naming sub, No `pyproject.toml` found (exit 2)",
     "cert/notices.mjs (0.13.7-2, homescoop#2035): THIRD-PARTY-NOTICES.md has the Rust 1.99.0 standard library section and a ## heading for each of the eight [patch.crates-io] homescoop-crates crates (astral-reqwest-middleware 0.5.1, astral-reqwest-retry 0.9.1, cargo-util 0.2.32, hyper-util 0.1.21, reqsign-core 3.3.2, reqsign-google 3.2.0, reqsign-http-send-reqwest 4.0.7, rustls-native-certs 0.8.5 since 0.13.10-1). The published 0.13.7-1 fails at ## cargo-util 0.2.32, and the published 0.13.9-1, which links rustls-native-certs 0.8.4, fails at ## rustls-native-certs 0.8.5 (NEGATIVE.md)",
-    "cert/redirect.mjs (0.13.9-1, uv 0.13.9's PEP 832 .venv redirect files): with proj/.venv a regular file naming ../envs/default, uv pip install idna from proj/sub installs into envs/default (rc 0, the preview warning, Using Python 3.14.x environment at: …envs/default, + idna==3.20), envs/default/bin/python imports idna 3.20 with that sys.prefix, proj/.venv stays the same regular file and proj/sub gets no .venv, and uv pip list --preview-features venv-redirect-files lists idna 3.20 with no warning; a redirect naming missing exits 2 with Broken virtual environment `…/proj/missing`: missing `pyvenv.cfg` and creates nothing; in a project whose .venv names ../envs/app, uv sync installs idna there (the preview warning, + idna==3.20), uv run python imports it with sys.prefix envs/app, and app/.venv is unchanged. The published 0.13.8-1 skips a .venv that is a file and fails the first row with No virtual environment found (NEGATIVE.md)"
+    "cert/redirect.mjs (0.13.9-1, uv 0.13.9's PEP 832 .venv redirect files): with proj/.venv a regular file naming ../envs/default, uv pip install idna from proj/sub installs into envs/default (rc 0, the preview warning, Using Python <X.Y>.x environment at: …envs/default, + idna==3.20), envs/default/bin/python imports idna 3.20 with that sys.prefix, proj/.venv stays the same regular file and proj/sub gets no .venv, and uv pip list --preview-features venv-redirect-files lists idna 3.20 with no warning; a redirect naming missing exits 2 with Broken virtual environment `…/proj/missing`: missing `pyvenv.cfg` and creates nothing; in a project whose .venv names ../envs/app, uv sync installs idna there (the preview warning, + idna==3.20), uv run python imports it with sys.prefix envs/app, and app/.venv is unchanged. The published 0.13.8-1 skips a .venv that is a file and fails the first row with No virtual environment found (NEGATIVE.md)",
+    "cert/python.mjs (0.13.10-2, homescoop#2431): the wasix-python installed beside uv (cert/meta.json needsInstall, 3.15.2-2) is exactly the one the uv package under test pins in its dependencies; uv python find gives /usr/bin/python3 and uv python list --only-installed lists CPython <that X.Y.Z> (cpython-3.15.2-wasi-wasm32-none) and no other python; uv run --no-project python reports that X.Y.Z. The published 0.13.10-1 pins 3.14.2-24 and fails the first row next to 3.15.2-2 (NEGATIVE.md)",
+    "cert/lib/one-python.mjs (0.13.10-2, homescoop#2431, a ci command): npm install --package-lock-only of the tarball next to @ai-ecoverse/wasix-python@latest (the catalog's python, 3.15.2-2) resolves one python, node_modules/@ai-ecoverse/wasix-python at latest and none nested under wasi-uv, and needsInstall installs the version the tarball pins; it prints 'wasi-uv one-python: PASS …' or 'wasi-uv one-python: FAIL …'. The published 0.13.10-1 nests a second python, node_modules/@ai-ecoverse/wasi-uv/node_modules/@ai-ecoverse/wasix-python 3.14.2-24 (NEGATIVE.md; scripts/test/wasi-uv-cert.test.mjs runs the same check offline on 0.13.10-1's manifest)"
   ],
   "patches": {
     "0001-wasi-build-uv-for-wasm32-wasip1-threads.patch": "the whole spec (the build); uv cache paths and indicatif output in every case",

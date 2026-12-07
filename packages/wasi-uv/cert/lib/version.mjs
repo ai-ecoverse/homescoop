@@ -8,7 +8,7 @@ export function recipeVersion (text = readFileSync(RECIPE, 'utf8')) {
   return m[1];
 }
 
-const esc = (v) => v.replaceAll('.', '\\.');
+export const esc = (v) => v.replaceAll('.', '\\.');
 
 export const REPORTS = {
   'uv --version': (v) => new RegExp(`^uv ${esc(v)} \\((?:.+ )?wasm32-wasip1-threads\\)$`, 'm'),
@@ -27,4 +27,27 @@ export function olderThan (a, b) {
   const y = b.split('.').map(Number);
   for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] < y[i];
   return false;
+}
+
+export const PYTHON = '@ai-ecoverse/wasix-python';
+const RELEASE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)-(0|[1-9]\d*)$/;
+
+export function pythonRelease (version) {
+  const m = RELEASE.exec(String(version));
+  if (!m) throw new Error(`wasi-uv: ${PYTHON} ${JSON.stringify(version)} is not an X.Y.Z-N release`);
+  return { version, minor: `${m[1]}.${m[2]}`, patch: `${m[1]}.${m[2]}.${m[3]}` };
+}
+
+export function pythonPin (manifest) {
+  const pin = manifest?.dependencies?.[PYTHON];
+  if (typeof pin !== 'string' || !RELEASE.test(pin)) {
+    throw new Error(`wasi-uv: ${manifest?.name}@${manifest?.version} takes ${PYTHON} as ${JSON.stringify(pin ?? null)}, not one exact X.Y.Z-N`);
+  }
+  return pin;
+}
+
+export async function pythonUnderTest (read) {
+  const text = await read(`/node_modules/${PYTHON}/package.json`);
+  if (!text) throw new Error(`wasi-uv: no ${PYTHON} beside uv in the kernel (cert/meta.json needsInstall)`);
+  return pythonRelease(JSON.parse(text).version);
 }

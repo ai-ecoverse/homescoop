@@ -6,11 +6,14 @@
  * spawnSync with { cwd }, on real Node too): uv then looked for
  * pyproject.toml from the parent's directory.
  */
+import { pythonUnderTest } from './lib/version.mjs';
+
 export default async function (ctx) {
-  const { run, write, assert } = ctx;
+  const { run, write, read, assert } = ctx;
+  const { minor } = await pythonUnderTest(read);
   const P = 'home/uvcwd/proj';
   const D = `/${P}/sub`;
-  await write(`${P}/pyproject.toml`, '[project]\nname = "cwdcase"\nversion = "1.2.3"\nrequires-python = ">=3.14"\ndependencies = []\n');
+  await write(`${P}/pyproject.toml`, `[project]\nname = "cwdcase"\nversion = "1.2.3"\nrequires-python = ">=${minor}"\ndependencies = []\n`);
   await write(`${P}/sub/.keep`, '');
   await write(`${P}/other/.keep`, '');
   const base = { UV_NO_PROGRESS: '1', UV_CACHE_DIR: '/tmp/uvcwd-cache' };

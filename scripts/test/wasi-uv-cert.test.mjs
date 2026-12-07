@@ -1,7 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
-import { REPORTS, olderThan, recipeVersion, reportsVersion } from '../../packages/wasi-uv/cert/lib/version.mjs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { PYTHON, REPORTS, olderThan, pythonPin, pythonRelease, pythonUnderTest, recipeVersion, reportsVersion } from '../../packages/wasi-uv/cert/lib/version.mjs';
+import { checkFind, checkPin, checkRuns } from '../../packages/wasi-uv/cert/python.mjs';
+import { onePythonErrors, tarballManifest } from '../../packages/wasi-uv/cert/lib/one-python.mjs';
+import { fakePython, lockFor, newestFrom } from '../browser-cert/python-range.mjs';
+import { pythonSeries, seriesRange } from '../check-exact-pins.mjs';
 import { COMMAND, FIXED_IN, SPURIOUS, checkExport, expectedExport, exportsSpurious } from '../../packages/wasi-uv/cert/export.mjs';
 import { SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, checkPrefix, checkRedirectFile, checkSync } from '../../packages/wasi-uv/cert/redirect.mjs';
 import notices, { ASTRAL_CODEC, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
@@ -196,7 +203,8 @@ test("timeout.mjs logs the timeout it causes on purpose as expected, not as a 'w
 
 const REDIRECT_WARNING = 'warning: Using `.venv` redirect files is experimental and may change without warning. Pass `--preview-features venv-redirect-files` to disable this warning.\n';
 const INSTALLED = 'Resolved 1 package in 4ms\nPrepared 1 package in 7ms\nInstalled 1 package in 11ms\n + idna==3.20\n';
-const INSTALL_0_13_9 = `${REDIRECT_WARNING}Using Python 3.14.2 environment at: /home/uvr/proj/../envs/default\n${INSTALLED}`;
+const PY = pythonRelease(pythonPin(pkg));
+const INSTALL_0_13_9 = `${REDIRECT_WARNING}Using Python ${PY.patch} environment at: /home/uvr/proj/../envs/default\n${INSTALLED}`;
 const MISSING_0_13_9 = 'error: Broken virtual environment `/home/uvr/proj/missing`: missing `pyvenv.cfg`\n';
 const SYNC_0_13_9 = `${REDIRECT_WARNING}Resolved 2 packages in 6ms\n${INSTALLED.split('\n').slice(1).join('\n')}`;
 const NO_VENV_0_13_8 = 'error: No virtual environment found; run `uv venv` to create an environment, or pass `--system` to install into a non-virtual environment\n';
@@ -205,8 +213,8 @@ const LIST = 'Package Version\n------- -------\nidna    3.20\n';
 test("redirect: uv 0.13.9's .venv redirect output passes every row", () => {
   assert.equal(olderThan(recipeVersion(), SINCE), false, `recipe.yaml's uv is ${SINCE} or newer`);
   assert.match(REDIRECT_WARNING, WARNING);
-  checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9));
-  checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace('/home/uvr/proj/../envs/default', '/home/uvr/envs/default')));
+  checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9), PY.minor);
+  checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace('/home/uvr/proj/../envs/default', '/home/uvr/envs/default')), PY.minor);
   checkPipList(assert, 'uv pip list', ran(LIST));
   checkMissingTarget(assert, 'uv pip install idna', ran('', 2, MISSING_0_13_9));
   checkSync(assert, 'uv sync', ran('', 0, SYNC_0_13_9));
@@ -215,15 +223,16 @@ test("redirect: uv 0.13.9's .venv redirect output passes every row", () => {
 });
 
 test('NEGATIVE: the published 0.13.8-1 skips a .venv redirect file and fails the redirect rows', () => {
-  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 2, NO_VENV_0_13_8)), /rc=2[\s\S]*an older uv skips a \.venv that is a file/);
+  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 2, NO_VENV_0_13_8), PY.minor), /rc=2[\s\S]*an older uv skips a \.venv that is a file/);
   assert.throws(() => checkMissingTarget(assert, 'uv pip install idna', ran('', 2, NO_VENV_0_13_8)), /a redirect to a missing environment is uv's error/);
 });
 
 test('NEGATIVE: a redirect row fails on a crash, the wrong environment, a lost warning or a rewritten redirect file', () => {
-  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 134, "thread 'main' panicked at crates/uv-fs\nuv: wasm trap in thread 2: unreachable\n")), /not a crash/);
-  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace(REDIRECT_WARNING, ''))), /preview feature/);
-  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace('envs/default', 'proj/sub/.venv'))), /the redirect's environment/);
-  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace(' + idna==3.20\n', ''))), /idna is installed/);
+  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 134, "thread 'main' panicked at crates/uv-fs\nuv: wasm trap in thread 2: unreachable\n"), PY.minor), /not a crash/);
+  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace(REDIRECT_WARNING, '')), PY.minor), /preview feature/);
+  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace('envs/default', 'proj/sub/.venv')), PY.minor), /the redirect's environment/);
+  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace(`Using Python ${PY.patch}`, 'Using Python 3.14.2')), PY.minor), new RegExp(`the redirect's environment, on python ${PY.minor.replaceAll('.', '\\.')}`));
+  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace(' + idna==3.20\n', '')), PY.minor), /idna is installed/);
   assert.throws(() => checkPipList(assert, 'uv pip list', ran('Package Version\n------- -------\n')), /reads the redirect's environment/);
   assert.throws(() => checkPipList(assert, 'uv pip list', ran(LIST, 0, REDIRECT_WARNING)), /silences the warning/);
   assert.throws(() => checkMissingTarget(assert, 'uv pip install idna', ran('', 0, '')), /rc=0/);
@@ -232,4 +241,104 @@ test('NEGATIVE: a redirect row fails on a crash, the wrong environment, a lost w
   assert.throws(() => checkPrefix(assert, 'python', ran('3.20 /home/uvr/app/.venv\n'), '/home/uvr/envs/app'), /imports from \/home\/uvr\/envs\/app/);
   assert.throws(() => checkRedirectFile(assert, 'cat app/.venv', ran('', 1), '../envs/app\n'), /still a regular file/);
   assert.throws(() => checkRedirectFile(assert, 'cat app/.venv', ran('/home/uvr/envs/app\n'), '../envs/app\n'), /leaves the redirect file as it was/);
+});
+
+const PUBLISHED_0_13_10_1 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.10-1.package.json', import.meta.url), 'utf8'));
+const catalogPython = JSON.parse(readFileSync(new URL('../../packages/wasix-python/package/package.json', import.meta.url), 'utf8')).version;
+const packagesDir = new URL('../../packages/', import.meta.url);
+const pyFloors = () => readdirSync(packagesDir)
+  .filter((p) => p.startsWith('py-'))
+  .map((p) => { try { return JSON.parse(readFileSync(new URL(`${p}/package/package.json`, packagesDir), 'utf8')); } catch { return null; } })
+  .filter((m) => m?.dependencies?.[PYTHON])
+  .map((m) => [m.name, seriesRange(m.dependencies[PYTHON])?.floor ?? m.dependencies[PYTHON]]);
+const ONE_PYTHON = 'node packages/wasi-uv/cert/lib/one-python.mjs --tarball .homescoop-out/package.tgz';
+const listSays = (...patches) => `/usr/bin/python3\n${patches.map((p) => `cpython-${p}-wasi-wasm32-none    /usr/bin/python3\n`).join('')}`;
+
+function manifestTarball (work, manifest) {
+  const d = mkdtempSync(join(work, 'uv-'));
+  mkdirSync(join(d, 'package'));
+  writeFileSync(join(d, 'package', 'package.json'), JSON.stringify(manifest));
+  const tgz = join(d, 'wasi-uv.tgz');
+  const r = spawnSync('tar', ['czf', tgz, '-C', d, 'package']);
+  assert.equal(r.status, 0, String(r.stderr));
+  return tgz;
+}
+
+test("python: package.json pins one exact wasix-python in the series of the catalog's python and of every py-* (homescoop#2431)", () => {
+  assert.equal(pythonPin(pkg), pkg.dependencies[PYTHON]);
+  assert.equal(PY.minor, pythonRelease(catalogPython).minor, `wasi-uv's ${PYTHON} ${PY.version} is in the series of packages/wasix-python's ${catalogPython}`);
+  const floors = pyFloors();
+  assert.ok(floors.length > 10, `py-* packages that take ${PYTHON}: ${floors.length}`);
+  for (const [name, floor] of floors) assert.equal(pythonRelease(floor).minor, PY.minor, `${name} takes ${PYTHON} from ${floor}, wasi-uv pins ${PY.version}`);
+  assert.equal(newestFrom(certMeta), PY.version, 'cert/meta.json needsInstall runs uv on the python package.json pins');
+  assert.ok(certMeta.ci.includes(ONE_PYTHON), `cert/meta.json ci runs ${ONE_PYTHON}`);
+});
+
+test("NEGATIVE: the published 0.13.10-1 pins wasix-python 3.14.2-24, outside the catalog's series, and fails python.mjs beside the catalog's python", () => {
+  assert.equal(PUBLISHED_0_13_10_1.name, pkg.name);
+  assert.equal(PUBLISHED_0_13_10_1.version, '0.13.10-1');
+  const old = pythonRelease(pythonPin(PUBLISHED_0_13_10_1));
+  assert.equal(old.version, '3.14.2-24');
+  assert.notEqual(old.minor, pythonRelease(catalogPython).minor);
+  assert.throws(() => checkPin(assert, PUBLISHED_0_13_10_1, PY), new RegExp(`@ai-ecoverse/wasi-uv@0\\.13\\.10-1 pins @ai-ecoverse/wasix-python 3\\.14\\.2-24, but the python beside it is ${PY.version.replaceAll('.', '\\.')}: npm nests 3\\.14\\.2-24 under uv`));
+  assert.throws(() => checkFind(assert, 'uv python find', ran(listSays('3.14.2')), PY), /no other python/);
+});
+
+test('python.mjs: the python beside uv is the one it pins, and uv finds and runs it', async () => {
+  assert.deepEqual(checkPin(assert, pkg, PY), PY);
+  checkFind(assert, 'uv python find', ran(listSays(PY.patch)), PY);
+  checkFind(assert, 'uv python find', ran(listSays(PY.patch, PY.patch)), PY);
+  checkRuns(assert, 'uv run', ran(`${PY.patch}\n`), PY);
+  const read = async (p) => (p === `/node_modules/${PYTHON}/package.json` ? JSON.stringify({ name: PYTHON, version: PY.version }) : null);
+  assert.deepEqual(await pythonUnderTest(read), PY);
+  await assert.rejects(pythonUnderTest(async () => null), /no @ai-ecoverse\/wasix-python beside uv/);
+});
+
+test('NEGATIVE: python.mjs fails a second python, a crash, another version and a pin that is not one exact release', () => {
+  assert.throws(() => checkFind(assert, 'uv python find', ran(listSays(PY.patch, '3.14.2')), PY), /no other python/);
+  assert.throws(() => checkFind(assert, 'uv python find', ran('', 134, "thread 'main' panicked\nuv: wasm trap in thread 1: unreachable\n"), PY), /not a crash/);
+  assert.throws(() => checkFind(assert, 'uv python find', ran('error: No interpreter found\n', 2), PY), /rc=2/);
+  assert.throws(() => checkRuns(assert, 'uv run', ran('3.14.2\n'), PY), new RegExp(`CPython ${PY.patch.replaceAll('.', '\\.')}`));
+  for (const spec of [pythonSeries('3.15.0-1'), '^3.15.2-2', '3.15.2', 'latest', undefined]) {
+    assert.throws(() => pythonPin({ name: pkg.name, version: pkg.version, dependencies: spec === undefined ? {} : { [PYTHON]: spec } }), /not one exact X\.Y\.Z-N/, String(spec));
+  }
+  assert.throws(() => pythonRelease('3.15'), /not an X\.Y\.Z-N release/);
+});
+
+test('no cert spec names a python X.Y: they read it from the wasix-python beside uv, so a re-pin needs no spec edit', () => {
+  for (const f of specs) {
+    const text = source(f).replaceAll('3.14.0.1', '').replaceAll('3\\.14\\.0\\.1', '');
+    assert.doesNotMatch(text, /(?<![\d.])3(?:\.|\\\.)1\d(?!\d)/, `${f} names a python X.Y`);
+  }
+  assert.match(source('compile.mjs'), /--python-version 3\.14\.0\.1/, "compile.mjs's invalid four-part request is the one exception, whatever the python");
+});
+
+test("npm: next to the catalog's python the package resolves one python, and the published 0.13.10-1 needs a second (homescoop#2431)", () => {
+  const work = mkdtempSync(join(tmpdir(), 'wasi-uv-one-python-'));
+  const offline = ['--offline', '--cache', join(work, 'cache'), '--loglevel', 'error'];
+  try {
+    const tgz = manifestTarball(work, pkg);
+    assert.deepEqual(tarballManifest(tgz), pkg);
+    const lock = lockFor(tgz, fakePython(PY.version, work), work, [], offline);
+    assert.deepEqual(onePythonErrors({ manifest: pkg, meta: certMeta, catalog: PY.version, lock }), []);
+    assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_13_10_1), fakePython(PY.version, work), work, [], offline), /ENOTCACHED/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("NEGATIVE: one-python.mjs fails the published 0.13.10-1 as npm resolves it next to wasix-python 3.15.2-2 (2026-12-07)", () => {
+  const lock = { packages: {
+    '': { name: 'neg' },
+    'node_modules/@ai-ecoverse/wasi-uv': { version: '0.13.10-1' },
+    'node_modules/@ai-ecoverse/wasi-uv/node_modules/@ai-ecoverse/wasix-python': { version: '3.14.2-24' },
+    'node_modules/@ai-ecoverse/wasix-python': { version: '3.15.2-2' },
+  } };
+  const meta = { ...certMeta, needsInstall: certMeta.needsInstall.map((n) => (n.startsWith(`${PYTHON}@`) ? `${PYTHON}@3.14.2-24` : n)) };
+  assert.deepEqual(onePythonErrors({ manifest: PUBLISHED_0_13_10_1, meta, catalog: '3.15.2-2', lock }), [
+    "@ai-ecoverse/wasi-uv@0.13.10-1 pins @ai-ecoverse/wasix-python 3.14.2-24, but the catalog's python (npm latest) is 3.15.2-2",
+    'a second python: node_modules/@ai-ecoverse/wasi-uv/node_modules/@ai-ecoverse/wasix-python 3.14.2-24',
+  ]);
+  assert.match(onePythonErrors({ manifest: PUBLISHED_0_13_10_1, meta: certMeta, catalog: '3.15.2-2', lock })[0], /needsInstall runs uv on @ai-ecoverse\/wasix-python@3\.15\.2-2, not the 3\.14\.2-24/);
+  assert.match(onePythonErrors({ manifest: { name: pkg.name, version: '0.13.10-9', dependencies: { [PYTHON]: pythonSeries('3.15.2-1') } }, meta: certMeta, catalog: '3.15.2-2', lock: { packages: { [`node_modules/${PYTHON}`]: { version: '3.15.2-2' } } } })[0], /not one exact X\.Y\.Z-N/);
 });

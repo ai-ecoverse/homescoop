@@ -90,6 +90,21 @@ about:
     so WASI still reads every file); 0001 names the new path. The rest of
     the series and lock.json apply unchanged, and no new crate needs a
     licence pin.
+    0.13.10-2 (homescoop#2431, no source change): @ai-ecoverse/wasix-python
+    3.15.2-2, npm latest and the 3.15 series seven's catalog and the py-*
+    use, for 3.14.2-24. uv.wasm names no Python version (it queries the
+    interpreter it finds), but it is rebuilt, not repacked:
+    check-package-meta.mjs wants a Rust wasm's THIRD-PARTY-NOTICES.md
+    staged by build.sh, which a repack doesn't run. reproducible: true
+    holds the two builds to one sha256. An exact pin, not the py-* series
+    range: check-exact-pins.mjs allows a range only for the py-* and
+    PYTHON_CONSUMERS (wasm-emscripten), so a newer wasix-python is a
+    re-pin at uv's next -N. The README says which Python it runs on. The
+    cert kernel is slicc-kernel 1.195.29, the floor of wasix-python
+    3.15.2-2. cert/python.mjs checks that the python beside uv is the one
+    it pins and that uv finds and runs it, and cert/lib/one-python.mjs (a
+    ci command) resolves the tarball next to npm's latest wasix-python
+    with one python.
     crates/: hyper-util (dial via wasix-net), rustls-native-certs,
     cargo-util (compile on WASI), reqsign-core/-google/-http-send-reqwest
     and astral-reqwest-middleware/-retry (mechanical: wasm32 means

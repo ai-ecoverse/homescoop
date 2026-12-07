@@ -8,7 +8,7 @@
  */
 import { createHash } from 'node:crypto';
 import { detached } from './lib/detached.mjs';
-import { recipeVersion, reportsVersion } from './lib/version.mjs';
+import { esc, pythonUnderTest, recipeVersion, reportsVersion } from './lib/version.mjs';
 
 const FILES = 'https://files.pythonhosted.org/packages';
 const DISTS = [
@@ -29,8 +29,9 @@ const DISTS = [
 ];
 
 export default async function (ctx) {
-  const { run, write, assert } = ctx;
+  const { run, write, read, assert } = ctx;
   const want = recipeVersion();
+  const python = await pythonUnderTest(read);
   const env = { UV_CONFIG_FILE: '/home/uv.toml' };
   // One uv command per call: each page call has to answer within the
   // harness's 120 s, and chains of uv commands came close to it on a loaded
@@ -67,7 +68,7 @@ export default async function (ctx) {
   // Interpreter discovery: wasix-python on PATH, as a WASI platform.
   const find = await ok('uv python find && uv python list --only-installed');
   assert.match(find.stdout, /^\/usr\/bin\/python3?$/m);
-  assert.match(find.stdout, /cpython-3\.14\.\d+-wasi-wasm32-none/);
+  assert.match(find.stdout, new RegExp(`cpython-${esc(python.minor)}\\.\\d+-wasi-wasm32-none`));
 
   // homescoop#103's "done when".
   await ok('mkdir -p /home/u');
@@ -103,7 +104,7 @@ export default async function (ctx) {
   assert.match(pyc.stderr, /Bytecode compiled \d+ files/);
   const six = await ok("uv run python -c 'import six; print(six.__version__)'", '/home/u');
   assert.match(six.stdout, /^1\.17\.0$/m);
-  const cache = await ok('ls .venv/lib/python3.14/site-packages/idna/__pycache__', '/home/u');
+  const cache = await ok(`ls .venv/lib/python${python.minor}/site-packages/idna/__pycache__`, '/home/u');
   assert.match(cache.stdout, /\.pyc$/m);
 
   // A project: init, add (pyproject + uv.lock + sync + the project built by
