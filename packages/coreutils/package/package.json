@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-coreutils",
-  "version": "9.12.0-16",
+  "version": "9.12.0-17",
   "description": "GNU coreutils 9.12: ls, cp, mv, cat, date, sort and the other core commands.",
   "engines": {
     "slicc-kernel": ">=1.44.0"
@@ -113,11 +113,6 @@
         "glue": "bin/coreutils",
         "wasm": "bin/coreutils.wasm",
         "argv0": "cat"
-      },
-      "chcon": {
-        "glue": "bin/coreutils",
-        "wasm": "bin/coreutils.wasm",
-        "argv0": "chcon"
       },
       "chgrp": {
         "glue": "bin/coreutils",
@@ -383,11 +378,6 @@
         "glue": "bin/coreutils",
         "wasm": "bin/coreutils.wasm",
         "argv0": "rmdir"
-      },
-      "runcon": {
-        "glue": "bin/coreutils",
-        "wasm": "bin/coreutils.wasm",
-        "argv0": "runcon"
       },
       "seq": {
         "glue": "bin/coreutils",
