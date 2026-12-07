@@ -21,10 +21,10 @@ import { fileURLToPath } from 'node:url';
 import { SLICC_SHIM_MARK, shimNoticeErrors } from './shim-notice.mjs';
 import { spawnSync } from 'node:child_process';
 import { driftErrors, readText, sourcePinErrors } from './upstream-version-text.mjs';
-import { recipeTag } from './npm-tag.mjs';
+import { recipeTag, listRecipes } from './npm-tag.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const usage = 'usage: check-package-meta.mjs <package>\n       check-package-meta.mjs --drift (--all | <package>...)';
+const usage = 'usage: check-package-meta.mjs <package>\n       check-package-meta.mjs --drift (--all | <package>...)\n       check-package-meta.mjs --engines-floor (--all | <package>...)';
 
 function readRecipe(pkgName) {
   const r = spawnSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), pkgName, '--json'], {
@@ -61,6 +61,163 @@ function packageDrift(pkgName, recipe, pkg) {
     }),
     ...sourcePinErrors({ name: pkgName, commit: recipe.source?.commit, pkg }),
   ];
+}
+
+const DEP_FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies'];
+const EXACT_PIN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
+const KERNEL_FLOOR = /^>=\s*(\d+)\.(\d+)\.(\d+)$/;
+const REGISTRY = String(process.env.npm_config_registry || 'https://registry.npmjs.org/').replace(/\/*$/, '/');
+const ENGINES_FLOOR_KNOWN = new Map([
+  ['wasi-uv', { version: '0.13.10-2', issue: '#2441', deps: ['@ai-ecoverse/wasix-python'] }],
+  ['wasix-autoconf', { version: '2.72.0-12', issue: '#2441', deps: ['@ai-ecoverse/wasix-perl', '@ai-ecoverse/wasix-m4'] }],
+  ['wasix-automake', { version: '1.17.0-15', issue: '#2441', deps: ['@ai-ecoverse/wasix-perl'] }],
+]);
+
+let repoPackages;
+function repoManifests(npmName) {
+  if (!repoPackages) {
+    repoPackages = new Map();
+    for (const d of readdirSync(join(root, 'packages'))) {
+      const f = join(root, 'packages', d, 'package', 'package.json');
+      if (!existsSync(f)) continue;
+      let j;
+      try {
+        j = JSON.parse(readFileSync(f, 'utf8'));
+      } catch {
+        continue;
+      }
+      if (typeof j.name !== 'string') continue;
+      if (!repoPackages.has(j.name)) repoPackages.set(j.name, []);
+      repoPackages.get(j.name).push({ dir: d, pkg: j });
+    }
+  }
+  return repoPackages.get(npmName) ?? [];
+}
+
+const npmManifests = new Map();
+function npmManifest(npmName, version) {
+  const url = `${REGISTRY}${npmName.replace('/', '%2f')}/${encodeURIComponent(version)}`;
+  if (!npmManifests.has(url)) {
+    npmManifests.set(url, (async () => {
+      let last;
+      for (let i = 0; i < 3; i++) {
+        try {
+          const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+          if (res.status === 404) return null;
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          return await res.json();
+        } catch (err) {
+          last = err;
+        }
+      }
+      throw new Error(`GET ${url}: ${last.message}`);
+    })());
+  }
+  return npmManifests.get(url);
+}
+
+const floorOf = (spec) => KERNEL_FLOOR.exec(String(spec ?? '').trim())?.slice(1).map(Number) ?? null;
+const floorBelow = (a, b) => {
+  const i = a.findIndex((v, k) => v !== b[k]);
+  return i >= 0 && a[i] < b[i];
+};
+
+async function enginesFloorCheck(pkgName, pkg) {
+  const own = pkg.engines?.['slicc-kernel'];
+  const ownFloor = floorOf(own);
+  const problems = [];
+  const found = [];
+  for (const field of DEP_FIELDS) {
+    for (const [dep, spec] of Object.entries(pkg[field] || {})) {
+      if (!dep.startsWith('@ai-ecoverse/') || typeof spec !== 'string' || !EXACT_PIN.test(spec)) continue;
+      const here = repoManifests(dep).find((r) => r.pkg.version === spec);
+      const from = here ? `packages/${here.dir}/package/package.json` : 'npm';
+      let manifest = here?.pkg;
+      if (!manifest) {
+        try {
+          manifest = await npmManifest(dep, spec);
+        } catch (err) {
+          problems.push(`cannot read the engines.slicc-kernel of its exact ${field}["${dep}"] = "${spec}": ${err.message}`);
+          continue;
+        }
+      }
+      if (!manifest) {
+        problems.push(`its exact ${field}["${dep}"] = "${spec}" is neither this checkout's ${dep} nor on npm`);
+        continue;
+      }
+      const want = manifest.engines?.['slicc-kernel'];
+      if (want === undefined) continue;
+      const wantFloor = floorOf(want);
+      if (!wantFloor) {
+        problems.push(`${dep}@${spec} engines.slicc-kernel ${JSON.stringify(want)} (${from}) is not a ">=X.Y.Z" floor`);
+      } else if (own !== undefined && !ownFloor) {
+        problems.push(`package.json engines.slicc-kernel ${JSON.stringify(own)} is not a ">=X.Y.Z" floor to compare with ${dep}@${spec}'s ${JSON.stringify(want)}`);
+      } else if (!ownFloor || floorBelow(ownFloor, wantFloor)) {
+        found.push({ dep, message: `package.json engines.slicc-kernel ${own === undefined ? '(none)' : JSON.stringify(own)} is below ${JSON.stringify(want)}, the floor of its exact ${field}["${dep}"] = "${spec}" (${from}): raise it to "${want}" or later (homescoop#2440)` });
+      }
+    }
+  }
+  const known = ENGINES_FLOOR_KNOWN.get(pkgName);
+  if (!known) return { errors: [...problems, ...found.map((f) => f.message)], known: [] };
+  const entry = `ENGINES_FLOOR_KNOWN in scripts/check-package-meta.mjs lists ${pkgName} ${known.version} (homescoop${known.issue})`;
+  if (pkg.version !== known.version) {
+    return { errors: [...problems, ...found.map((f) => f.message), `${entry}, but package.json is ${pkg.version}: a new version meets the rule, so drop the entry`], known: [] };
+  }
+  const listed = new Set(known.deps);
+  const stale = known.deps.filter((d) => !found.some((f) => f.dep === d));
+  const errors = [...problems, ...found.filter((f) => !listed.has(f.dep)).map((f) => f.message)];
+  if (stale.length) errors.push(`${entry} for ${stale.join(', ')}, which ${stale.length > 1 ? 'are' : 'is'} no longer a violation: drop ${stale.length > 1 ? 'them' : 'it'} from the entry`);
+  return { errors, known: found.filter((f) => listed.has(f.dep)).map((f) => `${pkgName} ${known.version} (homescoop${known.issue}): ${f.message}`) };
+}
+
+if (process.argv.includes('--engines-floor')) {
+  const rest = process.argv.slice(2).filter((a) => a !== '--engines-floor');
+  const all = rest.includes('--all');
+  if (rest.some((a) => a.startsWith('-') && a !== '--all') || (!all && !rest.length)) {
+    console.error(usage);
+    process.exit(2);
+  }
+  let failed = 0;
+  let checked = 0;
+  let knownCount = 0;
+  try {
+    const names = all ? listRecipes(root).filter((r) => !r.retired).map((r) => r.dir) : rest.filter((a) => !a.startsWith('-'));
+    for (const n of names) {
+      const pj = join(root, 'packages', n, 'package', 'package.json');
+      if (!existsSync(pj)) {
+        if (all) continue;
+        console.error(`missing ${pj}`);
+        failed++;
+        continue;
+      }
+      checked++;
+      const { errors, known } = await enginesFloorCheck(n, JSON.parse(readFileSync(pj, 'utf8')));
+      for (const k of known) console.log(`package-meta: known: ${k}`);
+      knownCount += known.length;
+      if (errors.length) {
+        failed++;
+        console.error(`check-package-meta --engines-floor (${n}):`);
+        for (const e of errors) console.error(`  - ${e}`);
+      }
+    }
+    if (all) {
+      for (const [n, k] of ENGINES_FLOOR_KNOWN) {
+        if (!names.includes(n) || !existsSync(join(root, 'packages', n, 'package', 'package.json'))) {
+          failed++;
+          console.error(`ENGINES_FLOOR_KNOWN in scripts/check-package-meta.mjs lists ${n} (homescoop${k.issue}), which is no live package here: drop the entry`);
+        }
+      }
+    }
+  } catch (err) {
+    console.error(`check-package-meta --engines-floor: ${err.message}`);
+    failed++;
+  }
+  if (failed) {
+    console.log(`package-meta: FAIL ${failed} problem(s) in ${checked} package(s): engines.slicc-kernel against the floors of exact @ai-ecoverse dependencies`);
+    process.exit(1);
+  }
+  console.log(`package-meta: PASS ${checked} packages: engines.slicc-kernel at or above every exact @ai-ecoverse dependency's floor, ${knownCount} known violation(s) listed in ENGINES_FLOOR_KNOWN`);
+  process.exit(0);
 }
 
 if (process.argv.includes('--drift')) {
@@ -248,6 +405,12 @@ if (credUsers.length) {
   if (!ok) {
     errors.push(`${credUsers.length} binaries ask slicc-kernel for user ids (slicc.cred_*, wasix-sysroot >= -20, no fallback): package.json needs "engines": { "slicc-kernel": ">=1.44.0" } or later (got ${JSON.stringify(pkg.engines?.['slicc-kernel'] ?? null)})`);
   }
+}
+
+{
+  const floor = await enginesFloorCheck(name, pkg);
+  errors.push(...floor.errors);
+  for (const k of floor.known) console.log(`package-meta: known: ${k}`);
 }
 
 // LLVM's Support library compiles in third-party code whose licences ask

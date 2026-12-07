@@ -777,3 +777,19 @@ It also fails a non-retired package whose `package.json` has no
 npm provenance (ladder-build's OIDC publish) rejects a package without it
 (E422, `repository.url is ""`). `check-package-meta.mjs --drift --all`
 checks it repo-wide.
+
+It fails a package whose `engines.slicc-kernel` floor is below the floor of
+an `@ai-ecoverse/*` dependency it pins exactly (in `dependencies`,
+`optionalDependencies` or `peerDependencies`). It also fails a package with no
+floor when that dependency has one (homescoop#2440). npm installs exactly that
+version, so on a kernel between the two floors the package would claim to work
+while its dependency doesn't. The dependency's floor comes from this checkout's
+`packages/*/package/package.json` when that file is at the pinned version. If
+not, it comes from that version's npm manifest (`npm_config_registry`, or
+registry.npmjs.org), read once per version per run. Ranges aren't compared
+(py-* packages and wasm-emscripten take wasix-python as `>=X.Y.Z-N <…`), since
+npm installs the newest match. Today's violations are listed in
+`ENGINES_FLOOR_KNOWN`, each at its exact version and dependencies
+(homescoop#2441). A listed package's next -N fails until it raises its floor
+and drops its entry, and an entry that no longer matches a violation fails.
+`check-package-meta.mjs --engines-floor --all` checks every live recipe.
