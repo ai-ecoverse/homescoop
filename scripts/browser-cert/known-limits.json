@@ -12,22 +12,11 @@
     {
       "package": "@ai-ecoverse/wasm-coreutils",
       "spec": "limits.mjs",
-      "case": "^split: failed to run command: \".+ -c .+\": Function not implemented$",
+      "case": "\\(homescoop#2433\\)",
       "kernel": "*",
-      "rc": 1,
-      "option": "split --filter=CMD",
+      "version": "<9.12.0-18",
       "issue": "ai-ecoverse/homescoop#2433",
-      "why": "a limit of the wasm build, which cert/limits.mjs checks holds: split runs CMD through posix_spawn, which gnulib replaces with its fork-based rpl_posix_spawn, and Emscripten has no fork; split exits 1 before it writes a piece. homescoop#2433 is the fix"
-    },
-    {
-      "package": "@ai-ecoverse/wasm-coreutils",
-      "spec": "limits.mjs",
-      "case": "^sort: could not run compress program '.+': Function not implemented$",
-      "kernel": "*",
-      "rc": 0,
-      "option": "sort --compress-program=PROG",
-      "issue": "ai-ecoverse/homescoop#2433",
-      "why": "a limit of the wasm build, which cert/limits.mjs checks holds: sort starts PROG through posix_spawnp, which gnulib replaces with its fork-based rpl_posix_spawnp, and Emscripten has no fork; sort says so once, then sorts through plain temp files and exits 0. homescoop#2433 is the fix"
+      "why": "limits.mjs checks that split --filter and sort --compress-program run their command (the rows tagged homescoop#2433); 9.12.0-17 and older start it through gnulib's fork-based rpl_posix_spawn, so split exits 1 with 'Function not implemented' and sort can't run PROG (NEGATIVE.md). The mv --exchange row and the known-limits check aren't excused"
     },
     {
       "package": "@ai-ecoverse/wasm-coreutils",

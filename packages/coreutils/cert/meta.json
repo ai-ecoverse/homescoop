@@ -3,7 +3,8 @@
   "kernel": "@ai-ecoverse/slicc-kernel@1.100.4",
   "needs": [
     "@ai-ecoverse/wasm-bash",
-    "@ai-ecoverse/wasm-mount"
+    "@ai-ecoverse/wasm-mount",
+    "@ai-ecoverse/wasm-gzip"
   ],
   "checklist": [
     "shell pipes (bash | coreutils)",
@@ -27,7 +28,7 @@
     "cert/nice.mjs (9.12.0-14, homescoop#863, packages/coreutils/slicc_nice.c + printenv-slicc-nice.patch), as root and as cone: nice prints 0, nice -n 0 nice 0, nice -n 5 nice 5, nice nice 10, nice -n 5 nice -n 3 nice 8, nice -n 40 nice 19, nice -n 5 bash -c 'nice; nice -n 2 nice' 5 and 7 (children inherit it through bash), nice -n 5 true/false keep rc 0/1, env -i nice -n 4 nice 4, SLICC_NICE=5abc and SLICC_NICE= nice 0, SLICC_NICE=100 nice 19, SLICC_NICE=-100 nice -20, SLICC_NICE=7 nice 7 (garbage is 0, out of range clamped), all with empty stderr; nice -n -1 nice and nice -n 5 nice -n -2 nice: root gets -1 and 3, cone gets 'nice: cannot set niceness: …' once each and the command still runs (0, rc 0, 5). 9.12.0-13: every niceness is 20 and every nice -n warns (NEGATIVE.md)",
     "cert/env-i.mjs (9.12.0-14, homescoop#612, packages/coreutils/slicc-env.js and the identical shims/slicc/slicc-env.js from #1491, both linked), as root and as cone: env -i env, env -i FOO=1 env, and the same through timeout 5, nohup and nice, print exactly nothing / FOO=1 (a HOSTNAME from the kernel aside; 1.100.4 sets one, 1.143.5 doesn't) with nothing on stderr; env -i env true, env -i timeout 5 true and env -i nice true find true without a PATH, rc 0. 9.12.0-11 has Emscripten's web_user defaults; 9.12.0-13 passes every row but the nice ones, which warn 'cannot set niceness' (NEGATIVE.md)",
     "cert/commands.mjs (9.12.0-17, homescoop#2430): the tarball's slicc.commands has no chcon or runcon, and every entry but coreutils itself names (by argv0, so install is ginstall) a program that coreutils --help lists under Built-in programs; coreutils --coreutils-prog=chcon and =runcon still answer \"coreutils: unknown program '…'\" with rc 1 (no SELinux in the build); [ runs as a command: kernel.run(['[','1','=','1',']']) (base-sweep's invocation) rc 0, /usr/bin/[ is executable, /usr/bin/[ 1 = 1 and env [ 1 = 1 ] rc 0, 1 = 2 rc 1, nothing on stderr (slicc-kernel#530, from 1.88.0; scripts/browser-cert/known-limits.json no longer lists [). 9.12.0-16 declares chcon and runcon (NEGATIVE.md); on slicc-kernel 1.78.0 the [ rows are rc 127",
-    "cert/limits.mjs (9.12.0-17, homescoop#2430, homescoop#2433): the options the wasm build can't run fail exactly as scripts/browser-cert/known-limits.json says (its limits.mjs entries: option, rc, case), which must name exactly these three: split -l 5 --filter='cat > $FILE' rc 1, 'split: failed to run command: \"/bin/sh -c cat > $FILE\": Function not implemented', no piece written; sort -S 1 --compress-program=cat on 5000 lines rc 0, \"sort: could not run compress program 'cat': Function not implemented\" once, and the output is sorted and byte-identical to a plain sort; mv --exchange a b rc 1, \"mv: cannot exchange 'a' and 'b': Not supported\", a and b unchanged. Each prints exactly one line on stderr"
+    "cert/limits.mjs (9.12.0-18, homescoop#2433; 9.12.0-17, homescoop#2430): split --filter and sort --compress-program start their command through slicc's posix_spawn (build-gnu-cli.sh presets gnulib's three posix_spawn cache variables for coreutils, so coreutils.wasm has no rpl_posix_spawn or _gl_posix_spawn_internal): split -l 5 --filter='cat > $FILE' on seq 10 rc 0, nothing on stderr, and makes xaa (1-5) and xab (6-10); split -n r/3 --filter='wc -l > $FILE' on seq 30000 rc 0, xaa, xab and xac say 10000 each (three filters at once, each sees the end of its pipe); sort -S 1 --compress-program=gzip on seq 5000 rc 0, nothing on stderr, output sorted and byte-identical to a plain sort (needs wasm-gzip); sort -S 1 --compress-program=./gz (a #!/bin/sh wrapper that logs and execs gzip) on seq 2000 is byte-identical too, and ran PROG and PROG -d equally often, more than once; sort -S 1 --compress-program=cat on seq 2000 rc 2, cat -d's \"invalid option -- 'd'\" and \"'cat' [-d] terminated abnormally\" on stderr, never 'could not run compress program'. 9.12.0-17 fails 16 of these assertions (NEGATIVE.md). The one option the wasm build can't run is documented in scripts/browser-cert/known-limits.json (its limits.mjs entries: option, rc, case), which must name exactly it: mv --exchange a b rc 1, \"mv: cannot exchange 'a' and 'b': Not supported\" on one stderr line, a and b unchanged"
   ],
   "patches": {
     "gnulib-emscripten-locale.patch": "env LC_ALL=C sort (locale name path on emscripten); build fails without the patch",
@@ -36,7 +37,8 @@
   },
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-12",
-    "@ai-ecoverse/wasm-mount@1.0.0-1"
+    "@ai-ecoverse/wasm-mount@1.0.0-1",
+    "@ai-ecoverse/wasm-gzip@1.15.0-6"
   ],
   "users": "enforce",
   "extra_kernels": [

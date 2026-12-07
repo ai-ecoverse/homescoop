@@ -18,33 +18,53 @@ test("known-limits: coreutils' [ has no known-limit any more, so the base sweep 
   }
 });
 
-test('known-limits: the options wasm-coreutils cannot run are documented for cert/limits.mjs, with the messages of #2430', () => {
-  const mine = limits.filter((l) => l.package === PKG && l.spec === 'limits.mjs');
-  assert.deepEqual(mine.map((l) => l.option).sort(), ['mv --exchange', 'sort --compress-program=PROG', 'split --filter=CMD']);
-  const said = {
-    'split --filter=CMD': ['split: failed to run command: "/bin/sh -c cat > $FILE": Function not implemented', 1],
-    'sort --compress-program=PROG': ["sort: could not run compress program 'cat': Function not implemented", 0],
-    'mv --exchange': ["mv: cannot exchange 'a' and 'b': Not supported", 1],
-  };
-  for (const l of mine) {
-    const [line, rc] = said[l.option];
-    assert.match(line, new RegExp(l.case, 'm'), `${l.option}: ${l.case}`);
-    assert.doesNotMatch(`${line} (extra)`, new RegExp(l.case, 'm'), `${l.option}: the case is anchored`);
-    assert.equal(l.rc, rc, l.option);
-    assert.equal(l.kernel, '*', l.option);
-    assert.equal(l.version, undefined, `${l.option} holds for every version`);
-    assert.match(l.issue, /^ai-ecoverse\/homescoop#\d+$/, l.option);
-    assert.ok(l.why, l.option);
+test('known-limits: mv --exchange is the one option wasm-coreutils cannot run, documented for cert/limits.mjs with the message of #2430; split --filter and sort --compress-program are not limits since 9.12.0-18 (#2433)', () => {
+  const mine = limits.filter((l) => l.package === PKG && l.spec === 'limits.mjs' && l.option);
+  assert.deepEqual(mine.map((l) => l.option), ['mv --exchange']);
+  const [l] = mine;
+  const line = "mv: cannot exchange 'a' and 'b': Not supported";
+  assert.match(line, new RegExp(l.case, 'm'), l.case);
+  assert.doesNotMatch(`${line} (extra)`, new RegExp(l.case, 'm'), 'the case is anchored');
+  assert.equal(l.rc, 1);
+  assert.equal(l.kernel, '*');
+  assert.equal(l.version, undefined, 'mv --exchange fails on every version');
+  assert.match(l.issue, /^ai-ecoverse\/homescoop#\d+$/);
+  assert.ok(l.why);
+  for (const text of [
+    'split: failed to run command: "/bin/sh -c cat > $FILE": Function not implemented',
+    "sort: could not run compress program 'cat': Function not implemented",
+  ]) {
+    const documented = limits.filter((x) => x.package === PKG && x.option && new RegExp(x.case, 'm').test(text));
+    assert.deepEqual(documented, [], `no option entry documents ${text}`);
   }
 });
 
-test('known-limits: a failing cert/limits.mjs is never excused, since it passes while the limits hold', () => {
-  for (const text of [
-    'split: failed to run command: "/bin/sh -c cat > $FILE": Function not implemented',
-    'split --filter=CMD exits 1, as scripts/browser-cert/known-limits.json says',
-    'mv --exchange: both files stay as they were',
-  ]) {
-    assert.equal(findLimit(limits, facts({ spec: 'limits.mjs', text })), null, text);
+const FAILS = {
+  split: "split --filter=CMD exits 0 (homescoop#2433): split -l 5 --filter='cat > $FILE' in: rc=1\n--- stderr\nsplit: failed to run command: \"/bin/sh -c cat > $FILE\": Function not implemented",
+  sort: "sort --compress-program=gzip prints nothing on stderr (homescoop#2433): sort -S 1 --compress-program=gzip -o out in: rc=0\n--- stderr\nsort: could not run compress program 'gzip': Function not implemented",
+  nod: 'sort --compress-program=cat, which has no -d, fails when sort reads a temp file back (homescoop#2433): sort -S 1 --compress-program=cat: rc=0',
+  mv: "mv --exchange exits 1, as scripts/browser-cert/known-limits.json says: mv --exchange a b: rc=0",
+  documented: 'scripts/browser-cert/known-limits.json documents exactly the options limits.mjs runs as limits',
+};
+
+test('known-limits: a failing cert/limits.mjs is never excused on 9.12.0-18 and later', () => {
+  for (const version of ['9.12.0-18', '9.12.0-19', '9.13.0-1']) {
+    for (const [row, text] of Object.entries(FAILS)) {
+      assert.equal(findLimit(limits, facts({ spec: 'limits.mjs', version, text })), null, `${version} ${row}`);
+    }
+  }
+});
+
+test("known-limits: cert/limits.mjs's split and sort rows fail 9.12.0-17 and older, whose gnulib posix_spawn forks (#2433); its mv --exchange row and its known-limits check are never excused", () => {
+  for (const version of ['9.12.0-1', '9.12.0-16', '9.12.0-17']) {
+    for (const row of ['split', 'sort', 'nod']) {
+      const l = findLimit(limits, facts({ spec: 'limits.mjs', version, text: FAILS[row] }));
+      assert.ok(l, `${version} ${row}`);
+      assert.equal(l.issue, 'ai-ecoverse/homescoop#2433', `${version} ${row}`);
+    }
+    for (const row of ['mv', 'documented']) {
+      assert.equal(findLimit(limits, facts({ spec: 'limits.mjs', version, text: FAILS[row] })), null, `${version} ${row}`);
+    }
   }
 });
 
