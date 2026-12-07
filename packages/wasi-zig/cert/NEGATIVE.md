@@ -50,3 +50,7 @@ There's no published negative for the trap: the race (slicc-kernel#1172) didn't 
 
 A docs fix: zig.wasm is unchanged. 0.16.0-18/-19's README said that with the `-fno-exceptions` default, "code that throws aborts instead". In fact `throw`/`try` in user code doesn't compile ("cannot use 'throw' with exceptions disabled"), and only exceptions thrown inside libc++ abort at run time. The new rows in `cert/cimport.mjs` check both behaviours, which 0.16.0-19 already has, so the README now says what they check.
 
+
+## 0.16.0-21: pnpm add -g in the README (homescoop#2432, 2026-12-07)
+
+A packaging-only repack of 0.16.0-20: README.md is the only new file, and zig.wasm is unchanged. 0.16.0-20's README tells you to install the libc sources with `ipk install @ai-ecoverse/wasi-zig-libc-src`, SLICC 6's installer. `scripts/test/package-readme-claims.test.mjs` against it: **FAIL**, `wasi-zig: README says "ipk install @ai-ecoverse/wasi-zig-libc-src": ipk is SLICC 6; SLICC 7 installs with pnpm add -g`. 0.16.0-21's README says `pnpm add -g @ai-ecoverse/wasi-zig-libc-src`, and the test passes. zig's own error for a missing libc-src (patch 0026) still says `ipk install`; changing it rebuilds zig.wasm, so it isn't in this release.

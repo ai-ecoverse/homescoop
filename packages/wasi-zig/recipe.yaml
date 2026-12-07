@@ -26,6 +26,10 @@ wasm:
   initial-memory: 96MiB
   measured-peak: 73MiB
   measured-by: "cert/heap.mjs: the highest block end wasi-libc's malloc handed out (HOMESCOOP_WASM_PEAK, measured in the allocating thread), over 3 rounds of 4 concurrent zig cc -O2 plus zig build-exe -OReleaseFast and a cold @cImport: 73 MiB (with zig's 57 MiB of data and stack below it); 0.16.0-19 on slicc-kernel 1.134.3. Zig's own allocator (BrkAllocator) grows the memory itself, above the initial heap"
+repack:
+  from: "0.16.0-20"
+  files:
+    - README.md
 dependencies:
   build: []
   host: []

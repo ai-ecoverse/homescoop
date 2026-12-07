@@ -113,3 +113,7 @@ dependencies names homescoop command packages, so npm nests its own copy under w
 ```
 
 2.55.0-22's manifest next to the same versions, and next to today's latest (wasm-bash 5.3.0-23, wasm-sed 4.10.0-6, wasm-coreutils 9.12.0-15), has none (`deduped`); installed alone, npm adds the latest wasm-bash and wasm-sed. A floor range was ruled out: a peer `>=1.0.0-5` against an installed `1.1.0-1` gives `ERESOLVE unable to resolve dependency tree`, while `"*"` dedupes it.
+
+## 2.55.0-23: pnpm add -g in the README (homescoop#2432; 2026-12-07)
+
+A packaging-only repack of 2.55.0-22: README.md is the only new file. 2.55.0-22's README says `ipk install @ai-ecoverse/wasm-git` alone doesn't bring bash and sed; `ipk` is SLICC 6's installer. `scripts/test/package-readme-claims.test.mjs` against it: **FAIL**, `git: README says "ipk install @ai-ecoverse/wasm-git": ipk is SLICC 6; SLICC 7 installs with pnpm add -g`. 2.55.0-23's README adds bash and sed with git in one `pnpm add -g`, and the test passes.
