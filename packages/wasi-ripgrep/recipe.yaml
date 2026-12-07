@@ -3,14 +3,14 @@ name: wasi-ripgrep
 builder: host
 runner: pool
 # renovate: datasource=crate depName=ripgrep
-version: "15.2.0"
+version: "16.0.0"
 npm: "@ai-ecoverse/wasi-ripgrep"
 toolchain:
   rust: "1.98.1"
-summary: "ripgrep 15 for slicc WASI preview1 (command rg)"
+summary: "ripgrep 16 for slicc WASI preview1 (command rg)"
 source:
   url: "https://static.crates.io/crates/ripgrep/ripgrep-{{version}}.crate"
-  sha256: "a30750b6d0743bfdd2656ebbaf4555aa278c43144b84bc389bcbfa399485ec71"
+  sha256: "bc0622e53bb9c097500ebbd2db7f00e4ec332cd1a2432cad3f127ee21655f41b"
 dependencies:
   build: []
   host: []
@@ -31,3 +31,10 @@ about:
     15.2.0-5: the notice names wasi-sdk-33, which Rust 1.98.1 builds its
     wasi-libc from (homescoop#472); wasm-opt is required, and a module it
     rejects fails the build instead of shipping unoptimised (homescoop#473).
+    16.0.0-1: patches/ripgrep-wasi-threads.patch applies to the unpacked
+    .crate: on wasm32-wasip1 (no atomics) the thread count is always 1, so
+    -j/--threads and the new RIPGREP_THREADS are accepted and give the
+    single-threaded output. Without it a count above 1 takes the parallel
+    path, which fails on WASI (rg: unsupported platform; --files panics in
+    thread::spawn). Both patches apply with --fuzz=0, and
+    GIT_CEILING_DIRECTORIES keeps a checkout's git rev out of rg --version.
