@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-impeccable`
 
-[Impeccable](https://impeccable.style) engine **0.1.32** for
+[Impeccable](https://impeccable.style) engine **0.1.33** for
 [slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm
 (`abi: "wasi"`: a module only, no Emscripten glue).
 
@@ -12,7 +12,7 @@ impeccable install --providers=claude -y   # downloads and verifies the signed s
 impeccable check
 impeccable generate-image --prompt "…" --out comps/hero.png   # needs OPENAI_API_KEY
 impeccable concept-seed --scope surface
-impeccable --version   # prints the engine version (e.g. 0.1.32)
+impeccable --version   # prints the engine version (e.g. 0.1.33)
 ```
 
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
@@ -47,7 +47,7 @@ handlers, ids, test hooks, scripts and label targets under the project's
 the kernel has it; without it, it refuses as it does outside a git work tree.
 `loop connect --mcp-only` (since 0.1.25) adds the Impeccable MCP server to
 each coding agent's own configuration, as upstream does on any OS. Since
-0.1.32 that server is the local `impeccable mcp`, which runs under the CLI's
+0.1.33 that server is the local `impeccable mcp`, which runs under the CLI's
 own sign-in. Neither the server nor the sign-in is in this build, so
 `loop connect --mcp-only` refuses with `needs the Impeccable MCP server; not
 available in this build yet` and changes nothing. Before 0.1.32 it wrote the
