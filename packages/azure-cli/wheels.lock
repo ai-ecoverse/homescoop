@@ -1,8 +1,8 @@
 # azure-cli's closure, written by src/lock.py; build.sh reads it. The "homescoop" lines come from npm (package.json), the rest from PyPI.
 # Do not edit by hand: after a version bump, run python3 packages/azure-cli/src/lock.py.
-# azure-cli 2.93.0
-# requirements 11d0f42401c801a7bf53b7fe62593af8871875292ed606715ff2afedba4212a9 https://raw.githubusercontent.com/Azure/azure-cli/azure-cli-2.93.0/src/azure-cli/requirements.py3.Linux.txt
-# exclude-newer 2026-11-15T23:22:49.243308Z
+# azure-cli 2.94.0
+# requirements 2bc1048bb11fa07b4f6ce89167acdac55cc104a5607b221fc6df46004fbd1d9a https://raw.githubusercontent.com/Azure/azure-cli/azure-cli-2.94.0/src/azure-cli/requirements.py3.Linux.txt
+# exclude-newer 2026-11-30T23:44:27.732955Z
 # excluded psutil 6.1.0: native (C), no wasix build; az imports it in a try, only to name the parent process (telemetry, which is off, and a PowerShell quoting hint)
 # homescoop bcrypt 5.0.0 @ai-ecoverse/py-bcrypt@5.0.0-1 upstream 3.2.0
 # homescoop cffi 2.1.1 @ai-ecoverse/py-cffi@2.1.1-2 upstream 2.0.0
@@ -19,8 +19,8 @@ azure-ai-agents 1.1.0 dep wheel f660bb0d564aeb88e33140ebc1e4700d2e36e2e12ee60c33
 azure-ai-projects 1.0.0 dep wheel 81369ed7a2f84a65864f57d3fa153e16c30f411a1504d334e184fb070165a3fa https://files.pythonhosted.org/packages/b5/db/7149cdf71e12d9737f186656176efc94943ead4f205671768c1549593efe/azure_ai_projects-1.0.0-py3-none-any.whl
 azure-appconfiguration 1.10.0b1 pin wheel 11fb8e67b541a14ea1d9d24518c404613bb2b574547903c59574a5967bb90581 https://files.pythonhosted.org/packages/33/14/c37cc0d25bd33d67646088d181847b4a6eff9c26b3b6d77c71729d299bc2/azure_appconfiguration-1.10.0b1-py3-none-any.whl
 azure-batch 15.0.0b1 pin wheel e9cacfa058405c77f27fbf35cecb8f3be81b220deed06d2d9535c8dacae5af10 https://files.pythonhosted.org/packages/2d/ef/9f9b818b30589f48909a5772c21a41653b44b98fb712526f35033a2ff864/azure_batch-15.0.0b1-py3-none-any.whl
-azure-cli 2.93.0 pin wheel 96c8b6c0ccad4576d8628641ec8beaf49872107fb30c9cad9feb82ff7b84ed2d https://files.pythonhosted.org/packages/48/9a/d8cf756229f4ab5c1fdf01db1c5d09f55cc4ce7ecbe12178d0d3a4c06861/azure_cli-2.93.0-py3-none-any.whl
-azure-cli-core 2.93.0 pin wheel e721cf38728d429be28de791abc352910c9233b719b80ddabebf92c150f6574a https://files.pythonhosted.org/packages/a8/ee/7e91bd67eaa249b3dca886271421924f533e15cc7370941b1ed587038926/azure_cli_core-2.93.0-py3-none-any.whl
+azure-cli 2.94.0 pin wheel 658ede471c896eb977dfc70c4269c3e0540abca0fbcab8540a1fb57f6204f774 https://files.pythonhosted.org/packages/47/e2/515ecdba6c3f6d95599f705b320bc888435a41d328b480194b71377d2c17/azure_cli-2.94.0-py3-none-any.whl
+azure-cli-core 2.94.0 pin wheel 5c617bc470348070a70e4266aa09977099e4e42d470f70ebbcc3f9eddfdd6e2f https://files.pythonhosted.org/packages/14/81/dd4b9212ef466ed6c6dbb2db4ab43d7f5847d987cfbafadf03f591226035/azure_cli_core-2.94.0-py3-none-any.whl
 azure-cli-telemetry 1.1.0 pin wheel 2fc12608c0cf0ea6e69b392af9cab92f1249340b8caff7e9674cf91b3becb337 https://files.pythonhosted.org/packages/7e/23/5940808a891282e7fdd240d689aedc91bc945b4eb653c15e694f45a4babc/azure_cli_telemetry-1.1.0-py3-none-any.whl
 azure-common 1.1.22 pin wheel c068d7379d6dc2f4093209cb7c3c1447e85d398374c628003aea9540d710ce4f https://files.pythonhosted.org/packages/e3/36/9946fa617f458f11766884c76c622810f4c111ee16c08eb8315e88330d66/azure_common-1.1.22-py2.py3-none-any.whl
 azure-core 1.39.0 pin wheel 4ac7b70fab5438c3f68770649a78daf97833caa83827f91df9c14e0e0ea7d34f https://files.pythonhosted.org/packages/7e/d6/8ebcd05b01a580f086ac9a97fb9fac65c09a4b012161cc97c21a336e880b/azure_core-1.39.0-py3-none-any.whl
@@ -48,7 +48,7 @@ azure-mgmt-compute 34.1.0 pin wheel 5de9c4ba12a79c69e2db3d880f93869a0a80e5c99d82
 azure-mgmt-containerinstance 10.2.0b1 pin wheel e907807279feae82d14e0692509e5196739c7a7370781a47336db5d369620d1e https://files.pythonhosted.org/packages/42/e8/c8e53b87f8d09c2e8ab32dcfb67064f361c80e6a81a04528220a3e7e3739/azure_mgmt_containerinstance-10.2.0b1-py3-none-any.whl
 azure-mgmt-containerregistry 15.1.0b3 pin wheel 8a2e03d99f6c6a1d2e615376ac9bee15760f8415ce6067b814a8502981c897ee https://files.pythonhosted.org/packages/d9/19/4cabb8dda08678aaf0eeb4796741784c44a0d93d1630b2c128d44218f820/azure_mgmt_containerregistry-15.1.0b3-py3-none-any.whl
 azure-mgmt-containerregistrytasks 1.0.0b1 pin wheel 1431d8f7290e115475ac84e90485cce0a79350e656fae8f7264683640e4f79be https://files.pythonhosted.org/packages/46/5c/806a87042149bcef5edcb8440fe77115a698bbd62fdba40dcacb7f81b1ee/azure_mgmt_containerregistrytasks-1.0.0b1-py3-none-any.whl
-azure-mgmt-containerservice 41.8.0 pin wheel ef6569e0efe1b82d99554bcb9fd6d888850267d5c4ec94d54544c1fee26b7476 https://files.pythonhosted.org/packages/d8/33/87b7c1db39e556a88e2db7276ddd695946b22acb93ac971bef7b09b1512e/azure_mgmt_containerservice-41.8.0-py3-none-any.whl
+azure-mgmt-containerservice 41.9.0 pin wheel 0c12efe3517eec09cde0448f74d67872a4d9fab14537fb95d60fe99f3b3e2eeb https://files.pythonhosted.org/packages/7b/8d/a6e9e329999ad6f26f463dc967b36a6f99f01727be771659f77eb859fb54/azure_mgmt_containerservice-41.9.0-py3-none-any.whl
 azure-mgmt-core 1.6.0 pin wheel 0460d11e85c408b71c727ee1981f74432bc641bb25dfcf1bb4e90a49e776dbc4 https://files.pythonhosted.org/packages/a0/26/c79f962fd3172b577b6f38685724de58b6b4337a51d3aad316a43a4558c6/azure_mgmt_core-1.6.0-py3-none-any.whl
 azure-mgmt-cosmosdb 10.0.0 pin wheel 36f61f40e230df6b8903392b6bd7a434418c5f98b93d934c1eb4d0991e2ae36b https://files.pythonhosted.org/packages/5c/2c/77909b16e232f8030f6f9c45df28db32e7778514a63de2f8d73963a41a7a/azure_mgmt_cosmosdb-10.0.0-py3-none-any.whl
 azure-mgmt-datalake-nspkg 3.0.1 pin wheel 2ac6fa13c55b87112199c5fb03a3098cefebed5f44ac34ab3d39b399951b22c4 https://files.pythonhosted.org/packages/48/3d/c65a520d93448923a96784582a0deafaae096cb37b444ae5d63b57f0562d/azure_mgmt_datalake_nspkg-3.0.1-py3-none-any.whl
@@ -114,9 +114,9 @@ azure-synapse-managedprivateendpoints 0.4.0 pin wheel 97f999b61af403764259524e02
 azure-synapse-spark 0.7.0 pin wheel 972b6957f3024fe467b27e5f14477a32a7e6aa29e1abb4108d9430abc48828bd https://files.pythonhosted.org/packages/13/65/13257808afbe56df91a82071d77ae6ab1d9eb080cae6d3e2119bff6a09fb/azure_synapse_spark-0.7.0-py2.py3-none-any.whl
 certifi 2026.10.23 pin wheel e9b54de76e530bb6cf0ccd036787103acb58fd42ba930ea8bf948ddbaa2f61d1 https://files.pythonhosted.org/packages/32/d1/a3652fe2c19134d0d15922177821d863cbd7e842d53a21bbe7e8e3a1b5ac/certifi-2026.10.23-py3-none-any.whl
 chardet 5.2.0 pin wheel e1cf59446890a00105fe7b7912492ea04b6e6f06d4b742b2c788469e34c82970 https://files.pythonhosted.org/packages/38/6f/f5fbc992a329ee4e0f288c1fe0e2ad9485ed064cac731ed2fe47dcc38cbf/chardet-5.2.0-py3-none-any.whl
-charset-normalizer 3.5.2 dep wheel b6b751274acb69d77b3323d6b7dbaa3c7fdfc1eb829b7eb61d262f32e1af9685 https://files.pythonhosted.org/packages/fc/ad/d07d7862a62ffa6d79d68074d14823243dd235a77c45262acbf6adeb28bf/charset_normalizer-3.5.2-py3-none-any.whl
+charset-normalizer 3.5.3 dep wheel 96e268b0cbda016ac519513294fcd17032264085b600abaac58b93049477e132 https://files.pythonhosted.org/packages/d2/0d/07ab8eb9b7015274353eac2add4067bde1ab1b51912bbae505392905eedd/charset_normalizer-3.5.3-py3-none-any.whl
 colorama 0.4.6 pin wheel 4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6 https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl
-decorator 5.3.1 dep wheel f47fe6fdbd2edd623ecfe36875d37aba411624e2670dd395dddae1358689bb3c https://files.pythonhosted.org/packages/05/7f/798705f5296a58ca505d600456748d1be48078eac8a7050d8a98bc9edb89/decorator-5.3.1-py3-none-any.whl
+decorator 5.3.2 dep wheel d3fb2a434ac31e231d14175ecbda823d83f26b7e45270cd7cd4d0350264b79e2 https://files.pythonhosted.org/packages/c0/bb/03ad4489fe19a410fe0065bbfb5424d28455eac9115e9cee7a56b6b1ec37/decorator-5.3.2-py3-none-any.whl
 deprecated 3.0.1 dep wheel eda314c115e8bc0fe52b90a6869e19240ac3cedb7449adfdba5981cf9ef693e1 https://files.pythonhosted.org/packages/82/f0/07de837adfa09d592747b82fd74316e88285d2d7057551f30e4b5ef81bd8/deprecated-3.0.1-py3-none-any.whl
 distro 1.6.0 pin wheel c8713330ab31a034623a9515663ed87696700b55f04556b97c39cd261aa70dc7 https://files.pythonhosted.org/packages/b3/8d/a0a5c389d76f90c766e956515d34c3408a1e18f60fbaa08221d1f6b87490/distro-1.6.0-py2.py3-none-any.whl
 fabric 3.2.2 pin wheel 91c47c0be68b14936c88b34da8a1f55e5710fd28397dac5d4ff2e21558113a6f https://files.pythonhosted.org/packages/d6/1f/e99e23ee01847147fa194e8d41cfcf2535a2dbfcb51414c541cadb15c5d7/fabric-3.2.2-py3-none-any.whl
@@ -145,7 +145,7 @@ pygments 2.21.0 dep wheel 2363c69b61c4a97c838da3b130dcd6468f4848992b21a82f2a63ec
 pyjwt 2.15.0 pin wheel 7a3742debf6b879e912dbb9819ceec1594be812452b78c5f2e2dfc56564954f8 https://files.pythonhosted.org/packages/e8/55/40e45bf052ee8ee12a4dfd785519660f8effa7b065442b91646ec6828619/pyjwt-2.15.0-py3-none-any.whl
 pysocks 1.7.1 pin wheel 2725bd0a9925919b9b51739eea5f9e2bae91e83288108a9ad338b2e3a4435ee5 https://files.pythonhosted.org/packages/8d/59/b4572118e098ac8e46e399a1dd0f2d85403ce8bbaad9ec79373ed6badaf9/PySocks-1.7.1-py3-none-any.whl
 python-dateutil 2.8.0 pin wheel 7e6584c74aeed623791615e26efd690f29817a27c73085b78e4bad02493df2fb https://files.pythonhosted.org/packages/41/17/c62faccbfbd163c7f57f3844689e3a78bae1f403648a6afb1d0866d87fbb/python_dateutil-2.8.0-py2.py3-none-any.whl
-pyyaml 6.0.3 dep sdist:lib/yaml d76623373421df22fb4cf8817020cbb7ef15c725b9d5e45f17e189bfc384190f https://files.pythonhosted.org/packages/05/8e/961c0007c59b8dd7729d542c61a4d537767a59645b82a0b521206e1e25c2/pyyaml-6.0.3.tar.gz
+pyyaml 6.0.4 dep sdist:lib/yaml e24bf71af8a432d7808fabff134d38dfe16d3cbb41f2873bb4b1e42422de0a1a https://files.pythonhosted.org/packages/76/b8/c0b780928e2fb1c87e9e375818c6f121da2398b071012d1747be300b83f4/pyyaml-6.0.4.tar.gz
 requests 2.33.0 pin wheel 3324635456fa185245e24865e810cecec7b4caf933d7eb133dcde67d48cee69b https://files.pythonhosted.org/packages/56/5d/c814546c2333ceea4ba42262d8c4d55763003e767fa169adc693bd524478/requests-2.33.0-py3-none-any.whl
 requests-oauthlib 1.2.0 pin wheel d3ed0c8f2e3bbc6b344fa63d6f933745ab394469da38db16bdddb461c7e25140 https://files.pythonhosted.org/packages/c2/e2/9fd03d55ffb70fe51f587f20bcf407a6927eb121de86928b34d162f0b1ac/requests_oauthlib-1.2.0-py2.py3-none-any.whl
 scp 0.13.2 pin wheel 26c0bbc7ea29c30ec096ae67b0afa7a6b7c557b2ce8f740109ee72a0d52af7d1 https://files.pythonhosted.org/packages/4d/7a/3d76dc5ad8deea79642f50a572e1c057cb27e8b427f83781a2c05ce4e5b6/scp-0.13.2-py2.py3-none-any.whl
