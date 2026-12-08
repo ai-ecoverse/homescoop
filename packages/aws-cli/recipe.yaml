@@ -6,7 +6,7 @@ builder: host
 # AWS CLI v2 tags are plain versions (2.40.4); v1 tags (1.x) are in the same
 # repo, and renovate.json keeps this pin on 2.x.
 # renovate: datasource=github-tags depName=aws/aws-cli
-version: "2.42.7"
+version: "2.43.0"
 npm: "@ai-ecoverse/aws-cli"
 summary: "The AWS Command Line Interface v2: aws, to manage AWS services from slicc."
 source:
@@ -14,7 +14,7 @@ source:
   # from. requirements/download-deps/system-sandbox-lock.txt in it pins every
   # dependency with its sha256; build.sh checks each wheel below against it.
   url: "https://awscli.amazonaws.com/awscli-{{version}}.tar.gz"
-  sha256: "03c37d38534d80429cb4f1fbb40a736fdc3195507030f364ad65e40ca64bac91"
+  sha256: "f58193856ec18fa91bf1b73b3d19f050a77bf06f0f03b811de8fca9817cf7ff8"
 # The pure-Python dependencies (the .whl sources), the versions the source
 # distribution's lock file pins (awscrt and ruamel.yaml.clib are native; see
 # about.notes). A version bump whose lock moves one of them fails the build
