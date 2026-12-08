@@ -16,8 +16,8 @@
     }
   ],
   "checklist": [
-    "reproducible: OpenSSL_version(OPENSSL_BUILT_ON) is the pinned SOURCE_DATE_EPOCH (the 3.5.9 release, Tue Sep 29 14:10:08 2026 UTC); build.sh also refuses a libcrypto.a without it",
-    "both flavours compile with only pkg-config openssl (that flavour's .pc, the shipped opensslconf.h/configuration.h) and link with -Wl,--fatal-warnings, then run; OpenSSL_version is 3.5.9",
+    "reproducible (3.5.10-1): build.sh sets SOURCE_DATE_EPOCH to the release date in the source's VERSION.dat at 00:00:00 UTC and refuses a libcrypto.a without that OPENSSL_BUILT_ON; cert/lib/release.mjs derives the same line from the release date OpenSSL_version prints, so the probe's OPENSSL_BUILT_ON must be exactly it (built on: Tue Dec  1 00:00:00 2026 UTC for 1 Dec 2026) and a bump needs no cert edit",
+    "both flavours compile with only pkg-config openssl (that flavour's .pc, the shipped opensslconf.h/configuration.h) and link with -Wl,--fatal-warnings, then run; OpenSSL_version names recipe.yaml's version (cert/lib/release.mjs; 3.5.9-N fails it, scripts/test/wasix-openssl-release-date.test.mjs)",
     "long/size_t/off_t-sensitive calls: BIO_seek/BIO_tell on a file BIO, BIO_get_mem_data (long), BIO_ctrl_pending (size_t), BIO_ctrl with a long argument",
     "sha256('abc')",
     "AES-256-GCM: GCM spec test case 16 encrypt (ciphertext + tag), and a flipped tag fails decrypt",

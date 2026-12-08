@@ -1,3 +1,5 @@
+import { checkVersionA } from './lib/release.mjs';
+
 /**
  * wasix-openssl-cli checklist, in the cert page's kernel (Chromium, users
  * enforce, no uplink): the offline commands, s_server and s_client on the
@@ -28,7 +30,7 @@ set +e
 
   const v = await sh('openssl version -a');
   assert.equal(v.status, 0, show(v));
-  assert.match(v.stdout, /^OpenSSL 3\.5\.9 29 Sep 2026 \(Library: OpenSSL 3\.5\.9 29 Sep 2026\)\nbuilt on: Tue Sep 29 14:10:08 2026 UTC\nplatform: linux-generic32\n/, show(v));
+  checkVersionA(assert, v.stdout);
   assert.match(v.stdout, /OPENSSLDIR: "\/etc\/ssl"\n/);
 
   const x = await sh(`${PKI}

@@ -24,4 +24,10 @@ comes from WASI `random_get`. The default `OPENSSLDIR` is `/etc/ssl`; programs
 that verify servers should point `SSL_CERT_FILE` at a CA bundle (in slicc,
 the kernel's).
 
+The build is reproducible: `OpenSSL_version(OPENSSL_BUILT_ON)` is not the time
+of the build but the release date from the source's `VERSION.dat` at 00:00:00
+UTC (`SOURCE_DATE_EPOCH`), e.g. `built on: Tue Dec  1 00:00:00 2026 UTC` for
+a release dated 1 Dec 2026, so two builds of one release give the same
+archives.
+
 Recipe: [homescoop/packages/wasix-openssl](https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-openssl).

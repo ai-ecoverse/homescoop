@@ -18,6 +18,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createSecureContext, createServer as createTlsServer } from 'node:tls';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ptySession } from '../../../scripts/browser-cert/context.mjs';
+import { checkVersionA, recipeVersion } from '../cert/lib/release.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
@@ -36,6 +37,7 @@ const ADDR = '93.184.216.34';
 const NAME = 'tls.test';
 const PKG = '/node_modules/@ai-ecoverse/wasix-openssl-cli';
 const HOME = '/home/agent';
+const OPENSSL = recipeVersion();
 
 const sh = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'inherit'] }).toString();
 const show = (r) => `rc=${r.status}\n--- stdout\n${(r.stdout ?? '').slice(-3000)}\n--- stderr\n${(r.stderr ?? '').slice(-3000)}`;
@@ -176,15 +178,13 @@ set +e
 `;
 
   const offline = {
-    async 'version -a: OpenSSL 3.5.9, the pinned build date, OPENSSLDIR /etc/ssl; list -disabled'({ run }) {
+    async "version -a: recipe.yaml's OpenSSL, built on its release date, OPENSSLDIR /etc/ssl; list -disabled"({ run }) {
       const r = await run('openssl version -a; openssl list -providers');
       assert.equal(r.status, 0, show(r));
-      assert.match(r.stdout, /^OpenSSL 3\.5\.9 29 Sep 2026 \(Library: OpenSSL 3\.5\.9 29 Sep 2026\)\n/, show(r));
-      assert.match(r.stdout, /built on: Tue Sep 29 14:10:08 2026 UTC\n/);
-      assert.match(r.stdout, /platform: linux-generic32\n/);
+      checkVersionA(assert, r.stdout, OPENSSL);
       assert.match(r.stdout, /OPENSSLDIR: "\/etc\/ssl"\n/);
       assert.match(r.stdout, /-DHAVE_FORK=0/);
-      assert.match(r.stdout, /name: OpenSSL Default Provider\n\s+version: 3\.5\.9\n\s+status: active/);
+      assert.match(r.stdout, new RegExp(`name: OpenSSL Default Provider\\n\\s+version: ${OPENSSL.replaceAll('.', '\\.')}\\n\\s+status: active`), show(r));
       const c = await run('openssl list -disabled');
       assert.equal(c.status, 0, show(c));
       assert.match(c.stdout, /^Disabled algorithms:\nENGINE\n/, show(c));

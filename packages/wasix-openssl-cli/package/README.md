@@ -99,7 +99,10 @@ no-engine no-async no-secure-memory no-afalgeng no-tests no-docs`, with
 `-DHAVE_FORK=0` and `-DNO_RECVMMSG -DNO_RECVMSG` (WASIX has no `CMSG`
 macros, so `BIO_dgram` uses `recvfrom`), on wasixcc and
 `@ai-ecoverse/wasix-sysroot` 2025.9.30-44 (static, no wasm exceptions, no
-asyncify). `openssl version -a` prints the options.
+asyncify). `openssl version -a` prints the options. Its `built on:` line is
+the release date from the source's `VERSION.dat` at 00:00:00 UTC
+(`SOURCE_DATE_EPOCH`), not the time of the build, so two builds of one
+release are the same.
 
 Licences: OpenSSL is Apache-2.0 (`LICENSE`). wasix-libc, which it links
 statically, and Mozilla's roots (MPL-2.0) are in `THIRD-PARTY-NOTICES.md`.

@@ -54,15 +54,14 @@ command -v wasixcc >/dev/null
 command -v openssl >/dev/null || { echo "homescoop wasix-openssl-cli: no host openssl for the roots' subject hashes" >&2; exit 1; }
 : "${WASM_INITIAL_MEMORY:?recipe.yaml wasm.initial-memory}"
 
-# Reproducible libcrypto: util/mkbuildinf.pl writes OpenSSL_version(
-# OPENSSL_BUILT_ON) from SOURCE_DATE_EPOCH, else the build time. Pinned to
-# the OpenSSL 3.5.9 release (GitHub release openssl-3.5.9, published
-# 2026-09-29T14:10:08Z), as in wasix-openssl; change it with the version.
-export SOURCE_DATE_EPOCH=1790691008
-BUILT_ON="built on: Tue Sep 29 14:10:08 2026 UTC"
-
 mkdir -p "$SRCS"
-homescoop_fetch "$SRC_URL" "$SRC_SHA" "$SRCS/openssl-$VERSION.tar.gz"
+TB="$SRCS/openssl-$VERSION.tar.gz"
+homescoop_fetch "$SRC_URL" "$SRC_SHA" "$TB"
+RELEASE_DATE="$(tar xzOf "$TB" "openssl-$VERSION/VERSION.dat" | sed -n 's/^RELEASE_DATE="\(.*\)"$/\1/p')"
+SOURCE_DATE_EPOCH="$(perl -MTime::Local=timegm -e 'my %m; @m{qw(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)} = 0 .. 11; ($ARGV[0] =~ /^([1-9]|[12][0-9]|3[01]) ([A-Z][a-z][a-z]) ([0-9]{4})$/ && exists $m{$2}) or die "VERSION.dat RELEASE_DATE \"$ARGV[0]\" is not D Mon YYYY\n"; print timegm(0, 0, 0, $1, $m{$2}, $3)' "$RELEASE_DATE")"
+export SOURCE_DATE_EPOCH
+BUILT_ON="built on: $(perl -e 'print scalar gmtime $ARGV[0]' "$SOURCE_DATE_EPOCH") UTC"
+echo "== wasix-openssl-cli: SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH, VERSION.dat's RELEASE_DATE $RELEASE_DATE ($BUILT_ON)"
 ROOTS_PEM="$SRCS/cacert-$ROOTS_VERSION.pem"
 homescoop_fetch "$ROOTS_URL" "$ROOTS_SHA" "$ROOTS_PEM"
 
