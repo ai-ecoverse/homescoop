@@ -6,7 +6,7 @@
 name: wasix-openssl-cli
 builder: host
 # renovate: datasource=github-releases depName=openssl/openssl extractVersion=^openssl-(?<version>3\.5\.\d+)$
-version: "3.5.9"
+version: "3.5.10"
 npm: "@ai-ecoverse/wasix-openssl-cli"
 summary: "OpenSSL 3.5.9's openssl command for slicc WASIX: x509, req, verify, s_client, s_server and the rest, without threads"
 reproducible: true

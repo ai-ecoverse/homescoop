@@ -5,7 +5,7 @@ name: wasix-openssl
 builder: host
 runner: pool
 # renovate: datasource=github-releases depName=openssl/openssl extractVersion=^openssl-(?<version>3\.5\.\d+)$
-version: "3.5.9"
+version: "3.5.10"
 npm: "@ai-ecoverse/wasix-openssl"
 summary: "OpenSSL 3.5 for slicc WASIX: static (lib/) and PIC (lib-pic/) libcrypto/libssl, headers, pkg-config"
 source:
