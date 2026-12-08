@@ -18,6 +18,8 @@ import { dirname, join, resolve } from 'node:path';
 import { createSecureContext, createServer as createTlsServer } from 'node:tls';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ptySession } from '../../../scripts/browser-cert/context.mjs';
+import { checkVersionA, recipeVersion } from '../cert/lib/release.mjs';
+import { CHAIN, passPhraseSteps, sClientWwwSteps } from '../cert/lib/terminal.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
@@ -36,6 +38,7 @@ const ADDR = '93.184.216.34';
 const NAME = 'tls.test';
 const PKG = '/node_modules/@ai-ecoverse/wasix-openssl-cli';
 const HOME = '/home/agent';
+const OPENSSL = recipeVersion();
 
 const sh = (cmd, args) => execFileSync(cmd, args, { stdio: ['ignore', 'pipe', 'inherit'] }).toString();
 const show = (r) => `rc=${r.status}\n--- stdout\n${(r.stdout ?? '').slice(-3000)}\n--- stderr\n${(r.stderr ?? '').slice(-3000)}`;
@@ -176,15 +179,13 @@ set +e
 `;
 
   const offline = {
-    async 'version -a: OpenSSL 3.5.9, the pinned build date, OPENSSLDIR /etc/ssl; list -disabled'({ run }) {
+    async "version -a: recipe.yaml's OpenSSL, built on its release date, OPENSSLDIR /etc/ssl; list -disabled"({ run }) {
       const r = await run('openssl version -a; openssl list -providers');
       assert.equal(r.status, 0, show(r));
-      assert.match(r.stdout, /^OpenSSL 3\.5\.9 29 Sep 2026 \(Library: OpenSSL 3\.5\.9 29 Sep 2026\)\n/, show(r));
-      assert.match(r.stdout, /built on: Tue Sep 29 14:10:08 2026 UTC\n/);
-      assert.match(r.stdout, /platform: linux-generic32\n/);
+      checkVersionA(assert, r.stdout, OPENSSL);
       assert.match(r.stdout, /OPENSSLDIR: "\/etc\/ssl"\n/);
       assert.match(r.stdout, /-DHAVE_FORK=0/);
-      assert.match(r.stdout, /name: OpenSSL Default Provider\n\s+version: 3\.5\.9\n\s+status: active/);
+      assert.match(r.stdout, new RegExp(`name: OpenSSL Default Provider\\n\\s+version: ${OPENSSL.replaceAll('.', '\\.')}\\n\\s+status: active`), show(r));
       const c = await run('openssl list -disabled');
       assert.equal(c.status, 0, show(c));
       assert.match(c.stdout, /^Disabled algorithms:\nENGINE\n/, show(c));
@@ -320,7 +321,7 @@ grep -E 'verify error|Verify return code' cli.out`);
 
     async 'a pass phrase typed on a terminal: the prompt, no echo, and the key opens with it'({ run, pty }) {
       const t = await pty(['openssl', 'genpkey', '-algorithm', 'EC', '-pkeyopt', 'ec_paramgen_curve:P-256', '-aes-256-cbc', '-out', 'typed.key'], {
-        steps: [{ expect: 'Enter PEM pass phrase:' }, { write: 'sekrit\r' }, { expect: 'Verifying - Enter PEM pass phrase:' }, { write: 'sekrit\r' }],
+        steps: passPhraseSteps('sekrit'),
       });
       assert.equal(t.status, 0, JSON.stringify(t));
       assert.doesNotMatch(t.out, /sekrit/, 'the terminal does not echo the pass phrase');
@@ -333,10 +334,10 @@ grep -E 'verify error|Verify return code' cli.out`);
 openssl s_server -accept 4435 -cert leaf.pem -key leaf.key -www -naccept 1 > www.out 2>&1; echo "server rc=$?"`);
       await run('for i in $(seq 100); do grep -q ACCEPT pki/www.out 2>/dev/null && break; sleep 0.1; done');
       const t = await pty(['openssl', 's_client', '-connect', 'localhost:4435', '-CAfile', 'pki/ca.pem', '-quiet'], {
-        steps: [{ expect: 'verify return:1\r\n' }, { write: 'GET / HTTP/1.0\r' }, { write: '\r', sleepMs: 200 }, { expect: 'Ciphers supported in s_server binary' }],
+        steps: sClientWwwSteps(),
       });
       assert.equal(t.status, 0, JSON.stringify(t).slice(0, 3000));
-      assert.match(t.out, /depth=1 O=homescoop, CN=throwaway test CA\r\nverify return:1\r\ndepth=0 CN=tls\.test\r\nverify return:1\r\n/, t.out.slice(0, 2000));
+      assert.match(t.out, CHAIN, t.out.slice(0, 2000));
       assert.match(t.out, /HTTP\/1\.0 200 ok\r/);
       assert.match((await srv).stdout, /server rc=0\n$/);
     },

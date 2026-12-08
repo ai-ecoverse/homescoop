@@ -19,3 +19,67 @@ after 20 s (22 s in all). With 0001, test/kernel.mjs's `speed ends on its own`
 case runs `speed -seconds 1 -bytes 1024 sha256` and `speed -seconds 1 -elapsed
 ecdsap256` in about 3 s together, in both runtimes, and cert/checklist.mjs
 runs the first in the browser.
+
+# Negative: the version -a row (3.5.10-1)
+
+`cert/checklist.mjs` and `test/kernel.mjs` no longer name a version or a
+date. `cert/lib/release.mjs` builds the exact first three lines of
+`openssl version -a` from `recipe.yaml`'s version and the release date the
+command prints: the same version and date for the command and the library,
+`built on:` that date at 00:00:00 UTC (`build.sh` sets `SOURCE_DATE_EPOCH`
+from `VERSION.dat`'s `RELEASE_DATE`), and `platform: linux-generic32`. The
+next OpenSSL bump needs no cert or build.sh edit.
+
+The published 3.5.9-1 (npm), `test/kernel.mjs --mode sync --only version` on
+this Mac:
+
+```text
++ 'OpenSSL 3.5.9 29 Sep 2026 (Library: OpenSSL 3.5.9 29 Sep 2026)\n' +
++   'built on: Tue Sep 29 14:10:08 2026 UTC\n' +
+- 'OpenSSL 3.5.10 29 Sep 2026 (Library: OpenSSL 3.5.10 29 Sep 2026)\n' +
+-   'built on: Tue Sep 29 00:00:00 2026 UTC\n' +
+```
+
+The PR's first build (Renovate's head 6aa1dd52, 3.5.10 still built with
+3.5.9's `SOURCE_DATE_EPOCH`, CI artifact host-wasix-openssl-cli-pr2456):
+
+```text
+  'OpenSSL 3.5.10 1 Dec 2026 (Library: OpenSSL 3.5.10 1 Dec 2026)\n' +
++   'built on: Tue Sep 29 14:10:08 2026 UTC\n' +
+-   'built on: Tue Dec  1 00:00:00 2026 UTC\n' +
+    'platform: linux-generic32\n'
+```
+
+`scripts/test/wasix-openssl-release-date.test.mjs` keeps both, and the near
+misses (a version prefix such as 3.5.1 or 3.5.100, another library date,
+another platform).
+
+# Negative: typing on a terminal too early (homescoop#2458, 3.5.10-1)
+
+`test/kernel.mjs`'s `s_client on a terminal` case typed `GET / HTTP/1.0` as
+soon as the first `verify return:1` showed. That line is the CA's
+(depth=1), so the echo could land in the middle of the leaf's line. CI run
+48105662869 (this PR at 910ef6e5, `createNodeKernel({ blocking: 'async',
+emscripten: 'kernel' })`) printed `depth=0 CN=tlGET / HTTP/1.0` and then
+`s.test`, and the exact chain assertion failed. The HTTP exchange itself had
+worked (200, TLS 1.3, verify 0).
+
+The steps now come from `cert/lib/terminal.mjs`:
+- `sClientWwwSteps()` waits for the leaf's `depth=0 CN=tls.test` and its
+  `verify return:1` before it types anything.
+- `passPhraseSteps()` waits 300 ms after each `Enter PEM pass phrase:`
+  prompt before typing. OpenSSL's UI prints the prompt first and turns the
+  echo off afterwards, so a pass phrase typed in between is echoed. Codex's
+  review of 910ef6e5 saw this once in a full local Node run. The browser
+  checklist's pty row uses the same steps.
+
+`scripts/test/wasix-openssl-cli-terminal.test.mjs` drives the harness's own
+`ptySession` with a fake terminal that echoes while echo is on:
+- **s_client:** the old steps split the chain, and the new ones keep it whole,
+  with the request's echo after the leaf's line.
+- **pass phrase:** the old steps show `sekrit`, and the new ones don't.
+- **static check:** neither spec types inline.
+
+On this Mac, the 910ef6e5 artifact with the new steps passed both cases in
+both runtimes three times over (`--only 'a pass phrase,s_client on a
+terminal'`).

@@ -58,3 +58,37 @@ sslprobe: wasm trap in thread 3: memory access out of bounds
 
 Its configuration.h has no `OPENSSL_THREADS`; CPython's `_ssl.c` / `_hashopenssl.c` refuse to compile against it.
 
+
+## 3.5.10-1 (the version row follows recipe.yaml and the release date)
+
+`cert/probe.mjs` no longer names a version or a date. `cert/lib/release.mjs`
+takes the version from `recipe.yaml`, and the build date from the release
+date that `OpenSSL_version` prints: `build.sh` sets `SOURCE_DATE_EPOCH` to
+`VERSION.dat`'s `RELEASE_DATE` at 00:00:00 UTC, so `OPENSSL_BUILT_ON` must be
+exactly that day (`built on: Tue Dec  1 00:00:00 2026 UTC` for 1 Dec 2026).
+The next OpenSSL bump needs no cert or build.sh edit.
+
+The published 3.5.9-4 (npm), the same cert on this Mac (slicc-kernel
+1.132.1's Node entry):
+
+```text
+FAIL cert/probe.mjs
+AssertionError [ERR_ASSERTION]: sslprobe: OpenSSL_version names 3.5.9, recipe.yaml's version is 3.5.10
+```
+
+The PR's first build (Renovate's head 6aa1dd52, 3.5.10 still built with
+3.5.9's `SOURCE_DATE_EPOCH=1790691008`, CI artifact host-wasix-openssl-pr2456):
+
+```text
+FAIL cert/probe.mjs
+AssertionError [ERR_ASSERTION]: sslprobe: OPENSSL_BUILT_ON is not SOURCE_DATE_EPOCH, the release date 1 Dec 2026 (VERSION.dat)
++ 'built on: Tue Sep 29 14:10:08 2026 UTC'
+- 'built on: Tue Dec  1 00:00:00 2026 UTC'
+```
+
+Without the version row, that build passes every other row of the probe in
+both flavours (AES-256-GCM, ECDSA, RSA, the TLS 1.3 handshake, threads): the
+red cert on 6aa1dd52 was the 3.5.9 pin, not a change in 3.5.10.
+`scripts/test/wasix-openssl-release-date.test.mjs` keeps both negatives, the
+near misses, and build.sh's derivation against perl's `gmtime` (what
+OpenSSL's `util/mkbuildinf.pl` writes).

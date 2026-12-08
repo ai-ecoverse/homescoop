@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasix-openssl",
-  "version": "3.5.9-4",
-  "description": "OpenSSL 3.5.9 for slicc WASIX: static (lib/) and PIC (lib-pic/) libcrypto.a and libssl.a, headers, pkg-config",
+  "version": "3.5.10-1",
+  "description": "OpenSSL 3.5.10 for slicc WASIX: static (lib/) and PIC (lib-pic/) libcrypto.a and libssl.a, headers, pkg-config",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -19,7 +19,7 @@
   ],
   "homescoop": {
     "recipe": "wasix-openssl",
-    "upstream": "3.5.9"
+    "upstream": "3.5.10"
   },
   "files": [
     "README.md",

@@ -18,12 +18,11 @@ rm -rf "$DEST/lib" "$DEST/lib-pic" "$DEST/include"
 JOBS="${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 unset CPPFLAGS LDFLAGS LIBRARY_PATH CPATH C_INCLUDE_PATH SDKROOT
 export WASIXCC_RUN_WASM_OPT=no
-# Reproducible libcrypto: util/mkbuildinf.pl writes OpenSSL_version(
-# OPENSSL_BUILT_ON) from SOURCE_DATE_EPOCH, else the build time. Pinned to
-# the OpenSSL 3.5.9 release (GitHub release openssl-3.5.9, published
-# 2026-09-29T14:10:08Z); change it with the version.
-export SOURCE_DATE_EPOCH=1790691008
-BUILT_ON="built on: Tue Sep 29 14:10:08 2026 UTC"
+RELEASE_DATE="$(tar xzOf "$TB" "openssl-$VERSION/VERSION.dat" | sed -n 's/^RELEASE_DATE="\(.*\)"$/\1/p')"
+SOURCE_DATE_EPOCH="$(perl -MTime::Local=timegm -e 'my %m; @m{qw(Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec)} = 0 .. 11; ($ARGV[0] =~ /^([1-9]|[12][0-9]|3[01]) ([A-Z][a-z][a-z]) ([0-9]{4})$/ && exists $m{$2}) or die "VERSION.dat RELEASE_DATE \"$ARGV[0]\" is not D Mon YYYY\n"; print timegm(0, 0, 0, $1, $m{$2}, $3)' "$RELEASE_DATE")"
+export SOURCE_DATE_EPOCH
+BUILT_ON="built on: $(perl -e 'print scalar gmtime $ARGV[0]' "$SOURCE_DATE_EPOCH") UTC"
+echo "== wasix-openssl: SOURCE_DATE_EPOCH=$SOURCE_DATE_EPOCH, VERSION.dat's RELEASE_DATE $RELEASE_DATE ($BUILT_ON)"
 
 build_flavour() {
   # wasixcc only builds PIC with wasm exceptions (python's ehpic tree: legacy).
