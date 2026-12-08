@@ -14,7 +14,7 @@ source:
   # its sha256; build.sh refuses a lock made from other bytes, then fetches
   # every wheel in the lock and checks it against the lock's sha256.
   url: "https://raw.githubusercontent.com/Azure/azure-cli/azure-cli-{{version}}/src/azure-cli/requirements.py3.Linux.txt"
-  sha256: "11d0f42401c801a7bf53b7fe62593af8871875292ed606715ff2afedba4212a9"
+  sha256: "2bc1048bb11fa07b4f6ce89167acdac55cc104a5607b221fc6df46004fbd1d9a"
 sources:
   trim:
     # Upstream's scripts/trim_sdk.py, which its deb, rpm and docker builds run
