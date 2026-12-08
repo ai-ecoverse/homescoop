@@ -64,10 +64,12 @@ are all Renovate's and whose `recipe-sha` check failed on that head. For each,
 in a temporary worktree, it rebases onto main (so the branch's own scripts,
 which the `recipe-sha` job runs, are main's), runs the printed command for each
 touched recipe with `RECIPE_SHA_BASE=origin/main` (and, for an unkernel bump,
-`scripts/refresh-unkernel-meta.mjs`, below), and commits only
+`scripts/refresh-unkernel-meta.mjs`, and for an azure-cli bump,
+`scripts/refresh-azure-cli-lock.mjs`, both below), and commits only
 `packages/<pkg>/recipe.yaml`, `package/package.json`, `package/README.md` and
 `README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
-and the images' `package/LICENSE`) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
+and the images' `package/LICENSE`; for azure-cli also
+`packages/azure-cli/wheels.lock`) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
 Renovate keeps rebasing the branch; a Renovate rebase drops the commit and the
 next run writes it again). It pushes with `--force-with-lease` against the head
 it read, so a push that races Renovate or a queued PR is refused and retried
@@ -170,6 +172,54 @@ nothing. `scripts/test/unkernel-meta-refresh.test.mjs` replays the
 commit, the refresh's and a88a263c, with small stand-in images): the refresh
 writes exactly a88a263c's metadata.
 
+**An azure-cli bump regenerates `wheels.lock` too.** azure-cli's build installs
+the closure `packages/azure-cli/wheels.lock` pins, and its `build.sh` refuses a
+lock made for another release, from other requirements bytes or for other
+py-* pins, so before #2453 every bump arrived red until someone ran
+`src/lock.py` by hand (#2452's c5cf8f5d). When a refresh touches
+`packages/azure-cli/recipe.yaml`, or the `@ai-ecoverse/py-*` pins in
+`packages/azure-cli/package/package.json` end up other than main's,
+`renovate-refresh.mjs` runs `node scripts/refresh-azure-cli-lock.mjs` (through
+`gate.mjs`, so a run without an `azure-cli-lock: PASS` line fails) after the
+sha256 and version refresh. The hook runs
+`python3 -I packages/azure-cli/src/lock.py --no-build`:
+
+- with uv 0.6.6 only, the uv the lock is made with. The job installs it from
+  uv's release tarball, checked against a pinned sha256 before it is unpacked;
+  any other uv (or none) fails the refresh.
+- with `--no-build` on uv's command line, so uv builds no sdist and no
+  package's build backend runs in a job that holds the App's write token. A
+  shim ahead of the real uv on lock.py's `PATH` refuses any uv call without
+  `--no-build`, or with `--build`. With `--no-build` uv uses a version only if
+  it has a wheel uv could install for CPython 3.15 on Linux, even where it
+  would only have read another wheel's metadata: 2.94.0's closure resolves to
+  the same lock byte for byte; 2.93.0's would not have (PyYAML 6.0.3 had no
+  3.15 wheel). Such a bump stays with a person, who can run `lock.py` without
+  the flag.
+- in a fresh uv cache, with `UV_NO_CONFIG=1` and `UV_PYTHON_DOWNLOADS=never`,
+  and with no `UV_*`, `PIP_*` or `PYTHON*` variable and no token from the
+  caller (`GH_TOKEN`, the App's, stays with `renovate-refresh.mjs`).
+
+`lock.py` gives uv an `--exclude-newer` one millisecond after the newest pinned
+file's upload. uv takes only files uploaded before that time, to the
+millisecond, so with the upload time itself it left out the release's newest
+file (azure-cli-core's wheel) and selected the sdist, reading the left-out
+wheel's metadata; with `--no-build` that fails. The header still records the
+upload time.
+
+The lock lock.py writes must name the recipe's release, its requirements
+sha256 and every py-* pin in `package.json`, as `build.sh` checks. Anything
+else fails closed: lock.py refusing the closure (a new native package, a
+closure that doesn't accept the py-* pins, a dependency with no usable wheel),
+a download that fails, or a lock that doesn't match. `wheels.lock` is left as
+it was, nothing is pushed, and the PR gets the needs-a-hand comment. Renovate
+never moves the py-* pins (re-pins in shipped manifests are off), so today an
+azure-cli recipe bump is what runs it; a refresh of another recipe that moved
+them would hand, since only azure-cli's refresh may write its files.
+`scripts/test/azure-cli-lock-refresh.test.mjs` covers the refresh with a stub
+lock.py and a stub uv, and runs the real lock.py against stubbed PyPI, npm and
+uv, with no network.
+
 The PR run downloads the expanded URL and checks the PR branch's `sha256`
 (see above), and also refreshes sha256 in the host-build checkout. A bump whose patches no
 longer apply fails at `homescoop_apply_patches` with a patch error, not
@@ -209,7 +259,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | package | upstream | notes |
 | --- | --- | --- |
 | aws-cli | `aws/aws-cli` | github-tags, `2.x` only (renovate.json: the repo tags v1 too); the recipe pins AWS's source distribution, and build.sh checks the recipe's wheels against its `system-sandbox-lock.txt`, so a bump that moves a dependency fails until the wheel `sources:` follow |
-| azure-cli | PyPI `azure-cli` | `pypi`; the recipe pins upstream's `requirements.py3.Linux.txt` and `trim_sdk.py` at the release tag (the sha256 refresh fills both). A bump also needs `python3 packages/azure-cli/src/lock.py` (uv and the network) to rewrite `wheels.lock`: build.sh refuses a lock made for another release, and the refresh automation doesn't run it. The native packages (cryptography, PyNaCl, bcrypt, pyOpenSSL, cffi, pycparser) are the `@ai-ecoverse/py-*` pins in its `package.json`, not PyPI files: the lock names them, so a bump fetches no wheel for them, and moving one of those pins needs `lock.py` again too. `can-launch-browser-wasi.patch` may need a refresh |
+| azure-cli | PyPI `azure-cli` | `pypi`; the recipe pins upstream's `requirements.py3.Linux.txt` and `trim_sdk.py` at the release tag (the sha256 refresh fills both). A bump also needs `wheels.lock` rewritten by `src/lock.py` (uv and the network): build.sh refuses a lock made for another release, and the refresh runs it (`scripts/refresh-azure-cli-lock.mjs`, #2453, above). The native packages (cryptography, PyNaCl, bcrypt, pyOpenSSL, cffi, pycparser) are the `@ai-ecoverse/py-*` pins in its `package.json`, not PyPI files: the lock names them, so a bump fetches no wheel for them, and moving one of those pins needs `lock.py` again too. `can-launch-browser-wasi.patch` may need a refresh |
 | bash | savannah `bash.git` | tags `bash-X.Y` |
 | cmake | `Kitware/CMake` | github-releases |
 | coreutils | savannah `coreutils.git` | |

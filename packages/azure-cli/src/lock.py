@@ -40,6 +40,7 @@ the requirements file it was made from, which build.sh checks against the
 recipe's pin.
 """
 import concurrent.futures as cf
+import datetime
 import hashlib
 import json
 import os
@@ -108,6 +109,11 @@ def homescoop():
     return out
 
 
+def after(stamp):
+    t = datetime.datetime.fromisoformat(stamp.replace("Z", "+00:00")) + datetime.timedelta(milliseconds=1)
+    return t.strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+
+
 def get(url):
     with urllib.request.urlopen(url) as r:
         return r.read()
@@ -153,6 +159,9 @@ def pins_of(text):
 
 
 def main():
+    if sys.argv[1:] not in ([], ["--no-build"]):
+        sys.exit("usage: lock.py [--no-build]")
+    build = sys.argv[1:]
     version, req_url = recipe()
     req = get(req_url)
     req_sha = hashlib.sha256(req).hexdigest()
@@ -182,8 +191,8 @@ def main():
         # An override with a marker that never holds removes the package from
         # every dependency list, so what only it needed goes too.
         open(over, "w").write("\n".join(keep + [f'{n} ; python_version < "0"' for n in sorted(EXCLUDE)]) + "\n")
-        subprocess.run(["uv", "pip", "compile", inp, "--override", over, "--python-version", "3.15",
-                        "--python-platform", "x86_64-unknown-linux-gnu", "--exclude-newer", upload,
+        subprocess.run(["uv", "pip", "compile", inp, "--override", over, *build, "--python-version", "3.15",
+                        "--python-platform", "x86_64-unknown-linux-gnu", "--exclude-newer", after(upload),
                         "--no-header", "--no-annotate", "-o", out], check=True)
         resolved = {}
         for line in open(out):
