@@ -1,4 +1,5 @@
 import { checkVersionA } from './lib/release.mjs';
+import { passPhraseSteps } from './lib/terminal.mjs';
 
 /**
  * wasix-openssl-cli checklist, in the cert page's kernel (Chromium, users
@@ -87,7 +88,7 @@ openssl s_client -connect 127.0.0.1:4434 -CAfile other.pem -verify_return_error 
     cwd: HOME,
     user: 'certossl',
     timeoutMs: 30000,
-    steps: [{ expect: 'Enter PEM pass phrase:' }, { write: 'sekrit\r' }, { expect: 'Verifying - Enter PEM pass phrase:' }, { write: 'sekrit\r' }],
+    steps: passPhraseSteps('sekrit'),
   });
   assert.equal(term.status, 0, show(term));
   assert.doesNotMatch(term.out, /sekrit/);

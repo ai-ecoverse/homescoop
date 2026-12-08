@@ -53,3 +53,33 @@ The PR's first build (Renovate's head 6aa1dd52, 3.5.10 still built with
 `scripts/test/wasix-openssl-release-date.test.mjs` keeps both, and the near
 misses (a version prefix such as 3.5.1 or 3.5.100, another library date,
 another platform).
+
+# Negative: typing on a terminal too early (homescoop#2458, 3.5.10-1)
+
+`test/kernel.mjs`'s `s_client on a terminal` case typed `GET / HTTP/1.0` as
+soon as the first `verify return:1` showed. That line is the CA's
+(depth=1), so the echo could land in the middle of the leaf's line. CI run
+48105662869 (this PR at 910ef6e5, `createNodeKernel({ blocking: 'async',
+emscripten: 'kernel' })`) printed `depth=0 CN=tlGET / HTTP/1.0` and then
+`s.test`, and the exact chain assertion failed. The HTTP exchange itself had
+worked (200, TLS 1.3, verify 0).
+
+The steps now come from `cert/lib/terminal.mjs`:
+- `sClientWwwSteps()` waits for the leaf's `depth=0 CN=tls.test` and its
+  `verify return:1` before it types anything.
+- `passPhraseSteps()` waits 300 ms after each `Enter PEM pass phrase:`
+  prompt before typing. OpenSSL's UI prints the prompt first and turns the
+  echo off afterwards, so a pass phrase typed in between is echoed. Codex's
+  review of 910ef6e5 saw this once in a full local Node run. The browser
+  checklist's pty row uses the same steps.
+
+`scripts/test/wasix-openssl-cli-terminal.test.mjs` drives the harness's own
+`ptySession` with a fake terminal that echoes while echo is on:
+- **s_client:** the old steps split the chain, and the new ones keep it whole,
+  with the request's echo after the leaf's line.
+- **pass phrase:** the old steps show `sekrit`, and the new ones don't.
+- **static check:** neither spec types inline.
+
+On this Mac, the 910ef6e5 artifact with the new steps passed both cases in
+both runtimes three times over (`--only 'a pass phrase,s_client on a
+terminal'`).

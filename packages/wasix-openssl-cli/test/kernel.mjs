@@ -19,6 +19,7 @@ import { createSecureContext, createServer as createTlsServer } from 'node:tls';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ptySession } from '../../../scripts/browser-cert/context.mjs';
 import { checkVersionA, recipeVersion } from '../cert/lib/release.mjs';
+import { CHAIN, passPhraseSteps, sClientWwwSteps } from '../cert/lib/terminal.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
@@ -320,7 +321,7 @@ grep -E 'verify error|Verify return code' cli.out`);
 
     async 'a pass phrase typed on a terminal: the prompt, no echo, and the key opens with it'({ run, pty }) {
       const t = await pty(['openssl', 'genpkey', '-algorithm', 'EC', '-pkeyopt', 'ec_paramgen_curve:P-256', '-aes-256-cbc', '-out', 'typed.key'], {
-        steps: [{ expect: 'Enter PEM pass phrase:' }, { write: 'sekrit\r' }, { expect: 'Verifying - Enter PEM pass phrase:' }, { write: 'sekrit\r' }],
+        steps: passPhraseSteps('sekrit'),
       });
       assert.equal(t.status, 0, JSON.stringify(t));
       assert.doesNotMatch(t.out, /sekrit/, 'the terminal does not echo the pass phrase');
@@ -333,10 +334,10 @@ grep -E 'verify error|Verify return code' cli.out`);
 openssl s_server -accept 4435 -cert leaf.pem -key leaf.key -www -naccept 1 > www.out 2>&1; echo "server rc=$?"`);
       await run('for i in $(seq 100); do grep -q ACCEPT pki/www.out 2>/dev/null && break; sleep 0.1; done');
       const t = await pty(['openssl', 's_client', '-connect', 'localhost:4435', '-CAfile', 'pki/ca.pem', '-quiet'], {
-        steps: [{ expect: 'verify return:1\r\n' }, { write: 'GET / HTTP/1.0\r' }, { write: '\r', sleepMs: 200 }, { expect: 'Ciphers supported in s_server binary' }],
+        steps: sClientWwwSteps(),
       });
       assert.equal(t.status, 0, JSON.stringify(t).slice(0, 3000));
-      assert.match(t.out, /depth=1 O=homescoop, CN=throwaway test CA\r\nverify return:1\r\ndepth=0 CN=tls\.test\r\nverify return:1\r\n/, t.out.slice(0, 2000));
+      assert.match(t.out, CHAIN, t.out.slice(0, 2000));
       assert.match(t.out, /HTTP\/1\.0 200 ok\r/);
       assert.match((await srv).stdout, /server rc=0\n$/);
     },
