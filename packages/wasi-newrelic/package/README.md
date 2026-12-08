@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasi-newrelic
 
-The [New Relic CLI](https://github.com/newrelic/newrelic-cli) 0.117.2 as a
+The [New Relic CLI](https://github.com/newrelic/newrelic-cli) 0.117.3 as a
 WASI preview1 command for SLICC: `newrelic`. On
 `@ai-ecoverse/slicc-kernel` ≥ 1.187.0, `host/newrelic-host.mjs` (loaded
 through `slicc.commands.newrelic.imports`) sends its HTTP requests
@@ -12,8 +12,8 @@ pnpm add -g @ai-ecoverse/wasi-newrelic
 NEW_RELIC_API_KEY=NRAK-… newrelic nerdgraph query '{ actor { user { name } } }'
 ```
 
-`bin/newrelic.wasm` is built by homescoop from New Relic's source (v0.117.2,
-commit `9af3c86`) with Go 1.27.4 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
+`bin/newrelic.wasm` is built by homescoop from New Relic's source (v0.117.3,
+commit `c8e84b5`) with Go 1.27.4 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
 -trimpath`) and upstream's release ldflags, so it is not an upstream
 release. The patches:
 
