@@ -2,7 +2,7 @@
 
 The Azure CLI: az, to manage Azure resources from slicc.
 
-This is Microsoft's own Azure CLI, release 2.93.0, not a reimplementation. It
+This is Microsoft's own Azure CLI, release 2.94.0, not a reimplementation. It
 runs on `@ai-ecoverse/wasix-python`, which it installs, with the Python
 packages upstream pins for the release. The ones with native code
 (cryptography, PyNaCl, bcrypt, cffi) and pyOpenSSL come from homescoop's
@@ -77,7 +77,7 @@ other tools.
 - **One small patch** (in the recipe): plain `az login` checks for a browser
   on WASI as it does on Linux, so it falls back to the device code instead of
   waiting for a browser.
-- **Newer native packages than upstream pins.** azure-cli 2.93.0 pins
+- **Newer native packages than upstream pins.** azure-cli 2.94.0 pins
   cryptography 48.0.1, bcrypt 3.2.0, pyOpenSSL 26.2.0 and cffi 2.0.0; this
   package has the homescoop builds of cryptography 50.0.2, bcrypt 5.0.0,
   pyOpenSSL 26.4.0 and cffi 2.1.1 (PyNaCl 1.6.2 is upstream's). Every range
