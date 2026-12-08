@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasix-openssl-cli
 
-OpenSSL 3.5.9's `openssl` command for [slicc](https://github.com/ai-ecoverse/slicc)'s
+OpenSSL 3.5.10's `openssl` command for [slicc](https://github.com/ai-ecoverse/slicc)'s
 kernel, built for WASIX from the OpenSSL release. Recipe:
 [homescoop/packages/wasix-openssl-cli](https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-openssl-cli).
 The libraries alone, for linking, are `@ai-ecoverse/wasix-openssl`.

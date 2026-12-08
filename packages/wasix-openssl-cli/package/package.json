@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasix-openssl-cli",
-  "version": "3.5.9-1",
-  "description": "OpenSSL 3.5.9's openssl command: inspect and make certificates and keys, and talk TLS with s_client and s_server.",
+  "version": "3.5.10-1",
+  "description": "OpenSSL 3.5.10's openssl command: inspect and make certificates and keys, and talk TLS with s_client and s_server.",
   "license": "Apache-2.0 AND MPL-2.0",
   "engines": {
     "slicc-kernel": ">=1.186.0"
@@ -37,7 +37,7 @@
   },
   "homescoop": {
     "recipe": "wasix-openssl-cli",
-    "upstream": "3.5.9",
+    "upstream": "3.5.10",
     "roots": "curl cacert-2026-09-25.pem",
     "sysroot": "@ai-ecoverse/wasix-sysroot@2025.9.30-44"
   },
