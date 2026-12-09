@@ -31,12 +31,13 @@
  * a person or the coordinator. Prints nothing when there is nothing to do.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MANIFEST as AZURE_MANIFEST, lockNeeded, writes as azureLockWrites } from './refresh-azure-cli-lock.mjs';
 import { RECIPES as UNKERNEL_RECIPES, writes as unkernelWrites } from './refresh-unkernel-meta.mjs';
+import { parseRecipe } from './repack-inputs.mjs';
 
 export const MARKER = '<!-- homescoop:renovate-refresh -->';
 export const AUTHOR = { name: 'homescoop renovate-refresh', email: 'renovate-refresh@homescoop.invalid' };
@@ -80,6 +81,55 @@ export const strayPaths = (changed, pkgs) => {
   const ok = allowedPaths(pkgs);
   return changed.filter((p) => !ok.has(p));
 };
+
+const README_ONLY = new Set(['from', 'files']);
+
+export function repackBump(name, recipe, base) {
+  const repack = recipe?.repack;
+  if (!repack?.from || !base) return null;
+  const was = String(base.version ?? '');
+  const now = String(recipe.version ?? '');
+  if (was === now) return null;
+  const files = repack.files ?? [];
+  const carried = [
+    ...Object.keys(repack).filter((k) => !README_ONLY.has(k)).map((k) => `repack.${k}`),
+    ...(Array.isArray(files) ? files.map(String).filter((f) => f !== 'README.md').map((f) => `repack.files ${f}`) : [`repack.files ${JSON.stringify(files)}`]),
+  ];
+  if (carried.length) {
+    return {
+      hand: `${name}'s upstream moved (${was} → ${now}), so the repack of ${repack.from} can't stand, but its repack: block carries ${carried.join(', ')}, more than a README-only release, and a rebuild may not ship that; drop repack: by hand once the build carries the same change`,
+    };
+  }
+  return { from: String(repack.from), was, now };
+}
+
+export function dropRepack(text) {
+  const lines = String(text).split('\n');
+  const at = lines.findIndex((l) => /^repack:\s*$/.test(l));
+  if (at < 0 || lines.some((l, i) => i !== at && /^repack:/.test(l))) return null;
+  let end = at + 1;
+  while (end < lines.length && (!lines[end].trim() || /^\s/.test(lines[end]))) end++;
+  while (end > at + 1 && !lines[end - 1].trim()) end--;
+  let start = at;
+  while (start > 0 && lines[start - 1].startsWith('#')) start--;
+  return [...lines.slice(0, start), ...lines.slice(end)].join('\n');
+}
+
+export function unrepack(wt, name, baseText) {
+  const path = join(wt, 'packages', name, 'recipe.yaml');
+  const text = readFileSync(path, 'utf8');
+  const recipe = parseRecipe(name, text);
+  const bump = repackBump(name, recipe, baseText == null ? null : parseRecipe(name, baseText));
+  if (!bump || bump.hand) return bump;
+  const out = dropRepack(text);
+  const rest = { ...recipe };
+  delete rest.repack;
+  if (out === null || JSON.stringify(parseRecipe(name, out)) !== JSON.stringify(rest)) {
+    return { hand: `${name}'s upstream moved (${bump.was} → ${bump.now}), but its repack: block can't be dropped from recipe.yaml cleanly (one top-level \`repack:\` line with its indented keys); drop it by hand` };
+  }
+  writeFileSync(path, out);
+  return bump;
+}
 
 /** The recipe-sha check's conclusion on the PR head (statusCheckRollup), or null. */
 export function recipeSha(rollup) {
@@ -182,7 +232,15 @@ export function refresh(root, pr, { dryRun }) {
       return { hand: 'the branch does not rebase onto main cleanly', log: logs.join('\n') };
     }
     const env = { RECIPE_SHA_BASE: 'origin/main' };
+    const dropped = [];
     for (const p of pkgs) {
+      const base = spawnSync('git', ['show', `origin/main:packages/${p}/recipe.yaml`], { cwd: wt, encoding: 'utf8', maxBuffer: 1 << 24 });
+      const u = unrepack(wt, p, base.status === 0 ? base.stdout : null);
+      if (u?.hand) return { hand: u.hand, log: logs.join('\n') };
+      if (u) {
+        dropped.push(`  dropped repack: (from ${u.from}) from packages/${p}/recipe.yaml: the upstream moved ${u.was} → ${u.now}, so it rebuilds`);
+        logs.push(dropped[dropped.length - 1].trim());
+      }
       if (!step(process.execPath, ['scripts/refresh-recipe-sha.mjs', p], { env })) return { hand: `refresh-recipe-sha.mjs ${p} failed`, log: logs.join('\n') };
       if (!step(process.execPath, ['scripts/sync-package-version.mjs', p, '--write'])) return { hand: `sync-package-version.mjs ${p} --write failed`, log: logs.join('\n') };
     }
@@ -207,6 +265,7 @@ export function refresh(root, pr, { dryRun }) {
       'chore: refresh recipe sha256 and package version after version bump',
       '',
       `scripts/renovate-refresh.mjs ran, after rebasing onto main:`,
+      ...dropped,
       ...pkgs.map((p) => `  node scripts/refresh-recipe-sha.mjs ${p} && node scripts/sync-package-version.mjs ${p} --write`),
       ...(unkernel ? ['  node scripts/refresh-unkernel-meta.mjs'] : []),
       ...(lock ? ['  node scripts/refresh-azure-cli-lock.mjs'] : []),
