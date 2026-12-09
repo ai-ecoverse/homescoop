@@ -11,7 +11,7 @@ import { fakePython, lockFor, newestFrom } from '../browser-cert/python-range.mj
 import { pythonSeries, seriesRange } from '../check-exact-pins.mjs';
 import { COMMAND, FIXED_IN, SPURIOUS, checkExport, expectedExport, exportsSpurious } from '../../packages/wasi-uv/cert/export.mjs';
 import { SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, checkPrefix, checkRedirectFile, checkSync } from '../../packages/wasi-uv/cert/redirect.mjs';
-import notices, { ASTRAL_CODEC, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
+import notices, { ASTRAL_CODEC, ASTRAL_CODEC_COMMIT, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
 
 const dir = new URL('../../packages/wasi-uv/', import.meta.url);
 const pkg = JSON.parse(readFileSync(new URL('package/package.json', dir), 'utf8'));
@@ -174,11 +174,12 @@ test("NEGATIVE: 0.13.9-1's cert/notices.mjs, which still names rustls-native-cer
   assert.throws(() => checkCrateRefresh(crateVersions(), firstPatch, certMeta, patched09), new RegExp(`cert/notices\\.mjs's PATCHED names rustls-native-certs ${current.replaceAll('.', '\\.')}`));
 });
 
-const noticesOf = (crates) => [
+const astralSections = (crates, licence) => crates.map((c) => `## ${c} (MIT OR Apache-2.0)\n\n${licence}\n\nPermission is hereby granted, free of charge, to any person\n`);
+const noticesOf = (crates, astral = astralSections(ASTRAL_CODEC, ASTRAL_CODEC_LICENCE)) => [
   '# Third-party notices\n',
   '## Rust 1.99.0 standard library (MIT OR Apache-2.0)\n',
   ...crates.map(([name, version]) => `## ${name} ${version} (MIT)\n`),
-  ...ASTRAL_CODEC.map((c) => `## ${c} (MIT OR Apache-2.0)\n\n${ASTRAL_CODEC_LICENCE}\n\nPermission is hereby granted, free of charge, to any person\n`),
+  ...astral,
 ].join('\n');
 const runNotices = (text) => notices({ read: async () => text, assert, npmName: pkg.name });
 
@@ -190,6 +191,47 @@ test('NEGATIVE: the published 0.13.9-1 notices, with ## rustls-native-certs 0.8.
   const [, current] = crateVersions().find(([name]) => name === 'rustls-native-certs');
   const published = crateVersions().map(([name, version]) => [name, name === 'rustls-native-certs' ? '0.8.4' : version]);
   await assert.rejects(runNotices(noticesOf(published)), new RegExp(`patched homescoop-crates crate rustls-native-certs ${current.replaceAll('.', '\\.')}`));
+});
+
+const crateLicences = JSON.parse(readFileSync(new URL('../crate-licences.json', import.meta.url), 'utf8'));
+const ASTRAL_CODEC_MIT_SHA256 = '860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c';
+
+test("notices: every ASTRAL_CODEC crate is pinned in scripts/crate-licences.json to the astral-codec LICENSE-MIT the spec checks for", () => {
+  assert.equal(ASTRAL_CODEC.length, 3);
+  assert.match(ASTRAL_CODEC_COMMIT, /^[0-9a-f]{40}$/);
+  for (const crate of ASTRAL_CODEC) {
+    const pin = crateLicences[crate];
+    assert.ok(pin, `${crate} ships no licence file, so scripts/crate-licences.json must pin one or rust-crate-notices.mjs throws`);
+    assert.equal(pin.url, ASTRAL_CODEC_LICENCE, `${crate}'s pin is astral-codec's LICENSE-MIT at ${ASTRAL_CODEC_COMMIT}`);
+    assert.equal(pin.sha256, ASTRAL_CODEC_MIT_SHA256);
+  }
+});
+
+test('NEGATIVE: the published 0.13.10-2 notices, with astral-codec 0.0.16 at 072c722c, fail cert/notices.mjs', async () => {
+  const published0162 = 'https://raw.githubusercontent.com/astral-sh/astral-codec/072c722cbe4632ac4e938fa53bf15ce27ad4d5df/LICENSE-MIT';
+  const published = astralSections(['archive-trait 0.0.16', 'tar-codec 0.0.16', 'tar-framing 0.0.16'], published0162);
+  const first = ASTRAL_CODEC[0].replaceAll('.', '\\.');
+  await assert.rejects(runNotices(noticesOf(crateVersions(), published)), new RegExp(`THIRD-PARTY-NOTICES\\.md must name ${first}, the astral-codec release uv links`));
+  const stale = astralSections(ASTRAL_CODEC, published0162);
+  await assert.rejects(runNotices(noticesOf(crateVersions(), stale)), new RegExp(`${first} ships no licence file: its section carries astral-codec's LICENSE-MIT at ${ASTRAL_CODEC_COMMIT.slice(0, 8)}`));
+});
+
+test('notices: rust-crate-notices.mjs gives the astral-codec crates their pinned licence, and the result passes cert/notices.mjs', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'wasi-uv-notices-'));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const packages = ASTRAL_CODEC.map((crate) => {
+    const [name, version] = crate.split(' ');
+    const crateDir = join(root, `${name}-${version}`);
+    mkdirSync(crateDir);
+    writeFileSync(join(crateDir, 'Cargo.toml'), '');
+    return { name, version, license: 'MIT OR Apache-2.0', source: 'registry+https://github.com/rust-lang/crates.io-index', manifest_path: join(crateDir, 'Cargo.toml') };
+  });
+  writeFileSync(join(root, 'meta.json'), JSON.stringify({ packages }));
+  writeFileSync(join(root, 'tree.txt'), [`uv v${recipeVersion()} (/work/uv/crates/uv)`, ...ASTRAL_CODEC.map((c) => c.replace(' ', ' v'))].join('\n'));
+  const r = spawnSync(process.execPath, [new URL('../rust-crate-notices.mjs', import.meta.url).pathname, join(root, 'meta.json'), join(root, 'tree.txt')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.match(r.stdout, /Copyright \(c\) 2025 Astral Software Inc\./);
+  return runNotices(noticesOf(crateVersions(), [r.stdout]));
 });
 
 test("timeout.mjs logs the timeout it causes on purpose as expected, not as a 'wasi-uv: FAIL' line", async () => {

@@ -4,12 +4,12 @@
 name: wasi-uv
 builder: host
 # renovate: datasource=github-releases depName=astral-sh/uv
-version: "0.13.10"
+version: "0.13.12"
 npm: "@ai-ecoverse/wasi-uv"
 summary: "uv 0.13 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
 source:
   url: "https://github.com/astral-sh/uv/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "70ca6903100629c77f0539ed2944dcada30d05448eee8bae51a2b28c36b02ca9"
+  sha256: "da8b6683ba5b78de390e6a1196858d283e908020f251b0c6ba293dcaa0b038aa"
   epoch: "1792457197"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#675).
 reproducible: true
@@ -105,6 +105,16 @@ about:
     it pins and that uv finds and runs it, and cert/lib/one-python.mjs (a
     ci command) resolves the tarball next to npm's latest wasix-python
     with one python.
+    0.13.12-1: uv 0.13.12. astral-codec's archive-trait, tar-codec and
+    tar-framing move from 0.0.16 to 0.0.18 and still ship no licence
+    file, so scripts/crate-licences.json pins astral-codec's LICENSE-MIT
+    at 94c76a0b, the commit in their .cargo_vcs_info.json (the same text
+    as the 0.0.16 pins). The series and crates/cargo-util-0.2.32.patch
+    are re-anchored: the same changes, with every hunk at the line it
+    applies to, so git apply reports no offset. lock.json is unchanged.
+    engines.slicc-kernel >= 1.195.29, the floor of wasix-python 3.15.2-2
+    (homescoop#2440, #2441), and check-package-meta's ENGINES_FLOOR_KNOWN
+    no longer lists wasi-uv.
     crates/: hyper-util (dial via wasix-net), rustls-native-certs,
     cargo-util (compile on WASI), reqsign-core/-google/-http-send-reqwest
     and astral-reqwest-middleware/-retry (mechanical: wasm32 means

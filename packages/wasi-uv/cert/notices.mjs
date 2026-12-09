@@ -9,8 +9,9 @@ export const PATCHED = [
   'rustls-native-certs 0.8.5',
 ];
 
-export const ASTRAL_CODEC = ['archive-trait 0.0.16', 'tar-codec 0.0.16', 'tar-framing 0.0.16'];
-export const ASTRAL_CODEC_LICENCE = 'https://raw.githubusercontent.com/astral-sh/astral-codec/072c722cbe4632ac4e938fa53bf15ce27ad4d5df/LICENSE-MIT';
+export const ASTRAL_CODEC = ['archive-trait 0.0.18', 'tar-codec 0.0.18', 'tar-framing 0.0.18'];
+export const ASTRAL_CODEC_COMMIT = '94c76a0b8820799776ad137363fd93c298a70ead';
+export const ASTRAL_CODEC_LICENCE = `https://raw.githubusercontent.com/astral-sh/astral-codec/${ASTRAL_CODEC_COMMIT}/LICENSE-MIT`;
 
 export default async function ({ read, assert, npmName }) {
   const text = await read(`/node_modules/${npmName}/THIRD-PARTY-NOTICES.md`);
@@ -27,10 +28,10 @@ export default async function ({ read, assert, npmName }) {
   for (const crate of ASTRAL_CODEC) {
     const [name, version] = crate.split(' ');
     const at = text.search(new RegExp(`^## ${name} ${version.replace(/\./g, '\\.')} \\(MIT OR Apache-2\\.0\\)$`, 'm'));
-    assert.ok(at >= 0, `THIRD-PARTY-NOTICES.md must name ${crate}, which uv 0.13.8 links`);
+    assert.ok(at >= 0, `THIRD-PARTY-NOTICES.md must name ${crate}, the astral-codec release uv links (cert/notices.mjs's ASTRAL_CODEC)`);
     const end = text.indexOf('\n## ', at + 1);
     const section = text.slice(at, end < 0 ? undefined : end);
-    assert.ok(section.includes(ASTRAL_CODEC_LICENCE), `${crate} ships no licence file: its section carries astral-codec's LICENSE-MIT at 072c722c, pinned in scripts/crate-licences.json`);
+    assert.ok(section.includes(ASTRAL_CODEC_LICENCE), `${crate} ships no licence file: its section carries astral-codec's LICENSE-MIT at ${ASTRAL_CODEC_COMMIT.slice(0, 8)}, pinned in scripts/crate-licences.json`);
     assert.match(section, /Permission is hereby granted, free of charge/, `${crate}'s section has the MIT text`);
   }
 }

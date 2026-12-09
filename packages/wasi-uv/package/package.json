@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-uv",
-  "version": "0.13.10-2",
+  "version": "0.13.12-1",
   "description": "Astral's uv for SLICC, with uvx, to manage Python environments and packages.",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -31,11 +31,11 @@
     "access": "public"
   },
   "engines": {
-    "slicc-kernel": ">=1.104.1"
+    "slicc-kernel": ">=1.195.29"
   },
   "homescoop": {
     "recipe": "wasi-uv",
-    "upstream": "0.13.10"
+    "upstream": "0.13.12"
   },
   "slicc": {
     "abi": "wasi",
