@@ -1,7 +1,3 @@
-// hashpw/checkpw/gensalt/kdf against known answers (pyca/bcrypt 5.0.0 on
-// CPython, same inputs), random salts (getrandom's WASI random_get), and
-// the error paths: bad salts, rounds and types are Python exceptions, not a
-// panic=abort trap.
 const SCRIPT = String.raw`
 import json, threading, warnings
 import bcrypt
@@ -29,6 +25,8 @@ out["errors"] = [
     err(lambda: bcrypt.hashpw("str", bcrypt.gensalt())),
     err(lambda: bcrypt.checkpw(b"x", b"not a hash")),
     err(lambda: bcrypt.kdf(b"", b"salt", 32, 4)),
+    err(lambda: bcrypt.hashpw(b"x", b"$2b$04$KLMNOPQRSTUVWXYZabcdeu$extra")),
+    err(lambda: bcrypt.hashpw(b"x" * 73, bcrypt.gensalt(rounds=4))),
 ]
 res, bad = [], []
 def work(i):
@@ -49,7 +47,7 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `rc=${r.status} stderr=${r.stderr}`);
   const out = JSON.parse(r.stdout.trim().split('\n').pop());
   const o = JSON.stringify(out);
-  assert.equal(out.version, '5.0.0', o);
+  assert.equal(out.version, '5.1.0', o);
   assert.equal(out.hashpw, '$2b$04$KLMNOPQRSTUVWXYZabcdeu8iHYBzzjBZGweLxpoAKYtGY2q.pI.Gq', o);
   assert.ok(out['2a'].startsWith('$2a$04$KLMNOPQRSTUVWXYZabcde'), o);
   assert.equal(out.kdf4, '5bbf0cc293587f1c3635555c27796598d47e579071bf427e9d8fbe842aba34d9', o);
@@ -57,7 +55,7 @@ export default async function (ctx) {
   assert.deepEqual(out.salts, [20, ['$2b$04$']], `20 random salts, all different: ${o}`);
   assert.deepEqual(out.check, [true, false], o);
   assert.equal(out.prefix, '$2a$', o);
-  assert.deepEqual(out.errors, ['ValueError', 'ValueError', 'ValueError', 'TypeError', 'ValueError', 'ValueError'], o);
+  assert.deepEqual(out.errors, ['ValueError', 'ValueError', 'ValueError', 'TypeError', 'ValueError', 'ValueError', 'ValueError', 'ValueError'], o);
   assert.deepEqual(out.threads, [[0, 1, 2, 3], []], o);
-  console.log('bcrypt 5.0.0: hashpw and kdf (4 and 50 rounds) give CPython bcrypt 5.0.0\'s answers; 20 gensalt() salts all differ (random_get); checkpw accepts the password and refuses another; a bad salt, rounds, prefix, a str password, a non-hash and an empty kdf password raise ValueError/TypeError; 4 threads hash and check at once');
+  console.log('bcrypt 5.1.0: hashpw and kdf (4 and 50 rounds) give CPython bcrypt 5.1.0\'s answers; 20 gensalt() salts all differ (random_get); checkpw accepts the password and refuses another; a bad salt, a salt with a fourth $ field, rounds, prefix, a str password, a 73-byte password, a non-hash and an empty kdf password raise ValueError/TypeError; 4 threads hash and check at once');
 }

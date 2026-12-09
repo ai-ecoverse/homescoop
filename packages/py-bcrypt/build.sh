@@ -66,7 +66,8 @@ rm -rf "$PYDEV" && mkdir -p "$PYDEV"
 tar xzf "$SRC_FILE" -C "$PYDEV" package/bin/python.wasm package/package.json
 PYVER="$(node -p "require('$PYDEV/package/package.json').version")"
 PIN="$(node -p "require('$DEST/package.json').dependencies['@ai-ecoverse/wasix-python']")"
-[[ "$PIN" == ">=$PYVER <3.15.1" ]] || { echo "homescoop py-bcrypt: built against wasix-python $PYVER, package wants $PIN (expected >=$PYVER <3.15.1)" >&2; exit 1; }
+WANT="$(PYVER="$PYVER" node --input-type=module -e "import { pythonSeries } from '$ROOT/scripts/check-exact-pins.mjs'; console.log(pythonSeries(process.env.PYVER))")"
+[[ "$PIN" == "$WANT" ]] || { echo "homescoop py-bcrypt: built against wasix-python $PYVER, package wants $PIN (expected pythonSeries('$PYVER'): $WANT)" >&2; exit 1; }
 
 # --- the Rust build ----------------------------------------------------------
 SRC="$B/bcrypt-$VERSION"
@@ -75,12 +76,11 @@ tar xzf "$BCRYPT_TGZ" -C "$B"
 homescoop_apply_patches "$SRC"
 CRATE="$SRC/src/_bcrypt"
 fetch_src target_lexicon
-homescoop_rust_pyext_target_lexicon "$CRATE" "$SRC_FILE" 0.13.3
-# getrandom 0.3.3, the version src/_bcrypt/Cargo.lock locks (its checksum).
-GETRANDOM="$DL/getrandom-0.3.3.crate"
-homescoop_fetch https://static.crates.io/crates/getrandom/getrandom-0.3.3.crate \
-  26145e563e54f2cadc477553f1ec5ee650b00862f0a58bcd12cbdc5f0ea2d2f4 "$GETRANDOM"
-homescoop_rust_pyext_patch_crate "$CRATE" "$GETRANDOM" getrandom 0.3.3
+homescoop_rust_pyext_target_lexicon "$CRATE" "$SRC_FILE" 0.13.5
+GETRANDOM="$DL/getrandom-0.4.3.crate"
+homescoop_fetch https://static.crates.io/crates/getrandom/getrandom-0.4.3.crate \
+  300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099 "$GETRANDOM"
+homescoop_rust_pyext_patch_crate "$CRATE" "$GETRANDOM" getrandom 0.4.3
 homescoop_rust_pyext_pyo3_config "$B/pyo3-wasix-3.15.cfg"
 homescoop_rust_pyext_rustflags "$SRC" bcrypt
 TARGET="$HOMESCOOP_RUST_PYEXT_TARGET"
@@ -113,7 +113,7 @@ homescoop_rust_pyext_record "$HOSTPY" "$SITE" bcrypt "bcrypt-$VERSION.dist-info"
 homescoop_stage_license "$SRC/LICENSE"
 
 # --- notices -----------------------------------------------------------------
-homescoop_notices_begin "bcrypt/$SO (pyca/bcrypt $VERSION, Apache-2.0, see LICENSE) statically links these crates (getrandom 0.3.3 with homescoop's scripts/rust-pyext/getrandom-dl.patch), the wasix-org Rust standard library ($HOMESCOOP_RUST_PYEXT_WASIX_RUST) and scrt1.o of @ai-ecoverse/wasix-sysroot $HOMESCOOP_WASIX_SYSROOT_VERSION."
+homescoop_notices_begin "bcrypt/$SO (pyca/bcrypt $VERSION, Apache-2.0, see LICENSE) statically links these crates (getrandom 0.4.3 with homescoop's scripts/rust-pyext/getrandom-dl.patch), the wasix-org Rust standard library ($HOMESCOOP_RUST_PYEXT_WASIX_RUST) and scrt1.o of @ai-ecoverse/wasix-sysroot $HOMESCOOP_WASIX_SYSROOT_VERSION."
 homescoop_rust_pyext_notices "$CRATE" "$B"
 homescoop_compile_pyc "$SITE"
 echo "== py-bcrypt: staged $(du -sh "$DEST" | awk '{print $1}')"
