@@ -6,7 +6,7 @@ reproducible: true
 # renovate: datasource=pypi depName=bcrypt
 version: "5.1.0"
 npm: "@ai-ecoverse/py-bcrypt"
-summary: "bcrypt 5.0.0 for slicc WASIX CPython 3.15 (Rust _bcrypt side module)"
+summary: "bcrypt 5.1.0 for slicc WASIX CPython 3.15 (Rust _bcrypt side module)"
 source:
   url: "https://files.pythonhosted.org/packages/source/b/bcrypt/bcrypt-{{version}}.tar.gz"
   sha256: "f748f7c2d6fd375cc93d3fba7ef4a9e3a092421b8dbf34d8d4dc06be9492dfdd"

@@ -1,6 +1,6 @@
 # `@ai-ecoverse/py-bcrypt`
 
-[bcrypt](https://github.com/pyca/bcrypt) 5.0.0 for slicc WASIX CPython 3.15 (`cpython-315-wasm32-wasix`): `hashpw`, `checkpw`, `gensalt` and `kdf` (bcrypt-pbkdf, which paramiko uses for encrypted OpenSSH private keys).
+[bcrypt](https://github.com/pyca/bcrypt) 5.1.0 for slicc WASIX CPython 3.15 (`cpython-315-wasm32-wasix`): `hashpw`, `checkpw`, `gensalt` and `kdf` (bcrypt-pbkdf, which paramiko uses for encrypted OpenSSH private keys).
 
 ```sh
 python3 -c "import bcrypt; h = bcrypt.hashpw(b'secret', bcrypt.gensalt()); print(bcrypt.checkpw(b'secret', h))"
