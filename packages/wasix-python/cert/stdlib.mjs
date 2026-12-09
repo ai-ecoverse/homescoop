@@ -2,25 +2,28 @@
  * wasix-python 3.14.2-12 (homescoop#181): the built-in C modules against
  * known answers. hashlib/hmac (HACL* and OpenSSL 3.5.9), zlib/bz2/lzma
  * round trips, a TLS 1.3 handshake between two ssl.SSLObjects over memory
- * BIOs (self-signed P-256 cert below, valid to 2126), RAND, sqlite3
+ * BIOs (self-signed P-384 cert below, ecdsa-with-SHA384, valid to 2126), RAND, sqlite3
  * (3.54.0, -11's compile options plus MAX_SCHEMA), threads, subprocess (posix_spawn),
  * select on a pipe, time.tzset with POSIX TZ rules and strftime('%Z')
  * (3.14.2-13). `_ctypes` is covered by cert/ctypes.mjs (slicc-kernel#306).
  */
 const CERT = `-----BEGIN CERTIFICATE-----
-MIIBdTCCARqgAwIBAgIUYJ691OXDq1hZBNBhaN/YMEQ7xSMwCgYIKoZIzj0EAwIw
-FDESMBAGA1UEAwwJbG9jYWxob3N0MCAXDTI2MTAxMDA3MDgyM1oYDzIxMjYwOTE2
-MDcwODIzWjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwWTATBgcqhkjOPQIBBggqhkjO
-PQMBBwNCAARJwxbH7MINLJoqFMJqTjprPiDugBm32Vkz/9WRyXJY07J4tRrwan8s
-TpKOQ1iBEwKHq6xZWGMgahj9miwuS+pSo0gwRjAdBgNVHQ4EFgQUlpXZxJWrG9AD
-O7b4jiSGXnj81gwwDwYDVR0TAQH/BAUwAwEB/zAUBgNVHREEDTALgglsb2NhbGhv
-c3QwCgYIKoZIzj0EAwIDSQAwRgIhAOzlluYVaspdzMa/K970Fu+TnoBS0Bn4Vemb
-wCnwZgMkAiEA+kkuQQK9po1LI7eH+erWBGGGeRCzEGjhvCuupBCs0a0=
+MIIBsTCCATegAwIBAgIUOIPe/zroed4Cw7EAQSUPpkdEAMAwCgYIKoZIzj0EAwMw
+FDESMBAGA1UEAwwJbG9jYWxob3N0MCAXDTI2MTIwOTA4NDUxMloYDzIxMjYxMTE1
+MDg0NTEyWjAUMRIwEAYDVQQDDAlsb2NhbGhvc3QwdjAQBgcqhkjOPQIBBgUrgQQA
+IgNiAASt6xJZZhWse/jZe4Cj1t7dmYmoyfD9qKBC3OYbaqzr2p4NQXLV0LRI7u8o
+MzcZ4LJm99wCyPRqvFsRV6OGTUeUjm9JfVQvmbYi1vYXBmTmS76duOvdQGYyAteX
+gCYHE5ujSDBGMB0GA1UdDgQWBBTJTHYukDnQddqXIMk3tu7AK7y07DAPBgNVHRMB
+Af8EBTADAQH/MBQGA1UdEQQNMAuCCWxvY2FsaG9zdDAKBggqhkjOPQQDAwNoADBl
+AjEA6fuO/uZ345oIqflxSen5WozHxKBKQceXaty+rDPIOPCjxz6ecrNpzykMRUPZ
+LoiOAjB3TWsNtIbv6gyMcNtHRD+j6B08KkYnNONEWeGlkPQM1pFxWRGeioOsdeko
+jWmiHrU=
 -----END CERTIFICATE-----`;
 const KEY = `-----BEGIN PRIVATE KEY-----
-MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQglRtxRns4EBAnNmgS
-syLxFKwJonViFxYA7+1G7WhTtP+hRANCAARJwxbH7MINLJoqFMJqTjprPiDugBm3
-2Vkz/9WRyXJY07J4tRrwan8sTpKOQ1iBEwKHq6xZWGMgahj9miwuS+pS
+MIG2AgEAMBAGByqGSM49AgEGBSuBBAAiBIGeMIGbAgEBBDBhiv3euVex4dtRay1t
+8+flV9PMCi7lapplbszKiBZdaBU6wdpwSAcrAgiqXUdaFlahZANiAASt6xJZZhWs
+e/jZe4Cj1t7dmYmoyfD9qKBC3OYbaqzr2p4NQXLV0LRI7u8oMzcZ4LJm99wCyPRq
+vFsRV6OGTUeUjm9JfVQvmbYi1vYXBmTmS76duOvdQGYyAteXgCYHE5s=
 -----END PRIVATE KEY-----`;
 
 const SCRIPT = String.raw`

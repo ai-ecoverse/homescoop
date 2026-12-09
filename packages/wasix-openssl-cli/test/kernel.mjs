@@ -167,13 +167,13 @@ try {
   const PKI = `
 set -e
 mkdir -p pki && cd pki
-openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out ca.key
-openssl req -new -x509 -key ca.key -subj '/O=homescoop/CN=throwaway test CA' -days 2 \\
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out ca.key
+openssl req -new -x509 -key ca.key -sha384 -subj '/O=homescoop/CN=throwaway test CA' -days 2 \\
   -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign,cRLSign -out ca.pem
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out leaf.key
 openssl req -new -key leaf.key -subj /CN=${NAME} -out leaf.csr
 printf 'subjectAltName=DNS:${NAME},DNS:localhost,IP:127.0.0.1\\nextendedKeyUsage=serverAuth\\n' > leaf.ext
-openssl x509 -req -in leaf.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile leaf.ext -out leaf.pem
+openssl x509 -req -in leaf.csr -CA ca.pem -CAkey ca.key -CAcreateserial -sha384 -days 2 -extfile leaf.ext -out leaf.pem
 openssl req -new -x509 -newkey ed25519 -nodes -keyout other.key -subj '/CN=another CA' -days 2 -out other.pem 2>/dev/null
 set +e
 `;
@@ -199,11 +199,11 @@ openssl x509 -in leaf.pem -noout -text
 openssl x509 -in leaf.pem -noout -subject -issuer -ext subjectAltName -fingerprint -sha256`);
       assert.equal(r.status, 0, show(r));
       assert.match(r.stdout, /Issuer: O=homescoop, CN=throwaway test CA\n/);
-      assert.match(r.stdout, /Public Key Algorithm: id-ecPublicKey\n[\s\S]*NIST CURVE: P-256/);
+      assert.match(r.stdout, /Public Key Algorithm: id-ecPublicKey\n[\s\S]*NIST CURVE: P-384/);
       assert.match(r.stdout, /X509v3 Basic Constraints: critical\n\s+CA:TRUE/);
       assert.match(r.stdout, /Public-Key: \(2048 bit\)/);
       assert.match(r.stdout, /X509v3 Subject Alternative Name: \n\s+DNS:tls\.test, DNS:localhost, IP Address:127\.0\.0\.1/);
-      assert.match(r.stdout, /Signature Algorithm: ecdsa-with-SHA256/);
+      assert.match(r.stdout, /Signature Algorithm: ecdsa-with-SHA384/);
       assert.match(r.stdout, /subject=CN=tls\.test\nissuer=O=homescoop, CN=throwaway test CA\n/);
       assert.match(r.stdout, /sha256 Fingerprint=([0-9A-F]{2}:){31}[0-9A-F]{2}\n/);
     },
@@ -226,14 +226,15 @@ openssl asn1parse -in leaf.pem | head -5
 openssl pkey -in ca.key -pubout -out ca.pub && openssl pkey -pubin -in ca.pub -noout -text | head -1
 openssl req -in leaf.csr -noout -text | grep -E 'Subject:|Public-Key'
 printf 'signed bytes' > msg
-openssl dgst -sha256 -sign ca.key -out msg.sig msg && openssl dgst -sha256 -verify ca.pub -signature msg.sig msg
-printf 'other bytes' > msg && { openssl dgst -sha256 -verify ca.pub -signature msg.sig msg; echo "tampered rc=$?"; }
+openssl dgst -sha384 -sign ca.key -out msg.sig msg && openssl dgst -sha384 -verify ca.pub -signature msg.sig msg
+printf 'other bytes' > msg && { openssl dgst -sha384 -verify ca.pub -signature msg.sig msg; echo "tampered rc=$?"; }
 printf 'abc' | openssl dgst -sha256 -r
 printf 'abc' | openssl dgst -sha3-256
 printf 'hello openssl\\n' | openssl base64 | tee b64
 openssl base64 -d -in b64
 printf 'secret text' | openssl enc -aes-256-cbc -pbkdf2 -pass pass:pw -out ct && openssl enc -d -aes-256-cbc -pbkdf2 -pass pass:pw -in ct; echo
 openssl rand -hex 16 | grep -cE '^[0-9a-f]{32}$'
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out p256.key && openssl pkey -in p256.key -noout -text | head -1
 openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -aes256 -pass pass:pw -out enc.key && head -1 enc.key && openssl pkey -in enc.key -passin pass:pw -noout -text | head -1
 openssl genpkey -algorithm ML-DSA-65 -out mldsa.key && openssl pkey -in mldsa.key -noout -text | head -1
 openssl x509 -in leaf.pem -outform DER -out leaf.der && openssl x509 -inform DER -in leaf.der -noout -subject
@@ -242,14 +243,14 @@ openssl storeutl -noout -certs leaf.pem
 printf abc | openssl dgst -md4 -provider legacy -provider default`);
       assert.equal(r.status, 0, show(r));
       assert.match(r.stdout, /^ {4}0:d=0 {2}hl=4 l= *\d+ cons: SEQUENCE {10}\n/, show(r));
-      assert.match(r.stdout, /Public-Key: \(256 bit\)\n/);
+      assert.match(r.stdout, /Public-Key: \(384 bit\)\n/);
       assert.match(r.stdout, /Subject: CN=tls\.test\n\s+Public-Key: \(2048 bit\)/);
       assert.match(r.stdout, /Verified OK\nVerification failure\n[\s\S]*tampered rc=1\n/);
       assert.match(r.stdout, /ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad \*stdin\n/);
       assert.match(r.stdout, /SHA3-256\(stdin\)= 3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532\n/);
       assert.match(r.stdout, /aGVsbG8gb3BlbnNzbAo=\nhello openssl\n/);
       assert.match(r.stdout, /\nsecret text\n1\n/);
-      assert.match(r.stdout, /-----BEGIN ENCRYPTED PRIVATE KEY-----\nPrivate-Key: \(384 bit\)\nML-DSA-65 Private-Key:\n/, show(r));
+      assert.match(r.stdout, /\nPrivate-Key: \(256 bit\)\n-----BEGIN ENCRYPTED PRIVATE KEY-----\nPrivate-Key: \(384 bit\)\nML-DSA-65 Private-Key:\n/, show(r));
       assert.match(r.stdout, /subject=CN=tls\.test\n2\n0: Certificate\nTotal found: 1\nMD4\(stdin\)= a448017aaf21d8525fc10ae87aa6729d\n$/, show(r));
     },
 
@@ -283,8 +284,8 @@ SSL_CERT_DIR=/nonexistent openssl verify "$first"; echo "rc=$?"`);
       const ms = Date.now() - t;
       assert.match(r.stdout, /Doing sha256 ops for 1s on 1024 size blocks: \d+ sha256 ops in [\d.]+s\n[\s\S]*\nsha256 +[\d.]+k\n[\s\S]*rc=0\n$/, show(r));
       assert.ok(ms < 15000, `openssl speed -seconds 1 took ${ms} ms`);
-      const e = await run('openssl speed -seconds 1 -elapsed ecdsap256 2>&1 | grep -E "^ *256 bits ecdsa \\(nistp256\\)"; echo "rc=$?"');
-      assert.match(e.stdout, /256 bits ecdsa \(nistp256\) +[\d.]+s +[\d.]+s +[\d.]+ +[\d.]+\nrc=0\n$/, show(e));
+      const e = await run('openssl speed -seconds 1 -elapsed ecdsap256 ecdsap384 2>&1 | grep -E "^ *(256|384) bits ecdsa \\(nistp(256|384)\\)"; echo "rc=$?"');
+      assert.match(e.stdout, /^ *256 bits ecdsa \(nistp256\) +[\d.]+s +[\d.]+s +[\d.]+ +[\d.]+\n *384 bits ecdsa \(nistp384\) +[\d.]+s +[\d.]+s +[\d.]+ +[\d.]+\nrc=0\n$/, show(e));
     },
 
     async 's_server and s_client on the kernel loopback: TLS 1.3 and 1.2, the chain verifies, data both ways'({ run }) {
@@ -320,13 +321,13 @@ grep -E 'verify error|Verify return code' cli.out`);
     },
 
     async 'a pass phrase typed on a terminal: the prompt, no echo, and the key opens with it'({ run, pty }) {
-      const t = await pty(['openssl', 'genpkey', '-algorithm', 'EC', '-pkeyopt', 'ec_paramgen_curve:P-256', '-aes-256-cbc', '-out', 'typed.key'], {
+      const t = await pty(['openssl', 'genpkey', '-algorithm', 'EC', '-pkeyopt', 'ec_paramgen_curve:P-384', '-aes-256-cbc', '-out', 'typed.key'], {
         steps: passPhraseSteps('sekrit'),
       });
       assert.equal(t.status, 0, JSON.stringify(t));
       assert.doesNotMatch(t.out, /sekrit/, 'the terminal does not echo the pass phrase');
       const r = await run('openssl pkey -in typed.key -passin pass:sekrit -noout -text | head -1; openssl pkey -in typed.key -passin pass:wrong -noout; echo "rc=$?"');
-      assert.match(r.stdout, /^Private-Key: \(256 bit\)\nrc=1\n$/, show(r));
+      assert.match(r.stdout, /^Private-Key: \(384 bit\)\nrc=1\n$/, show(r));
     },
 
     async 's_client on a terminal, typing to s_server -www'({ run, pty }) {

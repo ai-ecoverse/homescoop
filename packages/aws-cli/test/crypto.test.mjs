@@ -24,8 +24,9 @@ test('awscrt.crypto on cryptography', { skip: !hasCryptography && 'no cryptograp
   const pkcs8 = rsa.privateKey.export({ type: 'pkcs8', format: 'pem' });
   const der = rsa.publicKey.export({ type: 'pkcs1', format: 'der' }).toString('base64');
   const ciphertext = publicEncrypt({ key: rsa.publicKey, padding: constants.RSA_PKCS1_PADDING }, Buffer.from('Pa$$w0rd')).toString('base64');
-  const ec = generateKeyPairSync('ec', { namedCurve: 'P-256' });
-  const sec1 = ec.privateKey.export({ type: 'sec1', format: 'der' }).toString('base64');
+  const CURVES = [['P-256', 'sha256', 32, 'P_256'], ['P-384', 'sha384', 48, 'P_384']];
+  const ec = Object.fromEntries(CURVES.map(([curve]) => [curve, generateKeyPairSync('ec', { namedCurve: curve })]));
+  const sec1 = Object.fromEntries(CURVES.map(([curve, hash, size, type]) => [curve, [ec[curve].privateKey.export({ type: 'sec1', format: 'der' }).toString('base64'), hash, size, type]]));
   const r = py(`
 import base64, hashlib
 from awscrt import crypto as c, _HOMESCOOP_CRYPTO_ONLY
@@ -54,15 +55,18 @@ try:
     c.RSA.new_private_key_from_pem_data('no pem here')
 except ValueError as e:
     out['no_pem'] = str(e)
-k = c.EC.new_key_from_der_data(base64.b64decode(i['sec1']))
-x, y = k.get_public_coords()
-out['coords'] = [x.hex(), y.hex()]
-d = hashlib.sha256(msg).digest()
-out['ec_sig'] = k.sign(d).hex()
-out['jose'] = c.EC.decode_der_signature_to_padded_pair(bytes.fromhex(out['ec_sig']), pad_to=32).hex()
-out['sec1_roundtrip'] = c.EC.new_key_from_der_data(k.export_key(c.ECExportFormat.SEC1)).get_public_coords() == (x, y)
-g = c.EC.new_generate(c.ECType.P_256)
-out['generated'] = len(g.get_public_coords().x)
+out['ec'] = {}
+for curve, (der, hash_name, size, kind) in i['sec1'].items():
+    k = c.EC.new_key_from_der_data(base64.b64decode(der))
+    x, y = k.get_public_coords()
+    sig = k.sign(hashlib.new(hash_name, msg).digest())
+    out['ec'][curve] = {
+        'coords': [x.hex(), y.hex()],
+        'sig': sig.hex(),
+        'jose': c.EC.decode_der_signature_to_padded_pair(sig, pad_to=size).hex(),
+        'sec1_roundtrip': c.EC.new_key_from_der_data(k.export_key(c.ECExportFormat.SEC1)).get_public_coords() == (x, y),
+        'generated': len(c.EC.new_generate(getattr(c.ECType, kind)).get_public_coords().x),
+    }
 e = c.ED25519.new_generate()
 out['ed_pub'] = e.export_public_key(c.ED25519ExportFormat.OPENSSH_B64).decode()
 out['ed_priv'] = e.export_private_key(c.ED25519ExportFormat.OPENSSH_B64).decode()
@@ -85,13 +89,17 @@ print(json.dumps(out))
   assert.deepEqual(r.verify, [true, false]);
   assert.deepEqual(r.errors, [[true, true], [true, true]], 'a key that does not load is a RuntimeError and a ValueError');
   assert.equal(r.no_pem, 'RSA private key not found in PEM.');
-  const jwk = createPrivateKey({ key: Buffer.from(sec1, 'base64'), format: 'der', type: 'sec1' }).export({ format: 'jwk' });
-  assert.deepEqual(r.coords, [Buffer.from(jwk.x, 'base64url').toString('hex'), Buffer.from(jwk.y, 'base64url').toString('hex')]);
-  assert.ok(verify('sha256', Buffer.from('the message'), ec.publicKey, Buffer.from(r.ec_sig, 'hex')), 'ECDSA, DER');
-  assert.ok(verify('sha256', Buffer.from('the message'), { key: ec.publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(r.jose, 'hex')), 'r || s');
-  assert.equal(r.jose.length, 128);
-  assert.equal(r.sec1_roundtrip, true);
-  assert.equal(r.generated, 32);
+  assert.deepEqual(Object.keys(r.ec), ['P-256', 'P-384']);
+  for (const [curve, hash, size] of CURVES) {
+    const got = r.ec[curve];
+    const jwk = createPrivateKey({ key: Buffer.from(sec1[curve][0], 'base64'), format: 'der', type: 'sec1' }).export({ format: 'jwk' });
+    assert.deepEqual(got.coords, [Buffer.from(jwk.x, 'base64url').toString('hex'), Buffer.from(jwk.y, 'base64url').toString('hex')], curve);
+    assert.ok(verify(hash, Buffer.from('the message'), ec[curve].publicKey, Buffer.from(got.sig, 'hex')), `${curve} ECDSA, DER`);
+    assert.ok(verify(hash, Buffer.from('the message'), { key: ec[curve].publicKey, dsaEncoding: 'ieee-p1363' }, Buffer.from(got.jose, 'hex')), `${curve} r || s`);
+    assert.equal(got.jose.length, 4 * size, curve);
+    assert.equal(got.sec1_roundtrip, true, curve);
+    assert.equal(got.generated, size, curve);
+  }
   // Ed25519 for OpenSSH: the public key's base64 blob, the private key as one base64 line.
   const blob = Buffer.from(r.ed_pub, 'base64');
   assert.equal(blob.readUInt32BE(0), 11);

@@ -22,8 +22,8 @@ wasm-ld: error: …/package/lib-pic/libssl.a(libssl-lib-rec_layer_s3.o): undefin
 ## The probe's own negatives
 
 Each run also has to see failures where they belong: AES-256-GCM decrypt with a
-flipped tag bit, and ECDSA P-256 / RSA-2048 verify of a tampered message, must
-all fail; `RAND_bytes` must return different non-zero blocks.
+flipped tag bit, and ECDSA P-256 / ECDSA P-384 / RSA-2048 verify of a tampered
+message, must all fail; `RAND_bytes` must return different non-zero blocks.
 
 ## ABI (the wasix-zlib 1.3.1-1 lesson)
 

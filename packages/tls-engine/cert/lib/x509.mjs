@@ -1,9 +1,10 @@
 /**
- * Just enough X.509 for the engine's host cert: a P-256 CA that signs itself,
+ * Just enough X.509 for the engine's host cert: a P-384 CA that signs itself,
  * and leaves it signs for a given SubjectPublicKeyInfo, shaped as SLICC's
- * realm CA issues them (slicc-kernel src/kernel/net/x509.ts): v3, ECDSA with
- * SHA-256, SKI/AKI, basicConstraints, keyUsage, serverAuth and a DNS or IP
- * subjectAltName. Signing is node:crypto's (DER ECDSA signatures).
+ * realm CA issues them (slicc-kernel src/kernel/net/x509.ts): v3, ECDSA
+ * (SHA-384 for a P-384 key, SHA-256 for a P-256 one), SKI/AKI,
+ * basicConstraints, keyUsage, serverAuth and a DNS or IP subjectAltName.
+ * Signing is node:crypto's (DER ECDSA signatures).
  */
 import { createHash, generateKeyPairSync, randomBytes, sign } from 'node:crypto';
 
@@ -54,9 +55,19 @@ function time(date) {
   return date.getUTCFullYear() < 2050 ? tlv(0x17, Buffer.from(`${iso.slice(2)}Z`)) : tlv(0x18, Buffer.from(`${iso}Z`));
 }
 
-const ECDSA_SHA256 = seq(oid('1.2.840.10045.4.3.2'));
-const RSA_SHA256 = seq(oid('1.2.840.113549.1.1.11'), tlv(0x05));
-const signatureAlgorithm = (key) => (key.asymmetricKeyType === 'rsa' ? RSA_SHA256 : ECDSA_SHA256);
+const ECDSA = {
+  prime256v1: ['sha256', seq(oid('1.2.840.10045.4.3.2'))],
+  secp384r1: ['sha384', seq(oid('1.2.840.10045.4.3.3'))],
+};
+const RSA_SHA256 = ['sha256', seq(oid('1.2.840.113549.1.1.11'), tlv(0x05))];
+function signing(key) {
+  if (key.asymmetricKeyType === 'rsa') return RSA_SHA256;
+  const curve = key.asymmetricKeyDetails.namedCurve;
+  if (!ECDSA[curve]) throw new Error(`x509.mjs signs with P-256, P-384 or RSA keys, not ${curve}`);
+  return ECDSA[curve];
+}
+const signatureAlgorithm = (key) => signing(key)[1];
+const signed = (tbs, key) => seq(tbs, signatureAlgorithm(key), bits(sign(signing(key)[0], tbs, key)));
 
 function name(dn) {
   const rdns = [];
@@ -68,7 +79,7 @@ function name(dn) {
 const extension = (id, critical, value) =>
   critical ? seq(oid(id), TRUE, octets(value)) : seq(oid(id), octets(value));
 
-/** The BIT STRING of a SubjectPublicKeyInfo (P-256: 0x04 || X || Y). */
+/** The BIT STRING of a SubjectPublicKeyInfo (EC: 0x04 || X || Y). */
 function publicKeyBits(spki) {
   // SEQUENCE { SEQUENCE algorithm, BIT STRING key }: the key is the tail.
   const der = Buffer.from(spki);
@@ -111,10 +122,10 @@ function certificate({ issuer, subject, notBefore, notAfter, spki, issuerSpki, c
     Buffer.from(spki),
     tlv(0xa3, seq(...list)),
   );
-  return seq(tbs, signatureAlgorithm(key), bits(sign('sha256', tbs, key)));
+  return signed(tbs, key);
 }
 
-export function selfSigned(host, keyOptions = { type: 'ec', namedCurve: 'P-256' }) {
+export function selfSigned(host, keyOptions = { type: 'ec', namedCurve: 'P-384' }) {
   const { type, ...options } = keyOptions;
   const { privateKey, publicKey } = generateKeyPairSync(type, options);
   const spki = publicKey.export({ type: 'spki', format: 'der' });
@@ -138,7 +149,7 @@ export function selfSigned(host, keyOptions = { type: 'ec', namedCurve: 'P-256' 
       extension('2.5.29.17', false, seq(tlv(0x82, Buffer.from(host)))),
     )),
   );
-  const der = seq(tbs, signatureAlgorithm(privateKey), bits(sign('sha256', tbs, privateKey)));
+  const der = signed(tbs, privateKey);
   return { der, pem: pem(der), key: privateKey, spki };
 }
 
@@ -150,13 +161,13 @@ export function pem(der) {
 const DAY = 86400_000;
 
 /**
- * A P-256 CA, self-signed or (with `parent`) an intermediate the parent signs;
+ * A P-384 CA, self-signed or (with `parent`) an intermediate the parent signs;
  * pathLen 0 as the realm CA has it, unless it is to sign an intermediate.
  * `issue(host, spki, { notBefore, notAfter, san, eku })` signs a leaf: `san:
  * 'dns'` writes an IP literal as a dNSName, `eku` replaces serverAuth.
  */
 export function makeCa(commonName = 'homescoop tls-engine cert CA', { parent, pathLen = 0 } = {}) {
-  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-384' });
   const spki = publicKey.export({ type: 'spki', format: 'der' });
   const dn = { organization: 'homescoop', commonName };
   const now = Date.now();

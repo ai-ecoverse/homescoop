@@ -37,7 +37,7 @@ export default async function crypto(ctx) {
     ['Ciphers', 'aes128-ctr'], ['Ciphers', 'aes256-ctr'],
     ['MACs', 'hmac-sha2-512-etm@openssh.com'], ['MACs', 'hmac-sha2-256'], ['MACs', 'umac-128-etm@openssh.com'],
     ['KexAlgorithms', 'mlkem768x25519-sha256'], ['KexAlgorithms', 'sntrup761x25519-sha512'],
-    ['KexAlgorithms', 'curve25519-sha256'], ['KexAlgorithms', 'ecdh-sha2-nistp256'],
+    ['KexAlgorithms', 'curve25519-sha256'], ['KexAlgorithms', 'ecdh-sha2-nistp256'], ['KexAlgorithms', 'ecdh-sha2-nistp384'],
   ];
   for (const [k, v] of combos) {
     const extra = k === 'MACs' ? ['-o', 'Ciphers=aes128-ctr'] : [];

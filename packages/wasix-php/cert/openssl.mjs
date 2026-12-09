@@ -2,7 +2,7 @@ import { php, phpOk } from './lib/php.mjs';
 
 const KEYS = `<?php
 $rsa = openssl_pkey_new();
-$ec = openssl_pkey_new(["private_key_type" => OPENSSL_KEYTYPE_EC, "curve_name" => "prime256v1"]);
+$ec = openssl_pkey_new(["private_key_type" => OPENSSL_KEYTYPE_EC, "curve_name" => "secp384r1"]);
 if (!$rsa || !$ec) { $e = []; while ($m = openssl_error_string()) $e[] = $m; echo "nokey|", implode("|", array_unique($e)), "\\n"; exit(1); }
 $r = openssl_pkey_get_details($rsa); $c = openssl_pkey_get_details($ec);
 echo $r["type"] === OPENSSL_KEYTYPE_RSA ? "rsa" : "?", " ", $r["bits"], "|", $c["type"] === OPENSSL_KEYTYPE_EC ? "ec" : "?", " ", $c["ec"]["curve_name"], " ", $c["bits"], "\\n";
@@ -31,7 +31,7 @@ export default async function (ctx) {
 
   const out = await phpOk(ctx, KEYS);
   const lines = out.split('\n');
-  assert.equal(lines[0], 'rsa 2048|ec prime256v1 256', out);
+  assert.equal(lines[0], 'rsa 2048|ec secp384r1 384', out);
   assert.match(lines[1], /^rsa csr rsa\.example\.test homescoop\|cert rsa\.example\.test issuer rsa\.example\.test serial 7 RSA-SHA256\|verify 1\|check true\|pem$/, out);
   assert.match(lines[2], /^ec csr ec\.example\.test homescoop\|cert ec\.example\.test issuer ec\.example\.test serial 7 ecdsa-with-SHA256\|verify 1\|check true\|pem$/, out);
 
@@ -55,6 +55,6 @@ export default async function (ctx) {
   const badConfig = await php(ctx, BITS, { args: ['/tmp/php-cert/none.cnf'] });
   assert.match(badConfig.stdout, /^false\|/, badConfig.stdout + badConfig.stderr);
 
-  const child = await phpOk(ctx, '<?php echo shell_exec("php -r \'echo getenv(\\"OPENSSL_CONF\\");\'"), "|", var_export(openssl_pkey_new(["private_key_type" => OPENSSL_KEYTYPE_EC, "curve_name" => "prime256v1"]) instanceof OpenSSLAsymmetricKey, true), "\\n";');
+  const child = await phpOk(ctx, '<?php echo shell_exec("php -r \'echo getenv(\\"OPENSSL_CONF\\");\'"), "|", var_export(openssl_pkey_new(["private_key_type" => OPENSSL_KEYTYPE_EC, "curve_name" => "secp384r1"]) instanceof OpenSSLAsymmetricKey, true), "\\n";');
   assert.equal(child, `${cnf}|true\n`);
 }

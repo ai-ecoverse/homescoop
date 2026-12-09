@@ -21,9 +21,9 @@
     "long/size_t/off_t-sensitive calls: BIO_seek/BIO_tell on a file BIO, BIO_get_mem_data (long), BIO_ctrl_pending (size_t), BIO_ctrl with a long argument",
     "sha256('abc')",
     "AES-256-GCM: GCM spec test case 16 encrypt (ciphertext + tag), and a flipped tag fails decrypt",
-    "ECDSA P-256 and RSA-2048 (PKCS#1 v1.5, SHA-256) verify of fixed signatures made by Node's crypto; a tampered message fails both",
+    "ECDSA P-256 (SHA-256), ECDSA P-384 (SHA-384) and RSA-2048 (PKCS#1 v1.5, SHA-256) verify of fixed signatures made by Node's crypto; a tampered message fails all three",
     "RAND_bytes twice: success, non-zero, different (WASI random_get)",
-    "TLS 1.3 over a memory BIO pair: in-process self-signed P-256 certificate, the client verifies it (SSL_set1_host probe.test), ping/pong both ways",
+    "TLS 1.3 over a memory BIO pair: in-process self-signed P-384 certificate (ecdsa-with-SHA384), the client verifies it (SSL_set1_host probe.test), ping/pong both ways",
     "threads (3.5.9-3): OPENSSL_THREADS in configuration.h (build.sh refuses a build without it, and a Configure that disabled threads); 4 pthreads x 2000 rounds of SHA-256, HMAC-SHA256, RAND_bytes and ERR_raise/ERR_get_error (per-thread queues), CRYPTO_THREAD_write_lock counter and CRYPTO_atomic_add totals exact, CRYPTO_THREAD_run_once + OPENSSL_init_crypto once under contention; both flavours"
   ],
   "ci": [
