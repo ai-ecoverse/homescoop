@@ -12,6 +12,12 @@ It runs on the Python 3.15 series, the one seven's catalog and the
 3.14.2-24, so installing it next to the catalog's Python added a second,
 older Python (homescoop#2431).
 
+It needs slicc-kernel 1.195.29 or later, the floor of the
+`@ai-ecoverse/wasix-python` 3.15.2-2 it depends on: `engines.slicc-kernel`
+says so since 0.13.12-1. 0.13.10-2 still declared 1.104.1, uv's own floor,
+so on a kernel between the two it claimed support its Python doesn't
+(homescoop#2440, homescoop#2441).
+
 ```bash
 pnpm add -g @ai-ecoverse/wasi-uv
 uv venv && uv pip install requests && uv run python -c 'import requests'
@@ -58,8 +64,8 @@ Limits in seven:
   set by the command).
 - **Ending uv:** ^C at a terminal and `kill -9` end a running uv, and the
   kernel drops its locks, so the next uv on that cache or environment goes
-  ahead (slicc-kernel ≥ 1.104.1, the package's floor since 0.13.1-4; older
-  kernels could lose a `kill -9` and leave a lock held, homescoop#910).
+  ahead (slicc-kernel ≥ 1.104.1, below the package's floor; older kernels
+  could lose a `kill -9` and leave a lock held, homescoop#910).
 - **`uv export` in 0.13.3 and 0.13.4 (homescoop#1920, fixed in 0.13.5-1):**
   those two uv releases carried
   [astral-sh/uv#22750](https://github.com/astral-sh/uv/pull/22750), which

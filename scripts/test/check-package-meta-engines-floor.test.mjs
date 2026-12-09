@@ -12,8 +12,15 @@ const FILES = ['check-package-meta.mjs', 'shim-notice.mjs', 'read-recipe.mjs', '
 const REPOSITORY = 'git+https://github.com/ai-ecoverse/homescoop.git';
 const LICENSE = 'Permission is hereby granted, free of charge, to any person obtaining a copy of this software.\n';
 
-const WASI_UV_MAIN = { name: '@ai-ecoverse/wasi-uv', version: '0.13.10-2', engines: { 'slicc-kernel': '>=1.104.1' }, dependencies: { '@ai-ecoverse/wasix-python': '3.15.2-2' } };
+const WASI_UV_PUBLISHED = { name: '@ai-ecoverse/wasi-uv', version: '0.13.10-2', engines: { 'slicc-kernel': '>=1.104.1' }, dependencies: { '@ai-ecoverse/wasix-python': '3.15.2-2' } };
 const WASIX_PYTHON_MAIN = { name: '@ai-ecoverse/wasix-python', version: '3.15.2-2', engines: { 'slicc-kernel': '>=1.195.29' } };
+const checkoutManifest = (dir) => JSON.parse(readFileSync(join(scripts, '..', 'packages', dir, 'package', 'package.json'), 'utf8'));
+const AUTOMAKE = {
+  'wasix-automake': { name: '@ai-ecoverse/wasix-automake', version: '1.17.0-15', dependencies: { '@ai-ecoverse/wasix-autoconf': '2.72.0-12', '@ai-ecoverse/wasix-perl': '5.42.0-22' } },
+  'wasix-autoconf': { name: '@ai-ecoverse/wasix-autoconf', version: '2.72.0-12' },
+  'wasix-perl': { name: '@ai-ecoverse/wasix-perl', version: '5.42.0-22', engines: { 'slicc-kernel': '>=1.120.0' } },
+};
+const automake = (extra) => ({ ...AUTOMAKE, 'wasix-automake': { ...AUTOMAKE['wasix-automake'], ...extra } });
 
 function fixture(t, packages, { edit } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'homescoop-engines-floor-'));
@@ -137,51 +144,72 @@ test('a pin that is neither this checkout\'s version nor on npm fails, and so do
   assert.match(r.stdout, /^package-meta: FAIL /m);
 });
 
-test('NEGATIVE: main\'s wasi-uv 0.13.10-2 metadata fails the rule without its ENGINES_FLOOR_KNOWN entry', async (t) => {
-  const root = fixture(t, { 'wasi-uv': WASI_UV_MAIN, 'wasix-python': WASIX_PYTHON_MAIN }, { edit: (s) => s.replace(/^ {2}\['wasi-uv', .*\n/m, '') });
+test('NEGATIVE: the published wasi-uv 0.13.10-2 fails the rule, since ENGINES_FLOOR_KNOWN no longer lists wasi-uv (homescoop#2441)', async (t) => {
+  const root = fixture(t, { 'wasi-uv': WASI_UV_PUBLISHED, 'wasix-python': WASIX_PYTHON_MAIN });
   const r = await run(root, ['--engines-floor', 'wasi-uv']);
   assert.equal(r.status, 1, r.stdout + r.stderr);
   assert.match(r.stderr, /package\.json engines\.slicc-kernel ">=1\.104\.1" is below ">=1\.195\.29", the floor of its exact dependencies\["@ai-ecoverse\/wasix-python"\] = "3\.15\.2-2" \(packages\/wasix-python\/package\/package\.json\): raise it to ">=1\.195\.29" or later \(homescoop#2440\)/);
+  assert.doesNotMatch(r.stdout, /^package-meta: known: wasi-uv/m);
 });
 
-test('ENGINES_FLOOR_KNOWN lets main\'s wasi-uv 0.13.10-2 pass with a known line, and only that version and dependency', async (t) => {
-  let root = fixture(t, { 'wasi-uv': WASI_UV_MAIN, 'wasix-python': WASIX_PYTHON_MAIN });
-  let r = await run(root, ['--engines-floor', 'wasi-uv']);
+test('this checkout\'s wasi-uv raises engines.slicc-kernel to the floor of the wasix-python it pins and passes with no ENGINES_FLOOR_KNOWN entry', async (t) => {
+  const uv = checkoutManifest('wasi-uv');
+  const python = checkoutManifest('wasix-python');
+  assert.equal(uv.dependencies['@ai-ecoverse/wasix-python'], python.version, 'wasi-uv pins this checkout\'s wasix-python, so the floor is compared here and not left to --npm');
+  assert.doesNotMatch(readFileSync(join(scripts, 'check-package-meta.mjs'), 'utf8'), /\['wasi-uv', \{/);
+  const root = fixture(t, { 'wasi-uv': uv, 'wasix-python': python });
+  const r = await run(root, ['--engines-floor', 'wasi-uv']);
   assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.match(r.stdout, /^package-meta: known: wasi-uv 0\.13\.10-2 \(homescoop#2441\): package\.json engines\.slicc-kernel ">=1\.104\.1" is below ">=1\.195\.29"/m);
+  assert.doesNotMatch(r.stdout, /^package-meta: (known|deferred):/m);
+  assert.match(r.stdout, /^package-meta: PASS 1 packages: .*, 0 known violation\(s\) listed in ENGINES_FLOOR_KNOWN, 0 pin\(s\) not at this checkout's version left to --npm$/m);
+  for (const engines of ['>=1.104.1', '>=1.195.28', undefined]) {
+    const lower = fixture(t, { 'wasi-uv': { ...uv, engines: engines ? { 'slicc-kernel': engines } : undefined }, 'wasix-python': python });
+    const bad = await run(lower, ['--engines-floor', 'wasi-uv']);
+    assert.equal(bad.status, 1, `${engines}: ${bad.stdout}${bad.stderr}`);
+    assert.match(bad.stderr, new RegExp(`is below "${python.engines['slicc-kernel'].replace(/\./g, '\\.')}", the floor of its exact dependencies\\["@ai-ecoverse/wasix-python"\\]`));
+  }
+});
+
+test('ENGINES_FLOOR_KNOWN lets main\'s wasix-automake 1.17.0-15 pass with a known line, and only that version and dependency', async (t) => {
+  let root = fixture(t, AUTOMAKE);
+  let r = await run(root, ['--engines-floor', 'wasix-automake']);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /^package-meta: known: wasix-automake 1\.17\.0-15 \(homescoop#2441\): package\.json engines\.slicc-kernel \(none\) is below ">=1\.120\.0"/m);
   assert.match(r.stdout, /^package-meta: PASS 1 packages: .*, 1 known violation\(s\) listed in ENGINES_FLOOR_KNOWN, 0 pin\(s\) not at this checkout's version left to --npm$/m);
 
-  root = fixture(t, { 'wasi-uv': { ...WASI_UV_MAIN, dependencies: { ...WASI_UV_MAIN.dependencies, '@ai-ecoverse/lib': '2.0.0-1' } }, 'wasix-python': WASIX_PYTHON_MAIN, lib: lib('2.0.0-1', '>=1.110.0') });
-  r = await run(root, ['--engines-floor', 'wasi-uv']);
+  root = fixture(t, { ...automake({ dependencies: { ...AUTOMAKE['wasix-automake'].dependencies, '@ai-ecoverse/lib': '2.0.0-1' } }), lib: lib('2.0.0-1', '>=1.110.0') });
+  r = await run(root, ['--engines-floor', 'wasix-automake']);
   assert.equal(r.status, 1, 'a dependency the entry does not name still fails');
   assert.match(r.stderr, /below ">=1\.110\.0", the floor of its exact dependencies\["@ai-ecoverse\/lib"\]/);
-  assert.doesNotMatch(r.stderr, /wasix-python/);
+  assert.doesNotMatch(r.stderr, /wasix-perl/);
 
-  root = fixture(t, { 'wasi-uv': { ...WASI_UV_MAIN, version: '0.13.10-3' }, 'wasix-python': WASIX_PYTHON_MAIN });
-  r = await run(root, ['--engines-floor', 'wasi-uv']);
+  root = fixture(t, automake({ version: '1.17.0-16' }));
+  r = await run(root, ['--engines-floor', 'wasix-automake']);
   assert.equal(r.status, 1, 'the next -N is not exempt');
-  assert.match(r.stderr, /is below ">=1\.195\.29"/);
-  assert.match(r.stderr, /ENGINES_FLOOR_KNOWN in scripts\/check-package-meta\.mjs lists wasi-uv 0\.13\.10-2 \(homescoop#2441\), but package\.json is 0\.13\.10-3: a new version meets the rule, so drop the entry/);
+  assert.match(r.stderr, /is below ">=1\.120\.0"/);
+  assert.match(r.stderr, /ENGINES_FLOOR_KNOWN in scripts\/check-package-meta\.mjs lists wasix-automake 1\.17\.0-15 \(homescoop#2441\), but package\.json is 1\.17\.0-16: a new version meets the rule, so drop the entry/);
 
-  root = fixture(t, { 'wasi-uv': { ...WASI_UV_MAIN, version: '0.13.10-3', engines: { 'slicc-kernel': '>=1.195.29' } }, 'wasix-python': WASIX_PYTHON_MAIN });
-  r = await run(root, ['--engines-floor', 'wasi-uv']);
+  root = fixture(t, automake({ version: '1.17.0-16', engines: { 'slicc-kernel': '>=1.120.0' } }));
+  r = await run(root, ['--engines-floor', 'wasix-automake']);
   assert.equal(r.status, 1);
   assert.doesNotMatch(r.stderr, /is below/);
-  assert.match(r.stderr, /but package\.json is 0\.13\.10-3: a new version meets the rule, so drop the entry/);
+  assert.match(r.stderr, /but package\.json is 1\.17\.0-16: a new version meets the rule, so drop the entry/);
 
-  root = fixture(t, { 'wasi-uv': { ...WASI_UV_MAIN, engines: { 'slicc-kernel': '>=1.195.29' } }, 'wasix-python': WASIX_PYTHON_MAIN });
-  r = await run(root, ['--engines-floor', 'wasi-uv']);
+  root = fixture(t, automake({ engines: { 'slicc-kernel': '>=1.120.0' } }));
+  r = await run(root, ['--engines-floor', 'wasix-automake']);
   assert.equal(r.status, 1, 'an entry that no longer matches a violation fails');
-  assert.match(r.stderr, /lists wasi-uv 0\.13\.10-2 \(homescoop#2441\) for @ai-ecoverse\/wasix-python, which is no longer a violation: drop it from the entry/);
+  assert.match(r.stderr, /lists wasix-automake 1\.17\.0-15 \(homescoop#2441\) for @ai-ecoverse\/wasix-perl, which is no longer a violation: drop it from the entry/);
 });
 
 test('--all checks every live recipe and fails an ENGINES_FLOOR_KNOWN entry for a package that is not here', async (t) => {
-  const root = fixture(t, { 'wasi-uv': WASI_UV_MAIN, 'wasix-python': WASIX_PYTHON_MAIN, tool: tool('>=1.0.0', {}) });
+  const root = fixture(t, { 'wasix-automake': AUTOMAKE['wasix-automake'], 'wasix-perl': AUTOMAKE['wasix-perl'], 'wasi-uv': checkoutManifest('wasi-uv'), 'wasix-python': checkoutManifest('wasix-python'), tool: tool('>=1.0.0', {}) });
   const r = await run(root, ['--engines-floor', '--all']);
   assert.equal(r.status, 1);
-  assert.match(r.stdout, /^package-meta: known: wasi-uv 0\.13\.10-2/m);
+  assert.match(r.stdout, /^package-meta: known: wasix-automake 1\.17\.0-15/m);
+  assert.doesNotMatch(r.stdout, /^package-meta: known: wasi-uv/m);
   assert.match(r.stderr, /lists wasix-autoconf \(homescoop#2441\), which is no live package here: drop the entry/);
-  assert.match(r.stdout, /^package-meta: FAIL 2 problem\(s\) in 3 package\(s\)/m);
+  assert.doesNotMatch(r.stderr, /wasi-uv/);
+  assert.match(r.stdout, /^package-meta: FAIL 1 problem\(s\) in 5 package\(s\)/m);
   const usage = await run(root, ['--engines-floor']);
   assert.equal(usage.status, 2);
   assert.match(usage.stderr, /--engines-floor \[--npm\] \(--all \| <package>\.\.\. \| <package> --manifest <package\.json>\)/);
@@ -234,15 +262,22 @@ test('--npm reads the deferred pins: main\'s wasix-autoconf 2.72.0-12 passes wit
 });
 
 test('--manifest checks the built package.json in place of the checkout\'s', async (t) => {
-  const root = fixture(t, { 'wasi-uv': WASI_UV_MAIN, 'wasix-python': WASIX_PYTHON_MAIN });
+  const uv = checkoutManifest('wasi-uv');
+  let root = fixture(t, { 'wasi-uv': uv, 'wasix-python': WASIX_PYTHON_MAIN });
   const built = join(root, 'built-package.json');
-  writeFileSync(built, JSON.stringify({ ...WASI_UV_MAIN, version: '0.13.10-3' }));
+  writeFileSync(built, JSON.stringify({ ...uv, dependencies: { '@ai-ecoverse/wasix-python': '3.15.2-2' }, engines: { 'slicc-kernel': '>=1.104.1' } }));
   let r = await run(root, ['--engines-floor', '--npm', 'wasi-uv', '--manifest', built]);
   assert.equal(r.status, 1, r.stdout + r.stderr);
-  assert.match(r.stderr, /lists wasi-uv 0\.13\.10-2 \(homescoop#2441\), but package\.json is 0\.13\.10-3/);
-  writeFileSync(built, JSON.stringify({ ...WASI_UV_MAIN, version: '0.13.10-3', engines: { 'slicc-kernel': '>=1.195.29' } }));
+  assert.match(r.stderr, /engines\.slicc-kernel ">=1\.104\.1" is below ">=1\.195\.29"/);
+  writeFileSync(built, JSON.stringify({ ...uv, dependencies: { '@ai-ecoverse/wasix-python': '3.15.2-2' }, engines: { 'slicc-kernel': '>=1.195.29' } }));
   r = await run(root, ['--engines-floor', '--npm', 'wasi-uv', '--manifest', built]);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.doesNotMatch(r.stderr, /is below/);
+  root = fixture(t, automake({}));
+  writeFileSync(built, JSON.stringify({ ...AUTOMAKE['wasix-automake'], version: '1.17.0-16' }));
+  r = await run(root, ['--engines-floor', '--npm', 'wasix-automake', '--manifest', built]);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /lists wasix-automake 1\.17\.0-15 \(homescoop#2441\), but package\.json is 1\.17\.0-16/);
   r = await run(root, ['--engines-floor', '--npm', 'wasi-uv', '--manifest', join(root, 'nope.json')]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /missing .*nope\.json/);

@@ -15,7 +15,7 @@ Command), so git dependencies fail there.
  pub use du::du;
 --- a/src/paths.rs
 +++ b/src/paths.rs
-@@ -391,9 +391,12 @@
+@@ -393,9 +393,12 @@
  
  /// Converts a path to UTF-8 bytes.
  pub fn path2bytes(path: &Path) -> Result<&[u8]> {
@@ -29,7 +29,7 @@ Command), so git dependencies fail there.
          Ok(path.as_os_str().as_bytes())
      }
      #[cfg(windows)]
-@@ -410,9 +413,12 @@
+@@ -412,9 +415,12 @@
  
  /// Converts UTF-8 bytes to a path.
  pub fn bytes2path(bytes: &[u8]) -> Result<PathBuf> {
@@ -43,7 +43,7 @@ Command), so git dependencies fail there.
          Ok(PathBuf::from(OsStr::from_bytes(bytes)))
      }
      #[cfg(windows)]
-@@ -624,6 +630,8 @@
+@@ -626,6 +632,8 @@
      let link_result = if src.is_dir() {
          #[cfg(unix)]
          use std::os::unix::fs::symlink;

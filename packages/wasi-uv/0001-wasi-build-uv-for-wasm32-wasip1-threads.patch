@@ -74,7 +74,7 @@ diff --git a/Cargo.toml b/Cargo.toml
 diff --git a/crates/uv/Cargo.toml b/crates/uv/Cargo.toml
 --- a/crates/uv/Cargo.toml
 +++ b/crates/uv/Cargo.toml
-@@ -80,7 +80,6 @@
+@@ -79,7 +79,6 @@
  ], optional = true }
  clap = { workspace = true, features = ["derive", "string", "wrap_help"] }
  console = { workspace = true }
@@ -82,7 +82,7 @@ diff --git a/crates/uv/Cargo.toml b/crates/uv/Cargo.toml
  etcetera = { workspace = true }
  fs-err = { workspace = true, features = ["tokio"] }
  futures = { workspace = true }
-@@ -101,6 +100,9 @@
+@@ -100,6 +99,9 @@
  walkdir = { workspace = true }
  which = { workspace = true }
  
@@ -237,7 +237,7 @@ diff --git a/crates/uv-project-commands/src/edit.rs b/crates/uv-project-commands
 diff --git a/crates/uv-python-interpreter/Cargo.toml b/crates/uv-python-interpreter/Cargo.toml
 --- a/crates/uv-python-interpreter/Cargo.toml
 +++ b/crates/uv-python-interpreter/Cargo.toml
-@@ -43,6 +43,7 @@
+@@ -46,6 +46,7 @@
  thiserror = { workspace = true }
  tracing = { workspace = true }
  which = { workspace = true }
@@ -248,7 +248,7 @@ diff --git a/crates/uv-python-interpreter/Cargo.toml b/crates/uv-python-interpre
 diff --git a/crates/uv-shell/Cargo.toml b/crates/uv-shell/Cargo.toml
 --- a/crates/uv-shell/Cargo.toml
 +++ b/crates/uv-shell/Cargo.toml
-@@ -24,6 +24,7 @@
+@@ -23,6 +23,7 @@
  same-file = { workspace = true }
  tokio = { workspace = true }
  tracing = { workspace = true }

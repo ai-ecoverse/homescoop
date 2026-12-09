@@ -21,7 +21,7 @@ Subject: [PATCH] wasi: start uv in slicc's kernel
 diff --git a/crates/uv/Cargo.toml b/crates/uv/Cargo.toml
 --- a/crates/uv/Cargo.toml
 +++ b/crates/uv/Cargo.toml
-@@ -103,6 +103,11 @@
+@@ -102,6 +102,11 @@
  [target.'cfg(not(target_os = "wasi"))'.dependencies]
  diskus = { workspace = true }
  
@@ -36,7 +36,7 @@ diff --git a/crates/uv/Cargo.toml b/crates/uv/Cargo.toml
 diff --git a/crates/uv/src/lib.rs b/crates/uv/src/lib.rs
 --- a/crates/uv/src/lib.rs
 +++ b/crates/uv/src/lib.rs
-@@ -3112,12 +3112,16 @@
+@@ -3115,12 +3115,16 @@
  
      // See `min_stack_size` doc comment about `main2`
      let min_stack_size = min_stack_size();
@@ -58,7 +58,7 @@ diff --git a/crates/uv/src/lib.rs b/crates/uv/src/lib.rs
          // Box the large main future to avoid stack overflows.
          let result = runtime.block_on(Box::pin(run(cli, GlobalInitialization::Initialize)));
          // Avoid waiting for pending tasks to complete.
-@@ -3171,3 +3175,86 @@
+@@ -3174,3 +3178,86 @@
          }
      }
  }

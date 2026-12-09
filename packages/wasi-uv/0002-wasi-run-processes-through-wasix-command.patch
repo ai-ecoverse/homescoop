@@ -163,7 +163,7 @@ diff --git a/crates/uv-project-commands/src/run.rs b/crates/uv-project-commands/
 index 5ee6d90..0bd007d 100644
 --- a/crates/uv-project-commands/src/run.rs
 +++ b/crates/uv-project-commands/src/run.rs
-@@ -15,7 +15,7 @@ use futures::StreamExt;
+@@ -14,7 +14,7 @@ use futures::StreamExt;
  use itertools::Itertools;
  use owo_colors::OwoColorize;
  use thiserror::Error;
@@ -172,7 +172,7 @@ index 5ee6d90..0bd007d 100644
  use tracing::{debug, trace, warn};
  
  use uv_cache::Cache;
-@@ -1533,7 +1533,7 @@ impl ParsedRunCommand {
+@@ -1495,7 +1495,7 @@ impl ParsedRunCommand {
              //
              // We don't do this check on Windows since the file path would
              // be invalid anyway, and thus couldn't refer to a local file.
@@ -181,7 +181,7 @@ index 5ee6d90..0bd007d 100644
                  let url = SafeUrl::parse(&target.to_string_lossy())?;
                  return Ok(Self::PendingRemote(PendingRemoteRunCommand {
                      url,
-@@ -2110,6 +2110,18 @@ fn copy_entrypoint(
+@@ -2051,6 +2051,18 @@ fn copy_entrypoint(
      Ok(())
  }
  
@@ -204,7 +204,7 @@ diff --git a/crates/uv-python-interpreter/src/interpreter.rs b/crates/uv-python-
 index 7f85a54..34dda34 100644
 --- a/crates/uv-python-interpreter/src/interpreter.rs
 +++ b/crates/uv-python-interpreter/src/interpreter.rs
-@@ -2,7 +2,7 @@ use std::borrow::Cow;
+@@ -3,7 +3,7 @@ use std::borrow::Cow;
  use std::env::consts::ARCH;
  use std::fmt::{Display, Formatter};
  use std::path::{Path, PathBuf};
@@ -213,7 +213,7 @@ index 7f85a54..34dda34 100644
  use std::sync::OnceLock;
  use std::{env, io};
  
-@@ -900,6 +900,12 @@ pub fn canonicalize_executable(path: impl AsRef<Path>) -> std::io::Result<PathBu
+@@ -910,6 +910,12 @@ pub fn canonicalize_executable(path: impl AsRef<Path>) -> std::io::Result<PathBu
          }
      }
  
@@ -226,7 +226,7 @@ index 7f85a54..34dda34 100644
      #[cfg(unix)]
      fs_err::canonicalize(path)
  }
-@@ -1159,8 +1165,13 @@ impl InterpreterInfo {
+@@ -1217,8 +1223,13 @@ impl InterpreterInfo {
              tempdir.path().escape_for_python()
          );
          let mut command = Command::new(interpreter);

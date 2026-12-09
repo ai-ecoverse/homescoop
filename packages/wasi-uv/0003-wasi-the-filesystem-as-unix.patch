@@ -37,7 +37,7 @@ diff --git a/crates/uv-cache/src/lib.rs b/crates/uv-cache/src/lib.rs
 index f574081..2143dc3 100644
 --- a/crates/uv-cache/src/lib.rs
 +++ b/crates/uv-cache/src/lib.rs
-@@ -867,7 +867,7 @@ impl Cache {
+@@ -865,7 +865,7 @@ impl Cache {
                      let entry = entry?;
  
                      // On Unix, archive references use symlinks.
@@ -46,7 +46,7 @@ index f574081..2143dc3 100644
                          if !entry.file_type().is_symlink() {
                              continue;
                          }
-@@ -947,7 +947,7 @@ impl Cache {
+@@ -945,7 +945,7 @@ impl Cache {
      ///
      /// On Windows, we write structured data ([`Link`]) to a file containing the archive ID and
      /// version. On Unix, we create a symlink to the target directory.
@@ -55,7 +55,7 @@ index f574081..2143dc3 100644
      fn create_link(&self, id: &ArchiveId, dst: impl AsRef<Path>) -> io::Result<()> {
          let dst = dst.as_ref();
          let dst_parent = dst.parent().expect("Cache entry to have parent");
-@@ -960,7 +960,7 @@ impl Cache {
+@@ -958,7 +958,7 @@ impl Cache {
      /// Resolve an archive link, returning the fully-resolved path.
      ///
      /// Returns an error if the link target does not exist.
@@ -68,7 +68,7 @@ diff --git a/crates/uv-distribution/src/source/mod.rs b/crates/uv-distribution/s
 index 0fd46a3..1262456 100644
 --- a/crates/uv-distribution/src/source/mod.rs
 +++ b/crates/uv-distribution/src/source/mod.rs
-@@ -2979,7 +2979,7 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
+@@ -2986,7 +2986,7 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
              name.to_string()
          } else {
              // Identify the base Python interpreter to use in the cache key.
@@ -77,7 +77,7 @@ index 0fd46a3..1262456 100644
                  self.build_context
                      .interpreter()
                      .await
-@@ -3131,7 +3131,7 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
+@@ -3138,7 +3138,7 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
          }
  
          // Identify the base Python interpreter to use in the cache key.
@@ -90,7 +90,7 @@ diff --git a/crates/uv-environment-operations/src/environment.rs b/crates/uv-env
 index 48feca5..594f5ef 100644
 --- a/crates/uv-environment-operations/src/environment.rs
 +++ b/crates/uv-environment-operations/src/environment.rs
-@@ -321,7 +321,7 @@ impl CachedEnvironment {
+@@ -317,7 +317,7 @@ impl CachedEnvironment {
          interpreter: &Interpreter,
          cache: &Cache,
      ) -> Result<Interpreter, uv_python_discovery::Error> {
@@ -176,7 +176,7 @@ index 542bfe9..45eb075 100644
      if let Some(permissions) = permissions {
          temp_file.as_file().set_permissions(permissions)?;
      }
-@@ -1246,3 +1264,25 @@ mod tests {
+@@ -1298,3 +1316,25 @@ mod tests {
          Ok(())
      }
  }
@@ -548,7 +548,7 @@ index 8fe14d4..9036eb2 100644
                  // Log error code and enum kind to help debugging more exotic failures.
                  if !is_known_already_locked_error(&err) {
                      debug!("Try lock error: {err:?}");
-@@ -405,7 +653,7 @@ impl LockedFile {
+@@ -404,7 +652,7 @@ impl LockedFile {
      /// (see [rust-lang/rust#148325]), so we use [`rustix::fs::flock`] directly.
      ///
      /// [rust-lang/rust#148325]: https://github.com/rust-lang/rust/issues/148325
@@ -557,7 +557,7 @@ index 8fe14d4..9036eb2 100644
      fn unlock(&self) -> Result<(), io::Error> {
          self.0.unlock()
      }
-@@ -426,7 +674,24 @@ impl LockedFile {
+@@ -425,7 +673,24 @@ impl LockedFile {
      }
  }
  
@@ -619,7 +619,7 @@ diff --git a/crates/uv-fs/src/which.rs b/crates/uv-fs/src/which.rs
 index 3230ed7..ec563e5 100644
 --- a/crates/uv-fs/src/which.rs
 +++ b/crates/uv-fs/src/which.rs
-@@ -46,7 +46,13 @@ pub fn is_executable(path: &Path) -> bool {
+@@ -47,7 +47,13 @@ pub fn is_executable(path: &Path) -> bool {
          }
      }
  
@@ -638,7 +638,7 @@ diff --git a/crates/uv-install-wheel/src/wheel.rs b/crates/uv-install-wheel/src/
 index 7da775c..564a4ed 100644
 --- a/crates/uv-install-wheel/src/wheel.rs
 +++ b/crates/uv-install-wheel/src/wheel.rs
-@@ -413,6 +413,8 @@ pub(crate) fn write_script_entrypoints(
+@@ -412,6 +412,8 @@ pub(crate) fn write_script_entrypoints(
                      fs::set_permissions(path, Permissions::from_mode(permissions.mode() | 0o111))?;
                  }
              }
@@ -647,7 +647,7 @@ index 7da775c..564a4ed 100644
          }
      }
      Ok(())
-@@ -681,6 +683,8 @@ fn install_script(
+@@ -680,6 +682,8 @@ fn install_script(
                  )?;
              }
          }
@@ -656,7 +656,7 @@ index 7da775c..564a4ed 100644
  
          Some(size_and_encoded_hash)
      } else {
-@@ -735,6 +739,8 @@ fn install_script(
+@@ -734,6 +738,8 @@ fn install_script(
                  }
                  Err(err) => return Err(Error::Io(err)),
              }
@@ -767,7 +767,7 @@ index 09dd61b..0fab72d 100644
  use uv_fs::replace_symlink;
  use uv_fs::{CWD, Simplified};
  use uv_git::GitResolver;
-@@ -909,7 +909,7 @@ pub(super) fn finalize_tool_install(
+@@ -934,7 +934,7 @@ pub(super) fn finalize_tool_install(
          for (name, src, target) in target_entrypoints {
              debug!("Installing executable: {name}");
  
@@ -793,7 +793,7 @@ diff --git a/crates/uv-virtualenv/src/virtualenv.rs b/crates/uv-virtualenv/src/v
 index de31e51..9eecbc9 100644
 --- a/crates/uv-virtualenv/src/virtualenv.rs
 +++ b/crates/uv-virtualenv/src/virtualenv.rs
-@@ -199,7 +199,7 @@ pub(crate) fn create(
+@@ -211,7 +211,7 @@ pub(crate) fn create(
      // Use the absolute path for all further operations.
      let location = absolute;
  
@@ -802,7 +802,7 @@ index de31e51..9eecbc9 100644
          "bin"
      } else if cfg!(windows) {
          "Scripts"
-@@ -252,7 +252,7 @@ pub(crate) fn create(
+@@ -264,7 +264,7 @@ pub(crate) fn create(
      fs_err::create_dir_all(&scripts)?;
      let executable = scripts.join(format!("python{EXE_SUFFIX}"));
  
@@ -811,7 +811,7 @@ index de31e51..9eecbc9 100644
      {
          uv_fs::replace_symlink(&executable_target, &executable)?;
          uv_fs::replace_symlink(
-@@ -456,7 +456,7 @@ pub(crate) fn create(
+@@ -468,7 +468,7 @@ pub(crate) fn create(
          }
      }
  

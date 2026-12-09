@@ -31,7 +31,7 @@
     "access": "public"
   },
   "engines": {
-    "slicc-kernel": ">=1.104.1"
+    "slicc-kernel": ">=1.195.29"
   },
   "homescoop": {
     "recipe": "wasi-uv",
