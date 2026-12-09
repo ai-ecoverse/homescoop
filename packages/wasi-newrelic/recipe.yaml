@@ -5,7 +5,7 @@ name: wasi-newrelic
 builder: host
 reproducible: true
 # renovate: datasource=github-releases depName=newrelic/newrelic-cli extractVersion=^v(?<version>.*)$
-version: "0.117.3"
+version: "0.117.4"
 npm: "@ai-ecoverse/wasi-newrelic"
 summary: "New Relic CLI 0.117.3 for slicc WASI preview1 (command newrelic)"
 source:
