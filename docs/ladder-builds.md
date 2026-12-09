@@ -557,7 +557,8 @@ fetches a repack's source (#730); the build steps skip repacks.
 `scripts/recipe-sha-allowlist.txt` lists the known mismatches, each with its
 issue. An entry fails once its pins match, once its issue is closed, or once
 `scripts/cert-review/repack-input.mjs` finds the chain attested. Drop `repack:` when the next release really rebuilds (a changed
-`homescoop.upstream` refuses to repack). A repack is also refused when a build
+`homescoop.upstream` refuses to repack; for a Renovate upstream bump the
+refresh drops a README-only block itself, [renovate.md](renovate.md#the-refresh)). A repack is also refused when a build
 input changed since the version whose bytes it reuses was built
 (`scripts/repack-inputs.mjs`, #735). That check follows `repack.from` down to that
 version, and every file under `packages/<n>/` counts as an input except

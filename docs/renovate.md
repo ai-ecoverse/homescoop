@@ -87,6 +87,23 @@ nothing is pushed. Run it by hand (with git and `gh` that can push) with
 `scripts/test/renovate-refresh.test.mjs` covers the choice and a refresh
 against a local origin.
 
+**An upstream bump on a repack recipe rebuilds it (#2469).** A recipe with
+`repack.from` reuses that version's published bytes, and
+`refresh-recipe-sha.mjs` never fetches or rewrites a repack's source (#730).
+So before #2469 a bump of such a recipe kept the old upstream's
+`source.sha256` and a `repack.from` that named it, and only the package
+version moved (py-bcrypt 5.0.0 → 5.1.0, #2468). Now, when a touched recipe has
+`repack.from` and its `version:` differs from main's, the refresh first drops
+the `repack:` block, along with the comment lines right above it. The sha256
+refresh and the version sync then run as they do for any other recipe, and the
+PR builds from source. The refresh drops a repack only when it's README-only:
+the block holds nothing but `from` and `files: [README.md]`, or no `files`. A
+block with `patches`, `fields`, `inputs_changed` or any other file may carry
+something a rebuild doesn't ship. For those, and for a block that can't be cut
+out of `recipe.yaml` without changing any other field, the refresh writes
+nothing and leaves a needs-a-hand comment that names the keys. A repack recipe
+whose `version:` matches main's is a packaging-only `-N` and is left as it is.
+
 Manual publish of a merged recipe whose push published nothing: `gh workflow run ladder-build.yml -f packages=zlib`.
 
 Renovate only rewrites `version:` lines. Recipe `source.url` (and
