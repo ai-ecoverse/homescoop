@@ -7,10 +7,10 @@ version: "26.5.1"
 npm: "@ai-ecoverse/py-pyopenssl"
 source:
   url: "https://files.pythonhosted.org/packages/py3/p/pyopenssl/pyopenssl-{{version}}-py3-none-any.whl"
-  sha256: "f0eb0cb2d581d3ad2b9c489468485e7f2ab6727d08401bcf9d824c3caddf3c1c"
+  sha256: "4bac4bdf7c4a8004318afbf6291b0a67da0ac5c83c70a277215cd7a846f5df1c"
 inputs:
   - scripts/stage-pure-wheel.sh
-summary: "pyOpenSSL 26.4.0 for slicc WASIX CPython (on py-cryptography)"
+summary: "pyOpenSSL 26.5.1 for slicc WASIX CPython (on py-cryptography)"
 dependencies:
   build: []
   host: []
