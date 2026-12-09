@@ -33,8 +33,8 @@
 # scripts/rust-pyext/target-lexicon-dl.patch through [patch.crates-io]
 # (wasix-org/build-scripts does the same with a git fork). It's a build
 # dependency of pyo3's build script only; nothing of it reaches the wasm.
-# Other crates that select a backend by target_env (getrandom 0.3: p1/p2)
-# get a scripts/rust-pyext/<name>-dl.patch the same way.
+# Other crates that select a backend by target_env (getrandom 0.4: p1, else
+# p2/p3) get a scripts/rust-pyext/<name>-dl.patch the same way.
 
 HOMESCOOP_RUST_PYEXT_TARGET=wasm32-wasmer-wasi-dl
 # wasix-org/rust release (also wasix-websocat's toolchain.wasix_rust).
