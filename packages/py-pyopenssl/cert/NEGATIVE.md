@@ -41,9 +41,9 @@ py-cryptography 50.0.2-2 its `crypto.X509Req()` fails one step later with
 cryptography 50.0.2's cffi binding has no `X509_REQ_*` functions, on any
 platform.
 
-The RSA and EC P-256 certificates pyOpenSSL signs are checked by cryptography
-(`verify_directly_issued_by`, which raises on a bad signature), and the CSR's
-public key must be the PKey's.
+The RSA (sha256) and EC P-384 (sha384) certificates pyOpenSSL signs are
+checked by cryptography (`verify_directly_issued_by`, which raises on a bad
+signature), and the CSR's public key must be the PKey's.
 
 ## 26.5.1-1: pyOpenSSL 26.5.1 (2026-12-09)
 

@@ -21,7 +21,7 @@ key = rsa.generate_private_key(65537, 2048)
 out["rsa"] = [key.key_size, key.public_key().public_numbers().e] + csr_row(key, hashes.SHA256())
 legacy = rsa.generate_private_key(public_exponent=65537, key_size=2048, backend=default_backend())
 out["rsa_backend"] = [legacy.key_size] + csr_row(legacy, hashes.SHA256())
-out["p256"] = csr_row(ec.generate_private_key(ec.SECP256R1()), hashes.SHA256())
+out["p384"] = csr_row(ec.generate_private_key(ec.SECP384R1()), hashes.SHA384())
 out["ed25519"] = csr_row(ed25519.Ed25519PrivateKey.generate(), None)
 print(json.dumps(out))
 `;
@@ -36,7 +36,7 @@ export default async function (ctx) {
   const row = (alg) => ['-----BEGIN CERTIFICATE REQUEST-----', true, false, 'O=ai-ecoverse,CN=csr.example.test', alg, true];
   assert.deepEqual(out.rsa, [2048, 65537, ...row('sha256')], o);
   assert.deepEqual(out.rsa_backend, [2048, ...row('sha256')], o);
-  assert.deepEqual(out.p256, row('sha256'), o);
+  assert.deepEqual(out.p384, row('sha384'), o);
   assert.deepEqual(out.ed25519, row(null), o);
-  console.log('csr (homescoop#2476): rsa.generate_private_key(65537, 2048), with and without backend=, then a CertificateSigningRequestBuilder CSR signed with SHA-256, as PEM and loaded back: its signature verifies, a flipped signature byte does not, subject and public key match; the same for EC P-256 (SHA-256) and Ed25519');
+  console.log('csr (homescoop#2476): rsa.generate_private_key(65537, 2048), with and without backend=, then a CertificateSigningRequestBuilder CSR signed with SHA-256, as PEM and loaded back: its signature verifies, a flipped signature byte does not, subject and public key match; the same for EC P-384 (SHA-384) and Ed25519');
 }

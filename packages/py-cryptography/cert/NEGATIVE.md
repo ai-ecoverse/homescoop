@@ -13,19 +13,19 @@ except one:
 back (key size, signature valid, subject, hash, PEM header);
 `crypto_backend_arg` the key with `backend=default_backend()`; `ossl_pkey`
 `crypto.PKey().generate_key(crypto.TYPE_RSA, 2048)` (bits, type RSA,
-`check()`); `other_keys` EC P-256 and Ed25519 CSRs (signature valid):
+`check()`); `other_keys` EC P-384 (SHA-384) and Ed25519 CSRs (signature valid):
 
 ```
 crypto_rsa_csr: [2048, true, "CN=csr.example.test", "sha256", "-----BEGIN CERTIFICATE REQUEST-----"]
 crypto_backend_arg: 2048
 ossl_pkey: [2048, true, true]
-other_keys: {"p256": true, "ed25519": true}
+other_keys: {"p384": true, "ed25519": true}
 ossl_x509req:
 Traceback (most recent call last):
-  File "/tmp/repro.py", line 5, in step
+  File "/tmp/repro.py", line 6, in step
     out[name] = fn()
                 ~~^^
-  File "/tmp/repro.py", line 31, in ossl_x509req
+  File "/tmp/repro.py", line 32, in ossl_x509req
     req = crypto.X509Req()
           ^^^^^^^^^^^^^^
   File "/node_modules/@ai-ecoverse/py-cryptography/lib/python3.15/site-packages/cryptography/utils.py", line 79, in __getattr__
@@ -47,7 +47,7 @@ them. py-pyopenssl's `cert/csr.mjs` pins the AttributeError.
 50.0.2-1 and 50.0.2-2 both pass `csr.mjs`, so no published version fails it.
 The spec carries its own negative: every CSR is also checked with one byte of
 its signature flipped, and `is_signature_valid` must be `False` for it (RSA,
-P-256 and Ed25519), so a build that accepted any signature fails the spec.
+P-384 and Ed25519), so a build that accepted any signature fails the spec.
 
 ## python-range.mjs: 50.0.2-1 nests a second python under a later 3.15 patch release (50.0.2-2; homescoop#1939; 2026-11-18)
 
