@@ -3,7 +3,7 @@
 name: py-pyopenssl
 builder: host
 # renovate: datasource=pypi depName=pyopenssl
-version: "26.4.0"
+version: "26.5.1"
 npm: "@ai-ecoverse/py-pyopenssl"
 source:
   url: "https://files.pythonhosted.org/packages/py3/p/pyopenssl/pyopenssl-{{version}}-py3-none-any.whl"
