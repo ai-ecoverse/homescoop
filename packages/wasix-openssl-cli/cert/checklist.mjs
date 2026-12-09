@@ -18,13 +18,13 @@ export default async function (ctx) {
   const PKI = `
 set -e
 mkdir -p pki && cd pki
-openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out ca.key
-openssl req -new -x509 -key ca.key -subj '/O=homescoop/CN=throwaway test CA' -days 2 \\
+openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-384 -out ca.key
+openssl req -new -x509 -key ca.key -sha384 -subj '/O=homescoop/CN=throwaway test CA' -days 2 \\
   -addext basicConstraints=critical,CA:TRUE -addext keyUsage=critical,keyCertSign,cRLSign -out ca.pem
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out leaf.key 2>/dev/null
 openssl req -new -key leaf.key -subj /CN=localhost -out leaf.csr
 printf 'subjectAltName=DNS:localhost,IP:127.0.0.1\\nextendedKeyUsage=serverAuth\\n' > leaf.ext
-openssl x509 -req -in leaf.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 2 -extfile leaf.ext -out leaf.pem 2>/dev/null
+openssl x509 -req -in leaf.csr -CA ca.pem -CAkey ca.key -CAcreateserial -sha384 -days 2 -extfile leaf.ext -out leaf.pem 2>/dev/null
 openssl req -new -x509 -newkey ed25519 -nodes -keyout other.key -subj '/CN=another CA' -days 2 -out other.pem 2>/dev/null
 set +e
 `;
@@ -84,7 +84,7 @@ openssl s_client -connect 127.0.0.1:4434 -CAfile other.pem -verify_return_error 
   assert.match(speed.stdout, /Doing sha256 ops for 1s on 1024 size blocks: \d+ sha256 ops in [\d.]+s\n[\s\S]*rc=0\n$/, show(speed));
   assert.ok(Date.now() - t1 < 20000, `speed -seconds 1 took ${Date.now() - t1} ms (0001)`);
 
-  const term = await pty(['openssl', 'genpkey', '-algorithm', 'EC', '-pkeyopt', 'ec_paramgen_curve:P-256', '-aes-256-cbc', '-out', 'typed.key'], {
+  const term = await pty(['openssl', 'genpkey', '-algorithm', 'EC', '-pkeyopt', 'ec_paramgen_curve:P-384', '-aes-256-cbc', '-out', 'typed.key'], {
     cwd: HOME,
     user: 'certossl',
     timeoutMs: 30000,
@@ -93,6 +93,6 @@ openssl s_client -connect 127.0.0.1:4434 -CAfile other.pem -verify_return_error 
   assert.equal(term.status, 0, show(term));
   assert.doesNotMatch(term.out, /sekrit/);
   const opened = await sh('openssl pkey -in typed.key -passin pass:sekrit -noout -text | head -1');
-  assert.equal(opened.stdout, 'Private-Key: (256 bit)\n', show(opened));
+  assert.equal(opened.stdout, 'Private-Key: (384 bit)\n', show(opened));
   console.log('wasix-openssl-cli checklist: version -a, a CA and leaf with x509 -text and verify, a Mozilla root from SSL_CERT_DIR, s_server/s_client on loopback, a refused chain, ENETUNREACH and an unknown name, speed ends, a typed pass phrase');
 }

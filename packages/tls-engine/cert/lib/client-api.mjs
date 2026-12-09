@@ -104,8 +104,8 @@ class Engine {
   }
 }
 
-function serverCert(ca, host, opts = {}) {
-  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+function serverCert(ca, host, opts = {}, namedCurve = 'P-384') {
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve });
   const der = ca.issue(host, publicKey.export({ type: 'spki', format: 'der' }), opts);
   return { der, cert: pem(der) + ca.pem, key: privateKey.export({ type: 'pkcs8', format: 'pem' }) };
 }
@@ -276,8 +276,8 @@ after(() => {
   if (work) rmSync(work, { recursive: true, force: true });
 });
 
-async function server(host, { certOpts, tls = {}, onSocket } = {}) {
-  const c = serverCert(ca, host, certOpts);
+async function server(host, { certOpts, curve, tls = {}, onSocket } = {}) {
+  const c = serverCert(ca, host, certOpts, curve);
   const s = await listen({ key: c.key, cert: c.cert, ...tls }, onSocket);
   servers.push(s.server);
   return { ...s, leaf: c.der };
@@ -293,9 +293,9 @@ async function attempt(port, servername, { store = trust, alpn, flags, own } = {
 }
 
 describe('client sessions (slicc-kernel#922)', () => {
-  for (const [version, code] of [['TLSv1.3', 0x0304], ['TLSv1.2', 0x0303]]) {
-    test(`${version}: the chain verifies, ALPN agrees, the peer chain reads back, and 1 MiB goes each way`, async () => {
-      const srv = await server('client.test', { tls: { minVersion: version, maxVersion: version, ALPNProtocols: ['http/1.1'] } });
+  for (const [version, code, curve] of [['TLSv1.3', 0x0304, 'P-384'], ['TLSv1.2', 0x0303, 'P-384'], ['TLSv1.3', 0x0304, 'P-256'], ['TLSv1.2', 0x0303, 'P-256']]) {
+    test(`${version}, a ${curve} leaf: the chain verifies, ALPN agrees, the peer chain reads back, and 1 MiB goes each way`, async () => {
+      const srv = await server('client.test', { curve, tls: { minVersion: version, maxVersion: version, ALPNProtocols: ['http/1.1'] } });
       const { wire, result } = await attempt(srv.port, 'client.test', { alpn: ['h2', 'http/1.1'] });
       assert.equal(result, 1, `handshake: ${engine.strerror(result)}`);
       assert.equal(wire.verify, 0);
@@ -374,7 +374,7 @@ describe('client sessions (slicc-kernel#922)', () => {
         socket.pipe(socket);
       },
     });
-    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-384' });
     const leaf = ca.issue('client.test', publicKey.export({ type: 'spki', format: 'der' }), { eku: '1.3.6.1.5.5.7.3.2' });
     const keyPem = privateKey.export({ type: 'pkcs8', format: 'pem' });
     const s = engine.client(trust, 'client.test');
@@ -430,7 +430,7 @@ describe('client sessions (slicc-kernel#922)', () => {
   });
 
   test('a client key: DER, encrypted PEM with its passphrase; refused: a wrong passphrase, a key for another certificate, a chain that is not DER, an empty chain or key (#1004)', async () => {
-    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-384' });
     const leaf = ca.issue('client.test', publicKey.export({ type: 'spki', format: 'der' }), { eku: '1.3.6.1.5.5.7.3.2' });
     const fresh = () => engine.client(trust, 'client.test');
     assert.equal(engine.ownCert(fresh(), [leaf], privateKey.export({ type: 'pkcs8', format: 'der' })).ret, 0);
@@ -439,7 +439,7 @@ describe('client sessions (slicc-kernel#922)', () => {
     assert.deepEqual(engine.ownCert(fresh(), [leaf], locked, 'open sesame'), { ret: 0, wiped: true });
     const wrong = engine.ownCert(fresh(), [leaf], locked, 'wrong');
     assert.ok(wrong.ret < 0 && wrong.wiped, `wrong passphrase: ${wrong.ret}`);
-    const other = generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+    const other = generateKeyPairSync('ec', { namedCurve: 'P-384' }).privateKey.export({ type: 'pkcs8', format: 'pem' });
     assert.equal(engine.ownCert(fresh(), [leaf], other).ret, BADARG);
     assert.ok(engine.ownCert(fresh(), [Buffer.from('junk')], other).ret < 0);
     assert.equal(engine.ownCert(fresh(), [], other).ret, BADARG);
@@ -586,7 +586,7 @@ describe('client sessions (slicc-kernel#922)', () => {
     const good = await server('client.test');
     const ok = await attempt(good.port, 'client.test', { flags: NO_SNI });
     assert.equal(ok.result, 1, engine.strerror(ok.result));
-    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-384' });
     const late = ca.issue('client.test', publicKey.export({ type: 'spki', format: 'der' }), { eku: '1.3.6.1.5.5.7.3.2' });
     assert.equal(engine.ownCert(ok.wire.s, [late], privateKey.export({ type: 'pkcs8', format: 'pem' })).ret, BADARG, 'after the handshake started');
     await good.secure;
@@ -852,7 +852,7 @@ describe('tls_chain_verify, a chain checked without a handshake (4.2.0-5, slicc-
 
   test('an untrusted CA, an expired leaf and a clientAuth-only leaf return 1 and are flagged as a session would flag them', () => {
     const other = makeCa('homescoop tls-engine other CA');
-    const stranger = other.issue('chain.test', generateKeyPairSync('ec', { namedCurve: 'P-256' }).publicKey.export({ type: 'spki', format: 'der' }));
+    const stranger = other.issue('chain.test', generateKeyPairSync('ec', { namedCurve: 'P-384' }).publicKey.export({ type: 'spki', format: 'der' }));
     const untrusted = verify([stranger], 'chain.test');
     assert.equal(untrusted.ret, 1);
     assert.equal(untrusted.flags & BADCERT.NOT_TRUSTED, BADCERT.NOT_TRUSTED);

@@ -35,7 +35,7 @@ export default async function (ctx) {
     c.auth_data = ["feedfacedeadbeeffeedfacedeadbeefabaddad2"].pack("H*")
     ct = c.update(["d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b39"].pack("H*")) + c.final
     puts ct.unpack1("H*")[0, 32], c.auth_tag.unpack1("H*")`), '522dc1f099567d07f47f37a32a84427d\n76fc6ece0f4e1768cddf8853bb2d551b\n');
-  assert.equal(await rb('require "openssl"; k = OpenSSL::PKey::EC.generate("prime256v1"); s = k.sign("SHA256", "msg"); puts k.verify("SHA256", s, "msg"), k.verify("SHA256", s, "msX"), OpenSSL::Random.random_bytes(16).bytesize, Random.urandom(8) != Random.urandom(8)'),
+  assert.equal(await rb('require "openssl"; k = OpenSSL::PKey::EC.generate("secp384r1"); s = k.sign("SHA384", "msg"); puts k.verify("SHA384", s, "msg"), k.verify("SHA384", s, "msX"), OpenSSL::Random.random_bytes(16).bytesize, Random.urandom(8) != Random.urandom(8)'),
     'true\nfalse\n16\ntrue\n');
 
   // psych (libyaml) and json.

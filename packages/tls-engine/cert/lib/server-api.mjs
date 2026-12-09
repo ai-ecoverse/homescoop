@@ -309,7 +309,7 @@ function imported(cert, key = cert.key.export({ type: 'pkcs8', format: 'pem' }),
 }
 
 function clientCert(ca = clientCa, cn = 'client.test', eku = CLIENT_AUTH) {
-  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-384' });
   const der = ca.issue(cn, publicKey.export({ type: 'spki', format: 'der' }), { eku });
   return { der, cert: pem(der), key: privateKey.export({ type: 'pkcs8', format: 'pem' }) };
 }
@@ -331,7 +331,7 @@ describe('tls_leaf_import: the caller\'s chain and key (homescoop#1638)', () => 
     });
   }
 
-  test('key forms: PKCS#8 DER and PEM, encrypted PKCS#8 with its passphrase, PKCS#1, SEC1, P-384; the chain goes out whole', async () => {
+  test('key forms: PKCS#8 DER and PEM, encrypted PKCS#8 with its passphrase, PKCS#1, SEC1, P-256; the chain goes out whole', async () => {
     const rsaKey = rsaLeaf.key;
     const forms = [
       ['RSA PKCS#8 DER', rsaLeaf, rsaKey.export({ type: 'pkcs8', format: 'der' })],
@@ -348,15 +348,15 @@ describe('tls_leaf_import: the caller\'s chain and key (homescoop#1638)', () => 
       assert.equal(r.wiped, true, form);
       engine.m._tls_leaf_free(r.leaf);
     }
-    const p384 = selfSigned('p384.test', { type: 'ec', namedCurve: 'P-384' });
-    const leaf384 = imported(p384);
-    const s384 = engine.server(leaf384);
-    engine.m._tls_leaf_free(leaf384);
-    assert.ok(served(await serve(s384, { servername: 'p384.test', ca: p384.pem })), 'P-384 leaf');
-    s384.free();
+    const p256 = selfSigned('p256.test', { type: 'ec', namedCurve: 'P-256' });
+    const leaf256 = imported(p256);
+    const s256 = engine.server(leaf256);
+    engine.m._tls_leaf_free(leaf256);
+    assert.ok(served(await serve(s256, { servername: 'p256.test', ca: p256.pem })), 'P-256 leaf');
+    s256.free();
     const root = makeCa('homescoop tls-engine server root', { pathLen: 1 });
     const mid = makeCa('homescoop tls-engine server intermediate', { parent: root });
-    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-384' });
     const leafDer = mid.issue('chain.test', publicKey.export({ type: 'spki', format: 'der' }));
     const r = engine.importLeaf([leafDer, mid.der], privateKey.export({ type: 'pkcs8', format: 'der' }));
     assert.ok(r.leaf, engine.strerror(r.error));
@@ -382,7 +382,7 @@ describe('tls_leaf_import: the caller\'s chain and key (homescoop#1638)', () => 
     const none = engine.importLeaf([rsaLeaf.der], locked);
     assert.equal(none.leaf, 0, 'an encrypted key without its passphrase');
     texts.push(engine.strerror(none.error));
-    for (const [cert, other] of [[rsaLeaf, generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey], [ecLeaf, generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey], [ecLeaf, rsaLeaf.key]]) {
+    for (const [cert, other] of [[rsaLeaf, generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey], [ecLeaf, generateKeyPairSync('ec', { namedCurve: 'P-384' }).privateKey], [ecLeaf, rsaLeaf.key]]) {
       const r = engine.importLeaf([cert.der], other.export({ type: 'pkcs8', format: 'pem' }));
       assert.equal(r.leaf, 0, 'a key for another certificate');
       assert.equal(r.error, BADARG, `a key for another certificate: ${r.error} ${engine.strerror(r.error)}`);
@@ -665,7 +665,7 @@ describe('refusal alerts: the client reads the alert a refusing server session s
   before(() => {
     dir = mkdtempSync(join(tmpdir(), 'tls-engine-alerts-'));
     serverCa = makeCa('homescoop tls-engine alerts server CA');
-    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-384' });
     const der = serverCa.issue('server.test', publicKey.export({ type: 'spki', format: 'der' }));
     serverLeaf = { der, key: privateKey.export({ type: 'pkcs8', format: 'der' }) };
     const stranger = clientCert(makeCa('homescoop tls-engine alerts stranger CA'), 'stranger.test');
@@ -1064,33 +1064,35 @@ describe('SELECT: the leaf and ALPN chosen after the ClientHello (homescoop#1766
     ok.free();
   });
 
-  test('TLS 1.3 HelloRetryRequest: one pause for the first ClientHello, the second keeps the selection, and the handshake finishes with the selected leaf', async () => {
-    const options = { servername: 'a.test', ca: aCert.pem, ALPNProtocols: ['h2'], ecdhCurve: 'brainpoolP256r1tls13:P-256', minVersion: 'TLSv1.3' };
-    const probe = selectServer();
-    probe.feed(await captureHello(options));
-    assert.equal(probe.handshake(), 2);
-    assert.equal(probe.select(aLeaf, 'h2'), 0);
-    assert.equal(probe.handshake(), 0);
-    const out = Buffer.from(probe.take() ?? []);
-    assert.equal(out[0], 22);
-    assert.equal(out[5], 2, 'a ServerHello');
-    assert.equal(out.subarray(11, 43).toString('hex'), HRR_RANDOM, 'the ServerHello is a HelloRetryRequest');
-    probe.free();
-    const s = selectServer();
-    let selects = 0;
-    const r = await serve(s, {
-      ...options,
-      onSelect(session) {
-        selects++;
-        session.select(aLeaf, 'h2');
-      },
+  for (const ecdhCurve of ['brainpoolP256r1tls13:P-256', 'brainpoolP384r1tls13:P-384']) {
+    test(`TLS 1.3 HelloRetryRequest (${ecdhCurve}): one pause for the first ClientHello, the second keeps the selection, and the handshake finishes with the selected leaf`, async () => {
+      const options = { servername: 'a.test', ca: aCert.pem, ALPNProtocols: ['h2'], ecdhCurve, minVersion: 'TLSv1.3' };
+      const probe = selectServer();
+      probe.feed(await captureHello(options));
+      assert.equal(probe.handshake(), 2);
+      assert.equal(probe.select(aLeaf, 'h2'), 0);
+      assert.equal(probe.handshake(), 0);
+      const out = Buffer.from(probe.take() ?? []);
+      assert.equal(out[0], 22);
+      assert.equal(out[5], 2, 'a ServerHello');
+      assert.equal(out.subarray(11, 43).toString('hex'), HRR_RANDOM, 'the ServerHello is a HelloRetryRequest');
+      probe.free();
+      const s = selectServer();
+      let selects = 0;
+      const r = await serve(s, {
+        ...options,
+        onSelect(session) {
+          selects++;
+          session.select(aLeaf, 'h2');
+        },
+      });
+      assert.ok(served(r), `${r.err?.code} ${r.err?.message} ${engine.strerror(r.state.error ?? 0)}`);
+      assert.equal(selects, 1);
+      assert.equal(s.sni, 'a.test');
+      assert.equal(s.alpn, 'h2');
+      s.free();
     });
-    assert.ok(served(r), `${r.err?.code} ${r.err?.message} ${engine.strerror(r.state.error ?? 0)}`);
-    assert.equal(selects, 1);
-    assert.equal(s.sni, 'a.test');
-    assert.equal(s.alpn, 'h2');
-    s.free();
-  });
+  }
 
   test('a selected leaf outlives its tls_leaf_free while the session holds it; 300 select cycles keep the heap where it was', async () => {
     const cycle = async () => {
@@ -1296,20 +1298,22 @@ describe('tls_server_select2: the client CA and cert flags chosen with the leaf,
     assert.equal(later.served, false, 'a session made afterwards still checks against CA A');
   });
 
-  test('TLS 1.3 HelloRetryRequest: one pause, and the second ClientHello\'s handshake checks against the selected CA', async () => {
-    const hrr = { ecdhCurve: 'brainpoolP256r1tls13:P-256', ca: storeA, flags: REQUIRE_CERT, pick: (session) => session.select2(bLeaf, '', storeB, REQUIRE_CERT) };
-    accepted(await run({ ...hrr, servername: 'b.test', who: fromB }), fromB, 'HRR, a certificate from CA B');
-    refused(await run({ ...hrr, servername: 'b.test', who: fromA }), ALERT.unknown_ca, 'HRR, a certificate from CA A');
-    refused(await run({ ...hrr, servername: 'b.test' }), ALERT.certificate_required, 'HRR, no certificate');
-    const probe = engine.server(0, { ca: storeA, flags: SELECT | REQUIRE_CERT });
-    probe.feed(await captureHello({ servername: 'b.test', ecdhCurve: hrr.ecdhCurve, minVersion: 'TLSv1.3' }));
-    assert.equal(probe.handshake(), 2);
-    assert.equal(probe.select2(bLeaf, '', storeB, REQUIRE_CERT), 0);
-    assert.equal(probe.handshake(), 0);
-    const out = Buffer.from(probe.take() ?? []);
-    assert.equal(out.subarray(11, 43).toString('hex'), HRR_RANDOM, 'the ServerHello is a HelloRetryRequest');
-    probe.free();
-  });
+  for (const ecdhCurve of ['brainpoolP256r1tls13:P-256', 'brainpoolP384r1tls13:P-384']) {
+    test(`TLS 1.3 HelloRetryRequest (${ecdhCurve}): one pause, and the second ClientHello's handshake checks against the selected CA`, async () => {
+      const hrr = { ecdhCurve, ca: storeA, flags: REQUIRE_CERT, pick: (session) => session.select2(bLeaf, '', storeB, REQUIRE_CERT) };
+      accepted(await run({ ...hrr, servername: 'b.test', who: fromB }), fromB, 'HRR, a certificate from CA B');
+      refused(await run({ ...hrr, servername: 'b.test', who: fromA }), ALERT.unknown_ca, 'HRR, a certificate from CA A');
+      refused(await run({ ...hrr, servername: 'b.test' }), ALERT.certificate_required, 'HRR, no certificate');
+      const probe = engine.server(0, { ca: storeA, flags: SELECT | REQUIRE_CERT });
+      probe.feed(await captureHello({ servername: 'b.test', ecdhCurve: hrr.ecdhCurve, minVersion: 'TLSv1.3' }));
+      assert.equal(probe.handshake(), 2);
+      assert.equal(probe.select2(bLeaf, '', storeB, REQUIRE_CERT), 0);
+      assert.equal(probe.handshake(), 0);
+      const out = Buffer.from(probe.take() ?? []);
+      assert.equal(out.subarray(11, 43).toString('hex'), HRR_RANDOM, 'the ServerHello is a HelloRetryRequest');
+      probe.free();
+    });
+  }
 
   test('over TLS 1.2, openssl s_client: the CertificateRequest names the selected CA, not the session\'s', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'tls-engine-select2-'));

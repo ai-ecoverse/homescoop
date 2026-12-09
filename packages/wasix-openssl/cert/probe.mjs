@@ -14,6 +14,8 @@ export default async function (ctx) {
       'aes-256-gcm rejects a bad tag',
       'ecdsa p-256 verify',
       'ecdsa p-256 rejects a tampered message',
+      'ecdsa p-384 sha384 verify',
+      'ecdsa p-384 rejects a tampered message',
       'rsa-2048 pkcs1 sha256 verify',
       'rsa-2048 rejects a tampered message',
       'RAND_bytes (WASI random_get)',

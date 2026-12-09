@@ -29,10 +29,10 @@ def make(cn, key, issuer=None, issuer_key=None, ca=False):
          .add_extension(x509.BasicConstraints(ca=ca, path_length=None), critical=True))
     if not ca:
         b = b.add_extension(x509.SubjectAlternativeName([x509.DNSName(cn)]), critical=False)
-    return b.sign(issuer_key or key, hashes.SHA256())
-ca_key = ec.generate_private_key(ec.SECP256R1())
+    return b.sign(issuer_key or key, hashes.SHA384())
+ca_key = ec.generate_private_key(ec.SECP384R1())
 ca = make("pyopenssl test CA", ca_key, ca=True)
-srv_key = ec.generate_private_key(ec.SECP256R1())
+srv_key = ec.generate_private_key(ec.SECP384R1())
 srv = make("server.test", srv_key, ca, ca_key)
 def server(maxv=None):
     ctx = SSL.Context(SSL.TLS_SERVER_METHOD)

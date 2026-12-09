@@ -43,12 +43,12 @@ export default async function (ctx) {
 
   // Blocking TLS 1.3 handshake both ways over loopback (self-signed EC cert).
   assert.equal(await rb(`require "socket"; require "openssl"
-    key = OpenSSL::PKey::EC.generate("prime256v1")
+    key = OpenSSL::PKey::EC.generate("secp384r1")
     cert = OpenSSL::X509::Certificate.new
     cert.version = 2; cert.serial = 1
     cert.subject = cert.issuer = OpenSSL::X509::Name.parse("/CN=localhost")
     cert.public_key = key; cert.not_before = Time.now - 60; cert.not_after = Time.now + 3600
-    cert.sign(key, "SHA256")
+    cert.sign(key, "SHA384")
     sctx = OpenSSL::SSL::SSLContext.new; sctx.cert = cert; sctx.key = key
     srv = TCPServer.new("127.0.0.1", 0); port = srv.addr[1]
     th = Thread.new do

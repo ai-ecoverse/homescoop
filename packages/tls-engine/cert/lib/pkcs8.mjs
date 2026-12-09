@@ -22,13 +22,13 @@ const KEYS = join(dirname(fileURLToPath(import.meta.url)), '..', 'keys');
 const EC = ['aes-128-cbc', 'aes-192-cbc', 'aes-256-cbc', 'camellia128', 'camellia192', 'camellia256', 'aria-128-cbc', 'aria-192-cbc', 'aria-256-cbc'];
 const NEW = new Set(['camellia128', 'camellia192', 'camellia256', 'aria-128-cbc', 'aria-192-cbc', 'aria-256-cbc']);
 const FILES = [
-  ...EC.map((cipher) => ({ file: `ec-${cipher}.pem`, cipher, pass: `homescoop ${cipher}`, kind: 'EC P-256' })),
+  ...EC.map((cipher) => ({ file: `ec-${cipher}.pem`, cipher, pass: `homescoop ${cipher}`, kind: 'EC P-384' })),
   ...['camellia256', 'aria-256-cbc'].map((cipher) => ({ file: `rsa-${cipher}.pem`, cipher, pass: `homescoop rsa ${cipher}`, kind: 'RSA-2048' })),
 ];
 const LUCKY = [
-  { file: 'ec-aes-256-cbc.pem', pass: 'wrong 99' },
-  { file: 'ec-camellia256.pem', pass: 'wrong 428' },
-  { file: 'ec-aria-256-cbc.pem', pass: 'wrong 1268' },
+  { file: 'ec-aes-256-cbc.pem', pass: 'wrong 22' },
+  { file: 'ec-camellia256.pem', pass: 'wrong 29' },
+  { file: 'ec-aria-256-cbc.pem', pass: 'wrong 917' },
 ];
 
 const CLIENT = {
@@ -227,7 +227,7 @@ async function serveNode(leaf, tlsVersion) {
 }
 
 async function mtls(chain, key, pass) {
-  const pair = generateKeyPairSync('ec', { namedCurve: 'P-256' });
+  const pair = generateKeyPairSync('ec', { namedCurve: 'P-384' });
   const serverLeaf = ca.issue('server.test', pair.publicKey.export({ type: 'spki', format: 'der' }));
   const s = engine.client('server.test');
   const own = engine.clientCert(s, chain, key, pass);
@@ -489,7 +489,7 @@ describe('the TLS configuration is 4.2.0-11\'s: the patch adds PBES2 OIDs only (
     const candidates = [];
     for (const base of [0x0000, 0x1300, 0xc000, 0xcc00, 0xd000]) for (let i = 0; i < 0x100; i++) if (base + i !== 0x00ff) candidates.push(base + i);
     const leaves = {
-      ec: generateKeyPairSync('ec', { namedCurve: 'P-256' }),
+      ec: generateKeyPairSync('ec', { namedCurve: 'P-384' }),
       rsa: generateKeyPairSync('rsa', { modulusLength: 2048 }),
     };
     for (const [kind, pair] of Object.entries(leaves)) {

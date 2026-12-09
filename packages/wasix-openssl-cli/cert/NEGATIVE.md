@@ -18,7 +18,10 @@ The command printed its first line and nothing more until `timeout` killed it
 after 20 s (22 s in all). With 0001, test/kernel.mjs's `speed ends on its own`
 case runs `speed -seconds 1 -bytes 1024 sha256` and `speed -seconds 1 -elapsed
 ecdsap256` in about 3 s together, in both runtimes, and cert/checklist.mjs
-runs the first in the browser.
+runs the first in the browser. Since 2026-12-09 the second is `speed -seconds 1
+-elapsed ecdsap256 ecdsap384`, so a P-384 sign and verify loop has to end on
+its own too. The whole case then takes 5.5 s and 6.2 s on CI (the two
+runtimes).
 
 # Negative: the version -a row (3.5.10-1)
 

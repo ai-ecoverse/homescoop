@@ -1,7 +1,8 @@
 // wasix-openssl probe: libcrypto known answers (SHA-256, AES-256-GCM,
-// ECDSA P-256 and RSA-2048 verify of fixed signatures), RAND_bytes, and a
-// TLS 1.3 handshake over a memory BIO pair with an in-process self-signed
-// certificate, and BIO calls whose signatures carry long / size_t / off_t
+// ECDSA P-256 with SHA-256, ECDSA P-384 with SHA-384 and RSA-2048 verify of
+// fixed signatures), RAND_bytes, and a TLS 1.3 handshake over a memory BIO
+// pair with an in-process self-signed P-384 certificate, and BIO calls whose
+// signatures carry long / size_t / off_t
 // (a header/library mismatch there links a trapping stub), and libcrypto
 // from 4 pthreads at once (3.5.9-3: OPENSSL_THREADS, real locks, per-thread
 // error queues, run-once under contention). Prints one "ok <check>" line per
@@ -32,10 +33,12 @@ static const char MSG[] = "homescoop wasix-openssl probe";
 // Generated with Node's crypto (an independent implementation).
 static const char EC_PUB[] = "-----BEGIN PUBLIC KEY-----\nMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEZOUCUgn66vtKxbYm5M0edNUGHqqj\nyyYCvA7uv82NBgfNZxmG8GN4uip1zLG6tPD2wArRP8TYVjLENKXPxLCdng==\n-----END PUBLIC KEY-----\n";
 static const char EC_SIG[] = "30440220258bbab0352fb4ebdfac0facacdde253b87e4ba7a491060b3f222e3b0aa54648022071cbdc783035e388d89cbccec263404c444ed722df95839aca044166a16fb895";
+static const char EC384_PUB[] = "-----BEGIN PUBLIC KEY-----\nMHYwEAYHKoZIzj0CAQYFK4EEACIDYgAEO/hQg1+HliS0X3uKFR9QdlnIL31amFqA\np36/FmNlEl0DUikGZHTF15JjZnjVtmJ/6dZ8Ii1hxXAv6I2Sdo+/T+wn2hhGENXJ\nYfjf0tCazVXUdgI5vRla08r9NCKNyea5\n-----END PUBLIC KEY-----\n";
+static const char EC384_SIG[] = "3065023100fbc55de505c8c6f0d01687355ae89f195142b79277fb468c955a85e1192d155fd4f0903d03b445846a9e2b4a987b81890230264013f21de2ce2bb4071ea9970d7d207be3884d98e3fae3caa9df7859d29b8112a744882633461aeb85f57feb582bca";
 static const char RSA_PUB[] = "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAw0Hffb4lcG7FVjlyIY0O\nnO48+AEjDsu1zvuK7oX8QPKJyBc58S0ZmXSRpFmN2Qbth+ogvG9DAvPWdYFIHvVG\nk2kCZwtfN60LcHoBqrJcUtvsO1dX5E5e8HIyklLqt92mjHFmt3o1GlcKNdqqtYm1\nrp5zZNhEDMBskh3CyvPOHgILeZsRH+xOLMk8w/W84qwfAnaTvUCf6W3EH0QvpsTs\nHxrq5VRZYjmrU8m2D4+oRxKBNulBZ0bh9RxMg52xy0OOlgI6GHVfSU3EWoWiULq6\nLzbh5HPaRfVCc49sFtI5g903pBP88PmfsWKZHAdYU2ofTKZguNqFde4vx3XGDqpj\nqQIDAQAB\n-----END PUBLIC KEY-----\n";
 static const char RSA_SIG[] = "7a40209224127ad71549158fafc6790ddaa75a30d326d4cb926d0f5434d75c46bd8f64b25b811398be9121bcc311de9ce3a52f5a55ca7ebd51e9f9d3190a41470ca026a349e90a6805d30e65a4562a1cc63d5d59fa3631c8ed7aa6483b2b816a0cd6e1fa6d193609843fe061b2b4e3fd10277955a265b58bedd177d434ce01d4729a50c1c282c980627a43a7f4eb08a471e031e08a0c4424e4307a20897db59f65cc41bdda9a6a2daefd0b45213c875b303db0c40992a3aa6e76ba39b2a5e44c2a30069a24c7bb8766683c750ad3f270907ce3d08af95f12eb62c2d683787781833ef5c40a52a7a830cd39b4ed6b15781c086c30110e3185028c56f648e029c5";
 
-static int verify(const char *pem, const char *sighex, const char *msg) {
+static int verify(const char *pem, const char *sighex, const char *msg, const EVP_MD *md) {
   BIO *b = BIO_new_mem_buf(pem, -1);
   EVP_PKEY *k = PEM_read_bio_PUBKEY(b, NULL, NULL, NULL);
   BIO_free(b);
@@ -43,7 +46,7 @@ static int verify(const char *pem, const char *sighex, const char *msg) {
   unsigned char sig[512];
   size_t n = unhex(sighex, sig);
   EVP_MD_CTX *c = EVP_MD_CTX_new();
-  int r = EVP_DigestVerifyInit(c, NULL, EVP_sha256(), NULL, k) == 1
+  int r = EVP_DigestVerifyInit(c, NULL, md, NULL, k) == 1
        && EVP_DigestVerify(c, sig, n, (const unsigned char *)msg, strlen(msg)) == 1;
   EVP_MD_CTX_free(c);
   EVP_PKEY_free(k);
@@ -80,7 +83,7 @@ static void gcm(void) {
 }
 
 static EVP_PKEY *selfsigned(X509 **cert) {
-  EVP_PKEY *k = EVP_PKEY_Q_keygen(NULL, NULL, "EC", "P-256");
+  EVP_PKEY *k = EVP_PKEY_Q_keygen(NULL, NULL, "EC", "P-384");
   X509 *x = X509_new();
   X509_set_version(x, 2);
   ASN1_INTEGER_set(X509_get_serialNumber(x), 1);
@@ -90,7 +93,7 @@ static EVP_PKEY *selfsigned(X509 **cert) {
   X509_NAME_add_entry_by_txt(nm, "CN", MBSTRING_ASC, (const unsigned char *)"probe.test", -1, -1, 0);
   X509_set_issuer_name(x, nm);
   X509_set_pubkey(x, k);
-  X509_sign(x, k, EVP_sha256());
+  X509_sign(x, k, EVP_sha384());
   *cert = x;
   return k;
 }
@@ -230,10 +233,12 @@ int main(void) {
   unhex("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", want);
   CHECK(EVP_Digest("abc", 3, md, &mdlen, EVP_sha256(), NULL) && mdlen == 32 && !memcmp(md, want, 32), "sha256(abc)");
   gcm();
-  CHECK(verify(EC_PUB, EC_SIG, MSG) == 1, "ecdsa p-256 verify");
-  CHECK(verify(EC_PUB, EC_SIG, "tampered") == 0, "ecdsa p-256 rejects a tampered message");
-  CHECK(verify(RSA_PUB, RSA_SIG, MSG) == 1, "rsa-2048 pkcs1 sha256 verify");
-  CHECK(verify(RSA_PUB, RSA_SIG, "tampered") == 0, "rsa-2048 rejects a tampered message");
+  CHECK(verify(EC_PUB, EC_SIG, MSG, EVP_sha256()) == 1, "ecdsa p-256 verify");
+  CHECK(verify(EC_PUB, EC_SIG, "tampered", EVP_sha256()) == 0, "ecdsa p-256 rejects a tampered message");
+  CHECK(verify(EC384_PUB, EC384_SIG, MSG, EVP_sha384()) == 1, "ecdsa p-384 sha384 verify");
+  CHECK(verify(EC384_PUB, EC384_SIG, "tampered", EVP_sha384()) == 0, "ecdsa p-384 rejects a tampered message");
+  CHECK(verify(RSA_PUB, RSA_SIG, MSG, EVP_sha256()) == 1, "rsa-2048 pkcs1 sha256 verify");
+  CHECK(verify(RSA_PUB, RSA_SIG, "tampered", EVP_sha256()) == 0, "rsa-2048 rejects a tampered message");
   ERR_clear_error();
   unsigned char r1[32] = {0}, r2[32] = {0}, zero[32] = {0};
   CHECK(RAND_bytes(r1, 32) == 1 && RAND_bytes(r2, 32) == 1 && memcmp(r1, zero, 32) && memcmp(r1, r2, 32), "RAND_bytes (WASI random_get)");

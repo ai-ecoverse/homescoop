@@ -36,12 +36,12 @@ export default async function (ctx) {
 
   // OpenSSL from 4 threads at once (wasix-openssl 3.5.9-3).
   await rb('openssl_threads', `require "openssl"; require "socket"
-key = OpenSSL::PKey::EC.generate("prime256v1")
+key = OpenSSL::PKey::EC.generate("secp384r1")
 cert = OpenSSL::X509::Certificate.new
 cert.version = 2; cert.serial = 1
 cert.subject = cert.issuer = OpenSSL::X509::Name.parse("/CN=localhost")
 cert.public_key = key; cert.not_before = Time.now - 60; cert.not_after = Time.now + 3600
-cert.sign(key, "SHA256")
+cert.sign(key, "SHA384")
 sha = OpenSSL::Digest::SHA256.hexdigest("thread probe")
 mac = OpenSSL::HMAC.hexdigest("SHA256", "key", "thread probe")
 bad = Queue.new

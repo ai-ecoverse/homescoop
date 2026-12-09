@@ -47,11 +47,11 @@ try:
 except ValueError:
     out["wrong_pw"] = "ValueError"
 out["right_pw"] = serialization.load_pem_private_key(enc, password=b"pw").key_size
-# EC P-256 / P-384, ECDH
-eck = ec.generate_private_key(ec.SECP256R1())
-esig = eck.sign(msg, ec.ECDSA(hashes.SHA256()))
-eck.public_key().verify(esig, msg, ec.ECDSA(hashes.SHA256()))
-out["ec_bad"] = bad(eck.public_key(), esig, b"other", ec.ECDSA(hashes.SHA256()))
+# EC P-384 ECDSA and ECDH
+eck = ec.generate_private_key(ec.SECP384R1())
+esig = eck.sign(msg, ec.ECDSA(hashes.SHA384()))
+eck.public_key().verify(esig, msg, ec.ECDSA(hashes.SHA384()))
+out["ec_bad"] = bad(eck.public_key(), esig, b"other", ec.ECDSA(hashes.SHA384()))
 a, b = ec.generate_private_key(ec.SECP384R1()), ec.generate_private_key(ec.SECP384R1())
 out["ecdh"] = a.exchange(ec.ECDH(), b.public_key()) == b.exchange(ec.ECDH(), a.public_key())
 out["ec_ssh"] = eck.public_key().public_bytes(serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH).split()[0].decode()
@@ -85,10 +85,10 @@ export default async function (ctx) {
   assert.equal(out.right_pw, 2048, o);
   assert.equal(out.ec_bad, 'InvalidSignature', o);
   assert.equal(out.ecdh, true, o);
-  assert.equal(out.ec_ssh, 'ecdsa-sha2-nistp256', o);
+  assert.equal(out.ec_ssh, 'ecdsa-sha2-nistp384', o);
   assert.equal(out.ed_bad, 'InvalidSignature', o);
   assert.deepEqual(out.ed_ssh, ['-----BEGIN OPENSSH PRIVATE KEY-----', true, 'ssh-ed25519'], o);
   assert.equal(out.x25519, true, o);
   assert.equal(out.ssh_pub_load, true, o);
-  console.log('keys: az generate_ssh_keys (RSA 2048, TraditionalOpenSSL PEM at 0600, ssh-rsa public key) and its reload; RS256, PSS and OAEP; an encrypted PKCS8 key refuses the wrong password; P-256 ECDSA, P-384 ECDH, Ed25519 with an OpenSSH private key, X25519; every wrong signature raises InvalidSignature');
+  console.log('keys: az generate_ssh_keys (RSA 2048, TraditionalOpenSSL PEM at 0600, ssh-rsa public key) and its reload; RS256, PSS and OAEP; an encrypted PKCS8 key refuses the wrong password; P-384 ECDSA (SHA-384, an ecdsa-sha2-nistp384 OpenSSH key), P-384 ECDH, Ed25519 with an OpenSSH private key, X25519; every wrong signature raises InvalidSignature');
 }
