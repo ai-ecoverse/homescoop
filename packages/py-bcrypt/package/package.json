@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/py-bcrypt",
-  "version": "5.0.0-2",
+  "version": "5.1.0-1",
   "description": "bcrypt, modern password hashing for Python (used by paramiko).",
   "license": "Apache-2.0",
   "repository": {
@@ -32,7 +32,7 @@
   },
   "homescoop": {
     "recipe": "py-bcrypt",
-    "upstream": "5.0.0",
+    "upstream": "5.1.0",
     "platform": "wasix_wasm32"
   },
   "slicc": {
