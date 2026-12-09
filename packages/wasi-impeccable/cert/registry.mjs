@@ -50,7 +50,7 @@ export default async function ({ run, write, read, assert, serve }) {
 
   const first = await roadmap('foundations --json');
   const cache = JSON.parse(await read(`${H}/.impeccable/foundations-registry.json`));
-  assert.deepEqual(Object.keys(cache).sort(), ['@acme/ui', 'left-pad', 'lefpad-typo', 'react'], JSON.stringify(cache));
+  assert.deepEqual(Object.keys(cache).sort(), ['@acme/ui', 'lefpad-typo', 'left-pad', 'react'], JSON.stringify(cache));
   assert.equal(cache['left-pad'].latest, '1.3.0', JSON.stringify(cache));
   assert.equal(cache.react.latest, '19.2.0', JSON.stringify(cache));
   assert.equal(cache['lefpad-typo'].missing, true, JSON.stringify(cache));
