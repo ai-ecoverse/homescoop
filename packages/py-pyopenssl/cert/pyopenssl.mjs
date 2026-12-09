@@ -4,6 +4,10 @@
 // whole TLS 1.3 handshake between two SSL.Connections over memory BIOs,
 // which runs libssl through the binding end to end; a bad certificate and a
 // failed verification are OpenSSL errors, not a trap.
+import { readFileSync } from 'node:fs';
+
+const VERSION = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8').match(/^version: "(\d+\.\d+\.\d+)"$/m)[1];
+
 const SCRIPT = String.raw`
 import datetime, hashlib, json
 import OpenSSL
@@ -78,7 +82,7 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `rc=${r.status} stderr=${r.stderr}`);
   const out = JSON.parse(r.stdout.trim().split('\n').pop());
   const o = JSON.stringify(out);
-  assert.equal(out.version, '26.4.0', o);
+  assert.equal(out.version, VERSION, o);
   assert.match(out.openssl, /^OpenSSL 3\.5\.9 /, o);
   assert.deepEqual(out.identity, [true, 'server.test', 'pyopenssl test CA', false], o);
   assert.deepEqual(out.convert, [true, 2048], o);

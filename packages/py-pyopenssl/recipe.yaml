@@ -22,4 +22,4 @@ about:
     Pure-Python wheel staged into the version-neutral lib/python3/site-packages
     (homescoop#1283), with no .pyc. OpenSSL comes from py-cryptography's
     _rust (its cffi _openssl binding, OpenSSL 3.5.9 linked in), which it
-    takes as a py-* range (cryptography <51,>=49 in its metadata).
+    takes as a py-* range (cryptography <52,>=49 in its metadata).
