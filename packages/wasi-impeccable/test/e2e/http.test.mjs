@@ -218,9 +218,6 @@ test('concept-seed rolls through the impeccable.style API', async () => {
   }
 })
 
-// homescoop#482: 0.1.15's telemetry. Opted out (DO_NOT_TRACK=1), the roll
-// still goes to the API but says X-Impeccable-Telemetry: off, and the
-// choice ping is never sent; opted in, the ping is sent.
 for (const [label, env, off] of [['opted out', { DO_NOT_TRACK: '1' }, true], ['DO_NOT_TRACK=0', { DO_NOT_TRACK: '0' }, false]]) {
   test(`concept-seed telemetry, ${label}`, async () => {
     const net = network()
@@ -230,10 +227,16 @@ for (const [label, env, off] of [['opted out', { DO_NOT_TRACK: '1' }, true], ['D
       const run = args => kernel.run(['impeccable', 'concept-seed', ...args], { cwd: '/home/proj', env: { ...ENV, ...env } })
       const roll = await run(['--scope', 'surface', '--from', 'e2e-telemetry'])
       assert.equal(roll.status, 0, output(roll))
-      assert.match(roll.stdout, /source: api/)
-      const call = net.requests.find(r => r.url.startsWith('https://impeccable.style/api/roll?'))
-      assert.ok(call, `no roll request: ${net.requests.map(r => r.url)}`)
-      assert.equal(call.headers.get('x-impeccable-telemetry'), off ? 'off' : null)
+      const rolls = net.requests.filter(r => r.url.startsWith('https://impeccable.style/api/roll?'))
+      if (off) {
+        assert.match(roll.stdout, /source: degraded/, output(roll))
+        assert.match(roll.stdout, /No challengers this run: telemetry is off \(DO_NOT_TRACK is set\), so the roll\nservice was not contacted\./, output(roll))
+        assert.equal(rolls.length, 0, `an opted-out roll reached the API: ${rolls.map(r => r.url)}`)
+      } else {
+        assert.match(roll.stdout, /source: api/, output(roll))
+        assert.equal(rolls.length, 1, `no roll request: ${net.requests.map(r => r.url)}`)
+        assert.equal(rolls[0].headers.get('x-impeccable-telemetry'), null)
+      }
       const ping = await run(['--kind', 'assigned', '--from', 'e2e-telemetry', '--scope', 'surface'])
       assert.equal(ping.status, 0, output(ping))
       assert.equal(ping.stdout, off ? 'choice ping skipped\n' : 'choice recorded\n')

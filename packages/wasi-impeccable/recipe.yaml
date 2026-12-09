@@ -13,14 +13,14 @@ inputs:
   - scripts/build-common.sh
   - scripts/rust-wasm-refresh-alloc.rs
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
-version: "0.1.33"
+version: "0.1.34"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
-summary: "impeccable engine 0.1.33 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
+summary: "impeccable engine 0.1.34 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
 source:
   url: "https://github.com/pbakaus/impeccable/archive/refs/tags/engine-v{{version}}.tar.gz"
-  sha256: "63c68d1e1149cd91540e840b852c648767d84292f73c36837592e1f08662e77d"
+  sha256: "d446dbaede1f167dcca6ed684e3e9d9d1e2dba48fe1da30214c12569162e11b3"
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 64MiB
@@ -213,3 +213,31 @@ about:
     one of that name, which undo puts back; an older journal's URL is still
     the agent's web entry. It builds as is (cert/journal.mjs, agents apply
     and undo). No new crates: the lock only renumbers the workspace.
+    0.1.34-1: 0001 rebased onto engine-v0.1.34 by a three-way merge
+    (0.1.33-1 took 0001 unchanged). CI's patch rejected six hunks: the cli's
+    Cargo.toml (upstream's new rustls and webpki-roots, which join its
+    native-only dependencies), four of loop_connect.rs's (account's
+    OFFER_SIGN_IN is gone: whether sign-in is offered is now the account
+    service's answer, so loop connect's sign-in step reads no session and
+    offers nothing on wasm) and two of router.rs's: the account arms, where
+    journeys (a persona walking a saved workflow in the person's Chrome) and
+    the hidden sign-in-offer-refresh are new, and the update arm, which now
+    asks about usage data. Both new verbs stay native with account and
+    refuse with "needs Impeccable account sign-in" (cert/account.mjs).
+    install_sign_in.rs, which now also holds install's and update's
+    usage-data question, stays native, so on WASI neither asks; context's
+    one-time TELEMETRY_NOTICE (it marks the user told with "telemetry": true
+    in ~/.impeccable/config.json) builds as is, and so do upstream's
+    opted-out rolls, which no longer contact the roll API, and telemetry on,
+    which records true (cert/telemetry.mjs). foundations asks the npm
+    registry about the root package.json's direct dependencies
+    (real-packages, current-dependencies): registry.rs builds for wasm with
+    IMPECCABLE_HOME from the cli's account config.rs, https through
+    impeccable_context::http::agent_builder (the kernel's proxy; the cli
+    takes wasix-ureq on wasm), and its cache's temp file named after
+    impeccable_common::process_id() (cert/registry.mjs). Its checks of the
+    deployed site (site.rs: std's resolver for the public-address guard,
+    rustls with ring for the certificate, ureq's resolver hook) are left out
+    on wasm, so those five items stay unchecked. critique-storage and
+    audit-storage write --meta <file> build as is (cert/reports.mjs). No new
+    crates for wasm.

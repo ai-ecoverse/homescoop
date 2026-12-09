@@ -3,16 +3,26 @@ export default async function ({ run, write, assert }) {
   await write(`${H.slice(1)}/.keep`, '');
   const show = (label, r) => `${label} → rc=${r.status}\n--- stdout\n${r.stdout.slice(0, 600)}\n--- stderr\n${r.stderr.slice(0, 600)}`;
 
-  for (const verb of ['login', 'logout', 'whoami', 'health', 'pro-refresh', 'uploads']) {
-    const r = await run(['impeccable', verb], { cwd: H, env: { HOME: H } });
-    assert.equal(r.status, 1, show(verb, r));
-    assert.match(
-      r.stderr,
-      new RegExp(`^impeccable ${verb}: needs Impeccable account sign-in; not available in this build yet$`, 'm'),
-      show(verb, r),
-    );
-    assert.ok(!/Unknown command|panicked|wasm trap|unreachable/.test(r.stderr), show(verb, r));
-    assert.equal(r.stdout, '', show(verb, r));
+  const cases = [
+    ['login'],
+    ['logout'],
+    ['whoami'],
+    ['health'],
+    ['pro-refresh'],
+    ['uploads'],
+    ['journeys'],
+    ['journeys', 'sign up and save a draft', '--url', 'http://localhost:5173/', '--json'],
+    ['journeys', 'workflows', '--json'],
+    ['sign-in-offer-refresh'],
+  ];
+  for (const args of cases) {
+    const [verb] = args;
+    const label = args.join(' ');
+    const r = await run(['impeccable', ...args], { cwd: H, env: { HOME: H } });
+    assert.equal(r.status, 1, show(label, r));
+    assert.equal(r.stderr, `impeccable ${verb}: needs Impeccable account sign-in; not available in this build yet\n`, show(label, r));
+    assert.ok(!/Unknown command|panicked|wasm trap|unreachable/.test(r.stderr), show(label, r));
+    assert.equal(r.stdout, '', show(label, r));
   }
 
   const loop = await run(['impeccable', 'loop', 'install', '--no-open'], { cwd: H, env: { HOME: H } });
@@ -21,7 +31,7 @@ export default async function ({ run, write, assert }) {
   assert.ok(!/Unknown command|panicked|wasm trap/.test(loop.stderr), show('loop install', loop));
   const ls = await run(['ls', '-A', H], { cwd: H });
   assert.equal(ls.status, 0, show('ls', ls));
-  assert.ok(!/Applications|\.impeccable-loop-/.test(ls.stdout), show('ls after loop install', ls));
+  assert.deepEqual(ls.stdout.split('\n').filter(Boolean), ['.keep'], show('ls after the account verbs and loop install', ls));
 
   const usage = await run(['impeccable', 'loop'], { cwd: H, env: { HOME: H } });
   assert.equal(usage.status, 1, show('loop', usage));

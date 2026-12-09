@@ -32,8 +32,32 @@ export default async function ({ run, write, read, assert }) {
   assert.equal(critique.status, 0, show('critique-storage write', critique));
   assert.equal(critique.stderr, '', show('critique-storage write', critique));
   assert.match(critique.stdout.trim(), new RegExp(`^${esc(site)}/\\.impeccable/critique/[^/]+__[a-z0-9-]+\\.md$`), show('critique-storage write', critique));
+  const first = (await ls(`${site}/.impeccable/critique`)).filter((n) => n.endsWith('.md'));
+  assert.equal(first.length, 1, first.join(','));
+
+  const hostile = "L'audit $(touch pwned) `id` '; rm -rf ~ #";
+  await write(
+    `${site.slice(1)}/meta.json`,
+    `${JSON.stringify({ target: 'Pricing', title: hostile, url: 'https://preview.example.com/p/x?token=SECRET123#frag', total_score: 20, max_score: 40, p0_count: 0, p1_count: 1 })}\n`,
+  );
+  const withMeta = await imp(['critique-storage', 'write', 'index.html', 'report.md', '--meta', 'meta.json']);
+  assert.equal(withMeta.status, 0, show('critique-storage write --meta', withMeta));
+  assert.equal(withMeta.stderr, '', show('critique-storage write --meta', withMeta));
+  const metaPath = withMeta.stdout.trim();
+  assert.match(metaPath, new RegExp(`^${esc(site)}/\\.impeccable/critique/[^/]+__[a-z0-9-]+\\.md$`), show('critique-storage write --meta', withMeta));
+  const metaBody = await read(metaPath);
+  assert.match(metaBody, /^target: Pricing$/m, metaBody);
+  assert.match(metaBody, /^url: "https:\/\/preview\.example\.com\/p\/x"$/m, metaBody);
+  assert.ok(metaBody.includes(`\ntitle: ${JSON.stringify(hostile)}\n`), metaBody);
+  assert.match(metaBody, /^total_score: 20$/m, metaBody);
+  assert.ok(!metaBody.includes('SECRET123') && !metaBody.includes('frag'), metaBody);
+  assert.match(metaBody, /Contrast is low on the hero\./, metaBody);
+  const noMeta = await imp(['critique-storage', 'write', 'index.html', 'report.md', '--meta', 'nope.json']);
+  assert.equal(noMeta.status, 1, show('critique-storage write --meta nope.json', noMeta));
+  assert.equal(noMeta.stdout, '', show('critique-storage write --meta nope.json', noMeta));
+  assert.match(noMeta.stderr, /^could not read the metadata file nope\.json: /, show('critique-storage write --meta nope.json', noMeta));
   const critiques = (await ls(`${site}/.impeccable/critique`)).filter((n) => n.endsWith('.md'));
-  assert.equal(critiques.length, 1, critiques.join(','));
+  assert.equal(critiques.length, 2, critiques.join(','));
 
   await write(`${site.slice(1)}/.impeccable/config.json`, '{"reports":{"enabled":false}}\n');
   const off = await imp(['critique-storage', 'write', 'index.html', 'report.md']);

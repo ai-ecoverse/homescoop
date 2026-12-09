@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-impeccable`
 
-[Impeccable](https://impeccable.style) engine **0.1.33** for
+[Impeccable](https://impeccable.style) engine **0.1.34** for
 [slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm
 (`abi: "wasi"`: a module only, no Emscripten glue).
 
@@ -12,7 +12,7 @@ impeccable install --providers=claude -y   # downloads and verifies the signed s
 impeccable check
 impeccable generate-image --prompt "…" --out comps/hero.png   # needs OPENAI_API_KEY
 impeccable concept-seed --scope surface
-impeccable --version   # prints the engine version (e.g. 0.1.33)
+impeccable --version   # prints the engine version (e.g. 0.1.34)
 ```
 
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
@@ -46,9 +46,9 @@ handlers, ids, test hooks, scripts and label targets under the project's
 `detect --changed` (since 0.1.25) asks `git` for the changed UI files when
 the kernel has it; without it, it refuses as it does outside a git work tree.
 `loop connect --mcp-only` (since 0.1.25) adds the Impeccable MCP server to
-each coding agent's own configuration, as upstream does on any OS. Since
-0.1.33 that server is the local `impeccable mcp`, which runs under the CLI's
-own sign-in. Neither the server nor the sign-in is in this build, so
+each coding agent's own configuration, as upstream does on any OS.
+Since 0.1.32 that server is the local `impeccable mcp`, which runs under the
+CLI's own sign-in. Neither the server nor the sign-in is in this build, so
 `loop connect --mcp-only` refuses with `needs the Impeccable MCP server; not
 available in this build yet` and changes nothing. Before 0.1.32 it wrote the
 web server's entry (`https://api.impeccable.style/mcp`) for GitHub Copilot
@@ -70,6 +70,10 @@ Since 0.1.29 a report on a file lands in the store of the workspace that holds
 it (`apps/web/.impeccable/critique/`, as `context --target apps/web` resolves
 it), named relative to that workspace, so the same file gets the same name
 from any directory. `context --focus` takes `web`, `slides` or `motion`.
+Since 0.1.34 `critique-storage write` and `audit-storage write` take the
+report's metadata as a file (`--meta meta.json`), so page text never sits in a
+shell command, and a URL's query and fragment (a preview token) are never
+saved.
 
 **Foundations** (`impeccable foundations [path] [--json]`, since 0.1.24)
 checks the product foundations the project's files show (secrets in the
@@ -78,9 +82,28 @@ legal pages and more) and runs the same scan as `detect` for its contrast and
 generic-AI-pattern items. It lists the files to scan for secrets with
 `git ls-files` when the kernel has `git`; without it, a folder outside a git
 work tree is walked instead, and inside one the secrets item is left
-unchecked. The roadmap is never uploaded. `context` prints the taste block
+unchecked. Since 0.1.34, at the top of a git work tree, it asks the npm
+registry about each direct dependency in `package.json`, through the
+kernel's proxy: whether the name exists (`real-packages`) and whether it is
+more than a major version behind (`current-dependencies`). The answers are
+kept in `~/.impeccable/foundations-registry.json` for a day. Upstream's checks
+of the deployed site (HTTPS, its certificate, security headers, SPF and DMARC,
+`security.txt`) are left out: they resolve the host themselves to refuse
+private addresses and read the certificate over their own TLS handshake,
+neither of which a WASI program can do, so those five items stay unchecked.
+The roadmap is never uploaded. `context` prints the taste block
 from a cached `~/.impeccable/taste.json` as upstream does; this build never
 fetches one.
+
+**Telemetry** (since 0.1.34, as upstream): opted out (`impeccable telemetry
+off`, `DO_NOT_TRACK=1` or `IMPECCABLE_NO_TELEMETRY=1`), `concept-seed` never
+contacts the roll API and rolls without challengers, and `context` skips the
+update check. `telemetry on` records `"telemetry": true`. The first `context`
+for a user nobody has told prints a `TELEMETRY_NOTICE:` paragraph for the
+agent to pass on and records `"telemetry": true` in
+`~/.impeccable/config.json`, so it is said once; `CI` or an opt-out skips it.
+Upstream's `install` and `update` also ask a person at a terminal once;
+this build doesn't, since that question sits with the sign-in offer.
 
 **HTTP** goes through the proxy that slicc's kernel names in `https_proxy`.
 The kernel does the TLS, so this build carries no TLS stack. Loopback and
@@ -112,7 +135,8 @@ with `not available in this build yet` instead of `Unknown command`, and so
 do the account verbs: `login`, `logout`, `whoami`, `health` since 0.1.22,
 `setup`, `critiques` since 0.1.23, `world`, `taste-refresh` since 0.1.24,
 `status` since 0.1.25, `mcp` and `switches-refresh` since 0.1.27,
-`taste` and `critique-frames` since 0.1.29, and `uploads` since 0.1.32.
+`taste` and `critique-frames` since 0.1.29, `uploads` since 0.1.32, and
+`journeys` (a persona walking a workflow in the person's Chrome) since 0.1.34.
 `motion-capture` (since 0.1.25), `first-viewport` and `shot` (since 0.1.27)
 drive a Chrome and refuse the same way, and so do `agents running`
 (since 0.1.27), which lists the sessions `mcp` records, and `walkthrough`

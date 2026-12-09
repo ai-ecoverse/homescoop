@@ -100,5 +100,7 @@ export default async function ({ run, write, read, assert }) {
   assert.equal(help.status, 0, show('--help', help));
   assert.match(help.stdout, /^ {2}taste +Read your taste for the kind of work \(--focus web\|slides\|motion\)$/m, show('--help', help));
 
-  assert.deepEqual((await ls(H)).sort(), ['mono'], 'nothing written in $HOME');
+  assert.deepEqual((await ls(H)).sort(), ['.impeccable', 'mono'], 'only context writes in $HOME');
+  assert.deepEqual(await ls(`${H}/.impeccable`), ['config.json'], 'only context writes in $HOME');
+  assert.equal(await read(`${H}/.impeccable/config.json`), '{\n  "telemetry": true\n}\n', "context's usage-data notice marker");
 }
