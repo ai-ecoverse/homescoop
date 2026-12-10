@@ -1,13 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 13/19] set: detect a terminal on WASI; refuse an empty sealed value
+Subject: [PATCH 13/20] set: detect a terminal on WASI; refuse an empty sealed value
 
 diff --git a/src/commands/set.rs b/src/commands/set.rs
-index 3c75dac..026dde5 100644
+index 95af91c..341dd43 100644
 --- a/src/commands/set.rs
 +++ b/src/commands/set.rs
-@@ -503,6 +503,11 @@ impl SetCommand {
+@@ -506,6 +506,11 @@ impl SetCommand {
                  "not available in seven: a value on the command line is visible to other processes; pipe it on stdin".to_string(),
              ));
          }

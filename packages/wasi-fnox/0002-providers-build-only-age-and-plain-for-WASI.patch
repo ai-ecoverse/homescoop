@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 2/19] providers: build only age and plain for WASI
+Subject: [PATCH 2/20] providers: build only age and plain for WASI
 
 diff --git a/crates/fnox-core/build/generate_providers.rs b/crates/fnox-core/build/generate_providers.rs
 index 9874fcc..1bec659 100644
@@ -243,10 +243,10 @@ index 0a1a34e..1e34d68 100644
  mod tests {
      use super::*;
 diff --git a/crates/fnox-core/src/providers/azure_shared.rs b/crates/fnox-core/src/providers/azure_shared.rs
-index 06047f5..7c59bbc 100644
+index bfeca90..3e2cf48 100644
 --- a/crates/fnox-core/src/providers/azure_shared.rs
 +++ b/crates/fnox-core/src/providers/azure_shared.rs
-@@ -6,14 +6,17 @@
+@@ -6,10 +6,13 @@
  use crate::env;
  use crate::error::{FnoxError, Result};
  #[cfg(feature = "azure")]
@@ -254,17 +254,24 @@ index 06047f5..7c59bbc 100644
  use azure_core::credentials::TokenCredential;
  #[cfg(feature = "azure")]
 +#[cfg(not(target_os = "wasi"))]
+ use azure_core::credentials::{AccessToken, TokenRequestOptions};
+ #[cfg(feature = "azure")]
++#[cfg(not(target_os = "wasi"))]
  use azure_identity::{
-     ClientSecretCredential, DeveloperToolsCredential, ManagedIdentityCredential,
-     ManagedIdentityCredentialOptions, UserAssignedId, WorkloadIdentityCredential,
-     WorkloadIdentityCredentialOptions,
+     AzureCliCredential, AzureCliCredentialOptions, AzureDeveloperCliCredential,
+     AzureDeveloperCliCredentialOptions, ClientSecretCredential, DeveloperToolsCredential,
+@@ -17,8 +20,10 @@ use azure_identity::{
+     WorkloadIdentityCredential, WorkloadIdentityCredentialOptions,
  };
  #[cfg(feature = "azure")]
 +#[cfg(not(target_os = "wasi"))]
  use std::sync::Arc;
+ #[cfg(feature = "azure")]
++#[cfg(not(target_os = "wasi"))]
+ use std::sync::OnceLock;
  
  /// The service principal and workload identity variables [`build_credential`]
-@@ -77,6 +80,7 @@ impl AzureAuth {
+@@ -100,6 +105,7 @@ impl AzureAuth {
  
      /// Build the credential for this mode.
      #[cfg(feature = "azure")]
@@ -272,7 +279,39 @@ index 06047f5..7c59bbc 100644
      pub fn build_credential(&self, provider: &str, url: &str) -> Result<Arc<dyn TokenCredential>> {
          let auth_failed = |e: azure_core::Error| FnoxError::ProviderAuthFailed {
              provider: provider.to_string(),
-@@ -124,6 +128,7 @@ impl AzureAuth {
+@@ -160,6 +166,7 @@ impl AzureAuth {
+ /// `tenant_id`. Like `DeveloperToolsCredential`, which takes no tenant, it
+ /// keeps using the first tool that returns a token.
+ #[cfg(feature = "azure")]
++#[cfg(not(target_os = "wasi"))]
+ fn cli_credential_for_tenant(tenant_id: &str) -> azure_core::Result<Arc<TenantCliCredential>> {
+     cli_credential_for_tenant_with(tenant_id, None)
+ }
+@@ -167,6 +174,7 @@ fn cli_credential_for_tenant(tenant_id: &str) -> azure_core::Result<Arc<TenantCl
+ /// [`cli_credential_for_tenant`] with the executor that runs `az` and `azd`;
+ /// `None` uses the SDK's default.
+ #[cfg(feature = "azure")]
++#[cfg(not(target_os = "wasi"))]
+ fn cli_credential_for_tenant_with(
+     tenant_id: &str,
+     executor: Option<Arc<dyn azure_identity::Executor>>,
+@@ -189,6 +197,7 @@ fn cli_credential_for_tenant_with(
+ }
+ 
+ #[cfg(feature = "azure")]
++#[cfg(not(target_os = "wasi"))]
+ #[derive(Debug)]
+ struct TenantCliCredential {
+     sources: Vec<Arc<dyn TokenCredential>>,
+@@ -196,6 +205,7 @@ struct TenantCliCredential {
+ }
+ 
+ #[cfg(feature = "azure")]
++#[cfg(not(target_os = "wasi"))]
+ #[async_trait::async_trait]
+ impl TokenCredential for TenantCliCredential {
+     async fn get_token(
+@@ -227,6 +237,7 @@ impl TokenCredential for TenantCliCredential {
  }
  
  #[cfg(feature = "azure")]
@@ -281,10 +320,10 @@ index 06047f5..7c59bbc 100644
      tenant_id: String,
      client_id: String,
 diff --git a/crates/fnox-core/src/providers/mod.rs b/crates/fnox-core/src/providers/mod.rs
-index 3bc57eb..cb48fac 100644
+index d05b7cf..9efd00a 100644
 --- a/crates/fnox-core/src/providers/mod.rs
 +++ b/crates/fnox-core/src/providers/mod.rs
-@@ -8,54 +8,83 @@ use std::path::PathBuf;
+@@ -8,55 +8,85 @@ use std::path::PathBuf;
  // providers/*.toml, which gates the generated code that uses them.
  pub mod age;
  #[cfg(feature = "aws")]
@@ -350,6 +389,8 @@ index 3bc57eb..cb48fac 100644
 +#[cfg(not(target_os = "wasi"))]
  pub mod onepassword;
 +#[cfg(not(target_os = "wasi"))]
+ pub mod passage;
++#[cfg(not(target_os = "wasi"))]
  pub mod password_store;
 +#[cfg(not(target_os = "wasi"))]
  pub mod passwordstate;
@@ -368,7 +409,7 @@ index 3bc57eb..cb48fac 100644
  pub mod yubikey_usb;
  
  /// Variables that hold the Enpass master password. Defined here rather than
-@@ -63,7 +92,22 @@ pub mod yubikey_usb;
+@@ -64,7 +94,22 @@ pub mod yubikey_usb;
  /// keep them out of child environments.
  pub const ENPASS_PASSWORD_ENV_VARS: &[&str] = &["ENPASS_PASSWORD", "FNOX_ENPASS_PASSWORD"];
  
@@ -391,7 +432,7 @@ index 3bc57eb..cb48fac 100644
  pub use resolver::resolve_provider_config;
  pub use secret_ref::{
      OptionProviderSecretRef, OptionStringOrSecretRef, ResolvedStringOrProviderRef,
-@@ -570,6 +614,7 @@ pub(crate) fn get_provider_from_resolved_with_context_and_identity_cycle_guard(
+@@ -591,6 +636,7 @@ pub(crate) fn get_provider_from_resolved_with_context_and_identity_cycle_guard(
          };
          return get_provider_from_resolved(provider_name, &resolved);
      }
@@ -400,10 +441,10 @@ index 3bc57eb..cb48fac 100644
          let plugin = if lua::plugin_is_path(plugin) {
              let provider_source = provider_source_path(config, profile, provider_name);
 diff --git a/src/commands/provider/add.rs b/src/commands/provider/add.rs
-index 576290d..4070763 100644
+index bd6b0b1..b109c95 100644
 --- a/src/commands/provider/add.rs
 +++ b/src/commands/provider/add.rs
-@@ -266,11 +266,19 @@ impl AddCommand {
+@@ -269,11 +269,19 @@ impl AddCommand {
                  cache_ttl: None,
                  max_cache_ttl: None,
              },
@@ -423,7 +464,7 @@ index 576290d..4070763 100644
              ProviderType::Fido2 => {
                  let provider_name = self.provider.clone();
                  let (credential_id_hex, salt_hex, rp_id, _pin) =
-@@ -291,6 +299,7 @@ impl AddCommand {
+@@ -294,6 +302,7 @@ impl AddCommand {
                      max_cache_ttl: None,
                  }
              }

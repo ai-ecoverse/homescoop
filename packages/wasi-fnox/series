@@ -20,3 +20,4 @@ b   0016-exec-and-activate-as_file-secrets-and-the-exec-bit-on-WASI.patch
 a   0017-plain-read-the-secrets-file-in-place-on-WASI.patch
 a   0018-files-refuse-fnox-files-and-set-file-on-WASI.patch
 b   0019-set-ask-seven-s-vault-with-one-blocking-read-ask-age.patch
+b   0020-seven-refuse-rename-and-set-source-for-sealed-secrets.patch

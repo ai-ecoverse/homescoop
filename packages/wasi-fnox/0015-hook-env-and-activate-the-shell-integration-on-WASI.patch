@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 15/19] hook-env and activate: the shell integration on WASI
+Subject: [PATCH 15/20] hook-env and activate: the shell integration on WASI
 
 diff --git a/crates/fnox-core/src/temp_file_secrets.rs b/crates/fnox-core/src/temp_file_secrets.rs
 index 75fd08e..dd5501f 100644
@@ -45,7 +45,7 @@ index 7d1390a..a866a56 100644
          let opts = ActivateOptions {
              exe,
 diff --git a/src/hook_env.rs b/src/hook_env.rs
-index d19594f..89f2c29 100644
+index e8bff06..69f3735 100644
 --- a/src/hook_env.rs
 +++ b/src/hook_env.rs
 @@ -85,6 +85,12 @@ impl HookEnvSession {

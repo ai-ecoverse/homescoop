@@ -1,13 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 14/19] edit: refuse fnox edit on WASI instead of panicking
+Subject: [PATCH 14/20] edit: refuse fnox edit on WASI instead of panicking
 
 diff --git a/src/commands/mod.rs b/src/commands/mod.rs
-index 312e381..7741d53 100644
+index b5c52d1..e7a8124 100644
 --- a/src/commands/mod.rs
 +++ b/src/commands/mod.rs
-@@ -399,6 +399,11 @@ impl Commands {
+@@ -405,6 +405,11 @@ impl Commands {
              Commands::Check(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::CiRedact(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Doctor(cmd) => cmd.run(cli, self.load_config(cli)?).await,

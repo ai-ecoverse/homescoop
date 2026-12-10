@@ -1,21 +1,21 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 5/19] wasi: spawn fnox exec children through wasix-command
+Subject: [PATCH 5/20] wasi: spawn fnox exec children through wasix-command
 
 diff --git a/Cargo.lock b/Cargo.lock
-index f67c51a..629d0d4 100644
+index 6c21cb4..578fccf 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -2525,6 +2525,7 @@ dependencies = [
+@@ -2526,6 +2526,7 @@ dependencies = [
   "tracing-subscriber",
   "url",
   "usage-rs",
 + "wasix-command",
   "which",
+  "windows-sys 0.61.2",
   "x509-parser",
- ]
-@@ -8392,6 +8393,14 @@ dependencies = [
+@@ -8200,6 +8201,14 @@ dependencies = [
   "wit-bindgen",
  ]
  
@@ -31,19 +31,19 @@ index f67c51a..629d0d4 100644
  name = "wasm-bindgen"
  version = "0.2.130"
 diff --git a/Cargo.toml b/Cargo.toml
-index 3f296a2..c82bcc8 100644
+index 93f41ea..f12aed4 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -204,6 +204,7 @@ which = { workspace = true }
+@@ -205,6 +205,7 @@ which = { workspace = true }
  tokio = { workspace = true, features = ["full"] }
  
  [target.'cfg(target_os = "wasi")'.dependencies]
 +wasix-command = { path = "crates/wasix-command" }
  tokio = { workspace = true, features = ["rt", "macros", "sync", "time", "io-util", "fs", "io-std"] }
  
- [dev-dependencies]
+ # The `landlock` proxy sandbox.
 diff --git a/src/commands/exec.rs b/src/commands/exec.rs
-index 5320f21..1ad7f9a 100644
+index b286086..6c59a51 100644
 --- a/src/commands/exec.rs
 +++ b/src/commands/exec.rs
 @@ -5,7 +5,10 @@ use crate::secret_filter::SecretFilter;

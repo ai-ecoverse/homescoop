@@ -1,13 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 7/19] set: seal piped values and ask seven's vault on a terminal
+Subject: [PATCH 7/20] set: seal piped values and ask seven's vault on a terminal
 
 diff --git a/src/commands/set.rs b/src/commands/set.rs
-index 0b60316..3c75dac 100644
+index c5383e9..95af91c 100644
 --- a/src/commands/set.rs
 +++ b/src/commands/set.rs
-@@ -394,6 +394,8 @@ impl SetCommand {
+@@ -397,6 +397,8 @@ impl SetCommand {
              ));
          }
  
@@ -16,7 +16,7 @@ index 0b60316..3c75dac 100644
          // Get the secret value if provided
          let mut generated: Option<String> = None;
          let secret_value = if self.generate {
-@@ -433,9 +435,10 @@ impl SetCommand {
+@@ -436,9 +438,10 @@ impl SetCommand {
              None
          } else {
              #[cfg(target_os = "wasi")]
@@ -30,7 +30,7 @@ index 0b60316..3c75dac 100644
              // Interactive terminal - prompt for value
              #[cfg(not(target_os = "wasi"))]
              if self.open {
-@@ -483,6 +486,35 @@ impl SetCommand {
+@@ -486,6 +489,35 @@ impl SetCommand {
              )));
          }
  
@@ -66,7 +66,7 @@ index 0b60316..3c75dac 100644
          // Check if secret should be base64 encoded
          let secret_value = if self.base64_encode {
              secret_value
-@@ -550,12 +582,16 @@ impl SetCommand {
+@@ -563,12 +595,16 @@ impl SetCommand {
                              provider_name
                          );
  
@@ -89,7 +89,7 @@ index 0b60316..3c75dac 100644
  
                          if self.dry_run {
                              // In dry-run mode, skip actual remote storage
-@@ -633,6 +669,11 @@ impl SetCommand {
+@@ -662,6 +698,11 @@ impl SetCommand {
              secret_config.sync = None;
          }
  
@@ -102,10 +102,10 @@ index 0b60316..3c75dac 100644
              // Priority order: remote key name, encrypted value, then plaintext
              if let Some(remote_key) = remote_key_name {
 diff --git a/src/lib.rs b/src/lib.rs
-index 44bc527..91445ec 100644
+index 079d78e..27964a0 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -32,6 +32,7 @@ pub mod redact;
+@@ -33,6 +33,7 @@ pub mod redact;
  #[cfg(not(target_os = "wasi"))]
  pub mod sandbox;
  pub mod secret_filter;

@@ -545,6 +545,167 @@ export default async function (ctx) {
   assert.equal(strict.status, 1, `1.50.0 check --strict fails on the warning: ${strict.stdout}${strict.stderr}`);
   assert.match(flat(strict.stdout + strict.stderr), /Secret 'GONE' references unknown provider 'nope'/);
   assert.doesNotMatch(strict.stderr, /unexpected argument|panicked|wasm trap/);
+  const plainText = (s) => flat(s.replace(/\x1b\[[0-9;]*m/g, ''));
+  const v151Help = await fnox(['--help']);
+  for (const cmd of ['rename', 'git-credential']) {
+    assert.match(v151Help.stdout, new RegExp(`\\n  ${cmd} `), `1.51.0 --help lists ${cmd}: ${v151Help.stdout}`);
+  }
+  await write(
+    'home/v151ps/fnox.toml',
+    [
+      '[providers.seven]', 'type = "sealed"', '',
+      '[providers.ps]', 'type = "passage"', '',
+      '[providers.az]', 'type = "azure-sm"', 'vault_url = "https://example.vault.azure.net"', 'tenant_id = "00000000-0000-0000-0000-000000000151"', '',
+      '[secrets]',
+      'PS = { provider = "ps", value = "apps/db" }',
+      'AZ = { provider = "az", value = "db" }',
+      'GH = { provider = "seven", value = "seven_ph_gh_0151" }', '',
+      '[[proxy.rules]]', 'secret = "GH"', 'domain = "api.github.com"', 'header = "authorization"', 'env = "GITHUB_TOKEN"', '',
+    ].join('\n'),
+  );
+  for (const [key, type] of [['PS', 'passage'], ['AZ', 'azure-sm']]) {
+    const r = await run(['fnox', 'get', key], { cwd: '/home/v151ps', env });
+    assert.notEqual(r.status, 0, `1.51.0 ${type} provider must fail in the WASI build: ${r.stdout}`);
+    assert.notEqual(r.status, 134, `1.51.0 ${type} provider trapped: ${r.stderr}`);
+    assert.ok(flat(r.stderr).includes(`provider type '${type}' is not available in the WASI build of fnox`), `1.51.0 ${type} provider: ${r.stderr}`);
+    assert.doesNotMatch(r.stderr, /unknown field|unknown variant|panicked|wasm trap/);
+    assert.equal(r.stdout, '', `1.51.0 ${type} provider prints nothing: ${r.stdout}`);
+  }
+  const passageCreds = {
+    PASSAGE_DIR: '/home/v151ps/store',
+    FNOX_PASSAGE_DIR: '/home/v151ps/fnox-store',
+    PASSAGE_IDENTITIES_FILE: '/home/v151ps/identities',
+    FNOX_PASSAGE_IDENTITIES_FILE: '/home/v151ps/fnox-identities',
+  };
+  const scrub151 = await run(['fnox', 'proxy', 'run', '--', 'printenv'], { cwd: '/home/v151ps', env: { ...env, ...passageCreds } });
+  assert.equal(scrub151.status, 0, `1.51.0 proxy run with a passage provider: ${scrub151.stderr}`);
+  assert.match(scrub151.stdout, /^GITHUB_TOKEN=seven_ph_gh_0151$/m);
+  for (const name of Object.keys(passageCreds)) {
+    assert.doesNotMatch(scrub151.stdout, new RegExp(`^${name}=`, 'm'), `1.51.0 proxy run handed a configured passage provider's ${name} to the child (homescoop#401)`);
+  }
+  await write(
+    'home/v151git/fnox.toml',
+    ['[leases.gl]', 'type = "gitlab"', 'url = "https://gitlab.example.com"', 'project = "group/app"', ''].join('\n'),
+  );
+  const gitRequest = 'protocol=https\nhost=gitlab.example.com\npath=group/app.git\n\n';
+  const gitGlobal = await run(['fnox', 'git-credential', 'get'], { cwd: '/home/v151git', env, stdin: gitRequest });
+  assert.equal(gitGlobal.status, 0, `1.51.0 git-credential get with no lease backend in the global config: ${gitGlobal.stderr}`);
+  assert.equal(gitGlobal.stdout, '', `1.51.0 git-credential get ignores the repository's fnox.toml: ${gitGlobal.stdout}`);
+  const gitLease = await run(['fnox', '-c', '/home/v151git/fnox.toml', 'git-credential', 'get'], {
+    cwd: '/home/v151git',
+    env: { ...env, GITLAB_TOKEN: 'glpat-parent-ambient' },
+    stdin: gitRequest,
+  });
+  assert.notEqual(gitLease.status, 0, `1.51.0 git-credential get from a gitlab lease must fail in the WASI build: ${gitLease.stdout}`);
+  assert.notEqual(gitLease.status, 134, `1.51.0 git-credential get trapped: ${gitLease.stderr}`);
+  assert.ok(flat(gitLease.stderr).includes('leases are not available in the WASI build of fnox'), `1.51.0 git-credential get from a lease: ${gitLease.stderr}`);
+  assert.equal(gitLease.stdout, '', `1.51.0 git-credential get printed credentials: ${gitLease.stdout}`);
+  assert.doesNotMatch(gitLease.stderr, /glpat-parent-ambient|panicked|wasm trap/);
+  for (const op of ['store', 'erase']) {
+    const r = await run(['fnox', '-c', '/home/v151git/fnox.toml', 'git-credential', op], {
+      cwd: '/home/v151git',
+      env,
+      stdin: 'protocol=https\nhost=gitlab.example.com\nusername=u\npassword=p\n\n',
+    });
+    assert.equal(r.status, 0, `1.51.0 git-credential ${op}: ${r.stderr}`);
+    assert.equal(r.stdout, '', `1.51.0 git-credential ${op} prints nothing: ${r.stdout}`);
+  }
+  await write(
+    'home/v151mv/fnox.toml',
+    [
+      '[providers.plain]', 'type = "plain"', '',
+      '[secrets]',
+      'OLD_LVL = {  provider = "plain",   value = "from-rename" }',
+      'GH = { provider = "seven", value = "seven_ph_gh_0151" }',
+      'GHD = { value = "seven_ph_ghd_0151" }', '',
+    ].join('\n'),
+  );
+  const mvDry = await run(['fnox', 'rename', 'OLD_LVL', 'NEW_LVL', '--dry-run'], { cwd: '/home/v151mv', env });
+  assert.equal(mvDry.status, 0, `1.51.0 rename --dry-run: ${mvDry.stderr}`);
+  assert.match(plainText(mvDry.stdout), /\[dry-run\] Would rename secret OLD_LVL to NEW_LVL/, `1.51.0 rename --dry-run: ${mvDry.stdout}`);
+  assert.ok((await read('home/v151mv/fnox.toml')).includes('OLD_LVL'), '1.51.0 rename --dry-run left fnox.toml as it was');
+  const mv = await run(['fnox', 'rename', 'OLD_LVL', 'NEW_LVL'], { cwd: '/home/v151mv', env });
+  assert.equal(mv.status, 0, `1.51.0 rename of a plain secret: ${mv.stderr}`);
+  const mvToml = await read('home/v151mv/fnox.toml');
+  assert.ok(mvToml.includes('NEW_LVL = {  provider = "plain",   value = "from-rename" }'), `1.51.0 rename keeps the value and the formatting: ${mvToml}`);
+  assert.ok(!mvToml.includes('OLD_LVL'), `1.51.0 rename drops the old name: ${mvToml}`);
+  const mvGet = await run(['fnox', 'get', 'NEW_LVL'], { cwd: '/home/v151mv', env });
+  assert.equal(mvGet.stdout.trim(), 'from-rename', `1.51.0 get of the renamed secret: ${mvGet.stderr}`);
+  for (const key of ['GH', 'GHD']) {
+    const r = await run(['fnox', 'rename', key, `${key}_NEW`], { cwd: '/home/v151mv', env });
+    assert.notEqual(r.status, 0, `1.51.0 rename of the sealed ${key} must fail in seven: ${r.stdout}`);
+    assert.notEqual(r.status, 134, `1.51.0 rename of a sealed secret trapped: ${r.stderr}`);
+    assert.ok(flat(r.stderr).includes('not available in seven: a sealed record is named after its secret'), `1.51.0 rename of the sealed ${key}: ${r.stderr}`);
+  }
+  const mvSealedToml = await read('home/v151mv/fnox.toml');
+  assert.ok(mvSealedToml.includes('GH = { provider = "seven", value = "seven_ph_gh_0151" }') && mvSealedToml.includes('GHD = { value = "seven_ph_ghd_0151" }'), `1.51.0 a refused rename leaves fnox.toml: ${mvSealedToml}`);
+  assert.ok(!mvSealedToml.includes('_NEW'), `1.51.0 a refused rename wrote a new name: ${mvSealedToml}`);
+  await write('home/v151src/secrets/lvl.txt', 'from-source-file\n');
+  await write(
+    'home/v151src/fnox.toml',
+    [
+      '[providers.plain]', 'type = "plain"', '',
+      '[providers.team]', 'type = "age"', `recipients = ["${AGE_RECIPIENT}"]`, '',
+      '[secrets]',
+      'LVL = { provider = "plain", source = "secrets/lvl.txt" }', '',
+    ].join('\n'),
+  );
+  await write('home/v151srcph/gh.ph', 'seven_ph_gh_0151\n');
+  await write('home/v151srcph/fnox.toml', '[secrets]\nGH = { provider = "seven", source = "gh.ph" }\n');
+  const src = (args, opts = {}) => run(['fnox', ...args], { cwd: '/home/v151src', env, ...opts });
+  const srcGet = await src(['get', 'LVL']);
+  assert.equal(srcGet.status, 0, `1.51.0 a secret with a source file: ${srcGet.stderr}`);
+  assert.equal(srcGet.stdout.trim(), 'from-source-file', `1.51.0 get reads the value from the source file: ${srcGet.stdout}`);
+  const srcSealed = await run(['fnox', 'get', 'GH'], { cwd: '/home/v151srcph', env });
+  assert.equal(srcSealed.stdout.trim(), 'seven_ph_gh_0151', `1.51.0 a sealed secret's placeholder from its source file: ${srcSealed.stderr}`);
+  const srcExec = await src(['exec', '--', 'printenv', 'LVL']);
+  assert.equal(srcExec.status, 0, `1.51.0 exec with a source file: ${srcExec.stderr}`);
+  assert.equal(srcExec.stdout.trim(), 'from-source-file', `1.51.0 exec hands the source file's value to the command: ${srcExec.stdout}`);
+  const srcAge = await src(['set', 'TEAM2', '--provider', 'team', '--source', 'secrets/team2.age'], { stdin: 'team2-throwaway\n' });
+  assert.equal(srcAge.status, 0, `1.51.0 set --source with age: ${srcAge.stderr}`);
+  const team2 = await read('home/v151src/secrets/team2.age');
+  assert.ok(team2.trim().length > 0 && !team2.includes('team2-throwaway'), `1.51.0 set --source writes the ciphertext to the source file: ${team2}`);
+  const srcToml = await read('home/v151src/fnox.toml');
+  assert.ok(srcToml.includes('source = "secrets/team2.age"') && !srcToml.includes('team2-throwaway'), `1.51.0 set --source keeps the value out of fnox.toml: ${srcToml}`);
+  const srcPlain = await src(['set', 'PLAIN2', '--provider', 'plain', '--source', 'plain2.txt'], { stdin: 'plain2-throwaway\n' });
+  assert.notEqual(srcPlain.status, 0, '1.51.0 set --source with plain must fail');
+  assert.ok(flat(srcPlain.stderr).includes('--source needs an encryption provider such as age'), `1.51.0 set --source with plain: ${srcPlain.stderr}`);
+  const srcAsk = await src(['set', 'GH2', '--ask', '--source', 'gh2.ph']);
+  assert.notEqual(srcAsk.status, 0, '1.51.0 set --ask --source for a sealed secret must fail');
+  assert.notEqual(srcAsk.status, 134, `1.51.0 set --ask --source trapped: ${srcAsk.stderr}`);
+  assert.ok(flat(srcAsk.stderr).includes("--source needs an encryption provider such as age; 'seven' does not encrypt 'GH2'"), `1.51.0 set --source for a sealed secret: ${srcAsk.stderr}`);
+  assert.doesNotMatch(flat(srcAsk.stderr), NO_ASK, `1.51.0 set --ask --source asked the vault first: ${srcAsk.stderr}`);
+  assert.ok(!(await read('home/v151src/fnox.toml')).includes('GH2'), '1.51.0 a refused set --source left fnox.toml');
+  await write('home/v151esc/fnox.toml', '[providers.plain]\ntype = "plain"\n\n[secrets]\nESC = { provider = "plain", source = "../v151src/secrets/lvl.txt" }\n');
+  const srcEsc = await run(['fnox', 'get', 'ESC'], { cwd: '/home/v151esc', env });
+  assert.notEqual(srcEsc.status, 0, '1.51.0 a source outside the config directory must fail');
+  assert.ok(flat(srcEsc.stderr).includes('it must be a relative path inside the config directory'), `1.51.0 a source outside the config directory: ${srcEsc.stderr}`);
+  assert.ok(!srcEsc.stdout.includes('from-source-file'), `1.51.0 a source outside the config directory was read: ${srcEsc.stdout}`);
+  await write('home/v151fmt/fnox.toml', '[providers.plain]\ntype = "plain"\n\n[secrets]\nLVL = { value = "old-order", description = "kept first", provider = "plain" }\n');
+  const fmt = await run(['fnox', 'set', 'LVL', '--provider', 'plain'], { cwd: '/home/v151fmt', env, stdin: 'new-order\n' });
+  assert.equal(fmt.status, 0, `1.51.0 set on an existing secret: ${fmt.stderr}`);
+  const fmtToml = await read('home/v151fmt/fnox.toml');
+  assert.ok(fmtToml.includes('LVL = { value = "new-order", description = "kept first", provider = "plain" }'), `1.51.0 set keeps the field order: ${fmtToml}`);
+  await write(
+    'home/v151sb/fnox.toml',
+    [
+      '[providers.plain]', 'type = "plain"', '',
+      '[daemon]', 'share_across_commands = true', 'socket_scope = "user"', '',
+      '[secrets]', 'GH = { provider = "plain", value = "v151-token" }', '',
+      '[proxy]', 'sandbox_backend = "landlock"',
+      '[[proxy.rules]]', 'secret = "GH"', 'domain = "api.github.com"', 'header = "authorization"', '',
+    ].join('\n'),
+  );
+  const sbGet = await run(['fnox', 'get', 'GH'], { cwd: '/home/v151sb', env });
+  assert.equal(sbGet.status, 0, `1.51.0 [daemon] share_across_commands, socket_scope and [proxy] sandbox_backend load: ${sbGet.stderr}`);
+  assert.equal(sbGet.stdout.trim(), 'v151-token');
+  const sbRules = await run(['fnox', 'proxy', 'rules', '--json'], { cwd: '/home/v151sb', env });
+  assert.equal(sbRules.status, 0, `1.51.0 proxy rules --json with sandbox_backend: ${sbRules.stderr}`);
+  const sbRun = await run(['fnox', 'proxy', 'run', '--sandbox-backend', 'landlock', '--', 'printenv', 'GH'], { cwd: '/home/v151sb', env });
+  assert.notEqual(sbRun.status, 0, '1.51.0 proxy run --sandbox-backend must fail in seven');
+  assert.notEqual(sbRun.status, 134, `1.51.0 proxy run --sandbox-backend trapped: ${sbRun.stderr}`);
+  assert.ok(flat(sbRun.stderr).includes('proxy OS sandbox is not available in seven'), `1.51.0 proxy run --sandbox-backend: ${sbRun.stderr}`);
+  assert.equal(sbRun.stdout, '', `1.51.0 proxy run --sandbox-backend ran the command: ${sbRun.stdout}`);
   await write(
     'home/v146lease/fnox.toml',
     [
