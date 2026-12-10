@@ -8,10 +8,10 @@ builder: host
 # renovate: datasource=github-releases depName=jdx/fnox
 version: "1.51.0"
 npm: "@ai-ecoverse/wasi-fnox"
-summary: "fnox 1.50 for slicc WASI preview1 (command fnox; seven's sealed store)"
+summary: "fnox 1.51 for slicc WASI preview1 (command fnox; seven's sealed store)"
 source:
   url: "https://github.com/jdx/fnox/archive/refs/tags/v{{version}}.tar.gz"
-  sha256: "c02b71ab4c10b0d464fba0dc6ddb20bec16ae67c61d029919b50d55d39d15c05"
+  sha256: "ebf321e7259fac335417ae336e19f9bdde6d5a6d982fd6e6279cf52b2526692e"
   epoch: "1794981138"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#536).
 reproducible: true
