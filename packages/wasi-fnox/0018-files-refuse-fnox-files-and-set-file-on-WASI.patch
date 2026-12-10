@@ -1,10 +1,10 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 18/19] files: refuse fnox files and set/get --file on WASI
+Subject: [PATCH 18/20] files: refuse fnox files and set/get --file on WASI
 
 diff --git a/src/commands/get.rs b/src/commands/get.rs
-index 8233fee..2de9689 100644
+index d434aa3..93ca2b2 100644
 --- a/src/commands/get.rs
 +++ b/src/commands/get.rs
 @@ -57,12 +57,22 @@ impl GetCommand {
@@ -35,10 +35,10 @@ index 8233fee..2de9689 100644
          if self.key.is_none() {
              return Err(FnoxError::Config(
 diff --git a/src/commands/mod.rs b/src/commands/mod.rs
-index 7741d53..2f947ae 100644
+index e7a8124..1ca12c2 100644
 --- a/src/commands/mod.rs
 +++ b/src/commands/mod.rs
-@@ -406,6 +406,11 @@ impl Commands {
+@@ -412,6 +412,11 @@ impl Commands {
              #[cfg(not(target_os = "wasi"))]
              Commands::Edit(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Export(cmd) => cmd.run(cli, self.load_config(cli)?).await,
@@ -49,12 +49,12 @@ index 7741d53..2f947ae 100644
 +            #[cfg(not(target_os = "wasi"))]
              Commands::Files(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Get(cmd) => cmd.run(cli, self.load_config(cli)?).await,
-             Commands::Import(cmd) => cmd.run(cli, self.load_config(cli)?).await,
+             Commands::GitCredential(cmd) => cmd.run(cli).await,
 diff --git a/src/commands/set.rs b/src/commands/set.rs
-index 026dde5..cf788e5 100644
+index 341dd43..b170973 100644
 --- a/src/commands/set.rs
 +++ b/src/commands/set.rs
-@@ -276,6 +276,7 @@ impl SetCommand {
+@@ -279,6 +279,7 @@ impl SetCommand {
      }
  
      /// `fnox set --file PATH`
@@ -62,7 +62,7 @@ index 026dde5..cf788e5 100644
      async fn run_file(&self, cli: &Cli, config: &Config, path: &Path) -> Result<()> {
          let unsupported = [
              ("VALUE", self.value.is_some()),
-@@ -309,6 +310,14 @@ impl SetCommand {
+@@ -312,6 +313,14 @@ impl SetCommand {
  
      pub async fn run(&self, cli: &Cli, config: Config) -> Result<()> {
          if let Some(path) = &self.file {

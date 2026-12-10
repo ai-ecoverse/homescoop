@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 3/19] cli: compile out modules that cannot run on WASI
+Subject: [PATCH 3/20] cli: compile out modules that cannot run on WASI
 
 diff --git a/crates/fnox-core/src/auth_prompt.rs b/crates/fnox-core/src/auth_prompt.rs
 index 2ca2a7c..6c7885f 100644
@@ -36,7 +36,7 @@ index 2ca2a7c..6c7885f 100644
          return Ok(false);
      }
 diff --git a/crates/fnox-core/src/config.rs b/crates/fnox-core/src/config.rs
-index b9e2f2f..497e4cd 100644
+index 8a43a19..8e3ddc8 100644
 --- a/crates/fnox-core/src/config.rs
 +++ b/crates/fnox-core/src/config.rs
 @@ -243,8 +243,12 @@ pub struct Config {
@@ -52,7 +52,7 @@ index b9e2f2f..497e4cd 100644
  
      /// Lua provider plugins to install, as `name = "<git url>[#ref]"`.
      /// `owner/repo` is shorthand for a GitHub repository.
-@@ -470,8 +474,12 @@ pub struct ProfileConfig {
+@@ -486,8 +490,12 @@ pub struct ProfileConfig {
      pub providers: IndexMap<String, ProviderConfig>,
  
      /// Push targets for this profile
@@ -65,7 +65,7 @@ index b9e2f2f..497e4cd 100644
  
      /// Default provider name for this profile
      #[serde(default, skip_serializing_if = "Option::is_none")]
-@@ -2339,6 +2347,7 @@ impl Config {
+@@ -2547,6 +2555,7 @@ impl Config {
  
      /// Get effective push targets for the active profile stack, with the same
      /// precedence as [`Self::get_leases`].
@@ -194,7 +194,7 @@ index 55f2d7a..3a36646 100644
      let sanitized: String = name
          .chars()
 diff --git a/crates/fnox-core/src/lease_backends/azure_token.rs b/crates/fnox-core/src/lease_backends/azure_token.rs
-index 4f8c17d..8f4d3cb 100644
+index ec6a037..c5d9418 100644
 --- a/crates/fnox-core/src/lease_backends/azure_token.rs
 +++ b/crates/fnox-core/src/lease_backends/azure_token.rs
 @@ -7,9 +7,11 @@ use crate::lease_backends::{Lease, LeaseBackend};
@@ -209,9 +209,9 @@ index 4f8c17d..8f4d3cb 100644
  use std::sync::Arc;
  use std::time::Duration;
  
-@@ -29,10 +31,11 @@ pub fn check_prerequisites(
+@@ -30,10 +32,11 @@ pub fn check_prerequisites(
          Err(_) => return None,
-         Ok(AzureAuth::Default) => {}
+         Ok(AzureAuth::Default { .. }) => {}
      }
 -    default_mode_prerequisite(
 -        azure_shared::has_env_credentials(),
@@ -225,7 +225,7 @@ index 4f8c17d..8f4d3cb 100644
  }
  
  /// The default mode needs an env credential (service principal or workload
-@@ -65,12 +68,14 @@ pub fn required_env_vars(auth: Option<&str>) -> Vec<(&'static str, &'static str)
+@@ -66,12 +69,14 @@ pub fn required_env_vars(auth: Option<&str>) -> Vec<(&'static str, &'static str)
      ]
  }
  
@@ -240,7 +240,7 @@ index 4f8c17d..8f4d3cb 100644
  impl AzureTokenBackend {
      pub fn new(
          scope: String,
-@@ -112,6 +117,7 @@ impl AzureTokenBackend {
+@@ -114,6 +119,7 @@ impl AzureTokenBackend {
  }
  
  #[cfg(feature = "azure")]
@@ -537,7 +537,7 @@ index 0272d98..a48ed62 100644
  impl LeaseBackend for KubernetesBackend {
      async fn create_lease(&self, duration: Duration, _label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/mod.rs b/crates/fnox-core/src/lease_backends/mod.rs
-index ae2ba95..0261ab4 100644
+index b6f5476..4e8a131 100644
 --- a/crates/fnox-core/src/lease_backends/mod.rs
 +++ b/crates/fnox-core/src/lease_backends/mod.rs
 @@ -70,6 +70,7 @@ pub(crate) fn env_credential(name: &str) -> Option<String> {
@@ -548,7 +548,7 @@ index ae2ba95..0261ab4 100644
  pub(crate) fn require_secure_url(backend: &str, field: &str, value: &str) -> Result<()> {
      let url = reqwest::Url::parse(value).map_err(|e| {
          crate::error::FnoxError::Config(format!(
-@@ -558,12 +559,32 @@ impl LeaseBackendConfig {
+@@ -567,12 +568,32 @@ impl LeaseBackendConfig {
      }
  
      /// Create a lease backend instance from this configuration
@@ -831,7 +831,7 @@ index 78d2b99..59c7939 100644
                              .placeholder("paste value here")
                              .run()
 diff --git a/src/commands/mod.rs b/src/commands/mod.rs
-index dff8afb..c38cb2a 100644
+index b607437..f6eaf54 100644
 --- a/src/commands/mod.rs
 +++ b/src/commands/mod.rs
 @@ -10,6 +10,7 @@ pub mod check;
@@ -842,7 +842,7 @@ index dff8afb..c38cb2a 100644
  pub mod daemon;
  pub mod deactivate;
  pub mod doctor;
-@@ -24,11 +25,15 @@ pub mod import;
+@@ -25,11 +26,15 @@ pub mod import;
  pub mod init;
  pub mod lease;
  pub mod list;
@@ -858,7 +858,7 @@ index dff8afb..c38cb2a 100644
  pub mod push;
  pub mod reencrypt;
  pub mod remove;
-@@ -38,6 +43,7 @@ pub mod schema;
+@@ -40,6 +45,7 @@ pub mod schema;
  pub mod set;
  pub mod sponsors;
  pub mod sync;
@@ -866,7 +866,7 @@ index dff8afb..c38cb2a 100644
  pub mod tui;
  pub mod usage;
  pub mod version;
-@@ -165,6 +171,7 @@ pub enum Commands {
+@@ -167,6 +173,7 @@ pub enum Commands {
  
      ConfigFiles(config_files::ConfigFilesCommand),
  
@@ -874,7 +874,7 @@ index dff8afb..c38cb2a 100644
      Daemon(daemon::DaemonCommand),
  
      Deactivate(deactivate::DeactivateCommand),
-@@ -195,16 +202,20 @@ pub enum Commands {
+@@ -199,16 +206,20 @@ pub enum Commands {
  
      List(list::ListCommand),
  
@@ -895,7 +895,7 @@ index dff8afb..c38cb2a 100644
      Push(push::PushCommand),
  
      Reencrypt(reencrypt::ReencryptCommand),
-@@ -227,6 +238,7 @@ pub enum Commands {
+@@ -233,6 +244,7 @@ pub enum Commands {
  
      Sync(sync::SyncCommand),
  
@@ -903,7 +903,7 @@ index dff8afb..c38cb2a 100644
      Tui(tui::TuiCommand),
  
      /// Generate usage specification
-@@ -338,6 +350,7 @@ impl Commands {
+@@ -344,6 +356,7 @@ impl Commands {
      ///
      /// Such a command must survive a peer that hangs up mid-write, so it
      /// ignores SIGPIPE; other commands die on it like a normal Unix tool.
@@ -911,7 +911,7 @@ index dff8afb..c38cb2a 100644
      pub fn serves_connections(&self) -> bool {
          match self {
              Commands::Daemon(cmd) => cmd.serves_connections(),
-@@ -354,9 +367,11 @@ impl Commands {
+@@ -360,9 +373,11 @@ impl Commands {
              Commands::Init(cmd) => cmd.run(cli).await,
              Commands::Completion(cmd) => cmd.run(cli).await,
              Commands::ConfigFiles(cmd) => cmd.run(cli).await,
@@ -923,7 +923,7 @@ index dff8afb..c38cb2a 100644
              Commands::Plugin(cmd) => cmd.run(cli).await,
              Commands::Usage(cmd) => cmd.run(cli).await,
              Commands::Activate(cmd) => cmd
-@@ -395,6 +410,7 @@ impl Commands {
+@@ -402,6 +417,7 @@ impl Commands {
              Commands::List(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              // Inside `fnox proxy run`, the proxy serves the tools; the relay
              // needs no config, which a sandbox may hide
@@ -931,7 +931,7 @@ index dff8afb..c38cb2a 100644
              Commands::Mcp(_) if crate::mcp::relay::requested() => {
                  crate::mcp::relay::check_flags(
                      &cli.config,
-@@ -405,6 +421,7 @@ impl Commands {
+@@ -412,6 +428,7 @@ impl Commands {
                  )?;
                  crate::mcp::relay::run().await
              }
@@ -939,7 +939,7 @@ index dff8afb..c38cb2a 100644
              Commands::Mcp(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Profiles(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Provider(cmd)
-@@ -413,7 +430,9 @@ impl Commands {
+@@ -420,7 +437,9 @@ impl Commands {
                  cmd.run(cli, Config::new()).await
              }
              Commands::Provider(cmd) => cmd.run(cli, self.load_config(cli)?).await,
@@ -949,7 +949,7 @@ index dff8afb..c38cb2a 100644
              Commands::Push(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Reencrypt(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Env(cmd) => cmd.run(cli).await,
-@@ -422,6 +441,7 @@ impl Commands {
+@@ -430,6 +449,7 @@ impl Commands {
              Commands::Set(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Sync(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Scan(cmd) => cmd.run(cli, self.load_config(cli)?).await,
@@ -958,10 +958,10 @@ index dff8afb..c38cb2a 100644
          }
      }
 diff --git a/src/commands/set.rs b/src/commands/set.rs
-index 409771c..0b60316 100644
+index a6bd998..c5383e9 100644
 --- a/src/commands/set.rs
 +++ b/src/commands/set.rs
-@@ -380,6 +380,14 @@ impl SetCommand {
+@@ -383,6 +383,14 @@ impl SetCommand {
              config::validate_secret_url(url).map_err(FnoxError::Config)?;
          }
  
@@ -976,7 +976,7 @@ index 409771c..0b60316 100644
          if self.open && (!std::io::stdin().is_terminal() || fnox_core::env::is_non_interactive()) {
              return Err(FnoxError::Config(
                  "--open needs an interactive terminal to prompt for the new value".into(),
-@@ -424,15 +432,22 @@ impl SetCommand {
+@@ -427,15 +435,22 @@ impl SetCommand {
              // asks for a value, even alongside `--url` or `--description`)
              None
          } else {
@@ -999,7 +999,7 @@ index 409771c..0b60316 100644
              Some(value)
          };
  
-@@ -674,6 +689,7 @@ impl SetCommand {
+@@ -703,6 +718,7 @@ impl SetCommand {
      /// Without a URL this only warns, so the value prompt still follows. A
      /// launcher that fails (no browser over SSH) is not an error either: the
      /// printed URL is the fallback.
@@ -1008,10 +1008,10 @@ index 409771c..0b60316 100644
          &self,
          config: &Config,
 diff --git a/src/daemon.rs b/src/daemon.rs
-index 7b45b2d..69511cd 100644
+index 34d02b7..1eda96c 100644
 --- a/src/daemon.rs
 +++ b/src/daemon.rs
-@@ -768,6 +768,15 @@ pub async fn start_background(cli: &Cli, config: Option<&Config>) -> Result<bool
+@@ -794,6 +794,15 @@ pub async fn start_background(cli: &Cli, config: Option<&Config>) -> Result<bool
      start_background_for_context(&ResolveContext::from_cli(cli), config).await
  }
  
@@ -1028,10 +1028,10 @@ index 7b45b2d..69511cd 100644
      ctx: &ResolveContext,
      config: Option<&Config>,
 diff --git a/src/lib.rs b/src/lib.rs
-index debf455..44bc527 100644
+index 27c2797..079d78e 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
-@@ -7,24 +7,35 @@
+@@ -7,10 +7,15 @@
  
  pub use fnox_core::{
      auth_prompt, config, config_path, env, error, files, http, lease, lease_backends, library,
@@ -1049,6 +1049,7 @@ index debf455..44bc527 100644
  // CLI-only modules — depend on fnox-core for everything else.
  pub mod child_env;
  pub mod commands;
+@@ -18,14 +23,20 @@ pub mod console;
  pub mod daemon;
  pub mod generate;
  pub mod hook_env;

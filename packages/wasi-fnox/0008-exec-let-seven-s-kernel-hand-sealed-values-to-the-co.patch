@@ -1,10 +1,10 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 8/19] exec: let seven's kernel hand sealed values to the command
+Subject: [PATCH 8/20] exec: let seven's kernel hand sealed values to the command
 
 diff --git a/src/commands/exec.rs b/src/commands/exec.rs
-index 1ad7f9a..f21f056 100644
+index 6c59a51..6ee74ec 100644
 --- a/src/commands/exec.rs
 +++ b/src/commands/exec.rs
 @@ -195,6 +195,73 @@ impl ExecCommand {
@@ -92,9 +92,9 @@ index 1ad7f9a..f21f056 100644
          #[cfg(unix)]
          if self.replace {
              use std::os::unix::process::CommandExt;
-@@ -266,10 +337,20 @@ impl ExecCommand {
-             cmd.stderr(Stdio::piped());
-         }
+@@ -270,10 +341,20 @@ impl ExecCommand {
+         // fnox must outlive it rather than hand the console back early.
+         crate::console::ignore_interrupts_while_child_runs();
  
 -        let mut child = cmd.spawn().map_err(|e| FnoxError::CommandExecutionFailed {
 -            command: self.command.join(" "),

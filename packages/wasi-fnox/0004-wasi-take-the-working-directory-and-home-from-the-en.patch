@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 4/19] wasi: take the working directory and home from the environment
+Subject: [PATCH 4/20] wasi: take the working directory and home from the environment
  environment
 
 wasi-libc's current_dir() is "/" at start, wherever the process runs;
@@ -15,7 +15,7 @@ that stale PWD and looked for fnox.toml from the parent's directory.
 HOME_DIR comes from HOME on WASI.
 
 diff --git a/crates/fnox-core/src/env.rs b/crates/fnox-core/src/env.rs
-index 5411634..0d608ff 100644
+index e2c04ec..7c50618 100644
 --- a/crates/fnox-core/src/env.rs
 +++ b/crates/fnox-core/src/env.rs
 @@ -50,12 +50,18 @@ pub fn utf8_vars() -> impl Iterator<Item = (String, String)> {

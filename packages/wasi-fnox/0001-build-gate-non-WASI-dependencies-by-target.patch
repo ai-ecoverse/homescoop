@@ -1,13 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 1/19] build: gate non-WASI dependencies by target
+Subject: [PATCH 1/20] build: gate non-WASI dependencies by target
 
 diff --git a/Cargo.toml b/Cargo.toml
-index 4f02965..3f296a2 100644
+index d1aeb84..93f41ea 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -17,7 +17,7 @@ rust-version = "1.91.1"
+@@ -17,7 +17,7 @@ rust-version = "1.95"
  [workspace.dependencies]
  cc = "1"
  aes-gcm = "0.11.0-rc.3"
@@ -25,7 +25,7 @@ index 4f02965..3f296a2 100644
  ci_info = "0.14"
  usage-rs = { version = "7", features = ["diagnostics", "completions", "config"] }
  console = "0.16"
-@@ -107,7 +107,7 @@ tempfile = "3"
+@@ -108,7 +108,7 @@ tempfile = "3"
  tera = { version = "2", default-features = false }
  terminal_size = "0.4"
  thiserror = "2"
@@ -34,7 +34,7 @@ index 4f02965..3f296a2 100644
  tokio-rustls = "0.26"
  toml_edit = { version = "0.25", features = ["serde"] }
  tracing = "0.1"
-@@ -155,16 +155,13 @@ fnox-core = { path = "crates/fnox-core", version = "1", default-features = false
+@@ -156,16 +156,13 @@ fnox-core = { path = "crates/fnox-core", version = "1", default-features = false
  # transitively via fnox-core and are not listed here.
  aho-corasick = { workspace = true }
  anyhow = { workspace = true }
@@ -51,7 +51,7 @@ index 4f02965..3f296a2 100644
  futures = { workspace = true }
  globset = { workspace = true }
  hex = { workspace = true }
-@@ -174,32 +171,40 @@ ipnet = { workspace = true }
+@@ -175,32 +172,40 @@ ipnet = { workspace = true }
  libc = { workspace = true }
  miette = { workspace = true }
  miniz_oxide = { workspace = true }
@@ -100,13 +100,13 @@ index 4f02965..3f296a2 100644
 +[target.'cfg(target_os = "wasi")'.dependencies]
 +tokio = { workspace = true, features = ["rt", "macros", "sync", "time", "io-util", "fs", "io-std"] }
  
- [dev-dependencies]
- async-trait = { workspace = true }
+ # The `landlock` proxy sandbox.
+ [target.'cfg(target_os = "linux")'.dependencies]
 diff --git a/crates/fnox-core/Cargo.toml b/crates/fnox-core/Cargo.toml
-index 67714e7..8d9db19 100644
+index 36c8b76..6eff648 100644
 --- a/crates/fnox-core/Cargo.toml
 +++ b/crates/fnox-core/Cargo.toml
-@@ -36,50 +36,25 @@ kubernetes = ["dep:k8s-openapi", "dep:kube"]
+@@ -35,51 +35,25 @@ kubernetes = ["dep:k8s-openapi", "dep:kube"]
  
  [dependencies]
  aes-gcm = { workspace = true }
@@ -132,7 +132,7 @@ index 67714e7..8d9db19 100644
  fnox-client = { workspace = true }
  futures = { workspace = true }
 -gcp_auth = { workspace = true, optional = true }
--google-cloud-kms = { workspace = true, optional = true }
+-google-cloud-kms-v1 = { workspace = true, optional = true }
 -google-cloud-secretmanager-v1 = { workspace = true, optional = true }
  hex = { workspace = true }
  hkdf = { workspace = true }
@@ -144,6 +144,7 @@ index 67714e7..8d9db19 100644
 -keeper-secrets-manager-core = { workspace = true, optional = true }
 -keyring-core = { workspace = true }
 -kube = { workspace = true, optional = true }
+-libc = { workspace = true }
 -libloading = { workspace = true }
 -mlua = { workspace = true }
  miette = { workspace = true }
@@ -157,7 +158,7 @@ index 67714e7..8d9db19 100644
  schemars = { workspace = true }
  serde = { workspace = true }
  serde_json = { workspace = true }
-@@ -93,18 +68,49 @@ strum = { workspace = true }
+@@ -93,18 +67,50 @@ strum = { workspace = true }
  tempfile = { workspace = true }
  tera = { workspace = true }
  thiserror = { workspace = true }
@@ -179,7 +180,7 @@ index 67714e7..8d9db19 100644
 +azure_security_keyvault_keys = { workspace = true, optional = true }
 +azure_security_keyvault_secrets = { workspace = true, optional = true }
 +gcp_auth = { workspace = true, optional = true }
-+google-cloud-kms = { workspace = true, optional = true }
++google-cloud-kms-v1 = { workspace = true, optional = true }
 +google-cloud-secretmanager-v1 = { workspace = true, optional = true }
 +jsonwebtoken = { workspace = true }
 +k8s-openapi = { workspace = true, optional = true }
@@ -187,6 +188,7 @@ index 67714e7..8d9db19 100644
 +keeper-secrets-manager-core = { workspace = true, optional = true }
 +keyring-core = { workspace = true }
 +kube = { workspace = true, optional = true }
++libc = { workspace = true }
 +libloading = { workspace = true }
 +mlua = { workspace = true }
 +reqwest = { workspace = true }

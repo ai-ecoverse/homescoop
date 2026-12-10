@@ -1,5 +1,5 @@
 # fnox (jdx/fnox) for seven's kernel: the secrets tool as a WASI command.
-# Upstream is jdx/fnox v1.50.0; the patches live here (NNNN-*.patch, applied
+# Upstream is jdx/fnox v1.51.0; the patches live here (NNNN-*.patch, applied
 # in filename order by apply.sh) and are only those the WASI build or seven's
 # in-kernel integration needs. Needs slicc-kernel 1.175.0 and later
 # (/dev/sealed, exec tickets and the ask op).
@@ -12,7 +12,7 @@ summary: "fnox 1.51 for slicc WASI preview1 (command fnox; seven's sealed store)
 source:
   url: "https://github.com/jdx/fnox/archive/refs/tags/v{{version}}.tar.gz"
   sha256: "ebf321e7259fac335417ae336e19f9bdde6d5a6d982fd6e6279cf52b2526692e"
-  epoch: "1794981138"
+  epoch: "1796079520"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#536).
 reproducible: true
 toolchain:
@@ -26,7 +26,7 @@ about:
   homepage: https://fnox.jdx.dev
   license: MIT
   notes: |
-    Upstream is jdx/fnox v1.50.0; the patches live here, are not
+    Upstream is jdx/fnox v1.51.0; the patches live here, are not
     upstreamed (per Lars), and are kept only when (a) the WASI build
     needs them or (b) seven's in-kernel integration does. Host installs
     use upstream fnox as it is. apply.sh checks and applies the series
@@ -36,7 +36,9 @@ about:
       0001 gate non-WASI dependencies (cloud SDKs, reqwest, rustls,
            keyring, TUI, prompts, signals, locks, keepass, and from
            1.40.0 kube, k8s-openapi and mlua's vendored Lua) by target;
-           1.42.1's rust-embed stays common, since age uses it on WASI too
+           1.42.1's rust-embed stays common, since age uses it on WASI too;
+           from 1.51.0 also fnox-core's libc (push's SIGPIPE guard) and
+           the renamed google-cloud-kms-v1
       0002 build only the age and plain providers on WASI; others keep
            their config variants and fail when used, and keep their
            env_dependencies() (read from the module source at build
@@ -52,7 +54,11 @@ about:
            (keychain/provider.rs, re-exported by keychain/mod.rs); from
            1.50.0 upstream's Cargo feature gates stay under the WASI gate,
            and a list named through super:: (enpass's
-           ENPASS_PASSWORD_ENV_VARS) is read from providers/mod.rs
+           ENPASS_PASSWORD_ENV_VARS) is read from providers/mod.rs; from
+           1.51.0 also the passage provider (the passage CLI through
+           tokio::process), whose PASSAGE_DIR, FNOX_PASSAGE_DIR,
+           PASSAGE_IDENTITIES_FILE and FNOX_PASSAGE_IDENTITIES_FILE proxy
+           run scrubs, and azure_shared's tenant CLI credential (az, azd)
       0003 compile out mcp (including request_secret and the proxy MCP
            relay), local_http, secret_session, tui, daemon, leases,
            prompts on WASI, and from 1.40.0 the plugin command and
@@ -99,7 +105,9 @@ about:
            from 1.46.0 the stub validates port-specific allow_private
            and refuses lease rules (native proxy leases stay compiled out);
            from 1.50.0 it refuses max_body_bytes = 0 and a rule on the
-           reserved FNOX_PROXY_MCP_WALK_UP, as upstream's validate_config
+           reserved FNOX_PROXY_MCP_WALK_UP, as upstream's validate_config;
+           from 1.51.0 --sandbox-backend, which implies --sandbox, is
+           refused with it
       0010 refuse sync/reencrypt, age decryption (slicc-vault#2); check
            asks the vault for each sealed record
       0012 exec --shell-grants: materialize {shellGrants} (slicc-vault#9)
@@ -119,9 +127,13 @@ about:
            isn't a terminal and prints only the placeholder; age and
            plain secrets ask with reveal: true and store their usual
            ciphertext or plaintext
+      0020 rename refuses a sealed secret, whose vault record is named
+           after it (as set --key-name is refused); set --source refuses
+           a sealed secret before the vault dialog, where upstream's
+           encryption-provider check would come after it
     cargo build --locked --release --bin fnox --target wasm32-wasip1
     with RUSTFLAGS --cfg tokio_unstable and SOURCE_DATE_EPOCH set to the
-    v1.50.0 commit time (source.epoch, 2026-11-18T05:52:18Z), so the
+    v1.51.0 commit time (source.epoch, 2026-11-30T22:58:40Z), so the
     build is byte-reproducible (homescoop#364), then wasm-opt -Oz
     (binaryen 133). No C toolchain. THIRD-PARTY-NOTICES.md from cargo metadata
     plus Rust's std and wasi-libc licences. 1.39.0-1 is certified and
@@ -240,3 +252,28 @@ about:
     and 0013 change only as above. source.epoch is the v1.50.0 tag's
     commit time; build.sh's usage-test notice moves to 7.4.0 (the same
     LICENSE, f68207e9...).
+    1.51.0-1 rebases the series onto v1.51.0: 0001 stopped at
+    Cargo.toml:174 and crates/fnox-core/Cargo.toml:36, and now also
+    gates fnox-core's new libc and the renamed google-cloud-kms-v1
+    (landlock and windows-sys are Linux and Windows targets already);
+    0002 compiles out the new passage provider (it runs the passage
+    CLI) and azure_shared's new tenant CLI credential (az and azd);
+    0009's stub refuses the new --sandbox-backend (landlock) like
+    --sandbox and takes SandboxBackend from fnox-core's config; 0020
+    is new. The other patches need new contexts only; 0008 sits after
+    upstream's Windows Ctrl-C guard, a no-op on WASI. Security patches
+    0006, 0007, 0008, 0010, 0012, 0013, 0016, 0018 and 0019 keep the
+    same added and removed lines. On WASI, 1.51.0's secret `source`
+    files work as upstream (std::fs, relative to the config directory,
+    set --source with age), as do rename of age and plain secrets, set
+    keeping an entry's field order, and hook-env watching source files;
+    git-credential prints nothing without a matching lease backend and
+    otherwise fails at the lease ledger ("leases are not available in
+    the WASI build of fnox") before resolving a secret; the daemon's
+    share_across_commands and socket_scope and [proxy] sandbox_backend
+    parse and are ignored. Azure tenant_id's CLI login, the shared
+    Azure token, gcp-kms through HTTPS_PROXY, the landlock sandbox,
+    the daemon cache sharing and the pass, Bitwarden, Keychain and push
+    fixes are native-only and stay compiled out. source.epoch is the
+    v1.51.0 tag's commit time; build.sh's usage-test notice moves to
+    7.4.1 (the same LICENSE, f68207e9...).
