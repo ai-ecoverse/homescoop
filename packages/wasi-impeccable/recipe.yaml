@@ -241,3 +241,27 @@ about:
     on wasm, so those five items stay unchecked. critique-storage and
     audit-storage write --meta <file> build as is (cert/reports.mjs). No new
     crates for wasm.
+    0.1.35-1: 0001 rebased onto engine-v0.1.35 by a three-way merge. CI's
+    patch rejected both copy_edit_agent.rs hunks: upstream took live
+    Apply's agent CLI route out, so Apply goes only to the chat agent
+    running live mode (or the test mock), and the batch prompt, the codex
+    and claude launchers, their --version and login probes and the temp
+    directory named after std::process::id() are gone. 0001 keeps
+    wasix-command for the post-apply checks (node --check, the Babel parse,
+    the project's manual-edit-validate script); the process_id() hunk went
+    with its function. On WASI 0.1.34 looked for codex and claude through
+    wasix-command in auto mode and trapped in std's split_paths for
+    --provider=codex or claude; 0.1.35 answers "Apply needs your chat
+    agent: ..." or "IMPECCABLE_LIVE_COPY_AGENT=<name> was removed: ..."
+    before anything runs, and the live server answers Apply with 409
+    manual_edit_apply_unavailable (cert/apply.mjs, test/e2e/live.test.mjs).
+    The cli's --json buffer now adds account's nextToFix, the next step a
+    Foundations upload answers; on wasm nothing uploads, so 0001 leaves
+    receipt::take_next out there (one changed router.rs hunk). detect --json
+    prints nothing for a scan that did not run (0.1.34 printed []); the
+    static engine inherits a unitless line-height as a number, maps
+    margin-inline to the physical margins and counts the room a box centred
+    by auto margins keeps beside a calc(100% - Npx) width (cert/scans.mjs);
+    the switch catalog's loop line names loop.post and the needs_you.post
+    line still reads as loop (cert/switches.mjs). All build as is. No new
+    verbs, no new account or MCP commands and no new crates.

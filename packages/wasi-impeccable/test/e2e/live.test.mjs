@@ -79,6 +79,18 @@ test('live: detached server, SSE to a page-like client, a browser event reaches 
     // the reader stays connected until the server is stopped below.)
     const sse = run(k, ['curl', '-sN', '--max-time', '60', `${base}/events?token=${token}`])
 
+    const apply = await run(k, [
+      'curl', '-s', '-X', 'POST', '-H', 'Content-Type: application/json', '--data', '{}',
+      '-w', '\n%{http_code}', `${base}/manual-edit-commit?token=${token}`,
+    ])
+    assert.equal(apply.status, 0, output(apply))
+    const applyLines = apply.stdout.split('\n')
+    assert.equal(applyLines.at(-1), '409', output(apply))
+    assert.deepEqual(JSON.parse(applyLines.slice(0, -1).join('\n')), {
+      error: 'manual_edit_apply_unavailable',
+      message: 'Apply needs your chat agent: start live mode in your chat, then press Apply again.',
+    }, output(apply))
+
     // The agent's one-shot poll blocks until a browser event arrives.
     const poll = run(k, ['impeccable', 'live-poll', '--timeout=20000'])
     let polling = false

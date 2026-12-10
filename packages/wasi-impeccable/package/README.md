@@ -29,6 +29,9 @@ edit hook reads. `detect --sarif` (since 0.1.27) writes a SARIF 2.1.0 log,
 and `detect --report-unused-ignores` lists inline waivers that waived
 nothing. Since 0.1.29 each finding on an element names the line its start tag
 opens on (`line 1: …`, `line` in `--json`, a SARIF `region`).
+Since 0.1.35 `detect --json` prints nothing when a target could not be
+scanned (a missing file, a URL, `--cdp`), so its output never reads as zero
+findings; a partial scan still prints the findings it has.
 `design-compact` (since 0.1.27) proposes a long DESIGN.md as the map `context`
 carries and, with `--write`, moves the original to
 `.impeccable/design-full.md`; `design-lookup <term>` finds a token or
@@ -122,6 +125,12 @@ server detached on the kernel's loopback; the engine is built for
 slicc-kernel's `dial` (slicc-kernel#103) and slicc-bios routing
 `localhost:<port>` to it (slicc-bios#92). Svelte live sessions need node and
 refuse.
+Since 0.1.35 Apply (the staged copy edits a page sends) goes only to the
+chat agent running live mode and never starts an agent CLI: with no chat
+session polling it answers `Apply needs your chat agent: start live mode in
+your chat, then press Apply again.`, and `IMPECCABLE_LIVE_COPY_AGENT=codex`
+or `claude` says that route was removed. Before 0.1.35 this build looked for
+`codex` and `claude` through the kernel instead, and naming one trapped.
 
 **Deeply nested markup is slow** (homescoop#620). That's upstream engine
 behaviour: each element's checks walk its ancestors, so `detect` costs
