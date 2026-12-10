@@ -27,7 +27,7 @@ Seven's vault holds the secret values, and fnox keeps only placeholders. The vau
 - **age:** decrypting an age secret isn't supported yet (slicc-vault#2). Encrypting to age recipients works.
 - **Other providers:** only `sealed`, `age` and `plain` are built. Values from `plain` are passed on with a warning.
 - **Templates:** a secret's `default` and a provider's string fields can use `{{ fnox.profile }}` and `{{ fnox.profiles }}` (Tera, since 1.41), as upstream. A sealed secret's `value`, its placeholder, is never rendered.
-- **Not in this build:** leases (including managed identity for `azure-token`), `fnox push` and push targets (since 1.46.0), the daemon, the TUI, the MCP server (including `request_secret`), secret-file write paths, and Lua provider plugins (`fnox plugin`).
+- **Not in this build:** leases (including managed identity for `azure-token`, and the lease tokens that `fnox git-credential` serves since 1.51.0: it fails closed with `leases are not available in the WASI build of fnox` before it resolves any secret, so git never gets a token from it; with no lease backend for the host it prints nothing, as upstream), `fnox push` and push targets (since 1.46.0), the daemon, the TUI, the MCP server (including `request_secret`), secret-file write paths, and Lua provider plugins (`fnox plugin`).
 
 It needs slicc-kernel 1.175.0 or later (`engines`): `/dev/sealed` arrived in slicc-kernel 1.68.0 (KS-2), the exec tickets that `fnox exec` redeems in slicc-kernel 1.83.0 (KS-8), and the `ask` op that the vault dialog of `fnox set` uses in slicc-kernel 1.175.0. On an older kernel the dialog fails with `seven: /dev/sealed refused ask: EINVAL`, and a piped `fnox set` still works.
 
