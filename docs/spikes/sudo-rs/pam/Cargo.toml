@@ -1,0 +1,13 @@
+[package]
+name = "pam-probe"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+libc = "=0.2.186"
+
+[profile.release]
+strip = true
+lto = true
+opt-level = "s"

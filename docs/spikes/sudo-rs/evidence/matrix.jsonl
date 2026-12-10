@@ -1,0 +1,15 @@
+{"rule":"/usr/local/bin/ok list *","argv":["/usr/local/bin/ok","list","one","two"],"probe":[0,"allow",""],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[0,"",""]}
+{"rule":"/usr/local/bin/ok list *","argv":["/usr/local/bin/ok","list"],"probe":[0,"allow",""],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[0,"",""]}
+{"rule":"/usr/local/bin/ok *","argv":["/usr/local/bin/ok"],"probe":[0,"allow",""],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[0,"",""]}
+{"rule":"/usr/local/bin/ok /tmp/m-*.md","argv":["/usr/local/bin/ok","/tmp/m-a.md"],"probe":[2,"invalid","wildcards are not allowed in command arguments"],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[0,"",""]}
+{"rule":"/usr/local/bin/ok /tmp/m-*.md","argv":["/usr/local/bin/ok","/tmp/m-a.md","b.md"],"probe":[2,"invalid","wildcards are not allowed in command arguments"],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[1,"","sudo: cone is not allowed to run /usr/local/bin/ok /tmp/m-a.md b.md as root"]}
+{"rule":"/usr/local/bin/ok ?","argv":["/usr/local/bin/ok","?"],"probe":[2,"invalid","wildcards are not allowed in command arguments"],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[0,"",""]}
+{"rule":"/usr/local/bin/ok ?","argv":["/usr/local/bin/ok","a"],"probe":[2,"invalid","wildcards are not allowed in command arguments"],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[1,"","sudo: cone is not allowed to run /usr/local/bin/ok a as root"]}
+{"rule":"/usr/local/bin/ok [ab]","argv":["/usr/local/bin/ok","[ab]"],"probe":[0,"allow",""],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[0,"",""]}
+{"rule":"/usr/local/bin/ok [ab]","argv":["/usr/local/bin/ok","a"],"probe":[1,"deny",""],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[1,"","sudo: cone is not allowed to run /usr/local/bin/ok a as root"]}
+{"rule":"/usr/local/bin/ok \"\"","argv":["/usr/local/bin/ok"],"probe":[0,"allow",""],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[0,"",""]}
+{"rule":"/usr/local/bin/ok \"\"","argv":["/usr/local/bin/ok",""],"probe":[1,"deny",""],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[1,"","sudo: cone is not allowed to run /usr/local/bin/ok '' as root"]}
+{"rule":"/usr/local/bin/ok \"\"","argv":["/usr/local/bin/ok","x"],"probe":[1,"deny",""],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[1,"","sudo: cone is not allowed to run /usr/local/bin/ok x as root"]}
+{"rule":"/usr/local/bin/ok","argv":["/usr/local/bin/ok"],"probe":[0,"allow",""],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[0,"",""]}
+{"rule":"/usr/local/bin/ok","argv":["/usr/local/bin/ok","x"],"probe":[0,"allow",""],"visudo":[0,"/tmp/probe.sudoers: parsed OK",""],"sudo":[0,"",""]}
+{"rule":"/sbin/fsck*","argv":["/sbin/fsck.demo"],"probe":[0,"allow",""],"visudo":[1,"","visudo: /tmp/probe.sudoers:1: a wildcard in the command path isn't supported: name the command"],"sudo":[1,"","sudo: 1 policy line or file was skipped and grant nothing; ask an administrator to run sudo visudo -c\nsudo: cone is not allowed to run /sbin/fsck.demo as root"]}
