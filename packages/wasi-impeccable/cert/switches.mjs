@@ -75,4 +75,18 @@ export default async function ({ run, write, read, assert }) {
   assert.equal(running.stdout, '', show('agents running --json', running));
   assert.equal(running.stderr, 'impeccable agents running: needs the Impeccable MCP server; not available in this build yet\n', show('agents running --json', running));
   assert.equal(await read(`${site}/.impeccable/shots/1440x900.png`), null);
+
+  const LOOP = 'Ask the person through Loop: loop.post (Impeccable) for decisions, approvals and steps only they can do, not chat or a question tool.';
+  const OLD_LOOP = 'Ask the person through Loop: needs_you.post (Impeccable) for decisions, approvals and steps only they can do, not chat or a question tool.';
+  assert.deepEqual(catalog.switches.find((s) => s.id === 'loop'), { id: 'loop', label: 'Ask through Loop', line: LOOP }, JSON.stringify(catalog));
+  const LOOP_CLAUDE = `<!-- impeccable start -->\n${LOOP}\n<!-- impeccable end -->\n`;
+  const LOOP_CODEX = `<!-- impeccable start -->\n${OLD_LOOP}\n<!-- impeccable end -->\n`;
+  await write(`${H.slice(1)}/.claude/CLAUDE.md`, LOOP_CLAUDE);
+  await write(`${H.slice(1)}/.codex/AGENTS.md`, LOOP_CODEX);
+  assert.equal(
+    await ok('switches (loop lines)', ['switches']),
+    `${['Claude Code (~/.claude/CLAUDE.md): loop', 'Codex (~/.codex/AGENTS.md): loop', listed[2], listed[3]].join('\n')}\n`,
+  );
+  assert.equal(await read(`${H}/.claude/CLAUDE.md`), LOOP_CLAUDE);
+  assert.equal(await read(`${H}/.codex/AGENTS.md`), LOOP_CODEX);
 }
