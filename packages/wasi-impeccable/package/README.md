@@ -39,6 +39,14 @@ opens on (`line 1: …`, `line` in `--json`, a SARIF `region`).
 Since 0.1.35 `detect --json` prints nothing when a target could not be
 scanned (a missing file, a URL, `--cdp`), so its output never reads as zero
 findings; a partial scan still prints the findings it has.
+**Fixes** (`detect --fix`, since 0.1.38): the mechanical findings `detect`
+itself reports (gradient text, dark glows, radial halos and spotlights,
+extreme negative tracking, the grid background) are rewritten through the
+engine's own HTML and CSS parsers, never by text search. It prints a
+unified diff and a summary and changes nothing; `--write` applies it in
+place, `--rule <id>` limits it to some rules and `--changed` to the files
+`git` reports as changed (with no `git` in the kernel it refuses as outside
+a work tree). `--write` or `--rule` without `--fix` is an error.
 `design-compact` (since 0.1.27) proposes a long DESIGN.md as the map `context`
 carries and, with `--write`, moves the original to
 `.impeccable/design-full.md`; `design-lookup <term>` finds a token or
@@ -62,7 +70,8 @@ CLI's own sign-in. Neither the server nor the sign-in is in this build, so
 `loop connect --mcp-only` refuses with `needs the Impeccable MCP server; not
 available in this build yet` and changes nothing. Before 0.1.32 it wrote the
 web server's entry (`https://api.impeccable.style/mcp`) for GitHub Copilot
-CLI and opencode (since 0.1.28) instead.
+CLI and opencode (since 0.1.28) instead. Since 0.1.38 it also takes
+`--agent antigravity` and refuses for it the same way.
 The agents engine still journals an agent's MCP entry on WASI
 (`impeccable agents apply` with `httpMcpServers` for Cursor, Copilot or
 opencode): it writes `~/.cursor/mcp.json`, `~/.copilot/mcp-config.json`
@@ -101,9 +110,10 @@ of the deployed site (HTTPS, its certificate, security headers, SPF and DMARC,
 `security.txt`) are left out: they resolve the host themselves to refuse
 private addresses and read the certificate over their own TLS handshake,
 neither of which a WASI program can do, so those five items stay unchecked.
-The roadmap is never uploaded. `context` prints the taste block
-from a cached `~/.impeccable/taste.json` as upstream does; this build never
-fetches one.
+The roadmap is never uploaded. `foundations --recheck` (since 0.1.38) is
+accepted; the site answers it asks again are never asked here. `context`
+prints the taste block from a cached `~/.impeccable/taste.json` as upstream
+does; this build never fetches one.
 
 **Telemetry** (since 0.1.34, as upstream): opted out (`impeccable telemetry
 off`, `DO_NOT_TRACK=1` or `IMPECCABLE_NO_TELEMETRY=1`), `concept-seed` never
@@ -124,6 +134,13 @@ keys compiled into the engine. Relative
 paths resolve against the directory the command runs in; `PWD` names it only
 when it is that directory, so a stale one (as Node's `spawn` with `cwd` leaves
 it) is ignored. 0.1.18-1 and earlier took `PWD` as it was.
+
+**Edit hook** (`impeccable hook`): since 0.1.38 upstream also keeps a
+per-session state file under `~/.impeccable/hook-sessions/`, written under
+a file lock. Rust's `File::lock` is unsupported on wasm32-wasip1, so that
+state is never written here and the hook fails open, as upstream does when
+the lock can't be taken; it still remembers what it reported in the
+project's `.impeccable/hook.cache.json`, as it did before 0.1.38.
 
 **Live mode** (`impeccable live`, `live-poll`, `live-server`, …) runs its
 server detached on the kernel's loopback; the engine is built for
@@ -152,18 +169,27 @@ do the account verbs: `login`, `logout`, `whoami`, `health` since 0.1.22,
 `setup`, `critiques` since 0.1.23, `world`, `taste-refresh` since 0.1.24,
 `status` since 0.1.25, `mcp` and `switches-refresh` since 0.1.27,
 `taste` and `critique-frames` since 0.1.29, `uploads` since 0.1.32, and
-`journeys` (a persona walking a workflow in the person's Chrome) since 0.1.34.
+`journeys` (a persona walking a workflow in the person's Chrome) since 0.1.34,
+and `agent-lines` (the How we build lines the account holds for a
+repository) since 0.1.38.
 `motion-capture` (since 0.1.25), `first-viewport` and `shot` (since 0.1.27)
-drive a Chrome and refuse the same way, and so do `agents running`
-(since 0.1.27), which lists the sessions `mcp` records, and `walkthrough`
-(since 0.1.24), which needs the system's ffmpeg. `install` registers no
+and `measure` (since 0.1.38) drive a Chrome and refuse the same way, and so
+do `agents running` (since 0.1.27), which lists the sessions `mcp` records,
+`harnesses --catalog` (since 0.1.38), which names the harnesses `mcp` sees
+running, and `walkthrough` (since 0.1.24), which needs the system's ffmpeg.
+Since 0.1.38 `--help` leaves out the Pro rows (`login`, `taste`,
+`walkthrough`, `loop`, `world`, `health`, `foundations`, `journeys`), as
+upstream does until sign-in opens, which it never does in this build; the
+verbs still answer when typed. `install` registers no
 browser relay and offers no sign-in, and `context` prints no `ACCOUNT:`
-line, so the skill never suggests a sign-in. Without sign-in, `detect` never
+line (upstream dropped it in 0.1.38 too), so the skill never suggests a
+sign-in, and the edit hook's session start adds no How we build lines.
+Without sign-in, `detect` never
 uploads a design health scan and never hands a scan to Impeccable Pro,
 `critique-storage` saves a critique locally and never uploads it, and no
 setup report is sent. `loop install` refuses as upstream does off macOS,
 and so do `loop connect` and `loop disconnect` since 0.1.23 and
-`loop status` since 0.1.24. Upstream 0.1.38 adds a line after that
+`loop status` since 0.1.24. Since 0.1.37 upstream adds a line after that
 error naming `loop connect --mcp-only`; this build's `--mcp-only` refuses,
 so it prints the error alone. `designer` (since 0.1.37: the person's own
 coding agent as Loop's designer for Live) refuses as upstream does off

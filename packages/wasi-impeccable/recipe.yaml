@@ -286,3 +286,31 @@ about:
     (cert/designer.mjs). status's new signed-out line and login's new
     errors stay native with account. No new account or MCP commands and no
     new crates: the lock only renumbers the workspace.
+    0.1.38-1: 0001 rebased onto engine-v0.1.38 by a three-way merge. CI's
+    patch rejected the cli's Cargo.toml (the new shot and distill crates
+    sit in its context), lib.rs's module gates (the new measure,
+    shot_views, harness_catalog and agent_lines modules), foundations.rs's
+    outside (it takes --recheck now) and loop_connect.rs's account list,
+    sign-in step and agent lookup (the staging origin moved to
+    api.impeccable-staging.style, login's command is account's
+    login_command, and Antigravity has a fallback to its app's own server).
+    The new detect --fix (the distill crate: deterministic rewrites of
+    detect's own mechanical findings, a diff by default and in place with
+    --write, with --rule and --changed) builds for wasm as is; 0001's wasm
+    detect routes --fix, --write and --rule as upstream's does
+    (cert/fix.mjs). measure (Chrome) refuses with "needs browser capture",
+    harnesses --catalog (the mcp crate's presence table) with "needs the
+    Impeccable MCP server" and agent-lines (the account's How we build
+    lines) with "needs Impeccable account sign-in"; the hook's session start
+    adds no lines. --help leaves out the Pro rows, as upstream does while
+    sign-in is closed, and context's ACCOUNT: line is gone upstream too, so
+    0001 no longer touches context. foundations --recheck is accepted; the
+    site checks it re-asks stay native. loop connect --mcp-only takes
+    --agent antigravity and refuses for it like the others (cert/mcp.mjs);
+    loop connect's new Loop step on the account's How we build stays
+    native. switch_sync.rs now builds on wasm with its sync left out, since
+    loop connect reads where a harness's lines come from. The hook's new
+    per-session state (under File::lock, which std doesn't support on
+    wasm32-wasip1) fails open as upstream does, and its temp name is on
+    impeccable_common::process_id(). No new third-party crates: the lock
+    adds only the shot and distill workspace crates.

@@ -98,7 +98,8 @@ export default async function ({ run, write, read, assert }) {
 
   const help = await imp(['--help']);
   assert.equal(help.status, 0, show('--help', help));
-  assert.match(help.stdout, /^ {2}taste +Read your taste for the kind of work \(--focus web\|slides\|motion\)$/m, show('--help', help));
+  assert.match(help.stdout, /^ {2}context +Read project context and task-focused taste$/m, show('--help', help));
+  assert.doesNotMatch(help.stdout, /^ {2}taste /m, show('--help', help));
 
   assert.deepEqual((await ls(H)).sort(), ['.impeccable', 'mono'], 'only context writes in $HOME');
   assert.deepEqual(await ls(`${H}/.impeccable`), ['config.json'], 'only context writes in $HOME');
