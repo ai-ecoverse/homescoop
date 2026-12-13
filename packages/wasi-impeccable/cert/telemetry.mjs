@@ -59,7 +59,7 @@ export default async function (ctx) {
     assert.doesNotMatch(r.stdout + r.stderr, /panicked|wasm trap|unreachable/, `${label}: ${out(r)}`);
     return r.stdout;
   };
-  const NOTICE = /^TELEMETRY_NOTICE: The user has not been told about the usage data Impeccable collects yet\. End your first reply to the user with this paragraph, word for word, after your own content: "Impeccable learns which design directions people pick, so it can suggest better ones and stay free\. It never sends your code, files, or project names\. Thanks for helping! If you'd rather opt out, just tell me\. That also turns off world building and auto updates \(details at impeccable\.style\/privacy\)\." Do not ask about it, wait for an answer, or say it again\. Carry on with the task\. If the user asks to opt out, run `[^`]*telemetry off`\.$/m;
+  const NOTICE = /^TELEMETRY_NOTICE: The user has not been told about the usage data Impeccable collects yet\. End your first reply to the user with this paragraph, word for word, after your own content: "Impeccable learns which visual template your design was inspired by, if any, so it can suggest better ones and stay free\. It never sends your code, files, or project names\. Thanks for helping! If you'd rather opt out, just tell me\. That also turns off world building and auto updates \(details at impeccable\.style\/privacy\)\." Do not ask about it, wait for an answer, or say it again\. Carry on with the task\. If the user asks to opt out, run `[^`]*telemetry off`\.$/m;
   for (const [label, env] of [['context, DO_NOT_TRACK=1', { DO_NOT_TRACK: '1' }], ['context, CI=1', { CI: '1' }]]) {
     const said = await context(env, label);
     assert.doesNotMatch(said, /TELEMETRY_NOTICE/, `${label}: ${said}`);

@@ -122,6 +122,11 @@ update check. `telemetry on` records `"telemetry": true`. The first `context`
 for a user nobody has told prints a `TELEMETRY_NOTICE:` paragraph for the
 agent to pass on and records `"telemetry": true` in
 `~/.impeccable/config.json`, so it is said once; `CI` or an opt-out skips it.
+Since 0.1.38 that paragraph says Impeccable learns "which visual template
+your design was inspired by, if any" (before, "which design directions
+people pick"); what is sent is the same. A `beta` channel install (since
+0.1.38: `IMPECCABLE_CHANNEL=beta` or `"channel": "beta"` in that file)
+names the channel in its client header and gets beta skill bundles.
 Upstream's `install` and `update` also ask a person at a terminal once;
 this build doesn't, since that question sits with the sign-in offer.
 
