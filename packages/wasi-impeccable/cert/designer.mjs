@@ -1,0 +1,98 @@
+export default async function ({ run, write, assert }) {
+  const H = '/home/impdesigner';
+  const site = `${H}/site`;
+  const show = (label, r) => `${label} → rc=${r.status}\n--- stdout\n${r.stdout.slice(0, 1500)}\n--- stderr\n${r.stderr.slice(0, 1500)}`;
+  const imp = (args, opts = {}) => run(['impeccable', ...args], { cwd: site, env: { HOME: H, IMPECCABLE_NO_UPDATE_CHECK: '1', IMPECCABLE_NO_TELEMETRY: '1' }, ...opts });
+  const clean = (label, r) => assert.ok(!/Unknown command|panicked|wasm trap|unreachable|not supported by WASI/.test(r.stderr), show(label, r));
+  const USAGE = 'Usage: impeccable designer [next | answer <drawId> <file> | applied <txId> | stop]\n';
+  const MAC = 'impeccable designer works with Impeccable Loop, which runs on macOS.\n';
+  const PORT = "refused: not-your-server: designer's port check needs macOS or Linux\n";
+  const OFF_MAC = 'Impeccable Loop is only available on macOS.';
+  const version = (n) => ({ html: `<section class="hero">${n}</section>`, css: `.hero { padding: ${n}rem; }` });
+  await write(`${site.slice(1)}/package.json`, '{"name":"site","private":true}\n');
+  await write(`${site.slice(1)}/three.json`, `${JSON.stringify([version(1), version(2), version(3)])}\n`);
+  await write(`${site.slice(1)}/two.json`, `${JSON.stringify([version(1), version(2)])}\n`);
+
+  const help = await imp(['designer', '--help']);
+  clean('designer --help', help);
+  assert.equal(help.status, 0, show('designer --help', help));
+  assert.equal(help.stderr, '', show('designer --help', help));
+  assert.ok(help.stdout.startsWith(USAGE), show('designer --help', help));
+  assert.match(help.stdout, /^ {2}impeccable designer answer <drawId> <file>$/m, show('designer --help', help));
+
+  for (const args of [['designer'], ['designer', 'next'], ['designer', 'serve'], ['designer', 'stop'], ['designer', 'applied', 'tx1'], ['designer', 'answer', 'd1', 'three.json']]) {
+    const label = args.join(' ');
+    const r = await imp(args);
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.equal(r.stdout, '', show(label, r));
+    assert.equal(r.stderr, MAC, show(label, r));
+  }
+
+  const two = await imp(['designer', 'answer', 'd1', 'two.json']);
+  clean('designer answer two.json', two);
+  assert.equal(two.status, 1, show('designer answer two.json', two));
+  assert.equal(two.stderr, 'two.json needs exactly three versions, as a JSON array of {"html", "css"}; it has 2.\n', show('designer answer two.json', two));
+  const missing = await imp(['designer', 'answer', 'd1', 'nope.json']);
+  clean('designer answer nope.json', missing);
+  assert.equal(missing.status, 1, show('designer answer nope.json', missing));
+  assert.match(missing.stderr, /^Couldn't read nope\.json: /, show('designer answer nope.json', missing));
+
+  for (const origin of ['http://localhost:5173/', 'http://127.0.0.1:5173/', 'https://example.com/']) {
+    const label = `designer check-origin ${origin}`;
+    const r = await imp(['designer', 'check-origin', origin]);
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.equal(r.stdout, PORT, show(label, r));
+    assert.equal(r.stderr, '', show(label, r));
+  }
+
+  for (const args of [['designer', 'answer', 'd1'], ['designer', 'check-origin'], ['designer', 'bogus']]) {
+    const label = args.join(' ');
+    const r = await imp(args);
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.equal(r.stdout, '', show(label, r));
+    assert.ok(r.stderr.startsWith(USAGE), show(label, r));
+  }
+
+  for (const args of [['loop', 'status'], ['loop', 'connect'], ['loop', 'connect', '--agent', 'claude'], ['loop', 'install', '--no-open'], ['loop', 'update']]) {
+    const label = args.join(' ');
+    const r = await imp(args);
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.equal(r.stdout, '', show(label, r));
+    assert.equal(r.stderr, `${OFF_MAC}\n`, show(label, r));
+  }
+  for (const args of [['loop', 'status', '--json'], ['loop', 'connect', '--json']]) {
+    const label = args.join(' ');
+    const r = await imp(args);
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.deepEqual(JSON.parse(r.stdout), { ok: false, error: OFF_MAC }, show(label, r));
+  }
+
+  const EXHAUSTED = 'No harness chosen and no more input to read. Run npx impeccable install -y, or name them with --providers=claude,codex.\nPass providers explicitly, e.g. --providers=claude,cursor\n';
+  for (const [stdin, stderr] of [
+    ['nope', EXHAUSTED],
+    ['claude,nope', EXHAUSTED],
+    [',', EXHAUSTED],
+    ['nope\n', 'Unknown provider(s): nope. Pass --providers=<names> or -y.\n'],
+    ['claude,nope\n', 'Unknown provider(s): nope. Pass --providers=<names> or -y.\n'],
+    ['', 'no harness selected; pass --providers=<names> or -y\n'],
+  ]) {
+    const label = `install with stdin ${JSON.stringify(stdin)}`;
+    const r = await imp(['install'], { stdin });
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.match(r.stdout, /Select harnesses \(comma-separated: [^)]*\): $/, show(label, r));
+    assert.equal(r.stderr, stderr, show(label, r));
+  }
+
+  const home = await run(['ls', '-A', H], { cwd: H });
+  assert.equal(home.status, 0, show('ls', home));
+  assert.deepEqual(home.stdout.split('\n').filter(Boolean), ['site'], show('ls $HOME after designer, loop and install', home));
+  const ls = await run(['ls', '-A', site], { cwd: H });
+  assert.equal(ls.status, 0, show('ls site', ls));
+  assert.deepEqual(ls.stdout.split('\n').filter(Boolean).sort(), ['package.json', 'three.json', 'two.json'], show('ls site after designer, loop and install', ls));
+}

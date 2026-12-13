@@ -22,6 +22,13 @@ impeccable --version   # prints the engine version (e.g. 0.1.37)
 `font-fetch`, `switches`, and the skills verbs `help`, `link`, `update` and
 `check`.
 
+**Install's questions** come from stdin, one answer a line, since a WASI
+program has no terminal to ask at, and never wait: an unknown harness, or a
+blank answer when none was detected, refuses at once (`Unknown
+provider(s): …`, `no harness selected; …`); pass `--providers=<names>` or
+`-y`. Since 0.1.36 an answer that uses up the input (no newline after it)
+without naming a harness gets upstream's `No harness chosen and no more
+input to read. …` instead.
 **Sampled contrast** (since 0.1.27): `detect` measures text over a local or
 data-URI `background-image` against the image's pixels, decoded in the
 engine, and caches the samples under `~/.impeccable/sample-cache/`, which the
@@ -156,6 +163,11 @@ uploads a design health scan and never hands a scan to Impeccable Pro,
 `critique-storage` saves a critique locally and never uploads it, and no
 setup report is sent. `loop install` refuses as upstream does off macOS,
 and so do `loop connect` and `loop disconnect` since 0.1.23 and
-`loop status` since 0.1.24. Use
+`loop status` since 0.1.24. Upstream 0.1.37 adds a line after that
+error naming `loop connect --mcp-only`; this build's `--mcp-only` refuses,
+so it prints the error alone. `designer` (since 0.1.37: the person's own
+coding agent as Loop's designer for Live) refuses as upstream does off
+macOS: `impeccable designer works with Impeccable Loop, which runs on
+macOS.` Use
 upstream [`impeccable`](https://www.npmjs.com/package/impeccable) /
 [pbakaus/impeccable](https://github.com/pbakaus/impeccable) for those.
