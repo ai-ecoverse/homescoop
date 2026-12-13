@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { esc, pythonUnderTest } from './lib/version.mjs';
 
-const IDNA = ['idna-3.20-py3-none-any.whl', 'ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c',
+export const IDNA = ['idna-3.20-py3-none-any.whl', 'ab7ae7122974553370f0bdb919e1a960b2cd1bc1ef0276416d896db81c14582c',
   'https://files.pythonhosted.org/packages/58/a2/bb081bab032533a855d44de1d56f8e8426114ff1ba5d1f07a438a0a654f8/idna-3.20-py3-none-any.whl'];
 
 const CRASH = /panicked|wasm trap|unreachable|RuntimeError/;
