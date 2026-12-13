@@ -13,14 +13,14 @@ inputs:
   - scripts/build-common.sh
   - scripts/rust-wasm-refresh-alloc.rs
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
-version: "0.1.35"
+version: "0.1.37"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
-summary: "impeccable engine 0.1.35 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
+summary: "impeccable engine 0.1.37 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
 source:
   url: "https://github.com/pbakaus/impeccable/archive/refs/tags/engine-v{{version}}.tar.gz"
-  sha256: "5fa497b2d241bbda029d0fecf049811eecedfab95b78635e852407d874a3ce6d"
+  sha256: "c5ff84d7fe8bf343006c763fff6c517558cd36ff2295464569d25b699ce9e67f"
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 64MiB
@@ -265,3 +265,24 @@ about:
     the switch catalog's loop line names loop.post and the needs_you.post
     line still reads as loop (cert/switches.mjs). All build as is. No new
     verbs, no new account or MCP commands and no new crates.
+    0.1.37-1: 0001 rebased onto engine-v0.1.37 by a three-way merge (the
+    bump skips 0.1.36). CI's patch rejected router.rs's hunk around the
+    skills, loop and switches arms (upstream's new designer arm sits in
+    its context) and skills' harness picker, where 0.1.36 ends piped
+    answers that ran out on no valid
+    harness with "No harness chosen and no more input to read. ..."; 0001
+    keeps its non-interactive refusals after that check, so an unknown name
+    or a blank line followed by more input still refuses at once. The new
+    designer verb (the person's coding agent as Impeccable Loop's designer
+    for Live, over Loop's Unix socket, lsof, ps and a detached self-spawn)
+    builds as is: upstream refuses it off macOS ("impeccable designer
+    works with Impeccable Loop, which runs on macOS.") and its port check
+    off unix, and its git lookup, std's Command, which errs on WASI, is
+    reached only by the hidden check-origin, which refuses either way.
+    loop's off-macOS error now names loop connect --mcp-only, or the
+    account's Loop page while sign-in is offered, from account code the cli
+    doesn't link on wasm; this build's --mcp-only refuses, so 0001 keeps
+    check_platform's line alone there, as 0.1.35-1 printed it
+    (cert/designer.mjs). status's new signed-out line and login's new
+    errors stay native with account. No new account or MCP commands and no
+    new crates: the lock only renumbers the workspace.
