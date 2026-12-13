@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 /**
  * homescoop#1287's stress row for impeccable (0.1.15-5): `impeccable detect`
  * over a 600-file site, 6 times, with SLICC_WASM_BACKTRACE=1. Since 0.1.15-6
@@ -24,32 +25,62 @@ ${Array.from({ length: 40 }, (_, j) => `<p class="c${i}-${j}">paragraph ${j} of 
 
 export default async function (ctx) {
   const { run, write, assert } = ctx;
+  const heap = /^wasm:\n(?:  .*\n)*?  initial-memory: (\d+)MiB$/m.exec(readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8'));
+  assert.ok(heap, "recipe.yaml's wasm.initial-memory");
+  const limit = Number(heap[1]) * 1024;
   for (let i = 0; i < 600; i++) await write(`home/stress/site/d${i % 20}/p${i}.html`, PAGE(i));
+  await write('home/stress/detect.sh', 'echo $$ > /tmp/imp-pid\nexec impeccable detect --json /home/stress/site 2>/tmp/imp-err\n');
+  await write('home/stress/round.sh', [
+    'set -o pipefail',
+    "bash /home/stress/detect.sh | { IFS= read -r -n 1 -d '' c; printf 'w%s' \"$c\" > /tmp/imp-writing; until [ -e /tmp/imp-go ]; do sleep 1; done; cat > /tmp/imp-out; }",
+    'echo $? > /tmp/imp-done',
+    '',
+  ].join('\n'));
   const sh = (s) => run(['bash', '-c', s], { cwd: '/home/stress', env: { SLICC_WASM_BACKTRACE: '1' } });
+  const poll = [
+    '[ -s /tmp/imp-done ] && { read -r rc < /tmp/imp-done; echo "done $rc"; exit 0; }',
+    '[ -s /tmp/imp-pid ] || exit 0',
+    'read -r pid < /tmp/imp-pid',
+    'w=; [ -e /tmp/imp-writing ] && [ ! -e /tmp/imp-go ] && w=1',
+    'n=; v=; while read -r k x u; do [ "$k" = Name: ] && n=$x; [ "$k" = VmSize: ] && v=$x; done < /proc/$pid/status 2>/dev/null',
+    'case $n in impeccable*) ;; *) v= ;; esac',
+    '[ -n "$v" ] && echo "vm $v"',
+    'if [ -n "$w" ]; then echo "end ${v:-0}"; : > /tmp/imp-go; fi',
+    'exit 0',
+  ].join('\n');
   let traps = 0;
   let peak = 0;
+  const ends = [];
   const times = [];
   for (let round = 1; round <= 6; round++) {
     const t0 = Date.now();
-    const start = await sh(`rm -f /tmp/imp-done /tmp/imp-pid; bash -c 'impeccable detect --json /home/stress/site >/tmp/imp-out 2>/tmp/imp-err & echo $! > /tmp/imp-pid; wait $!; echo $? > /tmp/imp-done' </dev/null >/dev/null 2>&1 &`);
+    const start = await sh('rm -f /tmp/imp-done /tmp/imp-pid /tmp/imp-writing /tmp/imp-go /tmp/imp-out; bash /home/stress/round.sh </dev/null >/dev/null 2>&1 &');
     assert.equal(start.status, 0, `round ${round}: start: ${start.stderr}`);
     let rc;
+    let end;
     for (let i = 0; i < 900 && rc === undefined; i++) {
       await new Promise((r) => setTimeout(r, 1000));
-      const p = await sh('[ -s /tmp/imp-done ] && { read -r rc < /tmp/imp-done; echo "done $rc"; exit 0; }; [ -s /tmp/imp-pid ] || exit 0; read -r pid < /tmp/imp-pid; while read -r k v u; do [ "$k" = VmSize: ] && echo "vm $v"; done < /proc/$pid/status 2>/dev/null; exit 0');
+      const p = await sh(poll);
       const d = /done (\d+)/.exec(p.stdout);
       if (d) rc = Number(d[1]);
       const v = /vm (\d+)/.exec(p.stdout);
       if (v) peak = Math.max(peak, Number(v[1]));
+      const e = /end (\d+)/.exec(p.stdout);
+      if (e) end = Number(e[1]);
     }
     times.push(Math.round((Date.now() - t0) / 1000));
-    const e = await sh('t=0; while IFS= read -r l; do case $l in *"wasm trap"*) t=$((t+1));; esac; done < /tmp/imp-err; echo "traps=$t"');
+    const e = await sh('t=0; while IFS= read -r l; do case $l in *"wasm trap"*) t=$((t+1));; esac; done < /tmp/imp-err; echo "traps=$t"; IFS= read -r -n 2 w < /tmp/imp-writing; echo "first=$w"');
     traps += Number(/traps=(\d+)/.exec(e.stdout)?.[1] ?? 1);
-    // detect exits 2 with findings; a trap exits 134.
     assert.equal(rc, 2, `round ${round}: impeccable detect exit (2: findings): ${rc} ${e.stdout}`);
+    assert.match(e.stdout, /^first=w\[$/m, `round ${round}: the --json output was read: ${e.stdout}`);
+    assert.ok(end > 0, `round ${round}: the wasm memory was read while detect wrote its --json output (end ${end})`);
+    ends.push(end);
   }
-  console.log(`stress: 6 × impeccable detect of 600 pages: ${traps} traps, peak ${Math.round(peak / 1024)} MiB, ${times.join('/')} s`);
+  const most = Math.max(...ends);
+  console.log(`stress: 6 × impeccable detect of 600 pages: ${traps} traps, end-of-run memory ${ends.map((k) => Math.round(k / 1024)).join('/')} MiB (polled peak ${Math.round(peak / 1024)} MiB), initial heap ${limit / 1024} MiB, ${times.join('/')} s`);
   assert.equal(traps, 0, 'no wasm trap in 6 rounds');
-  const limit = Number(process.env.IMPECCABLE_INITIAL_MIB || 64) * 1024;
-  assert.ok(peak > 0 && peak <= limit, `the wasm memory stays within the initial heap (peak ${peak} kB, limit ${limit} kB)`);
+  assert.ok(peak <= most, `the polled peak (${peak} kB) is no higher than the memory at the end of the run (${most} kB)`);
+  for (const [i, end] of ends.entries()) {
+    assert.equal(end, limit, `round ${i + 1}: the wasm memory never grows past the initial heap recipe.yaml links (end of run ${end} kB, initial heap ${limit} kB)`);
+  }
 }
