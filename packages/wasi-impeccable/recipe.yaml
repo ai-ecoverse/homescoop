@@ -17,10 +17,10 @@ version: "0.1.38"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
-summary: "impeccable engine 0.1.37 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
+summary: "impeccable engine 0.1.38 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
 source:
   url: "https://github.com/pbakaus/impeccable/archive/refs/tags/engine-v{{version}}.tar.gz"
-  sha256: "c5ff84d7fe8bf343006c763fff6c517558cd36ff2295464569d25b699ce9e67f"
+  sha256: "9f54a6988b77db0478ee67fede0e5bc932ad3214ba93e3419d142e81e9dea622"
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 64MiB
