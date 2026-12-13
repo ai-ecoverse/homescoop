@@ -4,12 +4,12 @@
 name: wasi-uv
 builder: host
 # renovate: datasource=github-releases depName=astral-sh/uv
-version: "0.13.12"
+version: "0.13.13"
 npm: "@ai-ecoverse/wasi-uv"
 summary: "uv 0.13 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
 source:
   url: "https://github.com/astral-sh/uv/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "da8b6683ba5b78de390e6a1196858d283e908020f251b0c6ba293dcaa0b038aa"
+  sha256: "8243b73db97f8f05703cfbae89e35934ebde62e4c4f6d1bc7741f77adf36f9ec"
   epoch: "1792457197"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#675).
 reproducible: true
@@ -115,6 +115,18 @@ about:
     engines.slicc-kernel >= 1.195.29, the floor of wasix-python 3.15.2-2
     (homescoop#2440, #2441), and check-package-meta's ENGINES_FLOOR_KNOWN
     no longer lists wasi-uv.
+    0.13.13-1: uv 0.13.13. 0001's uv-project-commands hunk is rebased:
+    0.13.13 puts a [dev-dependencies] section (test-case) between the
+    plain dependencies and the cfg(unix) section, so wasix-command and the
+    cfg(not(target_os = "wasi")) ctrlc section now go right after the
+    plain dependencies (the same lines). The rest of 0001 and 0003 are
+    re-anchored (no offset, the same patched tree); lock.json and the
+    crate patches are unchanged, and no newly linked crate needs a licence
+    pin (uv-sigstore and untrusted 0.7.1 are dev-only). A .venv redirect
+    file is now resolved from its physical directory (std::fs::canonicalize,
+    wasi-libc realpath on WASI), so a .venv symlink to a redirect file
+    elsewhere names an environment beside that file: cert/redirect-symlink.mjs.
+    engines.slicc-kernel stays >= 1.195.29; the cert runs on Python 3.15.
     crates/: hyper-util (dial via wasix-net), rustls-native-certs,
     cargo-util (compile on WASI), reqsign-core/-google/-http-send-reqwest
     and astral-reqwest-middleware/-retry (mechanical: wasm32 means

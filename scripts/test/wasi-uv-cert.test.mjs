@@ -11,6 +11,7 @@ import { fakePython, lockFor, newestFrom } from '../browser-cert/python-range.mj
 import { pythonSeries, seriesRange } from '../check-exact-pins.mjs';
 import { COMMAND, FIXED_IN, SPURIOUS, checkExport, expectedExport, exportsSpurious } from '../../packages/wasi-uv/cert/export.mjs';
 import { SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, checkPrefix, checkRedirectFile, checkSync } from '../../packages/wasi-uv/cert/redirect.mjs';
+import { SINCE as LINKED_SINCE, UNTOUCHED, checkLink, checkLinkedPipInstall, checkUntouched, untouchedScript } from '../../packages/wasi-uv/cert/redirect-symlink.mjs';
 import notices, { ASTRAL_CODEC, ASTRAL_CODEC_COMMIT, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
 
 const dir = new URL('../../packages/wasi-uv/', import.meta.url);
@@ -283,6 +284,46 @@ test('NEGATIVE: a redirect row fails on a crash, the wrong environment, a lost w
   assert.throws(() => checkPrefix(assert, 'python', ran('3.20 /home/uvr/app/.venv\n'), '/home/uvr/envs/app'), /imports from \/home\/uvr\/envs\/app/);
   assert.throws(() => checkRedirectFile(assert, 'cat app/.venv', ran('', 1), '../envs/app\n'), /still a regular file/);
   assert.throws(() => checkRedirectFile(assert, 'cat app/.venv', ran('/home/uvr/envs/app\n'), '../envs/app\n'), /leaves the redirect file as it was/);
+});
+
+const LINKED_INSTALL_0_13_13 = `${REDIRECT_WARNING}Using Python ${PY.patch} environment at: /home/uvs/shared/env\n${INSTALLED}`;
+const LINKED_INSTALL_0_13_12 = `${REDIRECT_WARNING}Using Python ${PY.patch} environment at: env\n${INSTALLED}`;
+const LINK = '../shared/redirect\nenv\n';
+
+test("redirect-symlink: uv 0.13.13's output for a .venv symlink to a redirect file passes every row", () => {
+  assert.equal(olderThan(recipeVersion(), LINKED_SINCE), false, `recipe.yaml's uv is ${LINKED_SINCE} or newer`);
+  checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_13), PY.minor);
+  checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_13.replace('/home/uvs/shared/env', '/home/uvs/link/../shared/env')), PY.minor);
+  checkPrefix(assert, 'python', ran('3.20 /home/uvs/shared/env\n'), '/home/uvs/shared/env');
+  checkUntouched(assert, untouchedScript('link/env'), ran(UNTOUCHED), 'link/env');
+  checkLink(assert, 'readlink link/.venv', ran(LINK), LINK);
+  checkSync(assert, 'uv sync', ran('', 0, SYNC_0_13_9));
+  checkPrefix(assert, 'uv run python', ran('3.20 /home/uvs/appshared/env\n'), '/home/uvs/appshared/env');
+  checkUntouched(assert, untouchedScript('app/env'), ran(UNTOUCHED), 'app/env');
+});
+
+test('redirect-symlink: the untouched check asks the environment beside the link for idna and its keep file', () => {
+  const script = untouchedScript('link/env');
+  assert.match(script, /^link\/env\/bin\/python -c '[^']*find_spec\("idna"\)[^']*' && test -f link\/env\/keep && echo kept$/);
+});
+
+test("NEGATIVE: the published 0.13.12-1 resolves a symlinked redirect from the link's directory and fails the redirect-symlink rows", () => {
+  assert.equal(olderThan('0.13.12', LINKED_SINCE), true);
+  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_12), PY.minor), /an older uv resolves it from the link's directory and takes link\/env/);
+  assert.throws(() => checkUntouched(assert, untouchedScript('link/env'), ran('present\nkept\n'), 'link/env'), /link\/env, beside the \.venv symlink, is not the redirect's environment/);
+  assert.throws(() => checkPrefix(assert, 'uv run python', ran('3.20 /home/uvs/app/env\n'), '/home/uvs/appshared/env'), /imports from \/home\/uvs\/appshared\/env/);
+  assert.throws(() => checkUntouched(assert, untouchedScript('app/env'), ran('present\nkept\n'), 'app/env'), /app\/env, beside the \.venv symlink/);
+});
+
+test('NEGATIVE: a redirect-symlink row fails on a crash, a lost warning, no install, a lost keep file or a replaced link', () => {
+  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 134, "thread 'main' panicked at crates/uv-fs\n"), PY.minor), /not a crash/);
+  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 2, 'error: Operation not supported (os error 58)\n'), PY.minor), /rc=2/);
+  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_13.replace(REDIRECT_WARNING, '')), PY.minor), /preview feature/);
+  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_13.replace(`Using Python ${PY.patch}`, 'Using Python 3.14.2')), PY.minor), /physical directory/);
+  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_13.replace(' + idna==3.20\n', '')), PY.minor), /idna is installed/);
+  assert.throws(() => checkUntouched(assert, untouchedScript('link/env'), ran('absent\n', 1), 'link/env'), /rc=1/);
+  assert.throws(() => checkLink(assert, 'readlink link/.venv', ran('', 1), LINK), /still a symlink/);
+  assert.throws(() => checkLink(assert, 'readlink link/.venv', ran('/home/uvs/shared/env\nenv\n'), LINK), /leaves the symlink and the redirect file as they were/);
 });
 
 const PUBLISHED_0_13_10_1 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.10-1.package.json', import.meta.url), 'utf8'));

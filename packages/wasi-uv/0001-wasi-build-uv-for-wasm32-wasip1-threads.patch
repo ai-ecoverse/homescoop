@@ -47,7 +47,7 @@ diff --git a/Cargo.toml b/Cargo.toml
  indoc = { version = "2.0.5", default-features = false }
  iri-string = { version = "0.7.10", default-features = false }
  itertools = { version = "0.14.0", default-features = false, features = ["use_std"] }
-@@ -363,6 +363,8 @@
+@@ -364,6 +364,8 @@
  uuid = { version = "1.24.0", default-features = false }
  version-ranges = { version = "0.2.3", package = "astral-version-ranges", default-features = false }
  walkdir = { version = "2.5.0", default-features = false }
@@ -56,7 +56,7 @@ diff --git a/Cargo.toml b/Cargo.toml
  webpki-root-certs = { version = "1", default-features = false }
  which = { version = "8.0.0", default-features = false, features = ["real-sys"] }
  windows = { version = "0.61.0", default-features = false, features = [
-@@ -569,3 +571,14 @@
+@@ -565,3 +567,14 @@
  # The profile that 'cargo dist' will build with.
  [profile.dist]
  inherits = "release"
@@ -220,8 +220,8 @@ diff --git a/crates/uv-project-commands/Cargo.toml b/crates/uv-project-commands/
 +[target.'cfg(not(target_os = "wasi"))'.dependencies]
 +ctrlc = { workspace = true }
  
- [target.'cfg(unix)'.dependencies]
- uv-unix = { workspace = true }
+ [dev-dependencies]
+ test-case = { workspace = true }
 diff --git a/crates/uv-project-commands/src/edit.rs b/crates/uv-project-commands/src/edit.rs
 --- a/crates/uv-project-commands/src/edit.rs
 +++ b/crates/uv-project-commands/src/edit.rs
