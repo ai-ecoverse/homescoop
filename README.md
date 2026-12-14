@@ -1,9 +1,98 @@
 # homescoop
 
-Homebrew-shaped recipes for **emscripten / WASM** libraries published as
-`@ai-ecoverse/wasm-*` for [SLICC](https://github.com/ai-ecoverse/slicc).
+Homebrew-shaped recipes that build command-line tools, languages and
+libraries as WebAssembly npm packages for [SLICC](https://github.com/ai-ecoverse/slicc#get-slicc-7).
+SLICC runs a whole Unix-like system in the browser on
+[slicc-kernel](https://github.com/ai-ecoverse/slicc-kernel); homescoop is
+where its bash, git, Python, curl, ImageMagick, compilers and the rest come
+from. Each recipe pins an upstream release, builds it to wasm and publishes
+it to npm as `@ai-ecoverse/<name>`.
 
-Two build kinds (see [`docs/ladder-builds.md`](docs/ladder-builds.md)):
+## Use a package
+
+In a SLICC terminal, install a package globally and its commands work in the
+same shell:
+
+```bash
+pnpm add -g @ai-ecoverse/wasm-jq
+echo '{"a":1}' | jq '.a'
+```
+
+A package's commands come from the `slicc.commands` block of its
+`package.json`, which slicc-kernel reads
+([Commands](https://github.com/ai-ecoverse/slicc-kernel#commands)). Each
+package's own README on npm says what it ships and what it doesn't. The full
+list is in [Packages](#packages) below. The name says how a package is built:
+
+| Prefix | Built with | Examples |
+| --- | --- | --- |
+| `wasm-*` | Emscripten | bash, coreutils, git, curl, ImageMagick |
+| `wasi-*` | WASI preview1 (Rust, Go, Zig) | ripgrep, gh, esbuild, pnpm, rustc |
+| `wasix-*` | WASIX, on `wasix-sysroot` | Python, Perl, Ruby, PHP, OpenSSL |
+| `py-*` | Python extensions for `wasix-python` | NumPy, pandas, Matplotlib, SciPy |
+
+A few others are data or images for SLICC's neighbours, such as the
+`slicc-alpine` and `slicc-debian` root images for
+[slicc-linux](https://github.com/ai-ecoverse/slicc-linux).
+
+## Add or change a recipe
+
+A recipe is a directory under `packages/`: a `recipe.yaml` that pins the
+upstream version and its sha256, a build script, and the npm package root.
+
+```yaml
+name: zlib
+builder: host
+version: "1.4"
+npm: "@ai-ecoverse/wasm-zlib"
+source:
+  url: "https://zlib.net/fossils/zlib-{{version}}.tar.gz"
+  sha256: "02dd1597…"
+about:
+  license: Zlib
+```
+
+Build one on a laptop or runner (Node 26 or later):
+
+```bash
+node scripts/read-recipe.mjs zlib --field builder
+bash scripts/host-run.sh zlib
+```
+
+Open a pull request and CI does the rest: it builds the recipes you touched,
+certifies them in a real browser on slicc-kernel, runs the AI review, and
+publishes on merge ([CI](#ci)). Renovate opens the version bumps
+([Upstream bumps](#upstream-bumps)).
+
+## Where to go next
+
+- [docs/ladder-builds.md](docs/ladder-builds.md): recipe shape, the build
+  helpers, CI, repacks and dist-tags.
+- [docs/ci-cert.md](docs/ci-cert.md): the browser certification specs under
+  `packages/<name>/cert/`.
+- [docs/versioning.md](docs/versioning.md): how package versions are formed.
+- [docs/renovate.md](docs/renovate.md) and [docs/OIDC.md](docs/OIDC.md):
+  upstream bumps and trusted publishing.
+- [shims/slicc/README.md](shims/slicc/README.md): the libc shims for spawn,
+  signals and job control.
+- [slicc-kernel](https://github.com/ai-ecoverse/slicc-kernel): the runtime
+  every package runs on.
+- [slicc-shared-web's pipeline](https://github.com/ai-ecoverse/slicc-shared-web#pipeline):
+  the shared lint, test and review workflow.
+
+## Release notes
+
+- [Python 3.15 for slicc](docs/release-notes/python-3.15.md): wasix-python moves to CPython 3.15, along with pandas 3 and Pillow 13, and what changes for your code.
+
+---
+
+## Reference
+
+The rules below are part of the repo's contract with CI and its reviewers.
+
+### Build kinds
+
+Each `recipe.yaml` names its `builder` ([details](docs/ladder-builds.md)):
 
 | `builder` | Script | Runs |
 | --- | --- | --- |
@@ -12,12 +101,12 @@ Two build kinds (see [`docs/ladder-builds.md`](docs/ladder-builds.md)):
 | `host` with `emsdk: false` | `build.sh` | The same runner, with no emsdk: the recipe installs its own toolchain (zig, Rust) |
 | `retired` | — | Not built or published (e.g. ffmpeg) |
 
-Recipes stay **`slicc`** by default until an in-cone emcc exists. Flip a
-package to `host` when you want the runner path. Higher rungs install forge
-deps with `ipk mamba install` (into `/shared/lib/conda`) so only the library
-under build is compiled; npm `@ai-ecoverse/wasm-*` specs still use `ipk add -g`.
+`slicc` is the default until an in-cone emcc exists; flip a recipe to `host`
+for the runner path. Higher rungs install forge deps with
+`ipk mamba install` (into `/shared/lib/conda`), so only the library under
+build is compiled; npm `@ai-ecoverse/wasm-*` specs still use `ipk add -g`.
 
-## Layout
+### Layout
 
 ```text
 packages/<name>/
@@ -29,74 +118,73 @@ packages/<name>/
 shims/slicc/      # vendored slicc libc shims (spawn/exec/fork/select/jobs/signals/gaps)
 ```
 
-## CI
+### CI
 
 One workflow, [`ladder-build.yml`](.github/workflows/ladder-build.yml), on
 [slicc-shared-web's pipeline](https://github.com/ai-ecoverse/slicc-shared-web#pipeline)
-([docs/ladder-builds.md](docs/ladder-builds.md#ci-one-workflow-ladder-buildyml)):
+([details](docs/ladder-builds.md#ci-one-workflow-ladder-buildyml)):
 
 - **Pull request:** host-builds only the recipes the change touches (no
-  publish), checks them (reproducible, npm parity, tests, cert specs), then
-  runs lint, `scripts/test` and the Claude + Codex review, with the built
-  tarballs loaded into the reviewers' browsers. `ci` is the one required
-  check and needs all of it, both approvals included.
-- **Merge queue:** builds nothing; checks each queued PR's artifact still
-  binds to the group head.
+  publish) and checks them (reproducible, npm parity, tests, cert specs),
+  then runs lint, `scripts/test` and the Claude + Codex review with the built
+  tarballs loaded in the reviewers' browsers. `ci` is the one required check
+  and needs all of it, both approvals included.
+- **Merge queue:** builds nothing; checks that each queued PR's artifact
+  still binds to the group head.
 - **Push to `main`:** publishes each touched `recipe.yaml` / `package/` from
-  its PR's green, reviewed `host-<pkg>-prN` artifact over OIDC; a version
+  its PR's green, reviewed `host-<pkg>-prN` artifact over OIDC. A version
   already on npm is skipped (bump `-N` to rebuild), and a `build.sh`-only
   change does not republish.
 
-Every `@ai-ecoverse/*` dependency in a package's `package.json` is an **exact**
-version (`scripts/check-exact-pins.mjs`, [docs/versioning.md](docs/versioning.md#exact-ai-ecoverse-pins));
-a pin-only bump is a packaging-only repack of the published tarball
-([docs/ladder-builds.md](docs/ladder-builds.md#packaging-only-repack)).
-
-A kernel import that older kernels lack needs a floor in the package's own
-`engines.slicc-kernel`. [`scripts/kernel-import-floors.json`](scripts/kernel-import-floors.json)
-lists each such import (`module`, `name`, the first `kernel` that has it, and
-`why`): today `slicc.posix_spawn1` at 1.195.29, which wasix-sysroot
-2025.9.30-45 links into `posix_spawn`, `posix_spawnp` and `system()`. An
-older kernel stubs it with ENOSYS, so the program loads and then fails to
-spawn. `host-run.sh` runs `scripts/kernel-import-floor.mjs` on every
-`package.tgz` it packs, on the build and the repack path, so CI's host-build
-and rebuild jobs check each package a PR builds. It reads the import section
-of every file in the tarball that starts with the wasm magic (extensionless
-commands and `.so` side modules included). If one imports a listed pair, the
-package fails unless its `engines.slicc-kernel` admits no kernel below that
-pair's floor: `>=1.195.29` and `>=1.196.0` pass; `>=1.195.28`,
-`>=1.195.0 <2`, `*` and no field fail. A module whose import section can't
-be read fails too. A package that is not rebuilt has no artifact and is not
-checked. The next kernel import is one more line in the JSON.
-
 ```bash
-node scripts/read-recipe.mjs zlib --field builder
 node scripts/list-touched-packages.mjs --base origin/main --head HEAD
 jsh scripts/ladder-run.jsh zlib        # slicc path (in-cone)
 bash scripts/host-run.sh zlib          # only after flipping builder: host
 ```
 
-## Reserve / trust
+**Exact pins.** Every `@ai-ecoverse/*` dependency in a package's
+`package.json` is an exact version (`scripts/check-exact-pins.mjs`,
+[versioning](docs/versioning.md#exact-ai-ecoverse-pins)). A pin-only bump is
+a [packaging-only repack](docs/ladder-builds.md#packaging-only-repack) of the
+published tarball.
+
+**Kernel import floors.** A package whose wasm imports a kernel function that
+older kernels lack must set a floor in its own `engines.slicc-kernel`
+(slicc-kernel refuses a package's commands when it is older than that range:
+[Commands](https://github.com/ai-ecoverse/slicc-kernel#commands)).
+[`scripts/kernel-import-floors.json`](scripts/kernel-import-floors.json)
+lists each such import with the first kernel that has it; today that is
+`slicc.posix_spawn1` at 1.195.29, which wasix-sysroot links into
+`posix_spawn`, `posix_spawnp` and `system()` (an older kernel stubs it with
+ENOSYS, so the program loads and then fails to spawn). `host-run.sh` runs
+`scripts/kernel-import-floor.mjs` on every `package.tgz` it packs, built or
+repacked. It reads every wasm file in the tarball (extensionless commands and
+`.so` side modules included), and a package that imports a listed pair fails
+unless its range admits no kernel below the floor: `>=1.195.29` passes;
+`>=1.195.28`, `*` and no field fail. An unreadable import section fails too.
+A package the PR doesn't rebuild isn't checked. The next kernel import is one
+more line in the JSON.
+
+### Reserve / trust
 
 ```bash
 npm run reserve   # 0.0.0 stubs (NPM_TOKEN)
 npm login && npm run trust   # fledgling → ladder-build.yml (scripts/trust.mjs)
 ```
 
-## Release notes
+### Upstream bumps
 
-- [Python 3.15 for slicc](docs/release-notes/python-3.15.md): wasix-python moves to CPython 3.15, along with pandas 3 and Pillow 13, and what changes for your code.
+[Renovate](docs/renovate.md) opens PRs on recipe versions, and the push to
+`main` publishes them like any recipe change. Versions:
+[docs/versioning.md](docs/versioning.md).
 
-## Upstream bumps
-
-[Renovate](docs/renovate.md) opens PRs on recipe versions. After merge,
-dispatch `ladder-build`. Versions: [docs/versioning.md](docs/versioning.md).
+---
 
 ## Packages
 
 Generated from `packages/*/package/package.json` by
-`node scripts/readme-table.mjs --write`; the pull request's `recipe-sha` job fails when it is stale. Current
-versions are on npm.
+`node scripts/readme-table.mjs --write`; the pull request's `recipe-sha` job
+fails when it is stale. Current versions are on npm.
 
 <!-- packages:start (generated by scripts/readme-table.mjs --write; do not edit) -->
 | npm | recipe | description |
@@ -257,7 +345,6 @@ Retired (`builder: retired`; no longer built or published):
 
 Magick.Native packaging (`wasm-magick-native`) is retired — use
 `@imagemagick/magick-wasm` or `@ai-ecoverse/wasm-imagemagick`.
-CLI tools declare `package.json` → `slicc.commands` for the wasm realm.
 
 ## License
 
