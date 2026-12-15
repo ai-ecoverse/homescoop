@@ -19,6 +19,9 @@ export default async function ({ run, write, assert }) {
     'margin-one.html': [band('One side', 'margin-inline: 24px 0;'), [['cramped-padding', '<section> "b": children flush against bg on right (no inset)']]],
     'inset-unspaced.html': [band('Unspaced', 'width: calc(100%-32px); margin-inline: auto;'), [['cramped-padding', '<section> "b": children flush against bg on right/left (no inset)']]],
     'inset-min-width.html': [band('Min width', 'width: calc(100% - 32px); min-width: 100%; margin-inline: auto;'), [['cramped-padding', '<section> "b": children flush against bg on right/left (no inset)']]],
+    'rem-root-down.html': [page('Root down', 'html { font-size: 62.5%; } p { font-size: 1.1rem; }', `<main><p>${COPY}</p></main>`), [['tiny-text', '11px body text']]],
+    'rem-root-even.html': [page('Root even', 'html { font-size: 62.5%; } p { font-size: 1.6rem; }', `<main><p>${COPY}</p></main>`), []],
+    'rem-root-up.html': [page('Root up', 'html { font-size: 125%; } p { font-size: 0.7rem; }', `<main><p>${COPY}</p></main>`), []],
   };
   await write(`${site.slice(1)}/clean.css`, '.a { color: inherit; }\n');
   await write(`${site.slice(1)}/stripe.css`, '.card { border-left: 4px solid #ff0000; border-radius: 12px; }\n');

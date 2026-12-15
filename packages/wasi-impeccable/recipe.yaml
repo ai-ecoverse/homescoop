@@ -352,7 +352,10 @@ about:
     loop's usage names loop connect --agent antigravity (cert/setup.mjs,
     cert/world.mjs), the catalog's loop line names impeccable designer
     (cert/switches.mjs), and RESOLVED_CONTEXT is one line
-    (cert/stores.mjs). The hook's edit scope, its clean-edit ack dropped
-    and install's new Installing line build as is. No new crates: the lock
-    only renumbers the workspace. detect --json ends at 69184 kB at a 64
-    MiB heap, as 0.1.38-1, so the heap stays at 80 MiB.
+    (cert/stores.mjs). The static engine reads rem against the root's
+    font size (cert/scans.mjs), and the hook reports only what an edit
+    added, against the edit's original file (cert/scope.mjs). The hook's
+    clean-edit ack is gone, and install's new Installing line builds as
+    is. No new crates: the lock only renumbers the workspace. detect --json
+    ends at 69184 kB at a 64 MiB heap, as 0.1.38-1, so the heap stays at
+    80 MiB.
