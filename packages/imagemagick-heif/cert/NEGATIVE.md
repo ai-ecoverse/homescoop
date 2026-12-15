@@ -374,3 +374,15 @@ Checked locally: the regenerated write-temp-then-rename.patch (`diff -u` against
 ## 7.1.2-36-3: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 7.1.2-36-3 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 7.1.2-36-2 in `bin/magick.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## 7.1.2-38-1: upstream ImageMagick 7.1.2-38 (homescoop#2513; 2026-12-15)
+
+The specs are wasm-imagemagick's, re-exported here, and so are the patches (see its NEGATIVE.md). Against the published 7.1.2-36-3, `checklist.mjs` fails at its first assertion: `magick -version` reports `Version: ImageMagick 7.1.2-36`, and the spec requires recipe.yaml's `7.1.2-38`.
+
+- **`-define preserve-timestamp=true`, `mogrify.mjs`.** With t.png and real.png dated @1000000000 and l.png a symlink to real.png, `mogrify -define preserve-timestamp=true -resize 50% t.png l.png` must leave both at 1000000000. 7.1.2-36-3's patch set dates both at the time of the write (a native build of it: `1797331290` for both). Since 7.1.2-37 upstream dates the temporary file before the rename, and mogrify-inplace-keep-mode-owner.patch now dates the target again after its copy path (the symlink here); without that line real.png is dated now.
+
+- **`mogrify -path out -- p.png`, `mogrify.mjs`.** 7.1.2-36 named the output after the `--` argument, so it wrote `out/--`; 7.1.2-38 writes `out/p.png`.
+
+- **`magick composite`'s image order, `composite.mjs` and `multi-input-write.mjs`.** Since 7.1.2-37 upstream's `magick composite` takes the first image as the base and the second as the overlay. `magick composite -geometry +5+5 logo.png photo.png`, with a 2x2 logo and a 100x80 photo, gives a 2x2 image; 7.1.2-36-3 gives the 100x80 photo with the logo on it, and fails the row.
+
+The patches are regenerated against the 7.1.2-38 tarball, each applying at its own line with no offset or fuzz. Checked locally with native builds (no delegates, PPM files) of both trees. CI builds and certifies the package, with libheif.

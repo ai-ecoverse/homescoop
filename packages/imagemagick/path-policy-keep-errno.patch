@@ -1,6 +1,6 @@
 --- a/MagickCore/policy.c
 +++ b/MagickCore/policy.c
-@@ -921,6 +921,10 @@
+@@ -944,6 +944,10 @@
    */
    if (domain == PathPolicyDomain)
      {
@@ -11,11 +11,11 @@
        paths_provisioned=MagickTrue;
        GetPathComponent(pattern,HeadPath,directory);
        GetPathComponent(pattern,TailPath,filename);
-@@ -938,6 +942,7 @@
+@@ -961,6 +965,7 @@
                canonical_directory,DirectorySeparator,filename);
          }
        canonical_path=realpath_utf8(pattern);
 +      errno=saved_errno;
-     }
-   /*
-     Evaluate policies in order; the last matching policy wins.  A path is
+       /*
+         A target that does not exist yet (e.g. a file about to be written) has
+         no realpath; resolve it as canonical directory plus basename instead so

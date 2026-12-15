@@ -1,6 +1,6 @@
 --- a/MagickWand/mogrify.c
 +++ b/MagickWand/mogrify.c
-@@ -3766,6 +3766,7 @@
+@@ -3847,6 +3847,7 @@
  
    MagickBooleanType
      fire,
@@ -8,7 +8,7 @@
      pend,
      respect_parentheses;
  
-@@ -3815,6 +3816,7 @@
+@@ -3896,6 +3897,7 @@
    option=(char *) NULL;
    pend=MagickFalse;
    respect_parentheses=MagickFalse;
@@ -16,7 +16,7 @@
    status=MagickTrue;
    /*
      Parse command line.
-@@ -3860,6 +3862,14 @@
+@@ -3942,6 +3944,14 @@
          /*
            Option is a file name: begin by reading image from specified file.
          */
@@ -31,10 +31,10 @@
          FireImageStack(MagickFalse,MagickFalse,pend);
          filename=argv[i];
          if ((LocaleCompare(filename,"--") == 0) && (i < ((ssize_t) argc-1)))
-@@ -6695,6 +6705,8 @@
-     ThrowMogrifyException(OptionError,"UnbalancedParenthesis",argv[i]);
+@@ -6826,6 +6836,8 @@
+     ThrowMogrifyException(OptionError,"UnbalancedParenthesis",option);
    if (i != (ssize_t) argc)
-     ThrowMogrifyException(OptionError,"MissingAnImageFilename",argv[i]);
+     ThrowMogrifyException(OptionError,"MissingAnImageFilename",option);
 +  if (mogrify_failed != MagickFalse)
 +    status=MagickFalse;
    DestroyMogrify();

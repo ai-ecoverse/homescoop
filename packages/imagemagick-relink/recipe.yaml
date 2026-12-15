@@ -6,12 +6,12 @@ inputs:
   - packages/imagemagick/**
   - packages/imagemagick-heif/**
 # renovate: datasource=github-releases depName=ImageMagick/ImageMagick versioning=loose
-version: "7.1.2-36"
+version: "7.1.2-38"
 npm: "@ai-ecoverse/wasm-imagemagick-relink"
 summary: "Relink kits (objects, static libraries, relink.sh) for wasm-imagemagick and wasm-imagemagick-heif"
 source:
   url: "https://github.com/ImageMagick/ImageMagick/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "5ba807e38a6bcb7c3c96a166485e270c5017aaa6b166f0440dc4b2badf6e6167"
+  sha256: "87b7fa4c3190143d77acf1ecf0006f2ac8b492bccbab018f7189ed0cc82e1605"
 dependencies:
   build:
     - "@ai-ecoverse/wasm-zlib@1.3.1-4"
@@ -55,3 +55,5 @@ about:
     (homescoop#2218, #2217).
     7.1.2-36-2: the kits' constitute.o carries write-temp-then-rename.patch
     with the rename judged on the write's own errors (homescoop#2219).
+    7.1.2-38-1: the kits follow wasm-imagemagick(-heif) 7.1.2-38-1
+    (homescoop#2513).

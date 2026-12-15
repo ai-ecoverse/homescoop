@@ -2,12 +2,12 @@
 name: imagemagick
 builder: host
 # renovate: datasource=github-releases depName=ImageMagick/ImageMagick versioning=loose
-version: "7.1.2-36"
+version: "7.1.2-38"
 npm: "@ai-ecoverse/wasm-imagemagick"
 summary: "ImageMagick magick CLI (convert/identify/mogrify argv0 aliases)"
 source:
   url: "https://github.com/ImageMagick/ImageMagick/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "5ba807e38a6bcb7c3c96a166485e270c5017aaa6b166f0440dc4b2badf6e6167"
+  sha256: "87b7fa4c3190143d77acf1ecf0006f2ac8b492bccbab018f7189ed0cc82e1605"
 sources:
   gsfonts:
     version: "8.11"
@@ -115,3 +115,9 @@ about:
     its own, merged back afterwards, and the temporary file is kept or
     dropped on that write's errors alone, as read-own-errors.patch judges
     a read.
+    7.1.2-38-1: upstream 7.1.2-38 (homescoop#2513). The eight patches are
+    regenerated against it with no offset or fuzz; mogrify-inplace-keep-
+    mode-owner.patch replaces the target after upstream's new chmod and
+    preserve-timestamp code and dates the target again after its copy
+    path. Upstream's magick composite takes the first image as the base
+    since 7.1.2-37, and composite.mjs checks that order.

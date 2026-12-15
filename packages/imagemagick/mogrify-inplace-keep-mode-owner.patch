@@ -1,6 +1,6 @@
 --- a/MagickWand/mogrify.c
 +++ b/MagickWand/mogrify.c
-@@ -64,6 +64,12 @@
+@@ -65,6 +65,12 @@
  #include "MagickCore/thread-private.h"
  #include "MagickCore/timer-private.h"
  #include "MagickCore/utility-private.h"
@@ -13,7 +13,7 @@
  
  /*
    Constant declaration.
-@@ -3888,6 +3894,13 @@
+@@ -3970,6 +3976,13 @@
              (void) RemapImages(quantize_info,images,(Image *) NULL,exception);
              quantize_info=DestroyQuantizeInfo(quantize_info);
            }
@@ -27,7 +27,7 @@
          *backup_filename='\0';
          *magic='\0';
          GetPathComponent(filename,MagickPath,magic);
-@@ -3939,6 +3952,34 @@
+@@ -4039,6 +4052,34 @@
                  break;
              }
              random_info=DestroyRandomInfo(random_info);
@@ -62,23 +62,25 @@
              if (file < 0)
                *backup_filename='\0';
              else
-@@ -3989,8 +4030,17 @@
-             }
+@@ -4104,11 +4145,20 @@
+                 backup_filename : image->filename,&properties);
              if (*backup_filename != '\0')
                {
 -                if (rename_utf8(backup_filename,image->filename) != 0)
--                  status=MagickFalse;
 +                if (((backup_mode < 0) ?
 +                     rename_utf8(backup_filename,image->filename) :
 +                     HomescoopReplaceFile(backup_filename,image->filename,
 +                       &backup_status,backup_mode)) != 0)
-+                  {
+                   {
 +                    (void) ThrowMagickException(exception,GetMagickModule(),
 +                      FileOpenError,"UnableToWriteFile","`%s': %s",
 +                      image->filename,strerror(errno));
-+                    (void) remove_utf8(backup_filename);
-+                    status=MagickFalse;
-+                  }
+                     (void) remove_utf8(backup_filename);
+                     status=MagickFalse;
+                   }
++                else
++                  if ((backup_mode > 0) && (preserve_timestamp != MagickFalse))
++                    (void) set_file_timestamp(image->filename,&properties);
                }
            }
          else

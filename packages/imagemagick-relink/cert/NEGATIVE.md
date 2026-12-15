@@ -120,3 +120,7 @@ The kits ship 7.1.2-36-2's objects. constitute.o carries write-temp-then-rename.
 ## 7.1.2-36-3: the kits follow wasm-imagemagick(-heif) 7.1.2-36-3 (homescoop#2369, #2371; 2026-12-04)
 
 The kits ship 7.1.2-36-3's objects. wasm-imagemagick and wasm-imagemagick-heif 7.1.2-36-3 link the updated `shims/slicc/slicc_spawn.c` (posix_spawn sends a pair for each stdio slot whose last file action is a dup2), and ImageMagick's own code is unchanged. build.sh refuses a kit whose version differs from the runtime packages', so the kits move with them. relink-check.mjs checks that each kit's kit.json names this version's `bin/magick.wasm`, so a 7.1.2-36-2 kit can't pass for 7.1.2-36-3. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## 7.1.2-38-1: the kits follow wasm-imagemagick(-heif) 7.1.2-38-1 (homescoop#2513; 2026-12-15)
+
+The kits ship upstream 7.1.2-38's objects, built with the regenerated patches. libMagickWand-7.Q16HDRI.a's mogrify.c carries mogrify-inplace-keep-mode-owner.patch, which now also dates the target after its copy path when `-define preserve-timestamp=true` is given. relink-check.mjs checks that each kit's kit.json names this version's `bin/magick.wasm`, so a 7.1.2-36-3 kit can't pass for 7.1.2-38-1. The behaviour negatives are wasm-imagemagick's (see its NEGATIVE.md): 7.1.2-36-3 dates an in-place mogrify's output at the time of the write despite `-define preserve-timestamp=true`, writes `mogrify -path out -- p.png` to `out/--`, and composites in 7.1.2-36's image order.

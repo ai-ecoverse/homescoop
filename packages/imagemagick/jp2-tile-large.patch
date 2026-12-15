@@ -1,6 +1,6 @@
 --- a/coders/jp2.c
 +++ b/coders/jp2.c
-@@ -1032,6 +1032,20 @@
+@@ -1031,6 +1031,20 @@
        parameters->numresolution=CalculateNumResolutions((size_t)
          parameters->cp_tdx,(size_t) parameters->cp_tdy);
      }

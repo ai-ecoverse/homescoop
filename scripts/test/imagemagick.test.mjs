@@ -11,7 +11,7 @@ const relink = join(root, 'packages/imagemagick-relink');
 const read = (...p) => readFileSync(join(...p), 'utf8');
 const added = (patch) => patch.split('\n').filter((l) => l.startsWith('+') && !l.startsWith('+++')).join('\n');
 
-test('7.1.2-36 carries read-own-errors.patch and path-policy-keep-errno.patch; mogrify-format-over-existing.patch stays gone', () => {
+test('the imagemagick patch set: read-own-errors.patch and path-policy-keep-errno.patch stay, mogrify-format-over-existing.patch stays gone', () => {
   assert.equal(existsSync(join(im, 'mogrify-format-over-existing.patch')), false);
   const patches = readdirSync(im).filter((f) => f.endsWith('.patch')).sort();
   assert.deepEqual(patches, [
@@ -24,6 +24,13 @@ test('7.1.2-36 carries read-own-errors.patch and path-policy-keep-errno.patch; m
     'webp-check-size-before-open.patch',
     'write-temp-then-rename.patch',
   ]);
+});
+
+test('mogrify-inplace-keep-mode-owner.patch replaces the target through HomescoopReplaceFile and keeps -define preserve-timestamp on its copy path', () => {
+  const p = read(im, 'mogrify-inplace-keep-mode-owner.patch');
+  assert.match(p, /^\+                if \(\(\(backup_mode < 0\) \?\n\+                     rename_utf8\(backup_filename,image->filename\) :\n\+                     HomescoopReplaceFile\(backup_filename,image->filename,\n\+                       &backup_status,backup_mode\)\) != 0\)$/m);
+  assert.match(p, /^\+                else\n\+                  if \(\(backup_mode > 0\) && \(preserve_timestamp != MagickFalse\)\)\n\+                    \(void\) set_file_timestamp\(image->filename,&properties\);$/m);
+  assert.doesNotMatch(added(p), /\/\*|\/\//);
 });
 
 test('read-own-errors.patch reads through ReadOneImage with its own exception once an error is pending (homescoop#2218)', () => {
@@ -65,23 +72,32 @@ test('both policies have a named entry for -list policy (homescoop#2217)', () =>
   }
 });
 
-test('read-errors.mjs and multi-input-write.mjs run for both runtime packages', () => {
-  for (const spec of ['read-errors.mjs', 'multi-input-write.mjs']) {
+test('read-errors.mjs, multi-input-write.mjs and composite.mjs run for both runtime packages', () => {
+  for (const spec of ['read-errors.mjs', 'multi-input-write.mjs', 'composite.mjs']) {
     assert.ok(existsSync(join(im, 'cert', spec)));
     assert.equal(read(heif, 'cert', spec), `export { default } from '../../imagemagick/cert/${spec}';\n`);
   }
 });
 
-test('imagemagick and imagemagick-heif certs read recipe.yaml for magick -version; all three recipes are 7.1.2-36', () => {
+test('imagemagick and imagemagick-heif certs read recipe.yaml for magick -version; the three recipes agree on the upstream release and the package version', () => {
   for (const dir of [im, heif]) {
     const text = read(dir, 'cert/checklist.mjs');
     assert.match(text, /recipe\.yaml/);
-    assert.doesNotMatch(text, /7\\.1\\.2-3[45] /);
+    assert.doesNotMatch(text, /\b7\\?\.\d+\\?\.\d+-\d/);
   }
-  for (const dir of [im, heif, relink]) {
-    const ver = /^version: "([^"]+)"$/m.exec(read(dir, 'recipe.yaml'))[1];
-    assert.equal(ver, '7.1.2-36');
-    assert.equal(JSON.parse(read(dir, 'package/package.json')).version, '7.1.2-36-3');
+  const recipes = [im, heif, relink].map((dir) => {
+    const yaml = read(dir, 'recipe.yaml');
+    const pkg = JSON.parse(read(dir, 'package/package.json'));
+    const source = /^source:\n  url: "([^"]+)"\n  sha256: "([0-9a-f]{64})"$/m.exec(yaml);
+    assert.ok(source, `${dir.slice(root.length + 1)}/recipe.yaml has a source url and sha256`);
+    return { dir: dir.slice(root.length + 1), version: /^version: "([^"]+)"$/m.exec(yaml)[1], url: source[1], sha256: source[2], pkg: pkg.version, upstream: pkg.homescoop.upstream };
+  });
+  const [first] = recipes;
+  assert.match(first.version, /^7\.\d+\.\d+-\d+$/);
+  for (const r of recipes) {
+    assert.deepEqual([r.version, r.url, r.sha256, r.pkg], [first.version, first.url, first.sha256, first.pkg], `${r.dir} agrees with packages/imagemagick`);
+    assert.equal(r.upstream, r.version, `${r.dir}/package/package.json homescoop.upstream is the recipe version`);
+    assert.ok(r.pkg.startsWith(`${r.version}-`) && /^\d+$/.test(r.pkg.slice(r.version.length + 1)), `${r.dir}/package/package.json version ${r.pkg} is ${r.version}-N`);
   }
 });
 

@@ -1,6 +1,6 @@
 --- a/coders/webp.c
 +++ b/coders/webp.c
-@@ -1153,11 +1153,15 @@
+@@ -1216,11 +1216,15 @@
    assert(image->signature == MagickCoreSignature);
    if (IsEventLogging() != MagickFalse)
      (void) LogMagickEvent(TraceEvent,GetMagickModule(),"%s",image->filename);

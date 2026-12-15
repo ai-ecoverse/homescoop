@@ -349,3 +349,39 @@ Checked locally: the regenerated write-temp-then-rename.patch (`diff -u` against
 ## 7.1.2-36-3: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 7.1.2-36-3 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 7.1.2-36-2 in `bin/magick.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## 7.1.2-38-1: upstream ImageMagick 7.1.2-38 (homescoop#2513; 2026-12-15)
+
+Against the published 7.1.2-36-3, `checklist.mjs` fails at its first assertion, as at every upstream bump: `magick -version` reports `Version: ImageMagick 7.1.2-36`, and the spec requires recipe.yaml's `7.1.2-38`.
+
+All eight patches are regenerated against the 7.1.2-38 tarball (sha256 87b7fa4c…, the recipe's), each against the tree the patches before it leave, so that in their order every hunk applies at its own line with no offset and no fuzz (GNU patch 2.8.1, `-F0`). Three needed more than new line numbers, all for 7.1.2-37's changes. In mogrify-inplace-keep-mode-owner.patch, the last hunk replaces the target in the same place, MogrifyImageCommand's write of the temporary file, after upstream's new code: since 7.1.2-37 upstream chmods the temporary file to the target's mode & 0777, dates it when `-define preserve-timestamp=true` is given, and removes it when the rename fails. In mogrify-per-file-status.patch, the context of the last hunk names `option` where 7.1.2-36 had `argv[i]`. In path-policy-keep-errno.patch, errno is still restored right after the realpath call, which is now followed by upstream's `resolved_path` fallback. 7.1.2-38's own changes there (a write-policy check on the real target before mogrify's temporary file, and a length check on its name) sit before the patched lines and leave them as they were.
+
+- **`-define preserve-timestamp=true`, `mogrify.mjs`.** Upstream 7.1.2-37 dates the temporary file and then renames it, so in-place mogrify keeps the file's time; 7.1.2-36 dated the old file just before replacing it, and the time was lost. The patch's copy path (a symlink, a file with more than one link, another user's file, or a temporary file in `$TMPDIR`) writes the image into the target, which dates it now, so the patch now dates the target again after that copy. With t.png and real.png dated @1000000000 and l.png a symlink to real.png, 7.1.2-36-3's patch set gives:
+
+  ```text
+  $ magick mogrify -define preserve-timestamp=true -resize 50% t.ppm l.ppm; stat -f "%m %HT" t.ppm real.ppm
+  1797331290 Regular File
+  1797331290 Regular File
+  ```
+
+  7.1.2-38 with this PR's patches keeps `1000000000` for both, and without the new line in the patch real.ppm (the copy path) is again dated now (`1797334393`).
+
+- **`mogrify -path out -- p.png`, `mogrify.mjs`.** 7.1.2-36 built the `-path` output name from the current argument, which after `--` is `--` itself, so the image went to `out/--` and `out/p.png` didn't exist:
+
+  ```text
+  $ magick mogrify -path out -resize 50% -- p.ppm; ls -A out
+  --
+  ```
+
+  Since 7.1.2-37 upstream takes the name from the file. With 7.1.2-38, `out` holds `p.ppm` (20x10), and `p.ppm` stays 40x20.
+
+- **`magick composite`'s image order, `composite.mjs` and `multi-input-write.mjs`.** Since 7.1.2-37 (upstream commit 021dbe4f4e, unchanged in 7.1.2-38), CompositeImageCommand takes the first image as the base and the second as the overlay, the reverse of 7.1.2-36 and of upstream's documented `composite overlay base output`. `composite.mjs` checks the order this package ships: `magick composite -geometry +5+5 logo.png photo.png cmd.png`, with a 2x2 red logo and a 100x80 blue photo, gives a 2x2 red image; `magick photo.png logo.png -geometry +5+5 -composite` puts the logo on the photo (100x80, red at 5,5 and 6,6, blue at 0,0 and 7,7) in both versions. 7.1.2-36-3 fails the first row:
+
+  ```text
+  $ magick composite -geometry +5+5 logo.ppm photo.ppm cmd.ppm; magick identify -format '%w %h %[pixel:p{0,0}] %[pixel:p{1,1}]' cmd.ppm
+  100 80 srgb(0,0,255) srgb(0,0,255)
+  ```
+
+  In `multi-input-write.mjs`, `magick composite -geometry +5+0 a.png missing.png b.png o.png` now gives red at 0,0 and blue at 7,5 (7.1.2-36-3: blue, then red), and the row whose own WebP write must fail after a missing input names the 17000x10 `wide.png` first, so that it is the base in this order. The rows still check what #2219 is about: the output is written after a failed input, and a write that fails by itself leaves the target.
+
+Checked locally with native builds (no delegates, PPM files) of the 7.1.2-36 tarball with origin/main's patches (7.1.2-36-3's patch set) and of the 7.1.2-38 tarball with this PR's patches; mogrify.c, constitute.c and policy.c compile without warnings under `-Wall -Wextra`. The cert's own run of these rows is CI's: the kernel isn't run locally. The other rows of the specs are unchanged.
