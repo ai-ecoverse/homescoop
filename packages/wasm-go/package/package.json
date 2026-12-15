@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-go",
-  "version": "1.27.4-2",
+  "version": "1.27.5-1",
   "description": "The Go 1.27 compiler, linker and assembler, with a go command (build, run, mod download) that drives them in slicc-kernel.",
   "license": "BSD-3-Clause",
   "engines": {
@@ -33,12 +33,12 @@
   },
   "homescoop": {
     "recipe": "wasm-go",
-    "upstream": "1.27.4"
+    "upstream": "1.27.5"
   },
   "slicc": {
     "abi": "wasi",
     "go": {
-      "version": "go1.27.4",
+      "version": "go1.27.5",
       "goroot": "goroot"
     },
     "commands": {
