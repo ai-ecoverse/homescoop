@@ -2,6 +2,20 @@
 
 `prove-negative.mjs` can't prove anything here. The package has no WebAssembly of its own: `bin/az` is a Python script, and the interpreter is wasix-python's. So each negative below is a tarball with one part of the packaging undone, repacked with `npm pack` and run through the spec that covers that part. Each spec fails.
 
+## 2.94.1-1: upstream's own pins of cryptography and pyOpenSSL
+
+**Date:** 2026-12-15. azure-cli 2.94.1 pins cryptography 50.0.2 and pyOpenSSL 26.4.0, the versions of py-cryptography 50.0.2-1 and py-pyopenssl 26.4.0-1, where 2.94.0 pinned 48.0.1 and 26.2.0. wheels.lock records them in its `# homescoop` lines, and `test/files.test.mjs` now expects them. The published 2.94.0-1 tarball (sha512 `iHH61muF…K1+g==`, npm's integrity), unpacked over `package/` with main's `wheels.lock`, `recipe.yaml`, `licenses.map` and `src/` (4967c024), passes every test of main's `files.test.mjs` and fails the new one in one test:
+
+```
+✖ the native packages come from the py-* packages package.json pins, and only psutil is left out
+  +   cryptography: '48.0.1',
+  -   cryptography: '50.0.2',
+  +   pyopenssl: '26.2.0'
+  -   pyopenssl: '26.4.0'
+```
+
+The other seven tests pass on 2.94.0-1.
+
 ## 2.93.0-2: the native packages from the py-* packages
 
 **Date:** 2026-11-18. slicc-kernel 1.191.2 (the cert kernel), wasix-python 3.15.0-10, py-cffi 2.1.1-2, py-pycparser 3.12.0-1, py-cryptography 50.0.2-1, py-pynacl 1.6.2-1, py-bcrypt 5.0.0-1, py-pyopenssl 26.4.0-1, wasm-tls-engine 4.2.0-12, Chromium through `scripts/browser-cert/run.mjs`, users enforce. The base is a local build of 2.93.0-2 (sha256 `0fb366b4…6377`), which passes every spec.
