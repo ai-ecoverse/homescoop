@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-imagemagick`
 
-[ImageMagick](https://imagemagick.org/) 7.1.2-36 `magick` CLI for
+[ImageMagick](https://imagemagick.org/) 7.1.2-37 `magick` CLI for
 [slicc](https://github.com/ai-ecoverse/slicc)'s wasm realm. `convert`,
 `identify`, and `mogrify` are argv0 aliases of the same binary.
 
@@ -51,7 +51,7 @@ left unchanged).
 
 `identify` over several files (`identify '*'`, a list, or `img%d.png[1-5]`)
 goes on after one that isn't an image or can't be read, reports it and
-exits 1 (homescoop#2218; upstream 7.1.2-36 drops every image after the
+exits 1 (homescoop#2218; upstream 7.1.2-37 drops every image after the
 first failure, and this package patches that). A refused open reports the
 real reason, such as `Permission denied` (homescoop#2217).
 
