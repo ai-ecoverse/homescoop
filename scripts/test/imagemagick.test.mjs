@@ -72,8 +72,8 @@ test('both policies have a named entry for -list policy (homescoop#2217)', () =>
   }
 });
 
-test('read-errors.mjs and multi-input-write.mjs run for both runtime packages', () => {
-  for (const spec of ['read-errors.mjs', 'multi-input-write.mjs']) {
+test('read-errors.mjs, multi-input-write.mjs and composite.mjs run for both runtime packages', () => {
+  for (const spec of ['read-errors.mjs', 'multi-input-write.mjs', 'composite.mjs']) {
     assert.ok(existsSync(join(im, 'cert', spec)));
     assert.equal(read(heif, 'cert', spec), `export { default } from '../../imagemagick/cert/${spec}';\n`);
   }

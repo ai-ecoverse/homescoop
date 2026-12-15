@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-imagemagick`
 
-[ImageMagick](https://imagemagick.org/) 7.1.2-37 `magick` CLI for
+[ImageMagick](https://imagemagick.org/) 7.1.2-38 `magick` CLI for
 [slicc](https://github.com/ai-ecoverse/slicc)'s wasm realm. `convert`,
 `identify`, and `mogrify` are argv0 aliases of the same binary.
 
@@ -51,7 +51,7 @@ left unchanged).
 
 `identify` over several files (`identify '*'`, a list, or `img%d.png[1-5]`)
 goes on after one that isn't an image or can't be read, reports it and
-exits 1 (homescoop#2218; upstream 7.1.2-37 drops every image after the
+exits 1 (homescoop#2218; upstream 7.1.2-38 drops every image after the
 first failure, and this package patches that). A refused open reports the
 real reason, such as `Permission denied` (homescoop#2217).
 
@@ -61,6 +61,12 @@ exit 1 (`compare` 2) (homescoop#2219; until 7.1.2-36-1 the finished output was
 discarded, because the failed read's error was still pending when the write
 decided whether to keep its temporary file). A write that fails by itself
 still leaves the target as it was and no temporary file behind.
+
+Since 7.1.2-37, upstream's `magick composite` (and `composite`) takes the
+first image as the base and the second as the overlay, the reverse of its
+documented `composite overlay base output`: `magick composite logo.png
+photo.png out.png` gives a logo-sized image. `magick photo.png logo.png
+-composite out.png` puts the logo on the photo, as before.
 
 ```bash
 pnpm add -g @ai-ecoverse/wasm-imagemagick

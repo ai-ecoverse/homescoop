@@ -36,7 +36,7 @@ export default async function multiInputWrite(ctx) {
   assert.deepEqual(written, {
     'm.png': 'PNG 20 10 srgb(255,0,0) srgb(0,0,255)',
     'mk.png': 'PNG 20 10 srgb(255,0,0) srgb(0,0,255)',
-    'o.png': 'PNG 10 10 srgb(0,0,255) srgb(255,0,0)',
+    'o.png': 'PNG 10 10 srgb(255,0,0) srgb(0,0,255)',
     'd.png': 'PNG 10 10',
   }, 'montage, composite and compare write their output after one failed input (homescoop#2219: the failed read left its error pending, and the write was then discarded)');
 
@@ -53,7 +53,7 @@ export default async function multiInputWrite(ctx) {
   for (const argv of [
     ['magick', 'montage', ...tiles, 'w.png', 'missing.png', 'w.png', 'pano.webp'],
     ['magick', 'montage', ...tiles, 'w.png', 'missing.png', 'w.png', 'new.webp'],
-    ['magick', 'composite', 'a.png', 'missing.png', 'wide.png', 'pano.webp'],
+    ['magick', 'composite', 'wide.png', 'missing.png', 'a.png', 'pano.webp'],
   ]) {
     const r = await run(argv);
     assert.equal(r.status, 1, `${argv.join(' ')}: rc ${r.status} ${r.stderr}`);

@@ -1,6 +1,6 @@
 --- a/MagickCore/policy.c
 +++ b/MagickCore/policy.c
-@@ -925,6 +925,10 @@
+@@ -944,6 +944,10 @@
    */
    if (domain == PathPolicyDomain)
      {
@@ -11,7 +11,7 @@
        paths_provisioned=MagickTrue;
        GetPathComponent(pattern,HeadPath,directory);
        GetPathComponent(pattern,TailPath,filename);
-@@ -942,6 +946,7 @@
+@@ -961,6 +965,7 @@
                canonical_directory,DirectorySeparator,filename);
          }
        canonical_path=realpath_utf8(pattern);

@@ -1,6 +1,6 @@
 --- a/MagickWand/mogrify.c
 +++ b/MagickWand/mogrify.c
-@@ -64,6 +64,12 @@
+@@ -65,6 +65,12 @@
  #include "MagickCore/thread-private.h"
  #include "MagickCore/timer-private.h"
  #include "MagickCore/utility-private.h"
@@ -13,7 +13,7 @@
  
  /*
    Constant declaration.
-@@ -3908,6 +3914,13 @@
+@@ -3970,6 +3976,13 @@
              (void) RemapImages(quantize_info,images,(Image *) NULL,exception);
              quantize_info=DestroyQuantizeInfo(quantize_info);
            }
@@ -27,7 +27,7 @@
          *backup_filename='\0';
          *magic='\0';
          GetPathComponent(filename,MagickPath,magic);
-@@ -3958,6 +3971,34 @@
+@@ -4039,6 +4052,34 @@
                  break;
              }
              random_info=DestroyRandomInfo(random_info);
@@ -62,7 +62,7 @@
              if (file < 0)
                *backup_filename='\0';
              else
-@@ -4023,11 +4064,20 @@
+@@ -4104,11 +4145,20 @@
                  backup_filename : image->filename,&properties);
              if (*backup_filename != '\0')
                {
