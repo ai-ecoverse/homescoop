@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 12:00:00 +0100
-Subject: [PATCH 19/20] set: ask seven's vault with one blocking read, --ask, age and
+Subject: [PATCH 19/21] set: ask seven's vault with one blocking read, --ask, age and
  read, --ask, age and
 
 diff --git a/crates/fnox-core/src/sealed.rs b/crates/fnox-core/src/sealed.rs
@@ -359,10 +359,10 @@ index 3d85bf0..e995f8f 100644
          flag: Arc<std::sync::atomic::AtomicBool>,
          replies: std::sync::Mutex<Vec<Value>>,
 diff --git a/src/commands/edit.rs b/src/commands/edit.rs
-index 794d7a8..2666cf3 100644
+index a013407..4019898 100644
 --- a/src/commands/edit.rs
 +++ b/src/commands/edit.rs
-@@ -416,6 +416,7 @@ impl EditCommand {
+@@ -415,6 +415,7 @@ impl EditCommand {
              force: false,
              from_file: Some(temp_path),
              generate: false,
@@ -371,18 +371,18 @@ index 794d7a8..2666cf3 100644
              if_missing: None,
              length: None,
 diff --git a/src/commands/set.rs b/src/commands/set.rs
-index b170973..3426e13 100644
+index e5273e4..33f70da 100644
 --- a/src/commands/set.rs
 +++ b/src/commands/set.rs
-@@ -28,6 +28,7 @@ pub(crate) struct Stored {
-     pub write_profile: String,
-     pub secret: config::SecretConfig,
+@@ -31,6 +31,7 @@ pub(crate) struct Stored {
      pub generated: Option<String>,
+     /// The `expires` date kept with a new value, when it is already due
+     pub stale_expires: Option<Expires>,
 +    pub placeholder: Option<String>,
  }
  
- /// The project config file `fnox set` writes to without `--global`.
-@@ -228,6 +229,18 @@ pub struct SetCommand {
+ impl Stored {
+@@ -306,6 +307,18 @@ pub struct SetCommand {
      #[usage(long, conflicts = "value", conflicts = "from_file")]
      pub generate: bool,
  
@@ -401,7 +401,15 @@ index b170973..3426e13 100644
      /// Kind of value `--generate` creates
      #[usage(long, value_enum, default_value_t = GenerateKind::Password, default = "password", requires = "generate")]
      pub generate_type: GenerateKind,
-@@ -284,6 +297,7 @@ impl SetCommand {
+@@ -378,6 +391,7 @@ impl SetCommand {
+             force: false,
+             from_file: None,
+             generate: false,
++            ask: false,
+             generate_type: GenerateKind::Password,
+             if_missing: None,
+             length: None,
+@@ -407,6 +421,7 @@ impl SetCommand {
          let unsupported = [
              ("VALUE", self.value.is_some()),
              ("--generate", self.generate),
@@ -409,25 +417,25 @@ index b170973..3426e13 100644
              ("--base64-encode", self.base64_encode),
              ("--default", self.default.is_some()),
              ("--if-missing", self.if_missing.is_some()),
-@@ -406,7 +420,6 @@ impl SetCommand {
-             ));
+@@ -552,7 +567,6 @@ impl SetCommand {
+             });
          }
  
 -        #[cfg_attr(not(target_os = "wasi"), allow(unused_mut))]
          let mut ask_vault = false;
-         // Get the secret value if provided
-         let mut generated: Option<String> = None;
-@@ -427,6 +440,9 @@ impl SetCommand {
+         // Get the secret value if provided. It stays bytes until it is encoded below,
+         // so `--base64-encode` can store binary data read from a file or stdin.
+@@ -574,6 +588,9 @@ impl SetCommand {
          } else if let Some(ref v) = self.value {
              // Value provided as argument
-             Some(v.clone())
+             Some(v.clone().into_bytes())
 +        } else if self.ask {
 +            ask_vault = true;
 +            None
          } else if !std::io::stdin().is_terminal() {
              // Read from stdin if piped
              tracing::debug!("Reading secret value from stdin");
-@@ -498,17 +514,27 @@ impl SetCommand {
+@@ -677,17 +694,27 @@ impl SetCommand {
              )));
          }
  
@@ -465,7 +473,7 @@ index b170973..3426e13 100644
          }
          if sealed_provider && self.value.is_some() {
              return Err(FnoxError::Seven(
-@@ -517,7 +543,7 @@ impl SetCommand {
+@@ -696,7 +723,7 @@ impl SetCommand {
          }
          if sealed_provider && secret_value.as_deref() == Some("") {
              return Err(FnoxError::Seven(
@@ -474,7 +482,7 @@ index b170973..3426e13 100644
              ));
          }
          if sealed_provider && self.key_name.is_some() {
-@@ -526,11 +552,24 @@ impl SetCommand {
+@@ -705,11 +732,24 @@ impl SetCommand {
                      .to_string(),
              ));
          }
@@ -499,25 +507,25 @@ index b170973..3426e13 100644
 +        };
 +        let vault_placeholder = entered.map(|entered| entered.placeholder);
  
-         // Check if secret should be base64 encoded
-         let secret_value = if self.base64_encode {
-@@ -765,6 +804,7 @@ impl SetCommand {
-             write_profile,
+         // Read before anything is written, so that failing to is a clean failure
+         let target_secret = Config::target_secret(target_path, &write_profile, self.key())?;
+@@ -1000,6 +1040,7 @@ impl SetCommand {
              secret: secret_config,
              generated,
+             stale_expires,
 +            placeholder: vault_placeholder,
          })
      }
  
-@@ -814,6 +854,7 @@ impl SetCommand {
-             write_profile,
+@@ -1050,6 +1091,7 @@ impl SetCommand {
              secret: secret_config,
              generated,
+             stale_expires,
 +            placeholder,
          } = stored;
          if self.dry_run {
              // Show what would be done
-@@ -873,12 +914,19 @@ impl SetCommand {
+@@ -1112,12 +1154,19 @@ impl SetCommand {
              let styled_key = console::style(self.key()).cyan();
              let styled_profile = console::style(write_profile).magenta();
              let global_suffix = if self.global { " (global)" } else { "" };
@@ -541,18 +549,6 @@ index b170973..3426e13 100644
              }
              if let Some(value) = generated {
                  if self.show {
-diff --git a/src/secret_session.rs b/src/secret_session.rs
-index 7761b47..4ee100f 100644
---- a/src/secret_session.rs
-+++ b/src/secret_session.rs
-@@ -443,6 +443,7 @@ impl SecretSession {
-             force: false,
-             from_file: None,
-             generate: false,
-+            ask: false,
-             generate_type: GenerateKind::Password,
-             if_missing: None,
-             length: None,
 diff --git a/src/seven.rs b/src/seven.rs
 index b9e5b94..33f8a08 100644
 --- a/src/seven.rs

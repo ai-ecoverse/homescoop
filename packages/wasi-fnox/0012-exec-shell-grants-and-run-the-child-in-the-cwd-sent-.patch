@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 12/20] exec: shell grants and run the child in the cwd sent by seven
+Subject: [PATCH 12/21] exec: shell grants and run the child in the cwd sent by seven
 
 diff --git a/crates/fnox-core/src/sealed.rs b/crates/fnox-core/src/sealed.rs
 index 9cf8473..3d85bf0 100644
@@ -53,12 +53,12 @@ index 9cf8473..3d85bf0 100644
      fn wait_polls_until_done() {
          let (_g, mock) = install();
 diff --git a/src/commands/exec.rs b/src/commands/exec.rs
-index 6ee74ec..f2d9d29 100644
+index 55ca58f..273277f 100644
 --- a/src/commands/exec.rs
 +++ b/src/commands/exec.rs
-@@ -106,6 +106,13 @@ pub struct ExecCommand {
-     #[usage(long)]
-     pub replace: bool,
+@@ -116,6 +116,13 @@ pub struct ExecCommand {
+     #[usage(long, env = "FNOX_TIMEOUT", value_name = "DURATION")]
+     pub timeout: Option<String>,
  
 +    /// Inside seven, ask the vault for the secrets it grants to every shell
 +    /// (`[exec] NAME = { shell = true }`) instead of this configuration's
@@ -70,7 +70,7 @@ index 6ee74ec..f2d9d29 100644
      /// Command to run, with its arguments
      #[usage(
          arg,
-@@ -215,7 +222,7 @@ impl ExecCommand {
+@@ -226,7 +233,7 @@ impl ExecCommand {
                  .filter(|key| !sealed_names.contains(*key))
                  .map(String::as_str)
                  .collect();
@@ -79,7 +79,7 @@ index 6ee74ec..f2d9d29 100644
                  eprintln!(
                      "fnox: warning: {} passed as plain values, not through seven's vault",
                      literal.join(", ")
-@@ -223,16 +230,22 @@ impl ExecCommand {
+@@ -234,16 +241,22 @@ impl ExecCommand {
              }
          }
          let mut ticket = None;
@@ -104,7 +104,7 @@ index 6ee74ec..f2d9d29 100644
                  &cwd,
                  path_var.as_deref(),
              ) {
-@@ -255,10 +268,20 @@ impl ExecCommand {
+@@ -266,10 +279,20 @@ impl ExecCommand {
                      "fnox: {name} keeps its placeholder: seven's policy does not hand it to this command"
                  );
              }
@@ -125,7 +125,7 @@ index 6ee74ec..f2d9d29 100644
              ticket = Some(prepared.ticket);
          }
  
-@@ -284,6 +307,9 @@ impl ExecCommand {
+@@ -295,6 +318,9 @@ impl ExecCommand {
              _temp_files.push(temp_file);
          }
  

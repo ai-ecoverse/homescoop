@@ -1,14 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 10/20] seven: refuse what would put a value in a program-checked file
+Subject: [PATCH 10/21] seven: refuse what would put a value in a program-checked file
  file
 
 diff --git a/crates/fnox-core/src/providers/age.rs b/crates/fnox-core/src/providers/age.rs
-index 1e34d68..d137c4b 100644
+index ca297af..db0727a 100644
 --- a/crates/fnox-core/src/providers/age.rs
 +++ b/crates/fnox-core/src/providers/age.rs
-@@ -505,6 +505,28 @@ impl crate::providers::Provider for AgeEncryptionProvider {
+@@ -549,6 +549,28 @@ impl crate::providers::Provider for AgeEncryptionProvider {
              .collect()
      }
  
@@ -37,7 +37,7 @@ index 1e34d68..d137c4b 100644
      async fn get_secret(&self, value: &str) -> Result<String> {
          if let Some((wrapped_key, ciphertext)) = Self::parse_batch_value(value) {
              let batch_key = self.decrypt_batch_key(wrapped_key).await?;
-@@ -514,6 +536,7 @@ impl crate::providers::Provider for AgeEncryptionProvider {
+@@ -558,6 +580,7 @@ impl crate::providers::Provider for AgeEncryptionProvider {
          self.decrypt_age_value(value).await
      }
  
@@ -46,10 +46,10 @@ index 1e34d68..d137c4b 100644
          &self,
          secrets: &[(String, String)],
 diff --git a/src/commands/check.rs b/src/commands/check.rs
-index 35aa2a2..fb80e4f 100644
+index a6cb04f..23b5661 100644
 --- a/src/commands/check.rs
 +++ b/src/commands/check.rs
-@@ -260,6 +260,40 @@ impl CheckCommand {
+@@ -325,6 +325,40 @@ impl CheckCommand {
                                  continue;
                              }
  
@@ -87,11 +87,11 @@ index 35aa2a2..fb80e4f 100644
 +                                continue;
 +                            }
 +
-                             // Try to actually resolve the secret from the provider
-                             match crate::daemon::resolve_one(
-                                 cli,
+                             together.push(name.clone());
+ 
+                             // Try to actually resolve the secret from the provider.
 diff --git a/src/commands/reencrypt.rs b/src/commands/reencrypt.rs
-index 43905f3..6d570db 100644
+index 95af31a..aee322e 100644
 --- a/src/commands/reencrypt.rs
 +++ b/src/commands/reencrypt.rs
 @@ -85,6 +85,13 @@ impl FilesOutcome {
@@ -105,11 +105,11 @@ index 43905f3..6d570db 100644
 +                fnox_core::sealed::REFUSED_IN_SEVEN.to_string(),
 +            ));
 +        }
-         // KEYS name secrets, so they leave the files out
-         let files = if self.keys.is_empty() {
-             self.reencrypt_files(cli, &merged_config).await?
+         // What is written back comes from the original provider, never from a
+         // forwarding host
+         fnox_core::forward::disable();
 diff --git a/src/commands/sync.rs b/src/commands/sync.rs
-index 639a3d8..dabfc6e 100644
+index 8deff07..73dc60f 100644
 --- a/src/commands/sync.rs
 +++ b/src/commands/sync.rs
 @@ -124,6 +124,13 @@ impl SyncCommand {
@@ -123,6 +123,6 @@ index 639a3d8..dabfc6e 100644
 +                fnox_core::sealed::REFUSED_IN_SEVEN.to_string(),
 +            ));
 +        }
+         // A copy is made from the original provider, never from a forwarding host
+         fnox_core::forward::disable();
          let profile = Config::get_profiles(cli.profile.as_slice());
-         let write_profile = Config::resolve_write_profile(&profile, cli.write_profile.as_deref())?;
-         tracing::debug!("Syncing secrets for profile '{}'", write_profile);

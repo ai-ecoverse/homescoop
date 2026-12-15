@@ -1,5 +1,5 @@
 # fnox (jdx/fnox) for seven's kernel: the secrets tool as a WASI command.
-# Upstream is jdx/fnox v1.51.0; the patches live here (NNNN-*.patch, applied
+# Upstream is jdx/fnox v1.52.0; the patches live here (NNNN-*.patch, applied
 # in filename order by apply.sh) and are only those the WASI build or seven's
 # in-kernel integration needs. Needs slicc-kernel 1.175.0 and later
 # (/dev/sealed, exec tickets and the ask op).
@@ -12,7 +12,7 @@ summary: "fnox 1.52 for slicc WASI preview1 (command fnox; seven's sealed store)
 source:
   url: "https://github.com/jdx/fnox/archive/refs/tags/v{{version}}.tar.gz"
   sha256: "bb922291f9251b915623d51b8b147ff18e238aceda4466be3a5f7ea496344891"
-  epoch: "1796079520"
+  epoch: "1796685972"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#536).
 reproducible: true
 toolchain:
@@ -26,7 +26,7 @@ about:
   homepage: https://fnox.jdx.dev
   license: MIT
   notes: |
-    Upstream is jdx/fnox v1.51.0; the patches live here, are not
+    Upstream is jdx/fnox v1.52.0; the patches live here, are not
     upstreamed (per Lars), and are kept only when (a) the WASI build
     needs them or (b) seven's in-kernel integration does. Host installs
     use upstream fnox as it is. apply.sh checks and applies the series
@@ -58,7 +58,9 @@ about:
            1.51.0 also the passage provider (the passage CLI through
            tokio::process), whose PASSAGE_DIR, FNOX_PASSAGE_DIR,
            PASSAGE_IDENTITIES_FILE and FNOX_PASSAGE_IDENTITIES_FILE proxy
-           run scrubs, and azure_shared's tenant CLI credential (az, azd)
+           run scrubs, and azure_shared's tenant CLI credential (az, azd);
+           from 1.52.0 also provider_layers' lua plugin-path arm, which
+           1.52.0's merge = true uses
       0003 compile out mcp (including request_secret and the proxy MCP
            relay), local_http, secret_session, tui, daemon, leases,
            prompts on WASI, and from 1.40.0 the plugin command and
@@ -95,7 +97,8 @@ about:
       0018 refuse `fnox files`, `fnox set --file` and `fnox get --file`
            on WASI (1.44 secret files; seven has no deploy path)
     (b) seven (secrets-tokens-design.md; /dev/sealed is §3.7):
-      0006 the sealed provider and fnox_core::sealed, the device client
+      0006 the sealed provider and fnox_core::sealed, the device client;
+           from 1.52.0 provider add's sealed entry sets the new merge field
       0007 set: seal a piped value; on a terminal ask the vault dialog
            (request/status, cancel on ^C; 0019 moves it to ask);
            refuse values in argv
@@ -131,9 +134,14 @@ about:
            after it (as set --key-name is refused); set --source refuses
            a sealed secret before the vault dialog, where upstream's
            encryption-provider check would come after it
+      0021 set --ask counts as writing a value in 1.52.0's read_only
+           check, so a read_only secret is refused before the vault
+           dialog also with --description, --expires or another metadata
+           flag; set --ask --base64-encode encodes the dialog's value,
+           which 1.52.0 no longer passes through the base64 step
     cargo build --locked --release --bin fnox --target wasm32-wasip1
     with RUSTFLAGS --cfg tokio_unstable and SOURCE_DATE_EPOCH set to the
-    v1.51.0 commit time (source.epoch, 2026-11-30T22:58:40Z), so the
+    v1.52.0 commit time (source.epoch, 2026-12-07T23:26:12Z), so the
     build is byte-reproducible (homescoop#364), then wasm-opt -Oz
     (binaryen 133). No C toolchain. THIRD-PARTY-NOTICES.md from cargo metadata
     plus Rust's std and wasi-libc licences. 1.39.0-1 is certified and
@@ -277,3 +285,34 @@ about:
     fixes are native-only and stay compiled out. source.epoch is the
     v1.51.0 tag's commit time; build.sh's usage-test notice moves to
     7.4.1 (the same LICENSE, f68207e9...).
+    1.52.0-1 rebases the series onto v1.52.0: 0001 stopped at
+    Cargo.toml:17, where upstream moved age to 0.13 (post-quantum
+    keys); no dependency is added, so 0001 only renames age's version.
+    0002 also gates provider_layers' lua arm, 0003 re-exports the new
+    read_timeout on WASI, and 0006 gives provider add's sealed entry the
+    merge field every provider gained. 0021 is new (b). The other
+    patches need new contexts only: 0007's sealed checks and 0019's
+    dialog now sit after upstream's read_only check and base64/UTF-8
+    step, and 0010's check refusal sits before the new together pass,
+    so sealed secrets stay out of it; 0019's ask: false moves to set's
+    new with_value. Security patches 0007, 0008, 0010, 0012, 0013,
+    0016, 0018, 0019 and 0020 keep the same added and removed lines;
+    0006 adds only merge: None. On WASI, fnox forward serve fails with
+    "fnox forward is only supported on Unix" (upstream's own non-Unix
+    arm: no socket, no listener), and a [forward] secrets name fails
+    to resolve while FNOX_FORWARD_SOCK is set (the client's non-Unix
+    exchange), so nothing is read from or served to another host;
+    proxy run keeps FNOX_FORWARD_SOCK from the child, as upstream.
+    read_only, expires (UTC dates, chrono has no time zone on WASI),
+    --timeout and FNOX_TIMEOUT, env --json --describe, merge = true,
+    post-quantum age recipients (encryption only; decryption stays
+    refused), set --base64-encode of binary data with get
+    --base64-decode, provider add --vault and the missing-value
+    warnings work as upstream. The TUI's delete, save and sign-in,
+    Touch ID labels, github-app lease permissions, nested Vault
+    paths, aws-ps and aws-sm writes, Doppler, Proton Pass, the daemon's
+    forward cache and stale-config fix, and the proxy's encoded-slash
+    rule are native-only and stay compiled out. source.epoch is the
+    v1.52.0 tag's commit time; build.sh's age notice moves to rage
+    v0.13.0 and its usage-test notice to 7.5.0 (the same LICENSE
+    texts).
