@@ -1,13 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 9/20] proxy: rules --json and proxy run with placeholders on WASI
+Subject: [PATCH 9/21] proxy: rules --json and proxy run with placeholders on WASI
 
 diff --git a/src/commands/mod.rs b/src/commands/mod.rs
-index f6eaf54..b5c52d1 100644
+index 3038594..cb017c1 100644
 --- a/src/commands/mod.rs
 +++ b/src/commands/mod.rs
-@@ -32,7 +32,6 @@ pub mod mcp;
+@@ -33,7 +33,6 @@ pub mod mcp;
  pub mod plugin;
  pub mod profiles;
  pub mod provider;
@@ -15,7 +15,7 @@ index f6eaf54..b5c52d1 100644
  pub mod proxy;
  #[cfg(not(target_os = "wasi"))]
  pub mod push;
-@@ -216,7 +215,6 @@ pub enum Commands {
+@@ -219,7 +218,6 @@ pub enum Commands {
  
      Provider(provider::ProviderCommand),
  
@@ -23,7 +23,7 @@ index f6eaf54..b5c52d1 100644
      Proxy(proxy::ProxyCommand),
  
      #[cfg(not(target_os = "wasi"))]
-@@ -437,7 +435,6 @@ impl Commands {
+@@ -441,7 +439,6 @@ impl Commands {
                  cmd.run(cli, Config::new()).await
              }
              Commands::Provider(cmd) => cmd.run(cli, self.load_config(cli)?).await,
@@ -32,7 +32,7 @@ index f6eaf54..b5c52d1 100644
              #[cfg(not(target_os = "wasi"))]
              Commands::Push(cmd) => cmd.run(cli, self.load_config(cli)?).await,
 diff --git a/src/commands/proxy.rs b/src/commands/proxy.rs
-index 91a2021..27633d7 100644
+index b25ce2f..f81daff 100644
 --- a/src/commands/proxy.rs
 +++ b/src/commands/proxy.rs
 @@ -2,10 +2,16 @@ use crate::commands::Cli;
@@ -52,7 +52,7 @@ index 91a2021..27633d7 100644
  use std::process::Stdio;
  
  const AMBIENT_CREDENTIAL_ENV_VARS: &[&str] = &[
-@@ -125,24 +131,32 @@ pub struct ProxyCommand {
+@@ -127,24 +133,32 @@ pub struct ProxyCommand {
  
  #[derive(Debug, usage_rs::Subcommands)]
  enum ProxySubcommand {
@@ -100,7 +100,7 @@ index 91a2021..27633d7 100644
  /// Run a command with placeholder credentials behind the proxy
  ///
  /// Resolves the secrets that `[[proxy.rules]]` names, the parent credentials of
-@@ -218,7 +232,8 @@ impl ProxyCommand {
+@@ -220,7 +234,8 @@ impl ProxyCommand {
              )
          })?;
          match &self.command {
@@ -110,7 +110,7 @@ index 91a2021..27633d7 100644
                  let leases = config.get_leases(&Config::get_profiles(&cli.profile))?;
                  show_rules(proxy, &leases)
              }
-@@ -227,7 +242,17 @@ impl ProxyCommand {
+@@ -229,7 +244,17 @@ impl ProxyCommand {
      }
  }
  
@@ -128,7 +128,7 @@ index 91a2021..27633d7 100644
      crate::proxy::validate_config(proxy)?;
      println!("egress: {:?}", proxy.egress);
      println!("audit: {}", proxy.audit);
-@@ -250,11 +275,14 @@ fn show_rules(proxy: &ProxyConfig, leases: &IndexMap<String, LeaseBackendConfig>
+@@ -252,11 +277,14 @@ fn show_rules(proxy: &ProxyConfig, leases: &IndexMap<String, LeaseBackendConfig>
          };
          let (name, credential) = match (&rule.secret, &rule.lease) {
              (Some(secret), _) => (secret.clone(), None),
@@ -143,7 +143,7 @@ index 91a2021..27633d7 100644
              (None, None) => unreachable!("validate_config requires a secret or a lease"),
          };
          let env = rule
-@@ -276,6 +304,7 @@ fn show_rules(proxy: &ProxyConfig, leases: &IndexMap<String, LeaseBackendConfig>
+@@ -278,6 +306,7 @@ fn show_rules(proxy: &ProxyConfig, leases: &IndexMap<String, LeaseBackendConfig>
  
  /// Serves the MCP tools to each `fnox mcp` relay in the child, sharing this
  /// run's secrets and handing values the user enters to the proxy
@@ -151,7 +151,7 @@ index 91a2021..27633d7 100644
  fn mcp_service(
      session: std::sync::Arc<SecretSession>,
      mcp_config: crate::config::McpConfig,
-@@ -300,6 +329,7 @@ fn unknown_lease(lease: &str) -> FnoxError {
+@@ -302,6 +331,7 @@ fn unknown_lease(lease: &str) -> FnoxError {
  }
  
  /// The leases the rules name, each once
@@ -159,7 +159,7 @@ index 91a2021..27633d7 100644
  fn rule_leases<'a>(
      proxy: &ProxyConfig,
      leases: &'a IndexMap<String, LeaseBackendConfig>,
-@@ -317,6 +347,7 @@ fn rule_leases<'a>(
+@@ -319,6 +349,7 @@ fn rule_leases<'a>(
  /// The secrets to resolve: the rules' secrets, the parent credentials of the
  /// rules' leases, and whatever their providers need. Also returns the
  /// secrets the leases read, which they look for in fnox's environment.
@@ -167,7 +167,7 @@ index 91a2021..27633d7 100644
  fn collect_requested_secrets(
      config: &Config,
      profile: &[String],
-@@ -368,10 +399,110 @@ fn collect_requested_secrets(
+@@ -370,10 +401,110 @@ fn collect_requested_secrets(
  }
  
  impl ProxyRunCommand {
@@ -278,7 +278,7 @@ index 91a2021..27633d7 100644
      async fn run(&self, cli: &Cli, config: Config) -> Result<()> {
          if self.command.is_empty() {
              return Err(FnoxError::CommandNotSpecified);
-@@ -658,6 +789,7 @@ impl ProxyRunCommand {
+@@ -660,6 +791,7 @@ impl ProxyRunCommand {
  /// command too, and passing it on would deliver it twice. A `kill -INT` sent
  /// to fnox alone there can't be told apart from Ctrl-C, so it isn't passed
  /// on; `SIGTERM` stops the command instead.
@@ -286,7 +286,7 @@ index 91a2021..27633d7 100644
  async fn run_forwarding_signals(mut command: tokio::process::Command) -> std::io::Result<Outcome> {
      #[cfg(unix)]
      {
-@@ -713,6 +845,7 @@ fn terminal_interrupts_us() -> bool {
+@@ -715,6 +847,7 @@ fn terminal_interrupts_us() -> bool {
  }
  
  /// How a command ended.
@@ -294,7 +294,7 @@ index 91a2021..27633d7 100644
  enum Outcome {
      Exited(std::process::ExitStatus),
      /// fnox was interrupted by this signal and stopped the command.
-@@ -725,6 +858,7 @@ const INTERRUPT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5)
+@@ -727,6 +860,7 @@ const INTERRUPT_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(5)
  /// Runs `command`, and if fnox is interrupted first, stops it so the caller
  /// can remove the sandbox's placeholder files. The sandbox starts a session of
  /// its own, so Ctrl-C reaches fnox and not the command.
@@ -302,7 +302,7 @@ index 91a2021..27633d7 100644
  async fn run_until_interrupted(mut command: tokio::process::Command) -> std::io::Result<Outcome> {
      #[cfg(unix)]
      {
-@@ -761,6 +895,7 @@ async fn run_until_interrupted(mut command: tokio::process::Command) -> std::io:
+@@ -763,6 +897,7 @@ async fn run_until_interrupted(mut command: tokio::process::Command) -> std::io:
  mod tests {
      use super::*;
  
@@ -311,7 +311,7 @@ index 91a2021..27633d7 100644
      fn requested_secrets_include_provider_dependencies() {
          let config: Config = toml_edit::de::from_str(
 diff --git a/src/lib.rs b/src/lib.rs
-index 27964a0..31c0a1e 100644
+index da87c5c..7c1d437 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
 @@ -27,7 +27,6 @@ pub mod hook_env;

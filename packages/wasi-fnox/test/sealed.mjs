@@ -195,6 +195,30 @@ assert.ok(!(await toml()).includes('NOVALUE'))
 vault.askAnswer = undefined
 ok('age and plain: ask {reveal: true}; plain stores the typed value, age its ciphertext, the vault keeps a sealed copy; other providers are refused before a dialog; a reveal without a value stores nothing')
 
+await kernel.writeFile('/home/demo/fnox.toml', `[providers.local]\ntype = "plain"\n\n[secrets]\nRO_PLAIN = { provider = "local", value = "kept-ro-152", read_only = true }\nRO_SEALED = { provider = "seven", value = "seven_ph_ro_sealed_152", read_only = true }\n`)
+const before8c = asks().length
+vault.askAnswer = { state: 'done', value: 'never-stored-ro-152' }
+for (const args of [['set', 'RO_PLAIN', '--ask', '-d', 'level'], ['set', 'RO_SEALED', '--ask', '-d', 'token'], ['set', 'RO_SEALED', '--ask', '--expires', '2031-01-01'], ['set', 'RO_SEALED', '--ask']]) {
+  r = await run(args)
+  assert.notEqual(r.status, 0, args.join(' '))
+  assert.match(flat(r.stderr), /Secret 'RO_(PLAIN|SEALED)' is read-only, so fnox will not write it/, `${args.join(' ')}: ${r.stderr}`)
+  assert.equal(r.stdout, '', `${args.join(' ')} printed ${r.stdout}`)
+}
+assert.equal(asks().length, before8c, '1.52.0 no dialog for a read_only secret')
+t = await toml()
+assert.ok(t.includes('value = "kept-ro-152"') && t.includes('seven_ph_ro_sealed_152') && !t.includes('never-stored-ro-152') && !t.includes('level') && !t.includes('2031'), t)
+vault.askAnswer = { state: 'done', value: 'dialog-text-b64-152' }
+r = await run(['set', 'B64_TOKEN', '--provider', 'local', '--ask', '--base64-encode'])
+assert.equal(r.status, 0, r.stderr)
+assert.equal(asks().at(-1).reveal, true)
+t = await toml()
+assert.match(t, new RegExp(`B64_TOKEN ?= \\{[^}]*value = "${Buffer.from('dialog-text-b64-152').toString('base64')}"`), t)
+assert.ok(!t.includes('dialog-text-b64-152'), t)
+r = await run(['get', 'B64_TOKEN', '--base64-decode'])
+assert.equal(r.stdout.trim(), 'dialog-text-b64-152', r.stderr)
+vault.askAnswer = undefined
+ok('1.52.0 (0021): set --ask on a read_only secret, with --description or --expires too, is refused before any dialog; set --ask --base64-encode stores the dialog value base64-encoded and get --base64-decode gives it back')
+
 // 9. exec with a sealed secret: materialize; without KS-8 the vault refuses, fnox fails closed
 await kernel.writeFile('/home/demo/fnox.toml', (await toml()) + '')
 vault.records.set('API_TOKEN', { value: VALUE, placeholder: ph, state: 'active', from: 'process' })

@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 4/20] wasi: take the working directory and home from the environment
+Subject: [PATCH 4/21] wasi: take the working directory and home from the environment
  environment
 
 wasi-libc's current_dir() is "/" at start, wherever the process runs;
@@ -58,7 +58,7 @@ index e2c04ec..7c50618 100644
                  #[cfg(windows)]
                  return HOME_DIR.join("AppData").join("Local");
 diff --git a/src/main.rs b/src/main.rs
-index 99106e3..e704961 100644
+index a392781..a374fa9 100644
 --- a/src/main.rs
 +++ b/src/main.rs
 @@ -2,7 +2,68 @@ use fnox::commands::Cli;

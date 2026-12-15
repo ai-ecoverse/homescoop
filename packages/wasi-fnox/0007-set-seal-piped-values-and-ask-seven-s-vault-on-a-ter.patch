@@ -1,22 +1,22 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 7/20] set: seal piped values and ask seven's vault on a terminal
+Subject: [PATCH 7/21] set: seal piped values and ask seven's vault on a terminal
 
 diff --git a/src/commands/set.rs b/src/commands/set.rs
-index c5383e9..95af91c 100644
+index a803ed3..4aa562a 100644
 --- a/src/commands/set.rs
 +++ b/src/commands/set.rs
-@@ -397,6 +397,8 @@ impl SetCommand {
-             ));
+@@ -543,6 +543,8 @@ impl SetCommand {
+             });
          }
  
 +        #[cfg_attr(not(target_os = "wasi"), allow(unused_mut))]
 +        let mut ask_vault = false;
-         // Get the secret value if provided
+         // Get the secret value if provided. It stays bytes until it is encoded below,
+         // so `--base64-encode` can store binary data read from a file or stdin.
          let mut generated: Option<String> = None;
-         let secret_value = if self.generate {
-@@ -436,9 +438,10 @@ impl SetCommand {
+@@ -592,9 +594,10 @@ impl SetCommand {
              None
          } else {
              #[cfg(target_os = "wasi")]
@@ -30,7 +30,7 @@ index c5383e9..95af91c 100644
              // Interactive terminal - prompt for value
              #[cfg(not(target_os = "wasi"))]
              if self.open {
-@@ -486,6 +489,35 @@ impl SetCommand {
+@@ -665,6 +668,35 @@ impl SetCommand {
              )));
          }
  
@@ -63,10 +63,10 @@ index c5383e9..95af91c 100644
 +            None
 +        };
 +
-         // Check if secret should be base64 encoded
-         let secret_value = if self.base64_encode {
-             secret_value
-@@ -563,12 +595,16 @@ impl SetCommand {
+         // Read before anything is written, so that failing to is a clean failure
+         let target_secret = Config::target_secret(target_path, &write_profile, self.key())?;
+ 
+@@ -740,12 +772,16 @@ impl SetCommand {
                              provider_name
                          );
  
@@ -89,7 +89,7 @@ index c5383e9..95af91c 100644
  
                          if self.dry_run {
                              // In dry-run mode, skip actual remote storage
-@@ -662,6 +698,11 @@ impl SetCommand {
+@@ -875,6 +911,11 @@ impl SetCommand {
              secret_config.sync = None;
          }
  
@@ -102,7 +102,7 @@ index c5383e9..95af91c 100644
              // Priority order: remote key name, encrypted value, then plaintext
              if let Some(remote_key) = remote_key_name {
 diff --git a/src/lib.rs b/src/lib.rs
-index 079d78e..27964a0 100644
+index 4387600..da87c5c 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
 @@ -33,6 +33,7 @@ pub mod redact;

@@ -1,10 +1,10 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 3/20] cli: compile out modules that cannot run on WASI
+Subject: [PATCH 3/21] cli: compile out modules that cannot run on WASI
 
 diff --git a/crates/fnox-core/src/auth_prompt.rs b/crates/fnox-core/src/auth_prompt.rs
-index 2ca2a7c..6c7885f 100644
+index 865ae7c..2af6ca7 100644
 --- a/crates/fnox-core/src/auth_prompt.rs
 +++ b/crates/fnox-core/src/auth_prompt.rs
 @@ -6,6 +6,7 @@
@@ -15,7 +15,7 @@ index 2ca2a7c..6c7885f 100644
  use demand::Confirm;
  use std::borrow::Cow;
  use std::process::Command;
-@@ -40,12 +41,19 @@ pub fn prompt_and_run_auth(
+@@ -106,12 +107,19 @@ pub fn ask_and_run_auth(provider_name: &str, auth_command: &str, error: &str) ->
          provider_name, error
      );
  
@@ -36,10 +36,10 @@ index 2ca2a7c..6c7885f 100644
          return Ok(false);
      }
 diff --git a/crates/fnox-core/src/config.rs b/crates/fnox-core/src/config.rs
-index 8a43a19..8e3ddc8 100644
+index 1582bea..224597d 100644
 --- a/crates/fnox-core/src/config.rs
 +++ b/crates/fnox-core/src/config.rs
-@@ -243,8 +243,12 @@ pub struct Config {
+@@ -381,8 +381,12 @@ pub struct Config {
  
      /// Push targets (for default profile): write-only stores that
      /// `fnox push` copies secret values into
@@ -52,7 +52,7 @@ index 8a43a19..8e3ddc8 100644
  
      /// Lua provider plugins to install, as `name = "<git url>[#ref]"`.
      /// `owner/repo` is shorthand for a GitHub repository.
-@@ -486,8 +490,12 @@ pub struct ProfileConfig {
+@@ -688,8 +692,12 @@ pub struct ProfileConfig {
      pub providers: IndexMap<String, ProviderConfig>,
  
      /// Push targets for this profile
@@ -65,7 +65,7 @@ index 8a43a19..8e3ddc8 100644
  
      /// Default provider name for this profile
      #[serde(default, skip_serializing_if = "Option::is_none")]
-@@ -2547,6 +2555,7 @@ impl Config {
+@@ -3079,6 +3087,7 @@ impl Config {
  
      /// Get effective push targets for the active profile stack, with the same
      /// precedence as [`Self::get_leases`].
@@ -110,10 +110,10 @@ index 7609edd..fcb228e 100644
      build_or_default(client_builder().redirect(reqwest::redirect::Policy::none()))
  }
 diff --git a/crates/fnox-core/src/lease.rs b/crates/fnox-core/src/lease.rs
-index b9f9ae5..5d8a41c 100644
+index 12ac0d7..8407cbc 100644
 --- a/crates/fnox-core/src/lease.rs
 +++ b/crates/fnox-core/src/lease.rs
-@@ -48,6 +48,7 @@ pub struct LeaseLedger {
+@@ -52,6 +52,7 @@ pub struct LeaseLedger {
  
  /// RAII guard for the ledger file lock. The lock is released when dropped.
  pub struct LedgerLockGuard {
@@ -121,7 +121,7 @@ index b9f9ae5..5d8a41c 100644
      _lock: xx::fslock::LockFile,
  }
  
-@@ -102,10 +103,20 @@ impl LeaseLedger {
+@@ -106,10 +107,20 @@ impl LeaseLedger {
      pub fn lock(project_dir: &Path) -> Result<LedgerLockGuard> {
          let ledger_path = Self::ledger_path(project_dir);
          let lock_path = ledger_path.with_extension("lock");
@@ -147,7 +147,7 @@ index b9f9ae5..5d8a41c 100644
  
      /// Load the lease ledger from disk, creating an empty one if it doesn't exist.
 diff --git a/crates/fnox-core/src/lease_backends/aws_sts.rs b/crates/fnox-core/src/lease_backends/aws_sts.rs
-index 55f2d7a..3a36646 100644
+index c6a810d..81206c9 100644
 --- a/crates/fnox-core/src/lease_backends/aws_sts.rs
 +++ b/crates/fnox-core/src/lease_backends/aws_sts.rs
 @@ -6,8 +6,10 @@ use crate::error::{FnoxError, Result};
@@ -185,7 +185,7 @@ index 55f2d7a..3a36646 100644
  #[async_trait]
  impl LeaseBackend for AwsStsBackend {
      async fn create_lease(&self, duration: Duration, label: &str) -> Result<Lease> {
-@@ -208,6 +213,7 @@ impl LeaseBackend for AwsStsBackend {
+@@ -209,6 +214,7 @@ impl LeaseBackend for AwsStsBackend {
  
  /// Sanitize a string for use as an AWS STS role session name.
  /// Session names must be 2-64 chars, matching [\w+=,.@-]+
@@ -194,7 +194,7 @@ index 55f2d7a..3a36646 100644
      let sanitized: String = name
          .chars()
 diff --git a/crates/fnox-core/src/lease_backends/azure_token.rs b/crates/fnox-core/src/lease_backends/azure_token.rs
-index ec6a037..c5d9418 100644
+index d3cba91..e924893 100644
 --- a/crates/fnox-core/src/lease_backends/azure_token.rs
 +++ b/crates/fnox-core/src/lease_backends/azure_token.rs
 @@ -7,9 +7,11 @@ use crate::lease_backends::{Lease, LeaseBackend};
@@ -249,7 +249,7 @@ index ec6a037..c5d9418 100644
  impl LeaseBackend for AzureTokenBackend {
      async fn create_lease(&self, duration: Duration, _label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/cloudflare.rs b/crates/fnox-core/src/lease_backends/cloudflare.rs
-index 0430a13..bc1bd11 100644
+index 972c829..0e3e86e 100644
 --- a/crates/fnox-core/src/lease_backends/cloudflare.rs
 +++ b/crates/fnox-core/src/lease_backends/cloudflare.rs
 @@ -74,6 +74,7 @@ pub struct CloudflarePermissionGroup {
@@ -269,7 +269,7 @@ index 0430a13..bc1bd11 100644
  impl LeaseBackend for CloudflareBackend {
      async fn create_lease(&self, duration: Duration, label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/command.rs b/crates/fnox-core/src/lease_backends/command.rs
-index 2384644..9cc671e 100644
+index 9574f15..57bec2d 100644
 --- a/crates/fnox-core/src/lease_backends/command.rs
 +++ b/crates/fnox-core/src/lease_backends/command.rs
 @@ -3,6 +3,7 @@ use crate::lease_backends::{Lease, LeaseBackend};
@@ -304,7 +304,7 @@ index 2384644..9cc671e 100644
  impl LeaseBackend for CommandBackend {
      async fn create_lease(&self, duration: Duration, label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/gcp_iam.rs b/crates/fnox-core/src/lease_backends/gcp_iam.rs
-index b1077f7..2e089b0 100644
+index 4a78f40..b798346 100644
 --- a/crates/fnox-core/src/lease_backends/gcp_iam.rs
 +++ b/crates/fnox-core/src/lease_backends/gcp_iam.rs
 @@ -37,12 +37,14 @@ pub fn required_env_vars() -> Vec<(&'static str, &'static str)> {
@@ -331,7 +331,7 @@ index b1077f7..2e089b0 100644
  impl LeaseBackend for GcpIamBackend {
      async fn create_lease(&self, duration: Duration, label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/github_app.rs b/crates/fnox-core/src/lease_backends/github_app.rs
-index 14833e4..44d194b 100644
+index ade52fe..2c0aa53 100644
 --- a/crates/fnox-core/src/lease_backends/github_app.rs
 +++ b/crates/fnox-core/src/lease_backends/github_app.rs
 @@ -40,6 +40,7 @@ pub fn required_env_vars() -> Vec<(&'static str, &'static str)> {
@@ -350,8 +350,8 @@ index 14833e4..44d194b 100644
  impl GitHubAppBackend {
      pub fn new(
          app_id: String,
-@@ -132,6 +134,7 @@ impl GitHubAppBackend {
-     }
+@@ -160,6 +162,7 @@ fn token_metadata(resp: &serde_json::Value) -> IndexMap<String, serde_json::Valu
+     metadata
  }
  
 +#[cfg(not(target_os = "wasi"))]
@@ -359,7 +359,7 @@ index 14833e4..44d194b 100644
  impl LeaseBackend for GitHubAppBackend {
      async fn create_lease(&self, _duration: Duration, _label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/github_oauth.rs b/crates/fnox-core/src/lease_backends/github_oauth.rs
-index 8d15447..93fbd20 100644
+index 1cafcb6..1c70815 100644
 --- a/crates/fnox-core/src/lease_backends/github_oauth.rs
 +++ b/crates/fnox-core/src/lease_backends/github_oauth.rs
 @@ -2,6 +2,7 @@ use crate::error::{FnoxError, Result};
@@ -425,7 +425,7 @@ index 8d15447..93fbd20 100644
  #[async_trait]
  impl LeaseBackend for GitHubOauthBackend {
      async fn create_lease(&self, _duration: Duration, _label: &str) -> Result<Lease> {
-@@ -374,10 +382,12 @@ impl LeaseBackend for GitHubOauthBackend {
+@@ -375,10 +383,12 @@ impl LeaseBackend for GitHubOauthBackend {
      }
  }
  
@@ -438,7 +438,7 @@ index 8d15447..93fbd20 100644
  fn invalid_response(details: String) -> FnoxError {
      FnoxError::ProviderInvalidResponse {
          provider: PROVIDER.to_string(),
-@@ -387,6 +397,7 @@ fn invalid_response(details: String) -> FnoxError {
+@@ -388,6 +398,7 @@ fn invalid_response(details: String) -> FnoxError {
      }
  }
  
@@ -446,7 +446,7 @@ index 8d15447..93fbd20 100644
  fn api_error(details: String) -> FnoxError {
      FnoxError::ProviderApiError {
          provider: PROVIDER.to_string(),
-@@ -396,6 +407,7 @@ fn api_error(details: String) -> FnoxError {
+@@ -397,6 +408,7 @@ fn api_error(details: String) -> FnoxError {
      }
  }
  
@@ -454,7 +454,7 @@ index 8d15447..93fbd20 100644
  fn auth_failed(details: String) -> FnoxError {
      FnoxError::ProviderAuthFailed {
          provider: PROVIDER.to_string(),
-@@ -405,6 +417,7 @@ fn auth_failed(details: String) -> FnoxError {
+@@ -406,6 +418,7 @@ fn auth_failed(details: String) -> FnoxError {
      }
  }
  
@@ -463,7 +463,7 @@ index 8d15447..93fbd20 100644
      FnoxError::ProviderAuthFailed {
          provider: PROVIDER.to_string(),
 diff --git a/crates/fnox-core/src/lease_backends/gitlab.rs b/crates/fnox-core/src/lease_backends/gitlab.rs
-index ba2df18..1f39e61 100644
+index b1c319e..b65d626 100644
 --- a/crates/fnox-core/src/lease_backends/gitlab.rs
 +++ b/crates/fnox-core/src/lease_backends/gitlab.rs
 @@ -1,5 +1,7 @@
@@ -500,7 +500,7 @@ index ba2df18..1f39e61 100644
  impl LeaseBackend for GitLabBackend {
      async fn create_lease(&self, duration: Duration, label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/kubernetes.rs b/crates/fnox-core/src/lease_backends/kubernetes.rs
-index 0272d98..a48ed62 100644
+index d533fd9..3c8c88b 100644
 --- a/crates/fnox-core/src/lease_backends/kubernetes.rs
 +++ b/crates/fnox-core/src/lease_backends/kubernetes.rs
 @@ -7,12 +7,16 @@ use crate::lease_backends::{Lease, LeaseBackend};
@@ -537,10 +537,10 @@ index 0272d98..a48ed62 100644
  impl LeaseBackend for KubernetesBackend {
      async fn create_lease(&self, duration: Duration, _label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/mod.rs b/crates/fnox-core/src/lease_backends/mod.rs
-index b6f5476..4e8a131 100644
+index f322e8e..8df4311 100644
 --- a/crates/fnox-core/src/lease_backends/mod.rs
 +++ b/crates/fnox-core/src/lease_backends/mod.rs
-@@ -70,6 +70,7 @@ pub(crate) fn env_credential(name: &str) -> Option<String> {
+@@ -76,6 +76,7 @@ pub(crate) fn env_credential(name: &str) -> Option<String> {
  /// Reject a URL that would send credentials in cleartext. Only https is
  /// accepted, except for loopback hosts, which never leave the machine (local
  /// proxies and test servers).
@@ -548,7 +548,7 @@ index b6f5476..4e8a131 100644
  pub(crate) fn require_secure_url(backend: &str, field: &str, value: &str) -> Result<()> {
      let url = reqwest::Url::parse(value).map_err(|e| {
          crate::error::FnoxError::Config(format!(
-@@ -567,12 +568,32 @@ impl LeaseBackendConfig {
+@@ -573,12 +574,32 @@ impl LeaseBackendConfig {
      }
  
      /// Create a lease backend instance from this configuration
@@ -582,7 +582,7 @@ index b6f5476..4e8a131 100644
          &self,
          duration_override: Option<&str>,
 diff --git a/crates/fnox-core/src/lease_backends/oauth2_client_credentials.rs b/crates/fnox-core/src/lease_backends/oauth2_client_credentials.rs
-index efcb9ec..e0cdd27 100644
+index 5a76076..07f3ba1 100644
 --- a/crates/fnox-core/src/lease_backends/oauth2_client_credentials.rs
 +++ b/crates/fnox-core/src/lease_backends/oauth2_client_credentials.rs
 @@ -1,5 +1,7 @@
@@ -619,7 +619,7 @@ index efcb9ec..e0cdd27 100644
  impl LeaseBackend for Oauth2ClientCredentialsBackend {
      async fn create_lease(&self, duration: Duration, _label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/tailscale.rs b/crates/fnox-core/src/lease_backends/tailscale.rs
-index 968c638..27e04c7 100644
+index 0cf3821..f385869 100644
 --- a/crates/fnox-core/src/lease_backends/tailscale.rs
 +++ b/crates/fnox-core/src/lease_backends/tailscale.rs
 @@ -1,5 +1,7 @@
@@ -656,7 +656,7 @@ index 968c638..27e04c7 100644
  impl LeaseBackend for TailscaleBackend {
      async fn create_lease(&self, duration: Duration, label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/vault.rs b/crates/fnox-core/src/lease_backends/vault.rs
-index 4303925..c9ef69b 100644
+index 2c3fe47..3b50913 100644
 --- a/crates/fnox-core/src/lease_backends/vault.rs
 +++ b/crates/fnox-core/src/lease_backends/vault.rs
 @@ -64,6 +64,7 @@ pub fn required_env_vars(
@@ -684,10 +684,10 @@ index 4303925..c9ef69b 100644
  impl LeaseBackend for VaultBackend {
      async fn create_lease(&self, duration: Duration, _label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lib.rs b/crates/fnox-core/src/lib.rs
-index 7b83038..fa56021 100644
+index 96f50fd..16a6a23 100644
 --- a/crates/fnox-core/src/lib.rs
 +++ b/crates/fnox-core/src/lib.rs
-@@ -10,20 +10,25 @@
+@@ -10,9 +10,11 @@
  
  pub mod audit;
  pub mod auth_prompt;
@@ -699,7 +699,9 @@ index 7b83038..fa56021 100644
  pub(crate) mod credential_command;
  pub mod env;
  pub mod error;
+@@ -20,13 +22,16 @@ pub mod expiry;
  pub mod files;
+ pub mod forward;
  pub mod http;
 +#[cfg(not(target_os = "wasi"))]
  pub(crate) mod keyring_store;
@@ -708,11 +710,12 @@ index 7b83038..fa56021 100644
  pub mod library;
 +#[cfg(not(target_os = "wasi"))]
  pub mod plugins;
+ pub mod provider_layers;
  pub mod providers;
 +#[cfg(not(target_os = "wasi"))]
  pub mod push_targets;
+ pub mod read_timeout;
  pub mod secret_file;
- pub mod secret_resolver;
 diff --git a/src/commands/activate.rs b/src/commands/activate.rs
 index e711ff9..7d1390a 100644
 --- a/src/commands/activate.rs
@@ -814,10 +817,10 @@ index 4af44a2..3de76e5 100644
          &self,
          provider_name: &str,
 diff --git a/src/commands/lease.rs b/src/commands/lease.rs
-index 78d2b99..59c7939 100644
+index 73b434c..624d5f0 100644
 --- a/src/commands/lease.rs
 +++ b/src/commands/lease.rs
-@@ -359,6 +359,12 @@ impl LeaseCreateCommand {
+@@ -361,6 +361,12 @@ impl LeaseCreateCommand {
                  eprintln!();
                  for (var, description) in &required_vars {
                      if std::env::var(var).is_err() {
@@ -831,7 +834,7 @@ index 78d2b99..59c7939 100644
                              .placeholder("paste value here")
                              .run()
 diff --git a/src/commands/mod.rs b/src/commands/mod.rs
-index b607437..f6eaf54 100644
+index b4bb6bc..3038594 100644
 --- a/src/commands/mod.rs
 +++ b/src/commands/mod.rs
 @@ -10,6 +10,7 @@ pub mod check;
@@ -842,7 +845,7 @@ index b607437..f6eaf54 100644
  pub mod daemon;
  pub mod deactivate;
  pub mod doctor;
-@@ -25,11 +26,15 @@ pub mod import;
+@@ -26,11 +27,15 @@ pub mod import;
  pub mod init;
  pub mod lease;
  pub mod list;
@@ -858,7 +861,7 @@ index b607437..f6eaf54 100644
  pub mod push;
  pub mod reencrypt;
  pub mod remove;
-@@ -40,6 +45,7 @@ pub mod schema;
+@@ -41,6 +46,7 @@ pub mod schema;
  pub mod set;
  pub mod sponsors;
  pub mod sync;
@@ -866,7 +869,7 @@ index b607437..f6eaf54 100644
  pub mod tui;
  pub mod usage;
  pub mod version;
-@@ -167,6 +173,7 @@ pub enum Commands {
+@@ -168,6 +174,7 @@ pub enum Commands {
  
      ConfigFiles(config_files::ConfigFilesCommand),
  
@@ -874,7 +877,7 @@ index b607437..f6eaf54 100644
      Daemon(daemon::DaemonCommand),
  
      Deactivate(deactivate::DeactivateCommand),
-@@ -199,16 +206,20 @@ pub enum Commands {
+@@ -202,16 +209,20 @@ pub enum Commands {
  
      List(list::ListCommand),
  
@@ -895,7 +898,7 @@ index b607437..f6eaf54 100644
      Push(push::PushCommand),
  
      Reencrypt(reencrypt::ReencryptCommand),
-@@ -233,6 +244,7 @@ pub enum Commands {
+@@ -236,6 +247,7 @@ pub enum Commands {
  
      Sync(sync::SyncCommand),
  
@@ -903,7 +906,7 @@ index b607437..f6eaf54 100644
      Tui(tui::TuiCommand),
  
      /// Generate usage specification
-@@ -344,6 +356,7 @@ impl Commands {
+@@ -347,6 +359,7 @@ impl Commands {
      ///
      /// Such a command must survive a peer that hangs up mid-write, so it
      /// ignores SIGPIPE; other commands die on it like a normal Unix tool.
@@ -911,7 +914,7 @@ index b607437..f6eaf54 100644
      pub fn serves_connections(&self) -> bool {
          match self {
              Commands::Daemon(cmd) => cmd.serves_connections(),
-@@ -360,9 +373,11 @@ impl Commands {
+@@ -363,9 +376,11 @@ impl Commands {
              Commands::Init(cmd) => cmd.run(cli).await,
              Commands::Completion(cmd) => cmd.run(cli).await,
              Commands::ConfigFiles(cmd) => cmd.run(cli).await,
@@ -923,7 +926,7 @@ index b607437..f6eaf54 100644
              Commands::Plugin(cmd) => cmd.run(cli).await,
              Commands::Usage(cmd) => cmd.run(cli).await,
              Commands::Activate(cmd) => cmd
-@@ -402,6 +417,7 @@ impl Commands {
+@@ -406,6 +421,7 @@ impl Commands {
              Commands::List(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              // Inside `fnox proxy run`, the proxy serves the tools; the relay
              // needs no config, which a sandbox may hide
@@ -931,7 +934,7 @@ index b607437..f6eaf54 100644
              Commands::Mcp(_) if crate::mcp::relay::requested() => {
                  crate::mcp::relay::check_flags(
                      &cli.config,
-@@ -412,6 +428,7 @@ impl Commands {
+@@ -416,6 +432,7 @@ impl Commands {
                  )?;
                  crate::mcp::relay::run().await
              }
@@ -939,7 +942,7 @@ index b607437..f6eaf54 100644
              Commands::Mcp(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Profiles(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Provider(cmd)
-@@ -420,7 +437,9 @@ impl Commands {
+@@ -424,7 +441,9 @@ impl Commands {
                  cmd.run(cli, Config::new()).await
              }
              Commands::Provider(cmd) => cmd.run(cli, self.load_config(cli)?).await,
@@ -949,7 +952,7 @@ index b607437..f6eaf54 100644
              Commands::Push(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Reencrypt(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Env(cmd) => cmd.run(cli).await,
-@@ -430,6 +449,7 @@ impl Commands {
+@@ -434,6 +453,7 @@ impl Commands {
              Commands::Set(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Sync(cmd) => cmd.run(cli, self.load_config(cli)?).await,
              Commands::Scan(cmd) => cmd.run(cli, self.load_config(cli)?).await,
@@ -958,12 +961,12 @@ index b607437..f6eaf54 100644
          }
      }
 diff --git a/src/commands/set.rs b/src/commands/set.rs
-index a6bd998..c5383e9 100644
+index 266aed5..a803ed3 100644
 --- a/src/commands/set.rs
 +++ b/src/commands/set.rs
-@@ -383,6 +383,14 @@ impl SetCommand {
-             config::validate_secret_url(url).map_err(FnoxError::Config)?;
+@@ -511,6 +511,14 @@ impl SetCommand {
          }
+         let expires = self.expires()?;
  
 +        #[cfg(target_os = "wasi")]
 +        if self.open {
@@ -976,7 +979,7 @@ index a6bd998..c5383e9 100644
          if self.open && (!std::io::stdin().is_terminal() || fnox_core::env::is_non_interactive()) {
              return Err(FnoxError::Config(
                  "--open needs an interactive terminal to prompt for the new value".into(),
-@@ -427,15 +435,22 @@ impl SetCommand {
+@@ -583,15 +591,22 @@ impl SetCommand {
              // asks for a value, even alongside `--url` or `--description`)
              None
          } else {
@@ -996,10 +999,10 @@ index a6bd998..c5383e9 100644
                  .run()
                  .map_err(|e| FnoxError::Config(format!("Failed to read input: {}", e)))?;
 +            #[cfg(not(target_os = "wasi"))]
-             Some(value)
+             Some(value.into_bytes())
          };
  
-@@ -703,6 +718,7 @@ impl SetCommand {
+@@ -938,6 +953,7 @@ impl SetCommand {
      /// Without a URL this only warns, so the value prompt still follows. A
      /// launcher that fails (no browser over SSH) is not an error either: the
      /// printed URL is the fallback.
@@ -1008,10 +1011,10 @@ index a6bd998..c5383e9 100644
          &self,
          config: &Config,
 diff --git a/src/daemon.rs b/src/daemon.rs
-index 34d02b7..1eda96c 100644
+index 39d4797..2d770ee 100644
 --- a/src/daemon.rs
 +++ b/src/daemon.rs
-@@ -794,6 +794,15 @@ pub async fn start_background(cli: &Cli, config: Option<&Config>) -> Result<bool
+@@ -958,6 +958,15 @@ pub async fn start_background(cli: &Cli, config: Option<&Config>) -> Result<bool
      start_background_for_context(&ResolveContext::from_cli(cli), config).await
  }
  
@@ -1028,17 +1031,17 @@ index 34d02b7..1eda96c 100644
      ctx: &ResolveContext,
      config: Option<&Config>,
 diff --git a/src/lib.rs b/src/lib.rs
-index 27c2797..079d78e 100644
+index e944055..4387600 100644
 --- a/src/lib.rs
 +++ b/src/lib.rs
 @@ -7,10 +7,15 @@
  
  pub use fnox_core::{
      auth_prompt, config, config_path, env, error, files, http, lease, lease_backends, library,
--    plugins, providers, push_targets, secret_file, secret_resolver, settings, source_registry,
--    spanned, suggest, temp_file_secrets,
-+    providers, secret_file, secret_resolver, settings, source_registry, spanned, suggest,
-+    temp_file_secrets,
+-    plugins, providers, push_targets, read_timeout, secret_file, secret_resolver, settings,
+-    source_registry, spanned, suggest, temp_file_secrets,
++    providers, read_timeout, secret_file, secret_resolver, settings, source_registry, spanned,
++    suggest, temp_file_secrets,
  };
  
 +#[cfg(not(target_os = "wasi"))]
@@ -1071,7 +1074,7 @@ index 27c2797..079d78e 100644
  
  // Re-export commonly used items
 diff --git a/src/main.rs b/src/main.rs
-index d24ae4d..99106e3 100644
+index 8f432ca..a392781 100644
 --- a/src/main.rs
 +++ b/src/main.rs
 @@ -158,6 +158,7 @@ async fn run(argv: Vec<std::ffi::OsString>) -> miette::Result<()> {

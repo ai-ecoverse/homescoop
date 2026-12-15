@@ -1,13 +1,13 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 5/20] wasi: spawn fnox exec children through wasix-command
+Subject: [PATCH 5/21] wasi: spawn fnox exec children through wasix-command
 
 diff --git a/Cargo.lock b/Cargo.lock
-index 6c21cb4..578fccf 100644
+index 656afe3..15e78ac 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -2526,6 +2526,7 @@ dependencies = [
+@@ -2453,6 +2453,7 @@ dependencies = [
   "tracing-subscriber",
   "url",
   "usage-rs",
@@ -15,7 +15,7 @@ index 6c21cb4..578fccf 100644
   "which",
   "windows-sys 0.61.2",
   "x509-parser",
-@@ -8200,6 +8201,14 @@ dependencies = [
+@@ -8009,6 +8010,14 @@ dependencies = [
   "wit-bindgen",
  ]
  
@@ -31,7 +31,7 @@ index 6c21cb4..578fccf 100644
  name = "wasm-bindgen"
  version = "0.2.130"
 diff --git a/Cargo.toml b/Cargo.toml
-index 93f41ea..f12aed4 100644
+index 796d7ab..6ec7740 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -205,6 +205,7 @@ which = { workspace = true }
@@ -43,7 +43,7 @@ index 93f41ea..f12aed4 100644
  
  # The `landlock` proxy sandbox.
 diff --git a/src/commands/exec.rs b/src/commands/exec.rs
-index b286086..6c59a51 100644
+index c46c866..96c1af5 100644
 --- a/src/commands/exec.rs
 +++ b/src/commands/exec.rs
 @@ -5,7 +5,10 @@ use crate::secret_filter::SecretFilter;
@@ -57,7 +57,7 @@ index b286086..6c59a51 100644
  use tempfile::NamedTempFile;
  
  /// Run a command with secrets in its environment
-@@ -135,6 +138,10 @@ impl ExecCommand {
+@@ -146,6 +149,10 @@ impl ExecCommand {
          let filter = SecretFilter::new(&self.only, &self.except)?;
  
          let redact_on = self.redact || (!self.no_redact && config.should_redact_exec());

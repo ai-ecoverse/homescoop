@@ -7,6 +7,7 @@
 import { readFileSync } from 'node:fs';
 
 const AGE_RECIPIENT = 'age106n8yr50p0cgudkw03ad2e92nk4fas5m8utmw0t4lm0dlc6pqg4scqmaup';
+const PQ_RECIPIENT = 'age1pq1yre9gccut867gj5x3wz0wu5vyk7qr24k0m7urnm8xwaxjmzmv3quyzghpjz3w4pkx5fl8ptm9ejc4j44nzhjzz6zsjzxsjfjenzzaef90n03ejtkg3ewm9z50we642ms30k2vxczqcshwfsykcfgmgn4ejf3twflsutvu6vqxzehcqy5wzdsw3fnyc7gvc9n3q3hecvtfwnvtfrtzvavug2vvegf3pxrh27qv2vlvjau6ugsjnzm030sxtw3nnpzkfkfhfcejqaspes3kdqth2ctapmczck0ap2f02g5yhyr8g6nerquxvmdyxt48a4y8ys3g4hz9nx0mpatgjde3j9ry88r20xfvfedajy6jgju03v5sd4pj2ucxtr0macuul958jurf4zhywus6znaeke65zj4ph4erwnmhzrg49zlajfewcdx38gc0rz9sexx23g0y9nt7txrajuz47krznlrjlrwv5dcu968da0ccn6xzp9nffccdpmq8kc64h59khgvcm6hgxjxaynlylusa7eusw92yz4gjutmz4vkyejv2tln0c6kjcp6nxam4pmky6qnp9ce347x834zkc9u0qe20qmnhjsn4n7twn3uv20xn3e2y8xrmz6rx80e3vrcgjywdxww595hdtjf55e25lvpkgmjd7px9a3pk49uz5pu9jwhvqvx0qvc8z9ecqx6rjdncnty7j9h6q7xg8mu04mjnlmp9925s7stppfpqrsg0h86whjxdpgg6z55edpkklvcdsfkkpktz3ps098f522dxavhlsd948e7nfne6cswuza5qh9sp3m9pkggq9ezw7m3zprrz7tmsgvgwcvwwkumv52hhkwtllw9at6hjl6sdgqesgfzz923l4duzy5y848lxhqgtzsd0hqdxf2kf204zuv7e2eqjsxlq2xr8w58urppglrr49447yy0w73qadg2u5x4kl7vg3m7mp87vawrzk2gsnwm9q2dyv4fr89puup2e2290rxhz23j43mkawj6vkqrxxucr28eh2420rtmh3zruumjgppg8cstzda3vu5v0wr5t9m5y27r29hhr7cmf9hc3wfyngq2l8pcwq6ngup4vl52kvht75uycanp4sqg3qz2ydnk43s6lpjw6gsptmmns9np82tnqjwx79uepy7vpwmtv5ke8plkmy8ckcq3pm436rrpge3fnswynjnv0zph5uegtqgf2z34w342va59tlpassnvyhrfyr9myxg7rfsjz5x0g8dn25m5w4sy8nzs4gkfckap8kp4apeyzfedctqrwwt7g3dxfwqzejwvpd26krx9wasnry6xvvydpy9n8g4qvf4azzmm3xvvupn2g2q4997tku0t3xfvrtr4zfae9xg38qe8r8at3ffc3cpdmsnyh05u8egx9r53ezqqczmxd4up0ms8wnmljdg2crzqhag8kz39uj6x8p0yzmdfygzqnpta95p88svjcl4zjychgf9faptkwde2fyff8flxwarwdgv7m73m6t5z6qks2mlew9g4ldfpazcm5gamyh8m9cld39qj6p3dhgzur7yyredxhza60gl7nqyzkkctgnc6dpnk2hh5e3g3gahyv45v88gnhg53k0ldy2yam2n5h4ux23nzzc7jzk8zqwxf6ke5w2fl7ts5gl8hnwgk2hxmgk4dnpnr5hczz2t8nk8usnuqj343e9zyl0tsnsrhv5mhva8eckwwkeg53agpv9jg9pu4s83jq2j0a9f25tf67hzrcjkh0s4c2kc2g3e73yyvl0gtraaacuvmfyrnlvjp4t2jzz29kvmnqp0ty43vu6sd52r6ltgfrry9zxf8g8fhpgfhjvhhz6v4rwum53awsc6h3mc95dsqu8a4c6ykpsqw3xq0u8hk9e0u8za538r9d8t62ll2enc02ccyjv3y';
 // No vault: older kernels have no /dev/sealed; from 1.68.0 the device is
 // there and answers ENOTCONN without the embedder's sealed hook.
 const NO_VAULT = /not running in seven: \/dev\/sealed is missing|ENOTCONN: no vault is connected/;
@@ -706,6 +707,144 @@ export default async function (ctx) {
   assert.notEqual(sbRun.status, 134, `1.51.0 proxy run --sandbox-backend trapped: ${sbRun.stderr}`);
   assert.ok(flat(sbRun.stderr).includes('proxy OS sandbox is not available in seven'), `1.51.0 proxy run --sandbox-backend: ${sbRun.stderr}`);
   assert.equal(sbRun.stdout, '', `1.51.0 proxy run --sandbox-backend ran the command: ${sbRun.stdout}`);
+  const v152 = (dir, args, opts = {}) => run(['fnox', ...args], { cwd: `/home/${dir}`, env, ...opts });
+  const help152 = await fnox(['--help']);
+  assert.match(help152.stdout, /\n  forward /, `1.52.0 --help lists forward: ${help152.stdout}`);
+  await write(
+    'home/v152fwd/fnox.toml',
+    [
+      '[providers.plain]', 'type = "plain"', '',
+      '[forward]', 'secrets = ["LVL", "REMOTE_ONLY"]', '',
+      '[secrets]',
+      'LVL = { provider = "plain", value = "local-152" }',
+      'GH = { provider = "seven", value = "seven_ph_gh_0152" }', '',
+    ].join('\n'),
+  );
+  const FWD = { ...env, FNOX_FORWARD_SOCK: '/tmp/fnox-forward-152.sock' };
+  const fwdLocal = await v152('v152fwd', ['get', 'LVL']);
+  assert.equal(fwdLocal.status, 0, `1.52.0 a config with [forward] loads: ${fwdLocal.stderr}`);
+  assert.equal(fwdLocal.stdout.trim(), 'local-152', `1.52.0 without FNOX_FORWARD_SOCK the secret resolves here: ${fwdLocal.stdout}`);
+  for (const name of ['LVL', 'REMOTE_ONLY']) {
+    const fwdGet = await v152('v152fwd', ['get', name], { env: FWD });
+    assert.notEqual(fwdGet.status, 0, `1.52.0 get ${name} through FNOX_FORWARD_SOCK must fail in seven`);
+    assert.notEqual(fwdGet.status, 134, `1.52.0 get ${name} through FNOX_FORWARD_SOCK trapped: ${fwdGet.stderr}`);
+    assert.ok(flat(fwdGet.stderr).includes('forwarding is only supported on Unix'), `1.52.0 get ${name} through FNOX_FORWARD_SOCK: ${fwdGet.stderr}`);
+    assert.equal(fwdGet.stdout, '', `1.52.0 get ${name} through FNOX_FORWARD_SOCK printed ${fwdGet.stdout}`);
+  }
+  const fwdSealed = await v152('v152fwd', ['get', 'GH'], { env: FWD });
+  assert.equal(fwdSealed.stdout.trim(), 'seven_ph_gh_0152', `1.52.0 a secret not in [forward] secrets keeps its placeholder: ${fwdSealed.stderr}`);
+  for (const args of [['forward', 'serve'], ['forward', 'serve', '--socket', '/tmp/fnox-serve-152.sock']]) {
+    const serve = await v152('v152fwd', args);
+    assert.notEqual(serve.status, 0, `1.52.0 fnox ${args.join(' ')} must fail in seven`);
+    assert.notEqual(serve.status, 134, `1.52.0 fnox ${args.join(' ')} trapped: ${serve.stderr}`);
+    assert.ok(flat(serve.stderr).includes('fnox forward is only supported on Unix'), `1.52.0 fnox ${args.join(' ')}: ${serve.stderr}`);
+    assert.equal(serve.stdout, '', `1.52.0 fnox ${args.join(' ')} printed ${serve.stdout}`);
+  }
+  assert.equal(await read('tmp/fnox-serve-152.sock'), null, '1.52.0 fnox forward serve left a socket');
+  await write(
+    'home/v152px/fnox.toml',
+    [
+      '[secrets]', 'GH = { provider = "seven", value = "seven_ph_gh_px152" }', '',
+      '[[proxy.rules]]', 'secret = "GH"', 'domain = "api.github.com"', 'header = "authorization"', '',
+    ].join('\n'),
+  );
+  const pxEnv = { ...FWD, KEEP_152: 'kept-152' };
+  const pxSock = await v152('v152px', ['proxy', 'run', '--', 'printenv', 'FNOX_FORWARD_SOCK'], { env: pxEnv });
+  assert.notEqual(pxSock.status, 0, `1.52.0 proxy run keeps FNOX_FORWARD_SOCK from the child: ${pxSock.stdout}`);
+  assert.equal(pxSock.stdout, '', `1.52.0 proxy run handed the child FNOX_FORWARD_SOCK: ${pxSock.stdout}`);
+  const pxKeep = await v152('v152px', ['proxy', 'run', '--', 'printenv', 'KEEP_152'], { env: pxEnv });
+  assert.equal(pxKeep.stdout.trim(), 'kept-152', `1.52.0 proxy run passes other variables: ${pxKeep.stderr}`);
+  await write('home/v152to/fnox.toml', '[providers.plain]\ntype = "plain"\n\n[secrets]\nLVL = { provider = "plain", value = "timed-152" }\n');
+  const toGet = await v152('v152to', ['get', 'LVL', '--timeout', '5s']);
+  assert.equal(toGet.status, 0, `1.52.0 get --timeout: ${toGet.stderr}`);
+  assert.equal(toGet.stdout.trim(), 'timed-152');
+  const toExec = await v152('v152to', ['exec', '--timeout', '5s', '--', 'printenv', 'LVL']);
+  assert.equal(toExec.status, 0, `1.52.0 exec --timeout: ${toExec.stderr}`);
+  assert.equal(toExec.stdout.trim(), 'timed-152');
+  const toExport = await v152('v152to', ['export', '--format', 'env'], { env: { ...env, FNOX_TIMEOUT: '5s' } });
+  assert.match(toExport.stdout, /^LVL=timed-152$/m, `1.52.0 export under FNOX_TIMEOUT: ${toExport.stderr}`);
+  const toBad = await v152('v152to', ['get', 'LVL', '--timeout', 'soon']);
+  assert.notEqual(toBad.status, 0, '1.52.0 get --timeout soon must fail');
+  assert.ok(flat(toBad.stderr).includes('--timeout: Configuration error: Invalid duration: soon'), `1.52.0 get --timeout soon: ${toBad.stderr}`);
+  assert.equal(toBad.stdout, '');
+  const RO = "is read-only, so fnox will not write it";
+  await write(
+    'home/v152ro/fnox.toml',
+    [
+      '[providers.plain]', 'type = "plain"', '',
+      '[secrets]',
+      'LVL = { provider = "plain", value = "ro-152", read_only = true }',
+      'GH = { provider = "seven", value = "seven_ph_gh_ro152", read_only = true }', '',
+    ].join('\n'),
+  );
+  const roGet = await v152('v152ro', ['get', 'LVL']);
+  assert.equal(roGet.stdout.trim(), 'ro-152', `1.52.0 a read_only secret is read: ${roGet.stderr}`);
+  const roSet = await v152('v152ro', ['set', 'LVL', '--provider', 'plain'], { stdin: 'overwrite-152\n' });
+  assert.notEqual(roSet.status, 0, '1.52.0 set of a read_only secret must fail');
+  assert.ok(flat(roSet.stderr).includes(`Secret 'LVL' ${RO}`), `1.52.0 set of a read_only secret: ${roSet.stderr}`);
+  for (const args of [['set', 'GH'], ['set', 'GH', '--ask'], ['set', 'GH', '--ask', '--description', 'token']]) {
+    const roSealed = await v152('v152ro', args, { stdin: 'overwrite-152\n' });
+    assert.notEqual(roSealed.status, 0, `1.52.0 ${args.join(' ')} of a read_only sealed secret must fail`);
+    assert.notEqual(roSealed.status, 134, `1.52.0 ${args.join(' ')} trapped: ${roSealed.stderr}`);
+    assert.ok(flat(roSealed.stderr).includes(`Secret 'GH' ${RO}`), `1.52.0 ${args.join(' ')} of a read_only sealed secret: ${roSealed.stderr}`);
+    assert.doesNotMatch(flat(roSealed.stderr), NO_ASK, `1.52.0 ${args.join(' ')} asked the vault before refusing: ${roSealed.stderr}`);
+  }
+  const roDesc = await v152('v152ro', ['set', 'LVL', '--description', 'level']);
+  assert.equal(roDesc.status, 0, `1.52.0 set --description on a read_only secret: ${roDesc.stderr}`);
+  const roToml = await read('home/v152ro/fnox.toml');
+  assert.ok(roToml.includes('value = "ro-152"') && roToml.includes('description = "level"') && roToml.includes('seven_ph_gh_ro152'), `1.52.0 read_only values stay: ${roToml}`);
+  assert.ok(!roToml.includes('overwrite-152') && !roToml.includes('token'), `1.52.0 a refused set wrote fnox.toml: ${roToml}`);
+  await write('home/v152exp/fnox.toml', '[providers.plain]\ntype = "plain"\n\n[secrets]\nOLD = { provider = "plain", value = "old-152", expires = "2020-01-01" }\n');
+  const expGet = await v152('v152exp', ['get', 'OLD']);
+  assert.equal(expGet.stdout.trim(), 'old-152', `1.52.0 a secret with expires loads: ${expGet.stderr}`);
+  const expList = await v152('v152exp', ['list']);
+  assert.match(expList.stdout, /2020-01-01 \(expired\)/, `1.52.0 list shows an expired date: ${expList.stdout}`);
+  assert.ok(flat(expList.stderr).includes("Secret 'OLD' expired"), `1.52.0 list warns about an expired secret: ${expList.stderr}`);
+  const expCheck = await v152('v152exp', ['check']);
+  assert.equal(expCheck.status, 0, `1.52.0 check with an expired secret: ${expCheck.stdout} ${expCheck.stderr}`);
+  assert.ok(flat(expCheck.stdout + expCheck.stderr).includes("Secret 'OLD' expired"), `1.52.0 check warns about an expired secret: ${expCheck.stderr}`);
+  const expSet = await v152('v152exp', ['set', 'OLD', '--expires', '2031-02-03']);
+  assert.equal(expSet.status, 0, `1.52.0 set --expires: ${expSet.stderr}`);
+  const expToml = await read('home/v152exp/fnox.toml');
+  assert.ok(expToml.includes('expires = 2031-02-03') && expToml.includes('value = "old-152"'), `1.52.0 set --expires records the date and keeps the value: ${expToml}`);
+  const describe = await fnox(['env', '--json', '--describe']);
+  assert.equal(describe.status, 0, `1.52.0 env --json --describe: ${describe.stderr}`);
+  const ghKey = JSON.parse(describe.stdout).keys.find((k) => k.key === 'GH');
+  assert.equal(ghKey?.storage, 'provider', `1.52.0 env --json --describe names the storage kind: ${describe.stdout}`);
+  assert.equal(ghKey?.provider, 'seven', `1.52.0 env --json --describe names the provider: ${describe.stdout}`);
+  await write('home/v152pq/fnox.toml', `[providers.pq]\ntype = "age"\nrecipients = ["${PQ_RECIPIENT}"]\n`);
+  const pqSet = await v152('v152pq', ['set', 'PQ_KEY', '--provider', 'pq'], { stdin: 'pq-throwaway-152\n' });
+  assert.equal(pqSet.status, 0, `1.52.0 set with a post-quantum age recipient: ${pqSet.stderr}`);
+  const pqToml = await read('home/v152pq/fnox.toml');
+  assert.match(pqToml, /PQ_KEY ?= \{[^}]*provider = "pq"[^}]*value = "[A-Za-z0-9+/=]{200,}"/, `1.52.0 a post-quantum ciphertext in fnox.toml: ${pqToml.slice(-300)}`);
+  assert.ok(!pqToml.includes('pq-throwaway-152'), '1.52.0 the value reached fnox.toml');
+  const pqGet = await v152('v152pq', ['get', 'PQ_KEY']);
+  assert.notEqual(pqGet.status, 0);
+  assert.ok(flat(pqGet.stderr).includes(AGE), `1.52.0 get of a post-quantum age secret: ${pqGet.stderr}`);
+  await write('home/v152b64/fnox.toml', '[providers.plain]\ntype = "plain"\n\n[secrets]\n');
+  await write('home/v152b64/bin.dat', new Uint8Array([0, 1, 0xff, 0x0a, 0xfe]));
+  const b64Set = await v152('v152b64', ['set', 'BIN', '--provider', 'plain', '--base64-encode', '--from-file', 'bin.dat']);
+  assert.equal(b64Set.status, 0, `1.52.0 set --base64-encode of binary data: ${b64Set.stderr}`);
+  assert.ok((await read('home/v152b64/fnox.toml')).includes('value = "AAH/Cv4="'), '1.52.0 set --base64-encode stores the bytes as base64');
+  const b64Raw = await v152('v152b64', ['set', 'RAW', '--provider', 'plain', '--from-file', 'bin.dat']);
+  assert.notEqual(b64Raw.status, 0, '1.52.0 set of binary data without --base64-encode must fail');
+  assert.ok(flat(b64Raw.stderr).includes("The value for 'RAW' is not valid UTF-8; pass --base64-encode to store binary data"), `1.52.0 set of binary data: ${b64Raw.stderr}`);
+  const b64Get = await run(['bash', '-c', 'fnox get BIN --base64-decode | od -An -tx1'], { cwd: '/home/v152b64', env });
+  assert.equal(b64Get.stdout.trim().replace(/\s+/g, ' '), '00 01 ff 0a fe', `1.52.0 get --base64-decode gives the bytes back: ${b64Get.stdout} ${b64Get.stderr}`);
+  await write('etc/fnox152/config.toml', `[providers.team]\ntype = "age"\nmerge = true\nrecipients = ["${AGE_RECIPIENT}"]\n`);
+  await write('home/v152merge/fnox.toml', '[providers.team]\ntype = "age"\nmerge = true\n');
+  const merged = await run(['fnox', 'set', 'MERGED', '--provider', 'team'], { cwd: '/home/v152merge', env: { ...env, FNOX_CONFIG_DIR: '/etc/fnox152' }, stdin: 'merged-throwaway-152\n' });
+  assert.equal(merged.status, 0, `1.52.0 merge = true combines the project's age provider with the global recipients: ${merged.stderr}`);
+  const mergedToml = await read('home/v152merge/fnox.toml');
+  assert.match(mergedToml, /MERGED ?= \{[^}]*provider = "team"[^}]*value = "[A-Za-z0-9+/=]{40,}"/, `1.52.0 merge = true: ${mergedToml}`);
+  assert.ok(!mergedToml.includes('merged-throwaway-152'), '1.52.0 the merged provider wrote the value');
+  await write('home/v152op/fnox.toml', '[secrets]\n');
+  const opAdd = await v152('v152op', ['provider', 'add', 'op', '1password', '--vault', 'Engineering']);
+  assert.equal(opAdd.status, 0, `1.52.0 provider add 1password --vault: ${opAdd.stderr}`);
+  assert.match(await read('home/v152op/fnox.toml'), /\[providers\.op\]\ntype = "1password"\nvault = "Engineering"/, '1.52.0 provider add 1password --vault records the vault');
+  await write('home/v152nv/fnox.toml', '[providers.plain]\ntype = "plain"\n\n[secrets]\nNOVAL = { provider = "plain" }\n');
+  const noVal = await v152('v152nv', ['get', 'NOVAL']);
+  assert.ok(flat(noVal.stderr).includes("it uses provider 'plain' but has no `value`, so the provider was not asked"), `1.52.0 a provider secret without a value: ${noVal.stderr}`);
   await write(
     'home/v146lease/fnox.toml',
     [

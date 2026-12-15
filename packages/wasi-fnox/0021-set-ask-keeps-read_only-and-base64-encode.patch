@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lars Trieloff <lars@trieloff.net>
+Date: Tue, 15 Dec 2026 05:30:00 +0100
+Subject: [PATCH 21/21] set: --ask keeps read_only and --base64-encode
+
+diff --git a/src/commands/set.rs b/src/commands/set.rs
+index 18f5928..c41669c 100644
+--- a/src/commands/set.rs
++++ b/src/commands/set.rs
+@@ -560,7 +560,8 @@ impl SetCommand {
+             || self.open
+             || self.provider.is_some()
+             || self.key_name.is_some()
+-            || self.source.is_some();
++            || self.source.is_some()
++            || self.ask;
+         if read_only && writes_value {
+             return Err(FnoxError::SecretReadOnly {
+                 key: self.key().to_string(),
+@@ -753,6 +754,9 @@ impl SetCommand {
+             .filter(|_| !sealed_provider)
+             .and_then(|entered| entered.value.take())
+         {
++            Some(value) if self.base64_encode => {
++                Some(data_encoding::BASE64.encode(value.as_bytes()))
++            }
+             Some(value) => Some(value),
+             None => secret_value,
+         };

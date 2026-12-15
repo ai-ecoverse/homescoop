@@ -1,16 +1,16 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Lars Trieloff <lars@trieloff.net>
 Date: Sat, 7 Nov 2026 02:10:00 +0100
-Subject: [PATCH 15/20] hook-env and activate: the shell integration on WASI
+Subject: [PATCH 15/21] hook-env and activate: the shell integration on WASI
 
 diff --git a/crates/fnox-core/src/temp_file_secrets.rs b/crates/fnox-core/src/temp_file_secrets.rs
-index 75fd08e..dd5501f 100644
+index 0a9eaa0..d0b1510 100644
 --- a/crates/fnox-core/src/temp_file_secrets.rs
 +++ b/crates/fnox-core/src/temp_file_secrets.rs
-@@ -62,6 +62,11 @@ pub fn create_ephemeral_secret_file(key: &str, value: &str) -> Result<NamedTempF
- /// The `prefix` is used to distinguish caller contexts (e.g., `\"fnox-\"`, `\"fnox-export-\"`,
- /// `\"fnox-hook-\"`). Returns the file path as a `String`.
- pub fn create_persistent_secret_file(prefix: &str, key: &str, value: &str) -> Result<String> {
+@@ -67,6 +67,11 @@ pub fn create_persistent_secret_file(
+     key: &str,
+     value: impl AsRef<[u8]>,
+ ) -> Result<String> {
 +    // In seven a value in a file is in every program's reach, and std's
 +    // temp_dir() and process::id() panic on WASI: refuse, as exec does.
 +    #[cfg(target_os = "wasi")]
