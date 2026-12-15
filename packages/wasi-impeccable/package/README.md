@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-impeccable`
 
-[Impeccable](https://impeccable.style) engine **0.1.38** for
+[Impeccable](https://impeccable.style) engine **0.1.39** for
 [slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm
 (`abi: "wasi"`: a module only, no Emscripten glue).
 
@@ -12,7 +12,7 @@ impeccable install --providers=claude -y   # downloads and verifies the signed s
 impeccable check
 impeccable generate-image --prompt "…" --out comps/hero.png   # needs OPENAI_API_KEY
 impeccable concept-seed --scope surface
-impeccable --version   # prints the engine version (e.g. 0.1.38)
+impeccable --version   # prints the engine version (e.g. 0.1.39)
 ```
 
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
@@ -125,7 +125,7 @@ agent to pass on and records `"telemetry": true` in
 Since 0.1.38 that paragraph says Impeccable learns "which visual template
 your design was inspired by, if any" (before, "which design directions
 people pick"); what is sent is the same. A `beta` channel install (since
-0.1.38: `IMPECCABLE_CHANNEL=beta` or `"channel": "beta"` in that file)
+0.1.39: `IMPECCABLE_CHANNEL=beta` or `"channel": "beta"` in that file)
 names the channel in its client header and gets beta skill bundles.
 Upstream's `install` and `update` also ask a person at a terminal once;
 this build doesn't, since that question sits with the sign-in offer.
@@ -187,7 +187,7 @@ Since 0.1.38 `--help` leaves out the Pro rows (`login`, `taste`,
 upstream does until sign-in opens, which it never does in this build; the
 verbs still answer when typed. `install` registers no
 browser relay and offers no sign-in, and `context` prints no `ACCOUNT:`
-line (upstream dropped it in 0.1.38 too), so the skill never suggests a
+line (upstream dropped it in 0.1.39 too), so the skill never suggests a
 sign-in, and the edit hook's session start adds no How we build lines.
 Without sign-in, `detect` never
 uploads a design health scan and never hands a scan to Impeccable Pro,
