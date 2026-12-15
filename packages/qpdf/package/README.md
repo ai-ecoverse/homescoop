@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-qpdf`
 
-[qpdf](https://qpdf.sourceforge.io/) 12.4.2 for
+[qpdf](https://qpdf.sourceforge.io/) 12.4.3 for
 [slicc](https://github.com/ai-ecoverse/slicc)'s wasm realm: `qpdf`,
 `fix-qdf` and `zlib-flate`. It replaces slicc 6's `pdftk`.
 
