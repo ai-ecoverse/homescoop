@@ -3,19 +3,19 @@
 name: wasm-go-std-wasip1
 builder: host
 # renovate: datasource=golang-version depName=go
-version: "1.27.4"
+version: "1.27.5"
 npm: "@ai-ecoverse/wasm-go-std-wasip1"
 summary: "Go 1.27 std .a archives for wasip1/wasm (slicc go driver)"
 source:
   url: "https://go.dev/dl/go{{version}}.src.tar.gz"
-  sha256: "73cfb8571aec0c01177687db87163d46aa20e9779672772891aa17654d9a6099"
+  sha256: "72b8bac669666b1a72706f0703babf8936f316183afd4cdc479adb2a59b34779"
 sources:
   go_linux_amd64:
     url: "https://go.dev/dl/go{{version}}.linux-amd64.tar.gz"
-    sha256: "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840"
+    sha256: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
   go_darwin_arm64:
     url: "https://go.dev/dl/go{{version}}.darwin-arm64.tar.gz"
-    sha256: "91a44a2b8a716600ad94a4f143e156116620db8828086a6e3602291be9bd0bb4"
+    sha256: "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
 dependencies:
   build: []
   host: []
