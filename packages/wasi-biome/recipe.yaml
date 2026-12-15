@@ -12,7 +12,7 @@ source:
   url: "https://github.com/biomejs/biome/archive/refs/tags/@biomejs/biome@{{version}}.tar.gz"
   sha256: "a506b66b050358b98cc55b1de030557a455d5fbd323c7fc82c9bd2a09607fff7"
 toolchain:
-  rust: "1.100.0"
+  rust: "1.100.1"
 inputs:
   - scripts/rust-wasm-refresh-alloc.rs
 # homescoop#1287: the initial heap from the measured peak, with headroom.
@@ -57,3 +57,7 @@ about:
     workspace; 0001's wasi and non-wasi dependency tables do the same.
     tracing-appender 0.2.5 links the symlink crate, which has no WASI
     code: on WASI 0001 leaves it and the daemon's rolling log out.
+    2.6.10-1: biome 2.6.10 pins Rust 1.100.1, which builds its
+    wasm32-wasip1-threads wasi-libc from wasi-sdk-34 as 1.100.0 does.
+    biome_cli's Cargo.toml moves its [features] table to the top, so
+    0001's Cargo.toml hunks move down four lines.
