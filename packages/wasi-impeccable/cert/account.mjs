@@ -14,6 +14,8 @@ export default async function ({ run, write, assert }) {
     ['journeys', 'sign up and save a draft', '--url', 'http://localhost:5173/', '--json'],
     ['journeys', 'workflows', '--json'],
     ['sign-in-offer-refresh'],
+    ['pro'],
+    ['plan-refresh'],
   ];
   for (const args of cases) {
     const [verb] = args;
@@ -32,6 +34,14 @@ export default async function ({ run, write, assert }) {
   const ls = await run(['ls', '-A', H], { cwd: H });
   assert.equal(ls.status, 0, show('ls', ls));
   assert.deepEqual(ls.stdout.split('\n').filter(Boolean), ['.keep'], show('ls after the account verbs and loop install', ls));
+
+  for (const plan of ['pro', 'team']) {
+    const label = `context, IMPECCABLE_CONTEXT_PLAN=${plan}`;
+    const r = await run(['impeccable', 'context'], { cwd: H, env: { HOME: H, CI: '1', IMPECCABLE_NO_STALENESS_CHECK: '1', IMPECCABLE_CONTEXT_PLAN: plan } });
+    assert.equal(r.status, 0, show(label, r));
+    assert.match(r.stdout, /^RESOLVED_CONTEXT:/m, show(label, r));
+    assert.doesNotMatch(r.stdout, /^PLAN:/m, show(label, r));
+  }
 
   const usage = await run(['impeccable', 'loop'], { cwd: H, env: { HOME: H } });
   assert.equal(usage.status, 1, show('loop', usage));

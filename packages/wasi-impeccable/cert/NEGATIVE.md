@@ -236,3 +236,52 @@ CI's patch rejected the cli's `Cargo.toml` (the new shot and distill dependencie
 CI's cert failed once at 96f4cca9 with `the wasm memory stays within the initial heap (peak 69184 kB, limit 65536 kB)`. It had passed on 11c2c108 and on every 0.1.37 and 0.1.35 run, each at 64 MiB. The cause is the measurement, not 0.1.38. `detect --json` allocates its last, and most, memory at its very end, when the cli's `--json` buffer holds the whole output (6.55 MB for the stress site's 15,274 findings), parses it and prints it again. The memory grows once, right before that write, and detect exits soon after, so a VmSize poll once a second rarely sees it. Under Node's WASI (stub WASIX imports, no threads), on the same 600 pages, the memory stays at the 65536 kB initial heap through all 1,223 opens and 2,400 reads and then grows once, before the first write to stdout: to 68800 kB with 0.1.37-1's npm module and to 69184 kB with the rebased 0.1.38 build. Their output is byte for byte the same. So 0.1.37-1 outgrew its heap too, and 0.1.38 grows 384 kB (0.6%) more.
 
 cert/stress.mjs now reads VmSize in each round while detect is blocked writing its output into a pipe the round reads only after that poll (`exec`, so `/proc/<pid>` is detect's). Wasm memory never shrinks, so the value read is the end-of-run peak, every time. The spec checks that it is exactly recipe.yaml's initial heap, read from the recipe: the memory never grew. recipe.yaml's heap is 80 MiB (12 MiB, 18%, over the 67.6 MiB peak), and measured-peak is 68 MiB. Nothing depends on 64 MiB: the heap is only #1287's mitigation, sized from the measured peak, and check-threaded-heap compares the linked heap with the recipe's. With the new spec, 0.1.37-1 fails at its first round: its end-of-run memory is 68800 kB, past its own 64 MiB heap and not the recipe's 81920 kB. The round's logic was checked with host bash 5.3 and a stand-in `impeccable` that writes 6.5 MB: the poll reads the stand-in's status while it is blocked in the write, before it can change it, and the round's exit code is the stand-in's (pipefail). The kernel run is CI's.
+
+## 0.1.39-1: pro and plan-refresh refuse, no PLAN: line, the opt-out that still rolls, IMPECCABLE_OFFLINE, and upstream's text changes (cert/account.mjs, cert/telemetry.mjs, cert/fix.mjs, cert/designer.mjs, cert/setup.mjs, cert/world.mjs, cert/switches.mjs, cert/stores.mjs, test/e2e/http.test.mjs, 2026-12-15)
+
+engine-v0.1.39 adds `pro` (what Pro and Team add, printed only while sign-in is open, otherwise `Unknown command`) and the hidden `plan-refresh` (a background entitlement read). `context` gains a `PLAN:` line for a signed-in Pro or Team person while sign-in is offered: the router reads account's kept plan and hands it to `context` in `IMPECCABLE_CONTEXT_PLAN`, clearing any value from outside first. `--help` lists only the free commands, `foundations` among them, plus a `pro` row once sign-in is open. `logout` also takes out a Codex session hook that `login` now writes. Telemetry changed for an opt-out: `concept-seed` still rolls through the API, `context` still checks for updates, and only the choice ping is skipped. The new `IMPECCABLE_OFFLINE` skips the roll and the update check. The notice loses "and stay free" and "That also turns off world building and auto updates", and the status line says only `No choice is sent.`. `designer answer` refuses a version whose css has a selector that doesn't start with `.v-root`. Loop is offered for Antigravity, so loop's usage names `loop connect [--agent claude|codex|antigravity]`. The catalog's loop line names `impeccable designer`, the old `loop.post` line is kept as its alias, and `RESOLVED_CONTEXT` and `CONTEXT_STALE` are one line each.
+
+The published 0.1.38-1 (`npm pack @ai-ecoverse/wasi-impeccable@0.1.38-1`, `bin/impeccable.wasm` sha256 f7af08de…ab9bc) fails each changed spec. Checked with that module and the rebased 0001's build (a cargo release build for wasm32-wasip1-threads with 0002 and the 80 MiB initial heap, without wasm-opt or the path remapping, sha256 4b8f2a4c…b341bb). Each spec ran unchanged under Node's WASI with stub WASIX imports, the spec's `cwd` preopened as `.` and each top-level directory as itself. Every step passes with the rebased build. With 0.1.38-1:
+
+- `cert/account.mjs`: `impeccable pro` and `plan-refresh` answer `Unknown command: "<verb>"` (rc 1).
+- `cert/fix.mjs`: `--help` has no `foundations` row.
+- `cert/designer.mjs`: `designer answer d1 hero.json` (version 2's css `.v-root .card, .hero`) answers the macOS line instead of naming `.hero`.
+- `cert/setup.mjs` and `cert/world.mjs`: loop's usage names `loop connect [--agent claude|codex]`.
+- `cert/switches.mjs`: the catalog's loop line has no designer sentence.
+- `cert/stores.mjs`: `RESOLVED_CONTEXT:` is followed by its JSON on the lines below.
+- `cert/telemetry.mjs`: the status line with `DO_NOT_TRACK=1` says `Impeccable does not contact the roll API or check for updates: …`.
+  - An opted-out `context` with a skill at v1.0.0 makes no update check.
+  - An opted-out roll makes no request (`source: degraded`, `telemetry is off (…), so the roll service was not contacted`).
+  - `IMPECCABLE_OFFLINE=1` still rolls through the API.
+  - Its notice still says `so it can suggest better ones and stay free`.
+  - This spec needs the kernel's users and proxy, so CI's cert runs it. The status line was checked with both modules under the runner above.
+- `test/e2e/http.test.mjs`: 0.1.38-1's opted-out roll sends no request, so it has no query or headers to compare, and its `IMPECCABLE_OFFLINE` roll reaches the API. That test needs the kernel's sockets, so CI's test job is its run.
+
+account.mjs's `PLAN:` check passes with 0.1.38-1, which has no plan line at all. It guards 0001: a build of the rebased 0001 without the router's wasm clear of `IMPECCABLE_CONTEXT_PLAN` (sha256 daa7ef76…25fd4b) prints `PLAN: pro` and `PLAN: team` for `IMPECCABLE_CONTEXT_PLAN=pro` and `team`, and fails that step. Every other spec gives the same result with both builds under the same runner, step for step, except the steps that read the version from recipe.yaml. CI's cert checks fonts, registry, telemetry, notices and stress, which need the kernel's proxy, threads, users, the installed package or bash.
+
+CI's patch rejected three `router.rs` hunks:
+- 8: the account arms, where `pro` and `plan-refresh` are new and `logout` now removes Codex's session hook;
+- 17: the `hook` arm, whose session-line callback now takes the harness;
+- 28: `root_usage`'s doc comment, rewritten with `PRO_ROWS` gone.
+
+0001 is regenerated against a clean engine-v0.1.39 by a three-way merge (0.1.38 → 0.1.38 + 0001 → 0.1.39). Every hunk applies at its own line with no offset or fuzz, the patched tree is byte-identical to the merge result, and 0002 applies unchanged.
+
+Resolving the conflicts was not enough to build for wasm. 0001 also:
+- clears `IMPECCABLE_CONTEXT_PLAN` by its context-crate name on wasm. Upstream clears it through `impeccable_account::plan_hint::ENV`, and account is not a wasm dependency of the cli;
+- keeps the `context` arm's `plan_hint::at_boot` native;
+- has `codex_session.rs` (new, and reached from `switch_sync::source`, which wasm builds) and `loop_connect.rs`'s new `launcher_path` take `IMPECCABLE_HOME` from the cli's copy of account's `config.rs`.
+
+`codex_session`'s writes (`install` after `login`, `remove` after `logout`, and `set` with its `std::process::id()` temp name) are reached only from native code. So is `loop_connect.rs`'s new `run_cli` log name: it runs only from `loop connect` and `loop disconnect`, which refuse off macOS, or after `--mcp-only`, which refuses on wasm first. `cargo check -p impeccable` passes for wasm32-wasip1-threads and natively.
+
+The hunks that moved stay in their functions:
+- `agent_block.rs`'s `write` and `git` (+2);
+- `lib.rs`'s second module gate (+1);
+- `loop_connect.rs`'s `target_env`, `signed_in`, `tell_how_we_build` and `resolve` (+4) and `mcp_lock` (+21);
+- `router.rs`'s `run_inner` arms, `detect`, `scan_after_login`, `sign_in_summary`, `health_scan`, `register_browser_host`, the wasm `detect` and `is_scan` (+30) and `KNOWN_VERBS` (+32);
+- `concept_seed.rs`'s test `temp_dir` (-2), telemetry's `unique_suffix` (+7), `engines.rs`'s `MissingUrlEngine::detect_url` (+14) and `commands.rs`'s `prompt_for_providers` and `prompt_detected_install_mode` (+3).
+
+No new crates: the lock only renumbers the workspace.
+
+### 0.1.39-1's heap (cert/stress.mjs)
+
+Under the same runner, on the stress site's 600 pages, `detect --json` gives byte-identical output with 0.1.38-1 and the rebased 0.1.39 build (6,550,628 bytes). At the 80 MiB heap both end at exactly 81920 kB: the memory never grows. Built with a 64 MiB heap, 0.1.39 ends at 69184 kB, as 0.1.38 did, so recipe.yaml keeps 80 MiB and its 68 MiB measured peak.

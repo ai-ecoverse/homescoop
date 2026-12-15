@@ -94,10 +94,10 @@ export default async function ({ run, write, read, assert }) {
   const help = await imp(['--help']);
   clean('--help', help);
   assert.equal(help.status, 0, show('--help', help));
-  for (const verb of ['detect', 'install', 'context', 'whoami', 'status']) {
+  for (const verb of ['detect', 'install', 'context', 'whoami', 'status', 'foundations']) {
     assert.match(help.stdout, new RegExp(`^ {2}${verb} `, 'm'), show(`--help lists ${verb}`, help));
   }
-  for (const verb of ['login', 'taste', 'walkthrough', 'loop', 'world', 'health', 'foundations', 'journeys']) {
+  for (const verb of ['login', 'taste', 'walkthrough', 'loop', 'world', 'health', 'journeys', 'pro']) {
     assert.doesNotMatch(help.stdout, new RegExp(`^ {2}${verb} `, 'm'), show(`--help leaves out ${verb}`, help));
   }
 
