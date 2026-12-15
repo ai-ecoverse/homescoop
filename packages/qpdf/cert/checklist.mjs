@@ -5,6 +5,18 @@
  * Helvetica PDF with one line of text per page and a correct xref.
  */
 
+import { readFileSync } from 'node:fs';
+
+export function recipeVersion(text = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8')) {
+  const m = /^version: "(\d+\.\d+\.\d+)"$/m.exec(text);
+  if (!m) throw new Error('qpdf: recipe.yaml names no X.Y.Z version');
+  return m[1];
+}
+
+export function reportsVersion(assert, stdout, want = recipeVersion()) {
+  assert.match(stdout, new RegExp(`^qpdf version ${want.replaceAll('.', '\\.')}$`, 'm'), `qpdf --version names recipe.yaml's ${want}: ${stdout}`);
+}
+
 function makePdf(texts) {
   const objs = [];
   const pageIds = texts.map((_, i) => 4 + i * 2);
@@ -59,7 +71,7 @@ export default async function (ctx) {
   }
 
   const ver = await ok(['qpdf', '--version']);
-  assert.match(ver.stdout, /^qpdf version 12\.4\.2$/m);
+  reportsVersion(assert, ver.stdout);
 
   // --check on a good file.
   const chk = await ok(['qpdf', '--check', 'a.pdf']);

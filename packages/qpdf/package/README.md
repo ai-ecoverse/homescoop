@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-qpdf`
 
-[qpdf](https://qpdf.sourceforge.io/) 12.4.2 for
+[qpdf](https://qpdf.sourceforge.io/) 12.4.3 for
 [slicc](https://github.com/ai-ecoverse/slicc)'s wasm realm: `qpdf`,
 `fix-qdf` and `zlib-flate`. It replaces slicc 6's `pdftk`.
 
@@ -38,3 +38,7 @@ qpdf now builds with the patched Emscripten 6.0.9 tree (`scripts/emscripten-tree
 ## 12.4.2-10: licence notices (homescoop#1750; 2026-10-23)
 
 The package now ships qpdf's `NOTICE.md`, which 12.4.2-8 and 12.4.2-9 left out. It credits the SHA-2 code qpdf includes from sphlib 3.0 (Projet RNRT SAPHIR, MIT licence) and the public-domain Rijndael code. `THIRD-PARTY-NOTICES.md` now also carries the sphlib notice from `libqpdf/sha2.c` and the RSA Data Security MD5 notice from `libqpdf/MD5_native.cc`. The tools are unchanged.
+
+## 12.4.3-1: qpdf 12.4.3 (2026-12-15)
+
+qpdf now honours `SOURCE_DATE_EPOCH`. When it is set, qpdf uses it instead of the clock: attachment dates default to that time in UTC, and unencrypted output gets a deterministic `/ID`, so the same command writes the same bytes. A value that isn't a whole number of seconds makes qpdf stop with exit code 2 (`invalid value for SOURCE_DATE_EPOCH`) and leaves an empty output file. The release also fixes upstream bugs, two of them security issues in crafted files; see qpdf's release notes.
