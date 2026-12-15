@@ -67,9 +67,8 @@ test('the native packages come from the py-* packages package.json pins, and onl
     assert.ok(base === n.version || base === `${n.version}.0`, `${n.name} ${n.version} from ${n.npm}@${n.pin}`);
     assert.equal(n.npm, `@ai-ecoverse/py-${n.name}`);
   }
-  // Upstream's own pins, recorded as such: azure-cli 2.93.0 pins older ones.
   assert.deepEqual(Object.fromEntries(native.map((n) => [n.name, n.upstream])), {
-    bcrypt: '3.2.0', cffi: '2.0.0', cryptography: '48.0.1', pycparser: '-', pynacl: '1.6.2', pyopenssl: '26.2.0',
+    bcrypt: '3.2.0', cffi: '2.0.0', cryptography: '50.0.2', pycparser: '-', pynacl: '1.6.2', pyopenssl: '26.4.0',
   });
   const dists = distInfos();
   for (const n of [...excluded, ...native.map((x) => x.name)]) {

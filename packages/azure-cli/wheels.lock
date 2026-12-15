@@ -1,15 +1,15 @@
 # azure-cli's closure, written by src/lock.py; build.sh reads it. The "homescoop" lines come from npm (package.json), the rest from PyPI.
 # Do not edit by hand: after a version bump, run python3 packages/azure-cli/src/lock.py.
-# azure-cli 2.94.0
-# requirements 2bc1048bb11fa07b4f6ce89167acdac55cc104a5607b221fc6df46004fbd1d9a https://raw.githubusercontent.com/Azure/azure-cli/azure-cli-2.94.0/src/azure-cli/requirements.py3.Linux.txt
-# exclude-newer 2026-11-30T23:44:27.732955Z
+# azure-cli 2.94.1
+# requirements dc08c7556ef0727da9c63a8b45ee8b1c433e20ed1561248088207cb71d4107b4 https://raw.githubusercontent.com/Azure/azure-cli/azure-cli-2.94.1/src/azure-cli/requirements.py3.Linux.txt
+# exclude-newer 2026-12-08T04:07:20.669894Z
 # excluded psutil 6.1.0: native (C), no wasix build; az imports it in a try, only to name the parent process (telemetry, which is off, and a PowerShell quoting hint)
 # homescoop bcrypt 5.0.0 @ai-ecoverse/py-bcrypt@5.0.0-1 upstream 3.2.0
 # homescoop cffi 2.1.1 @ai-ecoverse/py-cffi@2.1.1-2 upstream 2.0.0
-# homescoop cryptography 50.0.2 @ai-ecoverse/py-cryptography@50.0.2-1 upstream 48.0.1
+# homescoop cryptography 50.0.2 @ai-ecoverse/py-cryptography@50.0.2-1 upstream 50.0.2
 # homescoop pycparser 3.12 @ai-ecoverse/py-pycparser@3.12.0-1 upstream -
 # homescoop pynacl 1.6.2 @ai-ecoverse/py-pynacl@1.6.2-1 upstream 1.6.2
-# homescoop pyopenssl 26.4.0 @ai-ecoverse/py-pyopenssl@26.4.0-1 upstream 26.2.0
+# homescoop pyopenssl 26.4.0 @ai-ecoverse/py-pyopenssl@26.4.0-1 upstream 26.4.0
 # <name> <version> <pin: upstream pins it | dep: resolved> <wheel | sdist:<dir>> <sha256> <url>
 antlr4-python3-runtime 4.13.1 pin wheel 78ec57aad12c97ac039ca27403ad61cb98aaec8a3f9bb8144f889aa0fa28b943 https://files.pythonhosted.org/packages/57/09/0c2874e3e8c53250b40afa7399c70acf7d23cac80138f1792ea3797f7452/antlr4_python3_runtime-4.13.1-py3-none-any.whl
 applicationinsights 0.11.9 pin wheel b88bc5a41385d8e516489128d5e63f8c52efe597a3579b1718d1ab2f7cf150a2 https://files.pythonhosted.org/packages/a1/53/234c53004f71f0717d8acd37876e0b65c121181167057b9ce1b1795f96a0/applicationinsights-0.11.9-py2.py3-none-any.whl
@@ -19,8 +19,8 @@ azure-ai-agents 1.1.0 dep wheel f660bb0d564aeb88e33140ebc1e4700d2e36e2e12ee60c33
 azure-ai-projects 1.0.0 dep wheel 81369ed7a2f84a65864f57d3fa153e16c30f411a1504d334e184fb070165a3fa https://files.pythonhosted.org/packages/b5/db/7149cdf71e12d9737f186656176efc94943ead4f205671768c1549593efe/azure_ai_projects-1.0.0-py3-none-any.whl
 azure-appconfiguration 1.10.0b1 pin wheel 11fb8e67b541a14ea1d9d24518c404613bb2b574547903c59574a5967bb90581 https://files.pythonhosted.org/packages/33/14/c37cc0d25bd33d67646088d181847b4a6eff9c26b3b6d77c71729d299bc2/azure_appconfiguration-1.10.0b1-py3-none-any.whl
 azure-batch 15.0.0b1 pin wheel e9cacfa058405c77f27fbf35cecb8f3be81b220deed06d2d9535c8dacae5af10 https://files.pythonhosted.org/packages/2d/ef/9f9b818b30589f48909a5772c21a41653b44b98fb712526f35033a2ff864/azure_batch-15.0.0b1-py3-none-any.whl
-azure-cli 2.94.0 pin wheel 658ede471c896eb977dfc70c4269c3e0540abca0fbcab8540a1fb57f6204f774 https://files.pythonhosted.org/packages/47/e2/515ecdba6c3f6d95599f705b320bc888435a41d328b480194b71377d2c17/azure_cli-2.94.0-py3-none-any.whl
-azure-cli-core 2.94.0 pin wheel 5c617bc470348070a70e4266aa09977099e4e42d470f70ebbcc3f9eddfdd6e2f https://files.pythonhosted.org/packages/14/81/dd4b9212ef466ed6c6dbb2db4ab43d7f5847d987cfbafadf03f591226035/azure_cli_core-2.94.0-py3-none-any.whl
+azure-cli 2.94.1 pin wheel 51d79175ffeef3dbb4abe4aba16d0cd951dd128a892aa4a2331179119b679b98 https://files.pythonhosted.org/packages/88/2e/92e37ea1a4bcd78fcb04e7ded773f39027c58e8395350b46051406029f12/azure_cli-2.94.1-py3-none-any.whl
+azure-cli-core 2.94.1 pin wheel c8ac8b157754aa888151d528ab650a667422d9bb3d83e162e603d4db8344ed30 https://files.pythonhosted.org/packages/06/3f/1f20fcfb5cdf056247e513d675e3b44085f9c8d83ee781e94a3d2bc17cc4/azure_cli_core-2.94.1-py3-none-any.whl
 azure-cli-telemetry 1.1.0 pin wheel 2fc12608c0cf0ea6e69b392af9cab92f1249340b8caff7e9674cf91b3becb337 https://files.pythonhosted.org/packages/7e/23/5940808a891282e7fdd240d689aedc91bc945b4eb653c15e694f45a4babc/azure_cli_telemetry-1.1.0-py3-none-any.whl
 azure-common 1.1.22 pin wheel c068d7379d6dc2f4093209cb7c3c1447e85d398374c628003aea9540d710ce4f https://files.pythonhosted.org/packages/e3/36/9946fa617f458f11766884c76c622810f4c111ee16c08eb8315e88330d66/azure_common-1.1.22-py2.py3-none-any.whl
 azure-core 1.39.0 pin wheel 4ac7b70fab5438c3f68770649a78daf97833caa83827f91df9c14e0e0ea7d34f https://files.pythonhosted.org/packages/7e/d6/8ebcd05b01a580f086ac9a97fb9fac65c09a4b012161cc97c21a336e880b/azure_core-1.39.0-py3-none-any.whl
@@ -132,7 +132,7 @@ microsoft-security-utilities-secret-masker 1.0.0b4 dep wheel 0429fcaad10fc8ae3f9
 msal 1.39.0 pin wheel 2d2577886906cd7293850dffa2da29119966c213bfc6ec0cecf8bf7621e1ca77 https://files.pythonhosted.org/packages/a4/32/178457385925ce301c7b3232bd85665d4df57da39568b62dcfc74031873f/msal-1.39.0-py3-none-any.whl
 msal-extensions 1.3.1 pin wheel 96d3de4d034504e969ac5e85bae8106c8373b5c6568e4c8fa7af2eca9dbe6bca https://files.pythonhosted.org/packages/5e/75/bd9b7bb966668920f06b200e84454c8f3566b102183bc55c5473d96cb2b9/msal_extensions-1.3.1-py3-none-any.whl
 msrest 0.7.1 pin wheel 21120a810e1233e5e6cc7fe40b474eeb4ec6f757a15d7cf86702c369f9567c32 https://files.pythonhosted.org/packages/15/cf/f2966a2638144491f8696c27320d5219f48a072715075d168b31d3237720/msrest-0.7.1-py3-none-any.whl
-oauthlib 3.2.2 pin wheel 8139f29aac13e25d502680e9e19963e83f16838d48a0d71c287fe40e7067fbca https://files.pythonhosted.org/packages/7e/80/cab10959dc1faead58dc8384a781dfbf93cb4d33d50988f7a69f1b7c9bbe/oauthlib-3.2.2-py3-none-any.whl
+oauthlib 4.0.1 pin wheel 498a298876e996301950a5b053d12c31628bb7b895db03666430c69ce182eb61 https://files.pythonhosted.org/packages/df/ef/3b8adde1b32a6f540758bff734d3442c621734c83708e5f02b0ba2f43b84/oauthlib-4.0.1-py3-none-any.whl
 packaging 26.3 pin wheel d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c https://files.pythonhosted.org/packages/63/34/ba1c580383c9eada3711951fef0795c80b829a078d72188184bcab9dd527/packaging-26.3-py3-none-any.whl
 paramiko 5.0.0 pin wheel b7044611c30140d9a75261653210e2002977b71a0497ff3ba0d98d7edbf62f7c https://files.pythonhosted.org/packages/82/5b/eadf6d45de38d30ab603f49393b6cd2cbe7e233af8cf90197e32782b68a9/paramiko-5.0.0-py3-none-any.whl
 pbr 7.0.3 pin wheel ff223894eb1cd271a98076b13d3badff3bb36c424074d26334cd25aebeecea6b https://files.pythonhosted.org/packages/c0/db/61efa0d08a99f897ef98256b03e563092d36cc38dc4ebe4a85020fe40b31/pbr-7.0.3-py2.py3-none-any.whl
@@ -155,7 +155,7 @@ six 1.16.0 pin wheel 8abb2f1d86890a2dfb989f9a77cfcfd3e47c2a354b01111771326f8aa26
 sshtunnel 0.1.5 pin wheel 5eee2e414c3fd9e9ef5d058bebece272a6aae928849ef7f2d9561b7fffab7aea https://files.pythonhosted.org/packages/38/7d/6f19be1ee49cee9593c5ac3aa1fb38fe30eaf1520114e08dee2ab2a45855/sshtunnel-0.1.5-py2.py3-none-any.whl
 tabulate 0.8.9 pin wheel d7c013fe7abbc5e491394e10fa845f8f32fe54f8dc60c6622c6cf482d25d47e4 https://files.pythonhosted.org/packages/ca/80/7c0cad11bd99985cfe7c09427ee0b4f9bd6b048bd13d4ffb32c6db237dfb/tabulate-0.8.9-py3-none-any.whl
 typing-extensions 4.16.0 dep wheel 481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl
-urllib3 2.7.0 pin wheel 9fb4c81ebbb1ce9531cce37674bbc6f1360472bc18ca9a553ede278ef7276897 https://files.pythonhosted.org/packages/7f/3e/5db95bcf282c52709639744ca2a8b149baccf648e39c8cc87553df9eae0c/urllib3-2.7.0-py3-none-any.whl
+urllib3 2.8.0 pin wheel 0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3 https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl
 wcwidth 0.1.7 pin wheel f4ebe71925af7b40a864553f761ed559b43544f8f71746c2d756c7fe788ade7c https://files.pythonhosted.org/packages/7e/9f/526a6947247599b084ee5232e4f9190a38f398d7300d866af3ab571a5bfe/wcwidth-0.1.7-py2.py3-none-any.whl
 websocket-client 1.8.0 pin wheel 17b44cc997f5c498e809b22cdf2d9c7a9e71c02c8cc2b6c56e7c2d1239bfa526 https://files.pythonhosted.org/packages/5a/84/44687a29792a70e111c5c477230a72c4b957d88d16141199bf9acb7537a3/websocket_client-1.8.0-py3-none-any.whl
 wrapt 2.5.2 dep wheel 61eb54e9540ea522c2c4752a57549a83d3c67e6704ed708403d28e067aaf90f0 https://files.pythonhosted.org/packages/77/8b/1ea57b936b70f98e8e7620a352578096d778dbee95b262f73c066d210ffb/wrapt-2.5.2-py3-none-any.whl
