@@ -87,3 +87,16 @@ that the hand-edited QDF file draws warnings before `fix-qdf` and none after.
 **The fix:** build.sh stages `LICENSE.txt` alone, copies `NOTICE.md` into the package (`files[]` lists it), and adds two `THIRD-PARTY-NOTICES.md` sections taken from the pinned source: `sha2.c`'s `(LICENSE BEGIN)` … `(LICENSE END)` block and `MD5_native.cc`'s RSA block. It prints `qpdf-notices: PASS …` and stops unless `NOTICE.md` names Projet RNRT SAPHIR with the permission sentence and both extracted blocks are complete. `scripts/build-common.sh` is unchanged.
 
 **cert/licence.mjs against the published @ai-ecoverse/wasm-qpdf@12.4.2-9** (`run.mjs --package qpdf --tarball ai-ecoverse-wasm-qpdf-12.4.2-9.tgz --spec licence.mjs --kernel @ai-ecoverse/slicc-kernel@1.110.1 --users enforce`): `cert-run: FAIL qpdf fail`, at `package.json files[] lists NOTICE.md: ["README.md","LICENSE","THIRD-PARTY-NOTICES.md","bin"]`. `licenceFileErrors` on the unpacked 12.4.2-9 tarball gives `NOTICE.md is not in the package` and `THIRD-PARTY-NOTICES.md lacks` `sphlib 3.0 SHA-2`, `Copyright (c) 2007-2010 Projet RNRT SAPHIR`, `Copyright (C) 1991-2, RSA Data Security, Inc. Created 1991.` and the MD5 retention sentence. The 12.4.2-10 staging (the new build.sh lines run on the pinned qpdf-12.4.2.tar.gz, sha256 `8a58af5b…`) gives none.
+
+## 12.4.3-1: SOURCE_DATE_EPOCH, and the version from recipe.yaml (homescoop#2517; 2026-12-15)
+
+`checklist.mjs` now reads the expected `qpdf --version` from `recipe.yaml`, so an upstream bump no longer needs a cert edit. The new `source-date-epoch.mjs` pins upstream 12.4.3's `SOURCE_DATE_EPOCH` support.
+
+All specs run locally with `run.mjs --package qpdf --tarball <tgz>` on slicc-kernel 1.110.1, users enforce:
+
+- **12.4.3-1** (the host-build artifact of ladder-build run 49553032613, `package.tgz` `024d2132…`, built from the same source as this head): every spec passes, `cert-run: PASS qpdf pass`.
+- **The published 12.4.2-10** (`aabeafc0…`): `cert-run: FAIL qpdf fail`, on these two specs only. `checklist.mjs` fails at `qpdf --version names recipe.yaml's 12.4.3: qpdf version 12.4.2`. `source-date-epoch.mjs` fails at its first assertion, `SOURCE_DATE_EPOCH=1700000000: qpdf --empty a second later writes the same bytes (/ID 954040d0… vs 8dc515e5…)`.
+
+A probe on the same two tarballs shows that each of the spec's other checks fails on 12.4.2-10 too. With `SOURCE_DATE_EPOCH` set, `e.pdf`, `other.pdf` and the `--deterministic-id` output had three different IDs. `SOURCE_DATE_EPOCH=soon` returned rc 0 with no message. The attachment dates were the local clock, `D:20261215153414+01'00'`. On 12.4.3-1 all three IDs are `e84d884e…`, `soon` returns rc 2 with `qpdf: invalid value for SOURCE_DATE_EPOCH: soon` and leaves a 0-byte `bad.pdf`, and both dates are `D:20231114221320Z`. The unset and empty controls pass on both builds.
+
+`scripts/test/qpdf-cert-version.test.mjs` fails on the old `checklist.mjs` (0 pass, 1 fail: it exports no `recipeVersion`) and passes here (6 of 6). It also fails any qpdf spec that names a qpdf version.

@@ -10,7 +10,7 @@
     "@ai-ecoverse/wasm-coreutils@9.12.0-9"
   ],
   "checklist": [
-    "qpdf --version is 12.4.2; --check on a generated 3-page PDF: 'No syntax or stream encoding errors'; --show-npages 3",
+    "qpdf --version is recipe.yaml's version (scripts/test/qpdf-cert-version.test.mjs); --check on a generated 3-page PDF: 'No syntax or stream encoding errors'; --show-npages 3",
     "pdftk cat: qpdf --empty --pages a.pdf b.pdf -- m.pdf has 5 pages, texts in order",
     "page ranges: '. 5,1-2' and 'z-1' reorder pages as asked",
     "pdftk burst: --split-pages writes page-1..5.pdf, page-4 is 'Bravo one' alone",
@@ -30,6 +30,7 @@
     "build gate (homescoop#918, #1354, build.sh): qpdf-deps: PASS only when CMakeCache.txt has no pc_zlib_FOUND or pc_libjpeg_FOUND and qpdf's link.txt names $PREFIX/lib/libz.a and $PREFIX/lib/libjpeg.a",
     "reproducible (homescoop#1354 C2, #808): qpdf is off scripts/reproducible-pending.json, so ladder-build's reproducible job rebuilds and compares it (scripts/test/reproducible-optin.test.mjs)",
     "licence (homescoop#1750, cert/licence.mjs): the tarball ships upstream NOTICE.md (qpdf's copyright, the Rijndael public-domain note, and sphlib 3.0's Projet RNRT SAPHIR copyright with its MIT permission notice), package.json files[] lists it, LICENSE is the Apache License 2.0, and THIRD-PARTY-NOTICES.md carries libqpdf/sha2.c's sphlib notice and libqpdf/MD5_native.cc's RSA Data Security MD5 notice. The published 12.4.2-9 fails it (NEGATIVE.md)",
+    "SOURCE_DATE_EPOCH (12.4.3, homescoop#2517, cert/source-date-epoch.mjs): with SOURCE_DATE_EPOCH=1700000000, qpdf --empty writes the same bytes a second later and under another output name, the same bytes as --deterministic-id; unset or empty, the /ID still comes from the clock; SOURCE_DATE_EPOCH=soon is rc 2, 'invalid value for SOURCE_DATE_EPOCH: soon', with an empty output file left as upstream leaves it; --add-attachment's default /CreationDate and /ModDate are D:20231114221320Z. The published 12.4.2-10 fails it (NEGATIVE.md)",
     "toolchain (homescoop#1354, scripts/test/qpdf-toolchain.test.mjs, build.sh): qpdf builds with the patched emscripten 6.0.9 tree (scripts/emscripten-tree.sh), whose LLVM has fd76c9bdf103 (CFG Stackify iterates a MapVector); build.sh prints qpdf-toolchain: PASS only when emcc is the tree's and reports 6.0.9. On emsdk 4.0.23, QPDF.cc compiled 32 times gave two objects (15 and 17); on the tree, one (32 of 32)"
   ],
   "users": "enforce"
