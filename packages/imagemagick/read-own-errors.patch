@@ -1,6 +1,6 @@
 --- a/MagickCore/constitute.c
 +++ b/MagickCore/constitute.c
-@@ -605,7 +605,7 @@
+@@ -616,7 +616,7 @@
      }
  }
  
@@ -9,7 +9,7 @@
    const MagickBooleanType postprocess,ExceptionInfo *exception)
  {
    char
-@@ -995,6 +995,25 @@
+@@ -1016,6 +1016,25 @@
    return(GetFirstImageInList(image));
  }
  

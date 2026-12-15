@@ -52,5 +52,24 @@ export default async function mogrify(ctx) {
   assert.deepEqual([await size('o2.png'), await size('o3.png')], ['PNG 10 20', 'PNG 10 20'], `mogrify goes on after a failed encode: o2.png and o3.png rotated (homescoop#1655): ${enc.stderr}`);
   const ls3 = await run(['magick', 'identify', '-format', '%f\n', '*']);
   assert.deepEqual(ls3.stdout.trim().split('\n').sort(), ['a.png', 'b.jpg', 'big.png', 'o1.png', 'o2.png', 'o3.png', 's.jpg', 's.png', 's.webp'], `no stray files after the failed files: ${ls3.stdout}`);
-  console.log('mogrify: in place without -format/-path (a.png, b.jpg 400x300 -> 200x150); -format webp/jpg over existing targets writes WEBP/JPEG bytes (homescoop#624); after a missing or failed file mogrify goes on with the rest and exits 1 naming it (homescoop#1655)');
+  await ctx.write('/tmp/mogt/out/.keep', '');
+  const runT = (argv) => ctx.run(argv, { cwd: '/tmp/mogt' });
+  const sizeT = async (f) => (await runT(['magick', 'identify', '-format', '%m %w %h', f])).stdout;
+  for (const f of ['t.png', 'real.png', 'p.png']) {
+    const mkT = await runT(['magick', '-size', '40x20', 'xc:red', f]);
+    assert.equal(mkT.status, 0, mkT.stderr);
+  }
+  const prepT = await runT(['bash', '-c', 'ln -s real.png l.png && touch -d @1000000000 t.png real.png && stat -c "%Y" t.png real.png']);
+  assert.equal(prepT.stdout, '1000000000\n1000000000\n', `t.png and real.png dated @1000000000: ${prepT.stdout}${prepT.stderr}`);
+  const keep = await runT(['mogrify', '-define', 'preserve-timestamp=true', '-resize', '50%', 't.png', 'l.png']);
+  assert.equal(keep.status, 0, `mogrify -define preserve-timestamp=true t.png l.png: rc ${keep.status} ${keep.stderr}`);
+  assert.deepEqual([await sizeT('t.png'), await sizeT('real.png')], ['PNG 20 10', 'PNG 20 10'], 'mogrify -define preserve-timestamp=true resizes t.png and, through the link l.png, real.png');
+  const kept = await runT(['bash', '-c', 'stat -c "%Y %F" t.png real.png; stat -c "%F" l.png; readlink l.png; ls']);
+  assert.equal(kept.stdout, '1000000000 regular file\n1000000000 regular file\nsymbolic link\nreal.png\nl.png\nout\np.png\nreal.png\nt.png\n', `in-place mogrify -define preserve-timestamp=true keeps the mtime of t.png (the rename path) and of real.png through the symlink l.png (the copy path), l.png stays a link, no stray files (upstream 7.1.2-37; 7.1.2-36-3 dated both now): ${kept.stdout}${kept.stderr}`);
+  const viaPath = await runT(['mogrify', '-path', 'out', '-resize', '50%', '--', 'p.png']);
+  assert.equal(viaPath.status, 0, `mogrify -path out -- p.png: rc ${viaPath.status} ${viaPath.stderr}`);
+  assert.deepEqual([await sizeT('out/p.png'), await sizeT('p.png')], ['PNG 20 10', 'PNG 40 20'], `mogrify -path out -resize 50% -- p.png writes out/p.png and leaves p.png (upstream 7.1.2-37): ${viaPath.stderr}`);
+  const outLs = await runT(['ls', '-A', 'out']);
+  assert.equal(outLs.stdout, '.keep\np.png\n', `out holds p.png and nothing else (7.1.2-36-3 wrote out/--): ${outLs.stdout}${outLs.stderr}`);
+  console.log('mogrify: in place without -format/-path (a.png, b.jpg 400x300 -> 200x150); -format webp/jpg over existing targets writes WEBP/JPEG bytes (homescoop#624); after a missing or failed file mogrify goes on with the rest and exits 1 naming it (homescoop#1655); -define preserve-timestamp=true keeps the mtime on the rename and the symlink copy path, and -path out -- p.png writes out/p.png (upstream 7.1.2-37)');
 }

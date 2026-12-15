@@ -349,3 +349,30 @@ Checked locally: the regenerated write-temp-then-rename.patch (`diff -u` against
 ## 7.1.2-36-3: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 7.1.2-36-3 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 7.1.2-36-2 in `bin/magick.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## 7.1.2-37-1: upstream ImageMagick 7.1.2-37 (homescoop#2513; 2026-12-15)
+
+Against the published 7.1.2-36-3, `checklist.mjs` fails at its first assertion, as at every upstream bump: `magick -version` reports `Version: ImageMagick 7.1.2-36`, and the spec requires recipe.yaml's `7.1.2-37`.
+
+All eight patches are regenerated against the 7.1.2-37 tarball (sha256 197726f9…, the recipe's), each against the tree the patches before it leave, so that in their order every hunk applies at its own line with no offset and no fuzz (GNU patch 2.8.1, `-F0`). Three needed more than new line numbers. In mogrify-inplace-keep-mode-owner.patch, the last hunk replaces the target in the same place, MogrifyImageCommand's write of the temporary file, after upstream's new code: upstream 7.1.2-37 now chmods the temporary file to the target's mode & 0777, dates it when `-define preserve-timestamp=true` is given, and removes it when the rename fails. In mogrify-per-file-status.patch, the context of the last hunk names `option` where 7.1.2-36 had `argv[i]`. In path-policy-keep-errno.patch, errno is still restored right after the realpath call, which is now followed by upstream's `resolved_path` fallback.
+
+- **`-define preserve-timestamp=true`, `mogrify.mjs`.** Upstream 7.1.2-37 dates the temporary file and then renames it, so in-place mogrify keeps the file's time; 7.1.2-36 dated the old file just before replacing it, and the time was lost. The patch's copy path (a symlink, a file with more than one link, another user's file, or a temporary file in `$TMPDIR`) writes the image into the target, which dates it now, so the patch now dates the target again after that copy. With t.png and real.png dated @1000000000 and l.png a symlink to real.png, 7.1.2-36-3's patch set gives:
+
+  ```text
+  $ magick mogrify -define preserve-timestamp=true -resize 50% t.ppm l.ppm; stat -f "%m %HT" t.ppm real.ppm
+  1797331290 Regular File
+  1797331290 Regular File
+  ```
+
+  7.1.2-37 with this PR's patches keeps `1000000000` for both, and without the new line in the patch real.ppm (the copy path) is again dated now (`1797331318`).
+
+- **`mogrify -path out -- p.png`, `mogrify.mjs`.** 7.1.2-36 built the `-path` output name from the current argument, which after `--` is `--` itself, so the image went to `out/--` and `out/p.png` didn't exist:
+
+  ```text
+  $ magick mogrify -path out -resize 50% -- p.ppm; ls -A out
+  --
+  ```
+
+  Upstream 7.1.2-37 takes the name from the file. With 7.1.2-37, `out` holds `p.ppm` (20x10), and `p.ppm` stays 40x20.
+
+Checked locally with native builds (no delegates, PPM files) of the 7.1.2-36 tarball with origin/main's patches (7.1.2-36-3's patch set) and of the 7.1.2-37 tarball with this PR's patches; mogrify.c, constitute.c and policy.c compile without warnings under `-Wall -Wextra`. The cert's own run of these rows is CI's: the kernel isn't run locally. The rows before them in mogrify.mjs and the other specs are unchanged.

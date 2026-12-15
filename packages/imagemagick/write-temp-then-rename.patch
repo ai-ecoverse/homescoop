@@ -8,7 +8,7 @@
  #include "MagickCore/string_.h"
  #include "MagickCore/string-private.h"
  #include "MagickCore/timer.h"
-@@ -1564,6 +1565,258 @@
+@@ -1615,6 +1616,258 @@
  %    o exception: return any errors or warnings in this structure.
  %
  */
@@ -267,7 +267,7 @@
  MagickExport MagickBooleanType WriteImages(const ImageInfo *image_info,
    Image *images,const char *filename,ExceptionInfo *exception)
  {
-@@ -1593,12 +1846,37 @@
+@@ -1644,12 +1897,37 @@
    Image
      *p;
  
@@ -303,9 +303,9 @@
 +  atomic_existed=MagickFalse;
 +  atomic_mode=0;
    assert(exception != (ExceptionInfo *) NULL);
-   write_info=CloneImageInfo(image_info);
-   *write_info->magick='\0';
-@@ -1616,6 +1894,155 @@
+   images=GetFirstImageInList(images);
+   if (images == (Image *) NULL)
+@@ -1667,6 +1945,155 @@
    sans_exception=DestroyExceptionInfo(sans_exception);
    if (*write_info->magick == '\0')
      (void) CopyMagickString(write_info->magick,images->magick,MagickPathExtent);
@@ -461,7 +461,7 @@
    p=images;
    for ( ; GetNextImageInList(p) != (Image *) NULL; p=GetNextImageInList(p))
    {
-@@ -1640,12 +2067,15 @@
+@@ -1691,12 +2118,15 @@
    progress_monitor=(MagickProgressMonitor) NULL;
    progress=0;
    number_images=GetImageListLength(images);
@@ -478,7 +478,7 @@
      if (write_info->blob != (void *) NULL)
        SyncBlobStream(write_info,p,images);
      if (number_images != 1)
-@@ -1664,5 +2094,34 @@
+@@ -1715,5 +2145,34 @@
        }
    }
    write_info=DestroyImageInfo(write_info);
