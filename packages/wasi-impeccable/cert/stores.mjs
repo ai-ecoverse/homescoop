@@ -84,7 +84,10 @@ export default async function ({ run, write, read, assert }) {
   const focused = await imp(['context', '--focus=web', '--target', 'apps/web']);
   clean('context --focus=web', focused);
   assert.equal(focused.status, 0, show('context --focus=web', focused));
-  assert.match(focused.stdout, /^RESOLVED_CONTEXT:$/m, show('context --focus=web', focused));
+  const resolved = /^RESOLVED_CONTEXT: (\{.*\})$/m.exec(focused.stdout);
+  assert.ok(resolved, show('context --focus=web', focused));
+  assert.equal(JSON.parse(resolved[1]).targetPath, 'apps/web', show('context --focus=web', focused));
+  assert.equal(JSON.parse(resolved[1]).targetExists, true, show('context --focus=web', focused));
 
   const quiet = await imp(['foundations', 'apps/web', '--quiet']);
   clean('foundations --quiet', quiet);

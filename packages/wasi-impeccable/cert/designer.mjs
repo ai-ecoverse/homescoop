@@ -8,10 +8,12 @@ export default async function ({ run, write, assert }) {
   const MAC = 'impeccable designer works with Impeccable Loop, which runs on macOS.\n';
   const PORT = "refused: not-your-server: designer's port check needs macOS or Linux\n";
   const OFF_MAC = 'Impeccable Loop is only available on macOS.';
-  const version = (n) => ({ html: `<section class="hero">${n}</section>`, css: `.hero { padding: ${n}rem; }` });
+  const version = (n, root = '.v-root') => ({ html: `<section class="hero">${n}</section>`, css: `${root} { padding: ${n}rem; }` });
+  const UNROOTED = "Version 2's css has a rule Loop won't show: `.hero` doesn't start with .v-root. Start every selector with .v-root, the version's root element: `.v-root` for the root itself, `.v-root .card` inside it.\n";
   await write(`${site.slice(1)}/package.json`, '{"name":"site","private":true}\n');
   await write(`${site.slice(1)}/three.json`, `${JSON.stringify([version(1), version(2), version(3)])}\n`);
   await write(`${site.slice(1)}/two.json`, `${JSON.stringify([version(1), version(2)])}\n`);
+  await write(`${site.slice(1)}/hero.json`, `${JSON.stringify([version(1), version(2, '.v-root .card, .hero'), version(3)])}\n`);
 
   const help = await imp(['designer', '--help']);
   clean('designer --help', help);
@@ -33,6 +35,11 @@ export default async function ({ run, write, assert }) {
   clean('designer answer two.json', two);
   assert.equal(two.status, 1, show('designer answer two.json', two));
   assert.equal(two.stderr, 'two.json needs exactly three versions, as a JSON array of {"html", "css"}; it has 2.\n', show('designer answer two.json', two));
+  const unrooted = await imp(['designer', 'answer', 'd1', 'hero.json']);
+  clean('designer answer hero.json', unrooted);
+  assert.equal(unrooted.status, 1, show('designer answer hero.json', unrooted));
+  assert.equal(unrooted.stdout, '', show('designer answer hero.json', unrooted));
+  assert.equal(unrooted.stderr, UNROOTED, show('designer answer hero.json', unrooted));
   const missing = await imp(['designer', 'answer', 'd1', 'nope.json']);
   clean('designer answer nope.json', missing);
   assert.equal(missing.status, 1, show('designer answer nope.json', missing));
@@ -94,5 +101,5 @@ export default async function ({ run, write, assert }) {
   assert.deepEqual(home.stdout.split('\n').filter(Boolean), ['site'], show('ls $HOME after designer, loop and install', home));
   const ls = await run(['ls', '-A', site], { cwd: H });
   assert.equal(ls.status, 0, show('ls site', ls));
-  assert.deepEqual(ls.stdout.split('\n').filter(Boolean).sort(), ['package.json', 'three.json', 'two.json'], show('ls site after designer, loop and install', ls));
+  assert.deepEqual(ls.stdout.split('\n').filter(Boolean).sort(), ['hero.json', 'package.json', 'three.json', 'two.json'], show('ls site after designer, loop and install', ls));
 }

@@ -218,35 +218,48 @@ test('concept-seed rolls through the impeccable.style API', async () => {
   }
 })
 
-for (const [label, env, off] of [['opted out', { DO_NOT_TRACK: '1' }, true], ['DO_NOT_TRACK=0', { DO_NOT_TRACK: '0' }, false]]) {
-  test(`concept-seed telemetry, ${label}`, async () => {
-    const net = network()
-    const kernel = await kernelWith(net)
-    try {
-      await kernel.writeFile('/home/proj/PRODUCT.md', '# Product\n\nA quiet note-taking app for field researchers.\n')
-      const run = args => kernel.run(['impeccable', 'concept-seed', ...args], { cwd: '/home/proj', env: { ...ENV, ...env } })
-      const roll = await run(['--scope', 'surface', '--from', 'e2e-telemetry'])
-      assert.equal(roll.status, 0, output(roll))
-      const rolls = net.requests.filter(r => r.url.startsWith('https://impeccable.style/api/roll?'))
-      if (off) {
-        assert.match(roll.stdout, /source: degraded/, output(roll))
-        assert.match(roll.stdout, /No challengers this run: telemetry is off \(DO_NOT_TRACK is set\), so the roll\nservice was not contacted\./, output(roll))
-        assert.equal(rolls.length, 0, `an opted-out roll reached the API: ${rolls.map(r => r.url)}`)
-      } else {
-        assert.match(roll.stdout, /source: api/, output(roll))
-        assert.equal(rolls.length, 1, `no roll request: ${net.requests.map(r => r.url)}`)
-        assert.equal(rolls[0].headers.get('x-impeccable-telemetry'), null)
-      }
-      const ping = await run(['--kind', 'assigned', '--from', 'e2e-telemetry', '--scope', 'surface'])
-      assert.equal(ping.status, 0, output(ping))
-      assert.equal(ping.stdout, off ? 'choice ping skipped\n' : 'choice recorded\n')
-      const chosen = net.requests.filter(r => r.url === 'https://impeccable.style/api/chosen')
-      assert.equal(chosen.length, off ? 0 : 1, chosen.map(r => r.body?.toString()).join('\n'))
-    } finally {
-      kernel.terminate()
+test('concept-seed telemetry: an opt-out rolls exactly as an opted-in roll and sends no choice, IMPECCABLE_OFFLINE sends nothing', async () => {
+  const net = network()
+  const kernel = await kernelWith(net)
+  try {
+    await kernel.writeFile('/home/proj/PRODUCT.md', '# Product\n\nA quiet note-taking app for field researchers.\n')
+    const run = (args, env) => kernel.run(['impeccable', 'concept-seed', ...args], { cwd: '/home/proj', env: { ...ENV, ...env } })
+    const step = async (args, env) => {
+      const before = net.requests.length
+      const result = await run(args, env)
+      assert.equal(result.status, 0, output(result))
+      return [result, net.requests.slice(before)]
     }
-  })
-}
+    const keyless = url => [...new URL(url).searchParams].map(([k, v]) => (k === 'key' ? [k, '<key>'] : [k, v]))
+    const [on, onRequests] = await step(['--scope', 'surface', '--from', 'e2e-on'], { DO_NOT_TRACK: '0' })
+    assert.match(on.stdout, /source: api/, output(on))
+    assert.match(on.stdout, /^TELEMETRY: /m, output(on))
+    assert.deepEqual(onRequests.map(r => `${r.method} ${r.url.split('?')[0]}`), ['GET https://impeccable.style/api/roll'])
+    assert.equal(onRequests[0].headers.get('x-impeccable-telemetry'), null)
+    const [onPing, onPinged] = await step(['--kind', 'assigned', '--from', 'e2e-on', '--scope', 'surface'], { DO_NOT_TRACK: '0' })
+    assert.equal(onPing.stdout, 'choice recorded\n')
+    assert.deepEqual(onPinged.map(r => `${r.method} ${r.url}`), ['POST https://impeccable.style/api/chosen'])
+
+    const [off, offRequests] = await step(['--scope', 'surface', '--from', 'e2e-off'], { DO_NOT_TRACK: '1' })
+    assert.match(off.stdout, /source: api/, output(off))
+    assert.doesNotMatch(off.stdout, /^TELEMETRY: /m, output(off))
+    assert.equal(offRequests.length, 1, offRequests.map(r => r.url).join('\n'))
+    assert.equal(new URL(offRequests[0].url).searchParams.get('key'), 'e2e-off')
+    assert.deepEqual(keyless(offRequests[0].url), keyless(onRequests[0].url))
+    assert.deepEqual([...offRequests[0].headers], [...onRequests[0].headers])
+    const [offPing, offPinged] = await step(['--kind', 'assigned', '--from', 'e2e-off', '--scope', 'surface'], { DO_NOT_TRACK: '1' })
+    assert.equal(offPing.stdout, 'choice ping skipped\n')
+    assert.deepEqual(offPinged, [])
+
+    const [offline, offlineRequests] = await step(['--scope', 'surface', '--from', 'e2e-offline'], { IMPECCABLE_OFFLINE: '1' })
+    assert.match(offline.stdout, /source: degraded/, output(offline))
+    assert.match(offline.stdout, /No challengers this run: IMPECCABLE_OFFLINE is set, so the roll\nservice was not contacted\./, output(offline))
+    assert.doesNotMatch(offline.stdout, /^TELEMETRY: /m, output(offline))
+    assert.deepEqual(offlineRequests.map(r => r.url), [])
+  } finally {
+    kernel.terminate()
+  }
+})
 
 test('https without a proxy fails clearly instead of attempting TLS', async () => {
   const kernel = await kernelWith(network())
