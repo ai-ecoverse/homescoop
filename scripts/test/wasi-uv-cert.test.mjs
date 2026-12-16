@@ -422,6 +422,51 @@ test("NEGATIVE: one-python.mjs fails the published 0.13.10-1 as npm resolves it 
     "@ai-ecoverse/wasi-uv@0.13.10-1 pins @ai-ecoverse/wasix-python 3.14.2-24, but the catalog's python (npm latest) is 3.15.2-2",
     'a second python: node_modules/@ai-ecoverse/wasi-uv/node_modules/@ai-ecoverse/wasix-python 3.14.2-24',
   ]);
-  assert.match(onePythonErrors({ manifest: PUBLISHED_0_13_10_1, meta: certMeta, catalog: '3.15.2-2', lock })[0], /needsInstall runs uv on @ai-ecoverse\/wasix-python@3\.15\.2-2, not the 3\.14\.2-24/);
+  assert.match(onePythonErrors({ manifest: PUBLISHED_0_13_10_1, meta: certMeta, catalog: '3.15.2-2', lock })[0], new RegExp(`needsInstall runs uv on @ai-ecoverse/wasix-python@${PY.version.replaceAll('.', '\\.')}, not the 3\\.14\\.2-24`));
   assert.match(onePythonErrors({ manifest: { name: pkg.name, version: '0.13.10-9', dependencies: { [PYTHON]: pythonSeries('3.15.2-1') } }, meta: certMeta, catalog: '3.15.2-2', lock: { packages: { [`node_modules/${PYTHON}`]: { version: '3.15.2-2' } } } })[0], /not one exact X\.Y\.Z-N/);
+});
+
+const PUBLISHED_0_13_13_1 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.13-1.package.json', import.meta.url), 'utf8'));
+const NESTED = `node_modules/${pkg.name}/node_modules/${PYTHON}`;
+
+test("NEGATIVE: the published 0.13.13-1 pins wasix-python 3.15.2-2 and fails one-python.mjs and python.mjs next to the python this package pins as npm latest", () => {
+  assert.equal(PUBLISHED_0_13_13_1.name, pkg.name);
+  assert.equal(PUBLISHED_0_13_13_1.version, '0.13.13-1');
+  const { dependencies, version, ...rest } = PUBLISHED_0_13_13_1;
+  const { dependencies: nowDeps, version: nowVersion, ...now } = pkg;
+  assert.deepEqual(rest, now, '0.13.13-1 and this package differ only in their version and their python');
+  assert.deepEqual(Object.keys(dependencies), Object.keys(nowDeps));
+  assert.notEqual(version, nowVersion);
+  const old = pythonPin(PUBLISHED_0_13_13_1);
+  assert.equal(old, '3.15.2-2');
+  assert.notEqual(old, PY.version);
+  assert.equal(pythonRelease(old).minor, PY.minor, 'the same 3.15 series: only the exact pin nests a second python');
+  const lock = { packages: {
+    '': { name: 'neg' },
+    [`node_modules/${pkg.name}`]: { version: '0.13.13-1' },
+    [NESTED]: { version: old },
+    [`node_modules/${PYTHON}`]: { version: PY.version },
+  } };
+  assert.deepEqual(onePythonErrors({ manifest: PUBLISHED_0_13_13_1, meta: certMeta, catalog: PY.version, lock }), [
+    `cert/meta.json needsInstall runs uv on ${PYTHON}@${PY.version}, not the 3.15.2-2 ${pkg.name}@0.13.13-1 pins`,
+    `${pkg.name}@0.13.13-1 pins ${PYTHON} 3.15.2-2, but the catalog's python (npm latest) is ${PY.version}`,
+    `a second python: ${NESTED} 3.15.2-2`,
+  ]);
+  assert.deepEqual(onePythonErrors({ manifest: pkg, meta: certMeta, catalog: PY.version, lock: { packages: { '': { name: 'pos' }, [`node_modules/${pkg.name}`]: { version: pkg.version }, [`node_modules/${PYTHON}`]: { version: PY.version } } } }), []);
+  assert.throws(() => checkPin(assert, PUBLISHED_0_13_13_1, PY), new RegExp(`@ai-ecoverse/wasi-uv@0\\.13\\.13-1 pins @ai-ecoverse/wasix-python 3\\.15\\.2-2, but the python beside it is ${PY.version.replaceAll('.', '\\.')}: npm nests 3\\.15\\.2-2 under uv`));
+  assert.throws(() => checkFind(assert, 'uv python find', ran(listSays(pythonRelease(old).patch)), PY), /no other python/);
+});
+
+test("npm: the published 0.13.13-1 needs a second python next to the one this package pins, and this package needs none", () => {
+  const work = mkdtempSync(join(tmpdir(), 'wasi-uv-one-python-'));
+  const offline = ['--offline', '--cache', join(work, 'cache'), '--loglevel', 'error'];
+  try {
+    const python = fakePython(PY.version, work);
+    const lock = lockFor(manifestTarball(work, pkg), python, work, [], offline);
+    assert.equal(lock.packages[`node_modules/${PYTHON}`].version, PY.version);
+    assert.equal(lock.packages[NESTED], undefined);
+    assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_13_13_1), python, work, [], offline), /ENOTCACHED/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
 });
