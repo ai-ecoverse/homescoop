@@ -1,6 +1,6 @@
 # `@ai-ecoverse/py-cryptography`
 
-[cryptography](https://cryptography.io) 50.0.2 for slicc WASIX CPython 3.15 (`cpython-315-wasm32-wasix`): hashes, HMAC, AES-GCM and the other ciphers, RSA, EC, Ed25519 and X25519 keys, X.509 certificates, Fernet, and PEM, DER and OpenSSH serialization, with OpenSSL 3.5.9 linked in.
+[cryptography](https://cryptography.io) 51.0.0 for slicc WASIX CPython 3.15 (`cpython-315-wasm32-wasix`): hashes, HMAC, AES-GCM and the other ciphers, RSA, EC, Ed25519 and X25519 keys, X.509 certificates, Fernet, and PEM, DER and OpenSSH serialization, with OpenSSL 3.5.9 linked in.
 
 ```sh
 python3 -c "from cryptography.hazmat.backends.openssl import backend; print(backend.openssl_version_text())"

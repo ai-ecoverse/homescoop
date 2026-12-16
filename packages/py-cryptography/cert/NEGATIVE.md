@@ -1,5 +1,83 @@
 # py-cryptography: negative proof
 
+## 51.0.0-1: cryptography 51.0.0, built from source (2026-12-16)
+
+### 50.0.2-2 fails the 51.0.0 specs
+
+Run with a throwaway ctx (`run`, `write`, `read`, `assert`) on slicc-kernel
+1.204.4's Node entry (the root package.json's cert kernel), with npm
+`@ai-ecoverse/py-cryptography@50.0.2-2`, wasix-python 3.15.0-8, py-cffi
+2.1.1-2 and py-pycparser 3.12.0-1:
+
+- `import.mjs` and `primitives.mjs` read the version from recipe.yaml and stop
+  on it: `'50.0.2' !== '51.0.0'` (`importlib.metadata` and
+  `cryptography.__version__` both say 50.0.2).
+- `changes.mjs`: its first script exits 0 and differs from the spec in 12 of
+  its 13 rows. 50.0.2-2's output, the rows as the spec names them:
+
+```
+empty_lists: {"SubjectAlternativeName": "accepted", "IssuerAlternativeName": "accepted", "ExtendedKeyUsage": "accepted", "CertificatePolicies": "accepted"}
+empty_parse: {"san": "accepted", "ian": "accepted", "one_name": ["a.example.test"]}
+pkcs8_v2: {"p384": "ValueError", "ed25519_rfc8410": "ValueError", "other_public_key": "ValueError", "v1_with_public_key": "ValueError"}
+dek_info: {"cipher": "AES-256-CBC", "right": "accepted", "iv_too_long": "accepted"}
+ec_numbers: {"value_plus_order": "accepted", "value": true}
+update_into: {"overlapping": "accepted", "in_place": "accepted", "disjoint": [32, true]}
+decrypt_into: {"flipped_tag": "InvalidTag", "buffer_after": "7369787465656e2062797465206d7367", "good": "sixteen byte msg"}
+names: {"ia5_non_ascii": "accepted", "ia5_ascii": "1.2.840.113549.1.9.1=cafe@example.test", "numeric_build": "accepted", "numeric_ok": "2.5.4.5=1234 5678", "numeric_parse": "accepted", "rfc4514_lower": "ValueError", "rfc4514_override": "ValueError"}
+server_verifier: {"dns_ip": "accepted", "dns": "accepted", "ip": "accepted"}
+dsa: []
+fernet: {"module": "cryptography.fernet", "token": "gAAAAABpMiCAAAECAwQFBgcICQoLDA0OD47XK8fks0uhcAz0Q3SQp3hskp-Bm3molsGP7QPtJ3R9hoWJglvauniSqx_NNWC3Gg==", "decrypt": "homescoop", "expired": "InvalidToken", "round_trip": "now", "memoryview": "TypeError", "str": "TypeError"}
+pkcs7_certificates: {"added_first": 1, "added_last": 2}
+argon2id: {"alone": "2b11bc50d1f16faf5862ab4e99a777ce853c3722e80ad065c7b208ad28b95916", "threads": [true, true, true, true]}
+```
+
+  The two rows the review named are `empty_lists`/`empty_parse` (empty
+  X.509 extension lists are accepted) and `pkcs8_v2` (a version 2 key is a
+  ValueError). The Fernet token and the Argon2id key are the same on both
+  releases: Fernet moved into `_rust` in 51.0.0 and has to stay
+  wire-compatible, and the Argon2id key doesn't depend on the lanes running
+  on threads. The Argon2 deadlock 51.0.0 fixes needs two derivations to
+  hold more of OpenSSL's thread pool than it has; four threads on this
+  kernel didn't reach that on 50.0.2-2, so that row passes there.
+- `changes.mjs`'s second script, a TraditionalOpenSSL PEM whose DEK-Info IV
+  is 8 bytes for AES-256-CBC, aborts python on 50.0.2-2. The target's std is
+  panic=abort, so the openssl crate's assertion is a trap:
+
+```
+status 134
+thread '<unnamed>' (1) panicked at /cargo/registry/src/index.crates.io-1949cf8c6b5b557f/openssl-0.10.81/src/cipher_ctx.rs:176:13:
+assertion failed: iv_len <= iv.len()
+```
+
+  51.0.0 checks the IV length before it builds the cipher and raises
+  ValueError. PyPI's cryptography 50.0.2 wheel raises pyo3's
+  `PanicException` for the same PEM, and the 51.0.0 wheel ValueError.
+
+The rows were written against PyPI's CPython wheels first (macOS arm64,
+CPython 3.14): the 51.0.0 wheel gives exactly the spec's `EXPECTED`, and the
+50.0.2 wheel gives the output above, so each difference is upstream's and
+not the wasm build's.
+
+### 50.0.2-1's build.sh stops on the series pin
+
+50.0.2-2 was a repack, so build.sh never ran against the series range
+(homescoop#1939) in package.json. Its check wanted `>=3.15.0-8 <3.15.1`,
+and the first full build of 51.0.0 stopped there (ladder-build run
+49727237659): `homescoop py-cryptography: built against wasix-python
+3.15.0-8, package wants >=3.15.0-8 <3.15.1 || >=3.15.1-1 <3.15.2 || …
+(expected >=3.15.0-8 <3.15.1)`. `scripts/test/build-python-pin.test.mjs`
+runs each py-\* build.sh's pin check with the series range and fails on
+that build.sh the same way. build.sh now compares with `pythonSeries()` of
+the python.wasm it builds against, as py-bcrypt's does.
+
+### target-lexicon 0.13.5 doesn't match 51.0.0's lock
+
+51.0.0's `Cargo.lock` takes target-lexicon 0.13.6 (checksum
+`8c447be3…`). With 0.13.5 still vendored, `homescoop_rust_pyext_patch_crate`
+stops on the lock (`rust-pyext: Cargo.lock has 0 target-lexicon 0.13.5
+entries, want 1`). `target-lexicon-dl.patch` applies to 0.13.6 with
+`patch -F0`, and the recipe's sha256 for the crate is the lock's checksum.
+
 ## csr.mjs: RSA keys and CSRs work on 50.0.2-2; the AttributeError was pyOpenSSL's X509Req (homescoop#2476; 2026-12-09)
 
 homescoop#2476 reported an attribute lookup in py-cryptography while making an

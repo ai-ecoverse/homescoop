@@ -4,17 +4,16 @@ name: py-cryptography
 builder: host
 reproducible: true
 # renovate: datasource=pypi depName=cryptography
-version: "50.0.2"
+version: "51.0.0"
 npm: "@ai-ecoverse/py-cryptography"
-summary: "cryptography 50.0.2 for slicc WASIX CPython 3.15 (Rust _rust side module, OpenSSL 3.5.9 linked in)"
+summary: "cryptography 51.0.0 for slicc WASIX CPython 3.15 (Rust _rust side module, OpenSSL 3.5.9 linked in)"
 source:
   url: "https://files.pythonhosted.org/packages/source/c/cryptography/cryptography-{{version}}.tar.gz"
-  sha256: "7b46165bb56eb4704e2eaaf86f3c940d19154535d9b0ca7d6d590b04060e00d5"
+  sha256: "e0de4d4939458eb3e8efac86b398959959930babc6931572792f9ba8e5c5d47d"
 sources:
-  # The release Cargo.lock of 50.0.2 names target-lexicon 0.13.5 (pyo3-build-config's).
   target_lexicon:
-    url: "https://static.crates.io/crates/target-lexicon/target-lexicon-0.13.5.crate"
-    sha256: "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
+    url: "https://static.crates.io/crates/target-lexicon/target-lexicon-0.13.6.crate"
+    sha256: "8c447be3a2abfa84b2d91680c56600bd6b2873866de27b36ec911be705e291da"
   # Host cffi generates _openssl.c (build.rs runs _cffi_src/build_openssl.py);
   # the same cffi as @ai-ecoverse/py-cffi, whose _cffi_backend runs it.
   cffi:
@@ -34,10 +33,6 @@ sources:
     sha256: "438596cac081036d3c1d532ab7e7335eeb35567bc961749a0d5797176db0db68"
 inputs:
   - scripts/rust-pyext/**
-repack:
-  from: "50.0.2-1"
-  files:
-    - README.md
 dependencies:
   build: [wasix-python]
   host: []
@@ -46,7 +41,7 @@ about:
   homepage: https://cryptography.io
   license: Apache-2.0 OR BSD-3-Clause
   notes: |
-    Cross-built from the PyPI sdist: the Rust crate src/rust (pyo3 0.29,
+    Cross-built from the PyPI sdist: the Rust crate src/rust (pyo3 0.30,
     abi3) with cargo for wasix-org/rust's wasm32-wasmer-wasi-dl target, as a
     dylink.0 side module (cryptography/hazmat/bindings/_rust.cpython-315-wasm32-wasix.so)
     that python.wasm loads by dlopen; scripts/rust-pyext.sh has the

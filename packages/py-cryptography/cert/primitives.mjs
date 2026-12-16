@@ -1,6 +1,10 @@
 // Hashes, HMAC, AEADs, Fernet and the bundled OpenSSL, with the error paths:
 // a bad tag, a bad HMAC, a bad Fernet token and bad PEM are Python
 // exceptions (the target's std is panic=abort; none of these may abort).
+import { readFileSync } from 'node:fs';
+
+const VERSION = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8').match(/^version: "(\d+\.\d+\.\d+)"$/m)[1];
+
 const SCRIPT = String.raw`
 import base64, json
 import cryptography
@@ -61,7 +65,7 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `rc=${r.status} stderr=${r.stderr}`);
   const out = JSON.parse(r.stdout.trim().split('\n').pop());
   const o = JSON.stringify(out);
-  assert.equal(out.version, '50.0.2', o);
+  assert.equal(out.version, VERSION, o);
   assert.match(out.openssl, /^OpenSSL 3\.5\.9 /, o);
   assert.equal(out.sha256, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', o);
   assert.equal(out.sha512, 'ddaf35a193617abacc417349ae204131', o);
