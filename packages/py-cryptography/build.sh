@@ -102,7 +102,8 @@ tar xzf "$SRC_FILE" -C "$PYDEV" package/include package/bin/python.wasm package/
 test -f "$PYDEV/package/include/python3.15/Python.h"
 PYVER="$(node -p "require('$PYDEV/package/package.json').version")"
 PIN="$(node -p "require('$DEST/package.json').dependencies['@ai-ecoverse/wasix-python']")"
-[[ "$PIN" == ">=$PYVER <3.15.1" ]] || { echo "homescoop py-cryptography: built against wasix-python $PYVER, package wants $PIN (expected >=$PYVER <3.15.1)" >&2; exit 1; }
+WANT="$(PYVER="$PYVER" node --input-type=module -e "import { pythonSeries } from '$ROOT/scripts/check-exact-pins.mjs'; console.log(pythonSeries(process.env.PYVER))")"
+[[ "$PIN" == "$WANT" ]] || { echo "homescoop py-cryptography: built against wasix-python $PYVER, package wants $PIN (expected pythonSeries('$PYVER'): $WANT)" >&2; exit 1; }
 # build.rs takes Python.h from PYO3_CROSS_LIB_DIR/../../include/python3.15.
 mkdir -p "$PYDEV/package/lib/python3.15"
 
@@ -120,7 +121,7 @@ rm -rf "$SRC"
 tar xzf "$CRYPTO_TGZ" -C "$B"
 homescoop_apply_patches "$SRC"
 fetch_src target_lexicon
-homescoop_rust_pyext_target_lexicon "$SRC" "$SRC_FILE" 0.13.5
+homescoop_rust_pyext_target_lexicon "$SRC" "$SRC_FILE" 0.13.6
 homescoop_rust_pyext_pyo3_config "$B/pyo3-wasix-3.15.cfg"
 homescoop_rust_pyext_rustflags "$SRC" cryptography
 TARGET="$HOMESCOOP_RUST_PYEXT_TARGET"
