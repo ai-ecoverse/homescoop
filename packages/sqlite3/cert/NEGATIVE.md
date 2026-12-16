@@ -104,3 +104,43 @@ no `homescoop.upstream` fails. On the old checklist the test fails at import
 ## 3.54.1-2: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 3.54.1-2 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 3.54.1-1 in `bin/sqlite3.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## 3.55.0-1: `.if` scripts and the JSON changes (homescoop#2534; 2026-12-16)
+
+Upstream 3.55.0 (Renovate #2532) adds the CLI's `.if`, `.elseif`, `.else` and
+`.endif`, lets a JSON5 object label be a keyword such as `Infinity`, and reads
+an integer literal too large for 64 bits as the nearest double. `cert/if.mjs`
+and `cert/json.mjs` cover them. The package isn't rebuilt, so the cert job
+runs them on the published 3.55.0-1 tarball.
+
+Run locally on slicc-kernel 1.143.5, users enforce, on the published
+tarballs (`run.mjs --cert` on a copy of the two specs, whose meta.json leaves
+out wasix-python, which only `locks.mjs` needs): 3.55.0-1 passes both specs,
+and 3.54.1-2 fails both:
+
+```
+browser-cert: FAIL <cert>/if.mjs
+AssertionError [ERR_ASSERTION]: sqlite3 c.db: rc 1
+one
+two
+other
+if-skipped
+else-taken
+inner-skipped
+outer
+outer-else-skipped
+2
+Error: unknown command or invalid arguments:  "if". Enter ".help" for help
+Error: unknown command or invalid arguments:  "elseif". Enter ".help" for help
+browser-cert: FAIL <cert>/json.mjs
+AssertionError [ERR_ASSERTION]: select json('{Infinity:1,NaN:2,true:3,false:4,null:5}');: rc 1
+Error in 2nd command line argument: malformed JSON
+```
+
+3.54.1 doesn't know the four dot-commands, so it runs every branch, including
+the insert under `.if 0` (the count is 2), and exits 1. The JSON rows one at a
+time on 3.54.1-2: both keyword-label rows fail with `malformed JSON`, rc 1;
+`json('[0x10000000000000000]')` prints `[9.0e999]`, an infinity; its
+`json_extract`, with either sign and through `jsonb()`, fails with
+`malformed JSON`, rc 1. The decimal row and `json('{a:Infinity}')` give the
+same output on both versions, so they are coverage.
