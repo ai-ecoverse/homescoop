@@ -1,5 +1,51 @@
 # py-cryptography: negative proof
 
+## 51.0.1-1: Fernet's base64 and MultiFernet's iterable (homescoop#2541; 2026-12-16)
+
+Upstream 51.0.1 (Renovate #2540) fixes two 51.0.0 regressions in
+`src/rust/src/fernet.rs`. `MultiFernet` takes any iterable of `Fernet`
+instances again: 51.0.0's constructor took a pyo3 `Vec`, which extracts
+only from a sequence. And Fernet's url-safe base64 decoding allows non-zero
+trailing bits and drops ASCII whitespace before it decodes, where 51.0.0's
+base64 engine refused both. `cert/fernet.mjs` covers them. The package isn't
+rebuilt, so the cert job runs it on the published 51.0.1-1 tarball.
+
+Run with a throwaway ctx (`run`, `write`, `assert`) on slicc-kernel
+1.204.4's Node entry (the root package.json's cert kernel), users enforce,
+with npm `@ai-ecoverse/py-cryptography@51.0.1-1` and `@51.0.0-1`,
+wasix-python 3.15.0-8 and py-cffi 2.1.1-2: 51.0.1-1 passes `fernet.mjs`.
+On 51.0.0-1 its script exits 0 and differs from the spec in 12 of its 21
+rows. 51.0.0-1's output, the rows as the spec names them:
+
+```
+token: "gAAAAABpMiCAAAECAwQFBgcICQoLDA0OD-AV6kSJbHaTAUZ-Vfc03UQAe4TbBciYTjvSKP5SHFi3GinI2RWbfDOLO2fWVR-NEg=="
+keys: {"trailing_bits": "ValueError", "whitespace": "ValueError", "whitespace_str": "ValueError", "key_file": "ValueError"}
+tokens: {"newline": "InvalidToken", "newline_str": "InvalidToken", "wrapped": "InvalidToken", "trailing_bits": "InvalidToken", "extract_timestamp": "InvalidToken"}
+multifernet: {"generator": "TypeError", "map": "TypeError", "list": ["homescoop", "fresh", "homescoop"]}
+refused: {"multifernet_not_fernet": "TypeError", "multifernet_empty": "ValueError", "multifernet_empty_generator": "TypeError", "garbage_token": "InvalidToken", "token_bad_char": "InvalidToken", "whitespace_token": "InvalidToken", "key_bad_char": "ValueError", "key_short": "ValueError"}
+```
+
+Every key and token row is a ValueError or InvalidToken there: the key
+`dev0…dev=` (trailing bits), `b" dev0…\r\ndev0dev0des=\n"`, a str key with a
+tab and a newline, a key file's trailing newline, a token followed by `\n`
+(bytes and str), wrapped at 64 columns with CRLF, or with its trailing bits
+set. The generator and the map of Fernets are a TypeError (`'generator'
+object is not an instance of 'Sequence'`), and so is an empty generator,
+which is a ValueError on 51.0.1. The token, the list row and the other
+refusals are the same on both releases, so they pin what 51.0.1 still
+refuses: `MultiFernet([1])` a TypeError, `MultiFernet([])` a ValueError,
+a garbage, a non-base64 or a whitespace-only token InvalidToken, a key with
+a non-base64 character or of 30 bytes a ValueError. 51.0.1 drops only ASCII
+whitespace. 50.0.2's Python Fernet decoded with `base64.urlsafe_b64decode`,
+which drops any character outside the alphabet, and checked no element of
+`MultiFernet`'s list: on PyPI's 50.0.2 wheel the token with a `*` decrypts
+and `MultiFernet([1])` is accepted.
+
+The script was run on PyPI's CPython wheels first (macOS arm64, CPython
+3.14): the 51.0.1 wheel gives exactly the spec's `EXPECTED`, and the 51.0.0
+wheel the output above, so each difference is upstream's and not the wasm
+build's.
+
 ## 51.0.0-1: cryptography 51.0.0, built from source (2026-12-16)
 
 ### 50.0.2-2 fails the 51.0.0 specs
