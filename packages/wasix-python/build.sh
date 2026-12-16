@@ -376,10 +376,25 @@ SRCDIR="$B/Python-$VER"
 echo "== wasix-python: CPython $VER source + patches"
 rm -rf "$SRCDIR" && mkdir -p "$SRCDIR"
 tar xzf "$PY_TGZ" -C "$SRCDIR" --strip-components=1
-for p in cpython-configure-wasix cpython-platform-triplet-wasix cpython-user-site-wasi cpython-subprocess-posix-spawn cpython-stdout-line-buffer-nonreg cpython-ensurepip-installed-pip cpython-multiprocessing-wasix cpython-multiprocessing-util-wasix cpython-multiprocessing-noshare-wasix cpython-multiprocessing-unix-listener-wasix cpython-thread-native-id-wasix cpython-fork-hint-wasix cpython-home-wasix; do
-  patch -d "$SRCDIR" -p1 -F0 --no-backup-if-mismatch -s < "$PKG/patches/$p.patch"
-  echo "  applied $p.patch"
+GNU_PATCH=""
+for tool in patch gpatch; do
+  if [[ "$("$tool" --version 2>/dev/null || true)" == "GNU patch"* ]]; then GNU_PATCH="$tool"; break; fi
 done
+[[ -n "$GNU_PATCH" ]] \
+  || { echo "homescoop wasix-python: the CPython patches need GNU patch (patch or gpatch), which reports a hunk applied away from its own line" >&2; exit 1; }
+apply_cpython_patches() {
+  local p out
+  for p in "$@"; do
+    out="$("$GNU_PATCH" -d "$SRCDIR" -p1 -F0 --no-backup-if-mismatch < "$PKG/patches/$p.patch" 2>&1)" \
+      || { printf '%s\n' "$out" >&2; echo "homescoop wasix-python: $p.patch does not apply to Python-$VER" >&2; exit 1; }
+    if grep -E '^Hunk #[0-9]+ ' <<<"$out" >&2; then
+      echo "homescoop wasix-python: $p.patch applies a hunk away from its own line; regenerate it against Python-$VER" >&2
+      exit 1
+    fi
+    echo "  applied $p.patch"
+  done
+}
+apply_cpython_patches cpython-configure-wasix cpython-platform-triplet-wasix cpython-user-site-wasi cpython-subprocess-posix-spawn cpython-stdout-line-buffer-nonreg cpython-ensurepip-installed-pip cpython-multiprocessing-wasix cpython-multiprocessing-util-wasix cpython-multiprocessing-noshare-wasix cpython-multiprocessing-unix-listener-wasix cpython-thread-native-id-wasix cpython-fork-hint-wasix cpython-home-wasix
 grep -q -- '--initial-memory=41943040' "$SRCDIR/configure" \
   || { echo "homescoop wasix-python: configure no longer appends --initial-memory=41943040 on WASI" >&2; exit 1; }
 perl -pi -e "s/--initial-memory=41943040/--initial-memory=$WASM_INITIAL_MEMORY/g" "$SRCDIR/configure"

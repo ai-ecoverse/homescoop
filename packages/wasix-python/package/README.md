@@ -2,6 +2,13 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-1
+
+- **CPython 3.15.3**, with bundled `pip` 26.3. The ABI stays `cp315`; the py-\* packages that take the 3.15 series need no update.
+- **Upstream's security fixes apply here too.** The bundled libexpat (`xml.parsers.expat`, `xml.etree`, `xml.dom.minidom`) is 2.11.0. `http.cookies` raises `CookieError` for a `;` in any attribute value except `comment`, and `socket.getaddrinfo` raises `ValueError` for a host or port with a null character. The `zipfile`, `tarfile` and `gzip` command lines no longer import from the current directory.
+- **`venv` writes its activation scripts with your umask**, like the other files it creates, instead of copying the template's mode.
+- **`lib/python3.15/build-details.json` describes this python**: its extension suffix is `.cpython-315-wasm32-wasix.so`, not the build machine's.
+
 ## Since 3.15.2-2
 
 **Needs slicc-kernel ≥ 1.195.29.** Both Python binaries now link wasix-sysroot 2025.9.30-45. Spawn attributes such as a new session, process group or signal mask reach the kernel through `slicc.posix_spawn1`. If the kernel refuses a request, the spawn fails without starting a child. A spawn without attributes still uses `proc_spawn3`.
@@ -10,12 +17,12 @@ Use `subprocess.Popen(..., start_new_session=True)` for a new session, `process_
 
 ## Since 3.15.2-1
 
-- **CPython 3.15.3**, with bundled `pip` 26.2.2. The ABI stays `cp315`.
-- **`multiprocessing` still starts with `spawn`.** 3.15.3 chooses the default start method on first use; on WASIX it stays `spawn` in both builds, and the build without fork still offers only `spawn`.
-- **`venv` finds its home the same way.** 3.15.3's getpath also searches from the resolved base executable; `cert/venv.mjs` and `cert/isolated.mjs` cover it.
-- **The py-\* take every 3.15 patch release** (homescoop#1939). Since their series re-pin, each py-\* takes wasix-python as the series range `>=3.15.0-1 <3.15.1 || >=3.15.1-1 <3.15.2 || … || >=3.15.29-1 <3.15.30`, so npm and pnpm install one python for all of them, this one, and a later 3.15.N needs no new py-\*. A published py-\* from before the re-pin (`>=3.15.0-1 <3.15.1`) still nests its own 3.15.0 python under this one, and discovery refuses it, so update it. CPython keeps the ABI within 3.15 (3.15.3 changes no struct layout and removes no exported symbol), and every wasix-python release is certified with the published py-\* installed by their ranges. A range up to the next minor wouldn't do: our versions are semver prereleases, and npm matches 3.15.2-1 only against a range that names a 3.15.3 prerelease.
+- **CPython 3.15.2** until 3.15.3-1, with bundled `pip` 26.2.2. The ABI stays `cp315`.
+- **`multiprocessing` still starts with `spawn`.** Since 3.15.2, CPython chooses the default start method on first use; on WASIX it stays `spawn` in both builds, and the build without fork still offers only `spawn`.
+- **`venv` finds its home the same way.** Since 3.15.2, getpath also searches from the resolved base executable; `cert/venv.mjs` and `cert/isolated.mjs` cover it.
+- **The py-\* take every 3.15 patch release** (homescoop#1939). Since their series re-pin, each py-\* takes wasix-python as the series range `>=3.15.0-1 <3.15.1 || >=3.15.1-1 <3.15.2 || … || >=3.15.29-1 <3.15.30`, so npm and pnpm install one python for all of them, this one, and a later 3.15.N needs no new py-\*. A published py-\* from before the re-pin (`>=3.15.0-1 <3.15.1`) still nests its own 3.15.0 python under this one, and discovery refuses it, so update it. CPython keeps the ABI within 3.15 (its patch releases change no struct layout and remove no exported symbol), and every wasix-python release is certified with the published py-\* installed by their ranges. A range up to the next minor wouldn't do: our versions are semver prereleases, and npm matches 3.15.2-1 only against a range that names a prerelease of the same patch release.
 - **Discovery still wants the same python.** `_slicc_site` puts a py-\* on `sys.path` only if the wasix-python it resolves to is this exact version, as before. A py-\* whose python can't be resolved at all is accepted when its declared range holds this python, which now includes the series range. Under pnpm's `pnpm add -g`, where every package is its own project with its own copy of python, a py-\* project installed before a python update keeps the older copy and is refused until `pnpm update -g` moves it.
-- **mimalloc 2.5.2**, from 2.1.2, comes with 3.15.3. It is built in, but python allocates with the libc's malloc (`WITH_PYMALLOC=0`, no `PYTHONMALLOC=mimalloc`); `cert/heap-size.mjs` and `cert/heap-threads.mjs` cover the heap as before.
+- **mimalloc 2.5.2**, from 2.1.2, is bundled since 3.15.2. It is built in, but python allocates with the libc's malloc (`WITH_PYMALLOC=0`, no `PYTHONMALLOC=mimalloc`); `cert/heap-size.mjs` and `cert/heap-threads.mjs` cover the heap as before.
 
 ## Since 3.15.0-10
 
@@ -115,7 +122,7 @@ Use `subprocess.Popen(..., start_new_session=True)` for a new session, `process_
 - Record locks (`fcntl` F_SETLK*, `lockf`) go through slicc-kernel (since -21, below). Since 3.14.2-26 `fcntl.flock` is real: per open file description, on any descriptor (`slicc.flock`, slicc-kernel ≥ 1.117.0). On older kernels it's a whole-file record lock, and up to -25 it was a no-op.
 - stdout is line-buffered unless it is a regular file, so output streams and survives crashes
 - `signal.alarm`/`setitimer` and `time.sleep` resuming after a signal (the sysroot's libc patches, `patches/`)
-- Bundled `pip` (26.2.2 since 3.15.2-1, 26.2.1 in 3.15.0-N); `.pyc` are unchecked-hash
+- Bundled `pip` (26.3 since 3.15.3-1, 26.2.2 in 3.15.2-N, 26.2.1 in 3.15.0-N); `.pyc` are unchecked-hash
 - Not built: `_uuid`, `curses`, `dbm`, `_zstd`, `tkinter`
 - `TZ` works: POSIX rules (`EST5EDT,M3.2.0,M11.1.0`; wasix-sysroot -18, homescoop#193), and zone names (`TZ=Europe/Berlin`, which slicc-kernel ≥ 1.174.2 sets) once `/usr/share/zoneinfo` has the zone files: seven links it to [`@ai-ecoverse/tzdata`](https://www.npmjs.com/package/@ai-ecoverse/tzdata). `time.localtime()`, `datetime.now().astimezone()` and `strftime('%Z')` follow it, and `zoneinfo` reads the same tree (`/usr/share/zoneinfo` is on `zoneinfo.TZPATH`), or the `py-tzdata` package where it's installed
 
