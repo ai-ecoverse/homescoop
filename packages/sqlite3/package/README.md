@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-sqlite3`
 
-[SQLite](https://www.sqlite.org/) 3.54.1 command-line shell (`sqlite3.c` +
+[SQLite](https://www.sqlite.org/) 3.55.0 command-line shell (`sqlite3.c` +
 `shell.c` amalgamation) linked for [slicc](https://github.com/ai-ecoverse/slicc)'s
 wasm realm.
 
@@ -45,5 +45,5 @@ lose or corrupt what the other wrote.
 
 ## The prompt
 
-The interactive prompt is SQLite 3.54's new one (`SQLite-3.54 memory-> `,
+The interactive prompt is SQLite 3.55's new one (`SQLite-3.55 memory-> `,
 naming the open database). Set `SQLITE_PS1='sqlite> '` for the old prompt.
