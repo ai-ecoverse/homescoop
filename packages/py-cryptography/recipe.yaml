@@ -4,7 +4,7 @@ name: py-cryptography
 builder: host
 reproducible: true
 # renovate: datasource=pypi depName=cryptography
-version: "50.0.2"
+version: "51.0.0"
 npm: "@ai-ecoverse/py-cryptography"
 summary: "cryptography 50.0.2 for slicc WASIX CPython 3.15 (Rust _rust side module, OpenSSL 3.5.9 linked in)"
 source:
