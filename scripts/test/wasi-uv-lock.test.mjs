@@ -1,6 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { editLock, lockEdits } from '../../packages/wasi-uv/lock.mjs';
 
 const dir = new URL('../../packages/wasi-uv/', import.meta.url);
@@ -180,4 +185,127 @@ test('NEGATIVE: a lock.json that adds wasix-command to the uv package, or misses
   delete missing.dependencies['uv-shell'];
   assert.throws(() => checkSpecMatchesSeries(missing, series.map(read), hyperUtil, wasixCommandToml), /exactly the dependencies the series adds/);
   assert.throws(() => checkSpecMatchesSeries(spec, series.map(read), hyperUtil, wasixCommandToml.replace('version = "0.1.0"', 'version = "0.2.0"')), /crates\/wasix-command\/Cargo\.toml version/);
+});
+
+const pkgPath = fileURLToPath(dir);
+const REGISTRY = 'registry+https://github.com/rust-lang/crates.io-index';
+
+function fakeLock (edits) {
+  const own = new Set(edits.packages.map((p) => p.name));
+  const names = new Map(edits.unlock.map(([n, v]) => [n, { version: v, registry: true }]));
+  const add = (ref) => {
+    const [n, v] = ref.split(' ');
+    if (!own.has(n) && !names.has(n)) names.set(n, { version: v ?? '1.0.0' });
+  };
+  for (const [target, deps] of Object.entries(edits.dependencies)) [target, ...deps].forEach(add);
+  for (const p of edits.packages) (p.dependencies ?? []).forEach(add);
+  const blocks = [...names].sort(([a], [b]) => (a < b ? -1 : 1)).map(([n, { version, registry }]) => `name = "${n}"\nversion = "${version}"\n${registry ? `source = "${REGISTRY}"\nchecksum = "${'0'.repeat(64)}"\n` : ''}`);
+  return `version = 4\n\n[[package]]\n${blocks.join('\n[[package]]\n')}`;
+}
+
+const passLine = (r) => new RegExp(`^== wasi-uv: Cargo\\.lock: PASS unlocked ${r.unlocked} crates, added ${r.added} dependencies and ${r.packages} packages$`, 'm');
+
+test('lock.mjs edits Cargo.lock when started through a symlinked directory or a symlinked file (homescoop#2490)', (t) => {
+  const work = mkdtempSync(join(tmpdir(), 'wasi-uv-lock-'));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  const edits = lockEdits();
+  const text = fakeLock(edits);
+  const want = editLock(text, edits);
+  assert.notEqual(want.text, text);
+  symlinkSync(pkgPath, join(work, 'pkg'));
+  symlinkSync(join(pkgPath, 'lock.mjs'), join(work, 'lock.mjs'));
+  const entries = [join(pkgPath, 'lock.mjs'), join(work, 'pkg', 'lock.mjs'), join(work, 'lock.mjs')];
+  assert.notEqual(entries[1], realpathSync(entries[1]));
+  for (const entry of entries) {
+    const lock = join(work, 'Cargo.lock');
+    writeFileSync(lock, text);
+    const r = spawnSync(process.execPath, [entry, lock], { encoding: 'utf8' });
+    assert.equal(r.status, 0, `${entry}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stdout, passLine(want), `${entry} prints its verdict: ${r.stdout}${r.stderr}`);
+    assert.equal(readFileSync(lock, 'utf8'), want.text, `${entry} edits Cargo.lock`);
+  }
+});
+
+test('importing lock.mjs runs nothing: its main guard matches only the started file', () => {
+  const r = spawnSync(process.execPath, ['--input-type=module', '-e', `import(${JSON.stringify(new URL('lock.mjs', dir).href)}).then((m) => console.log(typeof m.editLock))`, join(pkgPath, 'lock.json')], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(r.stdout, 'function\n');
+});
+
+const APPLY = join(pkgPath, 'apply.sh');
+const CRATE_LIB = 'pub fn a() {}\n';
+
+function applyTree (t, lockMjs, lockJson = { dependencies: { uv: ['libc'] }, packages: [] }) {
+  const work = mkdtempSync(join(tmpdir(), 'wasi-uv-apply-'));
+  t.after(() => rmSync(work, { recursive: true, force: true }));
+  const root = join(work, 'root');
+  const pkg = join(root, 'packages', 'wasi-uv');
+  mkdirSync(join(pkg, 'crates'), { recursive: true });
+  mkdirSync(join(root, 'crates', 'wasix-command', 'src'), { recursive: true });
+  writeFileSync(join(root, 'crates', 'wasix-command', 'Cargo.toml'), '[package]\nname = "wasix-command"\nversion = "0.1.0"\n');
+  writeFileSync(join(root, 'crates', 'wasix-command', 'src', 'lib.rs'), '');
+  writeFileSync(join(pkg, 'lock.mjs'), lockMjs);
+  writeFileSync(join(pkg, 'lock.json'), `${JSON.stringify(lockJson)}\n`);
+  writeFileSync(join(pkg, 'crates', 'foo-1.0.0.patch'), 'diff --git a/src/lib.rs b/src/lib.rs\n--- a/src/lib.rs\n+++ b/src/lib.rs\n@@ -1 +1 @@\n-pub fn a() {}\n+pub fn b() {}\n');
+  writeFileSync(join(pkg, '0001-wasi-members.patch'), 'diff --git a/Cargo.toml b/Cargo.toml\n--- a/Cargo.toml\n+++ b/Cargo.toml\n@@ -1 +1,2 @@\n [workspace]\n+members = ["crates/uv"]\n');
+  const stage = join(work, 'stage');
+  mkdirSync(join(stage, 'foo-1.0.0', 'src'), { recursive: true });
+  writeFileSync(join(stage, 'foo-1.0.0', 'src', 'lib.rs'), CRATE_LIB);
+  const dl = join(work, 'dl');
+  mkdirSync(dl);
+  const crate = join(dl, 'foo-1.0.0.crate');
+  const tar = spawnSync('tar', ['czf', crate, '-C', stage, 'foo-1.0.0'], { encoding: 'utf8', env: { ...process.env, COPYFILE_DISABLE: '1' } });
+  assert.equal(tar.status, 0, tar.stderr);
+  const sha = createHash('sha256').update(readFileSync(crate)).digest('hex');
+  const src = join(work, 'src');
+  mkdirSync(join(src, 'crates', 'uv'), { recursive: true });
+  writeFileSync(join(src, 'Cargo.toml'), '[workspace]\n');
+  writeFileSync(join(src, 'crates', 'uv', 'Cargo.toml'), '[package]\nname = "uv"\n');
+  const lock = `version = 4\n\n[[package]]\nname = "foo"\nversion = "1.0.0"\nsource = "${REGISTRY}"\nchecksum = "${sha}"\n\n[[package]]\nname = "libc"\nversion = "0.2.191"\nsource = "${REGISTRY}"\nchecksum = "${'1'.repeat(64)}"\n\n[[package]]\nname = "uv"\nversion = "0.13.13"\n`;
+  writeFileSync(join(src, 'Cargo.lock'), lock);
+  const link = join(work, 'root-link');
+  symlinkSync(root, link);
+  return { src, link, dl, lock };
+}
+
+const runApply = ({ src, link, dl }) => spawnSync('bash', [APPLY, src, link, dl], { encoding: 'utf8' });
+
+test("apply.sh edits uv's Cargo.lock when the homescoop root is a symlinked path (homescoop#2490)", (t) => {
+  const tree = applyTree(t, readFileSync(new URL('lock.mjs', dir), 'utf8'));
+  const r = runApply(tree);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const want = editLock(tree.lock, { unlock: [['foo', '1.0.0']], dependencies: { uv: ['libc'] }, packages: [] });
+  assert.match(r.stdout, passLine(want), r.stdout + r.stderr);
+  assert.equal(readFileSync(join(tree.src, 'Cargo.lock'), 'utf8'), want.text);
+  assert.match(readFileSync(join(tree.src, 'homescoop-crates', 'foo-1.0.0', 'src', 'lib.rs'), 'utf8'), /^pub fn b\(\) \{\}$/m);
+  assert.equal(readFileSync(join(tree.src, '.slicc-patched'), 'utf8'), '0001-wasi-members.patch\nfoo-1.0.0.patch\n');
+});
+
+const GUARD = 'if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {';
+const OLD_GUARD = 'if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {';
+
+test("NEGATIVE: through a symlinked root, 0.13.13-1's lock.mjs guard exits 0 and edits nothing, and apply.sh now fails on the missing PASS line (homescoop#2490)", (t) => {
+  const current = readFileSync(new URL('lock.mjs', dir), 'utf8');
+  assert.equal(current.split(GUARD).length, 2, 'lock.mjs has the realpath main guard once');
+  const tree = applyTree(t, current.replace(GUARD, OLD_GUARD));
+  const alone = join(tree.link, 'packages', 'wasi-uv', 'lock.mjs');
+  const quiet = spawnSync(process.execPath, [alone, join(tree.src, 'Cargo.lock')], { encoding: 'utf8' });
+  assert.deepEqual([quiet.status, quiet.stdout, quiet.stderr], [0, '', '']);
+  assert.equal(readFileSync(join(tree.src, 'Cargo.lock'), 'utf8'), tree.lock);
+  const r = runApply(tree);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /^wasi-uv apply\.sh: lock\.mjs printed no PASS line, so .*\/Cargo\.lock is not edited \(homescoop#2490\)$/m);
+  assert.doesNotMatch(r.stdout, /Cargo\.lock: PASS/);
+  assert.equal(readFileSync(join(tree.src, 'Cargo.lock'), 'utf8'), tree.lock);
+  assert.equal(existsSync(join(tree.src, '.slicc-patched')), false);
+});
+
+test('apply.sh stops when lock.mjs cannot edit the lock, and passes on its error', (t) => {
+  const tree = applyTree(t, readFileSync(new URL('lock.mjs', dir), 'utf8'), { dependencies: { 'uv-auth': ['libc'] }, packages: [] });
+  const r = runApply(tree);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /^wasi-uv lock\.mjs: Cargo\.lock has 0 uv-auth entries, want 1$/m);
+  assert.match(r.stderr, /^wasi-uv apply\.sh: lock\.mjs could not edit .*\/Cargo\.lock \(see packages\/wasi-uv\/lock\.json\)$/m);
+  assert.equal(readFileSync(join(tree.src, 'Cargo.lock'), 'utf8'), tree.lock);
+  assert.equal(existsSync(join(tree.src, '.slicc-patched')), false);
 });

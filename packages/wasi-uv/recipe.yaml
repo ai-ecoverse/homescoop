@@ -127,6 +127,14 @@ about:
     wasi-libc realpath on WASI), so a .venv symlink to a redirect file
     elsewhere names an environment beside that file: cert/redirect-symlink.mjs.
     engines.slicc-kernel stays >= 1.195.29; the cert runs on Python 3.15.
+    0.13.13-2: @ai-ecoverse/wasix-python 3.15.3-1, npm latest, for
+    3.15.2-2 (an exact pin, the cert's needsInstall and the README's
+    floor sentence move with it; 3.15.3-1's floor is >= 1.195.29 too, so
+    engines.slicc-kernel and the cert kernel stay). lock.mjs's main guard
+    compares real paths, so it no longer exits 0 unedited when started
+    through a symlinked path, and apply.sh fails unless lock.mjs prints
+    its PASS line (homescoop#2490). Both are build inputs, so this is a
+    rebuild; uv.wasm's source and Cargo.lock are as in 0.13.13-1.
     crates/: hyper-util (dial via wasix-net), rustls-native-certs,
     cargo-util (compile on WASI), reqsign-core/-google/-http-send-reqwest
     and astral-reqwest-middleware/-retry (mechanical: wasm32 means

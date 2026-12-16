@@ -76,6 +76,8 @@ for p in "${series[@]}"; do
   echo "== wasi-uv: applied $name"
 done
 
-node "$PKG/lock.mjs" "$SRC/Cargo.lock" || die "lock.mjs could not edit $SRC/Cargo.lock (see packages/wasi-uv/lock.json)"
+lock_out="$(node "$PKG/lock.mjs" "$SRC/Cargo.lock")" || die "lock.mjs could not edit $SRC/Cargo.lock (see packages/wasi-uv/lock.json)"
+printf '%s\n' "$lock_out"
+grep -q '^== wasi-uv: Cargo.lock: PASS ' <<<"$lock_out" || die "lock.mjs printed no PASS line, so $SRC/Cargo.lock is not edited (homescoop#2490)"
 
 printf '%s\n' "${series[@]##*/}" "${crate_patches[@]##*/}" >"$SRC/.slicc-patched"

@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { readFileSync, readdirSync, realpathSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const SEP = '\n[[package]]\n';
@@ -92,7 +92,7 @@ export function lockEdits (dir = pkgDir) {
   return { unlock, dependencies: spec.dependencies, packages: spec.packages };
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const file = process.argv[2];
   if (!file) {
     console.error('usage: node lock.mjs <uv-src>/Cargo.lock');
