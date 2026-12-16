@@ -63,4 +63,14 @@ export default async function ({ run, write, assert }) {
   const off = await run(['impeccable', 'context'], { cwd: `${T}/site`, env: { ...quiet, IMPECCABLE_NO_TASTE: '1' } });
   assert.equal(off.status, 0, show('context with IMPECCABLE_NO_TASTE=1', off));
   assert.ok(!/YOUR_TASTE/.test(off.stdout), show('context with IMPECCABLE_NO_TASTE=1', off));
+  assert.doesNotMatch(context.stdout, /^TASTE_SETTLED$/m, show('context with a cached taste', context));
+
+  await write(`${T.slice(1)}/.impeccable/taste.json`, `${JSON.stringify({ ...taste, settled: true, repository: null, apply: 'Build in the settled\n look.' })}\n`);
+  const env = { ...quiet, IMPECCABLE_CONTEXT_HOW_WE_BUILD: 'skipdirections' };
+  const settled = await run(['impeccable', 'context'], { cwd: `${T}/site`, env });
+  assert.equal(settled.status, 0, show('context with a settled taste', settled));
+  assert.equal(settled.stdout.split('\n').filter((l) => l === 'TASTE_SETTLED').length, 1, show('context with a settled taste', settled));
+  assert.ok(settled.stdout.includes("TASTE_SETTLED\n\n---\n\nYOUR_TASTE: the person's own standing design preferences"), show('context with a settled taste', settled));
+  assert.match(settled.stdout, /^- Prefer: Keep corners square\.$/m, show('context with a settled taste', settled));
+  assert.doesNotMatch(settled.stdout, /TASTE_APPLY|HOW_WE_BUILD|Build in the settled/, show('context with a settled taste', settled));
 }

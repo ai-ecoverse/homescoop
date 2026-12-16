@@ -94,23 +94,12 @@ export default async function ({ run, write, read, assert }) {
   const help = await imp(['--help']);
   clean('--help', help);
   assert.equal(help.status, 0, show('--help', help));
-  for (const verb of ['detect', 'install', 'context', 'whoami', 'status', 'foundations']) {
+  for (const verb of ['detect', 'install', 'context', 'whoami', 'status']) {
     assert.match(help.stdout, new RegExp(`^ {2}${verb} `, 'm'), show(`--help lists ${verb}`, help));
   }
-  for (const verb of ['login', 'taste', 'walkthrough', 'loop', 'world', 'health', 'journeys', 'pro']) {
+  for (const verb of ['login', 'taste', 'walkthrough', 'loop', 'world', 'health', 'foundations', 'journeys', 'pro']) {
     assert.doesNotMatch(help.stdout, new RegExp(`^ {2}${verb} `, 'm'), show(`--help leaves out ${verb}`, help));
   }
-
-  const foundationsHelp = await imp(['foundations', '--help']);
-  clean('foundations --help', foundationsHelp);
-  assert.equal(foundationsHelp.status, 0, show('foundations --help', foundationsHelp));
-  assert.ok(foundationsHelp.stdout.startsWith('Usage: impeccable foundations [path] [--json] [--recheck]\n'), show('foundations --help', foundationsHelp));
-  const plain = await imp(['foundations', '--json']);
-  const recheck = await imp(['foundations', '--recheck', '--json']);
-  clean('foundations --recheck --json', recheck);
-  assert.equal(plain.status, 0, show('foundations --json', plain));
-  assert.equal(recheck.status, 0, show('foundations --recheck --json', recheck));
-  assert.deepEqual(JSON.parse(recheck.stdout), JSON.parse(plain.stdout), show('foundations --recheck --json', recheck));
 
   assert.deepEqual(await ls(H), ['site']);
   assert.deepEqual(await ls(site), ['package.json', 'page.html']);

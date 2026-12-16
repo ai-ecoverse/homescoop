@@ -4,7 +4,7 @@ export default async function ({ run, write, assert }) {
   const show = (label, r) => `${label} → rc=${r.status}\n--- stdout\n${r.stdout.slice(0, 600)}\n--- stderr\n${r.stderr.slice(0, 600)}`;
   const imp = (args) => run(['impeccable', ...args], { cwd: H, env: { HOME: H } });
 
-  for (const args of [['setup'], ['setup', 'on'], ['setup-report'], ['critiques'], ['critiques', 'on'], ['critiques-refresh'], ['health-design-refresh']]) {
+  for (const args of [['setup'], ['setup', 'on'], ['setup-report'], ['critiques'], ['critiques', 'on'], ['critiques-refresh'], ['design-refresh']]) {
     const label = args.join(' ');
     const r = await imp(args);
     assert.equal(r.status, 1, show(label, r));

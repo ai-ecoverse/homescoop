@@ -89,16 +89,6 @@ export default async function ({ run, write, read, assert }) {
   assert.equal(JSON.parse(resolved[1]).targetPath, 'apps/web', show('context --focus=web', focused));
   assert.equal(JSON.parse(resolved[1]).targetExists, true, show('context --focus=web', focused));
 
-  const quiet = await imp(['foundations', 'apps/web', '--quiet']);
-  clean('foundations --quiet', quiet);
-  assert.equal(quiet.status, 0, show('foundations --quiet', quiet));
-  assert.match(quiet.stdout, /^Foundations: \d+ of \d+ in place$/m, show('foundations --quiet', quiet));
-  const github = await imp(['foundations', '--github', '--json']);
-  clean('foundations --github --json', github);
-  assert.equal(github.status, 0, show('foundations --github --json', github));
-  const roadmap = json('foundations --github --json', github);
-  assert.deepEqual(Object.keys(roadmap).sort(), ['items', 'next'], show('foundations --github --json', github));
-
   const help = await imp(['--help']);
   assert.equal(help.status, 0, show('--help', help));
   assert.match(help.stdout, /^ {2}context +Read project context and task-focused taste$/m, show('--help', help));

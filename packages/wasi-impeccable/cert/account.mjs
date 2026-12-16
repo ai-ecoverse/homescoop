@@ -7,7 +7,9 @@ export default async function ({ run, write, assert }) {
     ['login'],
     ['logout'],
     ['whoami'],
-    ['health'],
+    ['design-refresh'],
+    ['agent-lines-refresh'],
+    ['agent-lines-refresh', '--personal'],
     ['pro-refresh'],
     ['uploads'],
     ['journeys'],
@@ -34,6 +36,12 @@ export default async function ({ run, write, assert }) {
   const ls = await run(['ls', '-A', H], { cwd: H });
   assert.equal(ls.status, 0, show('ls', ls));
   assert.deepEqual(ls.stdout.split('\n').filter(Boolean), ['.keep'], show('ls after the account verbs and loop install', ls));
+
+  const choices = 'skiplayouts,skipdirections';
+  const how = await run(['impeccable', 'context'], { cwd: H, env: { HOME: H, CI: '1', IMPECCABLE_NO_STALENESS_CHECK: '1', IMPECCABLE_CONTEXT_HOW_WE_BUILD: choices } });
+  assert.equal(how.status, 0, show(`context, IMPECCABLE_CONTEXT_HOW_WE_BUILD=${choices}`, how));
+  assert.match(how.stdout, /^RESOLVED_CONTEXT:/m, show(`context, IMPECCABLE_CONTEXT_HOW_WE_BUILD=${choices}`, how));
+  assert.doesNotMatch(how.stdout, /HOW_WE_BUILD|TASTE_APPLY/, show(`context, IMPECCABLE_CONTEXT_HOW_WE_BUILD=${choices}`, how));
 
   for (const plan of ['pro', 'team']) {
     const label = `context, IMPECCABLE_CONTEXT_PLAN=${plan}`;
