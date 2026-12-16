@@ -3,7 +3,12 @@ WASI: build _multiprocessing (SemLock over sem_open) and _posixshmem
 
 --- a/configure
 +++ b/configure
-@@ -32493,8 +32493,6 @@ case $ac_sys_system in #(
+@@ -32675,18 +32675,16 @@ case $ac_sys_system in #(
+   WASI) :
+ 
+ 
+ 
+     py_cv_module__curses=n/a
      py_cv_module__curses_panel=n/a
      py_cv_module__dbm=n/a
      py_cv_module__gdbm=n/a
@@ -12,3 +17,8 @@ WASI: build _multiprocessing (SemLock over sem_open) and _posixshmem
      py_cv_module__posixsubprocess=n/a
      py_cv_module__scproxy=n/a
      py_cv_module__tkinter=n/a
+     py_cv_module__interpreters=n/a
+     py_cv_module__interpchannels=n/a
+     py_cv_module__interpqueues=n/a
+     py_cv_module_syslog=n/a
+     py_cv_module_=n/a

@@ -154,19 +154,36 @@ test('NEGATIVE: the published wasi-uv 0.13.10-2 fails the rule, since ENGINES_FL
 
 test('this checkout\'s wasi-uv raises engines.slicc-kernel to the floor of the wasix-python it pins and passes with no ENGINES_FLOOR_KNOWN entry', async (t) => {
   const uv = checkoutManifest('wasi-uv');
-  const python = checkoutManifest('wasix-python');
-  assert.equal(uv.dependencies['@ai-ecoverse/wasix-python'], python.version, 'wasi-uv pins this checkout\'s wasix-python, so the floor is compared here and not left to --npm');
+  const checkout = checkoutManifest('wasix-python');
+  const pin = uv.dependencies['@ai-ecoverse/wasix-python'];
   assert.doesNotMatch(readFileSync(join(scripts, 'check-package-meta.mjs'), 'utf8'), /\['wasi-uv', \{/);
-  const root = fixture(t, { 'wasi-uv': uv, 'wasix-python': python });
-  const r = await run(root, ['--engines-floor', 'wasi-uv']);
+  let python = checkout;
+  let args = ['--engines-floor', 'wasi-uv'];
+  let env = {};
+  let pass = /^package-meta: PASS 1 packages: .*, 0 known violation\(s\) listed in ENGINES_FLOOR_KNOWN, 0 pin\(s\) not at this checkout's version left to --npm$/m;
+  if (pin !== checkout.version) {
+    const published = JSON.parse(readFileSync(join(scripts, 'cert-kernel-floor-snapshot.json'), 'utf8')).packages['@ai-ecoverse/wasix-python'].versions[pin];
+    assert.ok(published?.engines, `wasi-uv pins wasix-python ${pin}: neither this checkout's ${checkout.version} nor a version with an engines floor in scripts/cert-kernel-floor-snapshot.json`);
+    python = { name: '@ai-ecoverse/wasix-python', version: pin, engines: { 'slicc-kernel': published.engines } };
+    const offline = await run(fixture(t, { 'wasi-uv': uv, 'wasix-python': checkout }), args);
+    assert.equal(offline.status, 0, offline.stdout + offline.stderr);
+    assert.match(offline.stdout, new RegExp(`^package-meta: deferred: wasi-uv: dependencies\\["@ai-ecoverse/wasix-python"\\] = "${pin.replace(/\./g, '\\.')}" is not this checkout's @ai-ecoverse/wasix-python \\(${checkout.version.replace(/\./g, '\\.')}\\)`, 'm'));
+    assert.match(offline.stdout, /, 1 pin\(s\) not at this checkout's version left to --npm$/m);
+    const npm = await registry(t, { [`/@ai-ecoverse%2fwasix-python/${pin}`]: python });
+    args = ['--engines-floor', '--npm', 'wasi-uv'];
+    env = { npm_config_registry: npm.url };
+    pass = /^package-meta: PASS 1 packages: .*, 0 known violation\(s\) listed in ENGINES_FLOOR_KNOWN$/m;
+  }
+  const root = fixture(t, { 'wasi-uv': uv, 'wasix-python': checkout });
+  const r = await run(root, args, env);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.doesNotMatch(r.stdout, /^package-meta: (known|deferred):/m);
-  assert.match(r.stdout, /^package-meta: PASS 1 packages: .*, 0 known violation\(s\) listed in ENGINES_FLOOR_KNOWN, 0 pin\(s\) not at this checkout's version left to --npm$/m);
+  assert.match(r.stdout, pass);
   for (const engines of ['>=1.104.1', '>=1.195.28', undefined]) {
-    const lower = fixture(t, { 'wasi-uv': { ...uv, engines: engines ? { 'slicc-kernel': engines } : undefined }, 'wasix-python': python });
-    const bad = await run(lower, ['--engines-floor', 'wasi-uv']);
+    const lower = fixture(t, { 'wasi-uv': { ...uv, engines: engines ? { 'slicc-kernel': engines } : undefined }, 'wasix-python': checkout });
+    const bad = await run(lower, args, env);
     assert.equal(bad.status, 1, `${engines}: ${bad.stdout}${bad.stderr}`);
-    assert.match(bad.stderr, new RegExp(`is below "${python.engines['slicc-kernel'].replace(/\./g, '\\.')}", the floor of its exact dependencies\\["@ai-ecoverse/wasix-python"\\]`));
+    assert.match(bad.stderr, new RegExp(`is below "${python.engines['slicc-kernel'].replace(/\./g, '\\.')}", the floor of its exact dependencies\\["@ai-ecoverse/wasix-python"\\] = "${pin.replace(/\./g, '\\.')}"`));
   }
 });
 

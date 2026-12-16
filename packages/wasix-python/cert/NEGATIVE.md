@@ -1,3 +1,20 @@
+## cpython-3153.mjs: 3.15.2-2 has CPython 3.15.2's behaviour (3.15.3-1; 2026-12-16)
+
+`test/cpython-3153-baseline.sh`, a `cert/meta.json` `ci` command, runs `cert/baseline/cpython-3153.mjs` on npm `@ai-ecoverse/wasix-python@3.15.2-2` (sha256 `4c526bad…`) on slicc-kernel 1.195.29. It runs the probe of `cert/cpython-3153.mjs` and asserts what 3.15.2 does, so 3.15.2-2 fails every row of that spec except the controls:
+
+- `pyexpat.EXPAT_VERSION` is `expat_2.9.0`, not `expat_2.11.0`.
+- `SimpleCookie()['sid']['path'] = '/; Secure'` is accepted, and `output()` gives `Set-Cookie: sid=v; Path=/; Secure`, an attribute the caller never set. A `;` in `domain` is accepted too.
+- `socket.getaddrinfo('127.0.0.1\0.evil.example', 80)` and `getaddrinfo('127.0.0.1', b'80\0x')` return what `getaddrinfo('127.0.0.1', 80)` returns: the host and the port are cut at the null character.
+- `site-packages`' pip and `ensurepip.version()` are 26.2.2.
+- `lib/python3.15/build-details.json` names 3.15.2, lists the build machine's `.cpython-315-x86_64-linux-gnu.so` first and has no `abi.extension_suffix`.
+- Under umask 077, `venv` writes `bin/activate` 0644, the template's mode.
+
+The tarball shows the same without a kernel: `bin/python.wasm` holds `expat_2.9.0` and not `getaddrinfo() host must not contain null characters`, `lib/python3.15/http/cookies.py` has no `Reserved character`, `lib/python3.15/venv/__init__.py` copies the template's mode with `shutil.copymode`, and `lib/python3.15/ensurepip/_bundled` has `pip-26.2.2-py3-none-any.whl`.
+
+The controls pass on both versions: `xml.etree` parses, a `;` in `comment` and a plain `path` are accepted, and `communicate()` sends 256 KiB through `cat` and back. The baseline logs what `communicate(1 MiB, timeout=0.5)` does on 3.15.2-2 and asserts nothing about it; 3.15.3 writes the child's stdin non-blocking during `communicate()` (gh-162016), and the spec requires the timeout before the child's 3 s and stdin blocking again afterwards.
+
+Main's patches on 3.15.3 (ladder-build run 49691948319, this PR's first head): GNU patch applied `cpython-configure-wasix.patch`'s grp/pwd/resource hunk and `cpython-multiprocessing-wasix.patch`'s `_multiprocessing`/`_posixshmem` hunk 159 lines down, to the same lines in the Emscripten case, and `-s` hid it. `build.sh` stopped after configure with `module grp is 'n/a', not yes`. `scripts/test/wasix-python-patches.test.mjs` fails main's `build.sh`, which applies a hunk at an offset without a word, and main's two configure patches, whose module hunks don't start at the WASI case's `WASI) :` line.
+
 ## Spawn attributes: 3.15.2-1 versus 3.15.2-2
 
 The CI control runs the same child probe with npm `@ai-ecoverse/wasix-python@3.15.2-1` on slicc-kernel 1.195.29. It checks for these differences: the `start_new_session=True` child keeps the parent's session, `process_group=0` is rejected by the old subprocess wrapper before a child starts, a direct `os.posix_spawn` with `setpgroup=0` keeps the parent group, and neither `setsigmask={SIGUSR1}` nor `setsigmask=()` replaces the parent's SIGUSR2 mask. The probe reads the session and group from the child's `/proc/self/stat` (the WASIX libc's `getsid(0)` is a stub) and the mask from `signal.pthread_sigmask`.

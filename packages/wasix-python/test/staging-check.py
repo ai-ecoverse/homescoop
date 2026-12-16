@@ -24,6 +24,19 @@ for var in ("HOME", "GITHUB_WORKSPACE", "HOMESCOOP_ROOT", "RUNNER_TEMP"):
 # Build configuration records: they name the build tree and toolchain by
 # design (sysconfig's CC, LDFLAGS, LLVM_PROF_MERGER, ...).
 CONFIG_RECORDS = ("_sysconfigdata*.py", "_sysconfig_vars*.json")
+UPSTREAM_TEXT = {
+    (f"lib/{libs[0]}/site-packages/pip/_vendor/platformdirs/macos.py", b"/opt/homebrew"): b"# $HOMEBREW_PREFIX, such as /opt/homebrew or /usr/local",
+}
+
+
+def upstream_text(rel, hp, data, i):
+    text = UPSTREAM_TEXT.get((rel, hp))
+    if text is None:
+        return False
+    k = text.find(hp)
+    return i >= k and data[i - k:i - k + len(text)] == text
+
+
 NATIVE = (b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
 TEXT = (".py", ".pc", ".json", ".txt", ".cfg", ".h", ".pth", ".toml")
 bad = []
@@ -46,8 +59,11 @@ for root, _dirs, files in os.walk(dest):
         if f.endswith(TEXT) and not config:
             with open(p, "rb") as fh:
                 data = fh.read()
+            rel = os.path.relpath(p, dest).replace(os.sep, "/")
             for hp in host_paths:
                 i = data.find(hp)
+                while i >= 0 and upstream_text(rel, hp, data, i):
+                    i = data.find(hp, i + 1)
                 if i >= 0:
                     ctx = data[max(0, i - 80):i + 60].decode("utf-8", "replace").replace("\n", " ")
                     bad.append(f"host path {hp.decode()} in {p}: ...{ctx}...")

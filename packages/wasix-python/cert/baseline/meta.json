@@ -1,4 +1,4 @@
 {
-  "needs": ["@ai-ecoverse/wasm-bash"],
+  "needs": ["@ai-ecoverse/wasm-bash", "@ai-ecoverse/wasm-coreutils"],
   "users": "enforce"
 }
