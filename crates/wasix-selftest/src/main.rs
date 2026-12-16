@@ -9,8 +9,8 @@
 //! - `loopback`: a TCP round trip and an HTTP request between this process
 //!   and a child over the kernel's loopback.
 //! - `spawn`: wasix-command's API, one `ok <check>` line per check.
-//! - `detach PATH`: starts a child that writes PATH a moment later, and
-//!   exits without waiting for it.
+//! - `detach PATH [GAP_MS]`: starts a child that writes PATH a moment later
+//!   (creating it GAP_MS before writing it), and exits without waiting for it.
 //! - `probe PID`: exits 0 when PID is running (wasix-command's
 //!   `process::signal`).
 //! - `child …`: what the checks run as children.
@@ -530,9 +530,17 @@ fn spawn() -> i32 {
 }
 
 fn detach(args: &[&str]) -> i32 {
-    let [path] = args else { return 2 };
-    let child = me()
-        .args(["child", "touch-after", "1500", path])
+    let (path, gap) = match args {
+        [path] => (path, None),
+        [path, gap] => (path, Some(gap)),
+        _ => return 2,
+    };
+    let mut command = me();
+    command.args(["child", "touch-after", "1500", path]);
+    if let Some(gap) = gap {
+        command.arg(gap);
+    }
+    let child = command
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -634,6 +642,13 @@ fn child(args: &[&str]) -> i32 {
         ["touch-after", ms, path] => {
             std::thread::sleep(Duration::from_millis(ms.parse().unwrap()));
             std::fs::write(path, "alive\n").unwrap();
+            0
+        }
+        ["touch-after", ms, path, gap] => {
+            std::thread::sleep(Duration::from_millis(ms.parse().unwrap()));
+            let mut file = std::fs::File::create(path).unwrap();
+            std::thread::sleep(Duration::from_millis(gap.parse().unwrap()));
+            file.write_all(b"alive\n").unwrap();
             0
         }
         ["connect", port, message] => {
