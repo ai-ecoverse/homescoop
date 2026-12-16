@@ -8,7 +8,7 @@ npm: "@ai-ecoverse/wasix-python"
 summary: "CPython 3.15 for slicc WASIX (commands python, python3)"
 source:
   url: "https://www.python.org/ftp/python/{{version}}/Python-{{version}}.tgz"
-  sha256: "f74e1db0eabd651cd01e4e2a00201bd41866abe74869ab716f9bf33cbbaa0943"
+  sha256: "c2ff884704a084b8c9ef7b63f4ab2f1c533901fad36be52cfac6835be8e6baf6"
 sources:
   # homescoop#181 cross-build inputs. Dev packages pinned by the certified
   # tarball sha; lib-pic/ is linked into the dynamic-main python.wasm
