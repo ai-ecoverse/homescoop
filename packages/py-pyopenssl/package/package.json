@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/py-pyopenssl",
-  "version": "26.5.1-1",
+  "version": "26.5.1-2",
   "description": "pyOpenSSL, Python's OpenSSL wrapper (certificates, keys, TLS contexts), on py-cryptography.",
   "license": "Apache-2.0",
   "repository": {
@@ -27,7 +27,7 @@
     "access": "public"
   },
   "dependencies": {
-    "@ai-ecoverse/py-cryptography": ">=50.0.2-1 <50.0.3"
+    "@ai-ecoverse/py-cryptography": ">=51.0.1-1 <51.0.2"
   },
   "homescoop": {
     "recipe": "py-pyopenssl",

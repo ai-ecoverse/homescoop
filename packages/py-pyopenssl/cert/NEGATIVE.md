@@ -1,5 +1,36 @@
 # py-pyopenssl: negative proof
 
+## 26.5.1-2: py-cryptography 51 (2026-12-16)
+
+26.5.1-1 takes `@ai-ecoverse/py-cryptography` `>=50.0.2-1 <50.0.3`, and
+npm `latest` is 51.0.1-1, so installing it next to the newest py-cryptography
+nests a second cryptography under py-pyopenssl.
+`test/one-cryptography.mjs` (cert/meta.json `ci`) resolves the tarball next
+to the py-cryptography that needsInstall pins (`npm install
+--package-lock-only`). npm's 26.5.1-1 fails it:
+
+```
+$ node packages/py-pyopenssl/test/one-cryptography.mjs --tarball ai-ecoverse-py-pyopenssl-26.5.1-1.tgz
+one-cryptography: @ai-ecoverse/py-pyopenssl@26.5.1-1 takes @ai-ecoverse/py-cryptography ">=50.0.2-1 <50.0.3"; cert/meta.json installs 51.0.1-1, npm latest is 51.0.1-1
+one-cryptography: FAIL @ai-ecoverse/py-pyopenssl@26.5.1-1 next to @ai-ecoverse/py-cryptography@51.0.1-1:
+  - cryptography node_modules/@ai-ecoverse/py-cryptography 51.0.1-1, node_modules/@ai-ecoverse/py-pyopenssl/node_modules/@ai-ecoverse/py-cryptography 50.0.2-2; want only node_modules/@ai-ecoverse/py-cryptography 51.0.1-1
+rc 1
+```
+
+The 26.5.1-2 repack (`scripts/repack-published.mjs py-pyopenssl`, sha256
+2540c8b398fd39ee3b41c369cd31a5438eff9440636d4f2d07309e3ebc0a671b, only
+`package.json` and `README.md` changed) passes:
+
+```
+one-cryptography: PASS @ai-ecoverse/py-pyopenssl@26.5.1-2 next to @ai-ecoverse/py-cryptography@51.0.1-1 resolves one cryptography, node_modules/@ai-ecoverse/py-cryptography 51.0.1-1
+```
+
+The check runs on the host, not in the kernel: `run.mjs` mounts each `needs`
+from `HOMESCOOP_CERT_NODE_MODULES` and the tarball under test on its own, so
+the kernel's `/node_modules` never has a nested copy, and a spec there would
+pass on 26.5.1-1 too. The kernel specs run on py-cryptography 51.0.1-1
+(needsInstall), the EC keys on P-384 as before.
+
 ## csr.mjs: RSA keys and CSRs, and X509Req removed upstream (homescoop#2476; 2026-12-09)
 
 The AttributeError homescoop#2476 saw in an RSA key / CSR step is
