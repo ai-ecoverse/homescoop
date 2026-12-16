@@ -322,7 +322,7 @@ With that, the wasm build compiled with no further change.
 The hunks that moved stay in their functions and keep their gates:
 - `lib.rs`'s second module gate (−1);
 - `loop_connect.rs`'s `target_env`, `signed_in` and the sign-in step, `tell_how_we_build`, `resolve`, `mcp_lock` and `launcher_path` (+24);
-- `router.rs`'s `run_inner` arms (−14 to +7), `detect`, `sign_in_summary`, `on_stderr`, `register_browser_host`, the wasm `detect`, `is_scan`, `url_engine`, `root_usage` and the test module (up to −167, where upstream removed `scan_after_login` and `health_scan`);
+- `router.rs`'s `run_inner` arms (−14 to +7; the `install` / `update` and `context` gates, one hunk in 0.1.39, are two now), `detect` (+6), `sign_in_summary` (−126, after upstream removed `scan_after_login`), `on_stderr`, `register_browser_host`, the wasm `detect` and `is_scan` (−166, after `health_scan` went too), and `url_engine` and `root_usage` (−167);
 - `concept_seed.rs`'s test `temp_dir` (+7) and `generate_image.rs`'s test `serve` and `temp` (+2).
 
 The code new in 0.1.40 has no `std::process::id()`, `std::process::Command` or `split_paths` reachable on wasm but `probe_image_tools`. The designer's new `sandboxed` check (`std::process::id()` and `ps`) is inside its macOS half, and `spawn_refresh_args` for `agent-lines-refresh` is in the native `context` arm. No new crates: the lock drops foundations-scan, rustls and webpki-roots from the cli's list and adds base64 to the browser extension's wasm crate, which the cli doesn't build.
