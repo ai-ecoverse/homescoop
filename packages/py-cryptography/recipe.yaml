@@ -4,12 +4,12 @@ name: py-cryptography
 builder: host
 reproducible: true
 # renovate: datasource=pypi depName=cryptography
-version: "51.0.0"
+version: "51.0.1"
 npm: "@ai-ecoverse/py-cryptography"
-summary: "cryptography 51.0.0 for slicc WASIX CPython 3.15 (Rust _rust side module, OpenSSL 3.5.9 linked in)"
+summary: "cryptography 51.0.1 for slicc WASIX CPython 3.15 (Rust _rust side module, OpenSSL 3.5.9 linked in)"
 source:
   url: "https://files.pythonhosted.org/packages/source/c/cryptography/cryptography-{{version}}.tar.gz"
-  sha256: "e0de4d4939458eb3e8efac86b398959959930babc6931572792f9ba8e5c5d47d"
+  sha256: "1f763c5bcb70bd3edcf94ba085ea576de3e1f8ca77703b7c06838a67762d7483"
 sources:
   target_lexicon:
     url: "https://static.crates.io/crates/target-lexicon/target-lexicon-0.13.6.crate"
