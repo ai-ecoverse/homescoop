@@ -6,10 +6,10 @@ reproducible: true
 # renovate: datasource=pypi depName=cryptography
 version: "51.0.0"
 npm: "@ai-ecoverse/py-cryptography"
-summary: "cryptography 50.0.2 for slicc WASIX CPython 3.15 (Rust _rust side module, OpenSSL 3.5.9 linked in)"
+summary: "cryptography 51.0.0 for slicc WASIX CPython 3.15 (Rust _rust side module, OpenSSL 3.5.9 linked in)"
 source:
   url: "https://files.pythonhosted.org/packages/source/c/cryptography/cryptography-{{version}}.tar.gz"
-  sha256: "7b46165bb56eb4704e2eaaf86f3c940d19154535d9b0ca7d6d590b04060e00d5"
+  sha256: "e0de4d4939458eb3e8efac86b398959959930babc6931572792f9ba8e5c5d47d"
 sources:
   # The release Cargo.lock of 50.0.2 names target-lexicon 0.13.5 (pyo3-build-config's).
   target_lexicon:
@@ -34,10 +34,6 @@ sources:
     sha256: "438596cac081036d3c1d532ab7e7335eeb35567bc961749a0d5797176db0db68"
 inputs:
   - scripts/rust-pyext/**
-repack:
-  from: "50.0.2-1"
-  files:
-    - README.md
 dependencies:
   build: [wasix-python]
   host: []
