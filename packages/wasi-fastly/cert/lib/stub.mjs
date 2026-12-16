@@ -14,7 +14,7 @@ function responder (req) {
   const header = name => (req.headers.find(([key]) => key.toLowerCase() === name) || [])[1] || ''
   const body = req.body instanceof Uint8Array ? new TextDecoder().decode(req.body) : String(req.body || '')
   const url = new URL(req.url)
-  window.fastlyLog.push({ method: req.method, url: req.url, key: header('fastly-key'), auth: header('authorization'), agent: header('user-agent'), body })
+  window.fastlyLog.push({ method: req.method, url: req.url, key: header('fastly-key'), auth: header('authorization'), agent: header('user-agent'), type: header('content-type'), body })
   const json = (status, value) => ({ status, statusText: status === 200 ? 'OK' : 'Error', headers: [['content-type', 'application/json']], body: JSON.stringify(value) })
   const idp = window.fastlyIdp
   if (url.hostname === 'accounts.fastly.com' && !idp) return json(500, { error: 'accounts.fastly.com is down in this cert' })
@@ -42,7 +42,7 @@ function responder (req) {
     if ((req.method === 'POST' && url.pathname === '/fiddle') || (req.method === 'PUT' && url.pathname === '/fiddle/cert-fiddle')) {
       const vcl = JSON.parse(body).vcl || {}
       const broken = Object.values(vcl).some(source => source.includes('req.http.nope'))
-      const lintStatus = broken ? { recv: [{ level: 'error', str: 'req.http.nope', line: 1, message: 'Unknown variable' }] } : {}
+      const lintStatus = broken ? { recv: [{ level: 'error', str: 'req.http.nope', line: 2, message: 'Unknown variable' }], deliver: true, fetch: true } : {}
       return json(200, { fiddle: { id: 'cert-fiddle', srcVersion: 1 }, valid: !broken, lintStatus })
     }
     if (req.method === 'POST' && url.pathname === '/fiddle/cert-fiddle/execute') return json(200, { sessionID: 'cert-session' })
@@ -65,6 +65,11 @@ function responder (req) {
   if (url.pathname === '/tokens/self') return json(200, { id: 'tok1', name: 'cert-token', user_id: 'u1', customer_id: 'c1', scope: 'global', created_at: '2026-11-01T10:00:00Z' })
   if (url.pathname === '/current_user') return json(200, { id: 'u1', login: 'cert@example.invalid', name: 'Cert', customer_id: 'c1' })
   if (url.pathname === '/current_customer') return json(200, { id: 'c1', name: 'Cert Customer' })
+  if (req.method === 'GET' && url.pathname === '/service/SU1Z0isxPaozGVKXdv0eY/version/4') return json(200, { number: 4, service_id: 'SU1Z0isxPaozGVKXdv0eY', active: false, locked: false })
+  if (req.method === 'POST' && url.pathname === '/service/SU1Z0isxPaozGVKXdv0eY/version/4/backend') {
+    if (!header('content-type').startsWith('application/json')) return json(415, { msg: 'backend create takes a JSON body in this cert' })
+    return json(200, { ...JSON.parse(body), service_id: 'SU1Z0isxPaozGVKXdv0eY', version: 4 })
+  }
   return json(404, { msg: `no ${req.method} ${url.pathname} in this cert` })
 }
 

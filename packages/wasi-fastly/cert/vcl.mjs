@@ -51,6 +51,8 @@ export default async function (ctx) {
   const broken = await fastly(['fastly', 'vcl', 'check', 'recv.vcl'], { env })
   assert.equal(broken.status, 1, output(broken))
   assert.match(output(broken), /^recv\.vcl:2: error: Unknown variable: req\.http\.nope$/m)
+  assert.equal(output(broken).match(/^\S+:\d+: /gm).length, 1, output(broken))
+  assert.doesNotMatch(output(broken), /unmarshal/)
   assert.match(output(broken), /the VCL failed to compile/)
   seen = await requests(ctx)
   assert.equal(seen.length, 1, JSON.stringify(seen))

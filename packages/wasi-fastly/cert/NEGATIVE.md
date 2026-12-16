@@ -1,5 +1,72 @@
 # Negative proof (wasi-fastly)
 
+## 17.3.0-1: Fiddle's 1-based lint lines and `true` lint entries, backend create with `--ssl-enable-pq-kex`, re-auth refused at a terminal
+
+**Date:** 2026-12-16
+
+fastly 17.3.0 reads Fiddle's `lintStatus` line as 1-based (it printed
+`line + 1` before) and takes `true` for a subroutine with no diagnostics
+(it failed with `cannot unmarshal bool` before). The sandbox in
+`cert/lib/stub.mjs` now answers a compile error on the file's second line
+with `line: 2`, and `deliver: true, fetch: true` beside it, as Fiddle does.
+`vcl.mjs` still wants `recv.vcl:2: error: Unknown variable: req.http.nope`,
+now as the only diagnostic line and with no unmarshal error. `backend.mjs`
+(new) runs `fastly service backend create --ssl-enable-pq-kex` with `true`,
+`false`, `default` and a bad value; go-fastly 19.4 sends that request as
+JSON. `sso-reauth.mjs` also runs `fastly service list` with an expired and a
+rejected refresh token at a terminal (`ctx.pty`), which must refuse like the
+piped runs.
+
+Run locally with `scripts/browser-cert/run.mjs` (slicc-kernel 1.204.4,
+slicc-shared-web 1.30.13, playwright-core 1.65.2, users enforce, wasm-bash
+5.3.0-23, wasm-coreutils 9.12.0-15). CI's build of Renovate's head (run
+49721067503, `host-wasi-fastly-pr2530` package.tgz sha256
+`164ad77454725ce44501e24dfb9f7122b44484184b1be7c26933fe4e2b183106`,
+fastly.wasm sha256
+`1aa8107974c84106d4d53ea5dae4984418502d452215e65c1e3b3c6517579d44`)
+passes all eight specs (`cert-run: PASS wasi-fastly pass`). Main's stub
+(`line: 1`) fails it in CI's cert, with `recv.vcl:1: error: Unknown
+variable: req.http.nope`.
+
+The published `@ai-ecoverse/wasi-fastly@17.2.0-3` (tarball sha256
+`9889c019b214653026afa9b18d3026838aa3278af880a07901dc805738650e7e`,
+fastly.wasm sha256
+`71915c8397488705af107e94916dfa98507570c7e7eab6bac899bfc79c8cb654`) fails
+`backend.mjs`, `vcl.mjs` and, by its version, `checklist.mjs`:
+
+```text
+browser-cert: FAIL packages/wasi-fastly/cert/backend.mjs
+ERROR: error parsing arguments: unknown long flag '--ssl-enable-pq-kex'.
+1 !== 0
+browser-cert: FAIL packages/wasi-fastly/cert/vcl.mjs
++ 'FastlyCLI/v17.2.0'
+- 'FastlyCLI/v17.3.0'
+```
+
+`vcl.mjs` stops at the sandbox's User-Agent first. In a scratch copy
+without that line, 17.2.0-3 fails on the `true` entries; with those also
+taken out of the stub, on the line:
+
+```text
+The input did not match the regular expression /^recv\.vcl:2: error: Unknown variable: req\.http\.nope$/m. Input:
+'ERROR: unexpected response from sandbox: json: cannot unmarshal bool into Go struct field envelope.lintStatus.deliver of type []fiddle.Diagnostic.\n'
+
+The input did not match the regular expression /^recv\.vcl:2: error: Unknown variable: req\.http\.nope$/m. Input:
+'recv.vcl:3: error: Unknown variable: req.http.nope\n'
+```
+
+The terminal rows pin 17.2.0-3's refusal, so 17.2.0-3 passes them. The
+release before it, 17.2.0-2 (tarball sha256
+`bc0b471d775c64239d83f53613d47df6741500f7a40378091c7553d0ec41652c`), asks
+and waits there, in a scratch copy with only those rows:
+
+```text
+expired refresh token: fastly service list at a terminal: status null
+IMPORTANT: Your auth token has expired and needs re-authentication. We need to open your browser to authenticate you.
+
+Do you want to continue? [y/N]:
+```
+
 ## 17.2.0-3: no SSO login inside another command
 
 **Date:** 2026-12-03
