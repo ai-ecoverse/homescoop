@@ -21,6 +21,7 @@ export default async function ({ run, write, assert }) {
   assert.equal(help.stderr, '', show('designer --help', help));
   assert.ok(help.stdout.startsWith(USAGE), show('designer --help', help));
   assert.match(help.stdout, /^ {2}impeccable designer answer <drawId> <file>$/m, show('designer --help', help));
+  assert.match(help.stdout, /^ {2}impeccable designer applied <txId>\n {35}say the source has the kept version, or the removal$/m, show('designer --help', help));
 
   for (const args of [['designer'], ['designer', 'next'], ['designer', 'serve'], ['designer', 'stop'], ['designer', 'applied', 'tx1'], ['designer', 'answer', 'd1', 'three.json']]) {
     const label = args.join(' ');

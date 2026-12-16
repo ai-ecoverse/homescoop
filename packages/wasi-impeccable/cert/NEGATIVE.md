@@ -287,3 +287,46 @@ No new crates: the lock only renumbers the workspace.
 ### 0.1.39-1's heap (cert/stress.mjs)
 
 Under the same runner, on the stress site's 600 pages, `detect --json` gives byte-identical output with 0.1.38-1 and the rebased 0.1.39 build (6,550,628 bytes). At the 80 MiB heap both end at exactly 81920 kB: the memory never grows. Built with a 64 MiB heap, 0.1.39 ends at 69184 kB, as 0.1.38 did, so recipe.yaml keeps 80 MiB and its 68 MiB measured peak.
+
+## 0.1.40-1: foundations and health gone, design-refresh and agent-lines-refresh refuse, IMAGE_TOOLS after an image, and context's slimmer boot (cert/boot.mjs, cert/foundations.mjs, cert/account.mjs, cert/setup.mjs, cert/fix.mjs, cert/design.mjs, cert/designer.mjs, cert/world.mjs, cert/stores.mjs, 2026-12-16)
+
+engine-v0.1.40 removes `foundations` (the roadmap, its npm registry checks and its deployed-site checks) and `health` (design health uploads): both answer upstream's `Unknown command`, and neither is in `--help`. A signed-in full `detect` now uploads the repository's DESIGN.md instead (account's `design_sync`), and the hidden `health-design-refresh` is `design-refresh`. `context` reads cached How we build choices (`HOW_WE_BUILD: skip-layouts` and `skip-directions`, set by the router from the account in `IMPECCABLE_CONTEXT_HOW_WE_BUILD`, which it clears first) and refreshes them with the hidden `agent-lines-refresh`. It prints `TASTE_SETTLED` before a cached Taste whose service marked it settled, and `TASTE_APPLY` only with `skip-directions` on too. `context` no longer prints `IMAGE_TOOLS` or the `BUILD_PATH_DEFAULT` essay: `RESOLVED_CONTEXT` leaves out null keys and a `repoRoot` equal to `projectRoot` and carries `buildPath`. `--command <name>` keeps `AUTONOMY_DIRECTIVE_CHECK`, `SUBAGENT_AUTHORIZATION` and `IMAGE_GEN_AVAILABLE` only for the commands that need them, and most directives are shorter. `generate-image` and `embed-prompt` print `IMAGE_TOOLS` after the image, probing `PATH` in-process instead of running `which`. A surface roll with `OPENAI_API_KEY` set ends its PRESENTATION block with the image-generation fallback. `design-lookup` finds components listed under `## Components` (and named by a subheading) by any spelling (`alert-dialog` finds `AlertDialog`), and the DESIGN.md map adds a `Components (N):` line and `Type sizes:`. The designer takes Loop's new remove and apply requests, so `designer applied`'s help row now reads `say the source has the kept version, or the removal`. Loop is offered for Cursor again (its wake needs Loop 0.2.6) and `loop connect` skips an agent whose Loop is too old to wake it.
+
+The published 0.1.39-1 (`npm pack @ai-ecoverse/wasi-impeccable@0.1.39-1`, `bin/impeccable.wasm` sha256 e8bec633…123a2) fails each changed spec, and a local `host-run.sh` build of the rebased 0001 (with 0002, the 80 MiB heap and wasm-opt; sha256 21790536…bdfd4) passes every spec. Both ran through `scripts/browser-cert/run.mjs` on the cert kernel (slicc-kernel 1.134.3, users enforce). With 0.1.39-1:
+
+- `cert/foundations.mjs`: `foundations` runs (`Foundations: 2 of 13 in place`, rc 0).
+- `cert/account.mjs`: `design-refresh` answers `Unknown command: "design-refresh"`.
+- `cert/setup.mjs`: the same for `design-refresh`.
+- `cert/fix.mjs`: `--help` lists `foundations`.
+- `cert/design.mjs`: `context`'s map ends with the old `Lookup: … prints one token, component or section, with its file.` line.
+- `cert/designer.mjs`: `designer applied`'s help row reads `say the kept version is in the source`.
+- `cert/world.mjs`: a settled Taste cache prints no `TASTE_SETTLED`.
+- `cert/boot.mjs`: `context` prints `IMAGE_TOOLS: no image converter found …` and `BUILD_PATH_DEFAULT: code (from .impeccable/config.json). …` at boot, and `RESOLVED_CONTEXT` has `"targetPath":null`, a `repoRoot` equal to `projectRoot`, `"surfaceBriefPath":null` and `"surfaceBriefReason":"none"`.
+
+cert/stores.mjs only loses its two `foundations` steps and passes with both. account.mjs's `IMPECCABLE_CONTEXT_HOW_WE_BUILD` step passes with 0.1.39-1 too, which has no How we build lines; upstream's router clears the variable on every target, so it guards that no build ever prints a choice that came from outside.
+
+boot.mjs's `IMAGE_TOOLS` steps guard 0001. The in-process probe splits `PATH` with `std::env::split_paths`, which is `panic!("unsupported")` on WASI. A build of the rebased 0001 without its `context_cli.rs` hunk (sha256 40399388…1d4d4) prints the `IMAGE:` line and then panics at `library/std/src/sys/paths/unsupported.rs:18:5` (rc 134, `wasm trap: unreachable`) in boot.mjs's first `generate-image` and in cert/checklist.mjs's fake `generate-image`. 0001 splits `PATH` on `:` on wasm, as unix does. Empty entries are `.`, as on unix. Upstream's non-unix `is_executable_file` answers true for any regular file, so a file named after a converter counts. The kernel's default `PATH` has none of the four, and `generate-image` there prints `IMAGE_TOOLS: no image converter found …`.
+
+CI's patch failed on the cli's `Cargo.toml`: upstream dropped `impeccable-foundations-scan`, `regex` (now a dev-dependency), `ureq`, `rustls` and `webpki-roots` beside the lines 0001 moves. Other hunks applied only with offsets or fuzz. 0001 is regenerated against a clean engine-v0.1.40 by a three-way merge (0.1.39 → 0.1.39 + 0001 → 0.1.40, `git merge-file` per file). Three files had conflicts: the cli's `Cargo.toml`, eleven spots in `router.rs` (the `--json` buffer without `health_next` and `take_next`, the new How we build clear and `boot_origin`, the `detect`, `health`, `health-design-refresh` and `agent-lines-refresh` arms, `detect`'s doc comment, and the removed `scan_after_login`, `LAST_SCAN` and `health_scan`), and `context_cli.rs`'s `probe_image_tools`, which upstream rewrote. Every hunk applies at its own line with no offset or fuzz (`patch -F0`), the patched tree is byte-identical to the merge result, and 0002 applies unchanged. The three `foundations` files' hunks went with the files.
+
+The resolution follows upstream:
+- the cli's Cargo.toml keeps 0001's native-only account, mcp, browser, base64 and libc, and drops the wasm `wasix-ureq` that only foundations' registry checks used;
+- `boot_origin` (account's `repo::Origin`) is native with the scheduled refreshes it comes from;
+- `design-refresh` and `agent-lines-refresh` join the account refusals;
+- `health` and `health-design-refresh` leave them, so they answer `Unknown command` as upstream does;
+- the wasm `detect` takes no `health_next`;
+- `IMPECCABLE_CONTEXT_HOW_WE_BUILD` is cleared by upstream's own line, since its name is the context crate's.
+
+With that, the wasm build compiled with no further change.
+
+The hunks that moved stay in their functions and keep their gates:
+- `lib.rs`'s second module gate (−1);
+- `loop_connect.rs`'s `target_env`, `signed_in` and the sign-in step, `tell_how_we_build`, `resolve`, `mcp_lock` and `launcher_path` (+24);
+- `router.rs`'s `run_inner` arms (−14 to +7), `detect`, `sign_in_summary`, `on_stderr`, `register_browser_host`, the wasm `detect`, `is_scan`, `url_engine`, `root_usage` and the test module (up to −167, where upstream removed `scan_after_login` and `health_scan`);
+- `concept_seed.rs`'s test `temp_dir` (+7) and `generate_image.rs`'s test `serve` and `temp` (+2).
+
+The code new in 0.1.40 has no `std::process::id()`, `std::process::Command` or `split_paths` reachable on wasm but `probe_image_tools`. The designer's new `sandboxed` check (`std::process::id()` and `ps`) is inside its macOS half, and `spawn_refresh_args` for `agent-lines-refresh` is in the native `context` arm. No new crates: the lock drops foundations-scan, rustls and webpki-roots from the cli's list and adds base64 to the browser extension's wasm crate, which the cli doesn't build.
+
+### 0.1.40-1's heap (cert/stress.mjs)
+
+On the cert kernel, six rounds of `detect --json` over the stress site's 600 pages end at exactly 80 MiB with the 80 MiB heap (0 traps): the memory never grows. Built with a 64 MiB heap (sha256 2ff194ae…0c3f1), 0.1.40 ends at 69184 kB in every round, as 0.1.39 and 0.1.38 did, so recipe.yaml keeps 80 MiB and its 68 MiB measured peak.

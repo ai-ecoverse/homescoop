@@ -18,7 +18,7 @@ impeccable --version   # prints the engine version (e.g. 0.1.40)
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
 `surface-brief`, `critique-storage`, `audit-storage`, `embed-prompt`, `signals` /
 `context-signals`, `context`, `comp-spec`, `comp-diff`, `hook` /
-`hook-before-edit` / `hooks`, `foundations`, `design-compact`, `design-lookup`,
+`hook-before-edit` / `hooks`, `design-compact`, `design-lookup`,
 `font-fetch`, `switches`, and the skills verbs `help`, `link`, `update` and
 `check`.
 
@@ -49,11 +49,14 @@ place, `--rule <id>` limits it to some rules and `--changed` to the files
 a work tree). `--write` or `--rule` without `--fix` is an error.
 `design-compact` (since 0.1.27) proposes a long DESIGN.md as the map `context`
 carries and, with `--write`, moves the original to
-`.impeccable/design-full.md`; `design-lookup <term>` finds a token or
-section in either. `font-fetch "<Family>"` (since 0.1.27) downloads a
-Google font's latin and latin-ext WOFF2 files into the project through the
-kernel's proxy and prints their `@font-face` rules. `switches` (since 0.1.27)
-lists the Impeccable lines in each agent's user-level rule file;
+`.impeccable/design-full.md`; `design-lookup <term>` finds a token, a
+component (since 0.1.40 in any spelling: `alert-dialog` finds
+`AlertDialog`) or a section in either.
+`font-fetch "<Family>"` (since 0.1.27) downloads a Google font's latin and
+latin-ext WOFF2 files into the project through the kernel's proxy and
+prints their `@font-face` rules.
+`switches` (since 0.1.27) lists the Impeccable lines in each agent's
+user-level rule file;
 Cursor's per-repository rule needs `git`, so without it in the kernel
 there is no Cursor line.
 
@@ -94,26 +97,10 @@ report's metadata as a file (`--meta meta.json`), so page text never sits in a
 shell command, and a URL's query and fragment (a preview token) are never
 saved.
 
-**Foundations** (`impeccable foundations [path] [--json]`, since 0.1.24)
-checks the product foundations the project's files show (secrets in the
-repository, giant files, CI that runs the tests, dependency scanning, icons,
-legal pages and more) and runs the same scan as `detect` for its contrast and
-generic-AI-pattern items. It lists the files to scan for secrets with
-`git ls-files` when the kernel has `git`; without it, a folder outside a git
-work tree is walked instead, and inside one the secrets item is left
-unchecked. Since 0.1.34, at the top of a git work tree, it asks the npm
-registry about each direct dependency in `package.json`, through the
-kernel's proxy: whether the name exists (`real-packages`) and whether it is
-more than a major version behind (`current-dependencies`). The answers are
-kept in `~/.impeccable/foundations-registry.json` for a day. Upstream's checks
-of the deployed site (HTTPS, its certificate, security headers, SPF and DMARC,
-`security.txt`) are left out: they resolve the host themselves to refuse
-private addresses and read the certificate over their own TLS handshake,
-neither of which a WASI program can do, so those five items stay unchecked.
-The roadmap is never uploaded. `foundations --recheck` (since 0.1.38) is
-accepted; the site answers it asks again are never asked here. `context`
-prints the taste block from a cached `~/.impeccable/taste.json` as upstream
-does; this build never fetches one.
+**Foundations and design health** are gone upstream since 0.1.40:
+`foundations` and `health` answer `Unknown command`, as upstream's do.
+`context` prints the taste block from a cached `~/.impeccable/taste.json` as
+upstream does; this build never fetches one.
 
 **Telemetry** (since 0.1.34, as upstream): opted out (`impeccable telemetry
 off`, `DO_NOT_TRACK=1` or `IMPECCABLE_NO_TELEMETRY=1`), `concept-seed` sends
@@ -172,7 +159,7 @@ but 4000 take about 40 s and 8000 several minutes (a native build: 15 s and
 **Not in this build:** URL / Chrome scans, `detect --cdp` (attaching to a
 running app's DevTools port), `serve-question` and the capture verbs refuse
 with `not available in this build yet` instead of `Unknown command`, and so
-do the account verbs: `login`, `logout`, `whoami`, `health` since 0.1.22,
+do the account verbs: `login`, `logout`, `whoami` since 0.1.22,
 `setup`, `critiques` since 0.1.23, `world`, `taste-refresh` since 0.1.24,
 `status` since 0.1.25, `mcp` and `switches-refresh` since 0.1.27,
 `taste` and `critique-frames` since 0.1.29, `uploads` since 0.1.32, and
@@ -184,15 +171,15 @@ and `measure` (since 0.1.38) drive a Chrome and refuse the same way, and so
 do `agents running` (since 0.1.27), which lists the sessions `mcp` records,
 `harnesses --catalog` (since 0.1.38), which names the harnesses `mcp` sees
 running, and `walkthrough` (since 0.1.24), which needs the system's ffmpeg.
-`--help` lists only the free commands (since 0.1.39 `foundations` too) and
-no `pro` row, as upstream does until sign-in opens, which it never does in
-this build; the Pro verbs still answer when typed. `install` registers no
-browser relay and offers no sign-in, and `context` prints no `ACCOUNT:`
-line (upstream dropped it in 0.1.38 too) and, since 0.1.39, no `PLAN:`
-line, so the skill never suggests a sign-in, and the edit hook's session
-start adds no How we build lines.
+`--help` lists only the free commands and no `pro` row, as upstream does
+until sign-in opens, which it never does in this build; the Pro verbs still
+answer when typed. `install` registers no browser relay and offers no
+sign-in, and `context` prints no `ACCOUNT:` line (upstream dropped it in
+0.1.38 too), since 0.1.39 no `PLAN:` line and since 0.1.40 no
+`HOW_WE_BUILD:` lines, so the skill never suggests a sign-in, and the edit
+hook's session start adds no How we build lines.
 Without sign-in, `detect` never
-uploads a design health scan and never hands a scan to Impeccable Pro,
+uploads the repository's DESIGN.md and never hands a scan to Impeccable Pro,
 `critique-storage` saves a critique locally and never uploads it, and no
 setup report is sent. `loop install` refuses as upstream does off macOS,
 and so do `loop connect` and `loop disconnect` since 0.1.23 and

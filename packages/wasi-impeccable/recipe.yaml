@@ -25,7 +25,7 @@ source:
 wasm:
   initial-memory: 80MiB
   measured-peak: 68MiB
-  measured-by: "cert/stress.mjs's impeccable detect --json over a 600-page site (40 rules and 40 paragraphs a page): the wasm memory at the end of the run, 69184 kB with 0.1.39-1 and 0.1.38-1 (68800 kB with 0.1.37-1) at the 64 MiB heap, under Node's WASI and as CI's 1 s VmSize poll caught it once on slicc-kernel 1.134.3; the cert now reads VmSize from /proc/<pid>/status while detect is blocked writing its --json output"
+  measured-by: "cert/stress.mjs's impeccable detect --json over a 600-page site (40 rules and 40 paragraphs a page): the wasm memory at the end of the run, 69184 kB with 0.1.40-1, 0.1.39-1 and 0.1.38-1 (68800 kB with 0.1.37-1) at the 64 MiB heap, under Node's WASI and as CI's 1 s VmSize poll caught it once on slicc-kernel 1.134.3; the cert now reads VmSize from /proc/<pid>/status while detect is blocked writing its --json output"
 dependencies:
   build: []
   host: []
@@ -359,3 +359,26 @@ about:
     is. No new crates: the lock only renumbers the workspace. detect --json
     ends at 69184 kB at a 64 MiB heap, as 0.1.38-1, so the heap stays at
     80 MiB.
+    0.1.40-1: 0001 rebased onto engine-v0.1.40 by a three-way merge. CI's
+    patch failed on the cli's Cargo.toml: upstream removed foundations (its
+    roadmap, npm registry and deployed-site checks) and health, and with
+    them the cli's foundations-scan, regex, ureq, rustls and webpki-roots,
+    so the wasm wasix-ureq goes too. foundations, health and
+    health-design-refresh now answer upstream's Unknown command
+    (cert/foundations.mjs). A signed-in full detect uploads DESIGN.md
+    instead, with the hidden design-refresh worker, and context reads the
+    account's cached How we build choices (HOW_WE_BUILD lines, refreshed by
+    the hidden agent-lines-refresh); both stay native with account, the two
+    workers refuse with "needs Impeccable account sign-in" (cert/account.mjs,
+    cert/setup.mjs), and the router clears IMPECCABLE_CONTEXT_HOW_WE_BUILD
+    as upstream does. context's TASTE_SETTLED (a settled cached Taste)
+    builds as is (cert/world.mjs). context no longer prints IMAGE_TOOLS or
+    BUILD_PATH_DEFAULT, RESOLVED_CONTEXT drops null keys and carries
+    buildPath, and --command keeps the autonomy, subagent and image-gen
+    directives only for the commands that need them. generate-image and
+    embed-prompt print IMAGE_TOOLS, probing PATH in-process with std's
+    split_paths, which panics on WASI: 0001 splits PATH on `:` there
+    (cert/boot.mjs). design-lookup finds components by any spelling, the
+    map lists them (cert/design.mjs), and designer applied's help names
+    removals (cert/designer.mjs). No new crates. detect --json ends at
+    69184 kB at a 64 MiB heap, as 0.1.39-1, so the heap stays at 80 MiB.

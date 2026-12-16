@@ -55,7 +55,7 @@ Show this to the person; write it with \`impeccable design-compact --write\` onl
   assert.match(bare.stderr, /^Usage: impeccable design-lookup <term>\.\.\. \[--target <path>\]$/m, show('design-lookup', bare));
 
   const context = await ok('context (long DESIGN.md)', ['context']);
-  assert.ok(context.includes('\n# DESIGN.md (map; full file: DESIGN.md)\n\nName: Harbor\nColors: brand #c8552b, ink #1a1816\n') && context.includes('\nLookup: `impeccable design-lookup <term>` prints one token, component or section, with its file.\n'), show('context', { status: 0, stdout: context, stderr: '' }));
+  assert.ok(context.includes('\n# DESIGN.md (map; full file: DESIGN.md)\n\nName: Harbor\nColors: brand #c8552b, ink #1a1816\n') && context.includes('\nLookup: run `impeccable design-lookup <term>` (component name or token group) for exact import paths, props, and token values before authoring new UI controls.\n'), show('context', { status: 0, stdout: context, stderr: '' }));
   assert.ok(!context.includes('Words about the type scale'), show('context', { status: 0, stdout: context, stderr: '' }));
   assert.doesNotMatch(context, /^ACCOUNT:/m, show('context', { status: 0, stdout: context, stderr: '' }));
 
@@ -88,4 +88,13 @@ Show this to the person; write it with \`impeccable design-compact --write\` onl
     await ok('design-compact (no DESIGN.md)', ['design-compact'], `${H}/empty`),
     'No DESIGN.md here. `/impeccable document` writes one from the code.\n',
   );
+
+  const kit = `${H}/kit`;
+  const tones = Array.from({ length: 60 }, (_, i) => `  tone-${i}: "oklch(${i}% 0.01 95)"\n`).join('');
+  await write(`${kit.slice(1)}/package.json`, '{"name":"kit","private":true}\n');
+  await write(`${kit.slice(1)}/DESIGN.md`, `---\nname: Kit\ncolors:\n${tones}---\n\n# Kit\n\n## Components\n\n- **AlertDialog**: destructive confirm\n- **EmptyState**: zero-state panel\n\n### Buttons\n\n- **Shape:** 8px radius\n- **Primary:** brand fill\n`);
+  assert.equal(await ok('design-lookup alert-dialog', ['design-lookup', 'alert-dialog'], kit), 'AlertDialog (component): destructive confirm (DESIGN.md:70)\n');
+  assert.equal(await ok('design-lookup emptystate', ['design-lookup', 'emptystate'], kit), 'EmptyState (component): zero-state panel (DESIGN.md:71)\n');
+  const kitContext = await ok('context (component index)', ['context'], kit);
+  assert.match(kitContext, /^Components \(3\): AlertDialog, EmptyState, Buttons$/m, show('context (component index)', { status: 0, stdout: kitContext, stderr: '' }));
 }
