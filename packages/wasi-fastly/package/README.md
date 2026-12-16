@@ -86,8 +86,9 @@ create/update --sso` read a redirect from stdin. Upstream signs in again
 inside any command whose stored SSO token can no longer be renewed (its
 refresh token has expired or was rejected), and here that would read the
 command's own stdin: in `producer | fastly service create ...` the
-producer's first line. On this build that command stops instead, before it
-reads stdin or asks the token endpoint for anything, and says what to run:
+producer's first line. On this build that command stops instead, at a
+terminal too, before it reads stdin or asks the token endpoint for anything,
+and says what to run:
 
 ```text
 ERROR: Your auth token has expired and needs re-authentication. The Fastly CLI for slicc does not sign in with SSO inside another command, because it would read the browser's redirect from that command's input.

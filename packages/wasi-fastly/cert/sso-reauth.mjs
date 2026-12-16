@@ -57,9 +57,16 @@ export default async function (ctx) {
       assert.ok(!output(result).includes(stdin), `${what}: stdin is not echoed`)
     }
 
+    const terminal = await ctx.pty(['fastly', 'service', 'list', '--json'], { cwd: '/home/reauth', user: 'reauth', env: { HOME: '/home/reauth' }, timeoutMs: 30000 })
+    const shown = terminal.out.replace(/\r/g, '')
+    assert.equal(terminal.status, 1, `${name}: fastly service list at a terminal: status ${terminal.status}\n${shown}`)
+    assert.match(shown, REFUSED, `${name}: at a terminal`)
+    assert.match(shown, REMEDIATION, `${name}: at a terminal`)
+    assert.doesNotMatch(shown, PROMPTS, `${name}: at a terminal`)
+
     const seen = await requests(ctx)
     assert.ok(seen.every(request => !request.body.includes(SENTINEL) && !request.url.includes(SENTINEL) && !request.body.includes('the-code')), `${name}: ${JSON.stringify(seen)}`)
-    assert.deepEqual(seen.filter(request => request.url.endsWith('/token')).map(request => new URLSearchParams(request.body).get('grant_type')), [...grants, ...grants, ...grants, ...grants], name)
+    assert.deepEqual(seen.filter(request => request.url.endsWith('/token')).map(request => new URLSearchParams(request.body).get('grant_type')), [...grants, ...grants, ...grants, ...grants, ...grants], name)
     assert.ok(!seen.some(request => request.url.endsWith('/login-enhanced') || new URL(request.url).pathname === '/service'), `${name}: ${JSON.stringify(seen.map(request => request.url))}`)
     assert.equal(await ctx.read(config), text, `${name}: config.toml is unchanged`)
   }
