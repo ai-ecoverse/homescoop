@@ -26,9 +26,21 @@ const sha = recipe.source.sha256;
 // The build adds these (meson install of the sdist's top-level files).
 const ADDED = new Set(process.env.MPL_ADDED ? process.env.MPL_ADDED.split(',') : ['matplotlib/_version.py']);
 const PATCHED = new Set();
-// In the sdist but not in lib/matplotlib/tests/meson.build's install list, so
-// matplotlib's own meson install (and PyPI's wheels) leave them out.
-const NOT_INSTALLED = new Set(['matplotlib/tests/test__style_helpers.py', 'matplotlib/tests/test_inset.py', 'matplotlib/tests/test_typing.py']);
+// The test suites (every tests/ directory) aren't shipped, as in py-scipy
+// (homescoop#2556): no tarball file under one, and the sdist's are not missing.
+const suite = (f) => f.split('/').includes('tests');
+const files = (dir) => {
+  const out = [];
+  const walk = (d) => {
+    for (const e of readdirSync(d)) {
+      const p = join(d, e);
+      if (statSync(p).isDirectory()) walk(p);
+      else out.push(relative(dir, p));
+    }
+  };
+  walk(dir);
+  return out;
+};
 
 const work = mkdtempSync(join(tmpdir(), 'py-matplotlib-sdist-'));
 try {
@@ -70,12 +82,13 @@ try {
     const want = readFileSync(join(PATCHED.has(f) ? patched : src, f));
     if (!want.equals(readFileSync(join(site, f)))) differs.push(`${f}: differs from the ${PATCHED.has(f) ? 'patched ' : ''}sdist file`);
   }
-  const missing = [...upstream].filter((f) => !shipped.has(f) && !NOT_INSTALLED.has(f));
-  for (const f of NOT_INSTALLED) assert.ok(upstream.has(f) && !shipped.has(f), `${f}: NOT_INSTALLED is stale`);
+  const missing = [...upstream].filter((f) => !shipped.has(f) && !suite(f));
+  const suites = files(join(pkg, 'package')).filter(suite);
+  assert.deepEqual(suites, [], `${suites.length} files of the test suites are shipped, ${suites.slice(0, 3).join(', ')}, …`);
   for (const f of ADDED) assert.ok(shipped.has(f), `${f} isn't shipped`);
   assert.deepEqual(differs, [], differs.join('\n'));
   assert.deepEqual(missing, [], `sdist .py files not shipped:\n${missing.join('\n')}`);
-  console.log(`PASS test/py-vs-sdist.mjs: ${shipped.size} matplotlib/mpl_toolkits/pylab .py files; ${shipped.size - ADDED.size} equal matplotlib-${version}.tar.gz's lib/ (sha256 ${sha.slice(0, 12)}…), ${ADDED.size} added by the build (${[...ADDED].join(', ')}); ${NOT_INSTALLED.size} sdist test files matplotlib's meson.build doesn't install`);
+  console.log(`PASS test/py-vs-sdist.mjs: ${shipped.size} matplotlib/mpl_toolkits/pylab .py files; ${shipped.size - ADDED.size} equal matplotlib-${version}.tar.gz's lib/ (sha256 ${sha.slice(0, 12)}…), ${ADDED.size} added by the build (${[...ADDED].join(', ')}); the test suites aren't shipped (${[...upstream].filter(suite).length} sdist .py files under tests/)`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

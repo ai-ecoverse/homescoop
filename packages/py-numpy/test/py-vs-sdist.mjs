@@ -30,6 +30,22 @@ const PATCHED = new Set(['numpy/linalg/_linalg.py']);
 // Build-time scripts the sdist carries and numpy's meson install doesn't ship.
 const BUILD_ONLY = ['numpy/_build_utils/', 'numpy/_core/code_generators/', 'numpy/_core/src/', 'numpy/linalg/lapack_lite/'];
 
+// The test suites (every tests/ directory) aren't shipped, as in py-scipy
+// (homescoop#2556): no tarball file under one, and the sdist's are not missing.
+const suite = (f) => f.split('/').includes('tests');
+const files = (dir) => {
+  const out = [];
+  const walk = (d) => {
+    for (const e of readdirSync(d)) {
+      const p = join(d, e);
+      if (statSync(p).isDirectory()) walk(p);
+      else out.push(relative(dir, p));
+    }
+  };
+  walk(dir);
+  return out;
+};
+
 const work = mkdtempSync(join(tmpdir(), 'py-numpy-sdist-'));
 try {
   const sdist = join(work, 'sdist.tar.gz');
@@ -72,11 +88,13 @@ try {
     const want = readFileSync(join(PATCHED.has(f) ? patched : src, f));
     if (!want.equals(readFileSync(join(site, f)))) differs.push(`${f}: differs from the ${PATCHED.has(f) ? 'patched ' : ''}sdist file`);
   }
-  const missing = [...upstream].filter((f) => !shipped.has(f) && !BUILD_ONLY.some((p) => f.startsWith(p)));
+  const missing = [...upstream].filter((f) => !shipped.has(f) && !suite(f) && !BUILD_ONLY.some((p) => f.startsWith(p)));
+  const suites = files(join(pkg, 'package')).filter(suite);
+  assert.deepEqual(suites, [], `${suites.length} files of the test suites are shipped, ${suites.slice(0, 3).join(', ')}, …`);
   for (const f of ADDED) assert.ok(shipped.has(f), `${f} isn't shipped`);
   assert.deepEqual(differs, [], differs.join('\n'));
   assert.deepEqual(missing, [], `sdist .py files not shipped:\n${missing.join('\n')}`);
-  console.log(`PASS test/py-vs-sdist.mjs: ${shipped.size} numpy .py files; ${shipped.size - ADDED.size - PATCHED.size} equal numpy-${version}.tar.gz (sha256 ${sha.slice(0, 12)}…), ${PATCHED.size} equal it with numpy-wasm-linalg-errors.patch applied, ${ADDED.size} added by the build (${[...ADDED].join(', ')}); build-only sdist scripts (${BUILD_ONLY.join(' ')}) aren't installed`);
+  console.log(`PASS test/py-vs-sdist.mjs: ${shipped.size} numpy .py files; ${shipped.size - ADDED.size - PATCHED.size} equal numpy-${version}.tar.gz (sha256 ${sha.slice(0, 12)}…), ${PATCHED.size} equal it with numpy-wasm-linalg-errors.patch applied, ${ADDED.size} added by the build (${[...ADDED].join(', ')}); build-only sdist scripts (${BUILD_ONLY.join(' ')}) aren't installed; the test suites aren't shipped (${[...upstream].filter(suite).length} sdist .py files under tests/)`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

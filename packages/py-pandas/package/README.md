@@ -4,6 +4,7 @@ Pandas **3.0.6** built as WASIX side modules for `@ai-ecoverse/wasix-python` CPy
 
 - **Build:** in homescoop's CI from the PyPI sdist, `pandas-3.0.6.tar.gz`, with meson and Cython, against wasix-python 3.15.0-1 and py-numpy 2.5.4-1 (wasix-sysroot 2025.9.30-38; C++ headers from the sysroot). No patches.
 - **Ranges:** wasix-python and py-numpy are taken as ranges from those revisions on.
+- **No test suites:** the `tests/` directories aren't shipped, since 3.0.6-6 and as in py-scipy (homescoop#2556), so `pandas.test()` has nothing to run. pytest isn't installed in slicc either.
 - **pandas 3 changes behaviour from 2.3:**
   - copy-on-write is always on;
   - the default string dtype is `str`, a PyArrow-less Python-backed string array here;

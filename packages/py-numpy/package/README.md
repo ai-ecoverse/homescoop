@@ -7,6 +7,7 @@ NumPy **2.5.4** for slicc WASIX CPython 3.15 (`cp315-wasix_wasm32` side modules)
 - **Python range:** `>=3.15.0-1 <3.15.1 || … || >=3.15.29-1 <3.15.30` (3.15.0-1 or any later 3.15 patch release, homescoop#1939).
 - **`numpy.linalg`:** raises `LinAlgError` for a failed factorisation (homescoop#1082).
 - **Commands:** `numpy-config` (`--version`, `--cflags`) and `f2py` are on PATH, as launchers for numpy's console scripts (homescoop#1405). f2py can't build an extension in slicc, since there is no Fortran compiler.
+- **No test suites:** the `tests/` directories aren't shipped, since 2.5.4-6 and as in py-scipy (homescoop#2556), so `numpy.test()` has nothing to run. pytest isn't installed in slicc either.
 - **Notices:** `THIRD-PARTY-NOTICES.md` carries OpenBLAS's, LAPACK's and GotoBLAS2's licences and those of the code numpy vendors (libdivide, pocketfft, Highway, the `numpy.random` generators).
 
 ## On wasm32

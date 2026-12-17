@@ -225,6 +225,9 @@ open(p, "w").write(t)
 PYCFG
 ! grep -qF "$B" "$SITE/numpy/__config__.py"
 find "$SITE/numpy" -type d -name __pycache__ -prune -exec rm -rf {} +
+# The test suites (727 files, 15 MB in 2.5.4-5) stay out, as py-scipy's do:
+# pytest isn't installed, and every file costs an install in OPFS (#2556).
+find "$SITE/numpy" -type d -name tests -prune -exec rm -rf {} +
 find "$SITE/numpy" -name '*.so' -exec chmod 755 {} +
 DI="$SITE/numpy-$VERSION.dist-info"
 mkdir -p "$DI/licenses"

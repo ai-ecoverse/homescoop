@@ -1,5 +1,9 @@
 # Negative proof (py-numpy, cp315 line)
 
+## test/py-vs-sdist.mjs: 2.5.4-5 ships its test suites (2.5.4-6; homescoop#2556; 2026-12-17)
+
+`node packages/py-numpy/test/py-vs-sdist.mjs --tarball <npm 2.5.4-5>`: FAIL, `727 files of the test suites are shipped, lib/python3.15/site-packages/numpy/_core/tests/__pycache__/_locales.cpython-315.pyc, …`. The same tarball with every `tests/` directory taken out (593 files) passes, and the sdist's 239 `.py` files under `tests/` aren't counted as missing. 2.5.4-6 drops them in build.sh, as py-scipy does.
+
 ## python-range.mjs: 2.5.4-4 nests a second python under a later 3.15 patch release (2.5.4-5; homescoop#1939; 2026-11-18)
 
 npm `@ai-ecoverse/py-numpy@2.5.4-4` takes wasix-python as the patch-line range. `npm install --package-lock-only` of its tarball beside a stand-in `@ai-ecoverse/wasix-python` 3.15.2-1 (a package.json-only tarball, `python-range.mjs`'s `fakePython`) resolves a second python from the registry: `node_modules/@ai-ecoverse/py-numpy/node_modules/@ai-ecoverse/wasix-python` 3.15.0-10. `_slicc_site` refuses a py-\* whose python isn't the one running, so on wasix-python 3.15.2-1 its import would fail. 2.5.4-5's repack, with the series range, resolves one python, at the top level, with 3.15.1-1, 3.15.2-1 and 3.15.29-1 stand-ins and with the floor and newest from npm.

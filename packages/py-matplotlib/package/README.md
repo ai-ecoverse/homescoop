@@ -8,5 +8,6 @@ Matplotlib 3.11.2 for slicc WASIX CPython 3.15 (`cp315-wasix_wasm32`). Since the
   - FreeType 2.14.3, HarfBuzz 14.1.0, libraqm 0.10.5, SheenBidi and Qhull 8.0.2 (matplotlib's own meson subprojects, pinned);
   - Agg;
   - pybind11's headers.
+- **No test suites:** the `tests/` directories aren't shipped, since 3.11.2-16 and as in py-scipy (homescoop#2556), so `matplotlib.test()` has nothing to run. pytest isn't installed in slicc either.
 - **Notices:** `THIRD-PARTY-NOTICES.md` carries their licences and the fonts'.
 - **Dependencies:** the CPython 3.15.0 line of wasix-python (a range, from 3.15.0-1), plus the cp315 py-numpy, py-contourpy, py-kiwisolver and py-pillow (as ranges) and the cp315 pure packages.

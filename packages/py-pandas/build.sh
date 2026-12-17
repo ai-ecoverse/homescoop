@@ -226,6 +226,10 @@ rm -rf "$DEST/lib"
 mkdir -p "$SITE"
 cp -R "$SP/pandas" "$SITE/pandas"
 find "$SITE/pandas" -type d -name __pycache__ -prune -exec rm -rf {} +
+# pandas/tests (2,244 files, 33 MB in 3.0.6-5) stays out, as py-scipy's test
+# suites do: pytest isn't installed, and every file costs an install in OPFS
+# (#2556).
+find "$SITE/pandas" -type d -name tests -prune -exec rm -rf {} +
 find "$SITE/pandas" -name '*.so' -exec chmod 755 {} +
 DI="$SITE/pandas-$VERSION.dist-info"
 mkdir -p "$DI/licenses"

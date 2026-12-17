@@ -234,9 +234,11 @@ rm -rf "$DEST/lib"
 mkdir -p "$SITE"
 for d in matplotlib mpl_toolkits pylab.py; do [[ -e "$SP/$d" ]] && cp -R "$SP/$d" "$SITE/$d"; done
 test -d "$SITE/mpl_toolkits"
-# The test suites' baseline images (2366 files, about 20 MB) stay out, as in
-# 3.11.2-9; the tests' .py files ship.
-find "$SITE" -type d -name baseline_images -prune -exec rm -rf {} +
+# The test suites stay out: their baseline images (2366 files, about 20 MB)
+# since 3.11.2-9, and the rest of tests/ (237 files, 6 MB in 3.11.2-15) since
+# 3.11.2-16, as py-scipy's do: pytest isn't installed, and every file costs
+# an install in OPFS (#2556). All baseline_images are under a tests/.
+find "$SITE" -type d -name tests -prune -exec rm -rf {} +
 find "$SITE" -type d -name __pycache__ -prune -exec rm -rf {} +
 find "$SITE" -name '*.so' -exec chmod 755 {} +
 DI="$SITE/matplotlib-$VERSION.dist-info"
