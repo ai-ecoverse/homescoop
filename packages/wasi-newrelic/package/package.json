@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasi-newrelic",
-  "version": "0.117.7-1",
-  "description": "The New Relic CLI 0.117.7 (newrelic) for slicc: NerdGraph, NRQL, entities, APM, synthetics and profiles through slicc's network.",
+  "version": "0.117.8-1",
+  "description": "The New Relic CLI 0.117.8 (newrelic) for slicc: NerdGraph, NRQL, entities, APM, synthetics and profiles through slicc's network.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -33,8 +33,8 @@
   },
   "homescoop": {
     "recipe": "wasi-newrelic",
-    "upstream": "0.117.7",
-    "source": "newrelic/newrelic-cli@4c01306799a601b3a6f288b265b8a68909d66813",
+    "upstream": "0.117.8",
+    "source": "newrelic/newrelic-cli@523952f7e10a378e8d98f114683455ba6cfd301f",
     "patches": [
       "0001-wasip1-build.patch",
       "0002-wasip1-slicc-host.patch",
