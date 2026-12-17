@@ -23,7 +23,7 @@ export default async function (ctx) {
   const o = JSON.parse(r.stdout);
   const show = JSON.stringify(o);
   assert.deepEqual(o.present, [], `${manifest.name}@${manifest.version} still ships ${o.present.join(', ')} under ${o.base}: those are @ai-ecoverse/wasix-python-dev's (homescoop#2557). ${show}`);
-  assert.deepEqual(o.lib, [`python${v}`], `lib/ has only the standard library: ${show}`);
+  assert.deepEqual(o.lib.filter((e) => e !== `python${v}` && e !== `python${v.replace('.', '')}.zip`), [], `lib/ has only the standard library, lib/python${v} and lib/python${v.replace('.', '')}.zip: ${show}`);
   assert.deepEqual(manifest.files.filter((f) => f === 'include' || f.startsWith('include/')), [], `package.json files names include: ${JSON.stringify(manifest.files)}`);
   assert.equal(o.include, `${o.base.replace(/\/$/, '')}/include/python${v}`, `sysconfig's include is still the package's include/python${v}: ${show}`);
   assert.equal(o.include_exists, false, `sysconfig's include exists: ${show}`);

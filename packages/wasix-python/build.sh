@@ -525,39 +525,39 @@ mkdir -p "$DEST/bin" "$DEST/lib"
 cp "$B/python.wasm" "$DEST/bin/python.wasm"
 cp "$B/python-fork.wasm" "$DEST/bin/python-fork.wasm"
 chmod 755 "$DEST/bin/python.wasm" "$DEST/bin/python-fork.wasm"
-PYLIB="$DEST/lib/python$PYV"
-cp -R "$PREFIX_PY/lib/python$PYV" "$PYLIB"
+STDLIB="$B/stdlib/python$PYV"
+rm -rf "$B/stdlib" && mkdir -p "$B/stdlib"
+cp -R "$PREFIX_PY/lib/python$PYV" "$STDLIB"
 # The same prune as 3.14.2-11.
-rm -rf "$PYLIB/test" "$PYLIB/idlelib/idle_test" "$PYLIB/__phello__/ham" "$PYLIB/venv/scripts/nt" \
-  "$PYLIB"/config-"$PYV"-* "$PYLIB/site-packages"/*
-find "$PYLIB" -type d -name __pycache__ -prune -exec rm -rf {} +
+rm -rf "$STDLIB/test" "$STDLIB/idlelib/idle_test" "$STDLIB/__phello__/ham" "$STDLIB/venv/scripts/nt" \
+  "$STDLIB"/config-"$PYV"-* "$STDLIB/site-packages"/*
+find "$STDLIB" -type d -name __pycache__ -prune -exec rm -rf {} +
 # CPython 3.15's getpath warns on every start ("Could not find the platform
 # standard library directory!") when PYTHONHOME is set and lib-dynload is
 # missing, and npm drops empty directories: every module is built into
 # python.wasm, so lib-dynload gets a README instead.
-mkdir -p "$PYLIB/lib-dynload"
+mkdir -p "$STDLIB/lib-dynload"
 printf '%s\n' "The standard library's extension modules are built into bin/python.wasm, so this directory has none." \
-  "py-* packages bring their own side modules (slicc.python.sitePackages)." >"$PYLIB/lib-dynload/README.txt"
-cp "$SRCDIR/LICENSE" "$PYLIB/LICENSE.txt"
+  "py-* packages bring their own side modules (slicc.python.sitePackages)." >"$STDLIB/lib-dynload/README.txt"
+cp "$SRCDIR/LICENSE" "$STDLIB/LICENSE.txt"
 cp "$SRCDIR/LICENSE" "$DEST/LICENSE"
 # pip from the bundled ensurepip wheel, unpacked as in -11 (no INSTALLER).
 PIPWHL="$(echo "$SRCDIR"/Lib/ensurepip/_bundled/pip-*.whl)"
 test -f "$PIPWHL"
-unzip -q -o "$PIPWHL" -d "$PYLIB/site-packages"
-cp "$SRCDIR/Lib/site-packages/README.txt" "$PYLIB/site-packages/README.txt"
+unzip -q -o "$PIPWHL" -d "$STDLIB/site-packages"
+cp "$SRCDIR/Lib/site-packages/README.txt" "$STDLIB/site-packages/README.txt"
 # slicc additions (sys.executable from PATH): stdlib modules and .pth hooks.
-cp "$PKG"/stdlib/*.py "$PYLIB/"
-cp "$PKG"/stdlib/site-packages/*.pth "$PYLIB/site-packages/"
+cp "$PKG"/stdlib/*.py "$STDLIB/"
+cp "$PKG"/stdlib/site-packages/*.pth "$STDLIB/site-packages/"
 
 # Build-machine-only values out of the sysconfig records, before compileall
 # (unchecked-hash .pyc would keep the old _sysconfigdata).
-python3 "$PKG/sanitize-sysconfig.py" "$PYLIB" "$B"
+python3 "$PKG/sanitize-sysconfig.py" "$STDLIB" "$B"
 
 # Bytecode: unchecked-hash .pyc (no mtimes), by the same CPython.
-echo "== wasix-python: compileall (unchecked-hash)"
-# -d: co_filename is the install path, not this checkout's (homescoop#1310).
-"$HOSTPY" -m compileall -q -j0 --invalidation-mode unchecked-hash -d "/node_modules/@ai-ecoverse/wasix-python/lib/python$PYV" "$PYLIB" >/dev/null || true
-"$HOSTPY" "$PKG/test/pyc-check.py" "$PYLIB"
+echo "== wasix-python: lib/python$PYVN.zip and lib/python$PYV (unchecked-hash .pyc)"
+"$HOSTPY" "$PKG/stdlib-zip.py" "$STDLIB" "$DEST/lib" /node_modules/@ai-ecoverse/wasix-python
+"$HOSTPY" "$PKG/test/pyc-check.py" "$DEST/lib"
 # No build-machine path in the package (homescoop#1310): not this checkout's,
 # and not a recipe-dir-named build root other than the fixed one.
 if grep -rlaF -e "$ROOT" -e "/home/runner/work" -e "homescoop-wasix-python3" "$DEST" | head -5 | grep .; then
@@ -637,8 +637,8 @@ WORK="$B" homescoop_notice "libc++, libc++abi, libunwind (@ai-ecoverse/wasix-sys
   "$LLVM_SRC/libunwind/LICENSE.TXT" b5efebcaca80879234098e52d1725e6d9eb8fb96a19fce625d39184b705f7b6d
 
 # --- checks --------------------------------------------------------------------
-bash "$PKG/prestage-check.sh" "$DEST/bin/python.wasm" "$PYLIB"
-bash "$PKG/prestage-check.sh" "$DEST/bin/python-fork.wasm" "$PYLIB"
+bash "$PKG/prestage-check.sh" "$DEST/bin/python.wasm" "$STDLIB"
+bash "$PKG/prestage-check.sh" "$DEST/bin/python-fork.wasm" "$STDLIB"
 # No host artefacts: native binaries, build-machine paths, host-platform wheels.
 python3 "$PKG/test/staging-check.py" "$DEST"
 # Every import of the published py-* side modules is exported (homescoop#181).
@@ -649,5 +649,5 @@ node "$PKG/test/side-abi.mjs" --wasm "$DEST/bin/python-fork.wasm" --soabi "cpyth
 echo "== wasix-python: pyconfig.h"
 grep -E '^#define ' "$PREFIX_PY/include/python$PYV/pyconfig.h" | sort | sed 's/^/  pyconfig: /'
 echo "== wasix-python: sysconfig build_time_vars"
-python3 "$PKG/test/sysconfig-dump.py" "$PYLIB"/_sysconfigdata__wasi_wasm32-wasix.py | sed 's/^/  sysconfig: /'
+python3 "$PKG/test/sysconfig-dump.py" "$STDLIB"/_sysconfigdata__wasi_wasm32-wasix.py | sed 's/^/  sysconfig: /'
 echo "== wasix-python: staged $(du -sh "$DEST" | awk '{print $1}')"

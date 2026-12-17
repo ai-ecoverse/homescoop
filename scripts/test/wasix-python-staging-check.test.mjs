@@ -56,3 +56,22 @@ test("another host path in that file's comment line is not excused", (t) => {
   assert.notEqual(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stderr, /host path \/usr\/local in .*platformdirs\/macos\.py: /);
 });
+
+function zipInto(dest, rel, members) {
+  const r = spawnSync('python3', ['-c', 'import json, sys, zipfile\nwith zipfile.ZipFile(sys.argv[1], "w") as z:\n    for n, b in json.loads(sys.argv[2]).items(): z.writestr(n, b)', join(dest, rel), JSON.stringify(members)], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+}
+
+test('staging-check looks inside lib/python315.zip: a host path in a member fails, the sysconfig records are exempt there too', (t) => {
+  const dest = stage(t, {});
+  zipInto(dest, 'lib/python315.zip', { 'json/__init__.py': 'X = 1\n', '_sysconfigdata__wasi_wasm32-wasix.py': "build_time_vars = {'CC': '/opt/homebrew/bin/clang'}\n" });
+  const ok = check(dest);
+  assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+  zipInto(dest, 'lib/python315.zip', { 'json/__init__.py': 'PREFIX = "/opt/homebrew"\n', 'x/native.so': '\x7fELF' });
+  const r = check(dest);
+  assert.notEqual(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stderr, /host path \/opt\/homebrew in .*lib\/python315\.zip\/json\/__init__\.py: /);
+  assert.match(r.stderr, /native binary: .*lib\/python315\.zip\/x\/native\.so/);
+  assert.match(r.stderr, /non-wasm shared object: .*lib\/python315\.zip\/x\/native\.so/);
+  assert.match(r.stderr, /staging-check: 3 host artefacts/);
+});
