@@ -14,7 +14,7 @@ source:
   # from. requirements/download-deps/system-sandbox-lock.txt in it pins every
   # dependency with its sha256; build.sh checks each wheel below against it.
   url: "https://awscli.amazonaws.com/awscli-{{version}}.tar.gz"
-  sha256: "50133ef3e33046277882f8205dbc94e5c4f56da28e4a302f3d3041757cc0a79c"
+  sha256: "db781f143ab8ce5c25c9377d51d87326c90f3ec75e0ca62055843fa6aca5c9d7"
 # The pure-Python dependencies (the .whl sources), the versions the source
 # distribution's lock file pins (awscrt and ruamel.yaml.clib are native; see
 # about.notes). A version bump whose lock moves one of them fails the build
