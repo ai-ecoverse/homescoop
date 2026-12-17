@@ -66,8 +66,9 @@ tar xzf "$SRC_FILE" -C "$PYDEV" package/include package/package.json
 PYINC="$PYDEV/package/include/python3.15"
 test -f "$PYINC/Python.h"
 PYVER="$(node -p "require('$PYDEV/package/package.json').version")"
-FLOOR="$(node --input-type=module -e "import { pythonRange } from '$ROOT/scripts/check-exact-pins.mjs'; import { readFileSync } from 'node:fs'; const r = pythonRange(JSON.parse(readFileSync('$DEST/package.json', 'utf8')).dependencies['@ai-ecoverse/wasix-python']); console.log(r ? r.floor : '')")"
-[[ "$PYVER" == "$FLOOR" ]] || { echo "homescoop py-numpy: headers from wasix-python $PYVER, but the package's range floor is '$FLOOR'" >&2; exit 1; }
+PIN="$(node -p "require('$DEST/package.json').dependencies['@ai-ecoverse/wasix-python']")"
+WANT="$(PYVER="$PYVER" node --input-type=module -e "import { pythonSeries } from '$ROOT/scripts/check-exact-pins.mjs'; console.log(pythonSeries(process.env.PYVER))")"
+[[ "$PIN" == "$WANT" ]] || { echo "homescoop py-numpy: headers from wasix-python $PYVER, package wants $PIN (expected pythonSeries('$PYVER'): $WANT)" >&2; exit 1; }
 
 # phase B: libc++ headers from the sysroot (-38: the same runtimes and headers python links)
 CXXINC="$WASIXCC_SYSROOT_PREFIX/sysroot-ehpic/include/c++/v1"
@@ -225,6 +226,7 @@ open(p, "w").write(t)
 PYCFG
 ! grep -qF "$B" "$SITE/numpy/__config__.py"
 find "$SITE/numpy" -type d -name __pycache__ -prune -exec rm -rf {} +
+find "$SITE" -type d -name tests -prune -exec rm -rf {} +
 find "$SITE/numpy" -name '*.so' -exec chmod 755 {} +
 DI="$SITE/numpy-$VERSION.dist-info"
 mkdir -p "$DI/licenses"

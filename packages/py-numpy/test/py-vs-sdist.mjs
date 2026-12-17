@@ -29,6 +29,7 @@ const ADDED = new Set((process.env.PY_ADDED ?? 'numpy/__config__.py,numpy/versio
 const PATCHED = new Set(['numpy/linalg/_linalg.py']);
 // Build-time scripts the sdist carries and numpy's meson install doesn't ship.
 const BUILD_ONLY = ['numpy/_build_utils/', 'numpy/_core/code_generators/', 'numpy/_core/src/', 'numpy/linalg/lapack_lite/'];
+const inTests = (f) => f.split('/').slice(0, -1).includes('tests');
 
 const work = mkdtempSync(join(tmpdir(), 'py-numpy-sdist-'));
 try {
@@ -58,6 +59,19 @@ try {
   };
   const shipped = pys(site);
   const upstream = pys(src);
+  const everything = [];
+  const walkAll = (d) => {
+    for (const e of readdirSync(d)) {
+      const p = join(d, e);
+      if (statSync(p).isDirectory()) walkAll(p);
+      else everything.push(relative(join(pkg, 'package'), p));
+    }
+  };
+  walkAll(join(pkg, 'package'));
+  const testPaths = everything.filter((f) => f.split('/').includes('tests'));
+  const sdistTests = [...upstream].filter(inTests);
+  assert.deepEqual(testPaths, [], `${testPaths.length} files under a tests directory ship (homescoop#2556):\n${testPaths.slice(0, 20).join('\n')}`);
+  assert.ok(sdistTests.length > 0, `the sdist has no .py files under tests/: the skip is stale`);
   // The patched files: apply the patch to a copy of the sdist and compare.
   const patched = join(work, 'patched');
   execFileSync('cp', ['-R', src, patched]);
@@ -72,11 +86,11 @@ try {
     const want = readFileSync(join(PATCHED.has(f) ? patched : src, f));
     if (!want.equals(readFileSync(join(site, f)))) differs.push(`${f}: differs from the ${PATCHED.has(f) ? 'patched ' : ''}sdist file`);
   }
-  const missing = [...upstream].filter((f) => !shipped.has(f) && !BUILD_ONLY.some((p) => f.startsWith(p)));
+  const missing = [...upstream].filter((f) => !shipped.has(f) && !BUILD_ONLY.some((p) => f.startsWith(p)) && !inTests(f));
   for (const f of ADDED) assert.ok(shipped.has(f), `${f} isn't shipped`);
   assert.deepEqual(differs, [], differs.join('\n'));
   assert.deepEqual(missing, [], `sdist .py files not shipped:\n${missing.join('\n')}`);
-  console.log(`PASS test/py-vs-sdist.mjs: ${shipped.size} numpy .py files; ${shipped.size - ADDED.size - PATCHED.size} equal numpy-${version}.tar.gz (sha256 ${sha.slice(0, 12)}…), ${PATCHED.size} equal it with numpy-wasm-linalg-errors.patch applied, ${ADDED.size} added by the build (${[...ADDED].join(', ')}); build-only sdist scripts (${BUILD_ONLY.join(' ')}) aren't installed`);
+  console.log(`PASS test/py-vs-sdist.mjs: ${shipped.size} numpy .py files; ${shipped.size - ADDED.size - PATCHED.size} equal numpy-${version}.tar.gz (sha256 ${sha.slice(0, 12)}…), ${PATCHED.size} equal it with numpy-wasm-linalg-errors.patch applied, ${ADDED.size} added by the build (${[...ADDED].join(', ')}); build-only sdist scripts (${BUILD_ONLY.join(' ')}) aren't installed; the sdist's ${sdistTests.length} .py files under tests/ aren't either, and none of the tarball's ${everything.length} files is under a tests directory`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }
