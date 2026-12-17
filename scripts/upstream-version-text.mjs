@@ -89,10 +89,54 @@ function historicalCue(sentence, allow) {
   return allow.historical.find((w) => new RegExp(`\\b${escapeRe(w)}\\b`, 'i').test(sentence));
 }
 
-function afterLead(text, off, leads) {
-  const ln = lineAt(text, off);
-  const before = text.slice(ln.start, off).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
-  return leads.find((l) => l && before.endsWith(l));
+const FENCE = /^\s*(?:```|~~~)/;
+const HEADING = /^ {0,3}(#{1,6})(?:\s+(.*))?$/;
+const ALONE = /^\s*(?:\||$)/;
+const ITEM = /^\s*(?:[-*+>]|\d+[.)])\s/;
+const NOTES = /^v?\d+(?:\.\d+)+(?:-[0-9A-Za-z]+)*-\d+(?:\.\d+)?(?![\w.-])/;
+const LEAD_IN = /(?:^|[^\w-])(since|as of|from|until|before|after|in|prior to|older than)[\s(`*_[]*$/i;
+
+function paragraphs(text) {
+  const rows = [];
+  let off = 0;
+  let fence = false;
+  let open = false;
+  let para = 0;
+  let notes = 0;
+  for (const l of text.split('\n')) {
+    const inside = fence;
+    const delim = FENCE.test(l);
+    if (delim) fence = !fence;
+    const h = !inside && !delim && HEADING.exec(l);
+    if (h && h[1].length <= notes) notes = 0;
+    if (h && !notes && NOTES.test(h[2] || '')) notes = h[1].length;
+    const alone = inside || delim || Boolean(h) || ALONE.test(l);
+    if (alone || !open || ITEM.test(l)) para++;
+    open = !alone;
+    rows.push({ start: off, end: off + l.length, para, notes: notes > 0 });
+    off += l.length + 1;
+  }
+  return (at) => {
+    const i = rows.findIndex((r) => at <= r.end);
+    let a = i;
+    while (a > 0 && rows[a - 1].para === rows[i].para) a--;
+    const before = text.slice(rows[a].start, at).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ');
+    return { before, notes: rows[i].notes };
+  };
+}
+
+function history(text, allow, leads) {
+  const at = paragraphs(text);
+  return (off) => {
+    const cue = historicalCue(sentenceAt(text, off), allow);
+    if (cue) return `historical "${cue}"`;
+    const { before, notes } = at(off);
+    if (notes) return 'release notes';
+    const word = LEAD_IN.exec(before);
+    if (word) return `historical "${word[1].toLowerCase()}"`;
+    const ld = leads.find((l) => l && before.endsWith(l));
+    return ld ? `lead "${ld.trim()}"` : null;
+  };
 }
 
 export function rewriteVersion(text, from, to, { allow, name }) {
@@ -101,13 +145,12 @@ export function rewriteVersion(text, from, to, { allow, name }) {
   if (!from || !to || from === to) return { text, changes, kept };
   const lead = /\./.test(from) ? '(?<![\\w.@])' : '(?<![\\w.@-])';
   const re = new RegExp(`${lead}(v?)${escapeRe(from)}(?!\\w|[.-]\\w)`, 'g');
-  const leads = leadsFor(allow, name);
+  const why = history(text, allow, leadsFor(allow, name));
   const out = text.replace(re, (m, v, off) => {
     const ln = lineAt(text, off);
-    const cue = historicalCue(sentenceAt(text, off), allow);
-    const ld = afterLead(text, off, leads);
-    if (cue || ld) {
-      kept.push({ line: ln.line, from, reason: cue ? `historical "${cue}"` : `lead "${ld.trim()}"`, excerpt: ln.text.trim() });
+    const reason = why(off);
+    if (reason) {
+      kept.push({ line: ln.line, from, reason, excerpt: ln.text.trim() });
       return m;
     }
     changes.push({ line: ln.line, from: `${v}${from}`, to: `${v}${to}`, excerpt: ln.text.trim() });
@@ -146,14 +189,14 @@ export function staleVersions(text, upstream, { allow, name }) {
   const up = String(upstream);
   const major = npmify(up).split('.')[0];
   const ok = [up, ...spellingsFor(allow, name, up)];
-  const leads = leadsFor(allow, name);
+  const why = history(text, allow, leadsFor(allow, name));
   // An IANA upstream (2026f) is no TOKEN: name another release of its year
   // or later, and that's stale too.
   if (isIanaRelease(up)) {
     for (const m of text.matchAll(/(?<![\w.@-])(\d{4}z*[a-z])(?![\w.-])/g)) {
       const tok = m[1];
       if (tok === up || Number(tok.slice(0, 4)) < Number(major)) continue;
-      if (ok.includes(tok) || historicalCue(sentenceAt(text, m.index), allow) || afterLead(text, m.index, leads)) continue;
+      if (ok.includes(tok) || why(m.index)) continue;
       const ln = lineAt(text, m.index);
       out.push({ line: ln.line, version: tok, excerpt: ln.text.trim() });
     }
@@ -165,8 +208,7 @@ export function staleVersions(text, upstream, { allow, name }) {
     if (componentPrefix(tok, up)) continue;
     if (PACKAGING_REV.test(tok) && !npmify(up).includes('-')) continue;
     if (UNIT.test(text.slice(m.index + m[0].length))) continue;
-    if (historicalCue(sentenceAt(text, m.index), allow)) continue;
-    if (afterLead(text, m.index, leads)) continue;
+    if (why(m.index)) continue;
     const ln = lineAt(text, m.index);
     const lead = /(\S+\s+)$/.exec(text.slice(ln.start, m.index).replace(/\[([^\]]*)\]\([^)]*\)/g, '$1'))?.[1];
     out.push({ line: ln.line, version: `${m[1]}${tok}`, excerpt: ln.text.trim(), lead });
