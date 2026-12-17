@@ -337,7 +337,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
          format!("run `{login}`.")
      } else {
          format!("run `{ACCOUNT_VAR}={account} {login}`.")
-@@ -1735,6 +1760,8 @@
+@@ -1773,6 +1798,8 @@
          }
          match run_spec("undo", spec) {
              Ok(result) => {
@@ -346,7 +346,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
                  if spec.harness == "claude" && impeccable_account::sign_in_recorded(io) {
                      crate::claude_session::install_for(io, &spec.root);
                  }
-@@ -1815,12 +1842,17 @@
+@@ -1865,12 +1892,17 @@
  /// The Loop step on the person's own How we build follows a connect or disconnect here, so the page,
  /// which is the only writer of the switches, never takes the Loop line back (REN-2877). Best effort:
  /// signed out or unreachable changes nothing; the refresh keeps the line while Loop is connected.
@@ -364,7 +364,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
  /// The line saying where `spec`'s MCP server stays and the exact command to remove it,
  /// or nothing when connect recorded no target or the server is already gone.
  fn mcp_stays(support: &Path, spec: &Spec) -> String {
-@@ -2009,8 +2041,13 @@
+@@ -2059,8 +2091,13 @@
      // PATH entries with `;`, which split_paths knows.
      let names: &[&str] = if cfg!(windows) { &[".exe", ".cmd", ".bat"] } else { &[""] };
      let on_path = io.env("PATH").and_then(|path| {
@@ -380,7 +380,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
              .flat_map(|d| names.iter().map(move |ext| d.join(format!("{binary}{ext}"))))
              .find(|p| runnable(p))
      });
-@@ -2935,7 +2972,7 @@
+@@ -2987,7 +3024,7 @@
  }
  
  fn mcp_lock(io: &Io) -> Result<fs::File> {
@@ -389,7 +389,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
          .ok_or("HOME is not set to an absolute path.")?;
      fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
      lock_at(&dir.join(".mcp-connect.lock"))
-@@ -2985,7 +3022,7 @@
+@@ -3037,7 +3074,7 @@
  /// installed engine binary on Windows (`<impeccable home>/bin/<version>/impeccable.exe` when
  /// present, else the running binary).
  pub(crate) fn launcher_path(io: &Io) -> Option<PathBuf> {
@@ -553,7 +553,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "login" => {
              // Login is the one setup command: with no skill in place for this machine's
              // agents yet, it installs as `install -y` does, then signs in.
-@@ -205,8 +231,11 @@
+@@ -207,8 +233,11 @@
              }
              code
          }
@@ -565,7 +565,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "logout" => {
              let code = impeccable_account::run_logout(rest, io);
              // How we build needs a sign-in: session hooks go with it (Claude keeps its hook while Loop is connected).
-@@ -216,19 +245,26 @@
+@@ -218,19 +247,26 @@
              }
              code
          }
@@ -592,7 +592,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "pro" => {
              if rest.is_empty() && impeccable_account::sign_in_offered(io) {
                  io.out(impeccable_detect::PRO_USAGE);
-@@ -237,15 +273,35 @@
+@@ -239,15 +275,35 @@
              io.err("Unknown command: \"pro\"\n\nTo see a list of supported commands, run:\n  impeccable --help\n");
              1
          }
@@ -628,7 +628,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "skills" => {
              let code = impeccable_skills::run(rest, io);
              // The launcher finds the newest engine itself, so only install registers it, never update.
-@@ -257,23 +313,49 @@
+@@ -260,23 +316,49 @@
              }
              code
          }
@@ -678,7 +678,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "install" => {
              let code = impeccable_skills::run(args, io);
              // Install ends with the usage-data question at most: no account, no plan (REN-3177).
-@@ -283,6 +365,7 @@
+@@ -287,6 +369,7 @@
              }
              code
          }
@@ -686,7 +686,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "update" => {
              let code = impeccable_skills::run(args, io);
              if code == 0 {
-@@ -290,11 +373,16 @@
+@@ -295,11 +378,16 @@
              }
              code
          }
@@ -703,7 +703,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "context" => {
              if let Some(plan) = impeccable_account::plan_hint::at_boot(io) {
                  io.env.insert(impeccable_account::plan_hint::ENV.into(), plan.into());
-@@ -321,10 +409,15 @@
+@@ -326,10 +414,15 @@
              }
              impeccable_hook::run_context(rest, io)
          }
@@ -719,7 +719,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "critique-storage" => {
              let mut saved = None;
              let code = impeccable_context::critique_storage::run_with_saved(rest, io, &mut |s| {
-@@ -338,6 +431,10 @@
+@@ -343,6 +436,10 @@
              }
              code
          }
@@ -730,7 +730,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "audit-storage" => {
              let mut saved = None;
              let code = impeccable_context::critique_storage::run_audit_with_saved(rest, io, &mut |s| {
-@@ -349,6 +446,9 @@
+@@ -354,6 +451,9 @@
              }
              code
          }
@@ -740,7 +740,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "embed-prompt" => impeccable_context::run_embed_prompt(rest, io),
          "signals" | "context-signals" => impeccable_context::run_signals(rest, io),
          "doctor" => impeccable_context::run_doctor(rest, io),
-@@ -358,22 +458,38 @@
+@@ -363,22 +463,38 @@
          "concept-seed" => impeccable_context::run_concept_seed(rest, io),
          "telemetry" => impeccable_context::run_telemetry(rest, io),
          "generate-image" => impeccable_context::run_generate_image(rest, io),
@@ -779,7 +779,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "capture-server" => match crate::capture_service::serve(rest) {
              Ok(()) => 0,
              Err(e) => {
-@@ -381,6 +497,9 @@
+@@ -386,6 +502,9 @@
                  1
              }
          },
@@ -789,7 +789,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "build-phase" => {
              // Inject the organic-clip-path CSS scanner (a rule that lives in the
              // closed `core` crate) so comp-verbs stays core-free.
-@@ -421,14 +540,22 @@
+@@ -426,14 +545,28 @@
              }
              code
          }
@@ -806,13 +806,19 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "hook-before-edit" => {
              impeccable_hook::run_hook_before_edit_with_pack(rest, io, engines.html, pack.rule_pack)
          }
++        #[cfg(target_family = "wasm")]
++        "hooks" | "hook-admin" if rest.first().is_some_and(|a| a.to_lowercase() == "install-codex") => unavailable(
++            io,
++            "hooks install-codex",
++            "Codex's hooks run the native engine binary, which this WASI build for SLICC doesn't have",
++        ),
          "hooks" | "hook-admin" => impeccable_hook::run_hook_admin(rest, io),
          // A successful variant accept records the prototyping session (REN-1917), after its result is out.
 +        #[cfg(not(target_family = "wasm"))]
          v if v.starts_with("live") => impeccable_live::run_with_accepted(v, rest, io, &mut |io, a| {
              let json = rest.iter().any(|a| matches!(a.as_str(), "--json" | "-json"));
              let silent = rest.iter().any(|a| matches!(a.as_str(), "--quiet" | "--github"));
-@@ -452,6 +579,9 @@
+@@ -457,6 +590,9 @@
              impeccable_account::prototypes::after_accept_quiet(io, &a.session_id, &a.root, &a.target, a.variants, (&a.accepted_at, a.accepted_ms), quiet);
              None
          }),
@@ -822,7 +828,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          // `npx impeccable src/` shorthand: a path-shaped, flag, URL, or existing
          // first arg is a detect target (cli.js looksLikeDetectTarget).
          v if impeccable_detect::looks_like_detect_target(v, &io.cwd.to_string_lossy()) => {
-@@ -472,6 +602,7 @@
+@@ -477,6 +613,7 @@
  
  /// `detect`, then DESIGN.md sync of a full scan once the output is out. It never changes what detect printed or its
  /// exit code. Hook scans don't come through here.
@@ -830,7 +836,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn detect(
      args: &[String],
      io: &mut Io,
-@@ -515,6 +646,7 @@
+@@ -520,6 +657,7 @@
  }
  
  /// A person at a terminal ends a sign-in on one tidy summary of where things stand; anything else ends as before.
@@ -838,7 +844,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  pub(crate) fn sign_in_summary(io: &mut Io) {
      let Some(steps) = impeccable_common::steps::Steps::new(io) else {
          return;
-@@ -533,6 +665,7 @@
+@@ -538,6 +676,7 @@
  /// prints what changed; a failure is named and never fails it. `args` are the verb's own: asking for
  /// help changes nothing.
  /// Runs `f` with everything it prints sent to stderr.
@@ -846,7 +852,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn on_stderr<T>(io: &mut Io, f: impl FnOnce(&mut Io) -> T) -> T {
      use std::{cell::RefCell, io::Write, rc::Rc};
      struct Shared(Rc<RefCell<Box<dyn Write>>>);
-@@ -550,6 +683,7 @@
+@@ -555,6 +694,7 @@
      result
  }
  
@@ -854,7 +860,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn register_browser_host(args: &[String], io: &mut Io) {
      // CI runs install in throwaway machines: no browser to register with, and no files left behind.
      if io.env.get("CI").is_some_and(|v| !v.is_empty()) || args.iter().any(|a| a == "-h" || a == "--help") {
-@@ -564,6 +698,31 @@
+@@ -569,6 +709,31 @@
      }
  }
  
@@ -886,7 +892,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  /// Whether this invocation is a scan the Pro engine may take over: the
  /// verbs that run rule packs (`detect`, its path shorthand, and the hooks).
  /// `detect --before` / `--kept` run no rules, and a Pro build older than
-@@ -575,6 +734,7 @@
+@@ -580,6 +745,7 @@
      match args.first().map(String::as_str) {
          Some("detect" | "hook" | "hook-before-edit") => true,
          // Chrome starting the extension's native host: never a path to scan, never through Pro dispatch.
@@ -894,7 +900,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          Some(v) if impeccable_mcp::browser::is_extension_origin(v) => false,
          Some(v) if !KNOWN_VERBS.contains(&v) && !v.starts_with("live") => {
              impeccable_detect::looks_like_detect_target(v, &io.cwd.to_string_lossy())
-@@ -667,6 +827,7 @@
+@@ -672,6 +838,7 @@
  /// The URL engine, built once from the process environment (browser
  /// discovery reads `IMPECCABLE_BROWSER` / `PUPPETEER_EXECUTABLE_PATH` /
  /// `CHROME_PATH`, sandbox flags read `CI`).
@@ -902,7 +908,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn url_engine() -> &'static impeccable_browser::BrowserEngine {
      static ENGINE: std::sync::OnceLock<impeccable_browser::BrowserEngine> =
          std::sync::OnceLock::new();
-@@ -944,6 +1105,8 @@
+@@ -949,6 +1116,8 @@
      }
  }
  
@@ -911,7 +917,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn is_build_finish_ship(rest: &[String]) -> bool {
      rest.first().map(String::as_str) == Some("finish")
          && !rest.iter().any(|a| a == "--json")
-@@ -951,6 +1114,7 @@
+@@ -956,6 +1125,7 @@
              || rest.iter().any(|a| a == "--disposition=ship"))
  }
  
@@ -919,7 +925,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn foundations_connect_url(io: &Io) -> Option<String> {
      impeccable_account::plan_hint::at_boot(io)?;
      if impeccable_account::repo::github_repository(&io.cwd.to_string_lossy()).is_some() {
-@@ -963,6 +1127,7 @@
+@@ -968,6 +1138,7 @@
      Some(format!("{home}/-/connect"))
  }
  
@@ -927,7 +933,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn foundations_connect_hint(io: &Io) -> Option<String> {
      let url = foundations_connect_url(io)?;
      Some(format!(
-@@ -973,10 +1138,18 @@
+@@ -978,10 +1149,18 @@
  /// `impeccable --help` lists only free commands (REN-3177): Pro's are explained by `impeccable pro`,
  /// whose row shows once sign-in is open (the boot cache only, no network; missing or stale is closed).
  /// Before launch nothing may reveal Pro.
@@ -1411,7 +1417,7 @@ diff -ruN a/crates/context/src/concept_seed.rs b/crates/context/src/concept_seed
 diff -ruN a/crates/context/src/context_cli.rs b/crates/context/src/context_cli.rs
 --- a/crates/context/src/context_cli.rs	2026-12-10 09:55:30.000000000 +0100
 +++ b/crates/context/src/context_cli.rs	2026-12-17 11:49:32.599378728 +0100
-@@ -540,7 +540,17 @@
+@@ -605,7 +605,17 @@
              .map(|d| if d.as_os_str().is_empty() { std::path::PathBuf::from(".") } else { d })
              .collect()
      }
@@ -1554,7 +1560,7 @@ diff -ruN a/crates/context/src/http.rs b/crates/context/src/http.rs
 diff -ruN a/crates/context/src/lib.rs b/crates/context/src/lib.rs
 --- a/crates/context/src/lib.rs	2026-12-10 09:55:30.000000000 +0100
 +++ b/crates/context/src/lib.rs	2026-12-17 11:49:39.249225903 +0100
-@@ -59,6 +59,7 @@
+@@ -60,6 +60,7 @@
  pub use generate_image::run as run_generate_image;
  pub mod question_page;
  pub mod serve_question;

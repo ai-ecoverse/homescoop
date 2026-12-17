@@ -173,6 +173,8 @@ and `measure` (since 0.1.38) drive a Chrome and refuse the same way, and so
 do `agents running` (since 0.1.27), which lists the sessions `mcp` records,
 `harnesses --catalog` (since 0.1.38), which names the harnesses `mcp` sees
 running, and `walkthrough` (since 0.1.24), which needs the system's ffmpeg.
+`hooks install-codex` isn't available in SLICC: Codex's design hooks run
+the native engine binary, so it refuses and writes nothing.
 `--help` lists only the free commands and no `pro` row, as upstream does
 until sign-in opens, which it never does in this build; the Pro verbs still
 answer when typed. `install` registers no browser relay and offers no
@@ -185,8 +187,8 @@ uploads the repository's DESIGN.md and never hands a scan to Impeccable Pro,
 `critique-storage` saves a critique locally and never uploads it, and no
 setup report is sent. `loop install` refuses as upstream does off macOS,
 and so do `loop connect` and `loop disconnect` since 0.1.23,
-`loop status` since 0.1.24 and `loop connect --upgrade` / `--check` since
-0.1.42. Since 0.1.37 upstream adds a line after that
+`loop status` since 0.1.24 and `loop connect --upgrade` / `--check`
+since 0.1.41. Since 0.1.37 upstream adds a line after that
 error naming `loop connect --mcp-only`; this build's `--mcp-only` refuses,
 so it prints the error alone. `designer` (since 0.1.37: the person's own
 coding agent as Loop's designer for Live) refuses as upstream does off

@@ -403,3 +403,17 @@ about:
     that is set and takes Antigravity approvals (cert/journal.mjs). No new
     crates for wasm. detect --json ends at 69184 kB at a 64 MiB heap, as
     0.1.40-1, so the heap stays at 80 MiB.
+    0.1.42-2: engine-v0.1.42 (0.1.42-1 took 0001 unchanged, its router.rs,
+    loop_connect.rs, context_cli.rs and the context crate's lib.rs hunks
+    applying with offsets) adds hooks install-codex, which stages a copy of
+    the running engine (std::env::current_exe, which errs on WASI) for
+    Codex's user-level design hooks; on wasm it refuses with "Codex's hooks
+    run the native engine binary, which this WASI build for SLICC doesn't
+    have; not available in this build yet" before anything is written,
+    --help included (cert/codex.mjs; 0.1.42-1 answered Error: Could not
+    resolve engine binary: operation not supported on this platform).
+    hooks uninstall-codex and decline-codex-offer build as is, context's
+    Codex plugin offer takes only macOS or Windows as a local Codex, and
+    the new Codex hook trust after install and update sits in their native
+    arms (upstream skips it off unix). Every hunk of 0001 applies at its
+    own line again. No new crates.
