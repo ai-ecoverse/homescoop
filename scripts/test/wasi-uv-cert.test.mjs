@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSyn
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { PYTHON, REPORTS, olderThan, pythonPin, pythonRelease, pythonUnderTest, recipeVersion, reportsVersion } from '../../packages/wasi-uv/cert/lib/version.mjs';
+import { PYTHON, REPORTS, esc, olderThan, pythonPin, pythonRelease, pythonUnderTest, recipeVersion, reportsVersion } from '../../packages/wasi-uv/cert/lib/version.mjs';
 import { checkFind, checkPin, checkRuns } from '../../packages/wasi-uv/cert/python.mjs';
 import { onePythonErrors, tarballManifest } from '../../packages/wasi-uv/cert/lib/one-python.mjs';
 import { fakePython, lockFor, newestFrom } from '../browser-cert/python-range.mjs';
@@ -440,11 +440,34 @@ test("NEGATIVE: one-python.mjs fails the published 0.13.10-1 as npm resolves it 
 
 const PUBLISHED_0_13_13_1 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.13-1.package.json', import.meta.url), 'utf8'));
 const PUBLISHED_0_13_13_2 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.13-2.package.json', import.meta.url), 'utf8'));
+const PUBLISHED_0_13_14_1 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.14-1.package.json', import.meta.url), 'utf8'));
 const NESTED = `node_modules/${pkg.name}/node_modules/${PYTHON}`;
 
-function checkRePinNegative (manifest, meta = certMeta) {
+function checkNestsOld (published, oldPin, manifest, meta = certMeta) {
   const py = pythonRelease(pythonPin(manifest));
-  assert.equal(PUBLISHED_0_13_13_1.name, manifest.name);
+  const old = pythonPin(published);
+  assert.equal(old, oldPin);
+  assert.notEqual(old, py.version, `${manifest.name}@${manifest.version} still pins ${PYTHON} ${py.version}, the python ${published.version} pins`);
+  assert.equal(published.name, manifest.name);
+  assert.notEqual(published.version, manifest.version);
+  assert.equal(pythonRelease(old).minor, py.minor, 'the same 3.15 series: only the exact pin nests a second python');
+  const lock = { packages: {
+    '': { name: 'neg' },
+    [`node_modules/${manifest.name}`]: { version: published.version },
+    [NESTED]: { version: old },
+    [`node_modules/${PYTHON}`]: { version: py.version },
+  } };
+  assert.deepEqual(onePythonErrors({ manifest: published, meta, catalog: py.version, lock }), [
+    `cert/meta.json needsInstall runs uv on ${PYTHON}@${newestFrom(meta)}, not the ${old} ${manifest.name}@${published.version} pins`,
+    `${manifest.name}@${published.version} pins ${PYTHON} ${old}, but the catalog's python (npm latest) is ${py.version}`,
+    `a second python: ${NESTED} ${old}`,
+  ]);
+  assert.deepEqual(onePythonErrors({ manifest, meta, catalog: py.version, lock: { packages: { '': { name: 'pos' }, [`node_modules/${manifest.name}`]: { version: manifest.version }, [`node_modules/${PYTHON}`]: { version: py.version } } } }), []);
+  assert.throws(() => checkPin(assert, published, py), new RegExp(`@ai-ecoverse/wasi-uv@${esc(published.version)} pins @ai-ecoverse/wasix-python ${esc(old)}, but the python beside it is ${esc(py.version)}: npm nests ${esc(old)} under uv`));
+  return { py, old };
+}
+
+function checkRePinNegative (manifest, meta = certMeta) {
   assert.equal(PUBLISHED_0_13_13_1.version, '0.13.13-1');
   assert.equal(PUBLISHED_0_13_13_2.version, '0.13.13-2');
   const { dependencies, version, ...rest } = PUBLISHED_0_13_13_1;
@@ -453,24 +476,7 @@ function checkRePinNegative (manifest, meta = certMeta) {
   assert.deepEqual(Object.keys(dependencies), Object.keys(rePinned));
   assert.notEqual(version, rePinnedVersion);
   assert.equal(pythonPin(PUBLISHED_0_13_13_2), '3.15.3-1');
-  assert.notEqual(version, manifest.version);
-  const old = pythonPin(PUBLISHED_0_13_13_1);
-  assert.equal(old, '3.15.2-2');
-  assert.notEqual(old, py.version, `${manifest.name}@${manifest.version} still pins ${PYTHON} ${py.version}, the python 0.13.13-1 pins`);
-  assert.equal(pythonRelease(old).minor, py.minor, 'the same 3.15 series: only the exact pin nests a second python');
-  const lock = { packages: {
-    '': { name: 'neg' },
-    [`node_modules/${manifest.name}`]: { version: '0.13.13-1' },
-    [NESTED]: { version: old },
-    [`node_modules/${PYTHON}`]: { version: py.version },
-  } };
-  assert.deepEqual(onePythonErrors({ manifest: PUBLISHED_0_13_13_1, meta, catalog: py.version, lock }), [
-    `cert/meta.json needsInstall runs uv on ${PYTHON}@${newestFrom(meta)}, not the 3.15.2-2 ${manifest.name}@0.13.13-1 pins`,
-    `${manifest.name}@0.13.13-1 pins ${PYTHON} 3.15.2-2, but the catalog's python (npm latest) is ${py.version}`,
-    `a second python: ${NESTED} 3.15.2-2`,
-  ]);
-  assert.deepEqual(onePythonErrors({ manifest, meta, catalog: py.version, lock: { packages: { '': { name: 'pos' }, [`node_modules/${manifest.name}`]: { version: manifest.version }, [`node_modules/${PYTHON}`]: { version: py.version } } } }), []);
-  assert.throws(() => checkPin(assert, PUBLISHED_0_13_13_1, py), new RegExp(`@ai-ecoverse/wasi-uv@0\\.13\\.13-1 pins @ai-ecoverse/wasix-python 3\\.15\\.2-2, but the python beside it is ${py.version.replaceAll('.', '\\.')}: npm nests 3\\.15\\.2-2 under uv`));
+  const { py, old } = checkNestsOld(PUBLISHED_0_13_13_1, '3.15.2-2', manifest, meta);
   assert.throws(() => checkFind(assert, 'uv python find', ran(listSays(pythonRelease(old).patch)), py), /no other python/);
 }
 
@@ -491,7 +497,22 @@ test("NEGATIVE: with the pin before 0.13.13-2's re-pin (#2533): 3.15.2-2, with c
   assert.throws(() => checkRePinNegative(unpinned), /still pins @ai-ecoverse\/wasix-python 3\.15\.2-2, the python 0\.13\.13-1 pins/);
 });
 
-test("npm: the published 0.13.13-1 needs a second python next to the one this package pins, and this package needs none", () => {
+test("NEGATIVE: the published 0.13.14-1 pins wasix-python 3.15.3-1 and fails one-python.mjs and python.mjs next to 3.15.3-3, the python this package pins as npm latest", () => {
+  assert.equal(PUBLISHED_0_13_14_1.version, '0.13.14-1');
+  checkNestsOld(PUBLISHED_0_13_14_1, '3.15.3-1', pkg);
+  const bumped = { ...pkg, version: '0.14.0-3', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
+  checkNestsOld(PUBLISHED_0_13_14_1, '3.15.3-1', bumped);
+});
+
+test("NEGATIVE: with the pin before 0.13.14-2's re-pin: 3.15.3-1, with cert/meta.json's needsInstall on it or not, the 0.13.14-1 NEGATIVE fails", () => {
+  const unpinned = { ...pkg, dependencies: { ...pkg.dependencies, [PYTHON]: '3.15.3-1' } };
+  const meta = { ...certMeta, needsInstall: certMeta.needsInstall.map((n) => (n.startsWith(`${PYTHON}@`) ? `${PYTHON}@3.15.3-1` : n)) };
+  assert.throws(() => checkNestsOld(PUBLISHED_0_13_14_1, '3.15.3-1', unpinned, meta), /still pins @ai-ecoverse\/wasix-python 3\.15\.3-1, the python 0\.13\.14-1 pins/);
+  assert.throws(() => checkNestsOld(PUBLISHED_0_13_14_1, '3.15.3-1', unpinned), /still pins @ai-ecoverse\/wasix-python 3\.15\.3-1, the python 0\.13\.14-1 pins/);
+  assert.throws(() => checkNestsOld(PUBLISHED_0_13_14_1, '3.15.3-1', PUBLISHED_0_13_14_1), /still pins @ai-ecoverse\/wasix-python 3\.15\.3-1, the python 0\.13\.14-1 pins/);
+});
+
+test("npm: the published 0.13.13-1 and 0.13.14-1 need a second python next to the one this package pins, and this package needs none", () => {
   const work = mkdtempSync(join(tmpdir(), 'wasi-uv-one-python-'));
   const offline = ['--offline', '--cache', join(work, 'cache'), '--loglevel', 'error'];
   try {
@@ -500,6 +521,7 @@ test("npm: the published 0.13.13-1 needs a second python next to the one this pa
     assert.equal(lock.packages[`node_modules/${PYTHON}`].version, PY.version);
     assert.equal(lock.packages[NESTED], undefined);
     assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_13_13_1), python, work, [], offline), /ENOTCACHED/);
+    assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_13_14_1), python, work, [], offline), /ENOTCACHED/);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
