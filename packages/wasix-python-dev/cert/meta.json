@@ -1,0 +1,16 @@
+{
+  "harness": "host-node",
+  "peers": [
+    "wasix-python"
+  ],
+  "host": "node packages/wasix-python-dev/cert/pair.mjs <package.tgz> [--runtime <wasix-python.tgz>]: the package's contents, licence and notices, and the package against the @ai-ecoverse/wasix-python of its version (--runtime, this run's host-wasix-python-prN, else npm). A dev package has no commands of its own.",
+  "checklist": [
+    "cert/pair.mjs contents (homescoop#2557): exactly include/python3.15/** (Python.h, pyconfig.h and patchlevel.h among them), lib/libpython3.15.a, lib/pkgconfig/python-3.15.pc and python-3.15-embed.pc, plus package.json, README.md, LICENSE and THIRD-PARTY-NOTICES.md; patchlevel.h's PY_VERSION is homescoop.upstream, and both .pc say Version: 3.15 and Cflags: -I${includedir}/python3.15",
+    "cert/pair.mjs version: package.json's version is packages/wasix-python's (build.sh also fails when the two recipes' version, source.url or source.sha256 differ, or the two package.json versions)",
+    "cert/pair.mjs licence: license PSF-2.0; the archive's symbol table has Py_Initialize and PyInit_readline and no symbol of GNU Readline or tinfo (rl_*, readline, add_history, history_*, tgetent, tgetstr, tputs), OpenSSL, zlib, bzip2, xz, SQLite, libffi, expat, mpdecimal or HACL*; LICENSE is CPython's; THIRD-PARTY-NOTICES.md has the 'CPython <version>: incorporated software (Doc/license.rst)' section, with mimalloc's licence when the archive defines mi_* symbols",
+    "cert/pair.mjs pairing: the @ai-ecoverse/wasix-python of the same version (--runtime, this run's host-wasix-python-prN artifact checked against its package.tgz.sha256, else npm; neither fails) ships none of include/, lib/libpython3.15.a and lib/pkgconfig; its bin/python.wasm exports every symbol of the archive's symbol table; its sysconfig build_time_vars has every #define and #undef of include/python3.15/pyconfig.h with the same value (a quoted string equals its unquoted form), and VERSION and slicc.python.version are 3.15"
+  ],
+  "ci": [
+    "node packages/wasix-python-dev/cert/pair.mjs .homescoop-out/package.tgz"
+  ]
+}

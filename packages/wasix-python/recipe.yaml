@@ -85,3 +85,9 @@ about:
     stdlib/ adds sys.executable from PATH and puts py-* packages from python's
     npm/pnpm project and pnpm's global projects on sys.path (_slicc_site.py,
     sitecustomize.py, site-packages/slicc-executable.pth).
+    Since 3.15.3-2 (homescoop#2557), include/, lib/libpython3.15.a and
+    lib/pkgconfig, which only side-module builds read, are
+    @ai-ecoverse/wasix-python-dev at the same version: packages/wasix-python-dev
+    runs this build.sh with WASIX_PYTHON_DEV, which copies them out of the
+    install prefix and stops before the fork build; cpython-licenses.py writes
+    CPython's incorporated-software notices for both packages.

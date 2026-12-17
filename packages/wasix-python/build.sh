@@ -455,6 +455,22 @@ rm -rf "$PREFIX_PY"
 make -C "$CROSS" install >"$B/install.log" 2>&1 || { tail -60 "$B/install.log" >&2; exit 1; }
 test -f "$CROSS/python.wasm"
 
+if [[ -n "${WASIX_PYTHON_DEV:-}" ]]; then
+  echo "== wasix-python: include/, lib/libpython$PYV.a and lib/pkgconfig → $WASIX_PYTHON_DEV (@ai-ecoverse/wasix-python-dev)"
+  rm -rf "$WASIX_PYTHON_DEV/include" "$WASIX_PYTHON_DEV/lib"
+  mkdir -p "$WASIX_PYTHON_DEV/lib"
+  cp -R "$PREFIX_PY/include" "$WASIX_PYTHON_DEV/include"
+  cp "$PREFIX_PY/lib/libpython$PYV.a" "$WASIX_PYTHON_DEV/lib/"
+  cp -R "$PREFIX_PY/lib/pkgconfig" "$WASIX_PYTHON_DEV/lib/pkgconfig"
+  cp "$SRCDIR/LICENSE" "$WASIX_PYTHON_DEV/LICENSE"
+  DEV_LICENSES="$B/dev-cpython-incorporated.rst"
+  python3 "$PKG/cpython-licenses.py" "$PY_TGZ" "Python-$VER" >"$DEV_LICENSES"
+  HOMESCOOP_NOTICES="$WASIX_PYTHON_DEV/THIRD-PARTY-NOTICES.md"
+  printf '# Third-party notices\n\n%s\n' "lib/libpython$PYV.a holds the objects of CPython $VER that bin/python.wasm of @ai-ecoverse/wasix-python at the same version links (LICENSE), with the software CPython incorporates, mimalloc (obmalloc.o) among it; the section below has their licence texts. Its readline.o is CPython's readline module: a program that links it also links GNU Readline (GPL-3.0-or-later), which is not in this package." >"$HOMESCOOP_NOTICES"
+  WORK="$B" homescoop_notice "CPython $VER: incorporated software (Doc/license.rst)" "$DEV_LICENSES" -
+  exit 0
+fi
+
 # --- asyncify + strip (as -7/-9) ----------------------------------------------
 echo "== wasix-python: asyncify + strip"
 ONLYLIST="fork,_fork_internal,_Fork,__wasi_proc_fork,__fork_handler,os_fork,subprocess_fork_exec,subprocess_fork_exec_impl,do_fork_exec,PyOS_BeforeFork,PyOS_AfterFork_Parent,PyOS_AfterFork_Child,PyOS_AfterFork,run_at_forkers,posix_spawn,posix_spawnp,__posix_spawn,os_posix_spawn,py_posix_spawn,os_posix_spawnp"
@@ -489,9 +505,6 @@ mkdir -p "$DEST/bin" "$DEST/lib"
 cp "$B/python.wasm" "$DEST/bin/python.wasm"
 cp "$B/python-fork.wasm" "$DEST/bin/python-fork.wasm"
 chmod 755 "$DEST/bin/python.wasm" "$DEST/bin/python-fork.wasm"
-cp -R "$PREFIX_PY/include" "$DEST/include"
-cp "$PREFIX_PY/lib/libpython$PYV.a" "$DEST/lib/"
-cp -R "$PREFIX_PY/lib/pkgconfig" "$DEST/lib/pkgconfig"
 PYLIB="$DEST/lib/python$PYV"
 cp -R "$PREFIX_PY/lib/python$PYV" "$PYLIB"
 # The same prune as 3.14.2-11.
@@ -553,34 +566,8 @@ top_dir() {
   esac | awk -F/ 'NR == 1 { print $1 }'
 }
 CPY_LICENSES="$NOTICES/cpython-incorporated.rst"
-tar xzOf "$PY_TGZ" "Python-$VER/Doc/license.rst" | sed -n '/^Licenses and Acknowledgements for Incorporated Software$/,$p' >"$CPY_LICENSES.src"
-# 3.15's license.rst pulls expat's notice in with `.. literalinclude::
-# ../Modules/expat/COPYING` instead of inlining it (homescoop#1146): every
-# include is resolved from the same tarball, and none may be left.
-python3 - "$PY_TGZ" "Python-$VER" "$CPY_LICENSES.src" >"$CPY_LICENSES" <<'PY'
-import re, sys, tarfile
-tgz, top, src = sys.argv[1:4]
-lines = open(src, encoding="utf-8").read().split("\n")
-out, i = [], 0
-with tarfile.open(tgz) as t:
-    while i < len(lines):
-        m = re.match(r"^\.\. literalinclude:: \.\./(\S+)$", lines[i])
-        if not m:
-            out.append(lines[i])
-            i += 1
-            continue
-        i += 1
-        while i < len(lines) and re.match(r"^\s+:[\w-]+:", lines[i]):
-            i += 1
-        out.append(t.extractfile(f"{top}/{m[1]}").read().decode("utf-8").rstrip("\n"))
-text = "\n".join(out)
-if re.search(r"^\s*\.\. (literalinclude|include)::", text, re.M):
-    sys.exit("homescoop wasix-python: Doc/license.rst still has an include directive")
-sys.stdout.write(text)
-PY
-rm -f "$CPY_LICENSES.src"
+python3 "$PKG/cpython-licenses.py" "$PY_TGZ" "Python-$VER" >"$CPY_LICENSES"
 test -s "$CPY_LICENSES"
-grep -q 'Clark Cooper' "$CPY_LICENSES" || { echo "homescoop wasix-python: no expat notice in the CPython licences" >&2; exit 1; }
 CPY_HACL="$NOTICES/cpython-hacl.txt"
 tar xzOf "$PY_TGZ" "Python-$VER/Modules/_hacl/Hacl_Hash_SHA2.c" | sed -n '1,/\*\//p' >"$CPY_HACL"
 grep -q 'MIT License' "$CPY_HACL"
@@ -648,7 +635,7 @@ node "$PKG/test/side-abi.mjs" --wasm "$DEST/bin/python-fork.wasm" --soabi "cpyth
 
 # Config review (the perl -7 lesson): dumped for the diff against -11.
 echo "== wasix-python: pyconfig.h"
-grep -E '^#define ' "$DEST/include/python$PYV/pyconfig.h" | sort | sed 's/^/  pyconfig: /'
+grep -E '^#define ' "$PREFIX_PY/include/python$PYV/pyconfig.h" | sort | sed 's/^/  pyconfig: /'
 echo "== wasix-python: sysconfig build_time_vars"
 python3 "$PKG/test/sysconfig-dump.py" "$PYLIB"/_sysconfigdata__wasi_wasm32-wasix.py | sed 's/^/  sysconfig: /'
 echo "== wasix-python: staged $(du -sh "$DEST" | awk '{print $1}')"

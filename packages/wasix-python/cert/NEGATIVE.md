@@ -1,3 +1,7 @@
+## dev-split.mjs: 3.15.3-1 ships the build-only files (3.15.3-2; homescoop#2557; 2026-12-17)
+
+`cert/dev-split.mjs` on npm `@ai-ecoverse/wasix-python@3.15.3-1` (sha256 `b2f69a24…`) on slicc-kernel 1.195.29, users enforce: FAIL `@ai-ecoverse/wasix-python@3.15.3-1 still ships include, lib/libpython3.15.a, lib/pkgconfig under /node_modules/@ai-ecoverse/wasix-python/: those are @ai-ecoverse/wasix-python-dev's`. `lib/` is `libpython3.15.a`, `pkgconfig` and `python3.15`, sysconfig's include `/node_modules/@ai-ecoverse/wasix-python/include/python3.15` exists, and `package.json` `files` names `include`. The tarball has 2,719 files; 300 of them are those three paths. The same spec passes on that tarball with the three paths removed and `include` out of `files`, the layout this release's build stages.
+
 ## cpython-3153.mjs: 3.15.2-2 has CPython 3.15.2's behaviour (3.15.3-1; 2026-12-16)
 
 `test/cpython-3153-baseline.sh`, a `cert/meta.json` `ci` command, runs `cert/baseline/cpython-3153.mjs` on npm `@ai-ecoverse/wasix-python@3.15.2-2` (sha256 `4c526bad…`) on slicc-kernel 1.195.29. It runs the probe of `cert/cpython-3153.mjs` and asserts what 3.15.2 does, so 3.15.2-2 fails every row of that spec except the controls:

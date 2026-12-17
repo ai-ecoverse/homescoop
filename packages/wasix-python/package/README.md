@@ -2,6 +2,10 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-2
+
+**The C headers, `libpython3.15.a` and the pkg-config files are in [`@ai-ecoverse/wasix-python-dev`](https://www.npmjs.com/package/@ai-ecoverse/wasix-python-dev) now**, at the same version. Only builds of native extensions read them, so an install is 300 files and 69 MB smaller. `sysconfig.get_path("include")` still names `include/python3.15`, which no longer exists.
+
 ## Since 3.15.3-1
 
 - **CPython 3.15.3**, with bundled `pip` 26.3. The ABI stays `cp315`; the py-\* packages that take the 3.15 series need no update.
