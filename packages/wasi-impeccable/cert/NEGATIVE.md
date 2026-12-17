@@ -360,3 +360,29 @@ The code new in 0.1.41 reaches no `std::process::id()`, `split_paths`, `std::pro
 ### 0.1.41-1's heap (cert/stress.mjs)
 
 On the cert kernel, six rounds of `detect --json` over the stress site's 600 pages end at exactly 80 MiB with the 80 MiB heap (0 traps): the memory never grows. Built with a 64 MiB heap (sha256 ad342d10…0e50a), 0.1.41 ends at 69184 kB in every round, as 0.1.40, 0.1.39 and 0.1.38 did, so recipe.yaml keeps 80 MiB and its 68 MiB measured peak.
+
+## 0.1.42-2: hooks install-codex refuses on WASI (cert/codex.mjs, homescoop#2579, 2026-12-17)
+
+engine-v0.1.42 adds `impeccable hooks install-codex`, which installs Impeccable's user-level Codex design hooks (`PostToolUse` and `Stop` in `$CODEX_HOME/hooks.json`) around a launcher under `~/.impeccable/codex-hooks/` that runs a staged copy of the running engine binary. It finds that binary with `std::env::current_exe()`, which errs on WASI, so 0.1.42-1's `--help` promised the install and the install itself failed. 0001 now answers `hooks install-codex` on wasm (also as `hook-admin`, in any case, and with `--help` or `-h`) with `impeccable hooks install-codex: Codex's hooks run the native engine binary, which this WASI build for SLICC doesn't have; not available in this build yet` and exit 1, in the router, before the hooks admin runs.
+
+`cert/codex.mjs` against the published 0.1.42-1 (`npm pack @ai-ecoverse/wasi-impeccable@0.1.42-1`, `bin/impeccable.wasm` sha256 54a93c0d…91261) through `scripts/browser-cert/run.mjs --spec codex.mjs` on the cert kernel (slicc-kernel 1.134.3, users enforce):
+
+```text
+browser-cert: FAIL packages/wasi-impeccable/cert/codex.mjs
+AssertionError [ERR_ASSERTION]: hooks install-codex → rc=1
+--- stdout
+
+--- stderr
+Error: Could not resolve engine binary: operation not supported on this platform
+
++ actual - expected
+
++ 'Error: Could not resolve engine binary: operation not supported on this platform\n'
+- "impeccable hooks install-codex: Codex's hooks run the native engine binary, which this WASI build for SLICC doesn't have; not available in this build yet\n"
+```
+
+The spec's other steps (nothing written, `hooks status`, `uninstall-codex`, an unknown action and `decline-codex-offer`) pass with 0.1.42-1 too: upstream fails before it writes anything, and the rest of `hooks` is upstream's in both. A local `host-run.sh` build of 0.1.42-2 (sha256 eff5ee79…a8fd4f) passes codex.mjs, checklist.mjs, account.mjs and mcp.mjs under the same runner.
+
+The other code new in 0.1.42 that could reach the native engine doesn't on wasm. `uninstall-codex` and `decline-codex-offer` only edit files. `context`'s Codex plugin offer (`OPENAI_PLUGIN_LOCAL_HOOKS_OFFER`, which names `hooks install-codex`) needs upstream's host check to see a local Codex, and that check answers macOS or Windows only. The Codex hook trust after `install` and `update` (`codex_trust::trust_user_skill_hooks`) is called only from the native `login`, `skills`, `install` and `update` arms, and returns off unix upstream. No other `current_exe()` is new.
+
+0.1.42-1 took 0001 unchanged from 0.1.41-1. Its hunks matched, but GNU `patch -F0` placed `router.rs`'s hunks 8 to 31 (+2 to +5), `loop_connect.rs`'s 11 to 15 (+38 to +52), `context_cli.rs`'s one (+65) and the context crate's `lib.rs` (+1) at an offset. 0001 is regenerated with `diff -u` against a clean engine-v0.1.42 per file. Only those hunk headers and the new arm change, every hunk applies at its own line with no offset or fuzz, and 0002 applies unchanged.
