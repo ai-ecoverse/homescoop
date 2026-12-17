@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync }
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { peerDirs, peerTarball } from '../../../scripts/peer-tarball.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
@@ -76,21 +77,15 @@ function buildTimeVars(file) {
 
 function runtimeOf(version, given, work) {
   if (given) return { dir: unpack(given, join(work, 'given')), from: given };
-  const peers = resolve(process.env.HOMESCOOP_CERT_PEERS || join(root, '.homescoop-out/peers'));
-  const art = existsSync(peers) ? readdirSync(peers).find((n) => /^host-wasix-python-pr\d+$/.test(n)) : undefined;
-  if (art && existsSync(join(peers, art, 'package.tgz'))) {
-    const tgz = join(peers, art, 'package.tgz');
-    const got = sha256(readFileSync(tgz));
-    const line = join(peers, art, 'package.tgz.sha256');
-    const want = existsSync(line) ? readFileSync(line, 'utf8').split(/\s/)[0] : null;
-    if (want && want !== got) throw new Error(`${art}/package.tgz is ${got}, its package.tgz.sha256 says ${want}`);
-    return { dir: unpack(tgz, join(work, 'peer')), from: `this run's ${art} (sha256 ${got})` };
+  const found = peerTarball('wasix-python');
+  if (!found.startsWith('@')) {
+    return { dir: unpack(found, join(work, 'peer')), from: `this run's ${found} (sha256 ${sha256(readFileSync(found))})` };
   }
   const d = join(work, 'registry');
   mkdirSync(d, { recursive: true });
-  const r = spawnSync('npm', ['pack', `${RUNTIME}@${version}`, '--silent'], { cwd: d, encoding: 'utf8' });
-  if (r.status !== 0) throw new Error(`${RUNTIME}@${version} is neither built in this run (no ${peers}/host-wasix-python-prN) nor on the registry: this package would ship without its python`);
-  return { dir: unpack(join(d, r.stdout.trim().split('\n').pop()), d), from: `the registry's ${RUNTIME}@${version}` };
+  const r = spawnSync('npm', ['pack', found, '--silent'], { cwd: d, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`${RUNTIME}@${version} is neither built in this run (no host-wasix-python-prN artifact in ${peerDirs().join(', ')}) nor on the registry: this package would ship without its python`);
+  return { dir: unpack(join(d, r.stdout.trim().split('\n').pop()), d), from: `the registry's ${found}` };
 }
 
 function main() {
