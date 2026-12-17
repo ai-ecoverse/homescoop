@@ -45,10 +45,10 @@ export default async function ({ run, write, assert }) {
 
   for (const plan of ['pro', 'team']) {
     const label = `context, IMPECCABLE_CONTEXT_PLAN=${plan}`;
-    const r = await run(['impeccable', 'context'], { cwd: H, env: { HOME: H, CI: '1', IMPECCABLE_NO_STALENESS_CHECK: '1', IMPECCABLE_CONTEXT_PLAN: plan } });
+    const r = await run(['impeccable', 'context'], { cwd: H, env: { HOME: H, CI: '1', IMPECCABLE_NO_STALENESS_CHECK: '1', IMPECCABLE_CONTEXT_PLAN: plan, IMPECCABLE_CONTEXT_FOUNDATIONS_CONNECT: 'https://app.impeccable.style/app/-/connect' } });
     assert.equal(r.status, 0, show(label, r));
     assert.match(r.stdout, /^RESOLVED_CONTEXT:/m, show(label, r));
-    assert.doesNotMatch(r.stdout, /^PLAN:/m, show(label, r));
+    assert.doesNotMatch(r.stdout, /^(PLAN|FOUNDATIONS_CONNECT|LOOP_ROUND):/m, show(label, r));
   }
 
   const usage = await run(['impeccable', 'loop'], { cwd: H, env: { HOME: H } });

@@ -25,7 +25,7 @@ source:
 wasm:
   initial-memory: 80MiB
   measured-peak: 68MiB
-  measured-by: "cert/stress.mjs's impeccable detect --json over a 600-page site (40 rules and 40 paragraphs a page): the wasm memory at the end of the run, 69184 kB with 0.1.40-1, 0.1.39-1 and 0.1.38-1 (68800 kB with 0.1.37-1) at the 64 MiB heap, under Node's WASI and as CI's 1 s VmSize poll caught it once on slicc-kernel 1.134.3; the cert now reads VmSize from /proc/<pid>/status while detect is blocked writing its --json output"
+  measured-by: "cert/stress.mjs's impeccable detect --json over a 600-page site (40 rules and 40 paragraphs a page): the wasm memory at the end of the run, 69184 kB with 0.1.41-1, 0.1.40-1, 0.1.39-1 and 0.1.38-1 (68800 kB with 0.1.37-1) at the 64 MiB heap, under Node's WASI and as CI's 1 s VmSize poll caught it once on slicc-kernel 1.134.3; the cert now reads VmSize from /proc/<pid>/status while detect is blocked writing its --json output"
 dependencies:
   build: []
   host: []
@@ -382,3 +382,24 @@ about:
     map lists them (cert/design.mjs), and designer applied's help names
     removals (cert/designer.mjs). No new crates. detect --json ends at
     69184 kB at a 64 MiB heap, as 0.1.39-1, so the heap stays at 80 MiB.
+    0.1.41-1: 0001 rebased onto engine-v0.1.41 by a three-way merge. CI's
+    patch rejected loop_connect.rs's launcher_path (upstream added a
+    Windows branch, which 0001 keeps over the cli's account config.rs)
+    and two router.rs hunks: the plan clear, beside which upstream clears
+    the new IMPECCABLE_CONTEXT_FOUNDATIONS_CONNECT on every target, and
+    the skills, loop, designer and harnesses arms, where the new
+    designer-hook arm sits. Loop's sign-in handoff after loop connect
+    (loop_signin.rs), disconnect's session hook reinstall and
+    build-phase's Foundations connect hint are account code and stay
+    native; install_sign_in.rs builds on wasm for own_home, which
+    loop_connect.rs and the new claude_session.rs read, with its
+    after-login MCP step left out. Upstream made Claude Code hook-only, so
+    switches no longer lists ~/.claude/CLAUDE.md, lists opencode once its
+    config folder exists, and the loop line names designer --wait
+    (cert/switches.mjs); Cursor is Grok Build in upstream's text. The new
+    designer --wait, loop connect --upgrade / --check and the hidden
+    designer-hook answer as upstream does off macOS (cert/designer.mjs).
+    The agents engine keeps its journals in IMPECCABLE_HOME/agents when
+    that is set and takes Antigravity approvals (cert/journal.mjs). No new
+    crates for wasm. detect --json ends at 69184 kB at a 64 MiB heap, as
+    0.1.40-1, so the heap stays at 80 MiB.

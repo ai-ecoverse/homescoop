@@ -56,9 +56,11 @@ component (since 0.1.40 in any spelling: `alert-dialog` finds
 latin-ext WOFF2 files into the project through the kernel's proxy and
 prints their `@font-face` rules.
 `switches` (since 0.1.27) lists the Impeccable lines in each agent's
-user-level rule file;
-Cursor's per-repository rule needs `git`, so without it in the kernel
-there is no Cursor line.
+user-level rule file. Since 0.1.41 upstream gives Claude Code its lines
+through a session hook that sign-in sets up, so `switches` no longer lists
+`~/.claude/CLAUDE.md`, and upstream calls Cursor "Grok Build". Its
+per-repository rule needs `git`, so without it in the kernel there is no
+Grok Build line.
 
 **Wiring check** (`impeccable detect --before page.html`, then `--kept`,
 since 0.1.25) records each static HTML file's links, forms, fields, buttons,
@@ -182,12 +184,13 @@ Without sign-in, `detect` never
 uploads the repository's DESIGN.md and never hands a scan to Impeccable Pro,
 `critique-storage` saves a critique locally and never uploads it, and no
 setup report is sent. `loop install` refuses as upstream does off macOS,
-and so do `loop connect` and `loop disconnect` since 0.1.23 and
-`loop status` since 0.1.24. Since 0.1.37 upstream adds a line after that
+and so do `loop connect` and `loop disconnect` since 0.1.23,
+`loop status` since 0.1.24 and `loop connect --upgrade` / `--check` since
+0.1.41. Since 0.1.37 upstream adds a line after that
 error naming `loop connect --mcp-only`; this build's `--mcp-only` refuses,
 so it prints the error alone. `designer` (since 0.1.37: the person's own
 coding agent as Loop's designer for Live) refuses as upstream does off
 macOS: `impeccable designer works with Impeccable Loop, which runs on
-macOS.` Use
+macOS.`, and so does `designer --wait` (since 0.1.41). Use
 upstream [`impeccable`](https://www.npmjs.com/package/impeccable) /
 [pbakaus/impeccable](https://github.com/pbakaus/impeccable) for those.
