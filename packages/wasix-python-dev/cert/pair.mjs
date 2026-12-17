@@ -97,13 +97,14 @@ export function sameConfigValue(header, sysconfig) {
 }
 
 const BUILD_TIME_VARS = String.raw`
-import ast, json, sys
-tree = ast.parse(open(sys.argv[1], encoding="utf-8").read())
+import ast, json, sys, zipfile
+text = zipfile.ZipFile(sys.argv[1]).read(sys.argv[2]).decode("utf-8") if len(sys.argv) > 2 else open(sys.argv[1], encoding="utf-8").read()
+tree = ast.parse(text)
 print(json.dumps(next(ast.literal_eval(n.value) for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "build_time_vars")))
 `;
 
-function buildTimeVars(file) {
-  return JSON.parse(sh('python3', ['-c', BUILD_TIME_VARS, file]));
+function buildTimeVars(...where) {
+  return JSON.parse(sh('python3', ['-c', BUILD_TIME_VARS, ...where]));
 }
 
 function runtimeOf(version, given, work) {
@@ -199,7 +200,9 @@ function main() {
     const exports = new Set(WebAssembly.Module.exports(new WebAssembly.Module(readFileSync(join(rt.dir, 'bin/python.wasm')))).map((e) => e.name));
     const unexported = syms.filter((s) => !exports.has(s));
     check(unexported.length === 0, `${unexported.length} of lib/libpython${pyv}.a's ${syms.length} symbols are not exports of ${rid}'s bin/python.wasm (${unexported.slice(0, 8).join(', ')}): the archive is not that python's build`);
-    const btv = buildTimeVars(join(rt.dir, `lib/python${pyv}/_sysconfigdata__wasi_wasm32-wasix.py`));
+    const record = '_sysconfigdata__wasi_wasm32-wasix.py';
+    const stdlibZip = join(rt.dir, `lib/python${pyv.replace('.', '')}.zip`);
+    const btv = existsSync(stdlibZip) ? buildTimeVars(stdlibZip, record) : buildTimeVars(join(rt.dir, `lib/python${pyv}`, record));
     const header = pyconfig(readFileSync(join(pkg, inc, 'pyconfig.h'), 'utf8'));
     const differ = [...header].filter(([k, v]) => !(k in btv) || !sameConfigValue(v, btv[k]));
     check(header.size > 100 && differ.length === 0, `${inc}pyconfig.h and ${rid}'s sysconfig build_time_vars differ in ${differ.length} of ${header.size} names (${differ.slice(0, 6).map(([k, v]) => `${k}: ${JSON.stringify(v)} vs ${JSON.stringify(btv[k])}`).join('; ')}): the headers are not that python's configure`);

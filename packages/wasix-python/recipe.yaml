@@ -91,3 +91,13 @@ about:
     runs this build.sh with WASIX_PYTHON_DEV, which copies them out of the
     install prefix and stops before the fork build; cpython-licenses.py writes
     CPython's incorporated-software notices for both packages.
+    Since 3.15.3-3 (homescoop#2557) the stdlib is lib/python315.zip, stored,
+    with legacy unchecked-hash .pyc beside each .py (stdlib-zip.py, run by
+    the build python; zipimport never reads __pycache__), the archive
+    getpath puts first on sys.path. lib/python3.15 keeps site-packages/,
+    lib-dynload/ (getpath's platstdlib check), venv/ (setup_scripts walks
+    its scripts/ on disk), ensurepip/ (resources.as_file of a zipped wheel
+    names it tmpXXXXpip-…, so ensurepip and venv with pip fail),
+    build-details.json (PEP 739, read by path), LICENSE.txt (license()) and
+    the frozen modules' sources (their __file__; they are in the zip too,
+    for -X frozen_modules=off).

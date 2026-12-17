@@ -1,13 +1,15 @@
 """Staging check for wasix-python (homescoop#181): no host artefacts.
 
 Fails on native (ELF/Mach-O) binaries, non-wasm or foreign-suffix extension
-modules, platform wheels, and build-machine paths in text files.
+modules, platform wheels, and build-machine paths in text files, also
+inside a .zip (lib/pythonXY.zip).
 
     python3 staging-check.py <package dir>
 """
 import fnmatch
 import os
 import sys
+import zipfile
 
 dest = sys.argv[1]
 libs = [d for d in os.listdir(os.path.join(dest, "lib")) if d.startswith("python3.")]
@@ -40,33 +42,44 @@ def upstream_text(rel, hp, data, i):
 NATIVE = (b"\x7fELF", b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe")
 TEXT = (".py", ".pc", ".json", ".txt", ".cfg", ".h", ".pth", ".toml")
 bad = []
+
+
+def check(rel, data, where):
+    f = rel.rsplit("/", 1)[-1]
+    head = data[:4]
+    if head in NATIVE:
+        bad.append(f"native binary: {where}")
+    if f.endswith((".so", ".dylib")):
+        if head != b"\x00asm":
+            bad.append(f"non-wasm shared object: {where}")
+        elif not f.endswith(ext_suffix):
+            bad.append(f"foreign extension suffix: {where}")
+    if f.endswith(".whl") and not f.endswith("-none-any.whl"):
+        bad.append(f"platform wheel: {where}")
+    parent = rel.rsplit("/", 2)[-2] if rel.count("/") else ""
+    config = any(fnmatch.fnmatch(f, g) for g in CONFIG_RECORDS) or (f == "Makefile" and parent.startswith("config-"))
+    if f.endswith(TEXT) and not config:
+        for hp in host_paths:
+            i = data.find(hp)
+            while i >= 0 and upstream_text(rel, hp, data, i):
+                i = data.find(hp, i + 1)
+            if i >= 0:
+                ctx = data[max(0, i - 80):i + 60].decode("utf-8", "replace").replace("\n", " ")
+                bad.append(f"host path {hp.decode()} in {where}: ...{ctx}...")
+
+
 for root, _dirs, files in os.walk(dest):
     for f in files:
         p = os.path.join(root, f)
+        rel = os.path.relpath(p, dest).replace(os.sep, "/")
         with open(p, "rb") as fh:
-            head = fh.read(4)
-        if head in NATIVE:
-            bad.append(f"native binary: {p}")
-        if f.endswith((".so", ".dylib")):
-            if head != b"\x00asm":
-                bad.append(f"non-wasm shared object: {p}")
-            elif not f.endswith(ext_suffix):
-                bad.append(f"foreign extension suffix: {p}")
-        if f.endswith(".whl") and not f.endswith("-none-any.whl"):
-            bad.append(f"platform wheel: {p}")
-        config = any(fnmatch.fnmatch(f, g) for g in CONFIG_RECORDS) or (
-            f == "Makefile" and os.path.basename(root).startswith("config-"))
-        if f.endswith(TEXT) and not config:
-            with open(p, "rb") as fh:
-                data = fh.read()
-            rel = os.path.relpath(p, dest).replace(os.sep, "/")
-            for hp in host_paths:
-                i = data.find(hp)
-                while i >= 0 and upstream_text(rel, hp, data, i):
-                    i = data.find(hp, i + 1)
-                if i >= 0:
-                    ctx = data[max(0, i - 80):i + 60].decode("utf-8", "replace").replace("\n", " ")
-                    bad.append(f"host path {hp.decode()} in {p}: ...{ctx}...")
+            data = fh.read()
+        check(rel, data, p)
+        if f.endswith(".zip"):
+            with zipfile.ZipFile(p) as z:
+                for i in z.infolist():
+                    if not i.is_dir():
+                        check(f"{rel}/{i.filename}", z.read(i), f"{p}/{i.filename}")
 if bad:
     print("\n".join(bad[:50]), file=sys.stderr)
     sys.exit(f"staging-check: {len(bad)} host artefacts")

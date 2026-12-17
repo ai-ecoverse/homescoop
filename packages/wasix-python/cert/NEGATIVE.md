@@ -1,3 +1,17 @@
+## stdlib-zip.mjs and zip-upstream.mjs: 3.15.3-2 has its standard library in 1,456 files (3.15.3-3; homescoop#2557; 2026-12-17)
+
+npm `@ai-ecoverse/wasix-python@3.15.3-2` (sha256 `740ef95d…`) on slicc-kernel 1.195.29, users enforce:
+
+- `cert/stdlib-zip.mjs`: FAIL `@ai-ecoverse/wasix-python@3.15.3-2 has no lib/python315.zip; its standard library is 696 .py files in lib/python3.15`.
+- `cert/zip-upstream.mjs`: FAIL `has no lib/python315.zip to copy`.
+
+Both pass on the same tarball repacked into this release's layout: `stdlib-zip.py` run by a host CPython 3.15.3 from the same source tarball on its `lib/python3.15` without `__pycache__`, 1,000 files. With `--soft`, a package with `venv/`, `ensurepip/`, `lib-dynload/README.txt`, `build-details.json` and `LICENSE.txt` moved into the zip, and `os.py`, `site.py` and `importlib/util.py` removed from disk, fails `stdlib-zip.mjs` in 22 of 98 assertions:
+
+- **venv and ensurepip:** each is imported from the zip and has entries in it.
+- **build-details.json, LICENSE.txt and lib-dynload/:** each is not on disk and is in the zip. build-details.json raises `FileNotFoundError`, and `license()` falls back to `See https://www.python.org/psf/license/`.
+- **The frozen modules:** os's, site's and importlib.util's sources are not on disk, and `inspect.getsource(os.makedirs)` raises `OSError`.
+- **Breakage you'd see:** `python3 -c pass` prints `WARN: Could not find the platform standard library directory!`, `ensurepip --version` prints `pip tmpdurqur97pip`, and `python3 -m venv` gives no `bin/activate`.
+
 ## dev-split.mjs: 3.15.3-1 ships the build-only files (3.15.3-2; homescoop#2557; 2026-12-17)
 
 `cert/dev-split.mjs` on npm `@ai-ecoverse/wasix-python@3.15.3-1` (sha256 `b2f69a24…`) on slicc-kernel 1.195.29, users enforce: FAIL `@ai-ecoverse/wasix-python@3.15.3-1 still ships include, lib/libpython3.15.a, lib/pkgconfig under /node_modules/@ai-ecoverse/wasix-python/: those are @ai-ecoverse/wasix-python-dev's`. `lib/` is `libpython3.15.a`, `pkgconfig` and `python3.15`, sysconfig's include `/node_modules/@ai-ecoverse/wasix-python/include/python3.15` exists, and `package.json` `files` names `include`. The tarball has 2,719 files; 300 of them are those three paths. The same spec passes on that tarball with the three paths removed and `include` out of `files`, the layout this release's build stages.
