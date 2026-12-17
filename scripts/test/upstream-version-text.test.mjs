@@ -290,3 +290,88 @@ test('without the lead, the error says how to allow it: the text before it, the 
   assert.equal(own.length, 1, 'no lead under * hides a recipe\'s own stale version');
   assert.match(own[0], /names 3\.5, not recipe version 3\.6\.0.*add the text before it, "OpenSSL ", to leads\["openssl"\]/);
 });
+
+const fence = '```';
+const impeccableReadme = (v) => [
+  '# `@ai-ecoverse/wasi-impeccable`',
+  '',
+  `[Impeccable](https://impeccable.style) engine **${v}** for`,
+  "[slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm.",
+  '',
+  `${fence}sh`,
+  'impeccable check',
+  `impeccable --version   # prints the engine version (e.g. ${v})`,
+  fence,
+  '',
+  '`loop connect --mcp-only` (since 0.1.25) adds the Impeccable MCP server. Since',
+  '0.1.41 that server is the local `impeccable mcp`. Before 0.1.41 it wrote the',
+  'hosted one. `loop status` since 0.1.24 and `loop connect --check` since',
+  '0.1.41. As of 0.1.41 the cache moved; from',
+  '0.1.41 on, `pin` asks; new in [0.1.41](https://example.invalid/notes): `hooks`. Until',
+  '0.1.41 `designer` waited.',
+  '',
+  '`switches` (since 0.1.27, homescoop#771) reads the rule files, and',
+  `\`impeccable version\` prints \`${v}\`.`,
+  '',
+  '## 0.1.41-2: `hooks install-codex` (2026-12-17)',
+  '',
+  'Engine 0.1.41 adds `hooks install-codex`; this build refuses it.',
+  '',
+  '### Tests',
+  '',
+  '- `cert/codex.mjs` runs engine 0.1.41.',
+  '',
+  '## Use',
+  '',
+  `Engine ${v} runs as a WASI command.`,
+  '',
+].join('\n');
+
+test('#2472: a bump moves the headline, the --version example and current text, and keeps every historical mention of the old version', () => {
+  const r = rewriteUpstream(impeccableReadme('0.1.41'), '0.1.41', '0.1.42', { allow, name: 'wasi-impeccable' });
+  assert.equal(r.text, impeccableReadme('0.1.42'));
+  assert.deepEqual(r.changes.map((c) => c.line), [3, 8, 19, 31]);
+  assert.deepEqual(r.kept.map((k) => `${k.line} ${k.reason}`), [
+    '12 historical "since"',
+    '12 historical "before"',
+    '14 historical "since"',
+    '14 historical "as of"',
+    '15 historical "from"',
+    '15 historical "in"',
+    '16 historical "until"',
+    '23 release notes',
+    '27 release notes',
+  ]);
+  assert.deepEqual(staleVersions(r.text, '0.1.42', { allow, name: 'wasi-impeccable' }), []);
+});
+
+test('#2472: sync --write on a Renovate-shaped impeccable bump keeps "Since\\n0.1.41" and passes the drift check', () => {
+  const pkg = (version, upstream) => `{
+  "name": "@ai-ecoverse/wasi-impeccable",
+  "version": "${version}",
+  "description": "Impeccable's design CLI for slicc.",
+  "repository": { "type": "git", "url": "git+https://github.com/ai-ecoverse/homescoop.git", "directory": "packages/wasi-impeccable/package" },
+  "homescoop": { "recipe": "wasi-impeccable", "upstream": "${upstream}" }
+}
+`;
+  const fx = fixture('wasi-impeccable', {
+    recipeVersion: '0.1.42',
+    summary: 'Impeccable engine 0.1.41 for slicc',
+    pkg: pkg('0.1.41-2', '0.1.41'),
+    readme: impeccableReadme('0.1.41'),
+  });
+  try {
+    assert.equal(fx.node('check-package-meta.mjs', '--drift', 'wasi-impeccable').status, 1);
+    const s = fx.node('sync-package-version.mjs', 'wasi-impeccable', '--write');
+    assert.equal(s.status, 0, s.stderr);
+    assert.equal(s.stdout, '0.1.42-1\n');
+    const after = fx.read();
+    assert.equal(after.readme, impeccableReadme('0.1.42'));
+    assert.match(after.recipe, /summary: "Impeccable engine 0\.1\.42 for slicc"/);
+    assert.equal(after.pkg, pkg('0.1.42-1', '0.1.42'));
+    const c = fx.node('check-package-meta.mjs', '--drift', 'wasi-impeccable');
+    assert.equal(c.status, 0, c.stderr);
+  } finally {
+    fx.cleanup();
+  }
+});
