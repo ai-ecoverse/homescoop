@@ -1,5 +1,11 @@
 # Negative proof (py-pandas, cp315 line)
 
+## py-vs-sdist.mjs: 3.0.6-5 ships pandas/tests (3.0.6-6; homescoop#2556; 2026-12-17)
+
+`node packages/py-pandas/test/py-vs-sdist.mjs --tarball` npm's `@ai-ecoverse/py-pandas@3.0.6-5` fails: `AssertionError [ERR_ASSERTION]: 2244 tarball paths under a tests/ directory, e.g. package/lib/python3.15/site-packages/pandas/tests/__init__.py, package/lib/python3.15/site-packages/pandas/tests/api/__init__.py, package/lib/python3.15/site-packages/pandas/tests/apply/__init__.py`. Those are 2,244 of its 2,946 files (1,122 `.py` and their `.pyc`). The same tarball with `pandas/tests` deleted but 3.0.6-5's RECORD kept fails too (`RECORD rows that aren't the shipped file: pandas/tests/__init__.py …`), so the prune has to come before RECORD is written. With RECORD rewritten after the prune, as build.sh now does, it passes: 299 pandas `.py` files, the sdist's 1,122 under `tests/` not shipped, RECORD lists the 398 files.
+
+`scripts/test/build-python-pin.test.mjs` on main's build.sh: FAIL, `py-pandas: no pin guard found in build.sh`. Its check took `pythonRange()` of the wasix-python dependency, which is `''` for the series range 3.0.6-5 declares, so a full build stops with `homescoop py-pandas: headers from wasix-python 3.15.0-1, but the package's range floor is ''`.
+
 ## python-range.mjs: 3.0.6-4 nests a second python under a later 3.15 patch release (3.0.6-5; homescoop#1939; 2026-11-18)
 
 npm `@ai-ecoverse/py-pandas@3.0.6-4` takes wasix-python as the patch-line range. `npm install --package-lock-only` of its tarball beside a stand-in `@ai-ecoverse/wasix-python` 3.15.2-1 (a package.json-only tarball, `python-range.mjs`'s `fakePython`) resolves a second python from the registry: `node_modules/@ai-ecoverse/py-numpy/node_modules/@ai-ecoverse/wasix-python` 3.15.0-10, `node_modules/@ai-ecoverse/py-pandas/node_modules/@ai-ecoverse/wasix-python` 3.15.0-10. `_slicc_site` refuses a py-\* whose python isn't the one running, so on wasix-python 3.15.2-1 its import would fail. 3.0.6-5's repack, with the series range, resolves one python, at the top level, with 3.15.1-1, 3.15.2-1 and 3.15.29-1 stand-ins and with the floor and newest from npm.

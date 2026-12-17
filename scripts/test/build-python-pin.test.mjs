@@ -50,7 +50,7 @@ export function runGuard(guard, pin, pyver = FLOOR) {
 
 test('pinGuard finds the wasix-python pin check in the py-* build.sh files that have one', () => {
   const found = [...guarded().keys()];
-  for (const pkg of ['py-bcrypt', 'py-cryptography', ...STALE.keys()]) assert.ok(found.includes(pkg), `${pkg}: no pin guard found in build.sh`);
+  for (const pkg of ['py-bcrypt', 'py-cryptography', 'py-pandas', ...STALE.keys()]) assert.ok(found.includes(pkg), `${pkg}: no pin guard found in build.sh`);
   assert.equal(pinGuard('PYVER=1\necho hi\n'), null);
   assert.equal(pinGuard(`PIN="$(node -p "require('x').dependencies['${PY}']")"\necho no guard\n`), null);
 });
