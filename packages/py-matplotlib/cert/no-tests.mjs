@@ -20,7 +20,23 @@ for name in ("a", "b"):
     fig.savefig("/tmp/no_tests_%s.png" % name)
     plt.close(fig)
 same = compare_images("/tmp/no_tests_a.png", "/tmp/no_tests_b.png", tol=0)
-print(json.dumps({"version": dist.version, "found": found, "dirs": dirs, "rows": len(rows), "test_rows": len(test_rows), "sample": test_rows[:5], "missing": missing[:5], "same": same}))
+import numpy as np
+from mpl_toolkits.axes_grid1 import make_axes_locatable
+from mpl_toolkits.axisartist.axislines import Axes as AAAxes
+gx, gy = np.meshgrid(np.linspace(-1.0, 1.0, 12), np.linspace(-1.0, 1.0, 12))
+fig = plt.figure(figsize=(6, 2), dpi=50)
+ax3 = fig.add_subplot(1, 3, 1, projection="3d")
+surf = ax3.plot_surface(gx, gy, gx * gx - gy * gy, cmap="viridis")
+ax2 = fig.add_subplot(1, 3, 2)
+im = ax2.imshow(gx * gy)
+cax = make_axes_locatable(ax2).append_axes("right", size="5%", pad=0.05)
+fig.colorbar(im, cax=cax)
+ax1 = fig.add_subplot(1, 3, 3, axes_class=AAAxes)
+ax1.plot([0, 1], [1, 0])
+fig.savefig("/tmp/no_tests_toolkits.png")
+plt.close(fig)
+toolkits = [type(ax3).__name__, type(surf).__name__, type(ax1).__module__, os.path.getsize("/tmp/no_tests_toolkits.png") > 2000, open("/tmp/no_tests_toolkits.png", "rb").read(8).hex()]
+print(json.dumps({"version": dist.version, "found": found, "dirs": dirs, "rows": len(rows), "test_rows": len(test_rows), "sample": test_rows[:5], "missing": missing[:5], "same": same, "toolkits": toolkits}))
 `;
 
 export default async function (ctx) {
@@ -37,5 +53,6 @@ export default async function (ctx) {
   assert.deepEqual(o.missing, [], `RECORD rows naming a file that isn't there: ${j}`);
   assert.ok(o.rows > 400, `RECORD rows: ${j}`);
   assert.equal(o.same, null, `compare_images of two saves of one figure: ${j}`);
-  console.log(`no-tests (#2556): matplotlib ${o.version}, no matplotlib.tests or mpl_toolkits.{axes_grid1,axisartist,mplot3d}.tests and no tests directory under site-packages; all ${o.rows} RECORD rows name a shipped file, none under tests/; matplotlib.testing.decorators imports and compare_images finds two saves of one figure equal`);
+  assert.deepEqual(o.toolkits, ['Axes3D', 'Poly3DCollection', 'mpl_toolkits.axisartist.axislines', true, '89504e470d0a1a0a'], `mpl_toolkits: ${j}`);
+  console.log(`no-tests (#2556): matplotlib ${o.version}, no matplotlib.tests or mpl_toolkits.{axes_grid1,axisartist,mplot3d}.tests and no tests directory under site-packages; all ${o.rows} RECORD rows name a shipped file, none under tests/; matplotlib.testing.decorators imports and compare_images finds two saves of one figure equal; an mplot3d plot_surface, an axes_grid1 make_axes_locatable colorbar and an axisartist Axes save one PNG`);
 }
