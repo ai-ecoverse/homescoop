@@ -1,0 +1,42 @@
+name: wasix-python-dev
+builder: host
+inputs:
+  - packages/wasix-python/**
+  - scripts/install-wasixcc.sh
+# renovate: datasource=python-version
+version: "3.15.3"
+npm: "@ai-ecoverse/wasix-python-dev"
+summary: "The build-only files of @ai-ecoverse/wasix-python: CPython's headers, libpython3.15.a and the pkg-config files"
+source:
+  url: "https://www.python.org/ftp/python/{{version}}/Python-{{version}}.tgz"
+  sha256: "c2ff884704a084b8c9ef7b63f4ab2f1c533901fad36be52cfac6835be8e6baf6"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-python-dev
+  license: PSF-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND dtoa AND Unicode-3.0
+  notes: |
+    homescoop#2557. Up to 3.15.3-1, @ai-ecoverse/wasix-python shipped
+    include/python3.15, lib/libpython3.15.a and lib/pkgconfig (300 files,
+    69 MB), which only builds of py-* side modules read. Since 3.15.3-2 they
+    are this package, at the same version: build.sh runs
+    packages/wasix-python/build.sh with WASIX_PYTHON_DEV, which builds that
+    recipe as always (its sources, deps, configure and make, on the same
+    fixed build root) and copies the three paths out of its install prefix
+    before the fork build, so they are the headers and objects that
+    python.wasm of the same version was built from. Its source and every
+    input are packages/wasix-python's. Keep the version in step with
+    packages/wasix-python: build.sh fails when the recipes' version or
+    source or the package.json versions differ, and cert/pair.mjs checks
+    the package against the wasix-python of its version (this run's
+    host-wasix-python-prN, else npm). libpython3.15.a holds CPython's
+    objects and, in some of them, software CPython incorporates: mimalloc
+    and SipHash (MIT), Mersenne Twister, the WIDE Project's getaddrinfo and
+    cfuhash (BSD-3-Clause), Global Unbounded Sequences (BSD-2-Clause),
+    David M. Gay's dtoa (dtoa) and the Unicode Character Database
+    (Unicode-3.0). expat, libmpdec, HACL*, GNU Readline, OpenSSL, zlib,
+    bzip2, xz, SQLite and libffi are linked into python.wasm from their own
+    archives and are not in it. THIRD-PARTY-NOTICES.md lists them and
+    carries wasix-python's CPython section byte for byte.

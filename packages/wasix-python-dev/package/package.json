@@ -1,0 +1,36 @@
+{
+  "name": "@ai-ecoverse/wasix-python-dev",
+  "version": "3.15.3-2",
+  "description": "The C headers, static library and pkg-config files for building extension modules for wasix-python; you don't need it to run Python.",
+  "license": "PSF-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND dtoa AND Unicode-3.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/wasix-python-dev/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-python-dev",
+  "keywords": [
+    "wasm",
+    "wasi",
+    "wasix",
+    "slicc",
+    "homescoop",
+    "python",
+    "cpython",
+    "headers"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "include",
+    "lib"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "wasix-python-dev",
+    "upstream": "3.15.3"
+  }
+}
