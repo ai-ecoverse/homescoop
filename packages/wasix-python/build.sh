@@ -455,6 +455,15 @@ rm -rf "$PREFIX_PY"
 make -C "$CROSS" install >"$B/install.log" 2>&1 || { tail -60 "$B/install.log" >&2; exit 1; }
 test -f "$CROSS/python.wasm"
 
+NOTICES="$B/notices"
+rm -rf "$NOTICES" && mkdir -p "$NOTICES"
+CPY_LICENSES="$NOTICES/cpython-incorporated.rst"
+python3 "$PKG/cpython-licenses.py" "$PY_TGZ" "Python-$VER" >"$CPY_LICENSES"
+test -s "$CPY_LICENSES"
+CPY_HACL="$NOTICES/cpython-hacl.txt"
+tar xzOf "$PY_TGZ" "Python-$VER/Modules/_hacl/Hacl_Hash_SHA2.c" | sed -n '1,/\*\//p' >"$CPY_HACL"
+grep -q 'MIT License' "$CPY_HACL"
+
 if [[ -n "${WASIX_PYTHON_DEV:-}" ]]; then
   echo "== wasix-python: include/, lib/libpython$PYV.a and lib/pkgconfig → $WASIX_PYTHON_DEV (@ai-ecoverse/wasix-python-dev)"
   rm -rf "$WASIX_PYTHON_DEV/include" "$WASIX_PYTHON_DEV/lib"
@@ -463,11 +472,22 @@ if [[ -n "${WASIX_PYTHON_DEV:-}" ]]; then
   cp "$PREFIX_PY/lib/libpython$PYV.a" "$WASIX_PYTHON_DEV/lib/"
   cp -R "$PREFIX_PY/lib/pkgconfig" "$WASIX_PYTHON_DEV/lib/pkgconfig"
   cp "$SRCDIR/LICENSE" "$WASIX_PYTHON_DEV/LICENSE"
-  DEV_LICENSES="$B/dev-cpython-incorporated.rst"
-  python3 "$PKG/cpython-licenses.py" "$PY_TGZ" "Python-$VER" >"$DEV_LICENSES"
   HOMESCOOP_NOTICES="$WASIX_PYTHON_DEV/THIRD-PARTY-NOTICES.md"
-  printf '# Third-party notices\n\n%s\n' "lib/libpython$PYV.a holds the objects of CPython $VER that bin/python.wasm of @ai-ecoverse/wasix-python at the same version links (LICENSE), with the software CPython incorporates, mimalloc (obmalloc.o) among it; the section below has their licence texts. Its readline.o is CPython's readline module: a program that links it also links GNU Readline (GPL-3.0-or-later), which is not in this package." >"$HOMESCOOP_NOTICES"
-  WORK="$B" homescoop_notice "CPython $VER: incorporated software (Doc/license.rst)" "$DEV_LICENSES" -
+  {
+    printf '# Third-party notices\n\n'
+    printf '%s\n\n' "lib/libpython$PYV.a holds the objects of CPython $VER (LICENSE, PSF-2.0) that bin/python.wasm of @ai-ecoverse/wasix-python at the same version links. Some of them hold software CPython incorporates; its licence texts are in the CPython section below, the same section as in that package's notices:"
+    printf '%s\n' \
+      "- mimalloc (MIT): obmalloc.o, and include/python$PYV/internal/mimalloc;" \
+      "- SipHash, Marek Majkowski's implementation (MIT): pyhash.o;" \
+      "- Mersenne Twister (BSD-3-Clause): _randommodule.o;" \
+      "- the WIDE Project's getaddrinfo and getnameinfo (BSD-3-Clause): socketmodule.o;" \
+      "- cfuhash (BSD-3-Clause): hashtable.o;" \
+      "- Global Unbounded Sequences (BSD-2-Clause): qsbr.o;" \
+      "- David M. Gay's strtod and dtoa (dtoa): dtoa.o;" \
+      "- the Unicode Character Database (Unicode-3.0): unicodedata.o and unicodectype.o."
+    printf '\n%s\n' "The archive has no code of expat, libmpdec, HACL*, OpenSSL, zlib, bzip2, xz, SQLite, libffi, GNU Readline or ncurses: bin/python.wasm links those from their own archives, and these objects only call them. readline.o is CPython's readline module: a program that links it also links GNU Readline (GPL-3.0-or-later), which is not in this package."
+  } >"$HOMESCOOP_NOTICES"
+  homescoop_notice "CPython $VER: incorporated software (Doc/license.rst)" "$CPY_LICENSES" - "$CPY_HACL" -
   exit 0
 fi
 
@@ -545,8 +565,6 @@ if grep -rlaF -e "$ROOT" -e "/home/runner/work" -e "homescoop-wasix-python3" "$D
 fi
 
 # --- notices -------------------------------------------------------------------
-NOTICES="$B/notices"
-rm -rf "$NOTICES" && mkdir -p "$NOTICES"
 notice_file() {
   local archive=$1 member=$2 out
   out="$NOTICES/$(basename "$archive")-${member//\//_}"
@@ -565,12 +583,6 @@ top_dir() {
     *) tar tzf "$1" ;;
   esac | awk -F/ 'NR == 1 { print $1 }'
 }
-CPY_LICENSES="$NOTICES/cpython-incorporated.rst"
-python3 "$PKG/cpython-licenses.py" "$PY_TGZ" "Python-$VER" >"$CPY_LICENSES"
-test -s "$CPY_LICENSES"
-CPY_HACL="$NOTICES/cpython-hacl.txt"
-tar xzOf "$PY_TGZ" "Python-$VER/Modules/_hacl/Hacl_Hash_SHA2.c" | sed -n '1,/\*\//p' >"$CPY_HACL"
-grep -q 'MIT License' "$CPY_HACL"
 fetch_src bzip2; BZ2_TB="$SRC_FILE"
 fetch_src xz; XZ_TB="$SRC_FILE"
 fetch_src sqlite; SQ_ZIP="$SRC_FILE"

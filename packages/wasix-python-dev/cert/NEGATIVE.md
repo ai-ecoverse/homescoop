@@ -11,3 +11,13 @@ Built from the files npm `@ai-ecoverse/wasix-python@3.15.3-1` shipped (its `incl
 - No runtime of the version, in this run or on npm: `@ai-ecoverse/wasix-python@3.15.3-2 is neither built in this run (no host-wasix-python-prN artifact in …/.homescoop-out/peers) nor on the registry`. This PR's first run (ladder-build 50096389586) failed this way: download-artifact had put the single peer flat in `.homescoop-out/peers/`, where 5d13d9a9's own lookup didn't look.
 
 This PR's artifacts of that run pass: `host-wasix-python-dev-pr2565` (304 files) against `host-wasix-python-pr2565` (2,419 files, sha256 `740ef95d…`), all 3,619 archive symbols exported and the 631 `pyconfig.h` names equal. Its `include/`, `lib/libpython3.15.a` and `lib/pkgconfig` are byte for byte what npm 3.15.3-1 shipped.
+
+## pair.mjs licence rows: the first head's package said PSF-2.0 alone (3.15.3-2; homescoop#2557; 2026-12-17)
+
+`host-wasix-python-dev-pr2565` of ladder-build run 50096389586 (head 5d13d9a9, license `PSF-2.0`, notices with the `Doc/license.rst` block only) fails `pair.mjs` against that run's `host-wasix-python-pr2565`:
+
+- **No list line for each component:** THIRD-PARTY-NOTICES.md has no `- ` line naming mimalloc, SipHash, Mersenne Twister, getaddrinfo and getnameinfo, cfuhash, Global Unbounded Sequences, strtod and dtoa, or the Unicode Character Database, with their licences and objects. The archive has all eight: obmalloc.o (`mi_malloc`), pyhash.o (`_Py_KeyedHash`, siphash13 inlined), _randommodule.o, socketmodule.o (`fake_getaddrinfo`, from getaddrinfo.c), hashtable.o, qsbr.o, dtoa.o, unicodedata.o and unicodectype.o.
+- **The wrong licence:** `license is 'PSF-2.0', but the files hold BSD-2-Clause AND BSD-3-Clause AND MIT AND PSF-2.0 AND Unicode-3.0 AND dtoa`.
+- **A different CPython section:** the runtime's `## CPython 3.15.3: incorporated software (Doc/license.rst)` section is not this package's byte for byte, because the runtime's also has HACL*'s MIT notice.
+
+The archive's 263 objects (`llvm-nm` of the bitcode, local symbols included) define nothing of expat, libmpdec or HACL*. pyexpat.o, _decimal.o, sha2module.o and the other hash modules only reference `PyExpat_XML_*`, `mpd_*` and `_Py_LibHacl_*`, which python.wasm links from Modules/expat, libmpdec and libHacl_*.a. The headers they include declare functions and define no code (`EXTINLINE` is empty outside MSVC). The same package with this release's notices (the list, and the runtime's CPython section with HACL*'s notice) and license passes. Without SipHash's line and with `PSF-2.0 AND MIT`, it fails both rows.

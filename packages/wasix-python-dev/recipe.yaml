@@ -16,7 +16,7 @@ dependencies:
   run: []
 about:
   homepage: https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-python-dev
-  license: PSF-2.0
+  license: PSF-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND dtoa AND Unicode-3.0
   notes: |
     homescoop#2557. Up to 3.15.3-1, @ai-ecoverse/wasix-python shipped
     include/python3.15, lib/libpython3.15.a and lib/pkgconfig (300 files,
@@ -32,6 +32,11 @@ about:
     source or the package.json versions differ, and cert/pair.mjs checks
     the package against the wasix-python of its version (this run's
     host-wasix-python-prN, else npm). libpython3.15.a holds CPython's
-    objects only (mimalloc in obmalloc.o); GNU Readline, OpenSSL, zlib,
-    bzip2, xz, SQLite and libffi are linked into python.wasm from their
-    own archives, so the licence is CPython's, PSF-2.0.
+    objects and, in some of them, software CPython incorporates: mimalloc
+    and SipHash (MIT), Mersenne Twister, the WIDE Project's getaddrinfo and
+    cfuhash (BSD-3-Clause), Global Unbounded Sequences (BSD-2-Clause),
+    David M. Gay's dtoa (dtoa) and the Unicode Character Database
+    (Unicode-3.0). expat, libmpdec, HACL*, GNU Readline, OpenSSL, zlib,
+    bzip2, xz, SQLite and libffi are linked into python.wasm from their own
+    archives and are not in it. THIRD-PARTY-NOTICES.md lists them and
+    carries wasix-python's CPython section byte for byte.

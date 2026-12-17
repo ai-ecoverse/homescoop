@@ -15,4 +15,4 @@ Each version comes from the same build as the wasix-python of the same version, 
 
 ## Licence
 
-PSF-2.0 (`LICENSE`). `THIRD-PARTY-NOTICES.md` has the licences of the software CPython incorporates, mimalloc among it. `libpython3.15.a` has CPython's `readline` module but not GNU Readline: a program that links that module also links GNU Readline and is then under the GPL-3.0-or-later, as `bin/python.wasm` is.
+CPython's PSF-2.0 (`LICENSE`), with the licences of the software CPython incorporates in some of the archive's objects: mimalloc and SipHash (MIT), Mersenne Twister, the WIDE Project's getaddrinfo and cfuhash (BSD-3-Clause), Global Unbounded Sequences (BSD-2-Clause), David M. Gay's dtoa (dtoa) and the Unicode Character Database (the Unicode License V3). `THIRD-PARTY-NOTICES.md` names each one and has their texts. `libpython3.15.a` has CPython's `readline` module but not GNU Readline: a program that links that module also links GNU Readline and is then under the GPL-3.0-or-later, as `bin/python.wasm` is.
