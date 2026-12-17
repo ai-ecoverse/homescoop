@@ -1,7 +1,7 @@
 const ALT = String.raw`
 import sys
 sys.path.insert(0, sys.argv[1])
-import inspect, json, traceback
+import inspect, json, linecache, traceback
 import json.decoder as d
 try:
     json.loads("{")
@@ -12,6 +12,8 @@ print(json.dumps({
     "decoder": d.__file__,
     "co_filename": d.JSONDecoder.raw_decode.__code__.co_filename,
     "source": inspect.getsource(d.JSONDecoder.raw_decode).splitlines()[0].strip(),
+    "getline_file": linecache.getline(json.__file__, 1),
+    "getline_py": linecache.getline(json.__file__[:-1], 1),
     "tb": tb,
 }))
 `;
@@ -38,6 +40,8 @@ export default async function (ctx) {
   assert.ok(at >= 0, `the traceback names json/decoder.py by the build path, not /tmp/alt: ${show}`);
   assert.equal(o.tb[at + 1].trim(), 'obj, end = self.scan_once(s, idx)', `and still prints the source line, through the zipimporter: ${show}`);
   assert.equal(o.source, 'def raw_decode(self, s, idx=0):', `inspect.getsource reads it from the zip: ${show}`);
+  assert.equal(o.getline_file, '', `json.__file__ is the .pyc that zipimport loads first, so linecache.getline(json.__file__, 1) is empty: ${show}`);
+  assert.match(o.getline_py, /^r"""JSON \(JavaScript Object Notation\)/, `while the .py beside it reads through the zipimporter: ${show}`);
 
   const doc = await run(['python3', '-m', 'pydoc', 'json'], { cwd: '/tmp' });
   assert.equal(doc.status, 0, `pydoc json: ${doc.stderr}`);
@@ -46,5 +50,5 @@ export default async function (ctx) {
   const pos = await run(['python3', '-m', 'pydoc', 'os'], { cwd: '/tmp' });
   assert.equal(pos.status, 0, `pydoc os: ${pos.stderr}`);
   assert.match(pos.stdout, new RegExp(`MODULE REFERENCE\\s+https://docs\\.python\\.org/${v.replace('.', '\\.')}/library/os#module-os`), `os, whose __file__ is its source on disk, keeps the link: ${pos.stdout.slice(0, 400)}`);
-  console.log(`zip-upstream: from a copy of lib/python${vn}.zip, json/decoder.py's frames are named ${BUILD}/json/decoder.py with their source lines; pydoc json has no MODULE REFERENCE and warns about json.__version__, pydoc os has its link`);
+  console.log(`zip-upstream: from a copy of lib/python${vn}.zip, json.__file__ is its .pyc (linecache.getline of it is empty, of the .py beside it the source), json/decoder.py's frames are named ${BUILD}/json/decoder.py with their source lines; pydoc json has no MODULE REFERENCE and warns about json.__version__, pydoc os has its link`);
 }

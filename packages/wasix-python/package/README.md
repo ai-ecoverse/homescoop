@@ -4,9 +4,10 @@ CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
 ## Since 3.15.3-3
 
-**The standard library is one file, `lib/python315.zip`**, which CPython puts first on `sys.path`. The zip is stored, not compressed, and holds each module's `.py` and `.pyc`. An install now has 1,000 files instead of 2,419. `venv`, `ensurepip`, `build-details.json`, `LICENSE.txt` and `lib-dynload/` stay in `lib/python3.15`, and so do the sources of the frozen modules (`os`, `site`, `codecs` and the others). Two things work as on any CPython with a zipped standard library:
+**The standard library is one file, `lib/python315.zip`**, which CPython puts first on `sys.path`. The zip is stored, not compressed, and holds each module's `.py` and `.pyc`. An install now has 1,000 files instead of 2,419. `venv`, `ensurepip`, `build-details.json`, `LICENSE.txt` and `lib-dynload/` stay in `lib/python3.15`, and so do the sources of the frozen modules (`os`, `site`, `codecs` and the others). Three things work as on any CPython with a zipped standard library:
 
 - **Tracebacks use the build path.** They name standard-library files `/node_modules/@ai-ecoverse/wasix-python/lib/python315.zip/…`, wherever the package is installed. The source lines still show.
+- **A zipped module's `__file__` is its `.pyc`**, which zipimport loads first: `json.__file__` is `…/lib/python315.zip/json/__init__.pyc`. Code that expects a `.py` there, or reads `__file__` with `linecache`, gets nothing. `inspect.getsource` still works.
 - **pydoc doesn't count the zipped modules as the standard library.** They get no docs.python.org link, and `python -m pydoc json` prints a `DeprecationWarning` for `json.__version__`.
 
 ## Since 3.15.3-2
