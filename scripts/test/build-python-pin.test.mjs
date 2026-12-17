@@ -53,6 +53,7 @@ test('pinGuard finds the wasix-python pin check in the py-* build.sh files that 
   for (const pkg of ['py-bcrypt', 'py-cryptography', 'py-pandas', ...STALE.keys()]) assert.ok(found.includes(pkg), `${pkg}: no pin guard found in build.sh`);
   assert.equal(pinGuard('PYVER=1\necho hi\n'), null);
   assert.equal(pinGuard(`PIN="$(node -p "require('x').dependencies['${PY}']")"\necho no guard\n`), null);
+  assert.ok(found.includes('py-numpy'), 'py-numpy: no pin guard found in build.sh (homescoop#2556)');
 });
 
 test('a build.sh pin guard takes the series range package.json declares (homescoop#1939), and nothing else', () => {
