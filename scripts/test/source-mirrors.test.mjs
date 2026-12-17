@@ -219,3 +219,18 @@ test('mirrors, like a pinned url, are not a build input', () => {
     buildView({ name: 'fx', source: { url: 'u', sha256: '', mirrors: ['m'] } })
   );
 });
+
+test('py-matplotlib: freetype, pinned on savannah, has mirrors on other hosts for its pin (homescoop#2562)', () => {
+  const out = execFileSync(process.execPath, [join(scripts, 'recipe-env.mjs'), 'py-matplotlib', '--source', 'freetype'], { encoding: 'utf8', env });
+  const url = /^export FREETYPE_URL='([^']+)'$/m.exec(out)?.[1];
+  const pin = /^export FREETYPE_SHA='([0-9a-f]{64})'$/m.exec(out)?.[1];
+  assert.match(url || '', /^https:\/\/download\.savannah\.nongnu\.org\//, out);
+  const mirrors = new RegExp(`^export HOMESCOOP_MIRRORS_${pin}='([^']+)'$`, 'm').exec(out)?.[1]?.split('\n') || [];
+  const hosts = new Set(mirrors.map((m) => new URL(m).host));
+  assert.ok(mirrors.length >= 2, `freetype's mirrors: ${mirrors.join(' ')}`);
+  assert.equal(hosts.size, mirrors.length, `one mirror per host: ${mirrors.join(' ')}`);
+  for (const m of mirrors) {
+    assert.match(m, /^https:\/\/[^/]+\/.*freetype-2\.14\.3\.tar\.xz$/, m);
+    assert.doesNotMatch(new URL(m).host, /savannah\.(non)?gnu\.org$/, m);
+  }
+});
