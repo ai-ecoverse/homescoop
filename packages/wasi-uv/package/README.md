@@ -13,7 +13,7 @@ It runs on the Python 3.15 series, the one seven's catalog and the
 older Python (homescoop#2431).
 
 It needs slicc-kernel 1.195.29 or later, the floor of the
-`@ai-ecoverse/wasix-python` 3.15.3-1 it depends on: `engines.slicc-kernel`
+`@ai-ecoverse/wasix-python` 3.15.3-3 it depends on: `engines.slicc-kernel`
 says so since 0.13.12-1. 0.13.10-2 still declared 1.104.1, uv's own floor,
 so on a kernel between the two it claimed support its Python doesn't
 (homescoop#2440, homescoop#2441).
