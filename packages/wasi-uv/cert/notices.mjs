@@ -9,8 +9,8 @@ export const PATCHED = [
   'rustls-native-certs 0.8.5',
 ];
 
-export const ASTRAL_CODEC = ['archive-trait 0.0.18', 'tar-codec 0.0.18', 'tar-framing 0.0.18'];
-export const ASTRAL_CODEC_COMMIT = '94c76a0b8820799776ad137363fd93c298a70ead';
+export const ASTRAL_CODEC = ['archive-trait 0.0.21', 'tar-codec 0.0.21', 'tar-framing 0.0.21'];
+export const ASTRAL_CODEC_COMMIT = '0e9ec1de9cc56f61ce2801b2dd113abca3caf6b5';
 export const ASTRAL_CODEC_LICENCE = `https://raw.githubusercontent.com/astral-sh/astral-codec/${ASTRAL_CODEC_COMMIT}/LICENSE-MIT`;
 
 export default async function ({ read, assert, npmName }) {

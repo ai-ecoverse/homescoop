@@ -4,12 +4,12 @@
 name: wasi-uv
 builder: host
 # renovate: datasource=github-releases depName=astral-sh/uv
-version: "0.13.13"
+version: "0.13.14"
 npm: "@ai-ecoverse/wasi-uv"
 summary: "uv 0.13 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
 source:
   url: "https://github.com/astral-sh/uv/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "8243b73db97f8f05703cfbae89e35934ebde62e4c4f6d1bc7741f77adf36f9ec"
+  sha256: "7f9abd3cd2b22e9ef5346e77ca9f8b426ac6b5ffcd6a7d7565cfc306a33ecfa3"
   epoch: "1792457197"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#675).
 reproducible: true
@@ -135,6 +135,21 @@ about:
     through a symlinked path, and apply.sh fails unless lock.mjs prints
     its PASS line (homescoop#2490). Both are build inputs, so this is a
     rebuild; uv.wasm's source and Cargo.lock are as in 0.13.13-1.
+    0.13.14-1: uv 0.13.14. 0001's uv-extract hunk is rebased (lib.rs
+    now re-exports is_transport_error beside Error); the rest of 0001,
+    0003 and 0005 are re-anchored (no offset, the same changes).
+    astral-codec 0.0.21 (archive-trait, tar-codec, tar-framing) still
+    ships no licence file, so scripts/crate-licences.json pins its
+    LICENSE-MIT at 0e9ec1de, their .cargo_vcs_info.json commit (the
+    text now names 2025-2026 Astral and 2026 OpenAI). uv-publish now
+    links uv-sigstore (with rcgen, yasna and pem) and uv-settings
+    serde_ignored; they ship licence files and need no gate on WASI.
+    lock.json and the crate patches are unchanged. cert/settings.mjs:
+    unknown configuration keys warn and the rest applies;
+    cert/refusals.mjs: the uv init hint, exit 1 for a wheel without
+    RECORD and for --locked with no script lock, and tar-codec's refusal
+    of a contiguous-file member. engines.slicc-kernel stays >= 1.195.29
+    and the cert runs on Python 3.15 (wasix-python 3.15.3-1).
     crates/: hyper-util (dial via wasix-net), rustls-native-certs,
     cargo-util (compile on WASI), reqsign-core/-google/-http-send-reqwest
     and astral-reqwest-middleware/-retry (mechanical: wasm32 means

@@ -58,7 +58,7 @@ diff --git a/crates/uv/src/lib.rs b/crates/uv/src/lib.rs
          // Box the large main future to avoid stack overflows.
          let result = runtime.block_on(Box::pin(run(cli, GlobalInitialization::Initialize)));
          // Avoid waiting for pending tasks to complete.
-@@ -3174,3 +3178,86 @@
+@@ -3161,3 +3165,86 @@
          }
      }
  }
