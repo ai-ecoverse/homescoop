@@ -19,6 +19,11 @@ export default async function ({ run, write, read, assert }) {
   };
 
   assert.equal(await ok('switches (no agent)', ['switches']), "No agent's user-level rule file found.\n");
+  const init = await imp(['init']);
+  clean('init', init);
+  assert.equal(init.status, 1, show('init', init));
+  assert.equal(init.stdout, '', show('init', init));
+  assert.equal(init.stderr, "\"init\" is not a CLI command. Type /impeccable init in your AI coding agent's chat (Claude Code, Grok Build, Codex, ...), not in this terminal.\n", show('init', init));
 
   await write(`${H.slice(1)}/.claude/CLAUDE.md`, CLAUDE);
   await write(`${H.slice(1)}/.codex/AGENTS.md`, CODEX);
@@ -26,21 +31,23 @@ export default async function ({ run, write, read, assert }) {
   await write(`${H.slice(1)}/.copilot/copilot-instructions.md`, COPILOT);
   await write(`${H.slice(1)}/.cursor/mcp.json`, '{}\n');
   await write(`${H.slice(1)}/codexhome/AGENTS.override.md`, OVERRIDE);
+  await write(`${H.slice(1)}/.config/opencode/opencode.json`, '{}\n');
   const listed = [
-    'Claude Code (~/.claude/CLAUDE.md): use, system',
     'Codex (~/.codex/AGENTS.md): taste',
     'Gemini CLI (~/.gemini/GEMINI.md): none',
     'GitHub Copilot (~/.copilot/copilot-instructions.md): unreadable, its Impeccable markers are duplicated or unbalanced',
+    'opencode (~/.config/opencode/AGENTS.md): none',
   ];
   assert.equal(await ok('switches', ['switches']), `${listed.join('\n')}\n`);
   assert.equal(
     await ok('switches (CODEX_HOME)', ['switches'], { CODEX_HOME: `${H}/codexhome` }),
-    `${[listed[0], 'Codex (~/codexhome/AGENTS.override.md): voice', listed[2], listed[3]].join('\n')}\n`,
+    `${['Codex (~/codexhome/AGENTS.override.md): voice', ...listed.slice(1)].join('\n')}\n`,
   );
   assert.equal(await read(`${H}/.claude/CLAUDE.md`), CLAUDE);
   assert.equal(await read(`${H}/.codex/AGENTS.md`), CODEX);
   assert.equal(await read(`${H}/.copilot/copilot-instructions.md`), COPILOT);
   assert.equal(await read(`${H}/.gemini/GEMINI.md`), null);
+  assert.equal(await read(`${H}/.config/opencode/AGENTS.md`), null);
   assert.equal(await read(`${site}/.cursor/rules/impeccable.mdc`), null);
 
   const catalog = JSON.parse(await ok('switches --catalog', ['switches', '--catalog']));
@@ -77,17 +84,24 @@ export default async function ({ run, write, read, assert }) {
   assert.equal(await read(`${site}/.impeccable/shots/1440x900.png`), null);
 
   const PREV_LOOP = 'Ask the person through Loop: loop.post (Impeccable) for decisions, approvals and steps only they can do, not chat or a question tool.';
-  const LOOP = `${PREV_LOOP} If you start a dev server for a local site the person wants to iterate on, run impeccable designer, or better, have a dedicated sub-agent run it and take their design requests through Loop.`;
+  const LOOP_40 = `${PREV_LOOP} If you start a dev server for a local site the person wants to iterate on, run impeccable designer, or better, have a dedicated sub-agent run it and take their design requests through Loop.`;
+  const LOOP = `${PREV_LOOP} In Claude Code or Antigravity, when you start a dev server for a web app the person wants to iterate on, also run npx impeccable designer --wait in the background; do what it prints, then run it again.`;
   const OLD_LOOP = 'Ask the person through Loop: needs_you.post (Impeccable) for decisions, approvals and steps only they can do, not chat or a question tool.';
   assert.deepEqual(catalog.switches.find((s) => s.id === 'loop'), { id: 'loop', label: 'Ask through Loop', line: LOOP }, JSON.stringify(catalog));
   const LOOP_CLAUDE = `<!-- impeccable start -->\n${PREV_LOOP}\n<!-- impeccable end -->\n`;
-  const LOOP_CODEX = `<!-- impeccable start -->\n${OLD_LOOP}\n<!-- impeccable end -->\n`;
+  const LOOP_CODEX = `<!-- impeccable start -->\n${LOOP_40}\n<!-- impeccable end -->\n`;
+  const LOOP_COPILOT = `<!-- impeccable start -->\n${OLD_LOOP}\n<!-- impeccable end -->\n`;
+  const LOOP_OPENCODE = `<!-- impeccable start -->\n${PREV_LOOP}\n<!-- impeccable end -->\n`;
   await write(`${H.slice(1)}/.claude/CLAUDE.md`, LOOP_CLAUDE);
   await write(`${H.slice(1)}/.codex/AGENTS.md`, LOOP_CODEX);
+  await write(`${H.slice(1)}/.copilot/copilot-instructions.md`, LOOP_COPILOT);
+  await write(`${H.slice(1)}/.config/opencode/AGENTS.md`, LOOP_OPENCODE);
   assert.equal(
     await ok('switches (loop lines)', ['switches']),
-    `${['Claude Code (~/.claude/CLAUDE.md): loop', 'Codex (~/.codex/AGENTS.md): loop', listed[2], listed[3]].join('\n')}\n`,
+    `${['Codex (~/.codex/AGENTS.md): loop', listed[1], 'GitHub Copilot (~/.copilot/copilot-instructions.md): loop', 'opencode (~/.config/opencode/AGENTS.md): loop'].join('\n')}\n`,
   );
   assert.equal(await read(`${H}/.claude/CLAUDE.md`), LOOP_CLAUDE);
   assert.equal(await read(`${H}/.codex/AGENTS.md`), LOOP_CODEX);
+  assert.equal(await read(`${H}/.copilot/copilot-instructions.md`), LOOP_COPILOT);
+  assert.equal(await read(`${H}/.config/opencode/AGENTS.md`), LOOP_OPENCODE);
 }

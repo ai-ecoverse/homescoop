@@ -2,9 +2,10 @@ export default async function ({ run, write, assert }) {
   const H = '/home/impdesigner';
   const site = `${H}/site`;
   const show = (label, r) => `${label} → rc=${r.status}\n--- stdout\n${r.stdout.slice(0, 1500)}\n--- stderr\n${r.stderr.slice(0, 1500)}`;
-  const imp = (args, opts = {}) => run(['impeccable', ...args], { cwd: site, env: { HOME: H, IMPECCABLE_NO_UPDATE_CHECK: '1', IMPECCABLE_NO_TELEMETRY: '1' }, ...opts });
+  const ENV = { HOME: H, IMPECCABLE_NO_UPDATE_CHECK: '1', IMPECCABLE_NO_TELEMETRY: '1' };
+  const imp = (args, opts = {}) => run(['impeccable', ...args], { cwd: site, env: ENV, ...opts });
   const clean = (label, r) => assert.ok(!/Unknown command|panicked|wasm trap|unreachable|not supported by WASI/.test(r.stderr), show(label, r));
-  const USAGE = 'Usage: impeccable designer [next | answer <drawId> <file> | applied <txId> | stop]\n';
+  const USAGE = 'Usage: impeccable designer [--wait | next | answer <drawId> <file> | applied <txId> | stop]\n';
   const MAC = 'impeccable designer works with Impeccable Loop, which runs on macOS.\n';
   const PORT = "refused: not-your-server: designer's port check needs macOS or Linux\n";
   const OFF_MAC = 'Impeccable Loop is only available on macOS.';
@@ -22,8 +23,9 @@ export default async function ({ run, write, assert }) {
   assert.ok(help.stdout.startsWith(USAGE), show('designer --help', help));
   assert.match(help.stdout, /^ {2}impeccable designer answer <drawId> <file>$/m, show('designer --help', help));
   assert.match(help.stdout, /^ {2}impeccable designer applied <txId>\n {35}say the source has the kept version, or the removal$/m, show('designer --help', help));
+  assert.match(help.stdout, /^ {2}impeccable designer --wait {7}start if needed, then wait for the next request with no time limit;\n {35}for a background task beside the dev server$/m, show('designer --help', help));
 
-  for (const args of [['designer'], ['designer', 'next'], ['designer', 'serve'], ['designer', 'stop'], ['designer', 'applied', 'tx1'], ['designer', 'answer', 'd1', 'three.json']]) {
+  for (const args of [['designer'], ['designer', '--wait'], ['designer', 'next'], ['designer', 'serve'], ['designer', 'stop'], ['designer', 'applied', 'tx1'], ['designer', 'answer', 'd1', 'three.json']]) {
     const label = args.join(' ');
     const r = await imp(args);
     clean(label, r);
@@ -55,7 +57,7 @@ export default async function ({ run, write, assert }) {
     assert.equal(r.stderr, '', show(label, r));
   }
 
-  for (const args of [['designer', 'answer', 'd1'], ['designer', 'check-origin'], ['designer', 'bogus']]) {
+  for (const args of [['designer', 'answer', 'd1'], ['designer', 'check-origin'], ['designer', 'bogus'], ['designer', '--wait', 'now']]) {
     const label = args.join(' ');
     const r = await imp(args);
     clean(label, r);
@@ -78,6 +80,52 @@ export default async function ({ run, write, assert }) {
     clean(label, r);
     assert.equal(r.status, 1, show(label, r));
     assert.deepEqual(JSON.parse(r.stdout), { ok: false, error: OFF_MAC }, show(label, r));
+  }
+
+  const UPGRADE = '       impeccable loop connect --upgrade|--check [--agent claude|codex|antigravity|cursor] [--json]\n';
+  const usage = await imp(['loop']);
+  clean('loop', usage);
+  assert.equal(usage.status, 1, show('loop', usage));
+  assert.ok(usage.stderr.includes(`[--json]\n${UPGRADE}       impeccable loop connect --mcp-only `), show('loop', usage));
+  for (const args of [['loop', 'connect', '--upgrade'], ['loop', 'connect', '--check'], ['loop', 'connect', '--check', '--agent', 'cursor'], ['loop', 'connect', '--upgrade', '--agent', 'claude']]) {
+    const label = args.join(' ');
+    const r = await imp(args);
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.equal(r.stdout, '', show(label, r));
+    assert.equal(r.stderr, `${OFF_MAC}\n`, show(label, r));
+  }
+  for (const [args, env, cliVersion] of [
+    [['loop', 'connect', '--upgrade', '--json'], ENV, null],
+    [['loop', 'connect', '--check', '--json'], { ...ENV, IMPECCABLE_CLI_VERSION: '4.13.7' }, '4.13.7'],
+  ]) {
+    const label = args.join(' ');
+    const r = await imp(args, { env });
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.equal(r.stderr, '', show(label, r));
+    assert.deepEqual(JSON.parse(r.stdout), { ok: false, cliVersion, error: OFF_MAC }, show(label, r));
+  }
+  const extra = await imp(['loop', 'connect', '--check', 'now']);
+  clean('loop connect --check now', extra);
+  assert.equal(extra.status, 1, show('loop connect --check now', extra));
+  assert.equal(extra.stdout, '', show('loop connect --check now', extra));
+  assert.ok(extra.stderr.startsWith('--upgrade and --check go with loop connect [--agent claude|codex|antigravity|cursor] [--json], and nothing else.\nUsage: impeccable loop install '), show('loop connect --check now', extra));
+
+  const REMINDER = 'A dev server was started. Run `npx impeccable designer --wait` in the background so Live edits in Impeccable Loop reach you; when it prints a request, do what its `do` field says, then run `npx impeccable designer --wait` in the background again.';
+  const hookInput = (command) => `${JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Bash', tool_input: { command }, tool_response: { exit_code: 0 }, cwd: site })}\n`;
+  for (const [command, env, stdout] of [
+    ['npx vite --port 5173', ENV, ''],
+    ['npm run build', ENV, ''],
+    ['npx vite --port 5173', { ...ENV, IMPECCABLE_TEST_DESIGNER_HOOK: '1' }, `${JSON.stringify({ hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext: REMINDER } })}\n`],
+    ['npx vite build', { ...ENV, IMPECCABLE_TEST_DESIGNER_HOOK: '1' }, ''],
+  ]) {
+    const label = `designer-hook (${command}${env === ENV ? '' : ', IMPECCABLE_TEST_DESIGNER_HOOK'})`;
+    const r = await imp(['designer-hook'], { env, stdin: hookInput(command) });
+    clean(label, r);
+    assert.equal(r.status, 0, show(label, r));
+    assert.equal(r.stderr, '', show(label, r));
+    assert.equal(r.stdout, stdout, show(label, r));
   }
 
   const EXHAUSTED = 'No harness chosen and no more input to read. Run npx impeccable install -y, or name them with --providers=claude,codex.\nPass providers explicitly, e.g. --providers=claude,cursor\n';

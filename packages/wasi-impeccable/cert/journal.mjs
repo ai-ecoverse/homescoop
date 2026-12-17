@@ -11,8 +11,8 @@ export default async function ({ run, write, read, assert }) {
     assert.equal(r.status, 0, show(`ls ${dir}`, r));
     return r.stdout.split('\n').filter(Boolean).sort();
   };
-  const agents = async (label, args) => {
-    const r = await imp(['agents', ...args]);
+  const agents = async (label, args, env = {}) => {
+    const r = await imp(['agents', ...args], env);
     assert.equal(r.status, 0, show(label, r));
     clean(label, r);
     const body = JSON.parse(r.stdout);
@@ -76,6 +76,49 @@ export default async function ({ run, write, read, assert }) {
   assert.equal((await agents('agents undo (an older journal URL)', ['undo', '--spec', older])).removed, true);
   assert.deepEqual(await ls(`${H}/xdg/opencode`), ['.keep']);
   assert.equal((await agents('agents list at the end', ['list'])).installations.length, 0);
+
+  const own = { IMPECCABLE_HOME: `${H}/imphome` };
+  assert.equal((await agents('agents apply (IMPECCABLE_HOME)', ['apply', '--spec', copilot], own)).state, 'applied');
+  assert.equal(await read(`${H}/.copilot/mcp-config.json`), written);
+  const owned = await ls(`${H}/imphome/agents`);
+  assert.equal(owned.filter((n) => n.endsWith('.json')).length, 1, owned.join(' '));
+  assert.match(owned.find((n) => n.endsWith('.json')), /^impeccable-loop-copilot-[0-9a-f]+\.json$/, owned.join(' '));
+  assert.deepEqual((await ls(`${H}/.impeccable/agents`)).filter((n) => n.endsWith('.json')), []);
+  assert.equal((await agents('agents list (IMPECCABLE_HOME)', ['list'], own)).installations.length, 1);
+  assert.equal((await agents('agents list (HOME)', ['list'])).installations.length, 0);
+  assert.equal((await agents('agents undo (IMPECCABLE_HOME)', ['undo', '--spec', copilot], own)).removed, true);
+  assert.equal(await read(`${H}/.copilot/mcp-config.json`), mine);
+  assert.deepEqual((await ls(`${H}/imphome/agents`)).filter((n) => n.endsWith('.json')), []);
+
+  const APPROVE = 'mcp(impeccable/*)';
+  await write(`${H.slice(1)}/agy/.keep`, '');
+  const agy = `${H}/agy-spec.json`;
+  await write(agy.slice(1), JSON.stringify({ version: 1, owner: 'impeccable-loop', harness: 'antigravity', root: `${H}/agy`, mcpApprovals: [{ server: 'impeccable', mode: 'approve' }] }));
+  const settings = `${H}/agy/antigravity-cli/settings.json`;
+  const plan = await agents('agents plan (Antigravity approval)', ['plan', '--spec', agy]);
+  assert.deepEqual(plan.resources, [{ path: settings, change: 'create', willReformat: false }], JSON.stringify(plan));
+  assert.equal((await agents('agents apply (Antigravity approval)', ['apply', '--spec', agy])).state, 'applied');
+  assert.deepEqual(JSON.parse(await read(settings)), { permissions: { allow: [APPROVE] } });
+  const status = await agents('agents status (Antigravity approval)', ['status', '--spec', agy]);
+  assert.equal(status.installed, true, JSON.stringify(status));
+  assert.deepEqual(status.resources.map((x) => [x.kind, x.path, x.state]), [['json-entries', settings, 'created']], JSON.stringify(status));
+  const undone = await agents('agents undo (Antigravity approval)', ['undo', '--spec', agy]);
+  assert.deepEqual([undone.removed, undone.resourcesRemoved, undone.conflicts], [true, [settings], []], JSON.stringify(undone));
+  assert.deepEqual(await ls(`${H}/agy`), ['.keep']);
+  const theirs = '{"permissions":{"allow":["shell(git status)"]},"theme":"dark"}\n';
+  await write(settings.slice(1), theirs);
+  assert.equal((await agents('agents apply (Antigravity approval beside theirs)', ['apply', '--spec', agy])).state, 'applied');
+  assert.deepEqual(JSON.parse(await read(settings)), { permissions: { allow: ['shell(git status)', APPROVE] }, theme: 'dark' });
+  assert.equal((await agents('agents undo (Antigravity approval beside theirs)', ['undo', '--spec', agy])).removed, true);
+  assert.equal(await read(settings), theirs);
+
+  const gemini = `${H}/gemini-spec.json`;
+  await write(gemini.slice(1), JSON.stringify({ version: 1, owner: 'impeccable-loop', harness: 'gemini', root: `${H}/agy` }));
+  const refusedHarness = await imp(['agents', 'plan', '--spec', gemini]);
+  clean('agents plan (gemini)', refusedHarness);
+  assert.equal(refusedHarness.status, 2, show('agents plan (gemini)', refusedHarness));
+  assert.deepEqual(JSON.parse(refusedHarness.stdout).error, { code: 'invalid_request', message: 'Only Claude Code, Codex, Grok Build, Copilot, opencode and Antigravity user installations are supported' }, show('agents plan (gemini)', refusedHarness));
+  assert.equal((await agents('agents list at the very end', ['list'])).installations.length, 0);
 
   const left = (await ls(`${H}/.impeccable/agents`)).filter((n) => /\.(tmp|pending\.json)$|^agents\.lock$/.test(n));
   assert.deepEqual(left, [], 'temp, pending or lock files left in ~/.impeccable/agents');
