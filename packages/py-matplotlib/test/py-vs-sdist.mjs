@@ -26,9 +26,7 @@ const sha = recipe.source.sha256;
 // The build adds these (meson install of the sdist's top-level files).
 const ADDED = new Set(process.env.MPL_ADDED ? process.env.MPL_ADDED.split(',') : ['matplotlib/_version.py']);
 const PATCHED = new Set();
-// In the sdist but not in lib/matplotlib/tests/meson.build's install list, so
-// matplotlib's own meson install (and PyPI's wheels) leave them out.
-const NOT_INSTALLED = new Set(['matplotlib/tests/test__style_helpers.py', 'matplotlib/tests/test_inset.py', 'matplotlib/tests/test_typing.py']);
+const inTests = (f) => f.split('/').slice(0, -1).includes('tests');
 
 const work = mkdtempSync(join(tmpdir(), 'py-matplotlib-sdist-'));
 try {
@@ -58,7 +56,17 @@ try {
     return new Set(out);
   };
   const shipped = pys(site);
-  const upstream = pys(src);
+  const sdistPys = [...pys(src)];
+  const sdistTests = sdistPys.filter(inTests);
+  const upstream = new Set(sdistPys.filter((f) => !inTests(f)));
+  const entries = execFileSync('tar', ['tzf', tgz], { encoding: 'utf8', maxBuffer: 64 << 20 }).split('\n').filter(Boolean);
+  const record = readdirSync(site).filter((d) => d.endsWith('.dist-info')).flatMap((d) => readFileSync(join(site, d, 'RECORD'), 'utf8').split('\n').filter(Boolean).map((l) => l.split(',')[0]));
+  const testEntries = entries.filter(inTests);
+  const testRecord = record.filter(inTests);
+  assert.ok(sdistTests.length > 0, `matplotlib-${version}.tar.gz's lib/ has no .py files under tests/`);
+  assert.ok(record.length > 0, 'the tarball has no dist-info RECORD rows');
+  assert.equal(testEntries.length, 0, `${testEntries.length} tarball entries under a tests/ directory, e.g.\n${testEntries.slice(0, 10).join('\n')}`);
+  assert.equal(testRecord.length, 0, `${testRecord.length} RECORD rows under a tests/ directory, e.g.\n${testRecord.slice(0, 10).join('\n')}`);
   const patched = src;
   const differs = [];
   for (const f of shipped) {
@@ -70,12 +78,11 @@ try {
     const want = readFileSync(join(PATCHED.has(f) ? patched : src, f));
     if (!want.equals(readFileSync(join(site, f)))) differs.push(`${f}: differs from the ${PATCHED.has(f) ? 'patched ' : ''}sdist file`);
   }
-  const missing = [...upstream].filter((f) => !shipped.has(f) && !NOT_INSTALLED.has(f));
-  for (const f of NOT_INSTALLED) assert.ok(upstream.has(f) && !shipped.has(f), `${f}: NOT_INSTALLED is stale`);
+  const missing = [...upstream].filter((f) => !shipped.has(f));
   for (const f of ADDED) assert.ok(shipped.has(f), `${f} isn't shipped`);
   assert.deepEqual(differs, [], differs.join('\n'));
   assert.deepEqual(missing, [], `sdist .py files not shipped:\n${missing.join('\n')}`);
-  console.log(`PASS test/py-vs-sdist.mjs: ${shipped.size} matplotlib/mpl_toolkits/pylab .py files; ${shipped.size - ADDED.size} equal matplotlib-${version}.tar.gz's lib/ (sha256 ${sha.slice(0, 12)}…), ${ADDED.size} added by the build (${[...ADDED].join(', ')}); ${NOT_INSTALLED.size} sdist test files matplotlib's meson.build doesn't install`);
+  console.log(`PASS test/py-vs-sdist.mjs: ${shipped.size} matplotlib/mpl_toolkits/pylab .py files; ${shipped.size - ADDED.size} equal matplotlib-${version}.tar.gz's lib/ (sha256 ${sha.slice(0, 12)}…), ${ADDED.size} added by the build (${[...ADDED].join(', ')}); ${sdistTests.length} sdist .py files under tests/ left out; none of ${entries.length} tarball entries and ${record.length} RECORD rows is under a tests/ directory`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

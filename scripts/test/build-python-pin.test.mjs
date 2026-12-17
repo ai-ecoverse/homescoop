@@ -55,6 +55,10 @@ test('pinGuard finds the wasix-python pin check in the py-* build.sh files that 
   assert.equal(pinGuard(`PIN="$(node -p "require('x').dependencies['${PY}']")"\necho no guard\n`), null);
 });
 
+test('py-matplotlib/build.sh checks its wasix-python pin with pythonSeries (homescoop#2556)', () => {
+  assert.ok(guarded().has('py-matplotlib'), 'py-matplotlib: no pin guard found in build.sh');
+});
+
 test('a build.sh pin guard takes the series range package.json declares (homescoop#1939), and nothing else', () => {
   const series = pythonSeries(FLOOR);
   for (const [pkg, guard] of guarded()) {
