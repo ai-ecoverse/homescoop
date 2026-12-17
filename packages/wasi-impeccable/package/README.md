@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-impeccable`
 
-[Impeccable](https://impeccable.style) engine **0.1.41** for
+[Impeccable](https://impeccable.style) engine **0.1.42** for
 [slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm
 (`abi: "wasi"`: a module only, no Emscripten glue).
 
@@ -12,7 +12,7 @@ impeccable install --providers=claude -y   # downloads and verifies the signed s
 impeccable check
 impeccable generate-image --prompt "…" --out comps/hero.png   # needs OPENAI_API_KEY
 impeccable concept-seed --scope surface
-impeccable --version   # prints the engine version (e.g. 0.1.41)
+impeccable --version   # prints the engine version (e.g. 0.1.42)
 ```
 
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
@@ -186,7 +186,7 @@ uploads the repository's DESIGN.md and never hands a scan to Impeccable Pro,
 setup report is sent. `loop install` refuses as upstream does off macOS,
 and so do `loop connect` and `loop disconnect` since 0.1.23,
 `loop status` since 0.1.24 and `loop connect --upgrade` / `--check` since
-0.1.41. Since 0.1.37 upstream adds a line after that
+0.1.42. Since 0.1.37 upstream adds a line after that
 error naming `loop connect --mcp-only`; this build's `--mcp-only` refuses,
 so it prints the error alone. `designer` (since 0.1.37: the person's own
 coding agent as Loop's designer for Live) refuses as upstream does off
