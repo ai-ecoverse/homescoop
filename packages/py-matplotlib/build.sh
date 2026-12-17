@@ -66,8 +66,9 @@ tar xzf "$SRC_FILE" -C "$PYDEV" package/include package/package.json
 PYINC="$PYDEV/package/include/python3.15"
 test -f "$PYINC/Python.h"
 PYVER="$(node -p "require('$PYDEV/package/package.json').version")"
-FLOOR="$(node --input-type=module -e "import { pythonRange } from '$ROOT/scripts/check-exact-pins.mjs'; import { readFileSync } from 'node:fs'; const r = pythonRange(JSON.parse(readFileSync('$DEST/package.json', 'utf8')).dependencies['@ai-ecoverse/wasix-python']); console.log(r ? r.floor : '')")"
-[[ "$PYVER" == "$FLOOR" ]] || { echo "homescoop py-matplotlib: headers from wasix-python $PYVER, but the package's range floor is '$FLOOR'" >&2; exit 1; }
+PIN="$(node -p "require('$DEST/package.json').dependencies['@ai-ecoverse/wasix-python']")"
+WANT="$(PYVER="$PYVER" node --input-type=module -e "import { pythonSeries } from '$ROOT/scripts/check-exact-pins.mjs'; console.log(pythonSeries(process.env.PYVER))")"
+[[ "$PIN" == "$WANT" ]] || { echo "homescoop py-matplotlib: built against wasix-python $PYVER, package wants $PIN (expected pythonSeries('$PYVER'): $WANT)" >&2; exit 1; }
 
 # phase B: libc++ headers from the sysroot (-38)
 CXXINC="$WASIXCC_SYSROOT_PREFIX/sysroot-ehpic/include/c++/v1"
@@ -234,10 +235,8 @@ rm -rf "$DEST/lib"
 mkdir -p "$SITE"
 for d in matplotlib mpl_toolkits pylab.py; do [[ -e "$SP/$d" ]] && cp -R "$SP/$d" "$SITE/$d"; done
 test -d "$SITE/mpl_toolkits"
-# The test suites' baseline images (2366 files, about 20 MB) stay out, as in
-# 3.11.2-9; the tests' .py files ship.
-find "$SITE" -type d -name baseline_images -prune -exec rm -rf {} +
 find "$SITE" -type d -name __pycache__ -prune -exec rm -rf {} +
+find "$SITE" -type d -name tests -prune -exec rm -rf {} +
 find "$SITE" -name '*.so' -exec chmod 755 {} +
 DI="$SITE/matplotlib-$VERSION.dist-info"
 mkdir -p "$DI/licenses"
