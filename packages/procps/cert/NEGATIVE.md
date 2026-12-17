@@ -76,3 +76,16 @@ AssertionError: pgrep's flock(LOCK_SH|LOCK_NB) was granted while perl 1003 held 
 **cert/licence.mjs against the published @ai-ecoverse/wasm-procps@4.0.7-5** (`run.mjs --package procps --tarball ai-ecoverse-wasm-procps-4.0.7-5.tgz --spec licence.mjs --kernel @ai-ecoverse/slicc-kernel@1.132.1 --users enforce`): `cert-run: FAIL procps fail`, at `package.json files[] lists COPYING.LIB: ["README.md","LICENSE","THIRD-PARTY-NOTICES.md","bin"]`. `licenceFileErrors` on the unpacked 4.0.7-5 gives `COPYING.LIB is not in the package` and three `README.md lacks` phrases (`COPYING.LIB`, `libproc2`, `GNU Lesser General Public License, version 2.1 or later`). The 4.0.7-6 package directory gives none.
 
 **Reproducible (homescoop#1852):** procps is off `scripts/reproducible-pending.json`. `scripts/test/reproducible-optin.test.mjs` now checks that procps is off the list and that classify rebuilds it. On main's list it fails with `procps is still in scripts/reproducible-pending.json`.
+
+## 4.0.8-1: `pidof -S ''` writes a backslash and a zero (homescoop#2550; 2026-12-17)
+
+procps-ng 4.0.8's NEWS ("pidof: -S '' uses NUL as separator") and pidof(1) say an empty separator puts a NUL byte between PIDs. Upstream's src/pidof.c at the v4.0.8 tag (the same file as in the release tarball, sha256 `a809a371…c2d0b3`) does `if (separator[0] == '\0') printf("\\0");` and then `printf("%s%ld", separator, pid)`. The C string `"\\0"` is a backslash and a zero, so pidof writes the two bytes `5c 30`. That isn't WASI-specific, and upstream's master still has it, so wasm-procps ships it unpatched (Lars 12-15) and `cert/pidof.mjs` pins it: an upstream fix fails the spec on a later bump, with a message that says so.
+
+`run.mjs --package procps --tarball <tgz> --spec pidof.mjs --users enforce` on slicc-kernel 1.132.1, with two `sleep 102` running:
+
+- the published 4.0.8-1 passes: the PIDs are separated by `5c 30`, then `0a`;
+- the published 4.0.7-6 fails it. 4.0.7's pidof has no empty-separator case and joins the PIDs with nothing:
+
+```text
+AssertionError [ERR_ASSERTION]: pidof -S '' separates PIDs with 5c 30 because upstream procps-ng 4.0.8's src/pidof.c writes the empty separator with printf("\\0"), the two bytes 5c 30, not a NUL (homescoop#2550); got 31303032313030310a
+```
