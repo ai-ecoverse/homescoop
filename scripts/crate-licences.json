@@ -21,6 +21,10 @@
     "url": "https://raw.githubusercontent.com/astral-sh/astral-codec/94c76a0b8820799776ad137363fd93c298a70ead/LICENSE-MIT",
     "sha256": "860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c"
   },
+  "archive-trait 0.0.21": {
+    "url": "https://raw.githubusercontent.com/astral-sh/astral-codec/0e9ec1de9cc56f61ce2801b2dd113abca3caf6b5/LICENSE-MIT",
+    "sha256": "1cc45f0d9906624c92d834f7890c75f1f6fc6e5216743a8a26cb089dd0ca72b3"
+  },
   "astral-mail-headers 0.0.1": {
     "url": "https://raw.githubusercontent.com/astral-sh/astral-mail-headers/9292b7783d8298ad7324c79e4b6c20aa8d6e46f7/LICENSE-MIT",
     "sha256": "7eed948b4bb4122b67f174287f0b6c675916d4cbdf54da8930c2df6f923a7eec"
@@ -134,6 +138,10 @@
     "url": "https://raw.githubusercontent.com/astral-sh/astral-codec/94c76a0b8820799776ad137363fd93c298a70ead/LICENSE-MIT",
     "sha256": "860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c"
   },
+  "tar-codec 0.0.21": {
+    "url": "https://raw.githubusercontent.com/astral-sh/astral-codec/0e9ec1de9cc56f61ce2801b2dd113abca3caf6b5/LICENSE-MIT",
+    "sha256": "1cc45f0d9906624c92d834f7890c75f1f6fc6e5216743a8a26cb089dd0ca72b3"
+  },
   "tar-framing 0.0.15": {
     "url": "https://raw.githubusercontent.com/astral-sh/astral-codec/147d8d21524d5610e9488c93a7eac4a1cca7f3ab/LICENSE-MIT",
     "sha256": "860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c"
@@ -145,6 +153,10 @@
   "tar-framing 0.0.18": {
     "url": "https://raw.githubusercontent.com/astral-sh/astral-codec/94c76a0b8820799776ad137363fd93c298a70ead/LICENSE-MIT",
     "sha256": "860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c"
+  },
+  "tar-framing 0.0.21": {
+    "url": "https://raw.githubusercontent.com/astral-sh/astral-codec/0e9ec1de9cc56f61ce2801b2dd113abca3caf6b5/LICENSE-MIT",
+    "sha256": "1cc45f0d9906624c92d834f7890c75f1f6fc6e5216743a8a26cb089dd0ca72b3"
   },
   "tokio-io-mock-fork 0.1.0": {
     "url": "https://raw.githubusercontent.com/tokio-rs/tokio/3d0d0fd2af9192ca5cf2836451e96dffab68216a/tokio-test/LICENSE",

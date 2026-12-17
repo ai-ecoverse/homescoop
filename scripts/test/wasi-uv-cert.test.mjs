@@ -13,6 +13,8 @@ import { COMMAND, FIXED_IN, SPURIOUS, checkExport, expectedExport, exportsSpurio
 import { SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, checkPrefix, checkRedirectFile, checkSync } from '../../packages/wasi-uv/cert/redirect.mjs';
 import { SINCE as LINKED_SINCE, UNTOUCHED, checkLink, checkLinkedPipInstall, checkUntouched, untouchedScript } from '../../packages/wasi-uv/cert/redirect-symlink.mjs';
 import notices, { ASTRAL_CODEC, ASTRAL_CODEC_COMMIT, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
+import { CONFIG, PROJECT_CACHE, PYPROJECT, SINCE as SETTINGS_SINCE, checkConfigFile, checkProjectCacheDir } from '../../packages/wasi-uv/cert/settings.mjs';
+import { MAKE, SCRIPT, SINCE as REFUSALS_SINCE, checkContiguous, checkNoProject, checkNoRecord, checkNotImported, checkScriptLock } from '../../packages/wasi-uv/cert/refusals.mjs';
 
 const dir = new URL('../../packages/wasi-uv/', import.meta.url);
 const pkg = JSON.parse(readFileSync(new URL('package/package.json', dir), 'utf8'));
@@ -195,7 +197,7 @@ test('NEGATIVE: the published 0.13.9-1 notices, with ## rustls-native-certs 0.8.
 });
 
 const crateLicences = JSON.parse(readFileSync(new URL('../crate-licences.json', import.meta.url), 'utf8'));
-const ASTRAL_CODEC_MIT_SHA256 = '860e3d7a86b84e6a7012c7a635fc64df475cebc6cce34dfeb73a5982ec58176c';
+const ASTRAL_CODEC_MIT_SHA256 = '1cc45f0d9906624c92d834f7890c75f1f6fc6e5216743a8a26cb089dd0ca72b3';
 
 test("notices: every ASTRAL_CODEC crate is pinned in scripts/crate-licences.json to the astral-codec LICENSE-MIT the spec checks for", () => {
   assert.equal(ASTRAL_CODEC.length, 3);
@@ -217,6 +219,16 @@ test('NEGATIVE: the published 0.13.10-2 notices, with astral-codec 0.0.16 at 072
   await assert.rejects(runNotices(noticesOf(crateVersions(), stale)), new RegExp(`${first} ships no licence file: its section carries astral-codec's LICENSE-MIT at ${ASTRAL_CODEC_COMMIT.slice(0, 8)}`));
 });
 
+const PIN_0_0_18 = 'https://raw.githubusercontent.com/astral-sh/astral-codec/94c76a0b8820799776ad137363fd93c298a70ead/LICENSE-MIT';
+
+test('NEGATIVE: the published 0.13.13-2 notices, with astral-codec 0.0.18 at 94c76a0b, fail cert/notices.mjs', async () => {
+  const published = astralSections(['archive-trait 0.0.18', 'tar-codec 0.0.18', 'tar-framing 0.0.18'], PIN_0_0_18);
+  await assert.rejects(runNotices(noticesOf(crateVersions(), published)), /THIRD-PARTY-NOTICES\.md must name archive-trait 0\.0\.21, the astral-codec release uv links/);
+  await assert.rejects(runNotices(noticesOf(crateVersions(), astralSections(ASTRAL_CODEC, PIN_0_0_18))), /archive-trait 0\.0\.21 ships no licence file: its section carries astral-codec's LICENSE-MIT at 0e9ec1de/);
+  assert.equal(crateLicences['archive-trait 0.0.18'].url, PIN_0_0_18, "0.0.18's pin stays for the published builds");
+  assert.notEqual(crateLicences['archive-trait 0.0.18'].sha256, ASTRAL_CODEC_MIT_SHA256, "astral-codec's LICENSE-MIT changed between the two commits");
+});
+
 test('notices: rust-crate-notices.mjs gives the astral-codec crates their pinned licence, and the result passes cert/notices.mjs', (t) => {
   const root = mkdtempSync(join(tmpdir(), 'wasi-uv-notices-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
@@ -231,7 +243,7 @@ test('notices: rust-crate-notices.mjs gives the astral-codec crates their pinned
   writeFileSync(join(root, 'tree.txt'), [`uv v${recipeVersion()} (/work/uv/crates/uv)`, ...ASTRAL_CODEC.map((c) => c.replace(' ', ' v'))].join('\n'));
   const r = spawnSync(process.execPath, [new URL('../rust-crate-notices.mjs', import.meta.url).pathname, join(root, 'meta.json'), join(root, 'tree.txt')], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  assert.match(r.stdout, /Copyright \(c\) 2025 Astral Software Inc\./);
+  assert.match(r.stdout, /Copyright \(c\) 2025-2026 Astral Software Inc\.\nCopyright \(c\) 2026 OpenAI/);
   return runNotices(noticesOf(crateVersions(), [r.stdout]));
 });
 
@@ -427,34 +439,56 @@ test("NEGATIVE: one-python.mjs fails the published 0.13.10-1 as npm resolves it 
 });
 
 const PUBLISHED_0_13_13_1 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.13-1.package.json', import.meta.url), 'utf8'));
+const PUBLISHED_0_13_13_2 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.13-2.package.json', import.meta.url), 'utf8'));
 const NESTED = `node_modules/${pkg.name}/node_modules/${PYTHON}`;
 
-test("NEGATIVE: the published 0.13.13-1 pins wasix-python 3.15.2-2 and fails one-python.mjs and python.mjs next to the python this package pins as npm latest", () => {
-  assert.equal(PUBLISHED_0_13_13_1.name, pkg.name);
+function checkRePinNegative (manifest, meta = certMeta) {
+  const py = pythonRelease(pythonPin(manifest));
+  assert.equal(PUBLISHED_0_13_13_1.name, manifest.name);
   assert.equal(PUBLISHED_0_13_13_1.version, '0.13.13-1');
+  assert.equal(PUBLISHED_0_13_13_2.version, '0.13.13-2');
   const { dependencies, version, ...rest } = PUBLISHED_0_13_13_1;
-  const { dependencies: nowDeps, version: nowVersion, ...now } = pkg;
-  assert.deepEqual(rest, now, '0.13.13-1 and this package differ only in their version and their python');
-  assert.deepEqual(Object.keys(dependencies), Object.keys(nowDeps));
-  assert.notEqual(version, nowVersion);
+  const { dependencies: rePinned, version: rePinnedVersion, ...same } = PUBLISHED_0_13_13_2;
+  assert.deepEqual(rest, same, 'the published 0.13.13-1 and its re-pin 0.13.13-2 differ only in their version and their python');
+  assert.deepEqual(Object.keys(dependencies), Object.keys(rePinned));
+  assert.notEqual(version, rePinnedVersion);
+  assert.equal(pythonPin(PUBLISHED_0_13_13_2), '3.15.3-1');
+  assert.notEqual(version, manifest.version);
   const old = pythonPin(PUBLISHED_0_13_13_1);
   assert.equal(old, '3.15.2-2');
-  assert.notEqual(old, PY.version);
-  assert.equal(pythonRelease(old).minor, PY.minor, 'the same 3.15 series: only the exact pin nests a second python');
+  assert.notEqual(old, py.version, `${manifest.name}@${manifest.version} still pins ${PYTHON} ${py.version}, the python 0.13.13-1 pins`);
+  assert.equal(pythonRelease(old).minor, py.minor, 'the same 3.15 series: only the exact pin nests a second python');
   const lock = { packages: {
     '': { name: 'neg' },
-    [`node_modules/${pkg.name}`]: { version: '0.13.13-1' },
+    [`node_modules/${manifest.name}`]: { version: '0.13.13-1' },
     [NESTED]: { version: old },
-    [`node_modules/${PYTHON}`]: { version: PY.version },
+    [`node_modules/${PYTHON}`]: { version: py.version },
   } };
-  assert.deepEqual(onePythonErrors({ manifest: PUBLISHED_0_13_13_1, meta: certMeta, catalog: PY.version, lock }), [
-    `cert/meta.json needsInstall runs uv on ${PYTHON}@${PY.version}, not the 3.15.2-2 ${pkg.name}@0.13.13-1 pins`,
-    `${pkg.name}@0.13.13-1 pins ${PYTHON} 3.15.2-2, but the catalog's python (npm latest) is ${PY.version}`,
+  assert.deepEqual(onePythonErrors({ manifest: PUBLISHED_0_13_13_1, meta, catalog: py.version, lock }), [
+    `cert/meta.json needsInstall runs uv on ${PYTHON}@${newestFrom(meta)}, not the 3.15.2-2 ${manifest.name}@0.13.13-1 pins`,
+    `${manifest.name}@0.13.13-1 pins ${PYTHON} 3.15.2-2, but the catalog's python (npm latest) is ${py.version}`,
     `a second python: ${NESTED} 3.15.2-2`,
   ]);
-  assert.deepEqual(onePythonErrors({ manifest: pkg, meta: certMeta, catalog: PY.version, lock: { packages: { '': { name: 'pos' }, [`node_modules/${pkg.name}`]: { version: pkg.version }, [`node_modules/${PYTHON}`]: { version: PY.version } } } }), []);
-  assert.throws(() => checkPin(assert, PUBLISHED_0_13_13_1, PY), new RegExp(`@ai-ecoverse/wasi-uv@0\\.13\\.13-1 pins @ai-ecoverse/wasix-python 3\\.15\\.2-2, but the python beside it is ${PY.version.replaceAll('.', '\\.')}: npm nests 3\\.15\\.2-2 under uv`));
-  assert.throws(() => checkFind(assert, 'uv python find', ran(listSays(pythonRelease(old).patch)), PY), /no other python/);
+  assert.deepEqual(onePythonErrors({ manifest, meta, catalog: py.version, lock: { packages: { '': { name: 'pos' }, [`node_modules/${manifest.name}`]: { version: manifest.version }, [`node_modules/${PYTHON}`]: { version: py.version } } } }), []);
+  assert.throws(() => checkPin(assert, PUBLISHED_0_13_13_1, py), new RegExp(`@ai-ecoverse/wasi-uv@0\\.13\\.13-1 pins @ai-ecoverse/wasix-python 3\\.15\\.2-2, but the python beside it is ${py.version.replaceAll('.', '\\.')}: npm nests 3\\.15\\.2-2 under uv`));
+  assert.throws(() => checkFind(assert, 'uv python find', ran(listSays(pythonRelease(old).patch)), py), /no other python/);
+}
+
+test("NEGATIVE: the published 0.13.13-1 pins wasix-python 3.15.2-2 and fails one-python.mjs and python.mjs next to the python this package pins as npm latest", () => {
+  checkRePinNegative(pkg);
+});
+
+test('the 0.13.13-1 NEGATIVE compares the two published manifests, so an upstream bump or a later -N needs no edit', () => {
+  const bumped = { ...pkg, version: '0.14.0-3', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
+  checkRePinNegative(bumped);
+  assert.notDeepEqual(PUBLISHED_0_13_13_1.homescoop, bumped.homescoop);
+});
+
+test("NEGATIVE: with the pin before 0.13.13-2's re-pin (#2533): 3.15.2-2, with cert/meta.json's needsInstall on it or not, the 0.13.13-1 NEGATIVE fails", () => {
+  const unpinned = { ...pkg, dependencies: { ...pkg.dependencies, [PYTHON]: '3.15.2-2' } };
+  const meta = { ...certMeta, needsInstall: certMeta.needsInstall.map((n) => (n.startsWith(`${PYTHON}@`) ? `${PYTHON}@3.15.2-2` : n)) };
+  assert.throws(() => checkRePinNegative(unpinned, meta), /still pins @ai-ecoverse\/wasix-python 3\.15\.2-2, the python 0\.13\.13-1 pins/);
+  assert.throws(() => checkRePinNegative(unpinned), /still pins @ai-ecoverse\/wasix-python 3\.15\.2-2, the python 0\.13\.13-1 pins/);
 });
 
 test("npm: the published 0.13.13-1 needs a second python next to the one this package pins, and this package needs none", () => {
@@ -469,4 +503,89 @@ test("npm: the published 0.13.13-1 needs a second python next to the one this pa
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+});
+
+const EXPECTED_ONE_OF = 'expected one of `required-version`, `system-certs`, `native-tls`, `offline`, `no-cache`, `cache-dir`, `preview`, `preview-features`, `python-preference`, `python-downloads`, `index`, `index-url`, `no-index`, `find-links`, `pip`, `sources`, `build-backend`';
+const IGNORED_0_13_14 = 'warning: Ignoring unknown setting `future-setting` in `/home/uvk.toml`\nwarning: Ignoring unknown setting `pip.future-pip` in `/home/uvk.toml`\n';
+const UNKNOWN_INSTALL_0_13_14 = `${IGNORED_0_13_14}Using Python ${PY.patch} environment at: v\n${INSTALLED}`;
+const UNKNOWN_INSTALL_0_13_13 = `error: Failed to parse: /home/uvk.toml\n  cause: TOML parse error at line 3, column 1\n           |\n         3 | future-setting = true\n           | ^^^^^^^^^^^^^^\n         unknown field \`future-setting\`, ${EXPECTED_ONE_OF}\n`;
+const CACHE_DIR_0_13_14 = 'warning: Ignoring unknown setting `tool.uv.unknown` in `pyproject.toml`\n';
+const CACHE_DIR_0_13_13 = `warning: Failed to parse \`pyproject.toml\` during settings discovery:\n  TOML parse error at line 7, column 1\n    |\n  7 | unknown = "field"\n    | ^^^^^^^\n  unknown field \`unknown\`, ${EXPECTED_ONE_OF}\n\n`;
+
+test("settings: uv 0.13.14's output for unknown keys in UV_CONFIG_FILE and in [tool.uv] passes both rows", () => {
+  assert.equal(olderThan(recipeVersion(), SETTINGS_SINCE), false, `recipe.yaml's uv is ${SETTINGS_SINCE} or newer`);
+  assert.match(CONFIG, /^no-index = true$/m);
+  assert.match(CONFIG, /^future-setting = true$/m);
+  assert.match(CONFIG, /^\[pip\]\nfuture-pip = 1$/m);
+  assert.match(PYPROJECT, /^\[tool\.uv\]\nunknown = "field"\ncache-dir = "\/home\/uvk\/project-cache"$/m);
+  assert.equal(PYPROJECT.split('\n').indexOf('unknown = "field"') + 1, 7, "0.13.13's warning names line 7");
+  checkConfigFile(assert, 'uv pip install', ran('', 0, UNKNOWN_INSTALL_0_13_14));
+  checkConfigFile(assert, 'uv pip install', ran('', 0, UNKNOWN_INSTALL_0_13_14.replaceAll('`/home/uvk.toml`', '`../uvk.toml`')));
+  checkProjectCacheDir(assert, 'uv cache dir', ran(`${PROJECT_CACHE}\n`, 0, CACHE_DIR_0_13_14));
+  checkProjectCacheDir(assert, 'uv cache dir', ran(`${PROJECT_CACHE}\n`, 0, CACHE_DIR_0_13_14.replace('`pyproject.toml`', '`/home/uvk/proj/pyproject.toml`')));
+});
+
+test('NEGATIVE: the published 0.13.13-2 refuses a UV_CONFIG_FILE with an unknown key, drops a [tool.uv] table with one, and fails both settings rows', () => {
+  assert.throws(() => checkConfigFile(assert, 'uv pip install', ran('', 2, UNKNOWN_INSTALL_0_13_13)), /rc=2[\s\S]*an older uv refuses the whole file/);
+  assert.throws(() => checkProjectCacheDir(assert, 'uv cache dir', ran('/home/u/.cache/uv\n', 0, CACHE_DIR_0_13_13)), /an older uv drops the whole \[tool\.uv\] table/);
+  assert.throws(() => checkProjectCacheDir(assert, 'uv cache dir', ran(`${PROJECT_CACHE}\n`, 0, CACHE_DIR_0_13_13)), /uv names the unknown key and pyproject\.toml/);
+});
+
+test('NEGATIVE: a settings row fails on a crash, a lost warning, the rest of the file not applied or a skipped table', () => {
+  assert.throws(() => checkConfigFile(assert, 'uv pip install', ran('', 134, "thread 'main' panicked at crates/uv-settings\nuv: wasm trap in thread 1: unreachable\n")), /not a crash/);
+  assert.throws(() => checkConfigFile(assert, 'uv pip install', ran('', 0, UNKNOWN_INSTALL_0_13_14.replace(/^warning: .*future-pip.*\n/m, ''))), /unknown key in \[pip\]/);
+  assert.throws(() => checkConfigFile(assert, 'uv pip install', ran('', 0, UNKNOWN_INSTALL_0_13_14.replace(/^warning: .*`future-setting`.*\n/m, ''))), /unknown top-level key/);
+  assert.throws(() => checkConfigFile(assert, 'uv pip install', ran('', 0, UNKNOWN_INSTALL_0_13_14.replaceAll('uvk.toml', 'uv.toml'))), /unknown top-level key and the file/);
+  assert.throws(() => checkConfigFile(assert, 'uv pip install', ran('', 0, `${IGNORED_0_13_14}Using Python ${PY.patch} environment at: v\nAudited in 1ms\n`)), /no-index and find-links still apply/);
+  assert.throws(() => checkProjectCacheDir(assert, 'uv cache dir', ran(`${PROJECT_CACHE}\n`, 0, '')), /uv names the unknown key/);
+  assert.throws(() => checkProjectCacheDir(assert, 'uv cache dir', ran(`${PROJECT_CACHE}\n`, 0, `${CACHE_DIR_0_13_14}${CACHE_DIR_0_13_13}`)), /the table is read, not skipped/);
+  assert.throws(() => checkProjectCacheDir(assert, 'uv cache dir', ran('', 2, 'error: Failed to initialize cache\n')), /rc=2/);
+});
+
+const NONE_0_13_14 = 'error: No `pyproject.toml` found in current directory or any parent directory\n\nhint: To create a project, run `uv init`.\n';
+const NONE_0_13_13 = 'error: No `pyproject.toml` found in current directory or any parent directory\n';
+const WHEEL_AT = 'error: Failed to read `norecord @ file:///home/uvq/norecord-0.1.0-py3-none-any.whl`\n';
+const NO_RECORD_0_13_14 = `Using Python ${PY.patch} environment at: v\nResolved 1 package in 1ms\n${WHEEL_AT}  cause: The wheel is invalid: Missing \`RECORD\` file in \`norecord-0.1.0.dist-info\`\n`;
+const NO_RECORD_0_13_13 = `Using Python ${PY.patch} environment at: v\nResolved 1 package in 22ms\n${WHEEL_AT}  cause: failed to open file \`/home/u/.cache/uv/.tmpPs56IQ/norecord-0.1.0.dist-info/RECORD\`: No such file or directory (os error 44)\n`;
+const SDIST_AT = 'error: Failed to build `contig @ file:///home/uvq/contig-0.1.0.tar.gz`\n';
+const CONTIGUOUS_0_13_14 = `Using Python ${PY.patch} environment at: v\n${SDIST_AT}  cause: Failed to extract archive: contig @ file:///home/uvq/contig-0.1.0.tar.gz\n  cause: Invalid tar file\n  cause: at byte 2048: decode policy rejected input: contiguous files (typeflag '7') are not allowed\n`;
+const CONTIGUOUS_0_13_13 = `Using Python ${PY.patch} environment at: v\n${SDIST_AT}  cause: The build backend returned an error\n  cause: Call to \`nobackend.prepare_metadata_for_build_wheel\` failed (exit status: 1)\n\n         [stderr]\n         Traceback (most recent call last):\n           File "<string>", line 8, in <module>\n             import nobackend as backend\n         ModuleNotFoundError: No module named 'nobackend'\n`;
+const NO_LOCK = 'error: Unable to find lockfile for Python script, but `--locked` was provided. To create a lockfile, run `uv lock --script`.\n';
+const NOT_IMPORTED = 'Traceback (most recent call last):\n  File "<string>", line 1, in <module>\n    import norecord\nModuleNotFoundError: No module named \'norecord\'\n';
+
+test("refusals: uv 0.13.14's hint, exit codes and tar refusal pass every row", () => {
+  assert.equal(olderThan(recipeVersion(), REFUSALS_SINCE), false, `recipe.yaml's uv is ${REFUSALS_SINCE} or newer`);
+  assert.match(MAKE, /^with zipfile\.ZipFile\('norecord-0\.1\.0-py3-none-any\.whl', 'w'\) as z:$/m);
+  assert.doesNotMatch(MAKE, /RECORD/, 'the wheel has METADATA and WHEEL but no RECORD');
+  assert.match(MAKE, /\('data\.txt', b'contiguous\\n', tarfile\.CONTTYPE\)/, 'the sdist has one member of type 7, a contiguous file');
+  assert.match(SCRIPT, /^# \/\/\/ script\n# dependencies = \[\]\n# \/\/\/\n/);
+  checkNoProject(assert, 'uv lock', ran('', 2, NONE_0_13_14));
+  checkNoRecord(assert, 'uv pip install ./norecord-0.1.0-py3-none-any.whl', ran('', 1, NO_RECORD_0_13_14));
+  checkContiguous(assert, 'uv pip install ./contig-0.1.0.tar.gz', ran('', 1, CONTIGUOUS_0_13_14));
+  checkNotImported(assert, "v/bin/python -c 'import norecord'", ran('', 1, NOT_IMPORTED));
+  checkScriptLock(assert, 'uv run --locked --script s.py', ran('', 1, NO_LOCK));
+});
+
+test('NEGATIVE: the published 0.13.13-2 gives no uv init hint, exits 2 for a wheel without RECORD and for --locked with no script lock, extracts a contiguous-file member, and fails every refusals row', () => {
+  assert.throws(() => checkNoProject(assert, 'uv lock', ran('', 2, NONE_0_13_13)), /suggests uv init; an older uv gives no hint/);
+  assert.throws(() => checkNoRecord(assert, 'uv pip install ./norecord-0.1.0-py3-none-any.whl', ran('', 2, NO_RECORD_0_13_13)), /rc=2[\s\S]*exit 1 since uv 0\.13\.14; an older uv fails opening the missing file and exits 2/);
+  assert.throws(() => checkNoRecord(assert, 'uv pip install ./norecord-0.1.0-py3-none-any.whl', ran('', 1, NO_RECORD_0_13_13)), /uv names the wheel's missing RECORD/);
+  assert.throws(() => checkContiguous(assert, 'uv pip install ./contig-0.1.0.tar.gz', ran('', 1, CONTIGUOUS_0_13_13)), /the sdist fails while it is extracted/);
+  assert.throws(() => checkScriptLock(assert, 'uv run --locked --script s.py', ran('', 2, NO_LOCK)), /rc=2[\s\S]*exit 1 since uv 0\.13\.14; an older uv exits 2/);
+});
+
+test('NEGATIVE: a refusals row fails on a crash, another exit code, a lost message, an install or a build', () => {
+  const trap = ran('', 134, "thread 'main' panicked at crates/uv-extract\nuv: wasm trap in thread 3: unreachable\n");
+  for (const check of [checkNoProject, checkNoRecord, checkContiguous, checkScriptLock]) {
+    assert.throws(() => check(assert, 'uv', trap), /not a crash/, check.name);
+  }
+  assert.throws(() => checkNoProject(assert, 'uv lock', ran('', 1, NONE_0_13_14)), /rc=1/);
+  assert.throws(() => checkNoProject(assert, 'uv lock', ran('', 2, NONE_0_13_14.replace(/^error: .*\n/, ''))), /rc=2/);
+  assert.throws(() => checkNoRecord(assert, 'uv pip install', ran(' + norecord==0.1.0\n', 1, `${NO_RECORD_0_13_14} + norecord==0.1.0\n`)), /nothing is installed/);
+  assert.throws(() => checkContiguous(assert, 'uv pip install', ran('', 2, CONTIGUOUS_0_13_14)), /rc=2/);
+  assert.throws(() => checkContiguous(assert, 'uv pip install', ran('', 1, CONTIGUOUS_0_13_14.replace("contiguous files (typeflag '7') are not allowed", 'unsupported entry type'))), /refuses a tar member of type 7/);
+  assert.throws(() => checkContiguous(assert, 'uv pip install', ran('', 1, `${CONTIGUOUS_0_13_14}  cause: The build backend returned an error\n`)), /no build backend runs/);
+  assert.throws(() => checkScriptLock(assert, 'uv run', ran('ran\n', 1, NO_LOCK)), /the script does not run/);
+  assert.throws(() => checkScriptLock(assert, 'uv run', ran('', 1, NO_LOCK.replace('--locked', '--frozen'))), /rc=1/);
+  assert.throws(() => checkNotImported(assert, "v/bin/python -c 'import norecord'", ran('', 0, '')), /the refused packages are not in the venv/);
 });

@@ -38,7 +38,7 @@ WASIX threads, sockets and processes):
 diff --git a/Cargo.toml b/Cargo.toml
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -202,7 +202,7 @@
+@@ -204,7 +204,7 @@
  http = { version = "1.1.0", default-features = false, features = ["std"] }
  http-content-range = { version = "0.2.4", default-features = false }
  indexmap = { version = "2.5.0", default-features = false, features = ["std"] }
@@ -47,7 +47,7 @@ diff --git a/Cargo.toml b/Cargo.toml
  indoc = { version = "2.0.5", default-features = false }
  iri-string = { version = "0.7.10", default-features = false }
  itertools = { version = "0.14.0", default-features = false, features = ["use_std"] }
-@@ -364,6 +364,8 @@
+@@ -369,6 +369,8 @@
  uuid = { version = "1.24.0", default-features = false }
  version-ranges = { version = "0.2.3", package = "astral-version-ranges", default-features = false }
  walkdir = { version = "2.5.0", default-features = false }
@@ -56,7 +56,7 @@ diff --git a/Cargo.toml b/Cargo.toml
  webpki-root-certs = { version = "1", default-features = false }
  which = { version = "8.0.0", default-features = false, features = ["real-sys"] }
  windows = { version = "0.61.0", default-features = false, features = [
-@@ -565,3 +567,14 @@
+@@ -570,3 +572,14 @@
  # The profile that 'cargo dist' will build with.
  [profile.dist]
  inherits = "release"
@@ -136,7 +136,7 @@ diff --git a/crates/uv/src/commands/cache_size.rs b/crates/uv/src/commands/cache
 diff --git a/crates/uv-auth/Cargo.toml b/crates/uv-auth/Cargo.toml
 --- a/crates/uv-auth/Cargo.toml
 +++ b/crates/uv-auth/Cargo.toml
-@@ -44,6 +44,7 @@
+@@ -46,6 +46,7 @@
  toml = { workspace = true }
  tracing = { workspace = true }
  url = { workspace = true }
@@ -172,7 +172,7 @@ diff --git a/crates/uv-extract/src/lib.rs b/crates/uv-extract/src/lib.rs
 @@ -1,3 +1,5 @@
 +#![cfg_attr(target_os = "wasi", feature(wasi_ext))]
 +
- pub use error::Error;
+ pub use error::{Error, is_transport_error};
  use regex::regex;
  pub use sync::*;
 diff --git a/crates/uv-extract/src/vendor/cloneable_seekable_reader.rs b/crates/uv-extract/src/vendor/cloneable_seekable_reader.rs
