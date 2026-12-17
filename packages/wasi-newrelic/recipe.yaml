@@ -7,13 +7,13 @@ reproducible: true
 # renovate: datasource=github-releases depName=newrelic/newrelic-cli extractVersion=^v(?<version>.*)$
 version: "0.117.7"
 npm: "@ai-ecoverse/wasi-newrelic"
-summary: "New Relic CLI 0.117.6 for slicc WASI preview1 (command newrelic)"
+summary: "New Relic CLI 0.117.7 for slicc WASI preview1 (command newrelic)"
 source:
-  url: "https://github.com/newrelic/newrelic-cli/archive/607819c84ccc0d75f2a28680811a3aed778d126f.tar.gz"
-  sha256: "a583193aed9a8efde5bbda861d81a299b39258e76f40659164ab75086fd15fd0"
+  url: "https://github.com/newrelic/newrelic-cli/archive/4c01306799a601b3a6f288b265b8a68909d66813.tar.gz"
+  sha256: "60b17178068b3ea983e42de541742d5f56250d2da3cf34f11bcc9208f76c617d"
   tag: "v{{version}}"
-  commit: "607819c84ccc0d75f2a28680811a3aed778d126f"
-  tree: "d78503be4c2f586046cb05a4fa4208b450dff747"
+  commit: "4c01306799a601b3a6f288b265b8a68909d66813"
+  tree: "e46bfcebcfb773a50813dcf7c6d80a3e36ea6df2"
 toolchain:
   go: "1.27.4"
   go_sha256_linux_x64: "7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840"
