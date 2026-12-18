@@ -160,6 +160,13 @@ about:
     check-package-meta.mjs on the checkout, which has no build.sh
     THIRD-PARTY-NOTICES.md. uv.wasm's source and Cargo.lock are as in
     0.13.14-1.
+    0.13.14-3: @ai-ecoverse/wasix-python 3.15.3-4, npm latest, for
+    3.15.3-3 (an exact pin; the cert's needsInstall and the README's floor
+    sentence move with it). 3.15.3-4 ships pip as
+    site-packages/pip-26.3.zip (homescoop#2557); uv doesn't run the base
+    python's pip. Its floor is >= 1.195.29, so engines.slicc-kernel and
+    the cert kernel stay. A rebuild, not a repack, as in 0.13.14-2.
+    uv.wasm's source and Cargo.lock are as in 0.13.14-1.
     crates/: hyper-util (dial via wasix-net), rustls-native-certs,
     cargo-util (compile on WASI), reqsign-core/-google/-http-send-reqwest
     and astral-reqwest-middleware/-retry (mechanical: wasm32 means
