@@ -6,7 +6,7 @@ reproducible: true
 # renovate: datasource=pypi depName=cryptography
 version: "51.0.1"
 npm: "@ai-ecoverse/py-cryptography"
-summary: "cryptography 51.0.1 for slicc WASIX CPython 3.15 (Rust _rust side module, OpenSSL 3.5.9 linked in)"
+summary: "cryptography 51.0.1 for slicc WASIX CPython 3.15 (Rust _rust side module, OpenSSL 3.5.10 linked in)"
 source:
   url: "https://files.pythonhosted.org/packages/source/c/cryptography/cryptography-{{version}}.tar.gz"
   sha256: "1f763c5bcb70bd3edcf94ba085ea576de3e1f8ca77703b7c06838a67762d7483"
@@ -26,8 +26,8 @@ sources:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasix-python/-/wasix-python-3.15.0-8.tgz"
     sha256: "351288012d82e8bfb41317322600deb69defe915f751febd1bc8f14f0c976444"
   wasix_openssl:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openssl/-/wasix-openssl-3.5.9-4.tgz"
-    sha256: "47629bd4e1f53ee1aa32e3ef150cd744c4eb242632f8bad2818c631aa6c645b7"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openssl/-/wasix-openssl-3.5.10-1.tgz"
+    sha256: "15894d085fb76dcddb5b215dda1b00206fd5397aecbe423bcb6e28249c75cddf"
   cpython:
     url: "https://www.python.org/ftp/python/3.15.0/Python-3.15.0.tgz"
     sha256: "438596cac081036d3c1d532ab7e7335eeb35567bc961749a0d5797176db0db68"
@@ -45,7 +45,7 @@ about:
     abi3) with cargo for wasix-org/rust's wasm32-wasmer-wasi-dl target, as a
     dylink.0 side module (cryptography/hazmat/bindings/_rust.cpython-315-wasm32-wasix.so)
     that python.wasm loads by dlopen; scripts/rust-pyext.sh has the
-    toolchain and why. OpenSSL is @ai-ecoverse/wasix-openssl 3.5.9-4's PIC
+    toolchain and why. OpenSSL is @ai-ecoverse/wasix-openssl 3.5.10-1's PIC
     libcrypto.a and libssl.a, linked in statically (OPENSSL_STATIC); the
     cffi-generated _openssl module (src/_cffi_src, cffi 2.1.1 on the host)
     is compiled into _rust with wasixcc (legacy wasm EH, PIC) and imports
