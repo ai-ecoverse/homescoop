@@ -386,3 +386,30 @@ The spec's other steps (nothing written, `hooks status`, `uninstall-codex`, an u
 The other code new in 0.1.42 that could reach the native engine doesn't on wasm. `uninstall-codex` and `decline-codex-offer` only edit files. `context`'s Codex plugin offer (`OPENAI_PLUGIN_LOCAL_HOOKS_OFFER`, which names `hooks install-codex`) needs upstream's host check to see a local Codex, and that check answers macOS or Windows only. The Codex hook trust after `install` and `update` (`codex_trust::trust_user_skill_hooks`) is called only from the native `login`, `skills`, `install` and `update` arms, and returns off unix upstream. No other `current_exe()` is new.
 
 0.1.42-1 took 0001 unchanged from 0.1.41-1. Its hunks matched, but GNU `patch -F0` placed `router.rs`'s hunks 8 to 31 (+2 to +5), `loop_connect.rs`'s 11 to 15 (+38 to +52), `context_cli.rs`'s one (+65) and the context crate's `lib.rs` (+1) at an offset. 0001 is regenerated with `diff -u` against a clean engine-v0.1.42 per file. Only those hunk headers and the new arm change, every hunk applies at its own line with no offset or fuzz, and 0002 applies unchanged.
+
+## 0.1.43-1: empty and commented opencode.json (cert/journal.mjs, homescoop#2588, 2026-12-18)
+
+engine-v0.1.43 changes how the agents engine reads the JSON files it journals entries into. An empty or whitespace-only file now reads as `{}` for every harness, and Antigravity, Cursor and opencode files are read as JSONC: `//` and `/* */` comments and trailing commas (the new `crates/common/src/jsonc.rs`, `render.rs`'s `parse_unique_json_for`). On a commented file, apply and undo splice the one entry into the text and keep every comment. 0001 doesn't touch this code, and 0.1.43-1 took it as upstream has it. This is cert-only: the package isn't rebuilt, and the rows run against the published 0.1.43-1.
+
+cert/journal.mjs's new rows, for an opencode spec with the local entry upstream's `loop connect` writes:
+- an empty and a whitespace-only `opencode.json`: apply writes exactly the pretty-printed `{mcp: {impeccable: …}}`, and undo puts the empty file back byte for byte;
+- a commented `opencode.json` (a `//` and a `/* */` comment, trailing commas, `$schema`, a theme and the person's own `mine` server): apply keeps every byte and adds the entry after the comment that ends `mcp`. Apply again adds one more whitespace-only line before the entry: upstream's splice keeps the closing brace's indent as a line each time it writes. The cert pins that, so an upstream fix fails it on a later bump. Undo puts the file back byte for byte;
+- the same file with a comment the person added after apply: undo takes out only the entry. The new comment and the rest stay, `mine`'s trailing comma is dropped, and conflicts is `[]`;
+- an `opencode.json` that isn't JSON (unclosed braces, an unterminated block comment, a duplicate key): plan and apply exit 4 with empty stderr and exactly `{"schemaVersion":1,"ok":false,"error":{"code":"invalid_settings","message":"Invalid MCP JSON"}}`. The file is unchanged, status says not installed, and undo answers `{"removed":false,"conflicts":[]}`.
+
+`scripts/browser-cert/run.mjs --spec journal.mjs` on the cert kernel (slicc-kernel 1.134.3, users enforce), with the published tarballs (`npm pack`):
+- **0.1.43-1** (tarball sha256 de949a93…b7c12, `bin/impeccable.wasm` 9b95eca9…1c605e) passes.
+- **0.1.42-2** (tarball sha256 c34cd6f8…12f5f2, `bin/impeccable.wasm` b4784e1a…a2c914c) passes every earlier row and fails at the first new one:
+
+```text
+browser-cert: FAIL packages/wasi-impeccable/cert/journal.mjs
+AssertionError [ERR_ASSERTION]: agents apply (ocempty/opencode.json) → rc=4
+--- stdout
+{"schemaVersion":1,"ok":false,"error":{"code":"invalid_settings","message":"Invalid MCP JSON"}}
+--- stderr
+
+
+4 !== 0
+```
+
+A probe of every new step against 0.1.42-2, under the same runner: plan and apply refuse the empty, the whitespace-only and both commented files (with and without an `mcp` section) with that same `Invalid MCP JSON` answer (exit 4). Nothing is written, status says not installed, and undo removes nothing. The three invalid files get the same answer from both builds, so those rows guard that 0.1.43 still refuses them and leaves them alone. They are not part of this NEGATIVE.

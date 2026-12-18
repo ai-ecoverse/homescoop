@@ -112,6 +112,55 @@ export default async function ({ run, write, read, assert }) {
   assert.equal((await agents('agents undo (Antigravity approval beside theirs)', ['undo', '--spec', agy])).removed, true);
   assert.equal(await read(settings), theirs);
 
+  const OC = { type: 'local', command: [`${H}/.impeccable/bin/mcp`, 'mcp'], environment: { IMPECCABLE_ACCOUNT_URL: 'https://api.impeccable.style' }, enabled: true };
+  const entry = `    "impeccable": ${JSON.stringify(OC, null, 2).replace(/\n/g, '\n    ')}\n`;
+  for (const [dir, blank] of [['ocempty', ''], ['ocblank', ' \n\t\n']]) {
+    await write(`${H.slice(1)}/${dir}/opencode.json`, blank);
+    const s = await spec(`${dir}-spec`, 'opencode', `${H}/${dir}`, OC);
+    assert.equal((await agents(`agents apply (${dir}/opencode.json)`, ['apply', '--spec', s])).state, 'applied');
+    assert.equal(await read(`${H}/${dir}/opencode.json`), `${JSON.stringify({ mcp: { impeccable: OC } }, null, 2)}\n`);
+    assert.equal((await agents(`agents undo (${dir}/opencode.json)`, ['undo', '--spec', s])).removed, true);
+    assert.equal(await read(`${H}/${dir}/opencode.json`), blank);
+  }
+
+  const jsonc = '// my opencode setup\n{\n  "$schema": "https://opencode.ai/config.json",\n  /* the theme I like */\n  "theme": "tokyonight",\n  "mcp": {\n    "mine": {"type": "local", "command": ["mine", "--port", "4000"], "enabled": true},\n    // keep mine first\n  },\n}\n';
+  const tail = '  },\n}\n';
+  await write(`${H.slice(1)}/occomments/opencode.json`, jsonc);
+  const commented = await spec('occomments-spec', 'opencode', `${H}/occomments`, OC);
+  assert.equal((await agents('agents apply (a commented opencode.json)', ['apply', '--spec', commented])).state, 'applied');
+  assert.equal(await read(`${H}/occomments/opencode.json`), jsonc.replace(tail, `  \n${entry}${tail}`));
+  assert.equal((await agents('agents apply again (a commented opencode.json)', ['apply', '--spec', commented])).state, 'applied');
+  assert.equal(await read(`${H}/occomments/opencode.json`), jsonc.replace(tail, `  \n  \n${entry}${tail}`));
+  assert.equal((await agents('agents undo (a commented opencode.json)', ['undo', '--spec', commented])).removed, true);
+  assert.equal(await read(`${H}/occomments/opencode.json`), jsonc);
+
+  const theme = '  "theme": "tokyonight",\n';
+  const note = '// switched to the dark theme after connecting\n';
+  await write(`${H.slice(1)}/ocedited/opencode.json`, jsonc);
+  const edited = await spec('ocedited-spec', 'opencode', `${H}/ocedited`, OC);
+  assert.equal((await agents('agents apply (opencode.json, edited later)', ['apply', '--spec', edited])).state, 'applied');
+  await write(`${H.slice(1)}/ocedited/opencode.json`, (await read(`${H}/ocedited/opencode.json`)).replace(theme, `${theme}  ${note}`));
+  const kept = await agents('agents undo (opencode.json, edited later)', ['undo', '--spec', edited]);
+  assert.deepEqual([kept.removed, kept.conflicts], [true, []], JSON.stringify(kept));
+  assert.equal(await read(`${H}/ocedited/opencode.json`), jsonc.replace(theme, `${theme}  ${note}`).replace('"enabled": true},\n', '"enabled": true}\n').replace(tail, `  \n${tail}`));
+
+  const INVALID = { schemaVersion: 1, ok: false, error: { code: 'invalid_settings', message: 'Invalid MCP JSON' } };
+  for (const [dir, bad] of [['ocopen', '{\n  "mcp": {\n    "mine": {"type": "local", "command": ["mine"]}\n'], ['ocunclosed', '{\n  /* unterminated\n  "theme": "tokyonight"\n}\n'], ['octwice', '{"theme": "a", "theme": "b",}\n']]) {
+    await write(`${H.slice(1)}/${dir}/opencode.json`, bad);
+    const s = await spec(`${dir}-spec`, 'opencode', `${H}/${dir}`, OC);
+    for (const verb of ['plan', 'apply']) {
+      const r = await imp(['agents', verb, '--spec', s]);
+      clean(`agents ${verb} (${dir}/opencode.json)`, r);
+      assert.equal(r.status, 4, show(`agents ${verb} (${dir}/opencode.json)`, r));
+      assert.equal(r.stderr, '', show(`agents ${verb} (${dir}/opencode.json)`, r));
+      assert.deepEqual(JSON.parse(r.stdout), INVALID, show(`agents ${verb} (${dir}/opencode.json)`, r));
+      assert.equal(await read(`${H}/${dir}/opencode.json`), bad);
+    }
+    assert.equal((await agents(`agents status (${dir}/opencode.json)`, ['status', '--spec', s])).installed, false);
+    assert.deepEqual(await agents(`agents undo (${dir}/opencode.json)`, ['undo', '--spec', s]), { removed: false, conflicts: [] });
+    assert.equal(await read(`${H}/${dir}/opencode.json`), bad);
+  }
+
   const gemini = `${H}/gemini-spec.json`;
   await write(gemini.slice(1), JSON.stringify({ version: 1, owner: 'impeccable-loop', harness: 'gemini', root: `${H}/agy` }));
   const refusedHarness = await imp(['agents', 'plan', '--spec', gemini]);
