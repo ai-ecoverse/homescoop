@@ -58,6 +58,10 @@ const escapePath = (p) => p.replace(/[A-Z]/g, (c) => `!${c.toLowerCase()}`);
 const PATH_ELEM = /^[A-Za-z0-9_.~+-]+$/;
 const SEMVER = /^v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?$/;
 const MAX_ZIP = 500 << 20;
+const STD_PACKAGES = new Map([
+  ['wasip1/wasm', '@ai-ecoverse/wasm-go-std-wasip1'],
+  ['linux/amd64', '@ai-ecoverse/wasm-go-std-linux-amd64'],
+]);
 
 function pathOK(p) {
   return typeof p === 'string' && p !== '' && p.split('/').every((e) => PATH_ELEM.test(e) && !e.startsWith('.') && !e.endsWith('.'));
@@ -255,7 +259,9 @@ class Driver {
       }
     }
     if (parts.length === 0) {
-      throw new GoError(`go: no standard library for ${target} ${this.version}: install @ai-ecoverse/wasm-go-std-${this.goos === 'wasip1' ? 'wasip1' : `${this.goos}-${this.goarch}`} of the same version`);
+      const name = STD_PACKAGES.get(target);
+      const release = this.version.replace(/^go/, '');
+      throw new GoError(`go: no standard library for ${target} ${this.version}${name ? `: install ${name}@~${release}-0 (any ${release}-N works)` : ''}`);
     }
     const std = new Map();
     const walk = async (dir, prefix) => {
@@ -302,12 +308,91 @@ class Driver {
     mod.main = main;
     if (main) {
       mod.sum = (await this.exists(`${dir}/go.sum`)) ? parseGoSum(await this.readText(`${dir}/go.sum`)) : new Map();
-      const vendored = await this.exists(`${dir}/vendor/modules.txt`);
-      const flag = this.flags?.mod ?? (this.goflags.find((f) => f.startsWith('-mod='))?.slice(5));
-      mod.vendor = flag === 'vendor' || (flag !== 'mod' && vendored && (mod.go ? versionAtLeast(mod.go, '1.14') : false));
-      if (mod.vendor && !vendored) throw new GoError('go: -mod=vendor but vendor/modules.txt is missing');
     }
     return mod;
+  }
+
+  async setupVendor(main) {
+    if (!main || main.vendorChecked) return;
+    main.vendorChecked = true;
+    const vendorDir = `${main.dir}/vendor`;
+    const flag = this.flags?.mod;
+    if (flag !== undefined) main.vendor = flag === 'vendor';
+    else if (main.go && goverCompare(main.go, '1.14') >= 0 && (await this.isDir(vendorDir)) && !(await this.vendorIsForWorkspace(vendorDir))) {
+      main.vendor = true;
+      main.vendorReason = 'Go version in go.mod is at least 1.14 and vendor directory exists.';
+    }
+    if (!main.vendor) return;
+    const file = `${vendorDir}/modules.txt`;
+    const text = (await this.exists(file)) ? await this.readText(file) : '';
+    main.vendored = parseVendorList(text, this.version.replace(/^go/, ''), this.shortPath(file), this.env.GOTOOLCHAIN);
+    this.checkVendorConsistency(main, main.vendored);
+    if (!main.go || goverCompare(main.go, '1.17') < 0) return;
+    const unrequired = main.vendored.list.filter((m) => main.require.get(m.path) !== m.version);
+    if (unrequired.length) {
+      const lines = unrequired.map((m) => `go: vendored module ${describe(m)} should be required explicitly in go.mod\n`).join('');
+      const how = main.vendorReason ? `\n\t(${main.vendorReason})\n\tto update it:` : '; to update it:';
+      throw new GoError(`${lines}go: updates to go.mod needed, disabled by -mod=vendor${how}\n\tgo mod tidy`);
+    }
+  }
+
+  async vendorIsForWorkspace(vendorDir) {
+    if (!(await this.exists(`${vendorDir}/modules.txt`))) return false;
+    const line = (await this.readText(`${vendorDir}/modules.txt`)).slice(0, 512).split('\n')[0];
+    return line.startsWith('## ') && line.slice(3).split(';').some((e) => e.trim() === 'workspace');
+  }
+
+  shortPath(p) {
+    const from = this.cwd.split('/').filter(Boolean);
+    const to = p.split('/').filter(Boolean);
+    let i = 0;
+    while (i < from.length && i < to.length && from[i] === to[i]) i++;
+    const rel = [...from.slice(i).map(() => '..'), ...to.slice(i)].join('/') || '.';
+    return rel.length < p.length ? rel : p;
+  }
+
+  checkVendorConsistency(main, v) {
+    const pre114 = !main.go || goverCompare(main.go, '1.14') < 0;
+    const errs = [];
+    const vendErrorf = (m, detail) => errs.push(`\n\t${describe(m)}: ${detail}`);
+    for (const [path, version] of main.require) {
+      if (v.meta.get(modKey({ path, version }))?.explicit) continue;
+      if (!pre114) vendErrorf({ path, version }, 'is explicitly required in go.mod, but not marked as explicit in vendor/modules.txt');
+      else if (v.version.has(path) && v.version.get(path) !== version) {
+        vendErrorf({ path, version }, `is explicitly required in go.mod, but vendor/modules.txt indicates ${path}@${v.version.get(path)}`);
+      }
+    }
+    const gomod = this.shortPath(`${main.dir}/go.mod`);
+    for (const from of main.replace.keys()) {
+      const at = from.indexOf('@');
+      const old = at < 0 ? { path: from, version: '' } : { path: from.slice(0, at), version: from.slice(at + 1) };
+      const rNew = this.vendorReplacement(main, old);
+      const vr = v.meta.get(from)?.replacement;
+      if (!vr) {
+        if (!rNew || (pre114 && (!old.version || v.version.get(old.path) !== old.version))) continue;
+        vendErrorf(old, `is replaced in ${gomod}, but not marked as replaced in vendor/modules.txt`);
+      } else if (!rNew || vr.path !== rNew.path || vr.version !== rNew.version) {
+        vendErrorf(old, `is replaced by ${rNew ? describe(rNew) : ''} in ${gomod}, but marked as replaced by ${describe(vr)} in vendor/modules.txt`);
+      }
+    }
+    for (const m of v.list) {
+      if (v.meta.get(modKey(m))?.explicit && main.require.get(m.path) !== m.version) {
+        vendErrorf(m, 'is marked as explicit in vendor/modules.txt, but not explicitly required in go.mod');
+      }
+    }
+    for (const m of v.replaced) {
+      if (!this.vendorReplacement(main, m)) vendErrorf(m, 'is marked as replaced in vendor/modules.txt, but not replaced in go.mod');
+    }
+    if (errs.length) {
+      throw new GoError(`go: inconsistent vendoring in ${main.dir}:${errs.join('')}\n\n\tTo ignore the vendor directory, use -mod=readonly or -mod=mod.\n\tTo sync the vendor directory, run:\n\t\tgo mod vendor`);
+    }
+  }
+
+  vendorReplacement(main, m) {
+    if (m.path === main.path && !m.version) return undefined;
+    const r = (m.version && main.replace.get(`${m.path}@${m.version}`)) || main.replace.get(m.path);
+    if (!r) return undefined;
+    return r.dir !== undefined ? { path: r.dir, version: '' } : { path: r.path, version: r.version ?? '' };
   }
 
   async resolveImport(path) {
@@ -318,11 +403,14 @@ class Driver {
     if (!main) return undefined;
     if (main.vendor) {
       const dir = `${main.dir}/vendor/${path}`;
-      if (await this.isDir(dir)) {
-        const req = [...main.require.keys()].filter((m) => path === m || path.startsWith(`${m}/`)).sort((a, b) => b.length - a.length)[0];
-        return [{ path: req ?? path, dir: `${main.dir}/vendor/${req ?? path}`, go: undefined, vendored: true }, dir];
+      if (!(await this.isDir(dir))) return undefined;
+      const mod = main.vendored.pkg.get(path);
+      if (!mod && goverCompare(main.go ?? '1.16', '1.23') >= 0) {
+        await this.err(`go: ignoring package ${path} which exists in the vendor directory but is missing from vendor/modules.txt. To sync the vendor directory run go mod vendor.\n`);
+        return undefined;
       }
-      return undefined;
+      const go = mod ? (main.vendored.meta.get(modKey(mod))?.go ?? '1.16') : undefined;
+      return [{ path: mod?.path ?? path, version: mod?.version, dir: `${main.dir}/vendor/${mod?.path ?? path}`, go, vendored: true }, dir];
     }
     let best;
     for (const m of main.require.keys()) {
@@ -580,6 +668,10 @@ class Driver {
     if (path === 'C') throw new GoError(`${from}: import "C": cgo is not supported`);
     const found = await this.resolveImport(path);
     if (!found || !(await this.isDir(found[1]))) {
+      if (this.main?.vendor) {
+        const reason = this.main.vendorReason ? `\n\t(${this.main.vendorReason})` : '';
+        throw new GoError(`cannot find module providing package ${path}: import lookup disabled by -mod=vendor${reason}${from ? `\n\timported by ${from}` : ''}`);
+      }
       throw new GoError(`no required module provides package ${path}; to add it:\n\tgo get ${path}${from ? `\n\timported by ${from}` : ''}`);
     }
     return this.addPackage(await this.loadPackage(found[1], path, found[0]));
@@ -611,11 +703,13 @@ class Driver {
       if (dirs.size > 1) throw new GoError('named files must all be in one directory; have ' + [...dirs].join(' and '));
       await this.checkWork([...dirs][0]);
       this.main ??= await this.findMainModule([...dirs][0]);
+      await this.setupVendor(this.main);
       const pkg = await this.loadPackage([...dirs][0], 'command-line-arguments', this.main, files);
       return [await this.addPackage(pkg)];
     }
     await this.checkWork(this.cwd);
     this.main ??= await this.findMainModule(this.cwd);
+    await this.setupVendor(this.main);
     const out = [];
     for (const arg of args) {
       if (arg.startsWith('.') || arg.startsWith('/')) {
@@ -669,7 +763,7 @@ class Driver {
 
   langOf(pkg) {
     if (pkg.path === 'command-line-arguments' || pkg.mod?.main) return this.main?.go ? [`-lang=go${langVersion(this.main.go)}`] : [];
-    if (pkg.mod?.vendored) return [];
+    if (pkg.mod?.vendored) return pkg.mod.go ? [`-lang=go${langVersion(pkg.mod.go)}`] : [];
     return [`-lang=go${langVersion(pkg.mod?.go ?? '1.16')}`];
   }
 
@@ -1088,13 +1182,96 @@ function parseGoSum(text) {
   return sum;
 }
 
-function versionAtLeast(v, want) {
-  const a = v.split('.').map(Number);
-  const b = want.split('.').map(Number);
-  for (let i = 0; i < Math.max(a.length, b.length); i++) {
-    if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+function goverParse(x) {
+  const m = /^(0|[1-9]\d*)(?:\.(0|[1-9]\d*)(?:\.(0|[1-9]\d*)|([a-z]+)(0|[1-9]\d*)?)?)?$/.exec(x ?? '');
+  if (!m) return ['', '', '', '', ''];
+  if (m[2] === undefined) return [m[1], '0', '0', '', ''];
+  const patch = m[3] ?? (m[4] === undefined && Number(m[2]) < 21 ? '0' : '');
+  return [m[1], m[2], patch, m[4] ?? '', m[5] ?? ''];
+}
+
+function goverCompare(x, y) {
+  const a = goverParse(x);
+  const b = goverParse(y);
+  for (let i = 0; i < 5; i++) {
+    if (a[i] === b[i]) continue;
+    if (i === 3) return a[i] < b[i] ? -1 : 1;
+    if (a[i].length !== b[i].length) return a[i].length < b[i].length ? -1 : 1;
+    return a[i] < b[i] ? -1 : 1;
   }
-  return true;
+  return 0;
+}
+
+const modKey = (m) => (m.version ? `${m.path}@${m.version}` : m.path);
+const describe = (m) => (m.version ? `${m.path}@${m.version}` : m.path);
+const canonSemver = (v) => (/^v\d+$/.test(v) ? `${v}.0.0` : /^v\d+\.\d+$/.test(v) ? `${v}.0` : v);
+const semverValid = (v) => SEMVER.test(canonSemver(v));
+
+function parseVendorList(text, local, file, toolchain) {
+  const v = { list: [], replaced: [], version: new Map(), pkg: new Map(), meta: new Map() };
+  const meta = (m) => {
+    if (!v.meta.has(modKey(m))) v.meta.set(modKey(m), { explicit: false, replacement: undefined, go: undefined });
+    return v.meta.get(modKey(m));
+  };
+  let mod;
+  for (const line of text.split('\n')) {
+    if (line.startsWith('# ')) {
+      let f = line.split(/\s+/).filter(Boolean);
+      if (f.length < 3) continue;
+      if (semverValid(f[2])) {
+        mod = { path: f[1], version: f[2] };
+        f = f.slice(3);
+      } else if (f[2] === '=>') {
+        mod = { path: f[1], version: '' };
+        f = f.slice(2);
+      } else {
+        mod = undefined;
+        continue;
+      }
+      if (f.length >= 2 && f[0] === '=>') {
+        if (f.length === 2) {
+          meta(mod).replacement = { path: f[1], version: '' };
+          v.replaced.push(mod);
+        } else if (f.length === 3 && semverValid(f[2])) {
+          meta(mod).replacement = { path: f[1], version: f[2] };
+          v.replaced.push(mod);
+        }
+      }
+      continue;
+    }
+    if (!mod) continue;
+    if (line.startsWith('## ')) {
+      const m = meta(mod);
+      for (const entry of line.slice(3).split(';').map((e) => e.trim())) {
+        if (entry === 'explicit') m.explicit = true;
+        if (entry.startsWith('go ')) {
+          m.go = entry.slice(3);
+          if (goverCompare(m.go, local) > 0) {
+            const explain = toolchain && toolchain !== 'auto' ? `; GOTOOLCHAIN=${toolchain}` : '';
+            throw new GoError(`go: ${mod.path} in ${file} requires go >= ${m.go} (running go ${local}${explain})`);
+          }
+        }
+      }
+      continue;
+    }
+    const f = line.split(/\s+/).filter(Boolean);
+    if (f.length === 1 && pathOK(f[0])) {
+      v.pkg.set(f[0], mod);
+      const have = v.version.get(mod.path);
+      if (have === undefined || semverCompare(have, mod.version) < 0) {
+        v.list.push(mod);
+        v.version.set(mod.path, mod.version);
+      }
+    }
+  }
+  return v;
+}
+
+function semverCompare(a, b) {
+  const x = semverValid(a);
+  const y = semverValid(b);
+  if (!x || !y) return x === y ? 0 : x ? 1 : -1;
+  return compareVersions(canonSemver(a), canonSemver(b));
 }
 
 const langVersion = (v) => v.split('.').slice(0, 2).join('.').replace(/(rc|beta)\d*$/, '');
