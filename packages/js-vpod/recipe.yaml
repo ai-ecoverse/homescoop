@@ -1,0 +1,82 @@
+name: js-vpod
+builder: host
+emsdk: false
+reproducible: true
+# renovate: datasource=npm depName=@capsule-run/vpod
+version: "0.8.6"
+npm: "@ai-ecoverse/js-vpod"
+summary: "vpod 0.8.6 (@capsule-run/vpod) as the vpod command for slicc-kernel: a RISC-V Alpine Linux guest in WebAssembly, with named sessions"
+source:
+  url: "https://registry.npmjs.org/@capsule-run/vpod/-/vpod-{{version}}.tgz"
+  sha256: "792ce9e22095762708d84fc50f8ddac669b2f83ed6823218a4007f6d2b7f87b5"
+  integrity: "sha512-nKzsFrDYqQj/NMWDchYYFiRAEN1tj78kLHjWDPsxLecP/A/0Bzb9nNUu7YXFJpHYHwiZKwnDclEorz2oafOt3g=="
+sources:
+  upstream:
+    url: "https://github.com/capsulerun/vpod/archive/3ce9bd55d2128d340c012e5dbb30c13927ac10a4.tar.gz"
+    sha256: "44c09890d754b20332b77b4a902eeffa50acaf7fac42e401e16eb0c82c251b6e"
+    commit: "3ce9bd55d2128d340c012e5dbb30c13927ac10a4"
+    tree: "3390724764e2a5c6c6afb41fdd44992c61c469c4"
+    tag: "v{{version}}"
+  gpl:
+    url: "https://github.com/ai-ecoverse/homescoop/releases/download/js-vpod-gpl-source-alpine-3.23.0-256mb/js-vpod-gpl-source-alpine-3.23.0-256mb.tar"
+    sha256: "33f15dd92f367a8a403e4b351ecad104909e4e47d085cd15a319c0100701ec55"
+  esbuild:
+    version: "0.28.2"
+    url: "https://registry.npmjs.org/esbuild-wasm/-/esbuild-wasm-{{version}}.tgz"
+    sha256: "61594de12ce998652be2aa0ab72dda54bfa49407fb37ee3464468a2aac306baa"
+  shim:
+    version: "0.19.0"
+    url: "https://registry.npmjs.org/@bytecodealliance/preview2-shim/-/preview2-shim-{{version}}.tgz"
+    sha256: "625d787a571bb1dd4b4e1d0fe51e2ef2f0b24e689d7cfcaff6c47ee866dc3526"
+  jco:
+    version: "1.26.1"
+    url: "https://registry.npmjs.org/@bytecodealliance/jco/-/jco-{{version}}.tgz"
+    sha256: "69fe03a67cf773a1383eb80afcf9d646cbc0f0096913aa56a850451a24a9116e"
+toolchain:
+  rust: "1.98.1"
+build:
+  engine: "aot"
+  engine_rust: "1.100.1"
+notices:
+  not_linked:
+    upstream: "vpod's source at the release commit, for its LICENSE (the package's own) and the engine's crates, which the notices list"
+    esbuild: "the bundler; none of its code is in bin/vpod.mjs"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/capsulerun/vpod
+  license: "Apache-2.0 AND GPL-2.0-only AND GPL-3.0-or-later WITH GCC-exception-3.1 AND MIT AND PSF-2.0 AND BSD-2-Clause AND Zlib AND bzip2-1.0.6 AND (Apache-2.0 OR MIT)"
+  notes: |
+    Nothing of upstream's compiles here. build.sh checks npm's tarball of
+    @capsule-run/vpod against the sha256 and npm's sha512 integrity, takes
+    its browser build unchanged (dist/, with its jco glue and the four core
+    modules of dist/component), and bundles packages/js-vpod/src/vpod.mjs,
+    the vpod command, with it into package/bin/vpod.mjs with esbuild (the
+    esbuild-wasm tarball, by sha256). The command is a slicc-kernel JS
+    program ("abi": "js"); it runs the engine in its own worker through
+    upstream's public inline transport and core-module option. The build
+    fails unless dist/component/manifest.json names the aot engine and the
+    interface fingerprint the SDK was built for, vpod.core.wasm has the
+    manifest's size, and it exports every executor function the glue
+    calls.
+    The aot engine contains code that upstream machine-translated from the
+    guest software its trace ran on the snapshot alpine-3.23.0-256mb, so
+    the licence names those components too: Linux, BusyBox and apk-tools
+    (GPL-2.0-only), libgcc (GPL-3.0-or-later WITH GCC-exception-3.1), musl,
+    jq (MIT), Python (PSF-2.0), Oniguruma (BSD-2-Clause), zlib, bzip2,
+    OpenSSL and uv. sources.gpl is their GPL-2.0 components' corresponding
+    source, a release asset of this repository that packages/js-vpod/
+    gpl-source.sh makes from the inputs packages/js-vpod/gpl-source.json
+    pins; build.sh fetches it by sha256, checks every file against that
+    list, and takes the GPL texts from it.
+    src/snapshots.json is the registry's snapshot list for this release
+    (registry.vpod.sh/v1/snapshots.json); the command downloads a snapshot
+    only by that url, size and sha256.
+    THIRD-PARTY-NOTICES.md: the Rust crates the engine links (cargo tree
+    of upstream's wasi-component at the release commit, for wasm32-wasip2),
+    Rust's standard library and wasi-libc for build.engine_rust (the rustc
+    the engine's producers section names), the bundled
+    @bytecodealliance/preview2-shim and jco runtime, and every guest
+    component above with its licence text.
