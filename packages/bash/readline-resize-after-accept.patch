@@ -1,0 +1,23 @@
+readline: a resize after accept-line updates the screen size and draws nothing (homescoop#2596).
+rl_newline sets rl_done and writes the CRLF that ends the line. A SIGWINCH
+that readline handles after that, at the RL_CHECK_SIGNALS that follows the
+dispatch, in readline_internal_teardown or in rl_deprep_terminal, ran
+rl_resize_terminal, which cleared the fresh row and drew the prompt and the
+accepted line on it a second time. Turning bracketed paste off then put the
+cursor back in column 0, and the command's output overwrote that copy and left
+its tail on the row. Readline 8.3, its patches and the bash devel branch all do
+this, natively too. Now, once rl_done is set, rl_resize_terminal only updates
+the screen size; a resize while the line is still being edited redraws it as
+before.
+
+--- a/lib/readline/terminal.c
++++ b/lib/readline/terminal.c
+@@ -433,7 +433,7 @@
+   width = _rl_screenwidth;
+   height = _rl_screenheight;
+   _rl_get_screen_size (fileno (rl_instream), 1);
+-  if (_rl_echoing_p && (width != _rl_screenwidth || height != _rl_screenheight))
++  if (_rl_echoing_p && rl_done == 0 && (width != _rl_screenwidth || height != _rl_screenheight))
+     {
+       if (CUSTOM_REDISPLAY_FUNC ())
+ 	rl_forced_update_display ();

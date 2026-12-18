@@ -202,3 +202,16 @@ The loop makes no kernel call, so the SIGINT stays pending until it ends. 5.3.0-
 ## 5.3.0-22: env -i bash gets Emscripten's default environment (homescoop#1418)
 
 `cert/env-i.mjs` (`--soft`) with the published 5.3.0-22 on slicc-kernel 1.136.8 (users enforce, 2026-10-21) fails 11 of its 16 assertions. `env -i bash -c 'echo "[$PATH] [$HOME] [$USER] [$LOGNAME] [$LANG]"'` prints `[/] [/home/web_user] [web_user] [web_user] [en_US.UTF-8]`, and `export -p` lists HOME, LANG, LOGNAME, PATH and USER besides HOSTNAME, OLDPWD, PWD and SHLVL: Emscripten's `getEnvStrings` defaults. 5.3.0-23 links `shims/slicc/slicc-env.js` (#1491), which builds the environment from the kernel's values only. It prints bash's own default PATH with the other four empty, and exports only HOSTNAME, OLDPWD, PWD and SHLVL.
+
+## 5.3.0-23: a resize while bash writes Enter's CRLF leaves a cell of the accepted line on the output row (homescoop#2596)
+
+`test/resize-enter.mjs` with the published 5.3.0-23 on slicc-kernel 1.205.2 (also 1.136.8; users enforce, 2026-12-18) fails its first round:
+
+```text
+AssertionError [ERR_ASSERTION]: round 1: resize to 80x25 while bash writes the Enter CRLF: the row under the accepted line must hold the command's 44 cells (LINES=25: readline saw the resize before the command ran) and nothing after them
+"\r\n\r\u001b[K\rslicc:/home# printf '%044d\\n' $LINES >&2; : @\u001b[?2004l\r00000000000000000000000000000000000000000025\r\n\u001b[?2004hslicc:/home# "
++ '00000000000000000000000000000000000000000025@'
+- '00000000000000000000000000000000000000000025'
+```
+
+After Enter's CRLF, readline handles the SIGWINCH in its accept-line cleanup: `rl_resize_terminal` calls `_rl_redisplay_after_sigwinch`, which clears the fresh row and draws the prompt and the accepted 45-cell line on it again. Turning bracketed paste off (`\e[?2004l\r`) puts the cursor back in column 0, and the command's 44 stderr cells leave the line's last cell, the `@`, behind. The controls (no resize, a resize while editing, `--noediting`) pass on 5.3.0-23. GNU bash 5.3 and 5.3.20 built natively on Linux 6.18 print the same bytes when the resize lands while the CRLF write is held by ^S flow control, so this is upstream readline 8.3 behaviour. 5.3.0-24's `readline-resize-after-accept.patch` only updates the screen size once `rl_done` is set, and passes all rounds and the controls.
