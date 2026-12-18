@@ -70,9 +70,7 @@ Sessions are kept under `~/.local/state/vpod`, downloaded snapshots under
   process, so `vpod run 'exit 1'` powers the guest off. vpod notices, says
   so, and keeps the session as it was before that command.
 - **Speed.** There is no JIT: shell and file work is quick, compiling and
-  number crunching are slow. This package ships upstream's interpreter
-  engine, which is two to three times slower on CPU-bound work than
-  upstream's npm engine.
+  number crunching are slow.
 - One command at a time per saved session: a second one fails while the
   first runs (use another `-n`). A live session queues them.
 
@@ -80,7 +78,11 @@ Sessions are kept under `~/.local/state/vpod`, downloaded snapshots under
 
 vpod is by [Capsule](https://github.com/capsulerun/vpod), Apache-2.0. This
 package wraps `@capsule-run/vpod` from npm unchanged and adds the `vpod`
-command, a slicc-kernel JS program. The guest snapshots come from
+command, a slicc-kernel JS program. Its engine contains GPL-2.0 code that
+upstream machine-translated from the guest's Linux, BusyBox and apk-tools,
+whose source is
+[a homescoop release](https://github.com/ai-ecoverse/homescoop/releases/tag/js-vpod-gpl-source-alpine-3.23.0-256mb).
+The guest snapshots come from
 registry.vpod.sh and carry their own licences (Alpine's packages). Built by
 [homescoop](https://github.com/ai-ecoverse/homescoop) for
 [slicc-kernel](https://github.com/ai-ecoverse/slicc-kernel).

@@ -10,23 +10,84 @@
   ],
   "checklist": [
     "as cone (users enforce): vpod --version names vpod 0.8.6 and the package; --help; info --json says network none, default snapshot vsnap-base-256mb and the XDG state dir (checklist.mjs)",
-    "the first vpod run downloads vsnap-base-256mb through the kernel's transport (ctx.serve passes it on to registry.vpod.sh) and boots it: uname -a is 'Linux vpod 6.18.0-3-lts #4-Alpine SMP PREEMPT_DYNAMIC … riscv64 Linux'; vpod pull vsnap-base:latest finds it cached with the pinned sha256 and downloads nothing (checklist.mjs)",
-    "a persistent session across vpod processes: export X=42, cd /srv and a file in one command; echo \"$X $(pwd) $(cat …)\" in the next prints '42 /srv kept' (checklist.mjs)",
-    "several words are quoted for the guest (python3 -c 'print(6 * 7)' → 42); the guest's exit status, stdout and stderr are vpod's (sh -c 'echo out; echo err >&2; exit 7' → 7, out, err); --json; -i passes stdin, and without -i the command gets none (checklist.mjs)",
-    "vpod python keeps the REPL's state across processes (import json; data = …, then print(json.dumps(sum(data))) → 6), and a Python exception exits 1 with its message (checklist.mjs)",
+    "the first vpod run downloads vsnap-base-256mb through the kernel's transport (ctx.serve passes it on to registry.vpod.sh) and boots it: uname -a is 'Linux vpod 6.18.0-3-lts #4-Alpine SMP PREEMPT_DYNAMIC \u2026 riscv64 Linux'; vpod pull vsnap-base:latest finds it cached with the pinned sha256 and downloads nothing (checklist.mjs)",
+    "a persistent session across vpod processes: export X=42, cd /srv and a file in one command; echo \"$X $(pwd) $(cat \u2026)\" in the next prints '42 /srv kept' (checklist.mjs)",
+    "several words are quoted for the guest (python3 -c 'print(6 * 7)' \u2192 42); the guest's exit status, stdout and stderr are vpod's (sh -c 'echo out; echo err >&2; exit 7' \u2192 7, out, err); --json; -i passes stdin, and without -i the command gets none (checklist.mjs)",
+    "vpod python keeps the REPL's state across processes (import json; data = \u2026, then print(json.dumps(sum(data))) \u2192 6), and a Python exception exits 1 with its message (checklist.mjs)",
     "vpod put and vpod get round-trip all 256 byte values (sha256 in the guest, bytes back in the kernel's file system); a missing guest file fails and writes nothing (checklist.mjs)",
-    "a second vpod command on a busy session fails with 'session … is busy'; -s with another snapshot than the session's fails; an unknown snapshot exits 2 (checklist.mjs)",
+    "a second vpod command on a busy session fails with 'session \u2026 is busy'; -s with another snapshot than the session's fails; an unknown snapshot exits 2 (checklist.mjs)",
     "vpod rm ends a session: ls no longer lists it, ps shows no vpod process, and the next command starts from the snapshot (checklist.mjs)",
     "a downloaded snapshot with one byte changed, one byte short, or an HTTP 503 is refused with the reason and nothing is cached; a cached file that changed is dropped and checked again (checksum.mjs)",
     "exit in a command ends the guest's machine: vpod reports the command's status (3) and says so, and the session resumes as it was before that command; a new session whose shell exits saves nothing (exit.mjs)",
     "vpod start keeps a live session in one background process (ps: vpod __serve -n live); a background loop in the guest keeps counting between two commands 4 s apart; python, exit statuses and the refusals (--fresh, rm, a second start) work there (live.mjs)",
-    "vpod stop saves the live session and leaves no vpod process; the saved session is paused between commands again; SIGTERM saves like vpod stop; vpod stop --force ends it without saving; a runtime file left by a reload is cleaned up (live.mjs)"
+    "vpod stop saves the live session and leaves no vpod process; the saved session is paused between commands again; SIGTERM saves like vpod stop; vpod stop --force ends it without saving; a runtime file left by a reload is cleaned up (live.mjs)",
+    "THIRD-PARTY-NOTICES.md names every guest component vpod.core.wasm contains translated code from, with its version, licence and licence text, and the corresponding source's release asset and sha256 (notices.mjs, gpl.mjs)"
   ],
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.125.4",
       "why": "the engines.slicc-kernel floor (>=1.125.4): every spec passes there",
       "specs": true
+    }
+  ],
+  "notices": [
+    {
+      "name": "Linux",
+      "license": "GPL-2.0-only"
+    },
+    {
+      "name": "BusyBox",
+      "license": "GPL-2.0-only"
+    },
+    {
+      "name": "apk-tools",
+      "license": "GPL-2.0-only"
+    },
+    {
+      "name": "libgcc",
+      "license": "GPL-3.0-or-later WITH GCC-exception-3.1",
+      "text": "GCC RUNTIME LIBRARY EXCEPTION"
+    },
+    {
+      "name": "musl",
+      "license": "MIT"
+    },
+    {
+      "name": "Python",
+      "license": "PSF-2.0"
+    },
+    {
+      "name": "uv",
+      "license": "Apache-2.0 OR MIT"
+    },
+    {
+      "name": "OpenSSL",
+      "license": "Apache-2.0"
+    },
+    {
+      "name": "zlib",
+      "license": "Zlib"
+    },
+    {
+      "name": "bzip2",
+      "license": "bzip2-1.0.6",
+      "text": "This program, \"bzip2\", the associated library \"libbzip2\""
+    },
+    {
+      "name": "jq",
+      "license": "MIT"
+    },
+    {
+      "name": "Oniguruma",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "name": "@bytecodealliance/preview2-shim",
+      "license": "Apache-2.0 WITH LLVM-exception"
+    },
+    {
+      "name": "@bytecodealliance/jco",
+      "license": "Apache-2.0 WITH LLVM-exception"
     }
   ]
 }
