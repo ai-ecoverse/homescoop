@@ -193,7 +193,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasm-tree`](https://www.npmjs.com/package/@ai-ecoverse/wasm-tree) | [recipe](packages/tree) | tree: list the contents of directories as a tree. |
 | [`@ai-ecoverse/tzdata`](https://www.npmjs.com/package/@ai-ecoverse/tzdata) | [recipe](packages/tzdata) | The IANA time zone database 2026f as compiled zone files, so TZ=Europe/Berlin works in python, perl and ruby. |
 | [`@ai-ecoverse/wasm-unkernel`](https://www.npmjs.com/package/@ai-ecoverse/wasm-unkernel) | [recipe](packages/unkernel) | unkernel 0.2.0-261128-df6d726, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux. |
-| [`@ai-ecoverse/unkernel-pam-slicc`](https://www.npmjs.com/package/@ai-ecoverse/unkernel-pam-slicc) | [recipe](packages/unkernel-pam-slicc) | pam_slicc.so: sudo and su in an unkernel aarch64 guest ask SLICC's browser UI for approval over vsock |
+| [`@ai-ecoverse/unkernel-pam-slicc`](https://www.npmjs.com/package/@ai-ecoverse/unkernel-pam-slicc) | [recipe](packages/unkernel-pam-slicc) | Browser approval for sudo and su in SLICC's Linux guests. |
 | [`@ai-ecoverse/wasm-util-linux`](https://www.npmjs.com/package/@ai-ecoverse/wasm-util-linux) | [recipe](packages/util-linux) | util-linux text tools (rev, column, hexdump, colrm, look, getopt) and flock. |
 | [`@ai-ecoverse/wasi-bat`](https://www.npmjs.com/package/@ai-ecoverse/wasi-bat) | [recipe](packages/wasi-bat) | bat, a cat clone with syntax highlighting and line numbers, for SLICC. |
 | [`@ai-ecoverse/wasi-biome`](https://www.npmjs.com/package/@ai-ecoverse/wasi-biome) | [recipe](packages/wasi-biome) | Biome, the formatter and linter for JavaScript, TypeScript, JSON and CSS, for SLICC. |

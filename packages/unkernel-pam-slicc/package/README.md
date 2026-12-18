@@ -17,8 +17,9 @@ connects to the host, CID 2, port 7117 (`port=N`). Each frame is a 4-byte
 big-endian length and UTF-8 JSON.
 
 - Guest to host, once: `{"v":1,"op":"auth","service","user","ruser","rhost","tty","uid","euid","gid","pid","ppid","sid","started","ppidStarted","sidStarted","stdin","cwd","argv","env"}`.
-  `argv` is the program's `/proc/self/cmdline`; `*Started` are `/proc/<pid>/stat` start times; `env` keeps `TERM`, `LANG` and `SLICC_*`.
+  `argv` is the program's `/proc/self/cmdline`; `*Started` are `/proc/<pid>/stat` start times; `env` keeps `TERM`, `LANG`, `SLICC_TAB`, `SLICC_HOST` and `SLICC_AGENT`.
 - Host to guest: any number of `{"op":"info","text"}`, then `{"op":"reply","answer":"allow"|"deny","text"?}`.
+  Each frame is one JSON object; a malformed or unexpected frame ends the request, denied.
 - Closing the connection withdraws the request. Ctrl-C does that: sudo blocks SIGINT and SIGQUIT while it authenticates, so the module catches them and unblocks them only inside `ppoll()`.
 
 Module arguments: `port=N`, `timeout=SECONDS` (default 330; the host gives up

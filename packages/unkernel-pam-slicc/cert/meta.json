@@ -1,12 +1,23 @@
 {
   "harness": "host-node",
-  "host": "node packages/unkernel-pam-slicc/cert/elf.mjs --tarball <package.tgz | npm spec>: unpacks the package and parses both modules' ELF headers, dynamic sections, dynamic symbols and version needs. The modules run inside an unkernel guest's sudo; slicc-linux's integration test runs them there.",
+  "host": "node packages/unkernel-pam-slicc/cert/elf.mjs --tarball <package.tgz | npm spec>: unpacks the package and parses both modules' ELF headers, dynamic sections, dynamic symbols and version needs. node packages/unkernel-pam-slicc/cert/approver.mjs --tarball <package.tgz | npm spec>: boots slicc-debian's and slicc-alpine's pinned images with unkernel's SDK (upstream's npm tarball at packages/unkernel's pin) under Node, loads each module in its guest from cert/pam-driver.c and from Debian's sudo, and answers on vsock as a fake approver. The recipe's zig builds the driver and the in-spec negatives from this checkout.",
   "checklist": [
     "cert/elf.mjs: slicc.unkernel.pam names lib/aarch64-linux-gnu/security/pam_slicc.so and lib/aarch64-linux-musl/security/pam_slicc.so, and lib/SHA256SUMS matches both",
     "cert/elf.mjs: each is ELF64 little-endian EM_AARCH64 ET_DYN with soname pam_slicc.so, DT_NEEDED libpam.so.0 and the guest's libc (libc.so.6 for glibc, libc.so for musl) only, and exports exactly pam_sm_authenticate and pam_sm_setcred (-fvisibility=hidden)",
-    "cert/elf.mjs: the glibc module needs no symbol version past GLIBC_2.17 (zig cc -target aarch64-linux-gnu.2.17), so Debian 13 and any glibc 2.17 or later loads it; the musl module has no version needs"
+    "cert/elf.mjs: the glibc module needs no symbol version past GLIBC_2.17 (zig cc -target aarch64-linux-gnu.2.17), so Debian 13 and any glibc 2.17 or later loads it; the musl module has no version needs",
+    "cert/approver.mjs: both modules run in their guest (glibc in Debian 13, musl in Alpine 3.24) from cert/pam-driver.c, a setuid-root stand-in for sudo's side of PAM (the user, effective root, SIGINT and SIGQUIT blocked), against a fake approver listening on vsock port 7117 (slicc.unkernel.vsockPort)",
+    "cert/approver.mjs: an allow reply is PAM_SUCCESS; the request comes from a reserved port (600 to 1023) with the documented fields in order: the PAM items, ids, /proc start times, stdin, cwd and argv as JSON, and only TERM, LANG, SLICC_TAB, SLICC_HOST and SLICC_AGENT of the environment; an info frame before the reply is shown as PAM_ERROR_MSG, and with info=tty only on a terminal",
+    "cert/approver.mjs: a reply with any answer but allow (deny, deny with text, Allow, allowed, allow with spaces, empty) is PAM_AUTH_ERR and shows its text or sudo: approval denied",
+    "cert/approver.mjs: reply parsing is strict: a malformed or unexpected frame (not one JSON object, an op other than info or reply, a reply without a string answer, a non-string text, a duplicate member, bad strings, numbers or literals, bytes after the object, nesting past 32) is PAM_AUTH_ERR; well-formed replies in any member order, with whitespace, escapes and extra members, still work, and text is decoded as JSON and cut on a character boundary",
+    "cert/approver.mjs: EOF or a reset after the request, inside a frame header or an allow frame, or after an info frame, is PAM_AUTHINFO_UNAVAIL at once; no reply within timeout=1 is PAM_AUTH_ERR after 1 s, info frames or not",
+    "cert/approver.mjs: a frame over 64 KiB (a 65537-byte allow or info frame, a 4 GiB header) is PAM_AUTHINFO_UNAVAIL; a 65536-byte allow frame is PAM_SUCCESS",
+    "cert/approver.mjs: with euid != 0 and CAP_NET_BIND_SERVICE (so it could bind a reserved port) it is PAM_AUTHINFO_UNAVAIL and never dials; so is root without CAP_NET_BIND_SERVICE (debug: Permission denied) and a port=N with no listener",
+    "cert/approver.mjs: SIGINT or SIGQUIT while waiting withdraws the request (the module closes the connection) and is PAM_AUTH_ERR at once; the caller's SIGINT disposition and mask are back afterwards",
+    "cert/approver.mjs: Debian's sudo 1.9 with auth required pam_slicc.so runs sudo id -u once allowed, with the user as PAM_USER and the caller, and refuses it after a deny, a 65537-byte allow frame, SIGINT and each malformed or unexpected reply",
+    "cert/approver.mjs: NEGATIVE in-spec: src/pam_slicc.c built for musl with one edit each (allow by prefix, bytes after the object ignored, EOF, expiry or withdrawal as PAM_SUCCESS, no frame limit, no euid check) fails its row group"
   ],
   "ci": [
-    "node packages/unkernel-pam-slicc/cert/elf.mjs --tarball .homescoop-out/package.tgz"
+    "node packages/unkernel-pam-slicc/cert/elf.mjs --tarball .homescoop-out/package.tgz",
+    "node packages/unkernel-pam-slicc/cert/approver.mjs --tarball .homescoop-out/package.tgz"
   ]
 }
