@@ -1,0 +1,50 @@
+{
+  "name": "@ai-ecoverse/js-vpod",
+  "version": "0.8.6-1",
+  "description": "vpod, a Linux sandbox: an Alpine Linux guest that runs in the browser, with sessions that keep their files between commands.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/js-vpod/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/js-vpod",
+  "keywords": [
+    "vpod",
+    "linux",
+    "sandbox",
+    "riscv",
+    "wasm",
+    "slicc",
+    "homescoop"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "bin",
+    "dist"
+  ],
+  "engines": {
+    "slicc-kernel": ">=1.125.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "js-vpod",
+    "upstream": "0.8.6",
+    "source": "capsulerun/vpod@3ce9bd55d2128d340c012e5dbb30c13927ac10a4"
+  },
+  "slicc": {
+    "commands": {
+      "vpod": {
+        "abi": "js",
+        "module": "bin/vpod.mjs",
+        "env": {
+          "VPOD_PACKAGE": "${package}"
+        }
+      }
+    }
+  }
+}

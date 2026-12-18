@@ -1,0 +1,55 @@
+{
+  "version": "0.8.6",
+  "snapshots": [
+    {
+      "id": "alpine-3.23.0-256mb",
+      "name": "alpine",
+      "tag": "3.23.0",
+      "memory_label": "256MB",
+      "description": "Minimal Alpine Linux 3.23.0 root filesystem for RISC-V (riscv64), packed with kernel modules and the Capsulev vpod agent overlay. Serves as the base layer for all vsnap images. Memory limit: 256 MB.",
+      "url": "https://registry.vpod.sh/v1/alpine-3.23.0-256mb.snap",
+      "sha256": "a5266fb9e5da39d7ce92d885ea40976380d889bb31480ab4784b013103f6f51f",
+      "size": 59383383
+    },
+    {
+      "id": "vsnap-base-256mb",
+      "name": "vsnap-base",
+      "tag": "1.0.0",
+      "memory_label": "256MB",
+      "description": "General-purpose vpod snapshot built on Alpine Linux 3.23.0 (riscv64). Includes ca-certificates, Python 3 and uv pre-installed and ready to run. Suitable for lightweight scripting and shell workloads. Memory limit: 256 MB.",
+      "url": "https://registry.vpod.sh/v1/vsnap-base-256mb.snap",
+      "sha256": "a5266fb9e5da39d7ce92d885ea40976380d889bb31480ab4784b013103f6f51f",
+      "size": 59383383
+    },
+    {
+      "id": "vsnap-base-512mb",
+      "name": "vsnap-base",
+      "tag": "1.0.0",
+      "memory_label": "512MB",
+      "description": "General-purpose vpod snapshot built on Alpine Linux 3.23.0 (riscv64). Same contents as vsnap-base with a 512 MB memory limit, for workloads that need more headroom (web servers, larger installs). Memory limit: 512 MB.",
+      "url": "https://registry.vpod.sh/v1/vsnap-base-512mb.snap",
+      "sha256": "23b7c41e40fadefd413bd5d72f1984bef4fd61f494ec1ddc0de84bc66286d47c",
+      "size": 61459426
+    },
+    {
+      "id": "vsnap-base-1024mb",
+      "name": "vsnap-base",
+      "tag": "1.0.0",
+      "memory_label": "1024MB",
+      "description": "General-purpose vpod snapshot built on Alpine Linux 3.23.0 (riscv64). Same contents as vsnap-base with a 1024 MB memory limit, the largest a wasm host can restore. Memory limit: 1024 MB.",
+      "url": "https://registry.vpod.sh/v1/vsnap-base-1024mb.snap",
+      "sha256": "e9321d7322b0ff1e045557cb7f032f99e88da2c76d0ee24129be3eda32af4998",
+      "size": 67208850
+    },
+    {
+      "id": "vsnap-data-512mb",
+      "name": "vsnap-data",
+      "tag": "1.0.0",
+      "memory_label": "512MB",
+      "description": "vpod snapshot built on Alpine Linux 3.23.0 (riscv64). Extends vsnap-base with NumPy and pandas pre-installed for numerical and DataFrame workloads. Memory limit: 512 MB.",
+      "url": "https://registry.vpod.sh/v1/vsnap-data-512mb.snap",
+      "sha256": "e0140cbdebb8c2177b393612479a45ede01ab6cd3d1dbf8388e41752c284d12c",
+      "size": 150006052
+    }
+  ]
+}

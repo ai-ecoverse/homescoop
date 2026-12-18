@@ -1,0 +1,69 @@
+name: js-vpod
+builder: host
+emsdk: false
+reproducible: true
+# renovate: datasource=npm depName=@capsule-run/vpod
+version: "0.8.6"
+npm: "@ai-ecoverse/js-vpod"
+summary: "vpod 0.8.6 (@capsule-run/vpod) as the vpod command for slicc-kernel: a RISC-V Alpine Linux guest in WebAssembly, with named sessions"
+source:
+  url: "https://registry.npmjs.org/@capsule-run/vpod/-/vpod-{{version}}.tgz"
+  sha256: "792ce9e22095762708d84fc50f8ddac669b2f83ed6823218a4007f6d2b7f87b5"
+  integrity: "sha512-nKzsFrDYqQj/NMWDchYYFiRAEN1tj78kLHjWDPsxLecP/A/0Bzb9nNUu7YXFJpHYHwiZKwnDclEorz2oafOt3g=="
+sources:
+  upstream:
+    url: "https://github.com/capsulerun/vpod/archive/3ce9bd55d2128d340c012e5dbb30c13927ac10a4.tar.gz"
+    sha256: "44c09890d754b20332b77b4a902eeffa50acaf7fac42e401e16eb0c82c251b6e"
+    commit: "3ce9bd55d2128d340c012e5dbb30c13927ac10a4"
+    tree: "3390724764e2a5c6c6afb41fdd44992c61c469c4"
+    tag: "v{{version}}"
+  wheel:
+    url: "https://files.pythonhosted.org/packages/py3/v/vpod/vpod-{{version}}-py3-none-any.whl"
+    sha256: "32a68767fa2a53734321bec9110bc1141c77f6943e753ce822ae6e8ac9e13782"
+  esbuild:
+    version: "0.28.2"
+    url: "https://registry.npmjs.org/esbuild-wasm/-/esbuild-wasm-{{version}}.tgz"
+    sha256: "61594de12ce998652be2aa0ab72dda54bfa49407fb37ee3464468a2aac306baa"
+  shim:
+    version: "0.19.0"
+    url: "https://registry.npmjs.org/@bytecodealliance/preview2-shim/-/preview2-shim-{{version}}.tgz"
+    sha256: "625d787a571bb1dd4b4e1d0fe51e2ef2f0b24e689d7cfcaff6c47ee866dc3526"
+  jco:
+    version: "1.26.1"
+    url: "https://registry.npmjs.org/@bytecodealliance/jco/-/jco-{{version}}.tgz"
+    sha256: "69fe03a67cf773a1383eb80afcf9d646cbc0f0096913aa56a850451a24a9116e"
+toolchain:
+  rust: "1.98.1"
+build:
+  engine: "base"
+  engine_rust: "1.100.1"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/capsulerun/vpod
+  license: Apache-2.0
+  notes: |
+    Nothing of upstream's compiles here. build.sh checks npm's tarball of
+    @capsule-run/vpod against the sha256 and npm's sha512 integrity, takes
+    its browser build unchanged (dist/, with its jco glue
+    dist/component/vpod.js), and bundles packages/js-vpod/src/vpod.mjs, the
+    vpod command, with it into package/bin/vpod.mjs with esbuild (the
+    esbuild-wasm tarball, by sha256). The command is a slicc-kernel JS
+    program ("abi": "js"); it runs the engine in its own worker through
+    upstream's public inline transport and core-module option.
+    build.engine picks the engine: "base" is the interpreter engine
+    vpod/vpod_wasi_lib.wasm from upstream's PyPI wheel of the same release,
+    byte for byte; "aot" is npm's dist/component core modules, which
+    upstream translated from the guest it traced. Either way the build
+    fails unless the engine's interface fingerprint (upstream's own
+    vpod/_engine_interface.py) is the one npm's glue was built for.
+    src/snapshots.json is the registry's snapshot list for this release
+    (registry.vpod.sh/v1/snapshots.json); the command downloads a snapshot
+    only by that url, size and sha256.
+    THIRD-PARTY-NOTICES.md: the Rust crates the engine links (cargo tree
+    of upstream's wasi-component at the release commit, for wasm32-wasip2),
+    Rust's standard library and wasi-libc for build.engine_rust (the rustc
+    the engine's producers section names), and the bundled
+    @bytecodealliance/preview2-shim and jco runtime.
