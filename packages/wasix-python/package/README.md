@@ -2,6 +2,13 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-4
+
+**pip is one file too: `lib/python3.15/site-packages/pip-26.3.zip`**, pip's files with their `.pyc`, put on `sys.path` by `pip.pth`. An install now has 48 files instead of 1,000. `pip`, `pip3` and `python -m pip` run it as before, and `python -m venv` still gives each venv its own pip.
+
+- **Upgrade pip by installing a newer one over it:** `pip install --user --upgrade pip`, or `pip install --upgrade pip` in a venv. The new pip is unpacked into your user site or the venv, which come before the zip on `sys.path`. `pip uninstall pip` then removes that one again.
+- **The base pip can't be uninstalled.** `pip uninstall pip` says `Can't uninstall 'pip'. No files were found to uninstall.`, as pip does for any package it finds no files of.
+
 ## Since 3.15.3-3
 
 **The standard library is one file, `lib/python315.zip`**, which CPython puts first on `sys.path`. The zip is stored, not compressed, and holds each module's `.py` and `.pyc`. An install now has 1,000 files instead of 2,419. `venv`, `ensurepip`, `build-details.json`, `LICENSE.txt` and `lib-dynload/` stay in `lib/python3.15`, and so do the sources of the frozen modules (`os`, `site`, `codecs` and the others). Three things work as on any CPython with a zipped standard library:

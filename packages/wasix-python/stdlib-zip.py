@@ -47,6 +47,54 @@ def entry(name, date):
     return zi
 
 
+def write_zip(zpath, root, rels, dfile_root, date):
+    source_only = []
+    n_pyc = 0
+    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(zpath, "w", zipfile.ZIP_STORED) as z:
+        for rel in rels:
+            src = os.path.join(root, rel)
+            with open(src, "rb") as fh:
+                z.writestr(entry(rel, date), fh.read())
+            if not rel.endswith(".py"):
+                continue
+            cfile = os.path.join(tmp, "c.pyc")
+            try:
+                py_compile.compile(src, cfile=cfile, dfile=f"{dfile_root}/{rel}", doraise=True,
+                                   invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
+            except py_compile.PyCompileError:
+                source_only.append(rel)
+                continue
+            with open(cfile, "rb") as fh:
+                z.writestr(entry(rel[:-3] + ".pyc", date), fh.read())
+            n_pyc += 1
+    return n_pyc, source_only
+
+
+def zip_pip(site, dfile_site, date):
+    infos = sorted(n for n in os.listdir(site) if n.startswith("pip-") and n.endswith(".dist-info"))
+    if len(infos) != 1:
+        sys.exit(f"stdlib-zip: want one pip-*.dist-info in {site}, found {infos}")
+    version = infos[0][len("pip-"):-len(".dist-info")]
+    rels = []
+    for top in ("pip", infos[0]):
+        for d, dirs, names in os.walk(os.path.join(site, top)):
+            dirs.sort()
+            rels += [os.path.relpath(os.path.join(d, n), site).replace(os.sep, "/") for n in names]
+    rels.sort()
+    with open(os.path.join(site, infos[0], "RECORD"), encoding="utf-8") as fh:
+        record = sorted(line.rsplit(",", 2)[0] for line in fh.read().splitlines() if line)
+    if record != rels:
+        sys.exit(f"stdlib-zip: {infos[0]}/RECORD and the files under pip/ and {infos[0]}/ differ: "
+                 f"{sorted(set(record) ^ set(rels))[:5]}")
+    name = f"pip-{version}.zip"
+    n_pyc, source_only = write_zip(os.path.join(site, name), site, rels, f"{dfile_site}/{name}", date)
+    for top in ("pip", infos[0]):
+        shutil.rmtree(os.path.join(site, top))
+    with open(os.path.join(site, "pip.pth"), "w", encoding="utf-8") as fh:
+        fh.write(name + "\n")
+    return name, len(rels), n_pyc, source_only
+
+
 def main():
     stage, dest_lib, prefix = sys.argv[1:4]
     pyv = os.path.basename(stage.rstrip("/"))
@@ -75,34 +123,19 @@ def main():
     disk = os.path.join(dest_lib, pyv)
     if os.path.exists(zpath) or os.path.exists(disk):
         sys.exit(f"stdlib-zip: {zpath} or {disk} exists already")
-    source_only = []
-    n_pyc = 0
-    with tempfile.TemporaryDirectory() as tmp, zipfile.ZipFile(zpath, "w", zipfile.ZIP_STORED) as z:
-        for rel in zipped:
-            src = os.path.join(stage, rel)
-            with open(src, "rb") as fh:
-                z.writestr(entry(rel, date), fh.read())
-            if not rel.endswith(".py"):
-                continue
-            cfile = os.path.join(tmp, "c.pyc")
-            try:
-                py_compile.compile(src, cfile=cfile, dfile=f"{prefix}/lib/{zip_name}/{rel}", doraise=True,
-                                   invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
-            except py_compile.PyCompileError:
-                source_only.append(rel)
-                continue
-            with open(cfile, "rb") as fh:
-                z.writestr(entry(rel[:-3] + ".pyc", date), fh.read())
-            n_pyc += 1
+    n_pyc, source_only = write_zip(zpath, stage, zipped, f"{prefix}/lib/{zip_name}", date)
     for rel in [f for f in files if on_disk(f)] + frozen:
         os.makedirs(os.path.dirname(os.path.join(disk, rel)), exist_ok=True)
         shutil.copy2(os.path.join(stage, rel), os.path.join(disk, rel))
+    pip_zip, pip_files, pip_pyc, pip_source_only = zip_pip(os.path.join(disk, "site-packages"), f"{prefix}/lib/{pyv}/site-packages", date)
     for d in ("site-packages", "venv", "ensurepip"):
         compileall.compile_dir(os.path.join(disk, d), ddir=f"{prefix}/lib/{pyv}/{d}", quiet=2, workers=0,
                                invalidation_mode=py_compile.PycInvalidationMode.UNCHECKED_HASH)
     print(f"stdlib-zip: PASS lib/{zip_name}: {len(zipped)} files stored, {n_pyc} .pyc beside their .py"
           f"{f', {len(source_only)} source only (not valid for this python: ' + ', '.join(source_only) + ')' if source_only else ''}; "
-          f"lib/{pyv} keeps {', '.join(d + '/' for d in ON_DISK_DIRS)} {', '.join(ON_DISK_FILES)} and the {len(frozen)} frozen modules' sources")
+          f"lib/{pyv} keeps {', '.join(d + '/' for d in ON_DISK_DIRS)} {', '.join(ON_DISK_FILES)} and the {len(frozen)} frozen modules' sources; "
+          f"site-packages/{pip_zip}: {pip_files} files stored, {pip_pyc} .pyc beside their .py"
+          f"{f', {len(pip_source_only)} source only (' + ', '.join(pip_source_only) + ')' if pip_source_only else ''}, on sys.path through pip.pth")
 
 
 if __name__ == "__main__":

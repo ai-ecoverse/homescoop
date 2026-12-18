@@ -555,7 +555,7 @@ cp "$PKG"/stdlib/site-packages/*.pth "$STDLIB/site-packages/"
 python3 "$PKG/sanitize-sysconfig.py" "$STDLIB" "$B"
 
 # Bytecode: unchecked-hash .pyc (no mtimes), by the same CPython.
-echo "== wasix-python: lib/python$PYVN.zip and lib/python$PYV (unchecked-hash .pyc)"
+echo "== wasix-python: lib/python$PYVN.zip, lib/python$PYV and site-packages/$(basename "$PIPWHL" -py3-none-any.whl).zip (unchecked-hash .pyc)"
 "$HOSTPY" "$PKG/stdlib-zip.py" "$STDLIB" "$DEST/lib" /node_modules/@ai-ecoverse/wasix-python
 "$HOSTPY" "$PKG/test/pyc-check.py" "$DEST/lib"
 # No build-machine path in the package (homescoop#1310): not this checkout's,
@@ -614,7 +614,7 @@ WORK="$B" homescoop_notices_begin "bin/python.wasm statically links the componen
   echo
   echo "GNU Readline is licensed under the GPL-3.0-or-later and is linked statically, so bin/python.wasm as a whole (a combined work with CPython, whose PSF-2.0 licence is GPL-compatible, and the other components above, all under GPL-compatible licences) is distributed under the terms of the GPL-3.0-or-later; hence the package licence PSF-2.0 AND GPL-3.0-or-later. Redistributors pass on its Corresponding Source: the homescoop repository (https://github.com/ai-ecoverse/homescoop) at the commit this release was built from, plus the sha256-pinned upstream archives and dev packages its recipe.yaml lists, which homescoop keeps available."
   echo
-  echo "lib/python$PYV/site-packages/pip is pip (MIT), from CPython's ensurepip bundle; its licence is in its dist-info."
+  echo "lib/python$PYV/site-packages/$(basename "$PIPWHL" -py3-none-any.whl).zip is pip (MIT), from CPython's ensurepip bundle: the wheel's files, with bytecode; its licence is in the dist-info inside."
 } >>"$HOMESCOOP_NOTICES"
 homescoop_notice "CPython $VER: incorporated software (Doc/license.rst)" "$CPY_LICENSES" - "$CPY_HACL" -
 homescoop_notice "OpenSSL $(pkg-config --modversion openssl) (@ai-ecoverse/wasix-openssl), Apache-2.0" "$DEPS/wasix-openssl/package/LICENSE" -

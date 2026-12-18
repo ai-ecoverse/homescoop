@@ -101,3 +101,11 @@ about:
     build-details.json (PEP 739, read by path), LICENSE.txt (license()) and
     the frozen modules' sources (their __file__; they are in the zip too,
     for -X frozen_modules=off).
+    Since 3.15.3-4 (homescoop#2557) pip is site-packages/pip-<v>.zip, the
+    bundled wheel's files with legacy unchecked-hash .pyc (stdlib-zip.py,
+    checked against the dist-info's RECORD), stored, on sys.path through
+    site-packages/pip.pth. cpython-ensurepip-installed-pip.patch puts that
+    zip on a venv's ensurepip path. An upgrade installs an unpacked pip in
+    the user site or the venv, ahead of the zip; pip can't uninstall the
+    zip's pip ("No files were found to uninstall"), as upstream pip says
+    for a distribution whose RECORD has no files on disk.
