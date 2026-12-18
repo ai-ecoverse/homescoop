@@ -50,3 +50,29 @@ too. Without `--soft` the run stops at line 173
 ## 3.0.9-5: shim drift (homescoop#1491; 2026-10-20)
 
 3.0.9-5 links the updated `shims/slicc`: a failed posix_spawn `open()` file action returns its errno (#1302), an empty `envp` stays empty, getaddrinfo reads `/etc/hosts` first (#580), `slicc-env.js` builds the environment from the kernel's values only, and on kernels that don't answer uname(2) the node name comes from `/etc/hostname`, `HOSTNAME`, then `slicc`. On #1491, npm-parity found that the build differs from the published 3.0.9-4 in `THIRD-PARTY-NOTICES.md` and `bin/pkgconf`, so this is a packaging bump. The package's own code is unchanged. `THIRD-PARTY-NOTICES.md` also gains the slicc-shims section that every wasm linking the shims now carries (homescoop#1388). The behaviour tests are `shims/slicc/test`'s spawn, resolve and uname tests.
+
+## 3.0.11's hardening fixes (homescoop#2208; 2026-12-18)
+
+pkgconf 3.0.11 has two upstream security fixes, and the package carries no patch for either. `cert/requires-path.mjs` pins GHSA-qcp5-98c5-hvh7 (upstream commit c11eea3d1f, "libpkgconf: pkg: only allow paths to pc(5) files in queries"): a module name that comes from a `.pc` file may no longer be a path. `cert/selfref.mjs` pins GHSA-fr7f-m8jv-4qcm (upstream commit fd5a4e0931, "libpkgconf: bytecode: limit the size of a variable redefined in terms of itself"): a redefinition whose spliced bytecode would pass 64KB is refused with a warning, and the variable keeps its previous definition. The fixtures are upstream's regression tests (d0f47a983c: `tests/lib-path-requires/`; cd06b78b4b: `tests/lib1/variable-self-reference-growth.pc`), plus a `.pc` that requires itself by its absolute path, one with the path in `Requires.private`, and the growth file with 12 redefinitions instead of 3. The growth files also get `Cflags: -DX=${x}`. The expected outputs are what a native build of the 3.0.11 tarball prints, and what the published 3.0.11-1 prints in the kernel.
+
+The package isn't rebuilt, so these specs run on the published tarballs: `run.mjs --package pkgconf --tarball <tgz> --users enforce` on slicc-kernel 1.205.2 (the devDependencies pin).
+
+- `@ai-ecoverse/wasm-pkgconf@3.0.11-1`: every spec passes, the new two included.
+- `@ai-ecoverse/wasm-pkgconf@3.0.10-1`, `--spec requires-path.mjs --spec selfref.mjs`: both fail on their first new row. requires-path.mjs: `pkg-config --cflags self (PKG_CONFIG_PATH=/home/pr/self): a path in Requires is refused, exit 1, got exit 0 and "-DSELF\n"`. selfref.mjs: `pkg-config --validate variable-self-reference-growth` prints `warning: truncating very long variable to 64KB` and `warning: unable to parse field 'Cflags' into an argument vector` instead of the two refusals.
+
+With `--soft`, row by row on 3.0.10-1:
+
+| row | 3.0.11-1 | 3.0.10-1 |
+| --- | --- | --- |
+| `--cflags /home/pr/outside/hidden.pc hidden-sibling`, `--modversion /home/pr/outside/hidden.pc`, `--modversion self` | `-DHIDDEN -DHIDDEN_SIBLING`, `1`, `1` | the same (paths given on the command line) |
+| `--cflags self`, `--cflags /home/pr/self/self.pc` (`Requires: /home/pr/self/self.pc`) | exit 1 | exit 0, `-DSELF` |
+| `--cflags traversal` (`Requires: ../outside/hidden`) | exit 1 | exit 0, `-DHIDDEN` |
+| `--exists traversal` | exit 1, silent | exit 0 |
+| `--libs private` (`Requires.private: ../outside/hidden`) | exit 1 | exit 0, `-lprivate` |
+| `--cflags file` (`Requires: ${pcfiledir}/../outside/hidden.pc hidden-sibling`) | exit 1, both modules not found | exit 0, `-DHIDDEN -DHIDDEN_SIBLING`: the path put `outside/` on the search path |
+| `--cflags alias` (`Requires: /alias ./alias`) | exit 1, `/alias` and `./alias` not found | no answer in 120 s (`Runtime.evaluate: no answer in 120000 ms`), the recursion upstream's NEWS describes |
+| `--validate` on the growth files | 2 and 11 refusal warnings | the truncation and Cflags warnings |
+| `--variable=x` | 1024 characters | 65534 characters, cut at the 64KB evaluation limit |
+| `--cflags` | `-DX=` and the 1024 characters | an empty line |
+
+`alias` comes last in requires-path.mjs, so a run without `--soft` stops before it on a version without the fix.
