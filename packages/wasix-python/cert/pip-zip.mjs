@@ -85,7 +85,11 @@ export default async function (ctx) {
   }
   assert.match((await ok('pip list')).stdout, new RegExp(`^pip\\s+${Vre}$`, 'm'), 'pip list shows the base pip');
   assert.match((await ok('pip show pip')).stdout, new RegExp(`^Location: ${zip.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'm'), 'pip show pip: its location is the zip');
-  assert.match((await ok('pip check')).stdout, /^No broken requirements found\.$/m, 'pip check');
+  const chk = await sh('pip check');
+  const lines = chk.stdout.trim().split('\n').filter(Boolean);
+  const unsupported = lines.filter((l) => / is not supported on this platform$/.test(l));
+  assert.ok(chk.status === 0 ? lines.join('\n') === 'No broken requirements found.' : chk.status === 1 && unsupported.length === lines.length, `pip check runs and finds no broken requirements; it reports only the py-* side-module packages discovery put on sys.path, whose wasm32-wasix wheel tags upstream pip doesn't count as this platform's: rc=${chk.status}\n${chk.stdout}${chk.stderr}`);
+  assert.ok(!unsupported.some((l) => /^pip /.test(l)), `pip itself is fine: ${chk.stdout}`);
 
   const base = await ok(`python3 -m pip uninstall -y pip; ls '${o.site}'; pip --version`);
   assert.match(base.stdout, new RegExp(`^Found existing installation: pip ${Vre}\nCan't uninstall 'pip'\\. No files were found to uninstall\\.$`, 'm'), `pip uninstall of the base pip: upstream pip finds none of its RECORD's files on disk and says so, rc 0: ${base.stdout}${base.stderr}`);
