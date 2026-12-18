@@ -2,8 +2,9 @@
 
     pythonX.Y pyc-check.py <package lib/>
 
-In the zip, every .py has its unchecked-hash .pyc beside it (zipimport reads
-x.pyc next to x.py, never __pycache__), and there is no other bytecode.
+In the zip, and in each site-packages/*.zip (pip's), every .py has its
+unchecked-hash .pyc beside it (zipimport reads x.pyc next to x.py, never
+__pycache__), and there is no other bytecode.
 On disk, every .py has its unchecked-hash __pycache__ .pyc, except the
 sources the zip has too (the frozen modules' __file__, never imported from
 disk), which must be the zip's bytes. Files that don't compile here are
@@ -37,22 +38,30 @@ def unchecked(data):
     return int.from_bytes(data[4:8], "little") == 0b01 and data[:4] == importlib.util.MAGIC_NUMBER
 
 
-with zipfile.ZipFile(zpath) as z:
-    names = set(z.namelist())
-    stored = {i.filename for i in z.infolist() if i.compress_type != zipfile.ZIP_STORED}
-    if stored:
-        problems.append(f"{zpath}: {len(stored)} entries are not stored, e.g. {sorted(stored)[0]}")
-    zipped_py = {n: z.read(n) for n in names if n.endswith(".py")}
-    for n in sorted(names):
-        if "__pycache__/" in n:
-            problems.append(f"{zpath}: {n}: zipimport never reads __pycache__")
-        elif n.endswith(".pyc") and n[:-1] not in names:
-            problems.append(f"{zpath}: {n} has no source beside it")
-        elif n.endswith(".pyc") and not unchecked(z.read(n)):
-            problems.append(f"{zpath}: {n}: not an unchecked-hash .pyc of this python")
-    for n, data in sorted(zipped_py.items()):
-        if n + "c" not in names and compiles(data, n):
-            problems.append(f"{zpath}: {n}: no .pyc beside it")
+def check_zip(path):
+    with zipfile.ZipFile(path) as z:
+        names = set(z.namelist())
+        stored = {i.filename for i in z.infolist() if i.compress_type != zipfile.ZIP_STORED}
+        if stored:
+            problems.append(f"{path}: {len(stored)} entries are not stored, e.g. {sorted(stored)[0]}")
+        sources = {n: z.read(n) for n in names if n.endswith(".py")}
+        for n in sorted(names):
+            if "__pycache__/" in n:
+                problems.append(f"{path}: {n}: zipimport never reads __pycache__")
+            elif n.endswith(".pyc") and n[:-1] not in names:
+                problems.append(f"{path}: {n} has no source beside it")
+            elif n.endswith(".pyc") and not unchecked(z.read(n)):
+                problems.append(f"{path}: {n}: not an unchecked-hash .pyc of this python")
+        for n, data in sorted(sources.items()):
+            if n + "c" not in names and compiles(data, n):
+                problems.append(f"{path}: {n}: no .pyc beside it")
+    return sources
+
+
+zipped_py = check_zip(zpath)
+site = os.path.join(disk, "site-packages")
+site_zips = sorted(os.path.join(site, n) for n in os.listdir(site) if n.endswith(".zip")) if os.path.isdir(site) else []
+n_site_zip = sum(len(check_zip(z)) for z in site_zips)
 n_disk = 0
 for d, _dirs, files in os.walk(disk):
     for f in files:
@@ -79,4 +88,4 @@ for d, _dirs, files in os.walk(disk):
 if problems:
     print("\n".join(problems[:40]), file=sys.stderr)
     sys.exit(f"pyc-check: FAIL {len(problems)} problems")
-print(f"pyc-check: PASS {len(zipped_py)} .py in {os.path.basename(zpath)} with their unchecked-hash .pyc beside them, {n_disk} on disk with theirs in __pycache__")
+print(f"pyc-check: PASS {len(zipped_py)} .py in {os.path.basename(zpath)} and {n_site_zip} in {', '.join('site-packages/' + os.path.basename(z) for z in site_zips) or 'no site-packages zip'} with their unchecked-hash .pyc beside them, {n_disk} on disk with theirs in __pycache__")

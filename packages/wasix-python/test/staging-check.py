@@ -27,12 +27,12 @@ for var in ("HOME", "GITHUB_WORKSPACE", "HOMESCOOP_ROOT", "RUNNER_TEMP"):
 # design (sysconfig's CC, LDFLAGS, LLVM_PROF_MERGER, ...).
 CONFIG_RECORDS = ("_sysconfigdata*.py", "_sysconfig_vars*.json")
 UPSTREAM_TEXT = {
-    (f"lib/{libs[0]}/site-packages/pip/_vendor/platformdirs/macos.py", b"/opt/homebrew"): b"# $HOMEBREW_PREFIX, such as /opt/homebrew or /usr/local",
+    (f"lib/{libs[0]}/site-packages/pip-*.zip/pip/_vendor/platformdirs/macos.py", b"/opt/homebrew"): b"# $HOMEBREW_PREFIX, such as /opt/homebrew or /usr/local",
 }
 
 
 def upstream_text(rel, hp, data, i):
-    text = UPSTREAM_TEXT.get((rel, hp))
+    text = next((t for (pattern, h), t in UPSTREAM_TEXT.items() if h == hp and fnmatch.fnmatchcase(rel, pattern) and "/" not in rel[len(pattern.split("*")[0]):].split(".zip/", 1)[0]), None)
     if text is None:
         return False
     k = text.find(hp)

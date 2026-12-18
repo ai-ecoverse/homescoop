@@ -1,3 +1,14 @@
+## pip-zip.mjs: 3.15.3-3 has pip unpacked, and its ensurepip doesn't know the zip (3.15.3-4; homescoop#2557; 2026-12-18)
+
+On slicc-kernel 1.195.29, users enforce, with `@ai-ecoverse/wasm-tls-engine` installed:
+
+- **npm 3.15.3-3 (sha256 `739c98b2…`):** `cert/pip-zip.mjs` fails at its first row: `@ai-ecoverse/wasix-python@3.15.3-3: site-packages holds pip as pip-26.3.zip, not unpacked`. Its site-packages is `README.txt`, `pip`, `pip-26.3.dist-info` and `slicc-executable.pth`, 956 files.
+- **3.15.3-3 repacked in this release's layout:** `stdlib-zip.py` run by a host CPython 3.15.3, with the new patch's `ensurepip/__init__.py`. It has 48 files and passes all 60 assertions. Among them:
+  - pip download over https from the served registry;
+  - the upgrade to pip 26.3.1 in the user site and in a venv;
+  - certifi's temporary `cacert.pem` (`/tmp/tmp…cacert.pem`) is gone after the run.
+- **The same layout with 3.15.3-3's `ensurepip/__init__.py` and `.pyc` (the patch that checks for a `pip-26.3.dist-info` directory):** it fails 2 of 60 assertions with `--soft`. In a venv, ensurepip hands `_run_pip` `["/tmp/tmp…/pip-26.3-py3-none-any.whl"]` without `--ignore-installed`: the bundled wheel without bytecode, not the zip.
+
 ## stdlib-zip.mjs and zip-upstream.mjs: 3.15.3-2 has its standard library in 1,456 files (3.15.3-3; homescoop#2557; 2026-12-17)
 
 npm `@ai-ecoverse/wasix-python@3.15.3-2` (sha256 `740ef95d…`) on slicc-kernel 1.195.29, users enforce:
