@@ -67,6 +67,54 @@ x1, x2 = x25519.X25519PrivateKey.generate(), x25519.X25519PrivateKey.generate()
 out["x25519"] = x1.exchange(x2.public_key()) == x2.exchange(x1.public_key())
 loaded = serialization.load_ssh_public_key(pub)
 out["ssh_pub_load"] = loaded.public_numbers() == key.public_key().public_numbers()
+from cryptography.exceptions import UnsupportedAlgorithm
+P384_KEY = b"""-----BEGIN OPENSSH PRIVATE KEY-----
+b3BlbnNzaC1rZXktdjEAAAAACmFlczI1Ni1jdHIAAAAGYmNyeXB0AAAAGAAAABBDosKR/E
+MabtVUAqlFJTEoAAAAGAAAAAEAAACIAAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlz
+dHAzODQAAABhBJtotTnN52IHsOzHcTGChNO6a40aWZbufYjGwBbmAEqplC6CDsi4C9LHru
+VPz7MianJkwiR8XtSeiPYqO2AG2wGvCAe/pTKqnCPbM0r4qgDkIIQ5F7ULtDdNweCF90PX
+0wAAAOD5FPlYad+7kRsOQKWLjUTZ9V9qRjeg5UN4pWWrgx6b9FBeDusFuq8mUuyqa+eXKx
+m+Pn5KiaXjix4ypsgyXYAmqoK6BciQ3MttClFIwOkTYKZTrU+Zz3cQ48P57+lcUFmYrbhe
+MlMQdYg0LCWpXfPT47IPu5iuKUcMqMJWE+UI4CNF7keWvO46NxQ7wS3TronYOeVk1l6/iX
+lHH3R07jGUOOVde8ejIpqLxtVLi39lC4067UqjrUoqhHlGZENitMKL++TpGcd9PLpXx6ID
+a/G9JXyIbgfCwNBT5SvselWQbA==
+-----END OPENSSH PRIVATE KEY-----
+"""
+P384_PUB = b"ecdsa-sha2-nistp384 AAAAE2VjZHNhLXNoYTItbmlzdHAzODQAAAAIbmlzdHAzODQAAABhBJtotTnN52IHsOzHcTGChNO6a40aWZbufYjGwBbmAEqplC6CDsi4C9LHruVPz7MianJkwiR8XtSeiPYqO2AG2wGvCAe/pTKqnCPbM0r4qgDkIIQ5F7ULtDdNweCF90PX0w=="
+def kdf_header(data):
+    body = base64.b64decode(b"".join(data.strip().splitlines()[1:-1]))
+    magic = b"openssh-key-v1\0"
+    i, fields = len(magic), []
+    for _ in range(3):
+        n = struct.unpack(">I", body[i:i + 4])[0]
+        fields.append(body[i + 4:i + 4 + n])
+        i += 4 + n
+    return [body.startswith(magic), fields[0].decode(), fields[1].decode(), struct.unpack(">I", fields[2][-4:])[0]]
+def load_ssh(data, pw):
+    try:
+        return serialization.load_ssh_private_key(data, password=pw)
+    except (ValueError, TypeError, UnsupportedAlgorithm) as e:
+        return type(e).__name__
+try:
+    import bcrypt
+    out["bcrypt"] = [bcrypt.__version__, os.path.realpath(bcrypt.__file__)]
+except ImportError as e:
+    out["bcrypt"] = type(e).__name__
+enc_key = load_ssh(P384_KEY, b"homescoop")
+if isinstance(enc_key, str):
+    out["ssh_enc_fixture"] = enc_key
+else:
+    fsig = enc_key.sign(msg, ec.ECDSA(hashes.SHA384()))
+    enc_key.public_key().verify(fsig, msg, ec.ECDSA(hashes.SHA384()))
+    out["ssh_enc_fixture"] = [kdf_header(P384_KEY), enc_key.curve.name, enc_key.public_key().public_bytes(serialization.Encoding.OpenSSH, serialization.PublicFormat.OpenSSH) == P384_PUB, bad(enc_key.public_key(), fsig, b"other", ec.ECDSA(hashes.SHA384()))]
+out["ssh_enc_refused"] = {"wrong": load_ssh(P384_KEY, b"wrong"), "none": load_ssh(P384_KEY, None)}
+try:
+    written = eck.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.OpenSSH, serialization.BestAvailableEncryption(b"p384 passphrase"))
+except UnsupportedAlgorithm as e:
+    out["ssh_enc_round_trip"] = type(e).__name__
+else:
+    back = load_ssh(written, b"p384 passphrase")
+    out["ssh_enc_round_trip"] = [written.splitlines()[0].decode(), kdf_header(written), not isinstance(back, str) and back.private_numbers() == eck.private_numbers(), load_ssh(written, b"p384 passphrasf"), load_ssh(written, None)]
 print(json.dumps(out))
 `;
 
@@ -90,5 +138,11 @@ export default async function (ctx) {
   assert.deepEqual(out.ed_ssh, ['-----BEGIN OPENSSH PRIVATE KEY-----', true, 'ssh-ed25519'], o);
   assert.equal(out.x25519, true, o);
   assert.equal(out.ssh_pub_load, true, o);
-  console.log('keys: az generate_ssh_keys (RSA 2048, TraditionalOpenSSL PEM at 0600, ssh-rsa public key) and its reload; RS256, PSS and OAEP; an encrypted PKCS8 key refuses the wrong password; P-384 ECDSA (SHA-384, an ecdsa-sha2-nistp384 OpenSSH key), P-384 ECDH, Ed25519 with an OpenSSH private key, X25519; every wrong signature raises InvalidSignature');
+  assert.ok(Array.isArray(out.bcrypt), `encrypted OpenSSH keys need py-bcrypt: ${o}`);
+  assert.equal(out.bcrypt[0], '5.1.0', o);
+  assert.ok(out.bcrypt[1].startsWith('/node_modules/@ai-ecoverse/py-bcrypt/'), o);
+  assert.deepEqual(out.ssh_enc_fixture, [[true, 'aes256-ctr', 'bcrypt', 24], 'secp384r1', true, 'InvalidSignature'], o);
+  assert.deepEqual(out.ssh_enc_refused, { wrong: 'ValueError', none: 'TypeError' }, o);
+  assert.deepEqual(out.ssh_enc_round_trip, ['-----BEGIN OPENSSH PRIVATE KEY-----', [true, 'aes256-ctr', 'bcrypt', 16], true, 'ValueError', 'TypeError'], o);
+  console.log('keys: az generate_ssh_keys (RSA 2048, TraditionalOpenSSL PEM at 0600, ssh-rsa public key) and its reload; RS256, PSS and OAEP; an encrypted PKCS8 key refuses the wrong password; P-384 ECDSA (SHA-384, an ecdsa-sha2-nistp384 OpenSSH key), P-384 ECDH, Ed25519 with an OpenSSH private key, X25519; every wrong signature raises InvalidSignature; with py-bcrypt 5.1.0, an ssh-keygen P-384 key (aes256-ctr, bcrypt, 24 rounds) loads and signs, and a P-384 key written with BestAvailableEncryption (aes256-ctr, bcrypt, 16 rounds) loads back, each refusing a wrong passphrase (ValueError) and none (TypeError)');
 }

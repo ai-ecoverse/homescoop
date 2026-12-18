@@ -2,6 +2,10 @@
 // which slicc-kernel sets up for each new thread (__wasix_init_tls). Python
 // threads hash, sign and verify at once; and python's own OpenSSL (ssl,
 // hashlib) works next to _rust's copy in the same process.
+import { readFileSync } from 'node:fs';
+
+const OPENSSL = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8').match(/\/wasix-openssl-(\d+\.\d+\.\d+)-\d+\.tgz"$/m)[1];
+
 const SCRIPT = String.raw`
 import hashlib, json, ssl, threading
 from cryptography.hazmat.backends.openssl import backend
@@ -33,8 +37,8 @@ export default async function (ctx) {
   const o = JSON.stringify(out);
   assert.deepEqual(out.threads, [0, 1, 2, 3], o);
   assert.deepEqual(out.errors, [], o);
-  assert.match(out.python_ssl, /^OpenSSL 3\.5\.9 /, o);
-  assert.equal(out.cryptography, out.python_ssl, `python.wasm's OpenSSL and _rust's are the same release: ${o}`);
+  assert.match(out.python_ssl, /^OpenSSL 3\.\d+\.\d+ /, o);
+  assert.ok(out.cryptography.startsWith(`OpenSSL ${OPENSSL} `), `_rust has its own OpenSSL ${OPENSSL}, whichever python.wasm links: ${o}`);
   assert.equal(out.ssl_ctx, true, o);
-  console.log(`threads: 4 Python threads each hash 50 times (equal to hashlib's) and sign and verify with Ed25519 at once; python's ssl (${out.python_ssl}) makes a default context next to _rust's own copy of the same OpenSSL`);
+  console.log(`threads: 4 Python threads each hash 50 times (equal to hashlib's) and sign and verify with Ed25519 at once; python's ssl (${out.python_ssl}) makes a default context next to _rust's own copy (${out.cryptography})`);
 }

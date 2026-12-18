@@ -3,7 +3,9 @@
 // exceptions (the target's std is panic=abort; none of these may abort).
 import { readFileSync } from 'node:fs';
 
-const VERSION = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8').match(/^version: "(\d+\.\d+\.\d+)"$/m)[1];
+const RECIPE = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8');
+const VERSION = RECIPE.match(/^version: "(\d+\.\d+\.\d+)"$/m)[1];
+const OPENSSL = RECIPE.match(/\/wasix-openssl-(\d+\.\d+\.\d+)-\d+\.tgz"$/m)[1];
 
 const SCRIPT = String.raw`
 import base64, json
@@ -66,7 +68,7 @@ export default async function (ctx) {
   const out = JSON.parse(r.stdout.trim().split('\n').pop());
   const o = JSON.stringify(out);
   assert.equal(out.version, VERSION, o);
-  assert.match(out.openssl, /^OpenSSL 3\.5\.9 /, o);
+  assert.ok(out.openssl.startsWith(`OpenSSL ${OPENSSL} `), `_rust links wasix-openssl ${OPENSSL}: ${o}`);
   assert.equal(out.sha256, 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad', o);
   assert.equal(out.sha512, 'ddaf35a193617abacc417349ae204131', o);
   assert.equal(out.sha3, '3a985da74fe225b2045c172d6bd390bd855f086e3e9d525b46bfe24511431532', o);

@@ -1,5 +1,70 @@
 # py-cryptography: negative proof
 
+## 51.0.1-2: OpenSSL 3.5.10 and encrypted OpenSSH keys (homescoop#2461, #2135; 2026-12-18)
+
+51.0.1-2 is 51.0.1 rebuilt against `@ai-ecoverse/wasix-openssl` 3.5.10-1
+(OpenSSL 3.5.10) instead of 3.5.9-4. `primitives.mjs` and `threads.mjs` now
+read the expected release from recipe.yaml's `wasix_openssl` source, and
+`threads.mjs` no longer wants python.wasm's `ssl.OPENSSL_VERSION` to be the
+same release: wasix-python still links 3.5.9 (homescoop#2461), so the two
+copies differ until it is rebuilt. `keys.mjs` adds encrypted OpenSSH keys,
+which need `@ai-ecoverse/py-bcrypt` (now in `cert/meta.json` needs).
+
+Run with a throwaway ctx (`run`, `write`, `read`, `assert`) on slicc-kernel
+1.205.2's Node entry (the root package.json's cert kernel), users enforce,
+HOME in a mktemp dir, with npm `@ai-ecoverse/py-cryptography@51.0.1-1`,
+wasix-python 3.15.0-8, py-cffi 2.1.1-2 (py-pycparser 3.12.0-1) and
+py-bcrypt 5.1.0-1:
+
+- `primitives.mjs` fails on 51.0.1-1's OpenSSL, the one row that changed;
+  every digest, AEAD and error-path row passes:
+
+```
+FAIL cert/primitives.mjs
+_rust links wasix-openssl 3.5.10: {"version":"51.0.1","openssl":"OpenSSL 3.5.9 29 Sep 2026", … "cffi":[773,"OpenSSL 3.5.9 29 Sep 2026"]}
+```
+
+- `threads.mjs` fails the same way; the threads, their digests and the
+  default SSL context pass:
+
+```
+FAIL cert/threads.mjs
+_rust has its own OpenSSL 3.5.10, whichever python.wasm links: {"threads":[0,1,2,3],"errors":[],"python_ssl":"OpenSSL 3.5.9 29 Sep 2026","cryptography":"OpenSSL 3.5.9 29 Sep 2026","ssl_ctx":true}
+```
+
+- `keys.mjs` and `notices.mjs` pass on 51.0.1-1. The encrypted OpenSSH rows
+  need nothing from the build, only py-bcrypt beside it: upstream's
+  `serialization/ssh.py` imports `bcrypt.kdf` when it is there, and the
+  dist-info says `Requires-Dist: bcrypt>=3.1.5 ; extra == 'ssh'`, as PyPI's.
+
+### Without py-bcrypt, every encrypted OpenSSH row fails
+
+homescoop#2135 was found with the cert's old needs, which had no py-bcrypt.
+The same run of `keys.mjs` on 51.0.1-1 without `@ai-ecoverse/py-bcrypt` in
+`/node_modules` (python3 exits 0, the spec fails on its first new row):
+
+```
+"bcrypt": "ModuleNotFoundError", "ssh_enc_fixture": "UnsupportedAlgorithm", "ssh_enc_refused": {"wrong": "UnsupportedAlgorithm", "none": "TypeError"}, "ssh_enc_round_trip": "UnsupportedAlgorithm"
+FAIL cert/keys.mjs
+encrypted OpenSSH keys need py-bcrypt: …
+```
+
+That is upstream's `UnsupportedAlgorithm: Need bcrypt module`, for both
+loading the ssh-keygen key and writing one with `BestAvailableEncryption`.
+Only the missing passphrase is still a TypeError, which cryptography raises
+before it needs the KDF. With py-bcrypt 5.1.0-1 the same rows give:
+
+```
+"bcrypt": ["5.1.0", "/node_modules/@ai-ecoverse/py-bcrypt/lib/python3.15/site-packages/bcrypt/__init__.py"], "ssh_enc_fixture": [[true, "aes256-ctr", "bcrypt", 24], "secp384r1", true, "InvalidSignature"], "ssh_enc_refused": {"wrong": "ValueError", "none": "TypeError"}, "ssh_enc_round_trip": ["-----BEGIN OPENSSH PRIVATE KEY-----", [true, "aes256-ctr", "bcrypt", 16], true, "ValueError", "TypeError"]
+```
+
+The fixture is a P-384 key that ssh-keygen (OpenSSH 10.3p1) wrote with
+passphrase `homescoop`: aes256-ctr, bcrypt KDF, 24 rounds, its default.
+PyPI's cryptography 51.0.1 and bcrypt 5.1.0 wheels (macOS arm64, CPython
+3.13) give the same rows, and without bcrypt the same `UnsupportedAlgorithm`
+output. A P-384 key that the wheel wrote with `BestAvailableEncryption` loads
+with `ssh-keygen -y -P`, and ssh-keygen refuses it with a wrong passphrase.
+
 ## 51.0.1-1: Fernet's base64 and MultiFernet's iterable (homescoop#2541; 2026-12-16)
 
 Upstream 51.0.1 (Renovate #2540) fixes two 51.0.0 regressions in
