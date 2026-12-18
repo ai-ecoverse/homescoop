@@ -12,6 +12,8 @@ These new rows pass on 3.15.3-4 too. They cover behaviour that needed no fix:
 - **`cert/sidemods.mjs`'s matplotlib row,** run as a spec with only its block, py-matplotlib 3.11.2-15 and its dependencies installed: `["3.11.2", true, true, true]`.
 - **`cert/pip-zip.mjs`'s tag rows (homescoop#2592),** with py-numpy and py-six installed. `sysconfig.get_platform()` is `wasi-0.0.0-wasm32`, pip's platforms are `any` and `wasi_0_0_0_wasm32`, and `pip check` reports exactly `numpy 2.5.4 is not supported on this platform`. pip refuses `hs_tagged-1.0-cp315-cp315-wasix_wasm32.whl` and installs the same wheel tagged `cp315-cp315-wasi_0_0_0_wasm32`.
 
+**The first CI head, 9b1da861 (ladder-build 50384080620, attempt 2):** `cert/users.mjs` failed with `cone: [1001, 1001, 1001, [100, 1001], …]`. `isolated.mjs` runs first and its `isopy` had taken uid 1000. Every other spec passed, `isolated.mjs`, `pip-guard.mjs`, `pip-zip.mjs`, `sidemods.mjs` and `stdlib.mjs` among them. `isolated.mjs` now removes `isopy` and its sudoers file when its sudo rows are done. Locally, on 3.15.3-4, `isolated.mjs` followed by `users.mjs` passes, with cone at uid 1000.
+
 **`lookup_name_wrap.c`:** a test program that calls `gethostbyname`, linked with this build's flags (dynamic-main, PIC, wasix-sysroot 2025.9.30-45) and `-Wl,--wrap=__lookup_name`, has `gethostbyname2_r` and `getaddrinfo` calling `__wrap___lookup_name`, which calls the libc's `__lookup_name`. Without the flag, both call `__lookup_name` directly.
 
 ## pip-zip.mjs: 3.15.3-3 has pip unpacked, and its ensurepip doesn't know the zip (3.15.3-4; homescoop#2557; 2026-12-18)

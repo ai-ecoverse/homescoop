@@ -1,5 +1,5 @@
 export default async function (ctx) {
-  const { run, write, assert, addUser } = ctx;
+  const { run, write, assert, addUser, page } = ctx;
   const prefix = (await run(['python3', '-c', 'import sys; print(sys.prefix)'], { cwd: '/tmp' })).stdout.trim();
   const out = {};
   for (const flag of ['-I', '-E']) {
@@ -82,21 +82,29 @@ export default async function (ctx) {
     else if (x.status !== 0) problems.push(`${label}: rc ${x.status} ${x.stderr.slice(-300)}`);
     else if (x.stdout.trim() !== `${prefix} /tmp/fh/`) problems.push(`${label}: sys.prefix, sys._xoptions['slicc_home'] ${x.stdout.trim()}, want ${prefix} /tmp/fh/: the home comes from the command's own argv prefix, and the caller's later -X only shows in sys._xoptions`);
   }
-  await addUser({ name: 'isopy' });
-  await write('/tmp/isopy.sudoers', 'Defaults env_keep += "PYTHONHOME"\nisopy ALL=(root) NOPASSWD: ALL\n');
-  const su = await run(['bash', '-c', 'cp /tmp/isopy.sudoers /etc/sudoers.d/isopy && chmod 0440 /etc/sudoers.d/isopy'], { cwd: '/tmp' });
-  assert.equal(su.status, 0, `install /etc/sudoers.d/isopy: ${su.stderr}`);
   const sudo = [];
-  for (const flag of ['-I', '-E']) {
-    const label = `PYTHONHOME=/tmp/fh sudo python3 ${flag} (user isopy, env_keep PYTHONHOME)`;
-    const s = await run(['sudo', '-n', '/usr/bin/python3', flag, '-c', 'import os, sys; print(os.getuid(), sys.prefix, os.environ.get("PYTHONHOME"))'], { cwd: '/tmp', user: 'isopy', env: { PYTHONHOME: '/tmp/fh' } });
-    sudo.push(label);
-    if (`${s.stdout}${s.stderr}`.includes('FAKEHOME-LOADED')) problems.push(`${label} ran /tmp/fh's encodings.py as root (rc ${s.status})`);
-    else if (s.status !== 0) problems.push(`${label}: rc ${s.status} ${s.stderr.slice(-300)}`);
-    else if (s.stdout.trim() !== `0 ${prefix} /tmp/fh`) problems.push(`${label}: uid, sys.prefix, PYTHONHOME ${s.stdout.trim()}, want 0 ${prefix} /tmp/fh: root's python keeps the package's home although the caller's PYTHONHOME reaches it`);
+  let reached;
+  let removed;
+  try {
+    await addUser({ name: 'isopy' });
+    await write('/tmp/isopy.sudoers', 'Defaults env_keep += "PYTHONHOME"\nisopy ALL=(root) NOPASSWD: ALL\n');
+    const su = await run(['bash', '-c', 'cp /tmp/isopy.sudoers /etc/sudoers.d/isopy && chmod 0440 /etc/sudoers.d/isopy'], { cwd: '/tmp' });
+    assert.equal(su.status, 0, `install /etc/sudoers.d/isopy: ${su.stderr}`);
+    for (const flag of ['-I', '-E']) {
+      const label = `PYTHONHOME=/tmp/fh sudo python3 ${flag} (user isopy, env_keep PYTHONHOME)`;
+      const s = await run(['sudo', '-n', '/usr/bin/python3', flag, '-c', 'import os, sys; print(os.getuid(), sys.prefix, os.environ.get("PYTHONHOME"))'], { cwd: '/tmp', user: 'isopy', env: { PYTHONHOME: '/tmp/fh' } });
+      sudo.push(label);
+      if (`${s.stdout}${s.stderr}`.includes('FAKEHOME-LOADED')) problems.push(`${label} ran /tmp/fh's encodings.py as root (rc ${s.status})`);
+      else if (s.status !== 0) problems.push(`${label}: rc ${s.status} ${s.stderr.slice(-300)}`);
+      else if (s.stdout.trim() !== `0 ${prefix} /tmp/fh`) problems.push(`${label}: uid, sys.prefix, PYTHONHOME ${s.stdout.trim()}, want 0 ${prefix} /tmp/fh: root's python keeps the package's home although the caller's PYTHONHOME reaches it`);
+    }
+    reached = await run(['sudo', '-n', '/usr/bin/python3', '-c', 'print(1)'], { cwd: '/tmp', user: 'isopy', env: { PYTHONHOME: '/tmp/fh' } });
+    if (!`${reached.stdout}${reached.stderr}`.includes('FAKEHOME-LOADED')) problems.push(`PYTHONHOME=/tmp/fh sudo python3 without -I/-E did not use /tmp/fh, so the sudo rows prove nothing: rc ${reached.status} ${reached.stdout}${reached.stderr.slice(-300)}`);
+  } finally {
+    await run(['rm', '-f', '/etc/sudoers.d/isopy'], { cwd: '/tmp' });
+    removed = await page.evaluate((n) => window.kernel.users.remove(n), 'isopy');
   }
-  const reached = await run(['sudo', '-n', '/usr/bin/python3', '-c', 'print(1)'], { cwd: '/tmp', user: 'isopy', env: { PYTHONHOME: '/tmp/fh' } });
-  if (!`${reached.stdout}${reached.stderr}`.includes('FAKEHOME-LOADED')) problems.push(`PYTHONHOME=/tmp/fh sudo python3 without -I/-E did not use /tmp/fh, so the sudo rows prove nothing: rc ${reached.status} ${reached.stdout}${reached.stderr.slice(-300)}`);
+  assert.equal(removed, true, 'the spec removes its user isopy again, so the next spec\'s first user is still uid 1000');
   assert.deepEqual(problems, [], `isolated: ${problems.join('; ')}`);
   const plain = await run(['python3', '-c', 'print(1)'], { cwd: '/tmp', env: { PYTHONHOME: '/tmp/fh' } });
   assert.notEqual(plain.status, 0, `PYTHONHOME=/tmp/fh python3 without -I/-E uses that home: rc=${plain.status} ${plain.stderr}`);
