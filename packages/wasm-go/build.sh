@@ -23,12 +23,13 @@ fi
 
 GO_TB="$WORK/$(basename "$SRC_URL")"
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$GO_TB"
-GO_SRC="$WORK/go-src-${VER}/go"
+GO_SRC="$WORK/wasm-go-src-${VER}/go"
 homescoop_extract "$GO_TB" "$GO_SRC"
 if [[ "$(head -1 "$GO_SRC/VERSION")" != "$WANT" ]]; then
   echo "homescoop: $GO_TB VERSION is $(head -1 "$GO_SRC/VERSION"), recipe wants $WANT" >&2
   exit 1
 fi
+homescoop_apply_patches "$GO_SRC"
 if [[ ! -x "$GO_SRC/bin/go" || -n "${FORCE:-}" ]]; then
   echo "== go: make.bash in $GO_SRC (bootstrap $(go env GOROOT))"
   (cd "$GO_SRC/src" && env -u GOOS -u GOARCH -u GOROOT PATH="/usr/bin:$PATH" GOROOT_BOOTSTRAP="$(go env GOROOT)" ./make.bash)

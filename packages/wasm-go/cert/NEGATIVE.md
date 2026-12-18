@@ -64,3 +64,32 @@ evil, slicc
 ```
 
 With the fix it passes, and the driver tests for a modified, extra, new-directory and removed file fail on 0dcc9075.
+
+## 1.27.5-2: vendor/modules.txt and the std hint (homescoop#2182; 2026-12-18)
+
+The `go` command is our own JS driver (`bin/go.mjs`), since cmd/go can't drive the toolchain in WASI. Its vendor support read packages from `vendor/<import path>` and never ran cmd/go's `checkVendorConsistency`, so no homescoop patch or build flag turned the check off: the driver never had it. 1.27.5-2 ports it, with go's wording.
+
+Runs: slicc-kernel 1.191.2 (the cert kernel), users enforce, `scripts/browser-cert/run.mjs --spec go.mjs` by hand on this Mac, with wasm-go-std-wasip1 1.27.5-1 beside each wasm-go.
+
+- **The published 1.27.5-1** (npm integrity `sha512-OXR4JX3Z…`): a `go.mod` that requires example.test/Greet v1.1.0 over a `vendor/modules.txt` that lists v1.0.0 builds the stale vendored code and runs it:
+  ```
+  browser-cert: FAIL packages/wasm-go/cert/go.mjs
+  AssertionError [ERR_ASSERTION]: a vendor/modules.txt that does not match go.mod stops the build: rc=0
+  stale, vendor
+  ```
+- **This PR's 1.27.5-2** (1.27.5-1's tarball with this PR's `bin/go.mjs`, `package.json` and `README.md`, the only files build.sh stages differently; CI's cert runs the real build): go.mjs passes. The same tree stops with rc 1 and go's `go: inconsistent vendoring in /home/gopher/stale:` message, both mismatch lines and the `go mod vendor` hint. `GOOS=linux GOARCH=amd64 go build` with no linux-amd64 std installed says `install @ai-ecoverse/wasm-go-std-linux-amd64@~1.27.5-0 (any 1.27.5-N works)`. 1.27.5-1 said `install @ai-ecoverse/wasm-go-std-wasip1 of the same version`, which reads as 1.27.5-1's own npm version.
+
+`scripts/test/wasm-go-driver.test.mjs` pins the rest against go 1.27.4's output: each inconsistency cmd/go reports, `## go` lines for `-lang`, a vendored module go.mod doesn't require, an unlisted vendored package, `-mod=mod` and `-mod=readonly` leaving `vendor/` out, and the std hint. Its four new tests fail on 1.27.5-1's `bin/go.mjs`, which is byte for byte main's `src/go.mjs` before this PR.
+
+### The compile trap on large functions (homescoop#2193)
+
+The trap reported on github.com/robertkrimen/otto v0.5.1 is in Go's runtime, not the kernel: wasmtime 48 traps the same way with 1.27.4-2's and 1.27.5-1's `compile`, and an unstripped go1.27.4 build names the frame, `runtime.mapaccess2` from `cmd/compile/internal/ssa.cse` (`f.auxmap[v.Aux]`). `-c=1` and `GOGC=off` change nothing. It is Go issue 83042: wasm maps use 32-bit hashes, but `interhash` and `nilinterhash` return the full 64-bit seed for a nil interface, so once a map with interface keys has more than one table (about 900 entries), a nil key indexes past the directory. otto's 8,300-line `newContext` has that many distinct Aux values. Go fixed it on master for Go 1.28 (f2858e6, runtime: trim nil interface hashes on wasm, two lines in runtime/alg.go); `runtime-nil-interface-hash.patch` is that change, applied to the tree the wasip1 tools are built from.
+
+- **The published 1.27.5-1**, `cert/bigfunc.mjs` (one function with 1000 distinct string constants), slicc-kernel 1.191.2, users enforce:
+  ```
+  browser-cert: FAIL packages/wasm-go/cert/bigfunc.mjs
+  AssertionError [ERR_ASSERTION]: compile hashes a nil Aux in a map past one table (Go issue 83042): rc=1
+  # example.com/big
+  /node_modules/@ai-ecoverse/wasm-go/goroot/pkg/tool/wasip1_wasm/compile: wasm trap: memory access out of bounds
+  ```
+- **With the patch** (a `compile` built from go1.27.5 with it, in 1.27.5-1's tarball with this PR's `bin/go.mjs`): all five specs pass, and bigfunc prints `1000 k999`. Under wasmtime the patched `compile` builds otto v0.5.1, and the program runs.

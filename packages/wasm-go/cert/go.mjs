@@ -260,6 +260,23 @@ export default async function go(ctx) {
   r = await run(['go', 'run', '.'], ven, { GOPROXY: 'off', GOMODCACHE: `${home}/empty` });
   assert.equal(r.status, 0, out(r));
   assert.equal(r.stderr, 'hello, vendor\n', out(r));
+  const stale = `${home}/stale`;
+  await write(`${stale}/go.mod`, `module example.com/stale\n\ngo 1.27\n\nrequire ${MOD} v1.1.0\n`);
+  await write(`${stale}/main.go`, `package main\n\nimport greet "${MOD}"\n\nfunc main() { println(greet.Hello("vendor")) }\n`);
+  await write(`${stale}/vendor/modules.txt`, `# ${MOD} ${VER}\n## explicit\n${MOD}\n`);
+  await write(`${stale}/vendor/${MOD}/greet.go`, GREET.replace('hello, ', 'stale, '));
+  r = await run(['go', 'run', '.'], stale, { GOPROXY: 'off', GOMODCACHE: `${home}/empty` });
+  assert.equal(r.status, 1, `a vendor/modules.txt that does not match go.mod stops the build: ${out(r)}`);
+  assert.equal(
+    r.stderr,
+    `go: inconsistent vendoring in ${stale}:\n\t${MOD}@v1.1.0: is explicitly required in go.mod, but not marked as explicit in vendor/modules.txt\n\t${MOD}@${VER}: is marked as explicit in vendor/modules.txt, but not explicitly required in go.mod\n\n\tTo ignore the vendor directory, use -mod=readonly or -mod=mod.\n\tTo sync the vendor directory, run:\n\t\tgo mod vendor\n`,
+    out(r),
+  );
+  r = await run(['go', 'env', 'GOVERSION']);
+  const release = r.stdout.trim().replace(/^go/, '');
+  r = await run(['go', 'build'], app, { GOOS: 'linux', GOARCH: 'amd64' });
+  assert.equal(r.status, 1, out(r));
+  assert.equal(r.stderr, `go: no standard library for linux/amd64 go${release}: install @ai-ecoverse/wasm-go-std-linux-amd64@~${release}-0 (any ${release}-N works)\n`, out(r));
   const rep = `${home}/rep`;
   await write(`${rep}/go.mod`, `module example.com/rep\n\ngo 1.27\n\nrequire ${MOD} ${VER}\n\nreplace ${MOD} => ./greet\n`);
   await write(`${rep}/greet/go.mod`, `module ${MOD}\n\ngo 1.21\n`);
@@ -286,5 +303,5 @@ export default async function go(ctx) {
   assert.equal(r.status, 2, out(r));
   r = await run(['go', 'frob']);
   assert.equal(r.status, 2, out(r));
-  console.log('go: version, env, build/run with embed (an edited asset recompiles), tags, file-name constraints and asm; archive cache; proxy download checked against go.sum (mismatch, missing entry, a cached module against another go.sum, a modified, extra or removed file under a valid .slicc-ok, a ../ zip entry: all refused; !-escaped cache path); a dependency\'s replace outside it ignored, a missing replace directory refused; GOPRIVATE not fetched; go.work refused; vendor; local replace; compile/import errors rc 1; test/get/install/list/vet/work, -race and an unknown command rc 2');
+  console.log('go: version, env, build/run with embed (an edited asset recompiles), tags, file-name constraints and asm; archive cache; proxy download checked against go.sum (mismatch, missing entry, a cached module against another go.sum, a modified, extra or removed file under a valid .slicc-ok, a ../ zip entry: all refused; !-escaped cache path); a dependency\'s replace outside it ignored, a missing replace directory refused; GOPRIVATE not fetched; go.work refused; vendor; an inconsistent vendor/modules.txt refused; the missing-std hint; local replace; compile/import errors rc 1; test/get/install/list/vet/work, -race and an unknown command rc 2');
 }

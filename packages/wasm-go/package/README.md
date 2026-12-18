@@ -5,7 +5,7 @@ drives them in slicc-kernel (`bin/go.mjs`, a JS program).
 
 ```bash
 pnpm add -g @ai-ecoverse/wasm-go @ai-ecoverse/wasm-go-std-wasip1
-go version                      # go version go1.27.4 wasip1/wasm
+go version                      # go version go1.27.5 wasip1/wasm
 go build -o okf ./cmd/okf       # in a module: downloads, checks go.sum, builds
 go run . args...
 ```
@@ -60,8 +60,9 @@ only command the package registers; `compile`,
 - **Packages:** the standard library comes from an installed
   `wasm-go-std-*` package of the same Go version and target (any global
   pnpm project, or `/node_modules`); the main module's packages; and
-  required modules. Those come from `vendor/` when it is there (or with
-  `-mod=vendor`), else from `GOMODCACHE` (`~/go/pkg/mod`), downloaded from
+  required modules. Those come from `vendor/` when it is there, as in go
+  (or with `-mod=vendor`; `-mod=mod` and `-mod=readonly` leave it out),
+  else from `GOMODCACHE` (`~/go/pkg/mod`), downloaded from
   `GOPROXY` (default `https://proxy.golang.org`). See **Trust** below.
   `replace` in the main module takes a local directory or another module
   version; a dependency's `replace` is ignored, as in go. There is no
@@ -110,8 +111,9 @@ only command the package registers; `compile`,
 - **Paths:** module paths, versions and import paths are checked as go
   checks them, so none can name a directory outside the module cache or
   its module.
-- **Trusted without a hash:** `vendor/` (and `vendor/modules.txt` is not
-  checked against `go.mod`, homescoop#2182); a main-module `replace`
+- **Trusted without a hash:** `vendor/` (as in go, `vendor/modules.txt`
+  must agree with `go.mod`, or the build stops with "inconsistent
+  vendoring", but the vendored files are not hashed); a main-module `replace`
   directory; anyone who can write `GOCACHE` (a hit is used as is); `go.sum` itself, trusted on first use
   since there is no checksum database; and the environment, which picks
   the tools (`GOROOT`, `SLICC_GO_PACKAGE`), the source (`GOPROXY`,

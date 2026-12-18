@@ -572,3 +572,210 @@ test('wasm-go driver: unsupported commands and flags exit 2 and say so', async (
   assert.equal(help.status, 0);
   assert.match(help.stdout, /^Go is a tool/);
 });
+
+const VENDOR_MOD = [
+  'module example.com/r',
+  '',
+  'go 1.27',
+  '',
+  'require (',
+  '\texample.test/Greet v1.0.0',
+  '\texample.test/other v1.2.0',
+  ')',
+  '',
+  'replace example.test/Greet => ./greet',
+  '',
+  'replace example.test/other v1.2.0 => ./other',
+  '',
+  'replace example.test/unused v1.0.0 => ./nowhere',
+  '',
+].join('\n');
+
+const MODULES_TXT = [
+  '# example.test/Greet v1.0.0 => ./greet',
+  '## explicit; go 1.21',
+  'example.test/Greet',
+  '# example.test/other v1.2.0 => ./other',
+  '## explicit; go 1.18',
+  'example.test/other',
+  '# example.test/Greet => ./greet',
+  '# example.test/unused v1.0.0 => ./nowhere',
+  '',
+].join('\n');
+
+function vendorApp(fs, { gomod = VENDOR_MOD, modules = MODULES_TXT, imports = [] } = {}) {
+  const dir = `${HOME}/r`;
+  fs.put(`${dir}/go.mod`, gomod);
+  if (modules !== null) fs.put(`${dir}/vendor/modules.txt`, modules);
+  fs.put(`${dir}/vendor/example.test/Greet/greet.go`, 'package greet\n\nfunc Hello(name string) string { return "hello, " + name }\n');
+  fs.put(`${dir}/vendor/example.test/other/o.go`, 'package other\n\nfunc X() int { return 1 }\n');
+  fs.put(`${dir}/greet/go.mod`, 'module example.test/Greet\n\ngo 1.21\n');
+  fs.put(`${dir}/greet/greet.go`, 'package greet\n\nfunc Hello(name string) string { return "replaced, " + name }\n');
+  fs.put(`${dir}/other/go.mod`, 'module example.test/other\n\ngo 1.18\n');
+  fs.put(`${dir}/other/o.go`, 'package other\n\nfunc X() int { return 2 }\n');
+  const lines = ['greet "example.test/Greet"', '"example.test/other"', ...imports.map((p) => `_ "${p}"`)];
+  fs.put(`${dir}/main.go`, `package main\n\nimport (\n${lines.map((l) => `\t${l}\n`).join('')})\n\nfunc main() { println(greet.Hello("vendor"), other.X()) }\n`);
+  return dir;
+}
+
+const inconsistent = (dir, ...lines) => `go: inconsistent vendoring in ${dir}:\n${lines.map((l) => `\t${l}\n`).join('')}\n\tTo ignore the vendor directory, use -mod=readonly or -mod=mod.\n\tTo sync the vendor directory, run:\n\t\tgo mod vendor\n`;
+
+test('wasm-go driver: vendor/modules.txt that does not match go.mod stops the build with go\'s inconsistent vendoring error', async () => {
+  let fs = world();
+  const dir = `${HOME}/ven`;
+  fs.put(`${dir}/go.mod`, `module example.com/ven\n\ngo 1.27\n\nrequire ${GREET.path} v1.1.0\n`);
+  fs.put(`${dir}/main.go`, `package main\n\nimport greet "${GREET.path}"\n\nfunc main() { println(greet.Hello()) }\n`);
+  fs.put(`${dir}/vendor/modules.txt`, `# ${GREET.path} v1.0.0\n## explicit\n${GREET.path}\n`);
+  fs.put(`${dir}/vendor/${GREET.path}/greet.go`, 'package greet\n\nfunc Hello() string { return "stale" }\n');
+  let r = await go(fs, ['build'], { cwd: dir, env: { GOPROXY: 'off' } });
+  assert.equal(r.status, 1, r.stderr);
+  assert.equal(
+    r.stderr,
+    inconsistent(dir, 'example.test/Greet@v1.1.0: is explicitly required in go.mod, but not marked as explicit in vendor/modules.txt', 'example.test/Greet@v1.0.0: is marked as explicit in vendor/modules.txt, but not explicitly required in go.mod'),
+  );
+  assert.deepEqual(r.runs, [], 'nothing compiled from a stale vendor tree');
+  for (const mod of ['-mod=mod', '-mod=readonly']) {
+    r = await go(fs, ['build', mod], { cwd: dir, env: { GOPROXY: 'off' } });
+    assert.equal(r.status, 1, mod);
+    assert.match(r.stderr, /missing go\.sum entry for module providing example\.test\/Greet@v1\.1\.0/, `${mod} ignores vendor/`);
+  }
+  r = await go(fs, ['mod', 'download'], { cwd: dir, env: { GOPROXY: 'off', GOFLAGS: '-mod=vendor' } });
+  assert.doesNotMatch(r.stderr, /inconsistent vendoring/, 'go mod download does not use vendor/');
+  r = await go(fs, ['env', 'GOMOD'], { cwd: dir });
+  assert.equal(r.stdout, `${dir}/go.mod\n`);
+
+  fs = world();
+  const ok = vendorApp(fs);
+  r = await go(fs, ['build'], { cwd: ok, env: { GOPROXY: 'off', GOMODCACHE: `${HOME}/empty` } });
+  assert.equal(r.status, 0, r.stderr);
+  const lang = Object.fromEntries(r.tools('compile').map((a) => [optionValue(a, '-p'), a.find((x) => x.startsWith('-lang='))]));
+  assert.deepEqual(lang, { 'example.test/Greet': '-lang=go1.21', 'example.test/other': '-lang=go1.18', main: '-lang=go1.27' }, 'each vendored module compiles at the go version modules.txt gives it');
+  assert.ok(r.tools('compile').some((a) => a.includes(`${ok}/vendor/example.test/Greet/greet.go`)), 'from vendor/, not the replace directory');
+  fs = world();
+  r = await go(fs, ['build', '-a'], { cwd: vendorApp(fs, { modules: MODULES_TXT.replace('## explicit; go 1.21', '## explicit') }), env: { GOPROXY: 'off' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.tools('compile').some((a) => optionValue(a, '-p') === 'example.test/Greet' && a.includes('-lang=go1.16')), 'no ## go line: go 1.16, as go defaults');
+});
+
+test('wasm-go driver: every inconsistency go reports in vendor/modules.txt is reported in go\'s words', async () => {
+  const dir = `${HOME}/r`;
+  const cases = [
+    ['a replace modules.txt does not record', { modules: MODULES_TXT.replace('# example.test/Greet v1.0.0 => ./greet', '# example.test/Greet v1.0.0').replace('# example.test/Greet => ./greet\n', '') }, ['example.test/Greet: is replaced in go.mod, but not marked as replaced in vendor/modules.txt']],
+    ['another replacement', { modules: MODULES_TXT.replace('=> ./other\n', '=> ./other2\n') }, ['example.test/other@v1.2.0: is replaced by ./other in go.mod, but marked as replaced by ./other2 in vendor/modules.txt']],
+    ['a replacement go.mod does not have', { modules: `${MODULES_TXT}# example.test/extra v1.0.0 => ./x\n` }, ['example.test/extra@v1.0.0: is marked as replaced in vendor/modules.txt, but not replaced in go.mod']],
+    ['a required module not marked explicit', { modules: MODULES_TXT.replace('## explicit; go 1.18\n', '') }, ['example.test/other@v1.2.0: is explicitly required in go.mod, but not marked as explicit in vendor/modules.txt']],
+    [
+      'no modules.txt',
+      { modules: null },
+      [
+        'example.test/Greet@v1.0.0: is explicitly required in go.mod, but not marked as explicit in vendor/modules.txt',
+        'example.test/other@v1.2.0: is explicitly required in go.mod, but not marked as explicit in vendor/modules.txt',
+        'example.test/Greet: is replaced in go.mod, but not marked as replaced in vendor/modules.txt',
+        'example.test/other@v1.2.0: is replaced in go.mod, but not marked as replaced in vendor/modules.txt',
+        'example.test/unused@v1.0.0: is replaced in go.mod, but not marked as replaced in vendor/modules.txt',
+      ],
+    ],
+    [
+      'go 1.13 and another version vendored (-mod=vendor)',
+      { gomod: VENDOR_MOD.replace('go 1.27', 'go 1.13'), modules: MODULES_TXT.replace('## explicit; go 1.21\n', '').replace('other v1.2.0 =>', 'other v1.3.0 =>'), flags: ['-mod=vendor'] },
+      [
+        'example.test/other@v1.2.0: is explicitly required in go.mod, but vendor/modules.txt indicates example.test/other@v1.3.0',
+        'example.test/other@v1.3.0: is marked as explicit in vendor/modules.txt, but not explicitly required in go.mod',
+        'example.test/other@v1.3.0: is marked as replaced in vendor/modules.txt, but not replaced in go.mod',
+      ],
+    ],
+  ];
+  for (const [what, { flags = [], ...opts }, lines] of cases) {
+    const fs = world();
+    vendorApp(fs, opts);
+    const r = await go(fs, ['build', ...flags], { cwd: dir, env: { GOPROXY: 'off' } });
+    assert.equal(r.status, 1, what);
+    assert.equal(r.stderr, inconsistent(dir, ...lines), what);
+    assert.deepEqual(r.runs, [], what);
+  }
+  const fs = world();
+  vendorApp(fs, { modules: MODULES_TXT.replace('## explicit; go 1.21\n', '') });
+  fs.put(`${dir}/go.mod`, VENDOR_MOD.replace('go 1.27', 'go 1.13'));
+  let r = await go(fs, ['build', '-mod=vendor'], { cwd: dir, env: { GOPROXY: 'off' } });
+  assert.equal(r.status, 0, `go 1.13: modules.txt had no ## explicit yet: ${r.stderr}`);
+  const sub = world();
+  vendorApp(sub, { modules: null });
+  sub.put(`${dir}/cmd/x/main.go`, 'package main\n\nfunc main() {}\n');
+  r = await go(sub, ['build'], { cwd: `${dir}/cmd/x`, env: { GOPROXY: 'off' } });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /^go: inconsistent vendoring in \/home\/u\/r:\n\texample\.test\/Greet@v1\.0\.0: is explicitly required in go\.mod/);
+  assert.match(r.stderr, /\texample\.test\/Greet: is replaced in \.\.\/\.\.\/go\.mod, but not marked/, 'go.mod named relative to the working directory, as go names it');
+});
+
+test('wasm-go driver: vendored packages come from vendor/modules.txt, as go reads it', async () => {
+  const dir = `${HOME}/r`;
+  let fs = world();
+  vendorApp(fs, { modules: MODULES_TXT.replace('## explicit; go 1.18', '## explicit; go 1.99') });
+  let r = await go(fs, ['build'], { cwd: dir, env: { GOPROXY: 'off', GOTOOLCHAIN: 'local' } });
+  assert.equal(r.status, 1);
+  assert.equal(r.stderr, 'go: example.test/other in vendor/modules.txt requires go >= 1.99 (running go 1.27.4; GOTOOLCHAIN=local)\n');
+  r = await go(fs, ['build'], { cwd: dir, env: { GOPROXY: 'off' } });
+  assert.equal(r.stderr, 'go: example.test/other in vendor/modules.txt requires go >= 1.99 (running go 1.27.4)\n');
+
+  fs = world();
+  vendorApp(fs, { modules: `# example.test/old v1.0.0\nexample.test/old\n${MODULES_TXT}` });
+  r = await go(fs, ['build'], { cwd: dir, env: { GOPROXY: 'off' } });
+  assert.equal(r.status, 1);
+  assert.equal(r.stderr, 'go: vendored module example.test/old@v1.0.0 should be required explicitly in go.mod\ngo: updates to go.mod needed, disabled by -mod=vendor\n\t(Go version in go.mod is at least 1.14 and vendor directory exists.)\n\tto update it:\n\tgo mod tidy\n');
+  r = await go(fs, ['build', '-mod=vendor'], { cwd: dir, env: { GOPROXY: 'off' } });
+  assert.equal(r.stderr, 'go: vendored module example.test/old@v1.0.0 should be required explicitly in go.mod\ngo: updates to go.mod needed, disabled by -mod=vendor; to update it:\n\tgo mod tidy\n');
+  fs.put(`${dir}/go.mod`, VENDOR_MOD.replace('go 1.27', 'go 1.16'));
+  r = await go(fs, ['build'], { cwd: dir, env: { GOPROXY: 'off' } });
+  assert.equal(r.status, 0, `before go 1.17 the vendor list is not the module graph: ${r.stderr}`);
+
+  for (const pkg of ['example.test/zzz', 'example.test/Greet/sub']) {
+    fs = world();
+    vendorApp(fs, { imports: [pkg] });
+    fs.put(`${dir}/vendor/${pkg}/z.go`, 'package z\n');
+    r = await go(fs, ['build'], { cwd: dir, env: { GOPROXY: 'off' } });
+    assert.equal(r.status, 1, pkg);
+    assert.equal(
+      r.stderr,
+      `go: ignoring package ${pkg} which exists in the vendor directory but is missing from vendor/modules.txt. To sync the vendor directory run go mod vendor.\ncannot find module providing package ${pkg}: import lookup disabled by -mod=vendor\n\t(Go version in go.mod is at least 1.14 and vendor directory exists.)\n\timported by example.com/r\n`,
+      pkg,
+    );
+    r = await go(fs, ['build', '-mod=vendor'], { cwd: dir, env: { GOPROXY: 'off' } });
+    assert.match(r.stderr, new RegExp(`import lookup disabled by -mod=vendor\\n\\timported by`), 'no reason when -mod=vendor is set');
+    fs.put(`${dir}/go.mod`, VENDOR_MOD.replace('go 1.27', 'go 1.22'));
+    r = await go(fs, ['build'], { cwd: dir, env: { GOPROXY: 'off' } });
+    assert.equal(r.status, 0, `before go 1.23 an unlisted vendored package is still used: ${r.stderr}`);
+    assert.ok(!r.tools('compile').find((a) => optionValue(a, '-p') === pkg).some((x) => x.startsWith('-lang=')), pkg);
+  }
+
+  fs = world();
+  vendorApp(fs, { modules: `## workspace\n${MODULES_TXT}` });
+  r = await go(fs, ['build'], { cwd: dir, env: { GOPROXY: 'off' } });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(r.tools('compile').some((a) => a.includes(`${dir}/greet/greet.go`)), 'a workspace vendor directory is not used outside a workspace');
+  fs = world();
+  vendorApp(fs);
+  fs.put(`${dir}/go.mod`, VENDOR_MOD.replace('go 1.27\n', ''));
+  r = await go(fs, ['build'], { cwd: dir, env: { GOPROXY: 'off' } });
+  assert.ok(r.tools('compile').some((a) => a.includes(`${dir}/greet/greet.go`)), 'no go line: vendor/ is not used by default');
+  fs = world();
+  fs.put(`${HOME}/e/go.mod`, 'module example.com/e\n\ngo 1.27\n');
+  fs.put(`${HOME}/e/main.go`, 'package main\n\nfunc main() {}\n');
+  r = await go(fs, ['build', '-mod=vendor'], { cwd: `${HOME}/e` });
+  assert.equal(r.status, 0, `-mod=vendor with nothing required and no vendor/ builds, as in go: ${r.stderr}`);
+});
+
+test('wasm-go driver: a missing standard library names the package and versions to install', async () => {
+  for (const [env, want] of [
+    [{}, 'go: no standard library for wasip1/wasm go1.27.4: install @ai-ecoverse/wasm-go-std-wasip1@~1.27.4-0 (any 1.27.4-N works)\n'],
+    [{ GOOS: 'linux', GOARCH: 'amd64' }, 'go: no standard library for linux/amd64 go1.27.4: install @ai-ecoverse/wasm-go-std-linux-amd64@~1.27.4-0 (any 1.27.4-N works)\n'],
+    [{ GOOS: 'darwin', GOARCH: 'arm64' }, 'go: no standard library for darwin/arm64 go1.27.4\n'],
+  ]) {
+    const fs = world();
+    await fs.rm('/nm/@ai-ecoverse/wasm-go-std-wasip1');
+    fs.put(`${HOME}/s/go.mod`, 'module example.com/s\n\ngo 1.27\n');
+    fs.put(`${HOME}/s/main.go`, 'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println() }\n');
+    const r = await go(fs, ['build'], { cwd: `${HOME}/s`, env });
+    assert.equal(r.status, 1);
+    assert.equal(r.stderr, want);
+  }
+});
