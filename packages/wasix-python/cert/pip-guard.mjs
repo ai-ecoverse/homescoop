@@ -107,6 +107,35 @@ with zipfile.ZipFile(f"/home/pgwheels/{name}-{ver}-py3-none-any.whl", "w") as z:
     '1.17.0',
   );
 
+  const npver = (await ok("python3 -c 'import importlib.metadata as m; print(m.version(\"numpy\"))'")).stdout.trim();
+  const unusable = [
+    ['pip install "numpy<2"', 'this install asks for numpy<2'],
+    ['pip3 install "NumPy>=1,<2"', 'this install asks for numpy<2,>=1'],
+    ['pip install --target /home/pgt numpy', '--target and --ignore-installed look for another copy, as pip download and pip wheel do; a package that only needs it installs with --no-deps'],
+    ['python3 -m pip install --target /home/pgt hs_needs_numpy', '--target and --ignore-installed look for another copy'],
+    ['pip install --ignore-installed numpy', '--target and --ignore-installed look for another copy'],
+    ['pip install --force-reinstall numpy', '--force-reinstall looks for another copy'],
+    ['pip install --upgrade numpy', '--upgrade looks for a newer copy'],
+  ];
+  const refused = [];
+  for (const [cmd, why] of unusable) {
+    const text = await fail(cmd);
+    const want = `numpy ${npver} is installed (@ai-ecoverse/py-numpy), but pip can't use it: ${why}`;
+    assert.ok(text.includes(want), `${cmd}: want "${want}"\n${text}`);
+    assert.doesNotMatch(text, /No matching distribution|Could not find a version/, `${cmd} stops at the guard: ${text}`);
+    refused.push(cmd);
+  }
+  const satisfied = [];
+  for (const cmd of ['pip install "numpy>=2"', `pip install "numpy==${npver}"`, 'pip install --prefix /home/pgp numpy', 'pip install --user numpy']) {
+    const r = await ok(cmd);
+    assert.match(`${r.stdout}\n${r.stderr}`, /Requirement already satisfied: numpy/, `${cmd}: ${r.stdout}${r.stderr}`);
+    satisfied.push(cmd);
+  }
+  const nodeps = await ok('pip install --target /home/pgt --no-deps hs_needs_numpy && ls /home/pgt');
+  assert.match(nodeps.stdout, /Successfully installed hs.needs.numpy-1\.0/, nodeps.stdout);
+  assert.match(nodeps.stdout, /^hs_needs_numpy$/m, nodeps.stdout);
+  assert.doesNotMatch(nodeps.stdout, /^numpy/m, `--no-deps leaves numpy out of the target: ${nodeps.stdout}`);
+
   // Fresh venv without system site-packages: natives missing → refuse; six ok.
   await ok('python3 -m venv /home/pgv');
   await fail('/home/pgv/bin/pip install numpy');
@@ -115,6 +144,8 @@ with zipfile.ZipFile(f"/home/pgwheels/{name}-{ver}-py3-none-any.whl", "w") as z:
 
   console.log(
     'pip-guard: with pydata present natives are satisfied and deps install; '
+      + `${refused.join(', ')} stop at once with the installed numpy ${npver} and why pip can't use it; `
+      + `${satisfied.join(', ')} are already satisfied; --target --no-deps of a package that needs numpy installs without it; `
       + 'a plain venv refuses numpy and still installs six',
   );
 }

@@ -18,8 +18,8 @@ sources:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasix-zlib/-/wasix-zlib-1.3.1-3.tgz"
     sha256: "f55d56c0837722e5d1e309f4344f723c95c7f68cd3ddb3089d6b4c025aaf14c7"
   wasix_openssl:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openssl/-/wasix-openssl-3.5.9-4.tgz"
-    sha256: "47629bd4e1f53ee1aa32e3ef150cd744c4eb242632f8bad2818c631aa6c645b7"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openssl/-/wasix-openssl-3.5.10-1.tgz"
+    sha256: "15894d085fb76dcddb5b215dda1b00206fd5397aecbe423bcb6e28249c75cddf"
   # Built inside this recipe as static PIC archives (no other WASIX consumer
   # yet); same upstream pins as packages/bzip2, xz, sqlite3, ncurses-utils.
   bzip2:
@@ -109,3 +109,14 @@ about:
     the user site or the venv, ahead of the zip; pip can't uninstall the
     zip's pip ("No files were found to uninstall"), as upstream pip says
     for a distribution whose RECORD has no files on disk.
+    Since 3.15.3-5 python.wasm links wasix-openssl 3.5.10-1 (homescoop#2461).
+    CPython's socket module uses its own getaddrinfo (getaddrinfo.c, as
+    configure can't check the libc's when cross-compiling), which takes
+    gethostbyname's h_errno. The sysroot's libc turns every __wasi_resolve
+    error into EAI_NONAME, so a SERVFAIL was "no address associated with
+    hostname"; lookup_name_wrap.c, linked with -Wl,--wrap=__lookup_name,
+    returns EAI_AGAIN when __wasi_resolve failed with ETIMEDOUT or EAGAIN
+    (homescoop#2141). _slicc_pip also refuses a native py-* name that is
+    installed when pip wouldn't use the installed copy (a specifier it
+    doesn't satisfy, --target, --ignore-installed, --force-reinstall,
+    --upgrade; homescoop#2008).

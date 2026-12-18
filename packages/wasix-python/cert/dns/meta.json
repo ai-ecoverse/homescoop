@@ -1,0 +1,9 @@
+{
+  "harness": "slicc-kernel",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
+  "users": "enforce",
+  "uplink": {
+    "nameserver": "100.100.100.100"
+  },
+  "network": "The uplink routes 100.64.0.0/10 and names 100.100.100.100 its nameserver, so the kernel's DNS stub forwards every name the uplink doesn't know there, as DNS over TCP. dns.mjs scripts that peer: servfail.cert.test answers SERVFAIL, nxdomain.cert.test NXDOMAIN, and any other name an A record 100.64.7.7."
+}

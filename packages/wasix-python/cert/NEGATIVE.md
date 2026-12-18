@@ -1,3 +1,19 @@
+## stdlib.mjs, dns/dns.mjs and pip-guard.mjs: 3.15.3-4 links OpenSSL 3.5.9, calls a SERVFAIL a missing name, and lets pinned and --target installs past the pip guard (3.15.3-5; homescoop#2461, #2141; 2026-12-18)
+
+npm `@ai-ecoverse/wasix-python@3.15.3-4` (sha256 `3d3225ff…`) on slicc-kernel 1.195.29, users enforce, with `--soft`:
+
+- **`cert/stdlib.mjs`** fails 3 of 15 assertions. The TLS 1.3 row names `3.5.9`, `ssl.OPENSSL_VERSION` is `OpenSSL 3.5.9 29 Sep 2026`, and `OPENSSL_VERSION_NUMBER` is `0x30500090`, which CPython reads as `OPENSSL_VERSION_INFO` `(3, 5, 0, 9, 0)`.
+- **`cert/dns/dns.mjs`** (the extra run, with `cert/dns/meta.json`'s uplink) fails 3 of 10 assertions. `socket.getaddrinfo` and `socket.gethostbyname` of the name the nameserver answers SERVFAIL raise `socket.gaierror` 7, `no address associated with hostname.`, where `socket.EAI_AGAIN` is 2. The other rows pass on 3.15.3-4: the kernel forwards the lookups to `100.100.100.100:53`, NXDOMAIN is the same 7, NOERROR resolves `100.64.7.7`, and once the server answers, the retry resolves `100.64.7.8`. So the kernel already reported the failure, and only the libc lost it.
+- **`cert/pip-guard.mjs`**, in a cert directory with only py-numpy 2.5.4-5 and py-six installed: each of the seven new refusal rows fails. `numpy<2`, `NumPy>=1,<2`, `--target`, `--target` of the package requiring numpy, `--ignore-installed` and `--force-reinstall` end in pip's own `ERROR: Could not find a version that satisfies the requirement …` and `No matching distribution found for numpy`, with no hint; on an index, pip would go on to the sdist. `--upgrade numpy` exits 0 with `Requirement already satisfied`. The rows that must stay satisfied (`numpy>=2`, `numpy==2.5.4`, `--prefix`, `--user`) and `--target --no-deps` pass. The same tarball with this release's `_slicc_pip.py` in `lib/python315.zip`, its `.pyc` removed so zipimport compiles the new source, passes every new row. In both runs, the older rows for scipy, pandas, pillow, matplotlib, contourpy and kiwisolver fail (10 assertions), because that cert directory doesn't install them.
+
+These new rows pass on 3.15.3-4 too. They cover behaviour that needed no fix:
+
+- **`cert/isolated.mjs`:** the caller's `-X slicc_home=/tmp/fh/` rows, and `PYTHONHOME=/tmp/fh sudo python3 -I` and `-E` as `isopy`, with `env_keep PYTHONHOME`. Root's python keeps the package's `sys.prefix`, while `sudo python3` without either flag runs the fake `encodings.py`.
+- **`cert/sidemods.mjs`'s matplotlib row,** run as a spec with only its block, py-matplotlib 3.11.2-15 and its dependencies installed: `["3.11.2", true, true, true]`.
+- **`cert/pip-zip.mjs`'s tag rows (homescoop#2592),** with py-numpy and py-six installed. `sysconfig.get_platform()` is `wasi-0.0.0-wasm32`, pip's platforms are `any` and `wasi_0_0_0_wasm32`, and `pip check` reports exactly `numpy 2.5.4 is not supported on this platform`. pip refuses `hs_tagged-1.0-cp315-cp315-wasix_wasm32.whl` and installs the same wheel tagged `cp315-cp315-wasi_0_0_0_wasm32`.
+
+**`lookup_name_wrap.c`:** a test program that calls `gethostbyname`, linked with this build's flags (dynamic-main, PIC, wasix-sysroot 2025.9.30-45) and `-Wl,--wrap=__lookup_name`, has `gethostbyname2_r` and `getaddrinfo` calling `__wrap___lookup_name`, which calls the libc's `__lookup_name`. Without the flag, both call `__lookup_name` directly.
+
 ## pip-zip.mjs: 3.15.3-3 has pip unpacked, and its ensurepip doesn't know the zip (3.15.3-4; homescoop#2557; 2026-12-18)
 
 On slicc-kernel 1.195.29, users enforce, with `@ai-ecoverse/wasm-tls-engine` installed:

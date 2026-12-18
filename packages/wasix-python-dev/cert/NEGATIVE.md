@@ -1,3 +1,7 @@
+## pair.mjs: 3.15.3-4 is not this release's pair (3.15.3-5; homescoop#2461, #2141; 2026-12-18)
+
+`node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-4` (sha256 `ae6b88c1…`), with npm wasix-python 3.15.3-4 as `--runtime`, fails: `@ai-ecoverse/wasix-python-dev@3.15.3-4: packages/wasix-python is 3.15.3-5; the two are one version, bump them together`. The spec is unchanged. This release's package comes from the same build as wasix-python 3.15.3-5, which links OpenSSL 3.5.10 and `lookup_name_wrap.c`: `libpython3.15.a`'s `_ssl` and `_hashlib` objects are compiled against OpenSSL 3.5.10's headers, and both `.pc` files' `Libs.private`, which is configure's `LIBS`, gains `-Wl,--wrap=__lookup_name`.
+
 ## pair.mjs: the 0.0.0 name stub, and builds that aren't the pair (3.15.3-2; homescoop#2557; 2026-12-17)
 
 The only earlier version, npm `@ai-ecoverse/wasix-python-dev@0.0.0` (the name stub, sha256 `44e86f5b…`, `package.json` and `README.md` only), fails `node packages/wasix-python-dev/cert/pair.mjs <stub.tgz>`: its version isn't packages/wasix-python's 3.15.3-2, its licence is `PSF-2.0 AND GPL-3.0-or-later`, it has no `homescoop.upstream`, and it lacks `LICENSE`, `THIRD-PARTY-NOTICES.md`, the archive, both `.pc` and the headers.

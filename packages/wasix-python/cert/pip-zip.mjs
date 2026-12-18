@@ -48,6 +48,36 @@ p = certifi.where()
 print(p, os.path.isfile(p), os.path.dirname(p) == tempfile.gettempdir())
 `;
 
+const TAGS = String.raw`
+import json, sysconfig
+from email.parser import Parser
+from pip._internal.metadata import get_default_environment
+from pip._internal.utils.compatibility_tags import get_supported
+from pip._vendor.packaging.tags import parse_tag
+supported = get_supported()
+names = {str(t) for t in supported}
+dists = {}
+for d in get_default_environment().iter_installed_distributions():
+    try:
+        text = d.read_text("WHEEL")
+    except FileNotFoundError:
+        continue
+    tags = sorted({str(t) for line in Parser().parsestr(text).get_all("Tag", []) for t in parse_tag(line)})
+    dists[d.raw_name] = [str(d.version), tags, bool(names.intersection(tags))]
+print(json.dumps({"platform": sysconfig.get_platform(), "platforms": sorted({t.platform for t in supported}), "dists": dists}))
+`;
+
+const TAGGED = String.raw`
+import base64, hashlib, sys, zipfile
+tag = sys.argv[2]
+files = {"hs_tagged/__init__.py": b"VALUE = 7\n", "hs_tagged-1.0.dist-info/METADATA": b"Metadata-Version: 2.1\nName: hs_tagged\nVersion: 1.0\n", "hs_tagged-1.0.dist-info/WHEEL": f"Wheel-Version: 1.0\nGenerator: homescoop\nRoot-Is-Purelib: false\nTag: {tag}\n".encode()}
+rec = [f"{n},sha256={base64.urlsafe_b64encode(hashlib.sha256(b).digest()).rstrip(b'=').decode()},{len(b)}" for n, b in files.items()] + ["hs_tagged-1.0.dist-info/RECORD,,"]
+files["hs_tagged-1.0.dist-info/RECORD"] = ("\n".join(rec) + "\n").encode()
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    for n, b in files.items():
+        z.writestr(zipfile.ZipInfo(n, (2026, 1, 1, 0, 0, 0)), b)
+`;
+
 export default async function (ctx) {
   const { run, write, read, readBytes, page, assert, npmName } = ctx;
   const manifest = JSON.parse(await read(`/node_modules/${npmName}/package.json`));
@@ -88,8 +118,29 @@ export default async function (ctx) {
   const chk = await sh('pip check');
   const lines = chk.stdout.trim().split('\n').filter(Boolean);
   const unsupported = lines.filter((l) => / is not supported on this platform$/.test(l));
-  assert.ok(chk.status === 0 ? lines.join('\n') === 'No broken requirements found.' : chk.status === 1 && unsupported.length === lines.length, `pip check runs and finds no broken requirements; it reports only the py-* side-module packages discovery put on sys.path, whose wasm32-wasix wheel tags upstream pip doesn't count as this platform's: rc=${chk.status}\n${chk.stdout}${chk.stderr}`);
+  const tr = await run(['python3', '-c', TAGS], { cwd: '/home', env });
+  assert.equal(tr.status, 0, `the tag probe: ${tr.stdout}${tr.stderr}`);
+  const tags = JSON.parse(tr.stdout);
+  const tagShow = JSON.stringify(tags);
+  assert.equal(tags.platform, 'wasi-0.0.0-wasm32', `sysconfig.get_platform() is the libc uname's wasi-0.0.0-wasm32, which wasi-uv's platform patch reads too (homescoop#2592): ${tagShow}`);
+  assert.deepEqual(tags.platforms, ['any', 'wasi_0_0_0_wasm32'], `upstream pip and packaging have no WASI platform, so the generic one is sysconfig.get_platform() normalised; no wasix_wasm32 (homescoop#2592): ${tagShow}`);
+  const off = Object.entries(tags.dists).filter(([, [, , fits]]) => !fits);
+  const want = off.map(([name, [v]]) => `${name} ${v} is not supported on this platform`).sort();
+  assert.ok(off.every(([, [, t]]) => t.length > 0 && t.every((x) => x.endsWith('-wasix_wasm32'))), `every distribution pip check calls unsupported is a py-* whose WHEEL tags only name wasix_wasm32, a tag no installer computes for this python; the py-* builds fix their WHEEL tags (homescoop#2592): ${tagShow}`);
+  assert.deepEqual(unsupported.sort(), want, `pip check reports exactly the distributions whose WHEEL tags miss pip's tags for this python, the py-* side-module packages discovery put on sys.path (homescoop#2592): rc=${chk.status}\n${chk.stdout}${chk.stderr}\n${tagShow}`);
+  assert.ok(chk.status === 0 ? lines.join('\n') === 'No broken requirements found.' && want.length === 0 : chk.status === 1 && unsupported.length === lines.length, `pip check finds no broken requirements; its only complaint is homescoop#2592's wheel tags: rc=${chk.status}\n${chk.stdout}${chk.stderr}`);
   assert.ok(!unsupported.some((l) => /^pip /.test(l)), `pip itself is fine: ${chk.stdout}`);
+  await ok('rm -rf /home/tagw && mkdir -p /home/tagw');
+  for (const tag of ['cp315-cp315-wasix_wasm32', 'cp315-cp315-wasi_0_0_0_wasm32']) {
+    const tw = await run(['python3', '-c', TAGGED, `/home/tagw/hs_tagged-1.0-${tag}.whl`, tag], { cwd: '/home' });
+    assert.equal(tw.status, 0, `the ${tag} wheel: ${tw.stderr}`);
+  }
+  const wasix = await sh('pip install --user --no-deps --no-index /home/tagw/hs_tagged-1.0-cp315-cp315-wasix_wasm32.whl');
+  assert.notEqual(wasix.status, 0, `pip refuses a local wheel tagged cp315-cp315-wasix_wasm32 on this python (homescoop#2592): ${wasix.stdout}`);
+  assert.match(`${wasix.stdout}${wasix.stderr}`, /hs_tagged-1\.0-cp315-cp315-wasix_wasm32\.whl is not a supported wheel on this platform/, `${wasix.stdout}${wasix.stderr}`);
+  const wasi = await ok('pip install --user --no-deps --no-index /home/tagw/hs_tagged-1.0-cp315-cp315-wasi_0_0_0_wasm32.whl && python3 -c "import hs_tagged; print(hs_tagged.VALUE)" && pip uninstall -y hs_tagged');
+  assert.match(wasi.stdout, /^Successfully installed hs[-_]tagged-1\.0$/m, `pip installs the same wheel tagged cp315-cp315-wasi_0_0_0_wasm32 (homescoop#2592): ${wasi.stdout}`);
+  assert.match(wasi.stdout, /^7$/m, wasi.stdout);
 
   const base = await ok(`python3 -m pip uninstall -y pip; ls '${o.site}'; pip --version`);
   assert.match(base.stdout, new RegExp(`^Found existing installation: pip ${Vre}\nCan't uninstall 'pip'\\. No files were found to uninstall\\.$`, 'm'), `pip uninstall of the base pip: upstream pip finds none of its RECORD's files on disk and says so, rc 0: ${base.stdout}${base.stderr}`);
@@ -152,5 +203,5 @@ export default async function (ctx) {
   assert.match(dl.stdout, /^left: 0$/m, `pip leaves nothing in TMPDIR, its cacert.pem copy included: ${dl.stdout}`);
   const log = await page.evaluate(() => window.hsLog);
   assert.deepEqual(log, ['https://registry.cert.test/simple/hs-demo/', 'https://registry.cert.test/files/hs_demo-1.0-py3-none-any.whl'], `the registry saw the index and the wheel over https: ${JSON.stringify(log)}`);
-  console.log(`pip-zip: site-packages/pip-${V}.zip (${o.py} .py, each with its .pyc; stored) on sys.path through pip.pth; pip, pip3 and python -m pip run it; uninstalling it says "No files were found to uninstall"; a venv's ensurepip runs it; pip install --user --upgrade pip and --upgrade pip in a venv install pip ${NEW} unpacked, ahead of it; certifi's temporary cacert.pem is gone after the run, and pip download over https works`);
+  console.log(`pip-zip: site-packages/pip-${V}.zip (${o.py} .py, each with its .pyc; stored) on sys.path through pip.pth; pip, pip3 and python -m pip run it; uninstalling it says "No files were found to uninstall"; a venv's ensurepip runs it; pip install --user --upgrade pip and --upgrade pip in a venv install pip ${NEW} unpacked, ahead of it; certifi's temporary cacert.pem is gone after the run, and pip download over https works; pip computes platform tags ${tags.platforms.join(' and ')} from sysconfig.get_platform() ${tags.platform}, so pip check calls ${want.length} py-* tagged wasix_wasm32 unsupported and pip refuses a local cp315-cp315-wasix_wasm32 wheel while it installs the same wheel tagged cp315-cp315-wasi_0_0_0_wasm32 (homescoop#2592: the py-* WHEEL tags, not pip)`);
 }
