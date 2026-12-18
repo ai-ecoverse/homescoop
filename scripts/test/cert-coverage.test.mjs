@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { compare, KERNEL } from '../cert-kernel-floor.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOST_HARNESSES = ['host-node', 'host-smoke'];
@@ -34,6 +35,16 @@ const NO_USERS_ENFORCE = [
   'wasi-ripgrep', // #819
   'wasi-uv', // #772
 ];
+
+const USERS_KERNEL_FLOOR = '1.57.0';
+
+const USERS_ON_KERNEL_WITHOUT_USERS = {
+  'ncurses-utils': '#1850',
+  diffutils: '#1220',
+  less: '#1592',
+  patch: '#1851',
+  gawk: '#1221',
+};
 
 function recipes(dir = root) {
   return readdirSync(join(dir, 'packages'))
@@ -134,6 +145,22 @@ export function needsUsersEnforce(pkg, meta, dir = root) {
   return true;
 }
 
+export function usersOnKernelWithoutUsers(pkg, meta, devPin, dir = root) {
+  const version = (spec) => spec.slice(spec.lastIndexOf('@') + 1);
+  const runs = [{ key: pkg, what: 'the cert kernel', kernel: meta.kernel ? version(meta.kernel) : devPin, users: meta.users }];
+  for (const e of Array.isArray(meta.extra_kernels) ? meta.extra_kernels : []) {
+    if (!e || typeof e !== 'object' || e.specs === undefined || typeof e.kernel !== 'string') continue;
+    const sub = e.cert ? readJson(join(dir, 'packages', pkg, 'cert', e.cert, 'meta.json')) : null;
+    runs.push({ key: `${pkg} extra_kernels ${version(e.kernel)}`, what: 'the extra kernel', kernel: version(e.kernel), users: e.users || (sub ?? meta).users });
+  }
+  return runs
+    .filter((r) => (r.users === 'enforce' || r.users === 'report') && compare(r.kernel, USERS_KERNEL_FLOOR) < 0)
+    .map((r) => ({
+      key: r.key,
+      msg: `packages/${pkg}/cert/meta.json: users is "${r.users}", but ${r.what} ${KERNEL}@${r.kernel} predates users (>= ${USERS_KERNEL_FLOOR}), so it checks nothing`,
+    }));
+}
+
 function sameSet(actual, allow, what) {
   const fresh = actual.filter((a) => !allow.includes(a.key));
   const stale = allow.filter((a) => !actual.some((x) => x.key === a));
@@ -174,6 +201,49 @@ test('a command package\'s cert boots the kernel with users enforce (#772)', () 
     }
   }
   sameSet(bad, NO_USERS_ENFORCE, 'users');
+});
+
+test('a cert with users enforce or report boots a kernel that has users (#819)', () => {
+  const devPin = readJson(join(root, 'package.json')).devDependencies[KERNEL];
+  const bad = [];
+  for (const p of recipes()) {
+    const meta = readJson(join(root, 'packages', p, 'cert', 'meta.json'));
+    if (meta) bad.push(...usersOnKernelWithoutUsers(p, meta, devPin));
+  }
+  assert.deepEqual(Object.entries(USERS_ON_KERNEL_WITHOUT_USERS).filter(([, issue]) => !/^#\d+$/.test(issue)), []);
+  sameSet(bad, Object.keys(USERS_ON_KERNEL_WITHOUT_USERS), 'users kernel');
+});
+
+test('users on a kernel without users: the cert kernel, the dev-pin and extra_kernels that run specs', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'homescoop-cert-coverage-'));
+  const keys = (meta, devPin = '1.205.2') => usersOnKernelWithoutUsers('x', meta, devPin, dir).map((f) => f.key);
+  const k = (v) => `${KERNEL}@${v}`;
+  try {
+    mkdirSync(join(dir, 'packages', 'x', 'cert', 'sub'), { recursive: true });
+    assert.deepEqual(keys({ users: 'enforce', kernel: k('1.56.2') }), ['x']);
+    assert.deepEqual(keys({ users: 'report', kernel: k('1.26.6') }), ['x']);
+    assert.deepEqual(keys({ users: 'enforce', kernel: k('1.57.0') }), []);
+    assert.deepEqual(keys({ users: 'off', kernel: k('1.17.4') }), []);
+    assert.deepEqual(keys({ kernel: k('1.17.4') }), []);
+    assert.deepEqual(keys({ users: 'enforce' }), []);
+    assert.deepEqual(keys({ users: 'enforce' }, '1.30.0'), ['x']);
+    const extras = [
+      'a note on 1.26.6',
+      { kernel: k('1.26.6'), why: 'ci only', ci: ['true'] },
+      { kernel: k('1.26.6'), why: 'off', specs: true, users: 'off' },
+      { kernel: k('1.26.6'), why: 'sub', specs: ['a.mjs'], cert: 'sub' },
+      { kernel: k('1.30.0'), why: 'inherits', specs: true },
+      { kernel: k('1.88.0'), why: 'new', specs: true },
+    ];
+    assert.deepEqual(keys({ users: 'enforce', kernel: k('1.132.1'), extra_kernels: extras }), ['x extra_kernels 1.26.6', 'x extra_kernels 1.30.0']);
+    writeFileSync(join(dir, 'packages', 'x', 'cert', 'sub', 'meta.json'), JSON.stringify({ users: 'off' }));
+    assert.deepEqual(keys({ users: 'enforce', kernel: k('1.132.1'), extra_kernels: extras }), ['x extra_kernels 1.30.0']);
+    assert.deepEqual(keys({ kernel: k('1.132.1'), extra_kernels: [{ kernel: k('1.26.6'), why: 'own', specs: true, users: 'enforce' }] }), ['x extra_kernels 1.26.6']);
+    const [f] = usersOnKernelWithoutUsers('gawk', { users: 'enforce', kernel: k('1.30.0') }, '1.205.2', dir);
+    assert.equal(f.msg, 'packages/gawk/cert/meta.json: users is "enforce", but the cert kernel @ai-ecoverse/slicc-kernel@1.30.0 predates users (>= 1.57.0), so it checks nothing');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('the lint finds what it should', () => {
