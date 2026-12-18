@@ -36,6 +36,7 @@
 #define SLICC_PORT 7117
 #define SLICC_TIMEOUT 330
 #define SLICC_FRAME_MAX 65536
+#define SLICC_JSON_DEPTH 32
 #define SLICC_ARGV_MAX 32768
 #define SLICC_RESERVED_LOW 600
 #define SLICC_RESERVED_HIGH 1023
@@ -296,7 +297,7 @@ static int recv_exact(int fd, char *out, size_t len, long long deadline, const s
   return GOT_FRAME;
 }
 
-static int recv_frame(int fd, char **out, long long deadline, const sigset_t *wait) {
+static int recv_frame(int fd, char **out, size_t *size, long long deadline, const sigset_t *wait) {
   unsigned char head[4];
   int r = recv_exact(fd, (char *)head, 4, deadline, wait);
   if (r != GOT_FRAME) return r;
@@ -311,36 +312,295 @@ static int recv_frame(int fd, char **out, long long deadline, const sigset_t *wa
   }
   data[len] = 0;
   *out = data;
+  *size = len;
   return GOT_FRAME;
 }
 
-static int json_string(const char *json, const char *key, char *out, size_t cap) {
-  char needle[64];
-  snprintf(needle, sizeof needle, "\"%s\":\"", key);
-  const char *p = strstr(json, needle);
-  if (!p || cap == 0) return -1;
-  p += strlen(needle);
-  size_t n = 0;
-  while (*p && *p != '"') {
-    char c = *p++;
-    if (c == '\\' && *p) {
-      char e = *p++;
-      if (e == 'n')
-        c = '\n';
-      else if (e == 't')
-        c = '\t';
-      else if (e == 'u' && strlen(p) >= 4) {
-        char hex[5] = {p[0], p[1], p[2], p[3], 0};
-        long code = strtol(hex, NULL, 16);
-        p += 4;
-        c = code > 0 && code < 0x80 ? (char)code : '?';
-      } else
-        c = e;
-    }
-    if (n + 1 < cap) out[n++] = c;
-  }
-  out[n] = 0;
+struct json {
+  const unsigned char *p;
+  const unsigned char *end;
+  int depth;
+};
+
+struct field {
+  char *out;
+  size_t cap;
+  size_t len;
+  int seen;
+};
+
+struct reply {
+  char op[16];
+  char answer[16];
+  char text[1024];
+  struct field fields[3];
+};
+
+static int json_value(struct json *j, struct reply *r);
+
+static void json_space(struct json *j) {
+  while (j->p < j->end && (*j->p == ' ' || *j->p == '\t' || *j->p == '\n' || *j->p == '\r')) j->p++;
+}
+
+static int json_take(struct json *j, unsigned char c) {
+  json_space(j);
+  if (j->p >= j->end || *j->p != c) return -1;
+  j->p++;
   return 0;
+}
+
+static int json_hex(struct json *j, unsigned long *out) {
+  if (j->end - j->p < 4) return -1;
+  unsigned long v = 0;
+  for (int i = 0; i < 4; i++) {
+    unsigned char c = *j->p++;
+    v <<= 4;
+    if (c >= '0' && c <= '9')
+      v |= (unsigned long)(c - '0');
+    else if (c >= 'a' && c <= 'f')
+      v |= (unsigned long)(c - 'a' + 10);
+    else if (c >= 'A' && c <= 'F')
+      v |= (unsigned long)(c - 'A' + 10);
+    else
+      return -1;
+  }
+  *out = v;
+  return 0;
+}
+
+static int utf8_next(struct json *j, unsigned long *cp) {
+  const unsigned char *p = j->p;
+  size_t left = (size_t)(j->end - p);
+  unsigned long v;
+  int n;
+  if (p[0] < 0x80) {
+    *cp = p[0];
+    j->p++;
+    return 0;
+  }
+  if (p[0] >= 0xc2 && p[0] <= 0xdf) {
+    n = 1;
+    v = p[0] & 0x1f;
+  } else if (p[0] >= 0xe0 && p[0] <= 0xef) {
+    n = 2;
+    v = p[0] & 0x0f;
+  } else if (p[0] >= 0xf0 && p[0] <= 0xf4) {
+    n = 3;
+    v = p[0] & 0x07;
+  } else {
+    return -1;
+  }
+  if (left < (size_t)n + 1) return -1;
+  for (int i = 1; i <= n; i++) {
+    if ((p[i] & 0xc0) != 0x80) return -1;
+    v = (v << 6) | (p[i] & 0x3f);
+  }
+  if (n == 2 && (v < 0x800 || (v >= 0xd800 && v <= 0xdfff))) return -1;
+  if (n == 3 && (v < 0x10000 || v > 0x10ffff)) return -1;
+  *cp = v;
+  j->p += n + 1;
+  return 0;
+}
+
+static size_t utf8_put(unsigned long cp, char *out) {
+  if (cp < 0x80) {
+    out[0] = (char)cp;
+    return 1;
+  }
+  if (cp < 0x800) {
+    out[0] = (char)(0xc0 | (cp >> 6));
+    out[1] = (char)(0x80 | (cp & 0x3f));
+    return 2;
+  }
+  if (cp < 0x10000) {
+    out[0] = (char)(0xe0 | (cp >> 12));
+    out[1] = (char)(0x80 | ((cp >> 6) & 0x3f));
+    out[2] = (char)(0x80 | (cp & 0x3f));
+    return 3;
+  }
+  out[0] = (char)(0xf0 | (cp >> 18));
+  out[1] = (char)(0x80 | ((cp >> 12) & 0x3f));
+  out[2] = (char)(0x80 | ((cp >> 6) & 0x3f));
+  out[3] = (char)(0x80 | (cp & 0x3f));
+  return 4;
+}
+
+static int json_string(struct json *j, struct field *f) {
+  static const char escapes[] = "\"\\/bfnrt";
+  static const char decoded[] = "\"\\/\b\f\n\r\t";
+  size_t kept = 0, len = 0;
+  int full = 0;
+  if (json_take(j, '"') != 0) return -1;
+  for (;;) {
+    unsigned long cp;
+    if (j->p >= j->end) return -1;
+    if (*j->p == '"') {
+      j->p++;
+      break;
+    }
+    if (*j->p < 0x20) return -1;
+    if (*j->p == '\\') {
+      if (++j->p >= j->end) return -1;
+      unsigned char e = *j->p++;
+      if (e == 'u') {
+        if (json_hex(j, &cp) != 0) return -1;
+        if (cp >= 0xdc00 && cp <= 0xdfff) return -1;
+        if (cp >= 0xd800 && cp <= 0xdbff) {
+          unsigned long low;
+          if (j->end - j->p < 2 || j->p[0] != '\\' || j->p[1] != 'u') return -1;
+          j->p += 2;
+          if (json_hex(j, &low) != 0 || low < 0xdc00 || low > 0xdfff) return -1;
+          cp = 0x10000 + ((cp - 0xd800) << 10) + (low - 0xdc00);
+        }
+      } else {
+        const char *at = memchr(escapes, e, sizeof escapes - 1);
+        if (!at) return -1;
+        cp = (unsigned char)decoded[at - escapes];
+      }
+    } else if (utf8_next(j, &cp) != 0) {
+      return -1;
+    }
+    if (cp == 0) return -1;
+    char enc[4];
+    size_t n = utf8_put(cp, enc);
+    if (f && !full && kept + n < f->cap) {
+      memcpy(f->out + kept, enc, n);
+      kept += n;
+    } else {
+      full = 1;
+    }
+    len += n;
+  }
+  if (f) {
+    f->out[kept] = 0;
+    f->len = len;
+  }
+  return 0;
+}
+
+static int json_word(struct json *j, const char *word) {
+  size_t n = strlen(word);
+  if ((size_t)(j->end - j->p) < n || memcmp(j->p, word, n) != 0) return -1;
+  j->p += n;
+  return 0;
+}
+
+static int json_digits(struct json *j) {
+  const unsigned char *start = j->p;
+  while (j->p < j->end && *j->p >= '0' && *j->p <= '9') j->p++;
+  return j->p > start ? 0 : -1;
+}
+
+static int json_number(struct json *j) {
+  if (j->p < j->end && *j->p == '-') j->p++;
+  if (j->p < j->end && *j->p == '0')
+    j->p++;
+  else if (json_digits(j) != 0)
+    return -1;
+  if (j->p < j->end && *j->p == '.') {
+    j->p++;
+    if (json_digits(j) != 0) return -1;
+  }
+  if (j->p < j->end && (*j->p == 'e' || *j->p == 'E')) {
+    j->p++;
+    if (j->p < j->end && (*j->p == '+' || *j->p == '-')) j->p++;
+    if (json_digits(j) != 0) return -1;
+  }
+  return 0;
+}
+
+static struct field *json_field(struct reply *r, const struct field *key) {
+  static const char *const names[] = {"op", "answer", "text"};
+  for (int i = 0; r && i < 3; i++)
+    if (key->len == strlen(names[i]) && memcmp(key->out, names[i], key->len) == 0) return &r->fields[i];
+  return NULL;
+}
+
+static int json_object(struct json *j, struct reply *r) {
+  if (json_take(j, '{') != 0 || ++j->depth > SLICC_JSON_DEPTH) return -1;
+  json_space(j);
+  if (j->p < j->end && *j->p == '}') {
+    j->p++;
+    j->depth--;
+    return 0;
+  }
+  for (;;) {
+    char name[16];
+    struct field key = {.out = name, .cap = sizeof name};
+    if (json_string(j, &key) != 0 || json_take(j, ':') != 0) return -1;
+    struct field *slot = json_field(r, &key);
+    if (slot) {
+      if (slot->seen || json_string(j, slot) != 0) return -1;
+      slot->seen = 1;
+    } else if (json_value(j, NULL) != 0) {
+      return -1;
+    }
+    json_space(j);
+    if (j->p < j->end && *j->p == ',') {
+      j->p++;
+      continue;
+    }
+    if (json_take(j, '}') != 0) return -1;
+    j->depth--;
+    return 0;
+  }
+}
+
+static int json_array(struct json *j) {
+  if (json_take(j, '[') != 0 || ++j->depth > SLICC_JSON_DEPTH) return -1;
+  json_space(j);
+  if (j->p < j->end && *j->p == ']') {
+    j->p++;
+    j->depth--;
+    return 0;
+  }
+  for (;;) {
+    if (json_value(j, NULL) != 0) return -1;
+    json_space(j);
+    if (j->p < j->end && *j->p == ',') {
+      j->p++;
+      continue;
+    }
+    if (json_take(j, ']') != 0) return -1;
+    j->depth--;
+    return 0;
+  }
+}
+
+static int json_value(struct json *j, struct reply *r) {
+  json_space(j);
+  if (j->p >= j->end) return -1;
+  switch (*j->p) {
+  case '{':
+    return json_object(j, r);
+  case '[':
+    return json_array(j);
+  case '"':
+    return json_string(j, NULL);
+  case 't':
+    return json_word(j, "true");
+  case 'f':
+    return json_word(j, "false");
+  case 'n':
+    return json_word(j, "null");
+  default:
+    return *j->p == '-' || (*j->p >= '0' && *j->p <= '9') ? json_number(j) : -1;
+  }
+}
+
+static int parse_reply(const char *data, size_t len, struct reply *r) {
+  struct json j = {(const unsigned char *)data, (const unsigned char *)data + len, 0};
+  memset(r, 0, sizeof *r);
+  r->fields[0] = (struct field){.out = r->op, .cap = sizeof r->op};
+  r->fields[1] = (struct field){.out = r->answer, .cap = sizeof r->answer};
+  r->fields[2] = (struct field){.out = r->text, .cap = sizeof r->text};
+  if (json_object(&j, r) != 0) return -1;
+  json_space(&j);
+  return j.p == j.end && r->fields[0].seen ? 0 : -1;
+}
+
+static int is(const struct field *f, const char *want) {
+  return f->seen && f->len == strlen(want) && memcmp(f->out, want, f->len) == 0;
 }
 
 struct options {
@@ -430,7 +690,8 @@ static int ask(pam_handle_t *pamh, const struct options *o) {
   trap_signals(&traps);
   for (;;) {
     char *frame = NULL;
-    int r = recv_frame(fd, &frame, deadline, &traps.wait);
+    size_t size = 0;
+    int r = recv_frame(fd, &frame, &size, deadline, &traps.wait);
     if (r == GOT_SIGNAL) {
       say(pamh, PAM_ERROR_MSG, "sudo: the request was withdrawn");
       result = PAM_AUTH_ERR;
@@ -446,21 +707,24 @@ static int ask(pam_handle_t *pamh, const struct options *o) {
       result = PAM_AUTHINFO_UNAVAIL;
       break;
     }
-    char op[32] = "", text[1024] = "", answer[32] = "";
-    json_string(frame, "op", op, sizeof op);
-    json_string(frame, "text", text, sizeof text);
-    json_string(frame, "answer", answer, sizeof answer);
+    struct reply got;
+    int parsed = parse_reply(frame, size, &got) == 0;
     free(frame);
-    if (strcmp(op, "info") == 0) {
+    const struct field *op = &got.fields[0], *answer = &got.fields[1], *text = &got.fields[2];
+    if (parsed && is(op, "info")) {
       /* sudo prints PAM_TEXT_INFO on stdout, which would end up in $(sudo ...). */
-      if (*text && info) say(pamh, PAM_ERROR_MSG, text);
+      if (text->len && info) say(pamh, PAM_ERROR_MSG, got.text);
       continue;
     }
-    if (strcmp(op, "reply") != 0) continue;
-    if (strcmp(answer, "allow") == 0) {
+    if (!parsed || !is(op, "reply") || !answer->seen) {
+      say(pamh, PAM_ERROR_MSG, "slicc: the approver's reply was not understood");
+      result = PAM_AUTH_ERR;
+      break;
+    }
+    if (is(answer, "allow")) {
       result = PAM_SUCCESS;
     } else {
-      say(pamh, PAM_ERROR_MSG, *text ? text : "sudo: approval denied");
+      say(pamh, PAM_ERROR_MSG, text->len ? got.text : "sudo: approval denied");
       result = PAM_AUTH_ERR;
     }
     break;

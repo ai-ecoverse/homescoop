@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/unkernel-pam-slicc",
-  "version": "0.1.0-1",
-  "description": "pam_slicc.so: sudo and su in an unkernel aarch64 guest ask SLICC's browser UI for approval over vsock",
+  "version": "0.1.0-2",
+  "description": "Browser approval for sudo and su in SLICC's Linux guests.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
