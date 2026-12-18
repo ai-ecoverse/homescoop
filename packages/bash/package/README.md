@@ -46,6 +46,10 @@ list with the files each one changes is in `THIRD-PARTY-NOTICES.md`):
 - `readline-sigint-discard.patch`: a ^C while bash takes an accepted line
   drops that line (never "leep" for "sleep"); a ^C noticed late leaves the
   next line whole, minus what was typed before it.
+- `readline-resize-after-accept.patch` (5.3.0-24): a terminal resize that
+  lands just after Enter no longer draws the prompt and the command a second
+  time on the row the command's output goes to. Upstream readline 8.3 does
+  that natively too.
 
 Since 5.3.0-18 a signal bash sends itself with its default action
 (`kill -TERM $$`, `kill -9 $$`, a `timeout` script killing its own shell)
