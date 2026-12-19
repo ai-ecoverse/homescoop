@@ -1,5 +1,43 @@
 # py-cryptography: negative proof
 
+## 51.0.1-2 cert: python and _rust link the same OpenSSL again (homescoop#2461; 2026-12-19)
+
+wasix-python 3.15.3-5 (#2604) links wasix-openssl 3.5.10-1, the copy `_rust`
+links too, so `threads.mjs` again requires python.wasm's `ssl.OPENSSL_VERSION`
+to equal `_rust`'s `openssl_version_text()`. `cert/meta.json` installs
+wasix-python 3.15.3-5 and py-cffi 2.1.1-3: 2.1.1-2 takes wasix-python
+`>=3.15.0-1 <3.15.1`, which would nest a second python under it. Nothing is
+republished, so the cert runs on the published 51.0.1-2 tarball.
+
+The equality is skipped on one python only, the tarball's series floor.
+`python-range.mjs` runs every spec there too, and the floor (3.15.0-8 in
+51.0.1-2's `pythonSeries('3.15.0-8')`) links OpenSSL 3.5.9. The spec reads the
+floor from the installed package.json's wasix-python range, so it moves with
+the next release that raises it. On the floor, python's must be an OpenSSL 3
+and `_rust`'s the recipe's, and the threads and the default SSL context run
+with both copies loaded.
+
+Run with a throwaway ctx (`run`, `write`, `read`, `assert`) on slicc-kernel
+1.205.2's Node entry (the root package.json's cert kernel), users enforce,
+HOME in a mktemp dir. The packages were npm's `@ai-ecoverse/py-cryptography@51.0.1-2`,
+py-cffi 2.1.1-3 and py-pycparser 3.12.0-1, with each wasix-python in turn:
+
+- 3.15.3-5 passes: `python's ssl (OpenSSL 3.5.10 1 Dec 2026) makes a default
+  context next to _rust's own copy (OpenSSL 3.5.10 1 Dec 2026), the same release`.
+- 3.15.3-4 (OpenSSL 3.5.9) fails on the equality row. The threads, `_rust`'s
+  3.5.10 and the SSL context pass:
+
+```
+FAIL cert/threads.mjs
+python.wasm's ssl and _rust link the same OpenSSL 3.5.10 on wasix-python 3.15.3-4 (skipped only on the series floor 3.15.0-8): {"python":"3.15.3-4","range":">=3.15.0-8 <3.15.1 || …","threads":[0,1,2,3],"errors":[],"python_ssl":"OpenSSL 3.5.9 29 Sep 2026","cryptography":"OpenSSL 3.5.10 1 Dec 2026","ssl_ctx":true}
+```
+
+  main's `threads.mjs` passes on the same 3.15.3-4.
+- 3.15.0-8, the floor, passes: `python's ssl (OpenSSL 3.5.9 29 Sep 2026) makes
+  a default context next to _rust's own copy (OpenSSL 3.5.10 1 Dec 2026); on
+  wasix-python 3.15.0-8, the tarball's series floor, python's and _rust's
+  OpenSSL are not compared: the equality is skipped only there`.
+
 ## 51.0.1-2: OpenSSL 3.5.10 and encrypted OpenSSH keys (homescoop#2461, #2135; 2026-12-18)
 
 51.0.1-2 is 51.0.1 rebuilt against `@ai-ecoverse/wasix-openssl` 3.5.10-1
