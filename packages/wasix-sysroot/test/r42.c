@@ -6,6 +6,7 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <sys/utsname.h>
+#include <time.h>
 #include <unistd.h>
 
 static void put(const char *text, size_t n) {
@@ -38,7 +39,69 @@ static void line(const char *what, const char *text) {
   show(what);
 }
 
-int main(void) {
+static int shapes(void) {
+  struct stat st;
+  setenv("HOSTNAME", "r42-env", 1);
+  int gone = unlink("/etc/hostname") == 0 || errno == ENOENT;
+  printf("shapes: /etc/hostname %s\n", gone ? "removable" : "kept");
+  if (gone) {
+    int dir = mkdir("/etc/hostname", 0755);
+    printf("shapes: mkdir /etc/hostname: %s\n", dir ? strerror(errno) : "0");
+    show("directory");
+    rmdir("/etc/hostname");
+    int fd = open("/tmp/r42-target", O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd >= 0) { write(fd, "r42-link\n", 9); close(fd); }
+    printf("shapes: symlink to a file: %d\n", symlink("/tmp/r42-target", "/etc/hostname"));
+    show("symlink to a file");
+    unlink("/etc/hostname");
+    printf("shapes: symlink to /dev/zero: %d\n", symlink("/dev/zero", "/etc/hostname"));
+    show("symlink to /dev/zero");
+    unlink("/etc/hostname");
+    unlink("/tmp/r42-target");
+  }
+  put("r42\0nul\n", 8);
+  show("NUL inside the line");
+  put("r42-secret\n", 11);
+  printf("shapes: chmod 0600: %d\n", chmod("/etc/hostname", 0600));
+  printf("shapes: mode %o\n", stat("/etc/hostname", &st) == 0 ? (unsigned)(st.st_mode & 0777) : 0u);
+  show("root-only file, as root");
+  return 0;
+}
+
+static int cone(void) {
+  setenv("HOSTNAME", "r42-env", 1);
+  int fd = open("/etc/hostname", O_RDONLY);
+  printf("cone: read /etc/hostname: %s\n", fd >= 0 ? "opened" : strerror(errno));
+  if (fd >= 0) close(fd);
+  show("root-only file, as cone");
+  fd = open("/etc/hostname", O_WRONLY | O_TRUNC);
+  printf("cone: write /etc/hostname: %s\n", fd >= 0 ? "opened" : strerror(errno));
+  if (fd >= 0) close(fd);
+  return 0;
+}
+
+static int loop(void) {
+  char first[256], h[256];
+  struct timespec a, b;
+  unlink("/etc/hostname");
+  gethostname(first, sizeof first);
+  int same = 0;
+  clock_gettime(CLOCK_MONOTONIC, &a);
+  for (int i = 0; i < 2000; i++) {
+    gethostname(h, sizeof h);
+    same += !strcmp(h, first);
+  }
+  clock_gettime(CLOCK_MONOTONIC, &b);
+  long ms = (b.tv_sec - a.tv_sec) * 1000 + (b.tv_nsec - a.tv_nsec) / 1000000;
+  printf("loop: 2000 calls, %d the same (%s)\n", same, first);
+  printf("loop ms: %ld\n", ms);
+  return 0;
+}
+
+int main(int argc, char **argv) {
+  if (argc > 1 && !strcmp(argv[1], "shapes")) return shapes();
+  if (argc > 1 && !strcmp(argv[1], "cone")) return cone();
+  if (argc > 1 && !strcmp(argv[1], "loop")) return loop();
   struct stat st;
   const char *env = getenv("HOSTNAME");
   char kernel[64];

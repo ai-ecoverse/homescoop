@@ -45,3 +45,7 @@ about:
     musl does (before, the shell started with an empty environment). No new
     import: the floor stays >=1.195.29. Prelinked commands that call system()
     get the fix at their next relink.
+    Since -47, getaddrinfo and gethostbyname report a SERVFAIL or a
+    resolver timeout as EAI_AGAIN/TRY_AGAIN, as musl does; NXDOMAIN stays
+    EAI_NONAME. Prelinked commands that resolve names get it at their next
+    relink.
