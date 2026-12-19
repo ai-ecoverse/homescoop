@@ -13,7 +13,7 @@ It runs on the Python 3.15 series, the one seven's catalog and the
 older Python (homescoop#2431).
 
 It needs slicc-kernel 1.195.29 or later, the floor of the
-`@ai-ecoverse/wasix-python` 3.15.3-5 it depends on: `engines.slicc-kernel`
+`@ai-ecoverse/wasix-python` 3.15.3-6 it depends on: `engines.slicc-kernel`
 says so since 0.13.12-1. 0.13.10-2 still declared 1.104.1, uv's own floor,
 so on a kernel between the two it claimed support its Python doesn't
 (homescoop#2440, homescoop#2441).
@@ -34,15 +34,15 @@ scripts), `uv tool install|run|uninstall`, `uv pip compile`, `uv pip check`,
 
 Limits in seven:
 
-- **Catalog:** seven’s optional catalog does not offer this package yet (the
-  old `@ai-ecoverse/wasix-uv-shim` is retired under id `uv`; bios says use
-  `pip` until an attested `@ai-ecoverse/wasi-uv` rebuild returns). npm still
-  publishes this build for direct install.
+- **Catalog:** seven’s optional catalog offers this package as `uv`
+  (Install/Update → **uv**), which installs the catalog’s Python with it and
+  replaces the old `@ai-ecoverse/wasix-uv-shim`. Outside seven, install it
+  from npm as above.
 - **Wheels:** the interpreter's platform tag is `wasi_0_0_0_wasm32`, which
   PyPI has no wheels for. Pure-Python wheels and sdists install; compiled
   packages come from homescoop's `@ai-ecoverse/py-*` npm packages (seven:
   Install/Update → **Python data tools** / `pydata`). Until a fail-fast
-  lands with the next catalog return, `uv add` / `uv pip install` /
+  lands, `uv add` / `uv pip install` /
   `uv sync` of numpy, scipy, pandas, matplotlib, pillow, contourpy or
   kiwisolver (including transitive pulls) will try an impossible sdist
   build — use `pydata` instead. Map and hook design:
