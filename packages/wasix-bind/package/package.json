@@ -1,10 +1,10 @@
 {
   "name": "@ai-ecoverse/wasix-bind",
-  "version": "9.20.29-3",
+  "version": "9.20.29-4",
   "description": "BIND 9.20 dig, host and nslookup: DNS lookup tools.",
   "license": "MPL-2.0",
   "engines": {
-    "slicc-kernel": ">=1.96.0"
+    "slicc-kernel": ">=1.195.29"
   },
   "repository": {
     "type": "git",
@@ -40,8 +40,8 @@
     "upstream": "9.20.29",
     "libuv": "wasix-org/libuv@6fe6259894375cef3a7289d7dcc0a35e539191b3",
     "urcu": "0.15.7",
-    "openssl": "@ai-ecoverse/wasix-openssl@3.5.9-4",
-    "sysroot": "@ai-ecoverse/wasix-sysroot@2025.9.30-39"
+    "openssl": "@ai-ecoverse/wasix-openssl@3.5.10-1",
+    "sysroot": "@ai-ecoverse/wasix-sysroot@2025.9.30-46"
   },
   "slicc": {
     "abi": "wasi",

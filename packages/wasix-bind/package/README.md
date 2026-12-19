@@ -3,6 +3,8 @@
 BIND 9.20's `dig`, `host` and `nslookup` for [slicc](https://github.com/ai-ecoverse/slicc)'s
 kernel, built for WASIX from ISC's sources. Recipe:
 [homescoop/packages/wasix-bind](https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-bind).
+**Requires slicc-kernel ≥ 1.195.29** (since 9.20.29-4; 9.20.29-3 ran on
+≥ 1.96.0).
 
 ```sh
 host example.com 100.100.100.100
@@ -32,15 +34,13 @@ without a resolver it can reach.
 - **TCP** to port 53 reaches a resolver through the uplink, such as
   Tailscale's `100.100.100.100`, or one on the kernel's loopback.
 - **No server argument** means the `nameserver` lines in `/etc/resolv.conf`.
-  **On slicc-kernel ≥ 1.137.0** the kernel writes `nameserver 127.0.0.53`
-  there and answers DNS itself. So `host <device>.slicc.internal`,
+  The kernel writes `nameserver 127.0.0.53` there and answers DNS itself.
+  So `host <device>.slicc.internal`,
   `dig host.slicc.internal` and `nslookup <name>` work with no server
   argument: the kernel answers `/etc/hosts`, `localhost`, `host.slicc.internal`
   and the uplink's names, and forwards the rest to the uplink's nameserver or
-  its DNS over HTTPS endpoint (homescoop#1282). Older kernels (≥ 1.96.0, the
-  `engines` floor) ship no such file. There BIND asks 127.0.0.1, where
-  nothing listens, so pass a server (`@100.100.100.100`), or have root write
-  one: `echo nameserver 100.100.100.100 > /etc/resolv.conf`.
+  its DNS over HTTPS endpoint (homescoop#1282). Root can point them
+  elsewhere: `echo nameserver 100.100.100.100 > /etc/resolv.conf`.
 
 ## Not in this build
 
