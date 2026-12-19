@@ -1,8 +1,13 @@
 #define _GNU_SOURCE
 #include <emscripten.h>
+#include <errno.h>
+#include <fcntl.h>
+#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <time.h>
+#include <unistd.h>
 
 void _gmtime_js(time_t t, struct tm *tm);
 
@@ -248,17 +253,101 @@ static int in_dst(const struct zone *z, long long t) {
   return t0 < t1 ? t >= t0 && t < t1 : !(t >= t1 && t < t0);
 }
 
+static unsigned char *zif;
+static const unsigned char *zif_time, *zif_idx, *zif_type, *zif_abbr;
+static size_t zif_n;
+static int zif_wide, zif_has_foot;
+static struct zone zif_foot;
+
+static uint32_t be32(const unsigned char *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
+
+static long long zif_t(size_t i) {
+  if (!zif_wide) return (int32_t)be32(zif_time + 4 * i);
+  const unsigned char *p = zif_time + 8 * i;
+  return (long long)((uint64_t)be32(p) << 32 | be32(p + 4));
+}
+
+static int zif_parse(const unsigned char *m, size_t size) {
+  const unsigned char *h = m, *end = m + size;
+  for (int wide = 0;; wide = 1) {
+    if ((size_t)(end - h) < 44 || memcmp(h, "TZif", 4)) return 0;
+    size_t c[6], tw = wide ? 8 : 4;
+    for (int i = 0; i < 6; i++)
+      if ((c[i] = be32(h + 20 + 4 * i)) > size) return 0;
+    size_t len = c[3] * (tw + 1) + c[4] * 6 + c[5] + c[2] * (tw + 4) + c[1] + c[0];
+    if (len > (size_t)(end - h) - 44) return 0;
+    if (!wide && h[4] >= '2') {
+      h += 44 + len;
+      continue;
+    }
+    if (!c[4] || !c[5]) return 0;
+    zif_wide = wide;
+    zif_n = c[3];
+    zif_time = h + 44;
+    zif_idx = zif_time + zif_n * tw;
+    zif_type = zif_idx + zif_n;
+    zif_abbr = zif_type + 6 * c[4];
+    for (size_t i = 0; i < zif_n; i++)
+      if (zif_idx[i] >= c[4]) return 0;
+    for (size_t i = 0; i < c[4]; i++) {
+      size_t a = zif_type[6 * i + 5];
+      if (a >= c[5] || !memchr(zif_abbr + a, 0, c[5] - a)) return 0;
+    }
+    const unsigned char *f = h + 44 + len, *nl = NULL;
+    char spec[sizeof key];
+    zif_has_foot = 0;
+    if (wide && f < end && *f == '\n') nl = memchr(f + 1, '\n', end - f - 1);
+    if (nl && (size_t)(nl - f - 1) < sizeof spec) {
+      memcpy(spec, f + 1, nl - f - 1);
+      spec[nl - f - 1] = 0;
+      zif_has_foot = posix(spec, &zif_foot);
+    }
+    return 1;
+  }
+}
+
+static int zif_load(const char *path) {
+  int saved = errno, ok = 0;
+  free(zif);
+  zif = NULL;
+  int fd = open(path, O_RDONLY | O_CLOEXEC);
+  if (fd >= 0) {
+    struct stat st;
+    unsigned char *m = NULL;
+    size_t got = 0;
+    if (!fstat(fd, &st) && S_ISREG(st.st_mode) && st.st_size >= 44 && st.st_size <= 1 << 20 && (m = malloc(st.st_size)))
+      while (got < (size_t)st.st_size) {
+        ssize_t n = read(fd, m + got, st.st_size - got);
+        if (n <= 0) break;
+        got += n;
+      }
+    close(fd);
+    if (m && got == (size_t)st.st_size && zif_parse(m, got)) {
+      zif = m;
+      ok = 1;
+    } else {
+      free(m);
+    }
+  }
+  errno = saved;
+  return ok;
+}
+
 static void load(void) {
   const char *tz = getenv("TZ");
   char want[sizeof key];
-  if (!tz) tz = "";
-  strncpy(want, tz, sizeof want - 1);
+  strncpy(want, tz ? tz : "\001", sizeof want - 1);
   want[sizeof want - 1] = 0;
   if (have_key && !strcmp(want, key)) return;
   strcpy(key, want);
   have_key = 1;
   memset(&cur, 0, sizeof cur);
-  if (!*tz) {
+  const char *file = !tz ? "/etc/localtime" : *tz == '/' ? tz : *tz == ':' && tz[1] == '/' ? tz + 1 : NULL;
+  if (file && zif_load(file)) {
+    cur.kind = 3;
+    return;
+  }
+  if (file || !*tz) {
     cur.kind = 1;
     strcpy(cur.std, "UTC");
     return;
@@ -275,11 +364,34 @@ static void load(void) {
   strcpy(cur.std, "UTC");
 }
 
+static void posix_at(const struct zone *z, long long t, long *gmt, int *dst, const char **name) {
+  *dst = in_dst(z, t);
+  *gmt = *dst ? z->dst_gmt : z->std_gmt;
+  *name = *dst ? z->dst : z->std;
+}
+
 static void zone_at(long long t, long *gmt, int *dst, const char **name) {
   if (cur.kind == 1) {
-    *dst = in_dst(&cur, t);
-    *gmt = *dst ? cur.dst_gmt : cur.std_gmt;
-    *name = *dst ? cur.dst : cur.std;
+    posix_at(&cur, t, gmt, dst, name);
+    return;
+  }
+  if (cur.kind == 3) {
+    size_t i = 0, hi = zif_n;
+    int past = zif_n && t >= zif_t(0);
+    while (past && hi - i > 1) {
+      size_t mid = i + (hi - i) / 2;
+      if (zif_t(mid) <= t) i = mid;
+      else hi = mid;
+    }
+    if (zif_has_foot && (!zif_n || (past && i + 1 == zif_n))) {
+      posix_at(&zif_foot, t, gmt, dst, name);
+      *name = intern(*name);
+      return;
+    }
+    const unsigned char *ty = zif_type + 6 * (past ? zif_idx[i] : 0);
+    *gmt = (int32_t)be32(ty);
+    *dst = ty[4] != 0;
+    *name = intern((const char *)zif_abbr + ty[5]);
     return;
   }
   int v = slicc_tz_intl(cur.iana, (double)t, abbr_buf, sizeof abbr_buf);
@@ -290,11 +402,12 @@ static void zone_at(long long t, long *gmt, int *dst, const char **name) {
 
 void tzset(void) {
   load();
-  if (cur.kind == 1) {
-    timezone = -cur.std_gmt;
-    daylight = cur.has_dst;
-    tzname[0] = cur.std;
-    tzname[1] = cur.has_dst ? cur.dst : cur.std;
+  struct zone *z = cur.kind == 1 ? &cur : cur.kind == 3 && zif_has_foot ? &zif_foot : NULL;
+  if (z) {
+    timezone = -z->std_gmt;
+    daylight = z->has_dst;
+    tzname[0] = z->std;
+    tzname[1] = z->has_dst ? z->dst : z->std;
     return;
   }
   time_t now = time(NULL);
