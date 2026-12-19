@@ -29,6 +29,12 @@ echo openssl_pkey_get_details($k)["bits"], "\\n";
 export default async function (ctx) {
   const { run, assert } = ctx;
 
+  const version = await phpOk(ctx, '<?php echo OPENSSL_VERSION_TEXT, "|", sprintf("0x%08x", OPENSSL_VERSION_NUMBER), "\\n";');
+  assert.equal(version, 'OpenSSL 3.5.10 1 Dec 2026|0x305000a0\n');
+  const info = await run(['php', '-i'], { cwd: '/tmp' });
+  assert.equal(info.status, 0, info.stderr);
+  assert.deepEqual(info.stdout.split('\n').filter((l) => /^OpenSSL (Library|Header) Version => /.test(l)), ['OpenSSL Library Version => OpenSSL 3.5.10 1 Dec 2026', 'OpenSSL Header Version => OpenSSL 3.5.10 1 Dec 2026']);
+
   const out = await phpOk(ctx, KEYS);
   const lines = out.split('\n');
   assert.equal(lines[0], 'rsa 2048|ec secp384r1 384', out);
