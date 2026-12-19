@@ -41,13 +41,12 @@ Limits in seven:
 - **Wheels:** the interpreter's platform tag is `wasi_0_0_0_wasm32`, which
   PyPI has no wheels for. Pure-Python wheels and sdists install; compiled
   packages come from homescoop's `@ai-ecoverse/py-*` npm packages (seven:
-  Install/Update → **Python data tools** / `pydata`). Until a fail-fast
-  lands, `uv add` / `uv pip install` /
-  `uv sync` of numpy, scipy, pandas, matplotlib, pillow, contourpy or
-  kiwisolver (including transitive pulls) will try an impossible sdist
-  build — use `pydata` instead. Map and hook design:
-  [`homescoop-pydata-map.json`](../homescoop-pydata-map.json),
-  [`FAILFAST.md`](../FAILFAST.md).
+  Install/Update → **Python data tools** / `pydata`). Since 0.13.15-3,
+  `uv add`, `uv pip install` and `uv sync` refuse at once to build numpy,
+  scipy, pandas, matplotlib, pillow, contourpy, kiwisolver, cffi,
+  cryptography, PyNaCl or bcrypt from source, also when another package
+  pulls them in, and name the `@ai-ecoverse/py-*` package to install
+  instead.
 - **No git dependencies** (uv spawns git through code that cannot spawn on
   WASI yet), no `uv python install`, no `uv self update`.
 - **File locks are record locks** (since 0.13.1-2, homescoop#706): uv's locks

@@ -14,6 +14,8 @@ import { SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, chec
 import { SINCE as LINKED_SINCE, UNTOUCHED, checkLink, checkLinkedPipInstall, checkUntouched, untouchedScript } from '../../packages/wasi-uv/cert/redirect-symlink.mjs';
 import notices, { ASTRAL_CODEC, ASTRAL_CODEC_COMMIT, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
 import { CONFIG, PROJECT_CACHE, PYPROJECT, SINCE as SETTINGS_SINCE, checkConfigFile, checkProjectCacheDir } from '../../packages/wasi-uv/cert/settings.mjs';
+import * as pydata from '../../packages/wasi-uv/cert/pydata.mjs';
+import { message as nativeMessage } from '../../packages/wasi-uv/cert/lib/natives.mjs';
 import { MAKE, SCRIPT, SINCE as REFUSALS_SINCE, checkContiguous, checkNoProject, checkNoRecord, checkNotImported, checkScriptLock } from '../../packages/wasi-uv/cert/refusals.mjs';
 
 const dir = new URL('../../packages/wasi-uv/', import.meta.url);
@@ -681,4 +683,87 @@ test('NEGATIVE: a refusals row fails on a crash, another exit code, a lost messa
   assert.throws(() => checkScriptLock(assert, 'uv run', ran('ran\n', 1, NO_LOCK)), /the script does not run/);
   assert.throws(() => checkScriptLock(assert, 'uv run', ran('', 1, NO_LOCK.replace('--locked', '--frozen'))), /rc=1/);
   assert.throws(() => checkNotImported(assert, "v/bin/python -c 'import norecord'", ran('', 0, '')), /the refused packages are not in the venv/);
+});
+
+const cause = (name) => nativeMessage(name).split('\n').map((line, i) => (i ? `         ${line}` : `  cause: ${line}`)).join('\n');
+const timed = (status, stderr, seconds = 1) => ({ status, stdout: '', stderr, seconds });
+const IN_V = `Using Python ${PY.patch} environment at: v\n`;
+const IN_PROJECT = `Using CPython ${PY.patch} interpreter at: /usr/bin/python3\nCreating virtual environment at: .venv\n`;
+const BECAUSE = (name, version, by, byVersion) => `\nhint: \`${name}\` (v${version}) was included because \`${by}\` (v${byVersion}) depends on \`${name}\`\n`;
+const FROZEN = '\nhint: If you want to add the package regardless of the failed resolution, provide the `--frozen` flag to skip locking and syncing\n';
+const REFUSED_0_13_15_3 = {
+  numpy: `${IN_V}Resolved 1 package in 70ms\nerror: Failed to download and build \`numpy==2.3.5\`\n${cause('numpy')}\n`,
+  purecalc: `${IN_V}error: Failed to download and build \`scipy==1.16.3\`\n${cause('scipy')}\n${BECAUSE('scipy', '1.16.3', 'purecalc', '1.0')}`,
+  add: `${IN_PROJECT}Resolved 2 packages in 80ms\nerror: Failed to add dependencies\n  cause: Failed to download and build \`numpy==2.3.5\`\n${cause('numpy')}\n${BECAUSE('numpy', '2.3.5', 'app', '0.1.0')}${FROZEN}`,
+  sync: `${IN_PROJECT}Resolved 2 packages in 6ms\nerror: Failed to download and build \`numpy==2.3.5\`\n${cause('numpy')}\n${BECAUSE('numpy', '2.3.5', 'synced', '0.1.0')}`,
+};
+const BUILT = (name, version) => `   Building ${name}==${version}\nerror: Failed to build \`${name}==${version}\`\n  cause: The build backend returned an error\n  cause: Call to \`fakebuild.get_requires_for_build_wheel\` failed (exit status: 1)\n\n         [stderr]\n         homescoop fake build backend ran get_requires_for_build_wheel\n`;
+const BUILD_HINT = '\nhint: Build failures usually indicate a problem with the package or the build environment\n';
+const BUILT_0_13_15_2 = {
+  numpy: `${IN_V}Resolved 1 package in 56ms\n${BUILT('numpy', '2.3.5')}${BUILD_HINT}`,
+  purecalc: `${IN_V}${BUILT('scipy', '1.16.3').replace(/^ {3}Building .*\n/, '')}${BECAUSE('scipy', '1.16.3', 'purecalc', '1.0')}${BUILD_HINT}`,
+  add: `${IN_PROJECT}Resolved 2 packages in 80ms\n   Building numpy==2.3.5\nerror: Failed to add dependencies\n${BUILT('numpy', '2.3.5').replace(/^ {3}Building .*\nerror: /, '  cause: ')}${BECAUSE('numpy', '2.3.5', 'app', '0.1.0')}${BUILD_HINT}${FROZEN}`,
+  sync: `${IN_PROJECT}Resolved 2 packages in 6ms\n${BUILT('numpy', '2.3.5')}${BECAUSE('numpy', '2.3.5', 'synced', '0.1.0')}${BUILD_HINT}`,
+};
+const REFUSED_ROWS = [['numpy', 'uv pip install --python v NumPy', 'numpy'], ['purecalc', 'uv pip install --python v purecalc', 'scipy'], ['add', 'uv add numpy', 'numpy'], ['sync', 'uv sync', 'numpy']];
+const SYNC_LOCK = 'version = 1\nrevision = 5\n\n[[package]]\nname = "numpy"\nversion = "2.3.5"\nsource = { registry = "/home/uvp/links" }\nsdist = { path = "/home/uvp/links/numpy-2.3.5.tar.gz" }\nwheels = [\n    { path = "/home/uvp/links/numpy-2.3.5-cp315-cp315-manylinux_2_28_x86_64.whl" },\n]\n';
+const CACHE = '/root/.cache/uv';
+const NOTHING_BUILT = { fakebuild: [], numpy: [], scipy: [`${CACHE}/sdists-v11/index/a9cb62a92f45bed9/scipy/1.16.3/3CMjTHRiNpOF-njs/src`], built: '' };
+const BUILT_REPORT_0_13_15_2 = {
+  fakebuild: [`${CACHE}/archive-v0/EFv_fBlN8xD12Vsc/fakebuild-1.0.dist-info`, `${CACHE}/archive-v0/EFv_fBlN8xD12Vsc/fakebuild.py`, `${CACHE}/wheels-v8/index/a9cb62a92f45bed9/fakebuild`],
+  numpy: [`${CACHE}/sdists-v11/index/a9cb62a92f45bed9/numpy/2.3.5/86mkg7B3TlAvMz5x/src`],
+  scipy: [`${CACHE}/sdists-v11/index/a9cb62a92f45bed9/scipy/1.16.3/3CMjTHRiNpOF-njs/src`],
+  built: 'get_requires_for_build_wheel\n'.repeat(4),
+};
+
+test('pydata: the fixture index is shaped like PyPI for these names: numpy has an sdist and a wheel for another platform, scipy only an sdist, purecalc needs scipy, and every sdist build runs a backend that records it', () => {
+  assert.match(pydata.MAKE, /^sdist\('numpy', '2\.3\.5'\)\nwheel\('numpy', '2\.3\.5', .*tags=f'\{tag\}-\{tag\}-manylinux_2_28_x86_64'\)$/m);
+  assert.match(pydata.MAKE, /^sdist\('scipy', '1\.16\.3'\)$/m);
+  assert.doesNotMatch(pydata.MAKE, /^wheel\('scipy'/m, 'scipy has no wheel: uv must read its metadata from the sdist, where a build would set up a build environment');
+  assert.match(pydata.MAKE, /^wheel\('purecalc', '1\.0', .*requires=\['scipy'\]\)$/m);
+  assert.match(pydata.MAKE, /'pyproject\.toml': '\[build-system\]\\nrequires = \["fakebuild"\]\\nbuild-backend = "fakebuild"\\n'/);
+  assert.match(pydata.MAKE, /with open\('\/home\/uvp\/built', 'a'\) as f:/);
+  assert.equal(pydata.MARKER, '/home/uvp/built');
+  assert.match(pydata.CONFIG, /^no-index = true$/m, 'the local index only, never PyPI');
+  assert.match(pydata.MAKE, /def get_requires_for_build_wheel[\s\S]*def prepare_metadata_for_build_wheel[\s\S]*def build_wheel/);
+});
+
+test("pydata: 0.13.15-3's refusals of NumPy, scipy through purecalc, uv add numpy and uv sync pass every row", () => {
+  for (const [row, script, name] of REFUSED_ROWS) pydata.checkRefused(assert, script, timed(1, REFUSED_0_13_15_3[row]), name);
+  pydata.checkIncluded(assert, 'uv pip install --python v purecalc', timed(1, REFUSED_0_13_15_3.purecalc), 'scipy', '1.16.3', 'purecalc', '1.0');
+  const wrapped = REFUSED_0_13_15_3.numpy.replace(' and cannot be built', '\n         and cannot be built').replace(' or: pnpm', '\n         or: pnpm');
+  pydata.checkRefused(assert, 'COLUMNS=60 uv pip install NumPy', timed(1, wrapped), 'numpy');
+  const pyproject = pydata.PYPROJECT(PY.minor);
+  pydata.checkUnchanged(assert, pyproject, null, pyproject);
+  pydata.checkLocked(assert, SYNC_LOCK);
+  pydata.checkPure(assert, 'uv pip install --python v purehello', ran('', 0, `${IN_V}Resolved 1 package in 45ms\nPrepared 1 package in 82ms\nInstalled 1 package in 74ms\n + purehello==1.0\n`));
+  pydata.checkNothingBuilt(assert, NOTHING_BUILT);
+});
+
+test('NEGATIVE: the published 0.13.15-2 starts a build for each (fakebuild installed, its hook run, numpy unpacked) and fails every pydata row (slicc-kernel 1.195.29, 2026-12-19)', () => {
+  for (const [row, script, name] of REFUSED_ROWS) {
+    assert.throws(() => pydata.checkRefused(assert, script, timed(1, BUILT_0_13_15_2[row]), name), /uv names \w+ and the homescoop build with the map's messageTemplate/, row);
+    assert.throws(() => pydata.checkRefused(assert, script, timed(1, `${BUILT_0_13_15_2[row]}${cause(name)}\n`), name), /no build backend runs and no build dependency is installed/, row);
+  }
+  assert.throws(() => pydata.checkNothingBuilt(assert, BUILT_REPORT_0_13_15_2), /no build hook of the fake backend ran/);
+  assert.throws(() => pydata.checkNothingBuilt(assert, { ...BUILT_REPORT_0_13_15_2, built: '' }), /the build dependency fakebuild was never fetched/);
+  assert.throws(() => pydata.checkNothingBuilt(assert, { ...BUILT_REPORT_0_13_15_2, built: '', fakebuild: [] }), /numpy's sdist was not unpacked/);
+});
+
+test('NEGATIVE: a pydata row fails on a crash, another exit code, the hint for another package, a refusal past 30 s, an install, a pyproject.toml left edited or a lock without numpy', () => {
+  const numpy = REFUSED_0_13_15_3.numpy;
+  const check = (r, name = 'numpy') => pydata.checkRefused(assert, 'uv pip install NumPy', r, name);
+  assert.throws(() => check(timed(134, `${numpy}uv: wasm trap in thread 2: unreachable\n`)), /not a crash/);
+  assert.throws(() => check(timed(2, numpy)), /a refused build is a user error, exit 1/);
+  assert.throws(() => check(timed(1, numpy), 'scipy'), /uv names scipy/);
+  assert.throws(() => check(timed(1, numpy.replace("seven's Install/Update", 'Install/Update'))), /uv names numpy/);
+  assert.throws(() => check(timed(1, numpy, pydata.QUICK_S + 1)), /the refusal comes within 30 s/);
+  assert.throws(() => check(timed(1, `${numpy} + numpy==2.3.5\n`)), /nothing is installed/);
+  assert.throws(() => pydata.checkIncluded(assert, 'uv pip install purecalc', timed(1, REFUSED_0_13_15_3.numpy), 'scipy', '1.16.3', 'purecalc', '1.0'), /uv says why scipy was pulled in/);
+  const pyproject = pydata.PYPROJECT(PY.minor);
+  assert.throws(() => pydata.checkUnchanged(assert, pyproject.replace('dependencies = []', 'dependencies = [\n    "numpy>=2.3.5",\n]'), null, pyproject), /uv add puts pyproject\.toml back/);
+  assert.throws(() => pydata.checkUnchanged(assert, pyproject, SYNC_LOCK, pyproject), /no uv\.lock keeps numpy/);
+  assert.throws(() => pydata.checkLocked(assert, null), /uv lock still resolves numpy/);
+  assert.throws(() => pydata.checkLocked(assert, SYNC_LOCK.replace(/^sdist = .*\n/m, '')), /keeps numpy's sdist/);
+  assert.throws(() => pydata.checkPure(assert, 'uv pip install purehello', ran('', 1, `${IN_V}error: no build\n`)), /rc=1/);
 });

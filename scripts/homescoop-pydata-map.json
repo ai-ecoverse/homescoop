@@ -5,7 +5,7 @@
     "id": "pydata",
     "label": "Python data tools",
     "project": "slicc-py-datatools",
-    "installHint": "Install/Update → Python data tools (pydata)"
+    "installHint": "Python data tools (pydata) from seven's Install/Update"
   },
   "messageTemplate": "error: `{pypi}` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall {catalogHint}, or: pnpm add -g {npm}\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
   "packages": {
