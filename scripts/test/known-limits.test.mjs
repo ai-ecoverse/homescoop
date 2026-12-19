@@ -77,3 +77,16 @@ test('known-limits: cert/commands.mjs fails 9.12.0-16 and older on chcon and run
   const bracket = 'the kernel runs [ 1 = 1 ] as a command (base-sweep\'s invocation): rc=127 [: command not found';
   assert.equal(findLimit(limits, facts({ spec: 'commands.mjs', version: '9.12.0-16', text: bracket })), null);
 });
+
+test('known-limits: cert/localtime.mjs fails 9.12.0-18 and older, which ignore /etc/localtime, and is never excused from 9.12.0-19 on (#1993)', () => {
+  const text = "env -u TZ date -d @1784116800, /etc/localtime → Europe/Dublin: with TZ unset, GNU date on glibc or musl reads /etc/localtime (homescoop#1993)";
+  for (const version of ['9.12.0-1', '9.12.0-15', '9.12.0-18']) {
+    const l = findLimit(limits, facts({ spec: 'localtime.mjs', version, text }));
+    assert.ok(l, version);
+    assert.equal(l.issue, 'ai-ecoverse/homescoop#1993', version);
+  }
+  for (const version of ['9.12.0-19', '9.12.0-20', '9.13.0-1']) {
+    assert.equal(findLimit(limits, facts({ spec: 'localtime.mjs', version, text })), null, version);
+  }
+  assert.equal(findLimit(limits, facts({ spec: 'env-tz.mjs', version: '9.12.0-18', text })), null, 'env-tz.mjs is not excused');
+});

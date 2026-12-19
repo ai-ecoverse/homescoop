@@ -45,15 +45,19 @@ work either (see 9.12.0-18).
 later (slicc-kernel#530). Older kernels drop the name from their command
 catalog, so only bash's builtin `[` works there.
 
-## No `TZ` means UTC (9.12.0-15)
+## No `TZ` reads `/etc/localtime` (9.12.0-19)
 
-With `TZ` unset, as in seven's default environment, `date`, `touch`, `ls`
-and the rest use UTC and name it `UTC`, as GNU date does on a Linux host
-with no `/etc/localtime`: `date -d @0` prints
-`Thu Jan  1 00:00:00 UTC 1970`. Until 9.12.0-14 an unset `TZ` meant the
-browser's own time zone, named as Emscripten names it (`UTC-0000` on a UTC
-browser, homescoop#1626). Set `TZ` (`TZ=Europe/Berlin`, `TZ=EST5EDT`) for
-local time.
+With `TZ` unset, `date`, `touch`, `ls` and the rest use the zone file
+`/etc/localtime` points at, as GNU coreutils does on Linux, and UTC, named
+`UTC`, when there is no `/etc/localtime` or it isn't a zone file:
+`date -d @0` then prints `Thu Jan  1 00:00:00 UTC 1970`.
+`TZ=:/etc/localtime`, or any absolute path to a zone file, reads that file
+too. Zone files come with
+[`@ai-ecoverse/tzdata`](https://github.com/ai-ecoverse/homescoop/tree/main/packages/tzdata),
+whose README shows how to link `/usr/share/zoneinfo` and `/etc/localtime`.
+Up to 9.12.0-18 an unset `TZ` was always UTC (homescoop#1993), and until
+9.12.0-14 it was the browser's own time zone (homescoop#1626). Set `TZ`
+(`TZ=Europe/Berlin`, `TZ=EST5EDT`) for another zone.
 
 ## `nice` and time zone names (9.12.0-14)
 
@@ -101,8 +105,8 @@ tell, the number is printed, so some zones' older names come out as numbers
 - **IANA names:** `America/New_York`, `Europe/Berlin`, from the browser's
   time zone data.
 - **Defaults:** an empty or unknown `TZ` is UTC, and `date -u` is UTC. With
-  no `TZ` at all, the browser's own time zone applied until 9.12.0-14; since
-  9.12.0-15 that is UTC too.
+  no `TZ` at all, the browser's own time zone applied until 9.12.0-14, UTC
+  in 9.12.0-15 to 9.12.0-18, and `/etc/localtime`'s zone since 9.12.0-19.
 
 `env -i` and `env -u` leave exactly the environment they say. Before, the
 program filled in Emscripten's placeholders (`USER=web_user`, `PATH=/`,

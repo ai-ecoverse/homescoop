@@ -20,6 +20,15 @@
     },
     {
       "package": "@ai-ecoverse/wasm-coreutils",
+      "spec": "localtime.mjs",
+      "case": "",
+      "kernel": "*",
+      "version": "<9.12.0-19",
+      "issue": "ai-ecoverse/homescoop#1993",
+      "why": "localtime.mjs checks that an unset TZ reads /etc/localtime, as GNU coreutils on glibc or musl does; 9.12.0-18 and older are UTC whatever /etc/localtime says (NEGATIVE.md)"
+    },
+    {
+      "package": "@ai-ecoverse/wasm-coreutils",
       "spec": "limits.mjs",
       "case": "^mv: cannot exchange '.+' and '.+': Not supported$",
       "kernel": "*",

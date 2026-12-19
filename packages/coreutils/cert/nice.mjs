@@ -17,6 +17,8 @@ export default async function (ctx) {
     ['SLICC_NICE=100 nice', '19\n'],
     ['SLICC_NICE=-100 nice', '-20\n'],
     ['SLICC_NICE=7 nice', '7\n'],
+    ['nice -n 5 printenv SLICC_NICE', '5\n'],
+    ['nice -n 5 printenv | { while IFS= read -r l; do case $l in SLICC_NICE=*) echo "$l";; esac; done; echo listed; }', 'listed\n'],
   ];
   for (const user of ['root', 'cone']) {
     const sh = (cmd) => run(['bash', '-c', cmd], { cwd: '/tmp', ...(user === 'cone' && { user }) });
