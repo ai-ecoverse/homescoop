@@ -1,0 +1,14 @@
+--- a/libc-top-half/musl/src/network/lookup_name.c
++++ b/libc-top-half/musl/src/network/lookup_name.c
+@@ -125,7 +125,10 @@
+   __wasi_errno_t error = __wasi_resolve(name, 0, addrs, MAXADDRS, &naddrs);
+   if (error != 0) {
+     errno = error;
+-    rv = EAI_NONAME;
++    if (error == __WASI_ERRNO_TIMEDOUT || error == __WASI_ERRNO_AGAIN)
++      rv = EAI_AGAIN;
++    else
++      rv = EAI_NONAME;
+     goto cleanup;
+   }
+ 

@@ -27,6 +27,37 @@ const ROW = [
   ['getcwd 0 bytes', 'EINVAL'],
 ];
 
+const CLOSEFROM = [
+  'closefrom 3..255: close(3) 0',
+  'closefrom: rename cf-a cf-b: 0',
+  'closefrom: open cf-b: 0 cf',
+  'closefrom: stat cf-a: ENOENT',
+  'closefrom: unlink cf-b: 0',
+  'closefrom: stat cf-b: ENOENT',
+  'closefrom: mkdir cf-d: 0',
+  'closefrom: opendir .: cf-d other real',
+  'closefrom: rmdir cf-d: 0',
+  'closefrom: mkdir a 458-byte relative path: 9 of 9 levels',
+  'closefrom: rename long/f long/g: 0',
+  'closefrom: open long/g: 0 long',
+  'closefrom: opendir long: g',
+  'closefrom: stat a 469-byte absolute path: 0',
+  'closefrom: chdir long: 0',
+  'closefrom: getcwd in long: 467 = /tmp/r43/long',
+  'closefrom: open g in long: 0 long',
+  'closefrom: opendir . in long: g',
+  'closefrom: rename g h in long: 0',
+  'closefrom: unlink h in long: 0',
+  'closefrom: mkdir sub in long: 0',
+  'closefrom: opendir . in long again: sub',
+  'closefrom: rmdir sub in long: 0',
+  'closefrom: chdir /tmp/r43: 0',
+  'closefrom: getcwd: /tmp/r43',
+  'closefrom: rmdir the long path: 9 of 9 levels',
+  'closefrom: open real/f: 0 abc',
+  'r43 closefrom done',
+];
+
 const rows = (tag) => ROW.map(([what, want]) => `${tag}: ${what}: ${want ?? `0 ${tag}`}`);
 
 export default async function (ctx) {
@@ -52,5 +83,8 @@ export default async function (ctx) {
     ...rows('fresh'),
     'r43 fresh done',
   ], f.stdout);
-  console.log(`r43 (${ctx.variant}, slicc-kernel ${ctx.kernelVersion}): after dup2(file, 3), close(3) and a new file landing on fd 3, relative open/openat/stat/fstatat/access/create, realpath, chdir real and back with '..', failed chdirs (ENOENT, ENOTDIR) that keep the cwd, and getcwd (NULL with size 0, 9 and 8; 9-, 8- and 0-byte buffers: ERANGE when the NUL doesn't fit, EINVAL for 0) resolve against the cwd (/tmp/r43) through the libc cwd string instead of fd 3; also with fd 3 replaced before the first chdir in a program started in /tmp/r43`);
+  const c = await run(['r43', 'closefrom'], { cwd: '/tmp/r43' });
+  assert.equal(c.status, 0, `${c.stdout}${c.stderr}`);
+  assert.deepEqual(c.stdout.trim().split('\n'), CLOSEFROM, c.stdout);
+  console.log(`r43 (${ctx.variant}, slicc-kernel ${ctx.kernelVersion}): after dup2(file, 3), close(3) and a new file landing on fd 3, relative open/openat/stat/fstatat/access/create, realpath, chdir real and back with '..', failed chdirs (ENOENT, ENOTDIR) that keep the cwd, and getcwd (NULL with size 0, 9 and 8; 9-, 8- and 0-byte buffers: ERANGE when the NUL doesn't fit, EINVAL for 0) resolve against the cwd (/tmp/r43) through the libc cwd string instead of fd 3; also with fd 3 replaced before the first chdir in a program started in /tmp/r43; after a closefrom-style close of fd 3..255, relative rename, unlink, mkdir and opendir('.') work, and so do mkdir, rename, open, opendir, stat and chdir through a 458-byte relative path (getcwd 467 bytes) and a 469-byte absolute one`);
 }

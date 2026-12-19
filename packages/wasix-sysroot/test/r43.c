@@ -1,4 +1,5 @@
 #define _GNU_SOURCE
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
@@ -123,7 +124,82 @@ static void rows(const char *tag) {
   sized(w, 0);
 }
 
+static int byname(const void *a, const void *b) { return strcmp(*(char *const *)a, *(char *const *)b); }
+
+static void listing(const char *what, const char *path) {
+  DIR *d = opendir(path);
+  if (!d) { printf("%s: %s\n", what, en(errno)); return; }
+  char *names[32];
+  int n = 0;
+  struct dirent *e;
+  while ((e = readdir(d)) && n < 32) {
+    if (!strcmp(e->d_name, ".") || !strcmp(e->d_name, "..")) continue;
+    names[n++] = strdup(e->d_name);
+  }
+  closedir(d);
+  qsort(names, n, sizeof *names, byname);
+  printf("%s:", what);
+  for (int i = 0; i < n; i++) { printf(" %s", names[i]); free(names[i]); }
+  printf("\n");
+}
+
+static int closefrom_rows(void) {
+  struct stat st;
+  char b[PATH_MAX], p[600] = "", f[640], g[640], w[700];
+  int three = close(3);
+  for (int fd = 4; fd < 256; fd++) close(fd);
+  printf("closefrom 3..255: close(3) %d\n", three);
+  make("cf-a", "cf");
+  rc("closefrom: rename cf-a cf-b", rename("cf-a", "cf-b"));
+  opened("closefrom: open cf-b", open("cf-b", O_RDONLY));
+  rc("closefrom: stat cf-a", stat("cf-a", &st));
+  rc("closefrom: unlink cf-b", unlink("cf-b"));
+  rc("closefrom: stat cf-b", stat("cf-b", &st));
+  rc("closefrom: mkdir cf-d", mkdir("cf-d", 0755));
+  listing("closefrom: opendir .", ".");
+  rc("closefrom: rmdir cf-d", rmdir("cf-d"));
+  int made = 0, levels = 9;
+  for (int i = 0; i < levels; i++) {
+    size_t l = strlen(p);
+    snprintf(p + l, sizeof p - l, "%slong%d-%.44s", l ? "/" : "", i, "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx");
+    if (mkdir(p, 0755) == 0) made++;
+  }
+  printf("closefrom: mkdir a %zu-byte relative path: %d of %d levels\n", strlen(p), made, levels);
+  snprintf(f, sizeof f, "%s/f", p);
+  snprintf(g, sizeof g, "%s/g", p);
+  make(f, "long");
+  rc("closefrom: rename long/f long/g", rename(f, g));
+  opened("closefrom: open long/g", open(g, O_RDONLY));
+  listing("closefrom: opendir long", p);
+  snprintf(w, sizeof w, "/tmp/r43/%s", g);
+  printf("closefrom: stat a %zu-byte absolute path: %s\n", strlen(w), stat(w, &st) ? en(errno) : "0");
+  rc("closefrom: chdir long", chdir(p));
+  snprintf(w, sizeof w, "/tmp/r43/%s", p);
+  if (getcwd(b, sizeof b)) printf("closefrom: getcwd in long: %zu %s\n", strlen(b), strcmp(b, w) ? b : "= /tmp/r43/long");
+  else printf("closefrom: getcwd in long: %s\n", en(errno));
+  opened("closefrom: open g in long", open("g", O_RDONLY));
+  listing("closefrom: opendir . in long", ".");
+  rc("closefrom: rename g h in long", rename("g", "h"));
+  rc("closefrom: unlink h in long", unlink("h"));
+  rc("closefrom: mkdir sub in long", mkdir("sub", 0755));
+  listing("closefrom: opendir . in long again", ".");
+  rc("closefrom: rmdir sub in long", rmdir("sub"));
+  rc("closefrom: chdir /tmp/r43", chdir("/tmp/r43"));
+  cwd("closefrom: getcwd");
+  int removed = 0;
+  for (int i = levels; i > 0; i--) {
+    if (rmdir(p) == 0) removed++;
+    char *s = strrchr(p, '/');
+    if (s) *s = 0;
+  }
+  printf("closefrom: rmdir the long path: %d of %d levels\n", removed, levels);
+  opened("closefrom: open real/f", open("real/f", O_RDONLY));
+  printf("r43 closefrom done\n");
+  return 0;
+}
+
 int main(int argc, char **argv) {
+  if (argc > 1 && !strcmp(argv[1], "closefrom")) return closefrom_rows();
   if (argc > 1) {
     int fd = open("/tmp/r43/other", O_RDONLY);
     rc("fresh: dup2 file 3", dup2(fd, 3));
