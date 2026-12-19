@@ -3,10 +3,12 @@
   "users": "enforce",
   "runTimeoutMs": 300000,
   "needs": [
-    "@ai-ecoverse/wasm-procps"
+    "@ai-ecoverse/wasm-procps",
+    "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-procps@4.0.8-1"
+    "@ai-ecoverse/wasm-procps@4.0.8-1",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-18"
   ],
   "checklist": [
     "as cone (users enforce): vpod --version names vpod 0.8.6 and the package; --help; info --json says network none, default snapshot vsnap-base-256mb and the XDG state dir (checklist.mjs)",
@@ -20,7 +22,9 @@
     "a downloaded snapshot with one byte changed, one byte short, or an HTTP 503 is refused with the reason and nothing is cached; a cached file that changed is dropped and checked again (checksum.mjs)",
     "exit in a command ends the guest's machine: vpod reports the command's status (3) and says so, and the session resumes as it was before that command; a new session whose shell exits saves nothing (exit.mjs)",
     "vpod start keeps a live session in one background process (ps: vpod __serve -n live); a background loop in the guest keeps counting between two commands 4 s apart; python, exit statuses and the refusals (--fresh, rm, a second start) work there (live.mjs)",
-    "vpod stop saves the live session and leaves no vpod process; the saved session is paused between commands again; SIGTERM saves like vpod stop; vpod stop --force ends it without saving; a runtime file left by a reload is cleaned up (live.mjs)",
+    "vpod stop saves the live session and leaves no vpod process; the saved session is paused between commands again; SIGTERM saves like vpod stop; vpod stop --force ends it without saving; a live session's record is in ~/.local/state/vpod/run, and one whose process was killed (as by a reload) is cleaned up (live.mjs)",
+    "homescoop#2616, two users under users enforce: another user's /tmp/vpod-<uid> with a planted record doesn't break run, start or stop and is left as it was; the runtime dir is ~/.local/state/vpod/run, mode 0700; an XDG_RUNTIME_DIR of another user's (with her live session in it) or /tmp is refused with 'refusing \u2026: it belongs to uid \u2026' and no command runs there, while her session keeps working; a runtime dir mode 0777 and a record that is a symlink are refused; 0.8.6-1 fails it with rm: EACCES (users.mjs)",
+    "homescoop#2613: vpod import of a local file and of a URL (sha256 printed, listed by snapshots), a bad name exits 2, a missing file 1; a session boots and resumes on the imported snapshot; an imported snapshot truncated on disk is refused ('changed on disk') until it is imported again; vpod clean alone exits 2; clean --sessions with a live session refuses and removes nothing, then removes every session; clean --snapshots deletes the downloads, keeps imported snapshots, and the next run downloads again (snapshots.mjs)",
     "THIRD-PARTY-NOTICES.md names every guest component vpod.core.wasm contains translated code from, with its version, licence and licence text, and the corresponding source's release asset and sha256 (notices.mjs, gpl.mjs)"
   ],
   "extra_kernels": [

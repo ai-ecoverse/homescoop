@@ -1,6 +1,6 @@
 # Negative proof (js-vpod)
 
-**Date:** 2026-12-18, for 0.8.6-1, with `node scripts/browser-cert/run.mjs --package js-vpod` on slicc-kernel 1.205.2 (the root package.json's cert kernel), users enforce, darwin-arm64, Chrome for Testing from playwright-core 1.66.0. Every spec passes on the 0.8.6-1 build (npm's aot engine): on 1.205.2, and on the floor kernel 1.125.4 (`extra_kernels`).
+**Date:** 2026-12-19, for 0.8.6-2 (first written 2026-12-18 for 0.8.6-1), with `node scripts/browser-cert/run.mjs --package js-vpod` on slicc-kernel 1.205.2 (the root package.json's cert kernel), users enforce, darwin-arm64, Chrome for Testing from playwright-core 1.66.0. Every spec passes on the 0.8.6-2 build (npm's aot engine): on 1.205.2, and on the floor kernel 1.125.4 (`extra_kernels`).
 
 ## The published version fails the specs
 
@@ -16,15 +16,31 @@ browser-cert: FAIL packages/js-vpod/cert/live.mjs
 AssertionError [ERR_ASSERTION]: vpod: command not found
 ```
 
+## 0.8.6-1 fails users.mjs (homescoop#2616)
+
+`@ai-ecoverse/js-vpod@0.8.6-1`, run with `--spec users.mjs`: once the second user has created `/tmp/vpod-1000` with a record in it, cone's `vpod run` fails, because 0.8.6-1 keeps live-session records there and can't remove another user's file:
+
+```text
+browser-cert: FAIL packages/js-vpod/cert/users.mjs
+AssertionError [ERR_ASSERTION]: another user's /tmp/vpod-1000 does not break vpod run: vpod: JsCallError: rm: EACCES
+  actual: 1,
+  expected: 0,
+```
+
+snapshots.mjs (homescoop#2613) adds coverage of `vpod import` and `vpod clean`, which 0.8.6-1 already had: it passes on 0.8.6-1. Its guards are in the table below.
+
 ## Each guard has a spec that fails without it
 
-Each row is a 0.8.6-1 tarball with one change to `bin/vpod.mjs`, run with `--spec <file>`:
+Each row is a 0.8.6-1 or 0.8.6-2 tarball with one change to `bin/vpod.mjs`, run with `--spec <file>`:
 
 | change | spec | failure |
 | --- | --- | --- |
 | the live server's idle loop never starts (`tick()` not called) | live.mjs | `a background process keeps running between commands of a live session (1 then 1 after 4 s)` |
 | the check that the guest's shell still answers after a command always says yes | exit.mjs | the "shell exited" notice is missing: `actual: ''`, and the session saved after `exit 3` no longer runs commands |
 | a downloaded snapshot's sha256 is not compared with the pin | checksum.mjs | the download with one byte changed exits 0 instead of 1 |
+| an imported snapshot isn't refused when its sha256 changed on disk | snapshots.mjs | `an imported snapshot that changed on disk is refused` |
+| `vpod clean --sessions` doesn't check for sessions in use | snapshots.mjs | no `sessions in use: imp; nothing was removed` |
+| the runtime dir's owner isn't checked | users.mjs | another user's XDG_RUNTIME_DIR is not refused: `vpod: JsCallError: lstat: EACCES` instead of `refusing /tmp/mallory-run: it belongs to uid …` |
 
 The draft's first build (head 6ea18e2e: upstream's interpreter engine from the PyPI wheel, `"license": "Apache-2.0"`, no guest notices) passes the four behaviour specs and fails the two licence specs:
 

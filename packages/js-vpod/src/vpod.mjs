@@ -170,12 +170,15 @@ function dirsOf(ctx) {
   const env = ctx.env;
   const home = env.HOME || '/root';
   const uid = ctx.sync.cred().euid;
+  const state = `${env.XDG_STATE_HOME || `${home}/.local/state`}/vpod`;
+  const runtime = env.XDG_RUNTIME_DIR?.startsWith('/') ? env.XDG_RUNTIME_DIR.replace(/\/+$/, '') || '/' : null;
   return {
     uid,
-    sessions: `${env.XDG_STATE_HOME || `${home}/.local/state`}/vpod/sessions`,
+    sessions: `${state}/sessions`,
     cache: `${env.XDG_CACHE_HOME || `${home}/.cache`}/vpod/snapshots`,
     local: `${env.XDG_DATA_HOME || `${home}/.local/share`}/vpod/snapshots`,
-    run: env.XDG_RUNTIME_DIR ? `${env.XDG_RUNTIME_DIR}/vpod` : `/tmp/vpod-${uid}`,
+    runtime,
+    run: runtime ? `${runtime === '/' ? '' : runtime}/vpod` : `${state}/run`,
   };
 }
 
@@ -183,13 +186,44 @@ async function mkdirp(ctx, dir) {
   await ctx.fs.mkdir(dir, { recursive: true, mode: 0o700 });
 }
 
-async function privateDir(ctx, d) {
-  await mkdirp(ctx, d.run);
-  const st = await ctx.fs.lstat(d.run);
+const S_IFMT = 0o170000;
+const S_IFDIR = 0o040000;
+const S_IFREG = 0o100000;
+
+function unsafe(st, uid, type) {
   const mode = Number(st.mode ?? 0);
-  if ((st.uid !== undefined && Number(st.uid) !== d.uid) || (mode & 0o170000) !== 0o040000 || (mode & 0o077) !== 0) {
-    throw new VpodError(`${d.run} must be a directory of yours with mode 0700`);
+  if ((mode & S_IFMT) !== type) return type === S_IFDIR ? 'is not a directory' : 'is not a regular file';
+  if (st.uid !== undefined && Number(st.uid) !== uid) return `belongs to uid ${st.uid}, not to you (uid ${uid})`;
+  if (mode & 0o022) return `can be written by others (mode ${(mode & 0o7777).toString(8).padStart(4, '0')})`;
+  return null;
+}
+
+async function owned(ctx, d, path, type) {
+  let st;
+  try {
+    st = await ctx.fs.lstat(path);
+  } catch (e) {
+    if (errno(e) === 'ENOENT') return false;
+    throw e;
   }
+  const why = unsafe(st, d.uid, type);
+  if (why) {
+    const where = d.runtime ? `XDG_RUNTIME_DIR (${d.runtime})` : `${d.run}`;
+    throw new VpodError(`refusing ${path}: it ${why}. vpod keeps live sessions only in a directory of yours that nobody else can write: fix or remove ${where}`);
+  }
+  return true;
+}
+
+async function runDir(ctx, d, create) {
+  if (d.runtime && !(await owned(ctx, d, d.runtime, S_IFDIR))) {
+    if (!create) return false;
+    await mkdirp(ctx, d.runtime);
+    await owned(ctx, d, d.runtime, S_IFDIR);
+  }
+  if (await owned(ctx, d, d.run, S_IFDIR)) return true;
+  if (!create) return false;
+  await mkdirp(ctx, d.run);
+  return owned(ctx, d, d.run, S_IFDIR);
 }
 
 async function readJson(ctx, path) {
@@ -272,10 +306,11 @@ async function dropLock(ctx, d, name) {
 }
 
 async function liveInfo(ctx, d, name, boot) {
+  if (!(await runDir(ctx, d, false))) return null;
   const { live } = sessionFiles(d, name);
+  if (!(await owned(ctx, d, live, S_IFREG))) return null;
   const rec = await readJson(ctx, live);
-  if (!rec) return null;
-  if (await alive(ctx, rec, boot)) return rec;
+  if (rec && (await alive(ctx, rec, boot))) return rec;
   await rmQuiet(ctx, live);
   return null;
 }
@@ -688,15 +723,13 @@ async function listSessions(ctx, d) {
     const busy = !live && (await alive(ctx, lock, boot));
     out.push({ name, snapshot: meta.snapshot.id, savedAt: meta.savedAt, deltaBytes: meta.deltaBytes, live: live ? live.pid : null, busy });
   }
-  try {
+  if (await runDir(ctx, d, false)) {
     for (const f of await ctx.fs.readdir(d.run)) {
       const name = f.endsWith('.json') ? f.slice(0, -5) : null;
-      if (!name || out.some((s) => s.name === name)) continue;
+      if (!name || !NAME_RE.test(name) || out.some((s) => s.name === name)) continue;
       const live = await liveInfo(ctx, d, name, boot);
       if (live) out.push({ name, snapshot: live.snapshot, savedAt: null, deltaBytes: 0, live: live.pid, busy: false });
     }
-  } catch (e) {
-    if (errno(e) !== 'ENOENT') throw e;
   }
   return out.sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -905,7 +938,7 @@ async function serve(ctx, d, argv) {
   let session;
   let listener;
   try {
-    await privateDir(ctx, d);
+    await runDir(ctx, d, true);
     await takeLock(ctx, d, name, boot);
     session = await openSession(ctx, d, name, { snapshot: flags['-s'], fresh: flags['--fresh'] }, errors);
     if (!(await shellAlive(session.sandbox))) throw new VpodError(`session '${name}' did not come up`);
