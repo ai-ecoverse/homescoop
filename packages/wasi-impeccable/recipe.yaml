@@ -428,3 +428,18 @@ about:
     from the cli's account config.rs; upstream runs it only on macOS, so on
     WASI it writes nothing. 0.1.46 adds only Loop 0.2.9's checksum. No new
     verbs and no new crates. Every hunk of 0001 applies at its own line.
+    homescoop#2098: comp-spec --inspect-map named its default output
+    folder after std::process::id(), which panics on wasm32-wasip1, so
+    0.1.44-1 trapped on every map inspection, --out-dir included; 0001
+    takes impeccable_common::process_id() there (cert/compmap.mjs). The
+    issue's other calls are in code the wasm never runs: build-phase refuses
+    with needs browser capture before comp-verbs' atomic_report or its
+    quarantine, capture_service.rs and the browser crate aren't built, and
+    the rest outside tests are native or macOS-only (loop install and
+    connect, designer, the engine download, which has no platform tag on
+    WASI, hooks install-codex, engine_cleanup, account, mcp, setup_report,
+    walkthrough). cert/stress.mjs adds a run whose memory grows past the
+    initial heap (the 600-page site twice, 125 MiB) with the same findings,
+    cert/deep.mjs a finding at the innermost of 2000 nested divs, and
+    cert/journal.mjs 0.1.43's JSONC and empty-file rows for Cursor,
+    Antigravity and Copilot.

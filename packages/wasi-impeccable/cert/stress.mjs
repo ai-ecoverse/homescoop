@@ -24,15 +24,15 @@ ${Array.from({ length: 40 }, (_, j) => `<p class="c${i}-${j}">paragraph ${j} of 
 `;
 
 export default async function (ctx) {
-  const { run, write, assert } = ctx;
+  const { run, write, read, assert } = ctx;
   const heap = /^wasm:\n(?:  .*\n)*?  initial-memory: (\d+)MiB$/m.exec(readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8'));
   assert.ok(heap, "recipe.yaml's wasm.initial-memory");
   const limit = Number(heap[1]) * 1024;
   for (let i = 0; i < 600; i++) await write(`home/stress/site/d${i % 20}/p${i}.html`, PAGE(i));
-  await write('home/stress/detect.sh', 'echo $$ > /tmp/imp-pid\nexec impeccable detect --json /home/stress/site 2>/tmp/imp-err\n');
+  await write('home/stress/detect.sh', 'echo $$ > /tmp/imp-pid\nexec impeccable detect --json "$1" 2>/tmp/imp-err\n');
   await write('home/stress/round.sh', [
     'set -o pipefail',
-    "bash /home/stress/detect.sh | { IFS= read -r -n 1 -d '' c; printf 'w%s' \"$c\" > /tmp/imp-writing; until [ -e /tmp/imp-go ]; do sleep 1; done; cat > /tmp/imp-out; }",
+    "bash /home/stress/detect.sh \"$1\" | { IFS= read -r -n 1 -d '' c; printf 'w%s' \"$c\" > /tmp/imp-writing; until [ -e /tmp/imp-go ]; do sleep 1; done; { printf '%s' \"$c\"; cat; } > \"$2\"; }",
     'echo $? > /tmp/imp-done',
     '',
   ].join('\n'));
@@ -48,16 +48,13 @@ export default async function (ctx) {
     'if [ -n "$w" ]; then echo "end ${v:-0}"; : > /tmp/imp-go; fi',
     'exit 0',
   ].join('\n');
-  let traps = 0;
-  let peak = 0;
-  const ends = [];
-  const times = [];
-  for (let round = 1; round <= 6; round++) {
+  const detached = async (label, target, out) => {
     const t0 = Date.now();
-    const start = await sh('rm -f /tmp/imp-done /tmp/imp-pid /tmp/imp-writing /tmp/imp-go /tmp/imp-out; bash /home/stress/round.sh </dev/null >/dev/null 2>&1 &');
-    assert.equal(start.status, 0, `round ${round}: start: ${start.stderr}`);
+    const start = await sh(`rm -f /tmp/imp-done /tmp/imp-pid /tmp/imp-writing /tmp/imp-go ${out}; bash /home/stress/round.sh ${target} ${out} </dev/null >/dev/null 2>&1 &`);
+    assert.equal(start.status, 0, `${label}: start: ${start.stderr}`);
     let rc;
     let end;
+    let peak = 0;
     for (let i = 0; i < 900 && rc === undefined; i++) {
       await new Promise((r) => setTimeout(r, 1000));
       const p = await sh(poll);
@@ -68,13 +65,24 @@ export default async function (ctx) {
       const e = /end (\d+)/.exec(p.stdout);
       if (e) end = Number(e[1]);
     }
-    times.push(Math.round((Date.now() - t0) / 1000));
+    const time = Math.round((Date.now() - t0) / 1000);
     const e = await sh('t=0; while IFS= read -r l; do case $l in *"wasm trap"*) t=$((t+1));; esac; done < /tmp/imp-err; echo "traps=$t"; IFS= read -r -n 2 w < /tmp/imp-writing; echo "first=$w"');
-    traps += Number(/traps=(\d+)/.exec(e.stdout)?.[1] ?? 1);
-    assert.equal(rc, 2, `round ${round}: impeccable detect exit (2: findings): ${rc} ${e.stdout}`);
-    assert.match(e.stdout, /^first=w\[$/m, `round ${round}: the --json output was read: ${e.stdout}`);
-    assert.ok(end > 0, `round ${round}: the wasm memory was read while detect wrote its --json output (end ${end})`);
-    ends.push(end);
+    const traps = Number(/traps=(\d+)/.exec(e.stdout)?.[1] ?? 1);
+    assert.equal(rc, 2, `${label}: impeccable detect exit (2: findings): ${rc} ${e.stdout}`);
+    assert.match(e.stdout, /^first=w\[$/m, `${label}: the --json output was read: ${e.stdout}`);
+    assert.ok(end > 0, `${label}: the wasm memory was read while detect wrote its --json output (end ${end})`);
+    return { end, peak, time, traps };
+  };
+  let traps = 0;
+  let peak = 0;
+  const ends = [];
+  const times = [];
+  for (let round = 1; round <= 6; round++) {
+    const r = await detached(`round ${round}`, '/home/stress/site', '/home/stress/in-heap.json');
+    traps += r.traps;
+    peak = Math.max(peak, r.peak);
+    ends.push(r.end);
+    times.push(r.time);
   }
   const most = Math.max(...ends);
   console.log(`stress: 6 × impeccable detect of 600 pages: ${traps} traps, end-of-run memory ${ends.map((k) => Math.round(k / 1024)).join('/')} MiB (polled peak ${Math.round(peak / 1024)} MiB), initial heap ${limit / 1024} MiB, ${times.join('/')} s`);
@@ -82,5 +90,21 @@ export default async function (ctx) {
   assert.ok(peak <= most, `the polled peak (${peak} kB) is no higher than the memory at the end of the run (${most} kB)`);
   for (const [i, end] of ends.entries()) {
     assert.equal(end, limit, `round ${i + 1}: the wasm memory never grows past the initial heap recipe.yaml links (end of run ${end} kB, initial heap ${limit} kB)`);
+  }
+
+  const copied = await sh('mkdir -p /home/stress/big && cp -r /home/stress/site /home/stress/big/a && cp -r /home/stress/site /home/stress/big/b');
+  assert.equal(copied.status, 0, `copy the site twice: ${copied.stderr}`);
+  const big = await detached('1200 pages', '/home/stress/big', '/home/stress/big.json');
+  console.log(`stress: impeccable detect of 1200 pages (the site twice): ${big.traps} traps, end-of-run memory ${Math.round(big.end / 1024)} MiB (polled peak ${Math.round(big.peak / 1024)} MiB), initial heap ${limit / 1024} MiB, ${big.time} s`);
+  assert.equal(big.traps, 0, 'no wasm trap while the memory grows past the initial heap');
+  assert.ok(big.end > limit, `1200 pages: the wasm memory grew past the initial heap (end of run ${big.end} kB, initial heap ${limit} kB)`);
+  assert.ok(big.peak <= big.end, `1200 pages: the polled peak (${big.peak} kB) is no higher than the memory at the end of the run (${big.end} kB)`);
+  const relative = (findings, root) => findings.filter((f) => f.file.startsWith(root)).map((f) => JSON.stringify({ ...f, file: f.file.slice(root.length) })).sort();
+  const inHeap = relative(JSON.parse(await read('/home/stress/in-heap.json')), '/home/stress/site/');
+  const grown = JSON.parse(await read('/home/stress/big.json'));
+  assert.ok(inHeap.length > 10000, `the 600-page run's findings (${inHeap.length})`);
+  assert.equal(grown.length, 2 * inHeap.length, `1200 pages: twice the 600-page run's findings (${grown.length}, ${inHeap.length})`);
+  for (const half of ['a', 'b']) {
+    assert.deepEqual(relative(grown, `/home/stress/big/${half}/`), inHeap, `1200 pages: big/${half}'s findings are the 600-page run's, which stayed within the initial heap`);
   }
 }
