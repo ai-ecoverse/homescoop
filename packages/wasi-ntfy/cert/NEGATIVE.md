@@ -92,3 +92,21 @@ runs with the user's privileges and that message fields are untrusted.
 tarball (2026-10-19), `cert-run: FAIL` (`The input did not match the
 regular expression /The command runs as the user who started \`ntfy sub\`,
 with that user's\nprivileges/`). The 2.32.0-2 tarball passes all 9 specs.
+
+## 2.32.0-3 against 2.32.0-2
+
+2.32.0-3 changes only `README.md` and `package.json`, as 2.32.0-2 did; the
+build is the same, so `bin/ntfy.wasm` is the published 2.32.0-2's (sha256
+`16e635a0…`). The README's seven usage now starts with `slicc ntfy setup`
+and `slicc ntfy hook add`, says that seven's vault doesn't fill a
+placeholder for `ntfy.sliccy.ai`, names `@reboot ntfy sub --from-config`,
+says that `default-token` goes to other servers too, and gives several
+topics as a URL (`https://ntfy.sliccy.ai/a,b`): the gateway-contract row
+said `a,b`, which ntfy refuses as a topic name, and a `client.yml` entry
+with it ends `--from-config`. `other-server.mjs` and `topics.mjs` pin those
+two claims on these bytes, so they pass on 2.32.0-2 as well.
+`readme.mjs` checks the text: run with Node's `assert/strict` against the
+README of the published `@ai-ecoverse/wasi-ntfy@2.32.0-2` tarball
+(2026-12-19), it fails with `The input did not match the regular expression
+/On seven, \`slicc ntfy setup\` gives \`ntfy\` its token/`; against this
+README it passes.
