@@ -1158,6 +1158,7 @@ jobs:
     timeout-minutes: 300
     permissions:
       contents: read
+      issues: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -1177,6 +1178,7 @@ jobs:
           npm pack "@ai-ecoverse/wasi-pnpm@$PNPM" --pack-destination "$RUNNER_TEMP/pnpm" --silent
           sha256sum "$RUNNER_TEMP"/pnpm/*.tgz
           echo "kernel=@ai-ecoverse/slicc-kernel@$KERNEL" >> "$GITHUB_OUTPUT"
+          echo "pnpm=@ai-ecoverse/wasi-pnpm@$PNPM" >> "$GITHUB_OUTPUT"
       - name: Loop the agent install
         env:
           KERNEL: ${{ steps.pins.outputs.kernel }}
@@ -1207,3 +1209,12 @@ jobs:
             cat "$r"
             echo "::endgroup::"
           done
+      - name: File or update the agent-loop issue when a round trapped or failed
+        if: always() && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OUT: ${{ runner.temp }}/agent-loop
+          KERNEL: ${{ steps.pins.outputs.kernel }}
+          PNPM: ${{ steps.pins.outputs.pnpm }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/gate.mjs agent-loop-issue -- node scripts/agent-loop-issue.mjs --rounds "$OUT/rounds.jsonl" --run "$RUN_URL" --kernel "$KERNEL" --pnpm "$PNPM"
