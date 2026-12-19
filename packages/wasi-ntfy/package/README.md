@@ -16,7 +16,7 @@ network (`net-request`, `net-read`) and starts the commands `ntfy sub` runs.
 `bin/ntfy.wasm` is built by homescoop from ntfy's source (tag v2.32.0, commit
 `9d0b6d9`). It uses Go 1.27.1 with `GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
 -trimpath -tags noserver`, which is upstream's `make cli-client` build: the
-client only, with no server, no SQLite and no web app. Two patches are
+client only, with no server, no SQLite and no web app. Three patches are
 applied (see [Patches](#patches)), so this isn't an upstream ntfy release.
 The build is reproducible.
 
@@ -123,18 +123,25 @@ token from the gateway's owner, who mints one per consumer (`scopes`:
 `subscribe`, `publish`, `hooks`; optional `topics`). For another ntfy
 server, such as ntfy.sh, pass that server's token as `NTFY_TOKEN` or
 `--token`, with the server in the topic's URL
-(`ntfy sub https://ntfy.sh/<topic> '<command>'`). Without `--token`,
-`NTFY_TOKEN` or `--user`, `ntfy` sends `client.yml`'s `default-token`, the
-gateway's, to that server too, as upstream does. For a server that takes no
-token, give `ntfy` a config file of its own with `--config` (`default-host`
-and no `default-token`). Prefer `NTFY_TOKEN` or `--token` over `?auth=`,
-which puts the token in URLs.
+(`ntfy sub https://ntfy.sh/<topic> '<command>'`). Prefer `NTFY_TOKEN` or
+`--token` over `?auth=`, which puts the token in URLs.
+
+`ntfy` sends `default-token` (or `default-user` and `default-password`) only
+to the server in `default-host`: the same scheme, host and port. The host's
+case and a trailing dot don't matter, and no port means 443 for `https` (80
+for `http`). After `slicc ntfy setup`, `ntfy pub https://ntfy.sh/x hi` sends
+no token, and neither does a request to `https://ntfy.sliccy.ai:8443`,
+`http://ntfy.sliccy.ai` or `https://ntfy.sliccy.ai.example.com`. Credentials
+you give with `--token`, `NTFY_TOKEN`, `--user` or `NTFY_USER`, or in a
+`subscribe:` entry's own `token`, or `user` and `password`, go to whatever
+server the command names. Without `default-host` in `client.yml`, the
+defaults are sent nowhere. Upstream sends them to every server (patched).
 
 ## The gateway's contract
 
 | The gateway | What the client does |
 | --- | --- |
-| `tk_` tokens are scoped. A subscribe-only token's publish gets 403; no token or a forged one gets 401. | `ntfy pub` prints the server's error and exits 1 (upstream). `ntfy sub` exits 1 on 401 or 403 instead of retrying every 10 s (patched). |
+| `tk_` tokens are scoped. A subscribe-only token's publish gets 403; no token or a forged one gets 401. | `ntfy pub` prints the server's error and exits 1 (upstream). `ntfy sub` exits 1 on 401 or 403 instead of retrying every 10 s (patched). A `default-token` in `client.yml` is sent only to `default-host`, so the gateway's token never reaches another server (patched). |
 | 429 with `retry-after: 60` past 10 claims a minute per IP, or 300 messages or deliveries a minute per home. | `ntfy sub` waits for the longer of `Retry-After` and its usual 10 s before it reconnects. `ntfy pub` waits `Retry-After` and sends the message (or the `--file` upload) again, at most twice. It fails at once, naming the wait, when the wait is over 5 minutes or the body can't be sent again (`--file -`) (patched). |
 | At most 8 open streams per token. A subscriber more than 1 MiB behind is dropped. | After any drop, `ntfy sub` reconnects after 10 s with `since=<last message id>` and skips a repeat of that message, so nothing is lost or run twice. Before the first message it resumes from the time of the stream's `open` event (patched). A ninth stream is refused by the gateway. One stream can carry several topics, given as a URL: `ntfy sub https://ntfy.sliccy.ai/a,b '<command>'`, or `topic: https://ntfy.sliccy.ai/a,b` in `client.yml`. ntfy refuses a bare `a,b` (`invalid topic name`), and in a `client.yml` entry that ends `--from-config` for every entry. Each `--from-config` entry is a stream of its own. |
 | A JSON publish (`POST /`) is capped at 1 MiB. | The CLI never sends a JSON publish; it posts the message to `/<topic>`. A message over 1 MiB, from arguments, `--message` or stdin, is refused before any request (`message is over the 1 MiB limit (1048576 bytes); send it as an attachment with --file instead`). Upstream cut stdin at 1 MiB without a word (patched). `--file` uploads aren't capped by the client; the gateway takes bodies up to 25 MiB. |
@@ -156,6 +163,13 @@ which puts the token in URLs.
   errors ending `ntfy sub`, the 1 MiB refusal and the longer line limit
   described above. Upstream's own reconnect waits 10 s and resubscribes with
   the original options ("may lose messages").
+- `0003-default-credentials-host.patch`: `default-token`, `default-user` and
+  `default-password` go only to `default-host`, as described above, and
+  nowhere when `client.yml` has no `default-host` (upstream then sent them to
+  `https://ntfy.sh`). Each `--from-config --poll` entry also gets its own
+  options: upstream added every entry's credentials to one shared list, so a
+  later entry without its own, and the topic on the command line, sent an
+  earlier entry's token or password to their servers.
 
 ## What does not work
 

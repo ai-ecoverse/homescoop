@@ -14,7 +14,7 @@ export default async function (ctx) {
   let seen = await requests(ctx)
   assert.equal(seen.length, 1)
   assert.equal(seen[0].url, `${OTHER}/alerts`)
-  assert.equal(seen[0].auth, `Bearer ${GATEWAY}`)
+  assert.equal(seen[0].auth, '')
 
   await stub(ctx, [published('o2', 'own')])
   const own = await ntfy(['ntfy', 'pub', '--token', 'tk_certhome0otherserver00000000', `${OTHER}/alerts`, 'own'])
