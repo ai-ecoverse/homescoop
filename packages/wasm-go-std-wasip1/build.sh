@@ -28,6 +28,7 @@ if [[ "$(head -1 "$GO_SRC/VERSION")" != "$WANT" ]]; then
   echo "homescoop: $GO_TB VERSION is $(head -1 "$GO_SRC/VERSION"), recipe wants $WANT" >&2
   exit 1
 fi
+HOMESCOOP_PKG="$ROOT/packages/wasm-go" homescoop_apply_patches "$GO_SRC"
 if [[ ! -x "$GO_SRC/bin/go" || -n "${FORCE:-}" ]]; then
   echo "== go: make.bash in $GO_SRC (bootstrap $(go env GOROOT))"
   (cd "$GO_SRC/src" && env -u GOOS -u GOARCH -u GOROOT PATH="/usr/bin:$PATH" GOROOT_BOOTSTRAP="$(go env GOROOT)" ./make.bash)

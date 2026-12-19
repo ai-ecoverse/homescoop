@@ -16,6 +16,8 @@ sources:
   go_darwin_arm64:
     url: "https://go.dev/dl/go{{version}}.darwin-arm64.tar.gz"
     sha256: "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
+inputs:
+  - "packages/wasm-go/*.patch"
 dependencies:
   build: []
   host: []
