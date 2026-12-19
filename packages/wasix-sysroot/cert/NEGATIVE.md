@@ -1,5 +1,21 @@
 # Negative proof (wasix-sysroot)
 
+## 2025.9.30-46: a SERVFAIL or a resolver timeout is EAI_NONAME, not EAI_AGAIN (-47, #2606)
+
+CI builds `cert/r47.c` against both the candidate and the published `@ai-ecoverse/wasix-sysroot@2025.9.30-46` and runs both on slicc-kernel 1.195.29, booted with an uplink whose nameserver the spec answers. The -46 binary's `slicc.libc` section must read exactly `wasix-sysroot 2025.9.30-46`. For the name the nameserver answers SERVFAIL, -46 gives `getaddrinfo inet servfail.cert.test: EAI_NONAME Name does not resolve`, the same for AF_UNSPEC, and `gethostbyname servfail.cert.test: HOST_NOT_FOUND`. For the name it never answers, -46 gives EAI_NONAME after the kernel's 10 s resolver timeout (10010 ms in a local run, default variant, 2026-12-19). The NXDOMAIN, NOERROR and healed rows must match the candidate's, so the run shows the lost EAI_AGAIN and not a broken harness. The candidate gives `EAI_AGAIN Try again` and `TRY_AGAIN` for those rows.
+
+## 2025.9.30-42: relative paths after dup2 over fd 3 or close(3) (r41b, -47 coverage, #1147)
+
+`test/r41b.c` against npm -42 on the cert kernel 1.132.1 (default variant, 2026-12-19): FAIL. With fd 3 intact every row passes. After `dup2(file, 3)` each relative row is `ENOTDIR`: `lnk/f` through the symlinked directory, `chdir lnk`, the 1206-byte `in/..` path, `rename`, `link` on the tmpfs, `symlink` and `readlink`. `getcwd` says `/tmp`, the spawn cwd. After `close(3)` the same rows are `EBADF`. -43 and later, -46 included, pass every row in all five variants.
+
+## 2025.9.30-38: no memory.grow in the public allocators (dlmalloc-view, -47 coverage, #1147)
+
+CI runs `test/dlmalloc-view.mjs` with the published -38 as `--against`. In each of -38's five variants, `malloc`, `calloc`, `realloc`, `posix_memalign` and `aligned_alloc` in `dlmalloc.o` have no `memory.grow` and no `memory.size`, so the check fails them; it must, or the run fails. -39 and later, -46 included, have both in all 25 (`realloc` three of each), checked in a local run on 2026-12-19.
+
+## 2025.9.30-37: POLLIN|POLLHUP on drained pipes and FIFOs (r47poll, -47 coverage, #1147)
+
+`cert/r47poll.c` against npm -37 on the cert kernel 1.132.1 (default variant, Node entry, 2026-12-19): FAIL. `pipe drained to EOF`, `pipe after the EOF read`, `fifo empty, writer gone` and `fifo drained to EOF` give `1 revents=POLLIN|POLLHUP`, and both 300000-byte loops end on a 0-byte read (`ended_on_hup_alone=0 eof_read=1`), with no byte lost. -38 and later give POLLHUP alone. -46 passes every row in all five variants on 1.132.1, and in the default variant on 1.205.3.
+
 ## 2025.9.30-45: system() runs its shell with an empty environment (-46)
 
 CI builds `cert/r46.c` against both the candidate and the published `@ai-ecoverse/wasix-sysroot@2025.9.30-45` and runs both on slicc-kernel 1.195.29. The -45 binary's `slicc.libc` section must read exactly `wasix-sysroot 2025.9.30-45`. Its shell prints the variable from the kernel's run and the one set with `setenv` as empty (`start: [] exit 0`, `var: [] exit 0`). The `/bin/sh` grandchild, which the outer shell waits for (`; exit $?`), runs and prints the value empty too (`child: [] exit 0`), so the row shows the lost variable and not a shell that failed to start. Its `PATH` is not the caller's, and the bare command `r46-found` on the caller's `PATH` is not found (`bare:  exit 127`). The rows that do not depend on the environment must still match the candidate: `exit 7` gives 1792 (`7<<8`), `system(NULL)` gives 1, and a variable removed with `unsetenv` or cleared with `clearenv` is unset. The program has to exit 0 and print exactly nine rows, so a build or startup failure does not count.
