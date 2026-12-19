@@ -43,6 +43,11 @@ function dnsFake(req) {
       ['NS', 86400, '100.64.9.10'],
       ['SOA', 3600, ['ns1.nss5.test', 'hostmaster.nss5.test', 2026102105, 7200, 3600, 1209600, 300]],
     ],
+    'nss6.test': [
+      ['NS', 86400, '100.64.9.9'],
+      ['NS', 86400, '100.64.9.10'],
+      ['SOA', 3600, ['ns1.nss6.test', 'hostmaster.nss6.test', 2026121906, 7200, 3600, 1209600, 300]],
+    ],
     '10.2.0.192.in-addr.arpa': [['PTR', 300, 'example.test']],
     'a-very-long-owner-name-for-testing.example.test': [['A', 300, '192.0.2.20']],
     // homescoop#403: HTTPS (RFC 9460) and a type nobody knows (RFC 3597).
@@ -223,11 +228,11 @@ export default async function (ctx) {
   assert.doesNotMatch(nss.stdout + nss.stderr, /timed out|no servers could be reached/);
   const nssTcp = await cmd(['dig', '+time=2', '+tries=1', '+tcp', '+nssearch', `@${NS}`, 'nss.test']);
   assert.match(nssTcp.stdout, /^SOA ns1\.nss\.test\. .* from server 100\.100\.100\.100 in \d+ ms\.$/m);
-  const nssRounds = async (zone, serial, rounds, failed) => {
+  const nssRounds = async (zone, serial, rounds, failed, extra = []) => {
     const soa = new RegExp(`^SOA ns1\\.${zone.replace('.', '\\.')}\\. hostmaster\\.${zone.replace('.', '\\.')}\\. ${serial} 7200 3600 1209600 300 from server 100\\.100\\.100\\.100 in \\d+ ms\\.$`, 'm');
     for (let round = 1; round <= rounds; round++) {
       const t = Date.now();
-      const r = await run(['timeout', '10', 'dig', '+time=1', '+tries=1', '+nssearch', `@${NS}`, zone], { cwd });
+      const r = await run(['timeout', '10', 'dig', '+time=1', '+tries=1', ...extra, '+nssearch', `@${NS}`, zone], { cwd });
       const ms = Date.now() - t;
       assert.equal(r.status, 0, `${zone} round ${round}: ${out(r)}`);
       assert.ok(ms < 4000, `${zone} round ${round} took ${ms} ms: ${out(r)}`);
@@ -241,6 +246,32 @@ export default async function (ctx) {
     /^;; Connection to 100\.64\.9\.9#53\(100\.64\.9\.9\) for nss4\.test failed: connection refused\.$/m,
     /^;; Connection to 100\.64\.9\.10#53\(100\.64\.9\.10\) for nss4\.test failed: timed out\.$/m,
   ]);
+  await nssRounds('nss4.test', 2026102104, 8, [
+    /^;; Connection to 100\.64\.9\.9#53\(100\.64\.9\.9\) for nss4\.test failed: connection refused\.$/m,
+    /^;; Connection to 100\.64\.9\.10#53\(100\.64\.9\.10\) for nss4\.test failed: timed out\.$/m,
+  ], ['+tcp']);
+  for (let round = 1; round <= 8; round++) {
+    const t = Date.now();
+    const r = await run(['timeout', '10', 'host', '-W', '1', '-C', 'nss2.test', NS], { cwd });
+    const ms = Date.now() - t;
+    assert.equal(r.status, 0, `host -C nss2.test round ${round}: ${out(r)}`);
+    assert.ok(ms < 4000, `host -C nss2.test round ${round} took ${ms} ms: ${out(r)}`);
+    assert.match(r.stdout, /^Nameserver 100\.100\.100\.100:\n\tnss2\.test has SOA record ns1\.nss2\.test\. hostmaster\.nss2\.test\. 2026102002 7200 3600 1209600 300$/m, `host -C nss2.test round ${round}: ${out(r)}`);
+  }
+  for (const extra of [[], ['+tcp']]) {
+    for (let round = 1; round <= 4; round++) {
+      const t = Date.now();
+      const r = await run(['timeout', '10', 'dig', '+time=1', '+tries=1', ...extra, '+nssearch', `@${NS}`, 'nss6.test'], { cwd });
+      const ms = Date.now() - t;
+      const at = `dig ${extra.join(' ')} +nssearch nss6.test round ${round}`;
+      assert.equal(r.status, 9, `${at}: ${out(r)}`);
+      assert.ok(ms < 4000, `${at} took ${ms} ms: ${out(r)}`);
+      assert.match(r.stdout, /^;; NS servers could not be reached$/m, `${at}: ${out(r)}`);
+      assert.match(r.stdout, /^;; Connection to 100\.64\.9\.9#53\(100\.64\.9\.9\) for nss6\.test failed: connection refused\.$/m, `${at}: ${out(r)}`);
+      assert.match(r.stdout, /^;; Connection to 100\.64\.9\.10#53\(100\.64\.9\.10\) for nss6\.test failed: timed out\.$/m, `${at}: ${out(r)}`);
+      assert.doesNotMatch(r.stdout, /^SOA /m, `${at}: ${out(r)}`);
+    }
+  }
 
   const short = async (...args) => (await cmd(['dig', '+short', `@${NS}`, ...args])).stdout.trimEnd().split('\n');
   assert.deepEqual(await short('example.test'), ['192.0.2.10']);

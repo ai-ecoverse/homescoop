@@ -32,12 +32,8 @@ BDIR="bind-$VERSION"
 UVDIR="libuv-$LIBUV_VERSION"
 URCUDIR="userspace-rcu-$URCU_VERSION"
 
-# wasix-sysroot -39, not install-wasixcc's default: its dlmalloc refreshes a
-# thread's view of a grown shared memory (#1287), and BIND runs threads.
-# Literal values, so cert-review's input rule can read them; they must match
-# the recipe's toolchain.wasix_sysroot.
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-39
-export HOMESCOOP_WASIX_SYSROOT_SHA=6e80095d7c05ac443e145264db07d84d6a0086da8040ebf85bc488f587c47934
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-46
+export HOMESCOOP_WASIX_SYSROOT_SHA=a4e55b6d42756bbf4de08b4b287e7cba49d59df445242bdd816dd1388a85b19d
 field() { node "$HOMESCOOP_ROOT/scripts/read-recipe.mjs" wasix-bind --field "$1"; }
 [[ "$HOMESCOOP_WASIX_SYSROOT_VERSION" == "$(field toolchain.wasix_sysroot)" && "$HOMESCOOP_WASIX_SYSROOT_SHA" == "$(field toolchain.wasix_sysroot_sha256)" ]] \
   || { echo "homescoop wasix-bind: build.sh's wasix-sysroot pin isn't recipe.yaml's toolchain.wasix_sysroot" >&2; exit 1; }
@@ -77,6 +73,8 @@ homescoop_fetch "$WASIX_OPENSSL_SRC_URL" "$WASIX_OPENSSL_SRC_SHA" "$SRCS/wasix-o
 tar xzf "$SRCS/wasix-openssl.tgz" -C "$DEPS/wasix-openssl"
 test -f "$OPENSSL_PREFIX/lib/libcrypto.a" && test -f "$OPENSSL_PREFIX/include/openssl/evp.h"
 OPENSSL_PKG="$(node -p "require('$OPENSSL_PREFIX/package.json').version")"
+OPENSSL_VER="$(sed -n 's/^Version: //p' "$OPENSSL_PREFIX/lib/pkgconfig/openssl.pc")"
+[[ "$OPENSSL_PKG" == "$OPENSSL_VER-"* ]] || { echo "homescoop wasix-bind: wasix-openssl $OPENSSL_PKG is not OpenSSL $OPENSSL_VER" >&2; exit 1; }
 
 patch_tree() {
   local dir="$1" p="$PKG/patches/$1-wasix.patch"
@@ -199,7 +197,7 @@ homescoop_notice "libuv 1.51.0 (wasix-org/libuv $LIBUV_VERSION), MIT" \
   "$BUILD/$UVDIR/LICENSE" - "$BUILD/$UVDIR/LICENSE-extra" -
 homescoop_notice "userspace-rcu $URCU_VERSION, LGPL-2.1-or-later (headers MIT and others, see licenses/)" \
   "$BUILD/$URCUDIR/LICENSE.md" - "$BUILD/$URCUDIR/LICENSES/LGPL-2.1-or-later.txt" -
-homescoop_notice "OpenSSL 3.5.9 (@ai-ecoverse/wasix-openssl $OPENSSL_PKG), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
+homescoop_notice "OpenSSL $OPENSSL_VER (@ai-ecoverse/wasix-openssl $OPENSSL_PKG), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \

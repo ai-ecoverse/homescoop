@@ -22,11 +22,15 @@ sources:
     url: "https://lttng.org/files/urcu/userspace-rcu-{{version}}.tar.bz2"
     sha256: "2556b83adc0f9b3ac8024e613e17d014d04c4c49110604ce55fcb14eae32edd3"
   wasix_openssl:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openssl/-/wasix-openssl-3.5.9-4.tgz"
-    sha256: "47629bd4e1f53ee1aa32e3ef150cd744c4eb242632f8bad2818c631aa6c645b7"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openssl/-/wasix-openssl-3.5.10-1.tgz"
+    sha256: "15894d085fb76dcddb5b215dda1b00206fd5397aecbe423bcb6e28249c75cddf"
 toolchain:
-  wasix_sysroot: "2025.9.30-39"
-  wasix_sysroot_sha256: "6e80095d7c05ac443e145264db07d84d6a0086da8040ebf85bc488f587c47934"
+  wasix_sysroot: "2025.9.30-46"
+  wasix_sysroot_sha256: "a4e55b6d42756bbf4de08b4b287e7cba49d59df445242bdd816dd1388a85b19d"
+wasm:
+  initial-memory: 32MiB
+  measured-peak: 28MiB
+  measured-by: "measurement links of 9.20.29-4 (wasix-sysroot 2025.9.30-46, the malloc family wrapped by scripts/wasm-refresh-malloc.c, at the unsized 8.875 MiB linked initial memory), slicc-kernel 1.195.29 in Chromium, users enforce. cert/stress.mjs's 2 rounds (3 concurrent dig -f batches of 120 lookups, over +tcp, UDP then TCP and the kernel's DNS stub, beside 30 x 2 host runs): malloc's highest block end (HOMESCOOP_WASM_PEAK, in the allocating thread) 26.4 MiB at the wrapper's 4 MiB steps for every dig and host, 0 traps. A scratch copy of the wrapper with 1 MiB steps: 27.0 MiB (memory 27.06 MiB) for one dig, one host, 8 host runs and a dig -f of 60 lookups alike, and VmSize peaks at 27.875 MiB in all of them. So the footprint is the same for one lookup and for many; dig -v, which looks nothing up, stays at 10.4 MiB"
 dependencies:
   build: []
   host: []
@@ -35,16 +39,19 @@ about:
   homepage: https://www.isc.org/bind/
   license: MPL-2.0
   notes: |
-    Built with wasixcc on wasix-sysroot 2025.9.30-39 (toolchain.wasix_sysroot:
-    dlmalloc refreshes a thread's view of a grown shared memory, #1287;
-    static-main, no wasm exceptions, no PIC). libuv is wasix-org/libuv's wasix-1.51.0
+    Built with wasixcc on wasix-sysroot 2025.9.30-46 (toolchain.wasix_sysroot:
+    dlmalloc refreshes a thread's view of a grown shared memory since -39 and
+    uses the initial pages since -40, so the 32 MiB initial memory of wasm: is
+    the heap, #1287, #1880; posix_spawn1 since -45, so engines.slicc-kernel
+    >=1.195.29; static-main, no wasm exceptions, no PIC). libuv is wasix-org/libuv's wasix-1.51.0
     branch at 6fe62598 (libuv 1.51.0 plus the WASIX port: the posix poll
     backend, posix_spawn, the WASIX socket quirks), built with its own
     wasix-toolchain.cmake. userspace-rcu 0.15.7 with
     patches/userspace-rcu-0.15.7-wasix.patch (wasm32 takes urcu's generic
     arch with compiler atomic builtins; no syscall.h on WASI); BIND uses its
     default memb flavour, which falls back to memory barriers when the
-    membarrier syscall is missing. wasix-openssl 3.5.9-4 by pkg-config.
+    membarrier syscall is missing. wasix-openssl 3.5.10-1 (OpenSSL 3.5.10,
+    #2461) by pkg-config.
     patches/bind-9.20.29-wasix.patch: configure allows the static build on
     WASI (there is no shared linking on this target, so no dlopen to lose)
     and dighost.c retries a query over TCP at once when UDP can't leave

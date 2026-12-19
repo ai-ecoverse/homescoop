@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.137.0",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
   "users": "enforce",
   "uplink": {
     "nameserver": "100.100.100.100"
@@ -21,7 +21,10 @@
     "no server argument (9.20.29-2, homescoop#1282; slicc-kernel >= 1.137.0): /etc/resolv.conf is the kernel's (nameserver 127.0.0.53); host, dig +short and nslookup answer host.slicc.internal (10.0.2.2) and an uplink device name, laptop.slicc.internal (100.64.0.7), from the kernel's DNS stub, with nslookup's Server: 127.0.0.53; nobody.slicc.internal is NXDOMAIN; a public name (example.test A and MX) is forwarded to the uplink's nameserver 100.100.100.100 over TCP; with root's 'nameserver 100.100.100.100' in /etc/resolv.conf, host, dig and nslookup ask that instead (Server: 100.100.100.100); the checklist copies the kernel's /etc/resolv.conf aside and puts it back byte for byte",
     "users enforce: root, alice and bob get the same answers from dig and host; users.mjs sets up its own /etc/resolv.conf (root writes 'nameserver 100.100.100.100', alice can't overwrite it, alice and bob's dig with no server use it, then root puts the previous file back), so it doesn't depend on spec order (homescoop#1476); alice can't write dig's output into bob's 0755 directory; bob's own output is his",
     "+nssearch (9.20.29-2, homescoop#1379): dig +time=2 +tries=1 +nssearch @100.100.100.100 nss.test, whose NS is the resolver's own address, prints the server's SOA line ('SOA ns1.nss.test. hostmaster.nss.test. 2026102001 \u2026 from server 100.100.100.100 in N ms.') within 4 s and rc 0, with no 'timed out' or 'no servers could be reached'; +tcp +nssearch gives the same line. 9.20.29-1: 'NS servers could not be reached', rc 9, with and without +tcp (NEGATIVE.md)",
-    "+nssearch with failing NS servers (9.20.29-3, homescoop#1475), each under timeout 10 with +time=1 +tries=1: nss2.test (refused + good) 10 rounds, nss5.test (good + a dial that never answers) 8 rounds and nss4.test (refused + never answers + good) 8 rounds. dig queries the servers in a random order; each round prints the good server's SOA line and every 'Connection to \u2026 failed: connection refused.' / 'timed out.' line, exits rc 0 and takes under 4 s, also when the failing server is the last to finish after the good one answered. 9.20.29-2 hangs there until timeout kills it (rc 124, NEGATIVE.md)"
+    "+nssearch with failing NS servers (9.20.29-3, homescoop#1475), each under timeout 10 with +time=1 +tries=1: nss2.test (refused + good) 10 rounds, nss5.test (good + a dial that never answers) 8 rounds and nss4.test (refused + never answers + good) 8 rounds. dig queries the servers in a random order; each round prints the good server's SOA line and every 'Connection to \u2026 failed: connection refused.' / 'timed out.' line, exits rc 0 and takes under 4 s, also when the failing server is the last to finish after the good one answered. 9.20.29-2 hangs there until timeout kills it (rc 124, NEGATIVE.md)",
+    "+nssearch coverage (9.20.29-4, homescoop#1604), under timeout 10 with +time=1 +tries=1: dig +tcp +nssearch nss4.test (refused + never answers + good) 8 rounds, each rc 0 under 4 s with the good server's SOA line and both 'Connection to ... failed' lines; host -W 1 -C nss2.test 100.100.100.100 8 rounds, each rc 0 under 4 s with 'Nameserver 100.100.100.100:' and 'nss2.test has SOA record ns1.nss2.test. hostmaster.nss2.test. 2026102002 ...'; nss6.test, whose only NS servers refuse and never answer, with and without +tcp, 4 rounds each: rc 9 under 4 s, ';; NS servers could not be reached', both failure lines and no SOA line. 9.20.29-3 passes them; on 9.20.29-2 +tcp nss4.test and host -C hang until timeout kills them (rc 124, NEGATIVE.md)",
+    "cert/openssl.mjs (9.20.29-4, homescoop#2461): dig, host and nslookup link OpenSSL 3.5.10. dig -v, host -V and nslookup -version print BIND's version only, so the check is the linked library's version string: each bin/*.wasm holds one OPENSSL_VERSION_TEXT, 'OpenSSL 3.5.10 1 Dec 2026', the version recipe.yaml's wasix-openssl pin names (at least 3.5.10), and package.json homescoop.openssl and THIRD-PARTY-NOTICES.md name wasix-openssl 3.5.10-1. 9.20.29-3 links 'OpenSSL 3.5.9 29 Sep 2026' (NEGATIVE.md)",
+    "cert/stress.mjs (9.20.29-4, homescoop#1880, #1287, slicc-kernel#1172): dig, host and nslookup are threaded bulk-memory modules on wasix-sysroot 2025.9.30-46 (-39's allocator refresh, -40's malloc in the initial pages) that link recipe.yaml's wasm.initial-memory 32MiB (measured peak 28MiB). Under SLICC_WASM_BACKTRACE=1, 3 rounds of three concurrent dig -f batches of 120 lookups (+tcp @100.100.100.100, UDP then TCP to it, and the kernel's DNS stub with no server, half host.slicc.internal and half forwarded to the uplink) beside 30 x 2 host runs (@100.100.100.100 and the stub): every run rc 0, every lookup answered in order, 0 wasm traps, and the VmSize of every dig and host (/proc/<pid>/status) stays at 32768 kB, so none calls memory.grow. 9.20.29-3 (wasix-sysroot -39, 8.875 MiB) grows to 28544 kB (NEGATIVE.md); check-threaded-heap: PASS, off scripts/threaded-heap-allowlist.txt"
   ],
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-21",
@@ -29,8 +32,8 @@
   ],
   "extra_kernels": [
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.143.4",
-      "why": "npm latest kernel at 9.20.29-3 (homescoop#1476): the DNS stub's default /etc/resolv.conf and the no-server rows on the kernel seven runs, not only on the 1.137.0 floor",
+      "kernel": "@ai-ecoverse/slicc-kernel@1.205.3",
+      "why": "npm latest kernel at 9.20.29-4 (homescoop#1880): every spec on the newest kernel, not only on the 1.195.29 floor that wasix-sysroot -46's posix_spawn1 import sets",
       "specs": true
     }
   ]
