@@ -1,8 +1,68 @@
-# Negative proof (wasix-php 8.5.13-1)
+# Negative proof (wasix-php 8.5.13-2)
 
-**Date:** 2026-11-28
+**Date:** 2026-12-19
+
+## 8.5.13-2: OpenSSL 3.5.10 (#2461) and cert/workflow.mjs (#1691)
+
+`recipe.yaml`'s `wasix_openssl` moves from 3.5.9-4 to 3.5.10-1. That tarball
+has the same 186 files as 3.5.9-4, with a byte-identical `LICENSE` and
+`THIRD-PARTY-NOTICES.md`. Its headers change only in the version macros, two
+new `PROV_R_` reason codes and `OBJ_bf_cbc`. Nothing else in the build
+changes. build.sh writes the OpenSSL notice and the `homescoop.openssl` field
+from the package, so they name 3.5.10-1 without an edit.
+
+The published `@ai-ecoverse/wasix-php@8.5.13-1` against this tree's
+`cert/openssl.mjs`, `cert/users.mjs` and `cert/workflow.mjs` (slicc-kernel
+1.205.3, users enforce, `--soft`, run locally):
+
+```text
+browser-cert: FAIL packages/wasix-php/cert/openssl.mjs (2 of 21 assertions)
+  packages/wasix-php/cert/openssl.mjs:33: Expected values to be strictly equal:
++ 'OpenSSL 3.5.9 29 Sep 2026|0x30500090\n'
+- 'OpenSSL 3.5.10 1 Dec 2026|0x305000a0\n'
+  packages/wasix-php/cert/openssl.mjs:36: Expected values to be strictly deep-equal:
++   'OpenSSL Library Version => OpenSSL 3.5.9 29 Sep 2026',
++   'OpenSSL Header Version => OpenSSL 3.5.9 29 Sep 2026'
+-   'OpenSSL Library Version => OpenSSL 3.5.10 1 Dec 2026',
+-   'OpenSSL Header Version => OpenSSL 3.5.10 1 Dec 2026'
+browser-cert: ok packages/wasix-php/cert/users.mjs
+browser-cert: ok packages/wasix-php/cert/workflow.mjs
+```
+
+`cert/checklist.mjs`'s AES-256-CBC row, which already printed
+`OPENSSL_VERSION_TEXT` and wanted 3.5.9, now wants the whole 3.5.10 string.
+On 8.5.13-1 it fails 1 of 55 assertions:
+
+```text
+browser-cert: FAIL packages/wasix-php/cert/checklist.mjs (1 of 55 assertions)
++ 'secret message|OpenSSL 3.5.9 29 Sep 2026'
+- 'secret message|OpenSSL 3.5.10 1 Dec 2026'
+```
+
+8.5.13-1's `php.wasm` has the string `OpenSSL 3.5.9 29 Sep 2026`, and its
+`THIRD-PARTY-NOTICES.md` the section
+`OpenSSL 3.5.9 (@ai-ecoverse/wasix-openssl 3.5.9-4)`.
+
+`cert/workflow.mjs` is coverage (#1691). All 59 of its assertions pass on
+8.5.13-1, so nothing needed a fix. Its last rows pin the README's paths
+without a stack check, measured on 8.5.13-1 with V8's default tiering, as
+the depth at which `php` first ended with the RangeError:
+
+| path | works | RangeError (rc 70) | the spec |
+| --- | --- | --- | --- |
+| `print_r()` | 1000 | 1500 | 5000 |
+| `unserialize()` | 1500 | 2000 | 4000 |
+| `array_merge_recursive()`, string keys | 2250 | 2500 | 5000 |
+| freeing a nested array | 2500 | 3000 | 5000 |
+
+`array_merge_recursive()` with integer keys appends instead of recursing, so
+8000 levels work; the row uses string keys. A later PHP or `patches/0009`
+that gives one of these paths a check fails its row, and the README's list
+changes with it.
 
 ## 8.5.13-1: PHP 8.5.13 (#2246)
+
+(Recorded for 8.5.13-1 on 2026-11-28.)
 
 Renovate's bump to PHP 8.5.13 failed host-build (ladder-build run
 46102707302): `Hunk #1 FAILED at 81000`, then `homescoop wasix-php:
