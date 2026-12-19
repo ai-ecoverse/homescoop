@@ -36,6 +36,11 @@ fails. `io/console` is built, so `irb` and reline work.
 
 `TZ` works: POSIX rules (`EST5EDT,M3.2.0,M11.1.0`, from wasix-sysroot -18, homescoop#193) and zone names (`TZ=Europe/Berlin`) when `/usr/share/zoneinfo` has the zone files, which seven links to `@ai-ecoverse/tzdata`. `Time.now`, `Time#localtime` and `strftime('%Z')` follow it; with `TZ` unset ruby reads `/etc/localtime`, and with no zone files a zone name is UTC.
 
+## 3.4.11-28: OpenSSL 3.5.10
+
+`require "openssl"` is OpenSSL 3.5.10 (`OpenSSL::OPENSSL_LIBRARY_VERSION`),
+with that release's security fixes. Up to 3.4.11-27 it was OpenSSL 3.5.9.
+
 ## 3.4.11-27: spawn attributes reach the kernel
 
 `Process.spawn(..., pgroup: true)` and `pgroup: 0` start the child in its own

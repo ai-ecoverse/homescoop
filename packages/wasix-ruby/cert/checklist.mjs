@@ -3,6 +3,8 @@
  * the statically linked C extensions (zlib, openssl, psych/libyaml, json,
  * socket, etc), Process spawn (posix_spawn), Fiber, Thread, gem.
  */
+export const OPENSSL_PROBE = 'require "openssl"; puts OpenSSL::OPENSSL_LIBRARY_VERSION[/\\AOpenSSL \\S+/], OpenSSL::OPENSSL_VERSION[/\\AOpenSSL \\S+/], OpenSSL::OPENSSL_VERSION_NUMBER.to_s(16)';
+
 export default async function (ctx) {
   const { run, assert } = ctx;
   const cwd = '/home/ruby-cert';
@@ -26,7 +28,7 @@ export default async function (ctx) {
   assert.equal(await rb('require "zlib"; Zlib::GzipWriter.open("t.gz") { |g| g.write("hello gz\\n") }; print Zlib::GzipReader.open("t.gz", &:read), File.binread("t.gz", 2).unpack1("H*"), "\\n"'), 'hello gz\n1f8b\n');
 
   // openssl (wasix-openssl).
-  assert.match(await rb('require "openssl"; puts OpenSSL::OPENSSL_LIBRARY_VERSION'), /^OpenSSL 3\.5\.9 /);
+  assert.equal(await rb(OPENSSL_PROBE), 'OpenSSL 3.5.10\nOpenSSL 3.5.10\n305000a0\n', 'ruby links OpenSSL 3.5.10 and ext/openssl was built against its headers (homescoop#2461; 3.4.11-27 reports 3.5.9)');
   assert.equal(await rb('require "openssl"; require "digest"; puts Digest::SHA256.hexdigest("abc"), OpenSSL::HMAC.hexdigest("SHA256", "key", "The quick brown fox jumps over the lazy dog")'),
     'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\nf7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8\n');
   // AES-256-GCM, GCM spec test case 16.

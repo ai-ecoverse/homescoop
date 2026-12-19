@@ -739,7 +739,7 @@ grep -q '^2-clause BSDL (see the file BSDL), or the conditions below:$' "$DEST/L
 echo "ruby-notices: PASS LICENSE is COPYING and BSDL, LEGAL ships with the Onigmo, dtoa, mt19937, st.c, vsnprintf, setproctitle, md5, sha2, ccan and coroutine notices"
 homescoop_notices_begin "bin/ruby statically links the following (ext/openssl, ext/zlib, ext/psych, and wasix-libc). It also compiles in third-party code that Ruby's LEGAL lists (Onigmo and the encodings, dtoa, mt19937, st.c, strftime, vsnprintf, setproctitle, memcmp, the md5, rmd160, sha1 and sha2 digests, psych, ccan and the asyncify coroutine); LEGAL is the first section below and also ships as its own file."
 homescoop_notice "Ruby $VER bundled third-party code (upstream LEGAL)" "$DEST/LEGAL" -
-homescoop_notice "OpenSSL 3.5.9 (@ai-ecoverse/wasix-openssl 3.5.9-4), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
+homescoop_notice "OpenSSL ${OPENSSL_UPSTREAM_VER} (@ai-ecoverse/wasix-openssl ${OPENSSL_PKG_VER}), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
 homescoop_notice "zlib 1.3.1 (@ai-ecoverse/wasix-zlib 1.3.1-3)" "$ZLIB_PREFIX/LICENSE" -
 homescoop_notice "libyaml $YAML_VER, MIT" "$YAML_SRC/License" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1

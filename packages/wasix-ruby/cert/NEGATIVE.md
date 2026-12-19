@@ -1,5 +1,13 @@
 # Negative proof (wasix-ruby)
 
+## 3.4.11-28: OpenSSL 3.5.10 (homescoop#2461)
+
+The published 3.4.11-27 (npm's tarball, sha256 `c186eaab…4d073`) links wasix-openssl 3.5.9-4.
+
+- **`cert/checklist.mjs`'s OpenSSL row** wants `OpenSSL::OPENSSL_LIBRARY_VERSION` and `OpenSSL::OPENSSL_VERSION` to start with `OpenSSL 3.5.10` and `OPENSSL_VERSION_NUMBER` to be `0x305000a0`. On -27 the same probe prints `OpenSSL 3.5.9`, `OpenSSL 3.5.9` and `30500090`. `cert/openssl-baseline.sh` runs the probe against -27 in CI on every cert run and requires exactly those three lines.
+- **`cert/licence.mjs`** wants the notices heading `## OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1), Apache-2.0`. -27's `THIRD-PARTY-NOTICES.md` has `## OpenSSL 3.5.9 (@ai-ecoverse/wasix-openssl 3.5.9-4), Apache-2.0`. `licenceFileErrors` on the unpacked -27 tarball gives that one error and no other, and the baseline requires the same single error.
+- `cert/package-meta.mjs` only checks that `homescoop.openssl`, the notices and the library agree, so -27 passes it.
+
 ## 3.4.11-26: spawn ignores the requested process group
 
 CI runs the same Ruby probe on slicc-kernel 1.195.29 against both the candidate and the published 3.4.11-26 tarball. On -26 the children started with `pgroup: true` and `pgroup: 0` report the parent’s group rather than their own. The child asked to join a sibling’s group also reports the parent’s group. Requesting a nonexistent group starts a child in that same group instead of refusing the spawn. A spawn with no group option, `false` or `nil` inherits as expected, and `Kernel#system` still runs a child in the inherited group and reports its exit status of 7. The negative control requires those observations; an error launching Ruby or reading the process table does not count.
