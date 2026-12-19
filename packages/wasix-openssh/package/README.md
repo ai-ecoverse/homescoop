@@ -6,7 +6,7 @@
 
 Built with the pinned wasixcc on **wasix-sysroot 2025.9.30-45** (since
 10.6.0-14; -13 was on -40, -12 on -39, -11 on -34, -8 to -10 on -29, -7 on -28, -6 on -22, -5 on -18), linking
-**wasix-openssl 3.5.9-4** and **wasix-zlib 1.3.1-3** via pkg-config only
+**wasix-openssl 3.5.10-1** and **wasix-zlib 1.3.1-3** via pkg-config only
 (`-Wl,--fatal-warnings`). No `sshd` in this package.
 
 ```bash
@@ -14,6 +14,11 @@ ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
 ssh -o StrictHostKeyChecking=accept-new user@host true
 GIT_SSH_COMMAND=ssh git clone ssh://user@host/repo.git
 ```
+
+## 10.6.0-15
+
+Links **OpenSSL 3.5.10** (wasix-openssl 3.5.10-1), which fixes six
+low-severity CVEs in 3.5.9. `ssh -V` now reports `OpenSSL 3.5.10`.
 
 ## 10.6.0-14
 
