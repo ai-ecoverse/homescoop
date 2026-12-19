@@ -413,3 +413,52 @@ AssertionError [ERR_ASSERTION]: agents apply (ocempty/opencode.json) → rc=4
 ```
 
 A probe of every new step against 0.1.42-2, under the same runner: plan and apply refuse the empty, the whitespace-only and both commented files (with and without an `mcp` section) with that same `Invalid MCP JSON` answer (exit 4). Nothing is written, status says not installed, and undo removes nothing. The three invalid files get the same answer from both builds, so those rows guard that 0.1.43 still refuses them and leaves them alone. They are not part of this NEGATIVE.
+
+## 0.1.46-1: comp-spec --inspect-map, and #2098's cert rows (homescoop#2098, 2026-12-19)
+
+All runs below are `scripts/browser-cert/run.mjs --spec <file>` on the cert kernel (slicc-kernel 1.134.3, users enforce), against the published tarballs (`npm pack`) and CI's host build of 0.1.46-1 (run 50456629649, head 36c182f7, tarball sha256 055236f1…09d31d, `bin/impeccable.wasm` 1ece4254…a6d81a).
+
+### comp-spec --inspect-map (cert/compmap.mjs)
+
+`comp-spec --comp <png> --regions <json> --inspect-map` names its default output folder `.impeccable/build/map-inspections/<nanos>-<pid>` with `std::process::id()`, which panics on wasm32-wasip1. It builds that name before it reads `--out-dir`, so every map inspection trapped. 0001 now takes `impeccable_common::process_id()` there.
+
+- **0.1.46-1** passes.
+- **0.1.44-1** (tarball sha256 7b8c8052…340bde) fails at the first step, and `--out-dir insp` traps the same way:
+
+```text
+browser-cert: FAIL packages/wasi-impeccable/cert/compmap.mjs
+AssertionError [ERR_ASSERTION]: comp-spec --inspect-map → rc=134
+--- stdout
+
+--- stderr
+
+thread 'main' (1) panicked at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/sys/process/unsupported.rs:336:5:
+no pids on this platform
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+impeccable: wasm trap: unreachable
+```
+
+The other `std::process::id()` calls #2098 names are in code the wasm never runs, so 0001 leaves them alone. `build-phase` refuses on wasm with `needs browser capture` before comp-verbs' `atomic_report` or its quarantine runs. `capture_service.rs` and the browser crate (`cdp.rs`, `screenshot_contrast.rs`) aren't built for wasm. The remaining calls outside tests in 0.1.46 + 0001 are native or macOS-only: loop install and connect, designer, the engine download (it returns first: no platform tag on WASI), hooks install-codex, codex_session's hook writes, engine_cleanup, and the account, mcp, setup_report and walkthrough code.
+
+### 0.1.43's JSONC and empty files for the other harnesses (cert/journal.mjs)
+
+New rows: a commented Cursor `mcp.json` and Antigravity `config/mcp_config.json`, where apply and undo keep every comment; a commented Antigravity `antigravity-cli/settings.json`, whose approval apply refuses with `Refusing to strip comments from <path>` (exit 4) and leaves the file alone; and an empty Copilot `mcp-config.json`, Claude Code `settings.json` and Codex `hooks.json`, which apply fills and undo empties again.
+
+- **0.1.46-1** and **0.1.44-1** pass.
+- **0.1.42-2** (tarball sha256 c34cd6f8…12f5f2) already fails at 0.1.43's opencode rows. With those rows taken out, it fails at the first new one:
+
+```text
+AssertionError [ERR_ASSERTION]: agents plan (a commented mcp.json) → rc=4
+--- stdout
+{"schemaVersion":1,"ok":false,"error":{"code":"invalid_settings","message":"Invalid MCP JSON"}}
+```
+
+With the JSONC rows taken out too, it fails at the first empty hooks file: `agents apply (an empty claude settings.json) → rc=4`, `Refusing non-plain JSON at /home/impjournal/clempty/settings.json`. A probe of each new step on 0.1.42-2 gives `Invalid MCP JSON` (exit 4) for the commented Cursor and Antigravity files, the commented approvals file (instead of the strip-comments refusal) and the empty Copilot file, and writes nothing.
+
+### Memory past the initial heap (cert/stress.mjs) and the innermost finding (cert/deep.mjs)
+
+These rows cover code 0.1.44-1 already has, so 0.1.44-1 passes them, as 0.1.46-1 does. They aren't vacuous:
+- **stress.mjs:** the seventh run is the 600-page site twice. It ends at 125 MiB, past the 80 MiB initial heap, with 0 traps, and each half's findings are exactly the 600-page run's. The six 600-page rounds end at exactly 80 MiB, so the grew-past-the-heap check fails on that site. The row now exercises 0002's refresh path, which the earlier rounds never reach.
+- **deep.mjs:** the 2000-deep page with plain text where the `<p>` sits is clean (rc 0), so the one low-contrast finding is the innermost element's.
+
+Timings on this Mac: 1200 pages in 25 to 40 s, the deep page in 3.3 to 3.7 s.

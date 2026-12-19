@@ -161,6 +161,69 @@ export default async function ({ run, write, read, assert }) {
     assert.equal(await read(`${H}/${dir}/opencode.json`), bad);
   }
 
+  const local = `    "impeccable": ${JSON.stringify(LOCAL, null, 2).replace(/\n/g, '\n    ')}\n`;
+  const close = '  },\n}\n';
+  for (const [harness, dir, file, text] of [
+    ['cursor', 'curjsonc', 'mcp.json', '// my cursor servers\n{\n  "mcpServers": {\n    /* the one I wrote */\n    "mine": {"command": "mine", "args": ["--port", "4000"]},\n  },\n}\n'],
+    ['antigravity', 'agyjsonc', 'config/mcp_config.json', '{\n  // my antigravity servers\n  "mcpServers": {\n    "mine": {"command": "mine"}, /* keep */\n  },\n}\n'],
+  ]) {
+    const path = `${H}/${dir}/${file}`;
+    await write(path.slice(1), text);
+    const s = await spec(`${dir}-spec`, harness, `${H}/${dir}`, LOCAL);
+    const planned = await agents(`agents plan (a commented ${file})`, ['plan', '--spec', s]);
+    assert.deepEqual(planned.resources, [{ path, change: 'update', willReformat: true }], JSON.stringify(planned));
+    assert.equal(await read(path), text);
+    assert.equal((await agents(`agents apply (a commented ${file})`, ['apply', '--spec', s])).state, 'applied');
+    assert.equal(await read(path), text.replace(close, `  \n${local}${close}`));
+    assert.equal((await agents(`agents apply again (a commented ${file})`, ['apply', '--spec', s])).state, 'applied');
+    assert.equal(await read(path), text.replace(close, `  \n  \n${local}${close}`));
+    const listed = await agents(`agents status (a commented ${file})`, ['status', '--spec', s]);
+    assert.deepEqual(listed.resources.map((x) => [x.kind, x.path, x.state]), [['json-entries', path, 'created']], JSON.stringify(listed));
+    const gone = await agents(`agents undo (a commented ${file})`, ['undo', '--spec', s]);
+    assert.deepEqual([gone.removed, gone.resourcesRemoved, gone.conflicts], [true, [path], []], JSON.stringify(gone));
+    assert.equal(await read(path), text);
+  }
+
+  const approvals = `${H}/agyapprove/antigravity-cli/settings.json`;
+  const commentedApprovals = '{\n  // my approvals\n  "permissions": {"allow": ["shell(git status)"]},\n}\n';
+  await write(approvals.slice(1), commentedApprovals);
+  const approve = `${H}/agyapprove-spec.json`;
+  await write(approve.slice(1), JSON.stringify({ version: 1, owner: 'impeccable-loop', harness: 'antigravity', root: `${H}/agyapprove`, mcpApprovals: [{ server: 'impeccable', mode: 'approve' }] }));
+  for (const verb of ['plan', 'apply']) {
+    const r = await imp(['agents', verb, '--spec', approve]);
+    clean(`agents ${verb} (a commented Antigravity settings.json)`, r);
+    assert.equal(r.status, 4, show(`agents ${verb} (a commented Antigravity settings.json)`, r));
+    assert.equal(r.stderr, '', show(`agents ${verb} (a commented Antigravity settings.json)`, r));
+    assert.deepEqual(JSON.parse(r.stdout), { schemaVersion: 1, ok: false, error: { code: 'invalid_settings', message: `Refusing to strip comments from ${approvals}` } }, show(`agents ${verb} (a commented Antigravity settings.json)`, r));
+    assert.equal(await read(approvals), commentedApprovals);
+  }
+  assert.equal((await agents('agents status (a commented Antigravity settings.json)', ['status', '--spec', approve])).installed, false);
+  assert.deepEqual(await agents('agents undo (a commented Antigravity settings.json)', ['undo', '--spec', approve]), { removed: false, conflicts: [] });
+  assert.equal(await read(approvals), commentedApprovals);
+  assert.deepEqual(await ls(`${H}/agyapprove/antigravity-cli`), ['settings.json']);
+
+  await write(`${H.slice(1)}/copempty/mcp-config.json`, '');
+  const emptyCopilot = await spec('copempty-spec', 'copilot', `${H}/copempty`, LOCAL);
+  assert.equal((await agents('agents apply (an empty mcp-config.json)', ['apply', '--spec', emptyCopilot])).state, 'applied');
+  assert.equal(await read(`${H}/copempty/mcp-config.json`), `${JSON.stringify({ mcpServers: { impeccable: LOCAL } }, null, 2)}\n`);
+  const emptied = await agents('agents undo (an empty mcp-config.json)', ['undo', '--spec', emptyCopilot]);
+  assert.deepEqual([emptied.removed, emptied.conflicts], [true, []], JSON.stringify(emptied));
+  assert.equal(await read(`${H}/copempty/mcp-config.json`), '');
+
+  const stop = `${JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo done' }] }] } }, null, 2)}\n`;
+  for (const [harness, dir, file, made] of [['claude', 'clempty', 'settings.json', []], ['codex', 'cxempty', 'hooks.json', ['config.toml']]]) {
+    await write(`${H.slice(1)}/${dir}/${file}`, '');
+    const s = `${H}/${dir}-spec.json`;
+    await write(s.slice(1), JSON.stringify({ version: 1, owner: 'impeccable-loop', harness, root: `${H}/${dir}`, hooks: [{ event: 'Stop', command: 'echo done' }] }));
+    assert.equal((await agents(`agents apply (an empty ${harness} ${file})`, ['apply', '--spec', s])).state, 'applied');
+    assert.equal(await read(`${H}/${dir}/${file}`), stop);
+    assert.deepEqual(await ls(`${H}/${dir}`), [...made, file].sort());
+    const undone = await agents(`agents undo (an empty ${harness} ${file})`, ['undo', '--spec', s]);
+    assert.deepEqual([undone.removed, undone.conflicts], [true, []], JSON.stringify(undone));
+    assert.equal(await read(`${H}/${dir}/${file}`), '');
+    assert.deepEqual(await ls(`${H}/${dir}`), [file]);
+  }
+
   const gemini = `${H}/gemini-spec.json`;
   await write(gemini.slice(1), JSON.stringify({ version: 1, owner: 'impeccable-loop', harness: 'gemini', root: `${H}/agy` }));
   const refusedHarness = await imp(['agents', 'plan', '--spec', gemini]);

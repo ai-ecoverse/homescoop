@@ -13,14 +13,14 @@ inputs:
   - scripts/build-common.sh
   - scripts/rust-wasm-refresh-alloc.rs
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
-version: "0.1.44"
+version: "0.1.46"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
-summary: "impeccable engine 0.1.44 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
+summary: "impeccable engine 0.1.46 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
 source:
   url: "https://github.com/pbakaus/impeccable/archive/refs/tags/engine-v{{version}}.tar.gz"
-  sha256: "5baa2aa3deb7a6ea08641749a4862ba70ae5d4dff2be5fb552a6840ef49b67b4"
+  sha256: "b17dc431f3fcbc8d002c5ca41aadc503f504a330b7b70d8d95b86a2ac71c0db5"
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 80MiB
@@ -417,3 +417,29 @@ about:
     the new Codex hook trust after install and update sits in their native
     arms (upstream skips it off unix). Every hunk of 0001 applies at its
     own line again. No new crates.
+    0.1.46-1: 0001 rebased onto engine-v0.1.46 by a three-way merge (the
+    bump skips 0.1.45). CI's patch rejected lib.rs's module gates (the new
+    engine_cleanup module sits beside setup_report), loop_connect.rs's
+    launcher writer (now write_launcher_with_bytes) and signed_in (it reads
+    account's state.json first), and router.rs's setup-report allowlist (now
+    schedules_background, which leaves out agents running). engine_cleanup.rs
+    (first-run engine seeding and a refresh of the copies under
+    ~/.impeccable/bin and codex-hooks) builds on wasm with IMPECCABLE_HOME
+    from the cli's account config.rs; upstream runs it only on macOS, so on
+    WASI it writes nothing. 0.1.46 adds only Loop 0.2.9's checksum. No new
+    verbs and no new crates. Every hunk of 0001 applies at its own line.
+    homescoop#2098: comp-spec --inspect-map named its default output
+    folder after std::process::id(), which panics on wasm32-wasip1, so
+    0.1.44-1 trapped on every map inspection, --out-dir included; 0001
+    takes impeccable_common::process_id() there (cert/compmap.mjs). The
+    issue's other calls are in code the wasm never runs: build-phase refuses
+    with needs browser capture before comp-verbs' atomic_report or its
+    quarantine, capture_service.rs and the browser crate aren't built, and
+    the rest outside tests are native or macOS-only (loop install and
+    connect, designer, the engine download, which has no platform tag on
+    WASI, hooks install-codex, engine_cleanup, account, mcp, setup_report,
+    walkthrough). cert/stress.mjs adds a run whose memory grows past the
+    initial heap (the 600-page site twice, 125 MiB) with the same findings,
+    cert/deep.mjs a finding at the innermost of 2000 nested divs, and
+    cert/journal.mjs 0.1.43's JSONC and empty-file rows for Cursor,
+    Antigravity, Copilot, Claude Code and Codex.
