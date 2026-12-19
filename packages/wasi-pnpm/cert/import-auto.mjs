@@ -29,6 +29,7 @@ const registry = {
 export default async function (ctx) {
   const { run, write, read, assert, addUser, serve } = ctx;
   const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-2500)}`;
+  const flat = (text) => text.replace(/\s+/g, ' ');
   await serve(registry);
   await addUser({ name: 'bob' });
   const project = async (dir, extra = {}) => {
@@ -39,7 +40,7 @@ export default async function (ctx) {
   const sh = (dir, s) => run(['bash', '-c', s], { cwd: dir, user: 'bob' });
   const installed = async (dir, tag, r) => {
     assert.equal(r.status, 0, `#2570 ${tag}: the install falls back to copy: ${out(r)}`);
-    assert.doesNotMatch(r.stderr, /os error 63|Operation not permitted/, `#2570 ${tag}: ${out(r)}`);
+    assert.doesNotMatch(flat(r.stderr), /os error 63|Operation not permitted/, `#2570 ${tag}: ${out(r)}`);
     assert.equal(await read(`${dir}/node_modules/tiny/index.js`), 'module.exports = "tiny";\n', `${tag}: tiny/index.js`);
     assert.equal(await read(`${dir}/node_modules/tiny/lib/a.js`), 'module.exports = "a";\n', `${tag}: tiny/lib/a.js`);
     assert.equal(await read(`${dir}/node_modules/other/index.js`), 'module.exports = "other";\n', `${tag}: other/index.js`);
@@ -62,6 +63,6 @@ export default async function (ctx) {
   await project('/home/bob/hardlink');
   r = await sh('/home/bob/hardlink', `pnpm install --registry ${REGISTRY} --package-import-method=hardlink`);
   assert.notEqual(r.status, 0, `package-import-method=hardlink still refuses to copy, as upstream: ${out(r)}`);
-  assert.match(r.stderr, /Operation not permitted \(os error 63\)/, `hardlink names the refused link: ${out(r)}`);
+  assert.match(flat(r.stderr), /Operation not permitted \(os error 63\)/, `hardlink names the refused link: ${out(r)}`);
   console.log('import-auto: auto by flag and by env falls back to copy; hardlink still fails with os error 63');
 }
