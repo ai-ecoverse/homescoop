@@ -56,7 +56,10 @@ one ahead of time, `vpod run -s NAME --fresh -n NAME ...` uses one, and
 
 Sessions are kept under `~/.local/state/vpod`, downloaded snapshots under
 `~/.cache/vpod` and imported ones under `~/.local/share/vpod` (the
-`XDG_*_HOME` variables move them). `vpod info` shows the details.
+`XDG_*_HOME` variables move them). Live sessions are found through
+`~/.local/state/vpod/run`, or `$XDG_RUNTIME_DIR/vpod` when that is set;
+vpod refuses those directories unless they are yours and only you can
+write them. `vpod info` shows the details.
 
 ## What doesn't work
 
