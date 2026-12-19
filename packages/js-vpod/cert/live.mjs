@@ -72,10 +72,15 @@ export default async function (ctx) {
   r = await vpod(['vpod', 'run', '-n', 'live', 'cat /root/marker']);
   assert.equal(r.stdout, 'after-restart\n', 'vpod stop --force ends it without saving');
 
-  const runtime = `/tmp/vpod-1000/stale.json`;
-  await ctx.write(runtime, JSON.stringify({ pid: 1, port: 1, token: 'x', boot: 1, snapshot: 'vsnap-base-256mb' }));
+  r = await vpod(['vpod', 'start', '-n', 'stale']);
+  assert.equal(r.status, 0, output(r));
+  const runtime = `${HOME}/.local/state/vpod/run/stale.json`;
+  assert.notEqual(await ctx.read(runtime), null, 'a live session has its record in the private runtime dir under ~/.local/state/vpod/run');
+  const [stale] = (await vpodProcesses(vpod)).map((l) => Number(l.split(/\s+/)[0]));
+  r = await vpod(['kill', '-KILL', String(stale)]);
+  for (let i = 0; i < 100 && (await vpodProcesses(vpod)).length; i++) await pause(100);
   r = await vpod(['vpod', 'run', '-n', 'stale', 'echo resumed-without-server']);
-  assert.equal(r.stdout, 'resumed-without-server\n', 'a live session left by a reload is cleaned up and the session runs saved');
+  assert.equal(r.stdout, 'resumed-without-server\n', 'a live session whose process is gone, as after a reload, is cleaned up and the session runs saved');
   assert.equal(await ctx.read(runtime), null);
   r = await vpod(['vpod', 'stop', '-n', 'stale']);
   assert.equal(r.status, 1);
