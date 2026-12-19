@@ -442,4 +442,4 @@ about:
     initial heap (the 600-page site twice, 125 MiB) with the same findings,
     cert/deep.mjs a finding at the innermost of 2000 nested divs, and
     cert/journal.mjs 0.1.43's JSONC and empty-file rows for Cursor,
-    Antigravity and Copilot.
+    Antigravity, Copilot, Claude Code and Codex.

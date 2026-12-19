@@ -210,6 +210,20 @@ export default async function ({ run, write, read, assert }) {
   assert.deepEqual([emptied.removed, emptied.conflicts], [true, []], JSON.stringify(emptied));
   assert.equal(await read(`${H}/copempty/mcp-config.json`), '');
 
+  const stop = `${JSON.stringify({ hooks: { Stop: [{ hooks: [{ type: 'command', command: 'echo done' }] }] } }, null, 2)}\n`;
+  for (const [harness, dir, file, made] of [['claude', 'clempty', 'settings.json', []], ['codex', 'cxempty', 'hooks.json', ['config.toml']]]) {
+    await write(`${H.slice(1)}/${dir}/${file}`, '');
+    const s = `${H}/${dir}-spec.json`;
+    await write(s.slice(1), JSON.stringify({ version: 1, owner: 'impeccable-loop', harness, root: `${H}/${dir}`, hooks: [{ event: 'Stop', command: 'echo done' }] }));
+    assert.equal((await agents(`agents apply (an empty ${harness} ${file})`, ['apply', '--spec', s])).state, 'applied');
+    assert.equal(await read(`${H}/${dir}/${file}`), stop);
+    assert.deepEqual(await ls(`${H}/${dir}`), [...made, file].sort());
+    const undone = await agents(`agents undo (an empty ${harness} ${file})`, ['undo', '--spec', s]);
+    assert.deepEqual([undone.removed, undone.conflicts], [true, []], JSON.stringify(undone));
+    assert.equal(await read(`${H}/${dir}/${file}`), '');
+    assert.deepEqual(await ls(`${H}/${dir}`), [file]);
+  }
+
   const gemini = `${H}/gemini-spec.json`;
   await write(gemini.slice(1), JSON.stringify({ version: 1, owner: 'impeccable-loop', harness: 'gemini', root: `${H}/agy` }));
   const refusedHarness = await imp(['agents', 'plan', '--spec', gemini]);
