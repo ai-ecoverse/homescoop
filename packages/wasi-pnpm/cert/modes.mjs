@@ -70,16 +70,24 @@ export default async function (ctx) {
   // bin/tool under 077 is 711: pnpm's bin linking adds the execute bits
   // (mode | 0o111) without the umask, on every platform; no read or write
   // for group or others, which is what the umask is for.
-  for (const [dir, mask, bin, lib] of [['m022', '022', '755', '644'], ['m077', '077', '7[01][01]', '600']]) {
+  const MODES = [['m022', '022', '755', '644'], ['m077', '077', '7[01][01]', '600'], ['m000', '000', '755', '666'], ['m002', '002', '755', '664'], ['m027', '027', '75[01]', '640']];
+  for (const [dir, mask, bin, lib] of MODES) {
     await write(`/home/bob/${dir}/package.json`, JSON.stringify({ name: dir, version: '1.0.0', private: true, dependencies: { tool: '1.0.0' } }));
     await run(['chown', '-R', 'bob', `/home/bob/${dir}`], { cwd: '/' });
-    const r = await run(['bash', '-c', `umask ${mask}; pnpm install --registry ${REGISTRY} && stat -c '%a %n' node_modules/tool/bin/tool node_modules/tool/lib/a.js node_modules/tool/package.json`], { cwd: `/home/bob/${dir}`, user: 'bob' });
-    assert.equal(r.status, 0, `install under umask ${mask}: ${out(r)}`);
-    assert.match(r.stdout, new RegExp(`^${bin} node_modules/tool/bin/tool$`, 'm'), `umask ${mask}: bin/tool is ${bin}: ${out(r)}`);
-    assert.match(r.stdout, new RegExp(`^${lib} node_modules/tool/lib/a\\.js$`, 'm'), `umask ${mask}: lib/a.js is ${lib}: ${out(r)}`);
-    assert.match(r.stdout, new RegExp(`^${lib} node_modules/tool/package\\.json$`, 'm'), `umask ${mask}: package.json is ${lib}: ${out(r)}`);
-    const t = await run(['bash', '-c', 'node_modules/.bin/tool || node_modules/tool/bin/tool'], { cwd: `/home/bob/${dir}`, user: 'bob' });
-    assert.match(t.stdout, /^tool-ran$/m, `umask ${mask}: the bin runs: ${out(t)}`);
+    const STAT = "stat -c '%a %n' node_modules/tool/bin/tool node_modules/tool/lib/a.js node_modules/tool/package.json";
+    for (const [step, cmd] of [['install', `pnpm install --registry ${REGISTRY}`], ['offline reinstall from the store', `rm -rf node_modules && pnpm install --offline --registry ${REGISTRY}`]]) {
+      const r = await run(['bash', '-c', `umask ${mask}; ${cmd} && ${STAT}`], { cwd: `/home/bob/${dir}`, user: 'bob' });
+      assert.equal(r.status, 0, `${step} under umask ${mask}: ${out(r)}`);
+      assert.match(r.stdout, new RegExp(`^${bin} node_modules/tool/bin/tool$`, 'm'), `${step}, umask ${mask}: bin/tool is ${bin}: ${out(r)}`);
+      assert.match(r.stdout, new RegExp(`^${lib} node_modules/tool/lib/a\\.js$`, 'm'), `${step}, umask ${mask}: lib/a.js is ${lib}: ${out(r)}`);
+      assert.match(r.stdout, new RegExp(`^${lib} node_modules/tool/package\\.json$`, 'm'), `${step}, umask ${mask}: package.json is ${lib}: ${out(r)}`);
+      for (const line of r.stdout.trim().split('\n')) {
+        const [mode, file] = line.split(' ');
+        assert.equal(Number.parseInt(mode, 8) & Number.parseInt(mask, 8) & 0o666, 0, `#1187 ${step}, umask ${mask}: ${file} (${mode}) has no read or write bit the umask clears`);
+      }
+      const t = await run(['bash', '-c', 'node_modules/.bin/tool || node_modules/tool/bin/tool'], { cwd: `/home/bob/${dir}`, user: 'bob' });
+      assert.match(t.stdout, /^tool-ran$/m, `${step}, umask ${mask}: the bin runs: ${out(t)}`);
+    }
   }
   // The store, written under umask 022 by the first install.
   const s = await run(['bash', '-c', 'shopt -s nullglob; store=$(pnpm store path); f=("$store"/files/*/*); stat -c "%a %n" "${f[@]}"'], { cwd: '/home/bob/m022', user: 'bob' });
@@ -89,5 +97,5 @@ export default async function (ctx) {
   const plain = lines.filter((l) => !/-exec$/.test(l) && !/-index\.json$|\/index\//.test(l));
   assert.ok(exec.length >= 1 && exec.every((l) => l.startsWith('755 ')), `store: the -exec file is 755: ${exec.join(' | ')}`);
   assert.ok(plain.length >= 2 && plain.every((l) => l.startsWith('644 ')), `store: plain files are 644: ${plain.slice(0, 6).join(' | ')}`);
-  console.log(`modes: umask 022 → 755/644, 077 → 7x0/600; store ${exec.length} exec at 755, ${plain.length} plain at 644`);
+  console.log(`modes: umask 022 → 755/644, 077 → 7x0/600, 000 → 755/666, 002 → 755/664, 027 → 75x/640, each again offline from the store; store ${exec.length} exec at 755, ${plain.length} plain at 644`);
 }

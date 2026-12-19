@@ -38,7 +38,13 @@ What needs what:
 OPFS has no hard links and keeps symlinks only in slicc-kernel's metadata, so
 the package defaults to `node-linker=hoisted`, `package-import-method=copy` and
 `ignore-scripts=true` (as `PNPM_CONFIG_*` variables in `slicc.env`), and asks
-the kernel for up to 256 threads.
+the kernel for up to 256 threads. Since 12.9.1-22, `package-import-method=auto`
+(pnpm's own default) works too: it falls back to copying, as on Linux.
+
+A `store-dir` under a top-level directory that doesn't exist yet when pnpm
+starts, such as `/opt2/.store`, fails with "No such file or directory (os error
+44)" (ai-ecoverse/slicc-kernel#2704). Create that directory first, or keep the
+store under one that exists, such as your home.
 
 `slicc.env` also points `PNPM_WASM_EXECUTABLE` at the package's own
 `bin/pnpm.wasm`, which `pnpm add -g` / `pnpm remove -g` need to link global

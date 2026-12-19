@@ -55,7 +55,11 @@ const registry = {
 export default async function (ctx) {
   const { run, write, read, assert, serve } = ctx;
   const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-2500)}`;
-  const rootTemps = async () => (await run(['bash', '-c', 'ls -A / | grep "^\\.tmp" || true'], { cwd: '/' })).stdout.trim();
+  const rootTemps = async () => {
+    const r = await run(['ls', '-A', '/'], { cwd: '/' });
+    assert.equal(r.status, 0, `ls -A /: ${out(r)}`);
+    return r.stdout.split('\n').filter((n) => n.startsWith('.tmp')).join(' ');
+  };
   await serve(registry);
   await write('/node_modules/.base-set', '');
   const temps = await rootTemps();
