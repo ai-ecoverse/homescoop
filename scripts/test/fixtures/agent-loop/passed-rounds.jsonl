@@ -1,0 +1,8 @@
+{"round":1,"cold":true,"status":0,"seconds":268.412,"trapped":false,"retried":false,"peakMiB":812}
+{"round":2,"cold":false,"status":0,"seconds":151.07,"trapped":false,"retried":false,"peakMiB":790}
+{"round":3,"cold":false,"status":0,"seconds":149.9,"trapped":false,"retried":true,"peakMiB":801}
+{"round":4,"cold":false,"status":0,"seconds":152.3,"trapped":false,"retried":false,"peakMiB":796}
+{"round":5,"cold":true,"status":0,"seconds":271.8,"trapped":false,"retried":false,"peakMiB":815}
+{"round":6,"cold":false,"status":0,"seconds":150.2,"trapped":false,"retried":false,"peakMiB":788}
+{"round":7,"cold":false,"status":0,"seconds":148.6,"trapped":false,"retried":false,"peakMiB":792}
+{"round":8,"cold":false,"status":0,"seconds":153.1,"trapped":false,"retried":false,"peakMiB":799}
