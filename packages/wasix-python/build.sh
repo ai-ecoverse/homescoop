@@ -471,7 +471,7 @@ if [[ -n "${WASIX_PYTHON_DEV:-}" ]]; then
   cp -R "$PREFIX_PY/include" "$WASIX_PYTHON_DEV/include"
   cp "$PREFIX_PY/lib/libpython$PYV.a" "$WASIX_PYTHON_DEV/lib/"
   cp -R "$PREFIX_PY/lib/pkgconfig" "$WASIX_PYTHON_DEV/lib/pkgconfig"
-  for pc in "$WASIX_PYTHON_DEV"/lib/pkgconfig/*.pc; do
+  for pc in "$WASIX_PYTHON_DEV/lib/pkgconfig/python-$PYV.pc" "$WASIX_PYTHON_DEV/lib/pkgconfig/python-$PYV-embed.pc"; do
     HS_PREFIX="$PREFIX_PY" HS_STUBS="$STUBS/libpython-wasix-stubs.a" perl -pi -e '
       s/^prefix=\Q$ENV{HS_PREFIX}\E$/prefix=\${pcfiledir}\/..\/../;
       if (/^Libs\.private:/) { s/ \Q$ENV{HS_STUBS}\E(?= |$)//; s/ -Wl,(?:-u,|--export=|--wrap=)\S+//g }' "$pc"
