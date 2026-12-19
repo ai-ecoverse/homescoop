@@ -51,6 +51,8 @@ about:
            WASI)
       0006 homescoop's allocator refresh (scripts/rust-wasm-refresh-alloc.rs)
            as the global allocator on wasm (#1287)
+      0007 refuse building homescoop's native packages (numpy, scipy, …,
+           scripts/homescoop-pydata-map.json) on WASI (#2653)
     0.13.1-4 (no patch): the uvx command (uv.wasm, prefix tool uvx; #771)
     and engines.slicc-kernel >= 1.104.1 (a lost kill -9 kept locks, #910).
     0.13.2-1: the series regenerated against 0.13.2 (same changes; 0001
@@ -185,6 +187,19 @@ about:
     and the cert kernel stay. The README says seven's catalog offers the
     package as uv (homescoop#2625). A rebuild, not a repack, as in
     0.13.14-2. uv.wasm's source and Cargo.lock are as in 0.13.15-1.
+    0.13.15-3 (homescoop#2653): 0007 refuses an sdist build of the
+    packages homescoop ships as @ai-ecoverse/py-* on WASI (the names of
+    scripts/homescoop-pydata-map.json, baked into the patch's NATIVE
+    table), with Error::HomescoopNative and the map's messageTemplate, in
+    download_and_build (before an install fetches the sdist) and next to
+    the NoBuild guards of build_metadata and build_distribution (before a
+    build environment). Editable and first-party sources still build;
+    native builds are unchanged. Every hunk applies at its own line.
+    scripts/test/wasi-uv-pydata-map.test.mjs fails when the table and the
+    map drift (and so when they drift from _slicc_pip.py), and
+    cert/pydata.mjs checks the refusals against a local index. The map's
+    installHint reads "Python data tools (pydata) from seven's
+    Install/Update". FAILFAST.md, the design note, is folded into the PR.
     crates/: hyper-util (dial via wasix-net), rustls-native-certs,
     cargo-util (compile on WASI), reqsign-core/-google/-http-send-reqwest
     and astral-reqwest-middleware/-retry (mechanical: wasm32 means

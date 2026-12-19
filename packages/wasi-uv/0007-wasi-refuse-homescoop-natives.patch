@@ -1,0 +1,155 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: homescoop <homescoop@ai-ecoverse.invalid>
+Date: Sat, 19 Dec 2026 23:00:00 +0100
+Subject: [PATCH] wasi: refuse building homescoop's native packages
+
+PyPI has no wasi_0_0_0_wasm32 wheels for numpy, scipy and the other
+packages homescoop builds as @ai-ecoverse/py-*, so uv falls back to
+their sdists, whose builds (cmake, meson, ninja, cargo) can't work on
+WASI and hang or fail slowly (homescoop#2653). On WASI uv refuses them
+by normalized PyPI name, with Error::HomescoopNative carrying the
+message scripts/homescoop-pydata-map.json's messageTemplate gives for
+that name, before anything is fetched for the build:
+- download_and_build, before the sdist is downloaded for an install;
+- build_metadata and build_distribution, next to the NoBuild guards,
+  before a build environment is set up.
+Editable and first-party sources still build, as with --no-build.
+Native builds are unchanged (cfg!(target_os = "wasi")).
+---
+ crates/uv-distribution/src/error.rs           |  3 +
+ .../uv-distribution/src/source/homescoop.rs   | 67 +++++++++++++++++++
+ crates/uv-distribution/src/source/mod.rs      |  6 ++
+ 3 files changed, 76 insertions(+)
+
+diff --git a/crates/uv-distribution/src/error.rs b/crates/uv-distribution/src/error.rs
+index b248230..199d3dd 100644
+--- a/crates/uv-distribution/src/error.rs
++++ b/crates/uv-distribution/src/error.rs
+@@ -48,6 +48,8 @@ pub enum Error {
+     NoBuild,
+     #[error("Building source distributions for `{0}` is disabled")]
+     NoBuildPackage(PackageName),
++    #[error("{0}")]
++    HomescoopNative(&'static str),
+ 
+     // Network error
+     #[error(transparent)]
+@@ -308,6 +310,7 @@ impl Error {
+             | Self::IncompatibleWheelVariant { .. }
+             | Self::NoBuild
+             | Self::NoBuildPackage(_)
++            | Self::HomescoopNative(_)
+             | Self::InvalidUrl(_)
+             | Self::NonFileUrl(_)
+             | Self::WheelFilename(_)
+diff --git a/crates/uv-distribution/src/source/homescoop.rs b/crates/uv-distribution/src/source/homescoop.rs
+new file mode 100644
+index 0000000..b25da91
+--- /dev/null
++++ b/crates/uv-distribution/src/source/homescoop.rs
+@@ -0,0 +1,67 @@
++use uv_distribution_types::BuildableSource;
++use uv_types::BuildContext;
++
++use crate::error::Error;
++use crate::source::SourceDistributionBuilder;
++
++const NATIVE: &[(&str, &str)] = &[
++    (
++        "numpy",
++        "`numpy` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall Python data tools (pydata) from seven's Install/Update, or: pnpm add -g @ai-ecoverse/py-numpy\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++    (
++        "scipy",
++        "`scipy` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall Python data tools (pydata) from seven's Install/Update, or: pnpm add -g @ai-ecoverse/py-scipy\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++    (
++        "pandas",
++        "`pandas` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall Python data tools (pydata) from seven's Install/Update, or: pnpm add -g @ai-ecoverse/py-pandas\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++    (
++        "matplotlib",
++        "`matplotlib` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall Python data tools (pydata) from seven's Install/Update, or: pnpm add -g @ai-ecoverse/py-matplotlib\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++    (
++        "pillow",
++        "`pillow` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall: pnpm add -g @ai-ecoverse/py-pillow\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++    (
++        "contourpy",
++        "`contourpy` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall: pnpm add -g @ai-ecoverse/py-contourpy\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++    (
++        "kiwisolver",
++        "`kiwisolver` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall: pnpm add -g @ai-ecoverse/py-kiwisolver\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++    (
++        "cffi",
++        "`cffi` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall: pnpm add -g @ai-ecoverse/py-cffi\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++    (
++        "cryptography",
++        "`cryptography` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall: pnpm add -g @ai-ecoverse/py-cryptography\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++    (
++        "pynacl",
++        "`pynacl` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall: pnpm add -g @ai-ecoverse/py-pynacl\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++    (
++        "bcrypt",
++        "`bcrypt` has no WASIX wheel on PyPI and cannot be built from source here (platform tag wasi_0_0_0_wasm32).\nInstall: pnpm add -g @ai-ecoverse/py-bcrypt\nThen install pure-Python dependents with --no-deps (or uv's equivalent).",
++    ),
++];
++
++impl<T: BuildContext> SourceDistributionBuilder<'_, T> {
++    pub(super) fn homescoop_native(&self, source: &BuildableSource<'_>) -> Result<(), Error> {
++        if !cfg!(target_os = "wasi") || source.is_editable() || self.is_first_party(source) {
++            return Ok(());
++        }
++        let Some(name) = source.name() else {
++            return Ok(());
++        };
++        match NATIVE.iter().find(|(pypi, _)| *pypi == name.as_str()) {
++            Some((_, message)) => Err(Error::HomescoopNative(message)),
++            None => Ok(()),
++        }
++    }
++}
+diff --git a/crates/uv-distribution/src/source/mod.rs b/crates/uv-distribution/src/source/mod.rs
+index b89a3b5..9c24d31 100644
+--- a/crates/uv-distribution/src/source/mod.rs
++++ b/crates/uv-distribution/src/source/mod.rs
+@@ -57,6 +57,7 @@ use crate::source::validated_archive::{ArchiveValidation, ValidatedSourceArchive
+ use crate::{FirstPartyPackages, Reporter, RequiresDist};
+ 
+ mod built_wheel_metadata;
++mod homescoop;
+ mod local_source;
+ mod revision;
+ mod validated_archive;
+@@ -284,6 +285,7 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
+         hashes: ExpectedHashes<'_>,
+         client: &ManagedClient<'_>,
+     ) -> Result<BuiltWheelMetadata, Error> {
++        self.homescoop_native(source)?;
+         let built_wheel_metadata = match &source {
+             BuildableSource::Dist(SourceDist::Registry(dist)) => {
+                 let request = RegistryArtifactRequest::new(
+@@ -2849,6 +2851,8 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
+             }
+         }
+ 
++        self.homescoop_native(source)?;
++
+         // Build into a temporary directory, to prevent partial builds.
+         let temp_dir = self
+             .build_context
+@@ -3013,6 +3017,8 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
+             };
+         }
+ 
++        self.homescoop_native(source)?;
++
+         // Ensure that the _installed_ Python version is compatible with the `requires-python`
+         // specifier.
+         if let Some(requires_python) = source.requires_python() {
