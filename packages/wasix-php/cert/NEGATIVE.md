@@ -29,6 +29,16 @@ browser-cert: ok packages/wasix-php/cert/users.mjs
 browser-cert: ok packages/wasix-php/cert/workflow.mjs
 ```
 
+`cert/checklist.mjs`'s AES-256-CBC row, which already printed
+`OPENSSL_VERSION_TEXT` and wanted 3.5.9, now wants the whole 3.5.10 string.
+On 8.5.13-1 it fails 1 of 55 assertions:
+
+```text
+browser-cert: FAIL packages/wasix-php/cert/checklist.mjs (1 of 55 assertions)
++ 'secret message|OpenSSL 3.5.9 29 Sep 2026'
+- 'secret message|OpenSSL 3.5.10 1 Dec 2026'
+```
+
 8.5.13-1's `php.wasm` has the string `OpenSSL 3.5.9 29 Sep 2026`, and its
 `THIRD-PARTY-NOTICES.md` the section
 `OpenSSL 3.5.9 (@ai-ecoverse/wasix-openssl 3.5.9-4)`.
