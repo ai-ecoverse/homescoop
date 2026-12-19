@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,6 +27,21 @@ export const LINKED = [/^OpenSSL /, /^zlib /, /^bzip2 /, /^xz /, /^SQLite /, /^G
 const json = (f) => JSON.parse(readFileSync(f, 'utf8'));
 const sha256 = (b) => createHash('sha256').update(b).digest('hex');
 const norm = (t) => String(t).replace(/\s+/g, ' ').trim();
+const BUILD_PATHS = ['/tmp/homescoop', '/home/runner/', root];
+const EMBED = '#include <Python.h>\n\nint main(void)\n{\n\tPy_Initialize();\n\treturn Py_FinalizeEx() < 0;\n}\n';
+
+function toolchain(dest) {
+  const build = readFileSync(join(root, 'packages/wasix-python/build.sh'), 'utf8');
+  const pin = (k) => new RegExp(`^export HOMESCOOP_WASIX_SYSROOT_${k}=(\\S+)$`, 'm').exec(build)?.[1];
+  const sysroot = { HOMESCOOP_WASIX_SYSROOT_VERSION: pin('VERSION'), HOMESCOOP_WASIX_SYSROOT_SHA: pin('SHA') };
+  if (!sysroot.HOMESCOOP_WASIX_SYSROOT_VERSION || !sysroot.HOMESCOOP_WASIX_SYSROOT_SHA) throw new Error('packages/wasix-python/build.sh pins no wasix-sysroot');
+  const out = {};
+  for (const line of sh('bash', [join(root, 'scripts/install-wasixcc.sh'), dest], { env: { ...process.env, ...sysroot } }).split('\n')) {
+    const m = /^export ([A-Z_]+)=(.*)$/.exec(line);
+    if (m) out[m[1]] = m[2].replace(/\$PATH$/, process.env.PATH);
+  }
+  return { env: out, sysroot: sysroot.HOMESCOOP_WASIX_SYSROOT_VERSION };
+}
 
 function sh(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', ...opts });
@@ -161,7 +176,38 @@ function main() {
       const text = readFileSync(join(pkg, 'lib/pkgconfig', pc), 'utf8');
       check(/^Version: (.*)$/m.exec(text)?.[1] === pyv, `lib/pkgconfig/${pc}: Version is not ${pyv}`);
       check(text.includes(`Cflags: -I\${includedir}/python${pyv}`), `lib/pkgconfig/${pc}: Cflags is not -I\${includedir}/python${pyv}`);
+      check(/^prefix=\$\{pcfiledir\}\/\.\.\/\.\.$/m.test(text), `lib/pkgconfig/${pc}: prefix is '${/^prefix=(.*)$/m.exec(text)?.[1]}', not \${pcfiledir}/../.., so the flags don't follow the package where a consumer unpacks it`);
     }
+    const leaks = [];
+    for (const f of have) {
+      const bytes = readFileSync(join(pkg, f));
+      for (const p of BUILD_PATHS) if (bytes.includes(p)) leaks.push(`${f} (${p})`);
+    }
+    check(leaks.length === 0, `${id} names a build-machine path: ${leaks.join(', ')}`);
+    const libdir = join(pkg, 'lib');
+    const pcEnv = { ...process.env, PKG_CONFIG_LIBDIR: join(libdir, 'pkgconfig'), PKG_CONFIG_PATH: '', PKG_CONFIG_SYSROOT_DIR: '' };
+    const pkgConfig = (...a) => sh('pkg-config', a, { env: pcEnv }).trim().split(/\s+/).filter(Boolean);
+    const shown = (flags) => flags.join(' ').replaceAll(pkg, '<package>');
+    const outside = (flags) => flags.filter((f) => !(/^-l[\w.+-]+$/.test(f) || (f.startsWith('-L') && resolve(f.slice(2)) === libdir)));
+    const libs = {};
+    for (const name of [`python-${pyv}`, `python-${pyv}-embed`]) {
+      for (const mode of [['--libs'], ['--static', '--libs']]) {
+        const flags = pkgConfig(...mode, name);
+        libs[`${mode.join(' ')} ${name}`] = flags;
+        check(flags.length > 0 && resolve(flags[0].slice(2)) === libdir && outside(flags).length === 0, `pkg-config ${mode.join(' ')} ${name} gives '${shown(flags)}': want -L\${libdir}, the package's lib/, and -l flags only`);
+      }
+    }
+    check(JSON.stringify(libs[`--libs python-${pyv}-embed`]?.slice(1)) === JSON.stringify([`-lpython${pyv}`]), `pkg-config --libs python-${pyv}-embed gives '${shown(libs[`--libs python-${pyv}-embed`] || [])}', not -L\${libdir} -lpython${pyv}`);
+    const cflags = pkgConfig('--cflags', `python-${pyv}-embed`);
+    check(cflags.length === 1 && resolve(cflags[0].slice(2)) === join(pkg, inc).replace(/\/$/, ''), `pkg-config --cflags python-${pyv}-embed gives '${shown(cflags)}', not -I\${includedir}/python${pyv}`);
+    const tc = toolchain(join(work, 'wasixcc'));
+    const env = { ...process.env, ...tc.env, WASIXCC_PIC: 'yes', WASIXCC_WASM_EXCEPTIONS: 'legacy', WASIXCC_RUN_WASM_OPT: 'no' };
+    const probe = join(work, 'embed.c');
+    writeFileSync(probe, EMBED);
+    const built = spawnSync('wasixcc', ['-c', probe, ...cflags, '-o', join(work, 'embed.o')], { encoding: 'utf8', env });
+    const object = existsSync(join(work, 'embed.o')) ? readFileSync(join(work, 'embed.o')).subarray(0, 4).toString('latin1') : '';
+    check(built.status === 0 && object === '\0asm', `wasixcc -c of a file that includes Python.h, with pkg-config --cflags python-${pyv}-embed only, fails (rc ${built.status}): ${(built.stderr || '').split('\n').filter((l) => /\berror\b/.test(l)).slice(0, 3).join(' | ').slice(0, 600)}`);
+    done.push(`both .pc are relative to \${pcfiledir} and no file names a build-machine path; pkg-config gives ${Object.entries(libs).map(([k, v]) => `${k}: ${shown(v)}`).join('; ')}; wasixcc on wasix-sysroot ${tc.sysroot} compiles a file that includes Python.h with --cflags ${shown(cflags)} alone`);
 
     const archive = readFileSync(join(pkg, `lib/libpython${pyv}.a`));
     const syms = armap(archive);

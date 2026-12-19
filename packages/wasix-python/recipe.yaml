@@ -39,6 +39,9 @@ sources:
   ncurses:
     url: "https://mirrors.kernel.org/gnu/ncurses/ncurses-6.5.tar.gz"
     sha256: "136d91bc269a9a5785e5f9e980bc76ab57428f604ce3e5a5a90cebc767971cc6"
+    mirrors:
+      - "https://ftpmirror.gnu.org/ncurses/ncurses-6.5.tar.gz"
+      - "https://invisible-island.net/archives/ncurses/ncurses-6.5.tar.gz"
   # wasix-org/libffi @ 09cbf7d (wasm32 WASIX backend: wasix_call_dynamic / closures).
   # GitHub archive has no configure; build.sh runs autogen (host autoconf).
   libffi:
@@ -49,7 +52,7 @@ sources:
 wasm:
   initial-memory: 160MiB
   measured-peak: 81MiB
-  measured-by: "thr_qs2r6rukqt on 3.15.0-5 (on the -40 sysroot; 3.15.2-2 uses wasix-sysroot 2025.9.30-45, whose changes since -40 are paths, hostname, getcwd, tty ioctls and spawn attributes, not malloc; slicc-kernel 1.125.0, users enforce), in the importing thread: after python imports numpy, pandas, scipy and matplotlib, 79 MiB more of 1 MiB buffers fit before sbrk(0) moves, so python's data, its 16 MiB stack and the heap use 81 MiB of the 160 MiB. The memory itself grows from 160 to 170.5 MiB during the imports, exactly the 10.5 MiB of data of the 114 side modules, which slicc-kernel's loader places by memory.grow above the current size whatever the initial size (homescoop#1573). A numpy/pandas/scipy/matplotlib workload peaks at about 3.7 GiB, which the 4 GiB --max-memory holds. cert/heap-size.mjs checks the linked size, that 48 MiB of mallocs after start stay in it, that the imports grow the memory by no more than the side modules' data, and that 48 MiB more fit after them"
+  measured-by: "thr_qs2r6rukqt on 3.15.0-5 (on the -40 sysroot; 3.15.3-6 uses wasix-sysroot 2025.9.30-47, whose changes since -40 are paths, hostname, getcwd, tty ioctls, spawn attributes, system()'s environment and resolver errors, not malloc; slicc-kernel 1.125.0, users enforce), in the importing thread: after python imports numpy, pandas, scipy and matplotlib, 79 MiB more of 1 MiB buffers fit before sbrk(0) moves, so python's data, its 16 MiB stack and the heap use 81 MiB of the 160 MiB. The memory itself grows from 160 to 170.5 MiB during the imports, exactly the 10.5 MiB of data of the 114 side modules, which slicc-kernel's loader places by memory.grow above the current size whatever the initial size (homescoop#1573). A numpy/pandas/scipy/matplotlib workload peaks at about 3.7 GiB, which the 4 GiB --max-memory holds. cert/heap-size.mjs checks the linked size, that 48 MiB of mallocs after start stay in it, that the imports grow the memory by no more than the side modules' data, and that 48 MiB more fit after them"
 dependencies:
   build: []
   host: []
@@ -66,8 +69,13 @@ about:
     zlib and OpenSSL from wasix-zlib / wasix-openssl), modules found by
     configure (patches/cpython-configure-wasix.patch), asyncify onlylist for
     fork/posix_spawn, strip. No fork in bin/python.wasm; subprocess via
-    posix_spawn. In 3.15.2-2 both commands use wasix-sysroot 2025.9.30-45:
-    spawn attributes reach slicc-kernel >=1.195.29 through slicc.posix_spawn1.
+    posix_spawn. Since 3.15.2-2 spawn attributes reach slicc-kernel
+    >=1.195.29 through slicc.posix_spawn1 (wasix-sysroot -45). Since
+    3.15.3-6 both commands use wasix-sysroot 2025.9.30-47: -46's system()
+    gives the shell the caller's environment (cert/spawn-attributes.mjs), and
+    -47's getaddrinfo gives EAI_AGAIN for a SERVFAIL or a resolver timeout
+    (homescoop#2606); cert/sysroot.mjs checks both binaries' slicc.libc
+    marker against build.sh's pin.
     Since 3.14.2-25 a second configure + make with fork
     (HAVE_FORK, full asyncify) gives bin/python-fork.wasm, which
     PYTHON_FORK=true selects (slicc.commands variants, homescoop#357).
@@ -79,7 +87,7 @@ about:
     locks are --wrap stubs; user ids and pwd/grp come from the sysroot's libc
     (slicc-kernel process credentials, -20). The C++
     runtime side modules import (libc++/libc++abi/libunwind) is the pinned
-    wasix-sysroot's sysroot-ehpic (-38 since 3.15.0-1, -40 in -5 to -8, -44 in 3.15.0-9 through 3.15.2-1, -45 since 3.15.2-2; the same globals as
+    wasix-sysroot's sysroot-ehpic (-38 since 3.15.0-1, -40 in -5 to -8, -44 in 3.15.0-9 through 3.15.2-1, -45 in 3.15.2-2 through 3.15.3-5, -47 since 3.15.3-6; the same globals as
     upstream wasix-libc v2026-07-03.1's, which 3.14.2-N linked; README
     "Side modules").
     stdlib/ adds sys.executable from PATH and puts py-* packages from python's
@@ -112,11 +120,20 @@ about:
     Since 3.15.3-5 python.wasm links wasix-openssl 3.5.10-1 (homescoop#2461).
     CPython's socket module uses its own getaddrinfo (getaddrinfo.c, as
     configure can't check the libc's when cross-compiling), which takes
-    gethostbyname's h_errno. The sysroot's libc turns every __wasi_resolve
-    error into EAI_NONAME, so a SERVFAIL was "no address associated with
-    hostname"; lookup_name_wrap.c, linked with -Wl,--wrap=__lookup_name,
-    returns EAI_AGAIN when __wasi_resolve failed with ETIMEDOUT or EAGAIN
-    (homescoop#2141). _slicc_pip also refuses a native py-* name that is
+    gethostbyname's h_errno. wasix-sysroot -45's libc turned every
+    __wasi_resolve error into EAI_NONAME, so a SERVFAIL was "no address
+    associated with hostname"; in 3.15.3-5 lookup_name_wrap.c, linked with
+    -Wl,--wrap=__lookup_name, returned EAI_AGAIN when __wasi_resolve failed
+    with ETIMEDOUT or EAGAIN (homescoop#2141). Since 3.15.3-6 the libc of
+    wasix-sysroot -47 maps them itself, and the wrapper is gone; cert/dns
+    is unchanged. _slicc_pip also refuses a native py-* name that is
     installed when pip wouldn't use the installed copy (a specifier it
-    doesn't satisfy, --target, --ignore-installed, --force-reinstall,
-    --upgrade; homescoop#2008).
+    doesn't satisfy, --target, --ignore-installed, --force-reinstall;
+    homescoop#2008). Since 3.15.3-6 it refuses --upgrade only when the
+    first candidate pip's finder offers (applicable, not yanked) is newer
+    than the installed copy, which pip would install or build from source;
+    otherwise pip keeps the installed copy, "Requirement already satisfied"
+    (homescoop#2615).
+    Since 3.15.3-6 wasix-python-dev's python-3.15.pc and python-3.15-embed.pc
+    have prefix=${pcfiledir}/../.., and their Libs.private is configure's
+    LIBS without the stubs archive and its -u/--export flags (homescoop#2611).

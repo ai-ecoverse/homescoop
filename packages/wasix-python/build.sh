@@ -108,8 +108,8 @@ fi
 "$HOSTPY" -c 'import platform, sys; assert platform.python_version() == sys.argv[1], (sys.version, sys.argv[1])' "$VER"
 
 # --- WASIX toolchain ---------------------------------------------------------
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-45
-export HOMESCOOP_WASIX_SYSROOT_SHA=5837de1938b76012edd58de055beba1ee0da01f056ca49192fd6df7d2d1632bf
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-47
+export HOMESCOOP_WASIX_SYSROOT_SHA=be8533fcbc86066acf4766ab6983eb38973b5629ca2f5447246f80f2d55e9166
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 # C++ runtime ABI of the side modules (README "Side modules"): py-*
 # extensions import _Unwind_CallPersonality, __cxa_thread_atexit and a plain
@@ -138,8 +138,6 @@ SYSROOT_LIBC="$WASIXCC_SYSROOT_PREFIX/sysroot-ehpic/lib/wasm32-wasip1/libc.a"
   || { echo "homescoop wasix-python: libunwind's __wasm_lpad_context is not plain data (side-module ABI)" >&2; exit 1; }
 "$LLVM_NM" --defined-only "$SYSROOT_LIBC" 2>/dev/null | grep -q ' T __wasi_proc_raise_interval2$' \
   || { echo "homescoop wasix-python: sysroot-ehpic libc lacks proc_raise_interval2 (setitimer patch)" >&2; exit 1; }
-"$LLVM_NM" --defined-only "$SYSROOT_LIBC" 2>/dev/null | grep -E ' [Tt] __lookup_name$' >/dev/null \
-  || { echo "homescoop wasix-python: sysroot-ehpic libc defines no __lookup_name, which lookup_name_wrap.c wraps" >&2; exit 1; }
 
 EMU="-D_WASI_EMULATED_PROCESS_CLOCKS -D_WASI_EMULATED_GETPID -D_WASI_EMULATED_MMAN"
 DEP_CFLAGS="-O2 -fPIC -matomics -mbulk-memory -mmutable-globals -pthread -mthread-model posix $EMU -ffile-prefix-map=$B=."
@@ -360,7 +358,7 @@ fi
 STUBS="$B/stubs"
 rm -rf "$STUBS" && mkdir -p "$STUBS"
 cp "$PKG/fcntl_wasix_extra.h" "$STUBS/"
-for s in cpp_tls_stubs lookup_name_wrap; do
+for s in cpp_tls_stubs; do
   # shellcheck disable=SC2086
   wasixcc $DEP_CFLAGS -I"$STUBS" -include "$STUBS/fcntl_wasix_extra.h" -c "$PKG/$s.c" -o "$STUBS/$s.o"
 done
@@ -372,7 +370,6 @@ WRAP=""
 for f in _ZTH5errno __cxa_thread_atexit_impl mprotect; do
   WRAP+=" -Wl,-u,$f -Wl,--export=$f"
 done
-WRAP+=" -Wl,--wrap=__lookup_name"
 
 # --- CPython: patch, configure, make ------------------------------------------
 SRCDIR="$B/Python-$VER"
@@ -474,6 +471,15 @@ if [[ -n "${WASIX_PYTHON_DEV:-}" ]]; then
   cp -R "$PREFIX_PY/include" "$WASIX_PYTHON_DEV/include"
   cp "$PREFIX_PY/lib/libpython$PYV.a" "$WASIX_PYTHON_DEV/lib/"
   cp -R "$PREFIX_PY/lib/pkgconfig" "$WASIX_PYTHON_DEV/lib/pkgconfig"
+  for pc in "$WASIX_PYTHON_DEV/lib/pkgconfig/python-$PYV.pc" "$WASIX_PYTHON_DEV/lib/pkgconfig/python-$PYV-embed.pc"; do
+    HS_PREFIX="$PREFIX_PY" HS_STUBS="$STUBS/libpython-wasix-stubs.a" perl -pi -e '
+      s/^prefix=\Q$ENV{HS_PREFIX}\E$/prefix=\${pcfiledir}\/..\/../;
+      if (/^Libs\.private:/) { s/ \Q$ENV{HS_STUBS}\E(?= |$)//; s/ -Wl,(?:-u,|--export=|--wrap=)\S+//g }' "$pc"
+    grep -qx 'prefix=${pcfiledir}/../..' "$pc" \
+      || { echo "homescoop wasix-python: $(basename "$pc") has no prefix=\${pcfiledir}/../.." >&2; exit 1; }
+    ! grep -E '^Libs\.private:.*(-Wl,|\.a( |$))' "$pc" \
+      || { echo "homescoop wasix-python: $(basename "$pc")'s Libs.private keeps the stubs archive or a linker flag for it" >&2; exit 1; }
+  done
   cp "$SRCDIR/LICENSE" "$WASIX_PYTHON_DEV/LICENSE"
   HOMESCOOP_NOTICES="$WASIX_PYTHON_DEV/THIRD-PARTY-NOTICES.md"
   {
@@ -491,6 +497,9 @@ if [[ -n "${WASIX_PYTHON_DEV:-}" ]]; then
     printf '\n%s\n' "The archive has no code of expat, libmpdec, HACL*, OpenSSL, zlib, bzip2, xz, SQLite, libffi, GNU Readline or ncurses: bin/python.wasm links those from their own archives, and these objects only call them. readline.o is CPython's readline module: a program that links it also links GNU Readline (GPL-3.0-or-later), which is not in this package."
   } >"$HOMESCOOP_NOTICES"
   homescoop_notice "CPython $VER: incorporated software (Doc/license.rst)" "$CPY_LICENSES" - "$CPY_HACL" -
+  if grep -rlaF -e "$B" -e "$ROOT" -e /home/runner "$WASIX_PYTHON_DEV" | grep .; then
+    echo "homescoop wasix-python: wasix-python-dev names a build-machine path (above)" >&2; exit 1
+  fi
   exit 0
 fi
 

@@ -170,6 +170,24 @@ def _specifier(identifier, requirements, constraint):
         return None
 
 
+def _upgrade_to(factory, identifier, requirements, constraint, spec, installed):
+    hashes = getattr(constraint, "hashes", None)
+    for req in requirements[identifier] if requirements is not None else ():
+        ireq = req.get_candidate_lookup()[1]
+        if ireq is not None and hashes is not None:
+            hashes &= ireq.hashes(trust_internet=False)
+    key = canonicalize(identifier.partition("[")[0])
+    found = factory._finder.find_best_candidate(project_name=key, specifier=spec, hashes=hashes)
+    icans = found.applicable_candidates
+    all_yanked = all(c.link.is_yanked for c in icans)
+    pinned = any(s.operator == "===" or (s.operator == "==" and not s.version.endswith(".*")) for s in spec or ())
+    for c in reversed(icans):
+        if c.link.is_yanked and not (all_yanked and pinned):
+            continue
+        return c if c.version > installed else None
+    return None
+
+
 def refusal(factory, identifier: str, requirements=None, constraint=None, prefers_installed=True) -> str | None:
     e = entry(identifier)
     if e is None:
@@ -189,7 +207,18 @@ def refusal(factory, identifier: str, requirements=None, constraint=None, prefer
         why = "--force-reinstall looks for another copy"
     elif not prefers_installed:
         version = str(dist.version)
-        why = "--upgrade looks for a newer copy"
+        spec = _specifier(identifier, requirements, constraint)
+        try:
+            if spec is not None and not spec.contains(dist.version, prereleases=True):
+                why = f"this install asks for {key}{spec}"
+            else:
+                newer = _upgrade_to(factory, identifier, requirements, constraint, spec, dist.version)
+                if newer is None:
+                    return None
+                how = "would replace it" if newer.link.is_wheel else "pip would build from source"
+                why = f"--upgrade finds {key} {newer.version}, which {how}"
+        except Exception:
+            why = "--upgrade looks for a newer copy"
     else:
         spec = _specifier(identifier, requirements, constraint)
         try:

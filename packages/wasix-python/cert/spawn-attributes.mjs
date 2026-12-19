@@ -23,7 +23,8 @@ export async function observe({ run, write, assert }) {
 }
 
 export default async function (ctx) {
-  const { parent, session, group, newgroup, mask, empty } = await observe(ctx);
+  const { parent, session, group, newgroup, mask, empty, shellenv } = await observe(ctx);
+  ctx.assert.equal(shellenv, 'caller environment', "os.system's shell gets the caller's environment (wasix-sysroot -46's system())");
   ctx.assert.notEqual(session.session, parent.session, 'start_new_session leaves the parent session');
   ctx.assert.equal(session.session, session.pid, 'the child leads its new session');
   ctx.assert.notEqual(group, 'ENOTSUP', 'process_group=0 starts a child');

@@ -181,3 +181,93 @@ print(g.hint_message([("kiwisolver", "")]))
   }
   assert.match(kiwi, /pulls these in via matplotlib/);
 });
+
+test('_slicc_pip: --upgrade of an installed native refuses only when the index has a newer release', () => {
+  const out = py(`
+import json, types, _slicc_pip as g
+
+class V:
+    def __init__(self, s):
+        self.s = s
+        self.t = tuple(int(x) for x in s.split("."))
+    def __gt__(self, o):
+        return self.t > o.t
+    def __str__(self):
+        return self.s
+
+class Spec:
+    def __init__(self, text="", items=(), ok=True):
+        self.text, self.items, self.ok = text, items, ok
+    def contains(self, v, prereleases=True):
+        return self.ok
+    def __iter__(self):
+        return iter(self.items)
+    def __and__(self, o):
+        return Spec(self.text + o.text, self.items + o.items, self.ok and o.ok)
+    def __str__(self):
+        return self.text
+
+class Hashes:
+    def __init__(self, n):
+        self.n = n
+    def __and__(self, o):
+        return Hashes(self.n + o.n)
+
+def ican(v, wheel=False, yanked=False):
+    return types.SimpleNamespace(version=V(v), link=types.SimpleNamespace(is_wheel=wheel, is_yanked=yanked))
+
+class Finder:
+    def __init__(self, icans):
+        self.icans, self.asked = icans, []
+    def find_best_candidate(self, project_name, specifier=None, hashes=None):
+        self.asked.append([project_name, str(specifier), getattr(hashes, "n", None)])
+        return types.SimpleNamespace(applicable_candidates=self.icans)
+
+class Req:
+    def __init__(self, spec):
+        self.ireq = types.SimpleNamespace(req=types.SimpleNamespace(specifier=spec), hashes=lambda trust_internet: Hashes(["ireq"]))
+    def get_candidate_lookup(self):
+        return None, self.ireq
+
+def factory(icans, finder=True):
+    f = types.SimpleNamespace(_installed_dists={"numpy": types.SimpleNamespace(version=V("2.5.4"))}, _force_reinstall=False)
+    if finder:
+        f._finder = Finder(icans)
+    return f
+
+def upgrade(icans, spec=None, finder=True, ident="numpy"):
+    f = factory(icans, finder)
+    reqs = {ident: [Req(spec or Spec())]}
+    msg = g.refusal(f, ident, reqs, types.SimpleNamespace(specifier=Spec(), hashes=Hashes(["constraint"])), False)
+    return {"msg": msg, "asked": getattr(getattr(f, "_finder", None), "asked", None)}
+
+older = [ican("1.0"), ican("2.5.4")]
+print(json.dumps({
+    "none": upgrade([]),
+    "same": upgrade(older),
+    "sdist": upgrade(older + [ican("99.0")]),
+    "wheel": upgrade(older + [ican("99.0", wheel=True)]),
+    "yanked": upgrade(older + [ican("99.0", yanked=True)]),
+    "all-yanked-pinned": upgrade([ican("99.0", yanked=True)], Spec("==99.0", (types.SimpleNamespace(operator="==", version="99.0"),))),
+    "all-yanked": upgrade([ican("99.0", yanked=True)]),
+    "excluded": upgrade(older, Spec("<2", ok=False)),
+    "no-finder": upgrade(older + [ican("99.0")], finder=False),
+    "extras": upgrade(older + [ican("99.0")], ident="numpy[test]"),
+    "kept": g.refusal(factory(older + [ican("99.0")]), "numpy", {"numpy": []}, types.SimpleNamespace(specifier=Spec(), hashes=None), True),
+}))
+`);
+  const r = JSON.parse(out);
+  for (const k of ['none', 'same', 'yanked', 'all-yanked']) assert.equal(r[k].msg, null, `${k}: ${JSON.stringify(r[k])}`);
+  assert.deepEqual(r.same.asked, [['numpy', '', ['constraint', 'ireq']]]);
+  const have = "numpy 2.5.4 is installed (@ai-ecoverse/py-numpy), but pip can't use it: ";
+  assert.ok(r.sdist.msg.includes(`${have}--upgrade finds numpy 99.0, which pip would build from source.`), r.sdist.msg);
+  assert.match(r.sdist.msg, /Python data tools/);
+  assert.ok(r.wheel.msg.includes(`${have}--upgrade finds numpy 99.0, which would replace it.`), r.wheel.msg);
+  assert.ok(r['all-yanked-pinned'].msg.includes(`${have}--upgrade finds numpy 99.0, which pip would build from source.`), r['all-yanked-pinned'].msg);
+  assert.ok(r.excluded.msg.includes(`${have}this install asks for numpy<2.`), r.excluded.msg);
+  assert.equal(r.excluded.asked.length, 0, 'a specifier that excludes the installed copy refuses without asking the index');
+  assert.ok(r['no-finder'].msg.includes(`${have}--upgrade looks for a newer copy.`), r['no-finder'].msg);
+  assert.equal(r.extras.asked[0][0], 'numpy', 'the finder gets the name without extras');
+  assert.ok(r.extras.msg.includes('--upgrade finds numpy 99.0'), r.extras.msg);
+  assert.equal(r.kept, null, 'without --upgrade the installed copy is used and the index is not asked');
+});

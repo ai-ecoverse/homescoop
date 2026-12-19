@@ -37,5 +37,7 @@ else:
         waited, status = os.waitpid(pid, 0)
         if waited != pid or os.waitstatus_to_exitcode(status) != 0:
             raise RuntimeError(row, waited, status)
+    os.environ["SPAWN_SHELL"] = "caller environment"
+    os.system("printf '[\"shellenv\", \"%s\"]\\n' \"$SPAWN_SHELL\"")
     status = os.system("printf '[\"shell\", %d]\\n' \"$((6 * 7))\"; exit 7")
     report("status", os.waitstatus_to_exitcode(status))
