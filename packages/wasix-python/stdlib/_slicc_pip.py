@@ -63,7 +63,7 @@ def lookup(name: str) -> str | None:
     return None if e is None else e["npm"]
 
 
-def hint_message(hits: list[tuple[str, str]]) -> str:
+def hint_message(hits: list[tuple[str, str]], installed: str | None = None) -> str:
     """User-facing InstallationError text for one or more blocked packages."""
     # Preserve first-seen order; dedupe by normalized PyPI name.
     seen: set[str] = set()
@@ -89,6 +89,8 @@ def hint_message(hits: list[tuple[str, str]]) -> str:
         f"building from an sdist hangs or fails).",
         "",
     ]
+    if installed:
+        lines[1:1] = [installed]
     if wants_pydata:
         lines.append(
             f"Install {_CATALOG} ({_CATALOG_ID}) from seven's Install/Update, or:"
@@ -146,6 +148,61 @@ def refuse(name: str) -> str | None:
     return hint_message([(key, e["npm"])])
 
 
+def _installed_version(key: str) -> str:
+    try:
+        from importlib.metadata import version
+
+        return version(key)
+    except Exception:
+        return ""
+
+
+def _specifier(identifier, requirements, constraint):
+    try:
+        spec = getattr(constraint, "specifier", None)
+        for req in requirements[identifier] if requirements is not None else ():
+            ireq = req.get_candidate_lookup()[1]
+            if ireq is None or ireq.req is None:
+                continue
+            spec = ireq.req.specifier if spec is None else spec & ireq.req.specifier
+        return spec
+    except Exception:
+        return None
+
+
+def refusal(factory, identifier: str, requirements=None, constraint=None, prefers_installed=True) -> str | None:
+    e = entry(identifier)
+    if e is None:
+        return None
+    dists = getattr(factory, "_installed_dists", None)
+    if not isinstance(dists, dict):
+        return refuse(identifier)
+    key = canonicalize(identifier.partition("[")[0])
+    dist = dists.get(key)
+    if dist is None:
+        if not already_installed(identifier):
+            return hint_message([(key, e["npm"])])
+        version = _installed_version(key)
+        why = "--target and --ignore-installed look for another copy, as pip download and pip wheel do; a package that only needs it installs with --no-deps"
+    elif getattr(factory, "_force_reinstall", False):
+        version = str(dist.version)
+        why = "--force-reinstall looks for another copy"
+    elif not prefers_installed:
+        version = str(dist.version)
+        why = "--upgrade looks for a newer copy"
+    else:
+        spec = _specifier(identifier, requirements, constraint)
+        try:
+            if spec is None or spec.contains(dist.version, prereleases=True):
+                return None
+        except Exception:
+            return None
+        version = str(dist.version)
+        why = f"this install asks for {key}{spec}"
+    have = f"{key} {version}" if version else key
+    return hint_message([(key, e["npm"])], f"{have} is installed ({e['npm']}), but pip can't use it: {why}.")
+
+
 _patched = False
 
 
@@ -157,7 +214,16 @@ def _patch_factory(factory_mod) -> None:
     orig = Factory.find_candidates
 
     def find_candidates(self, identifier, *args, **kwargs):
-        msg = refuse(identifier)
+        names = ("requirements", "incompatibilities", "constraint", "prefers_installed")
+        given = dict(zip(names, args))
+        given.update({k: v for k, v in kwargs.items() if k in names})
+        msg = refusal(
+            self,
+            identifier,
+            given.get("requirements"),
+            given.get("constraint"),
+            given.get("prefers_installed", True),
+        )
         if msg is not None:
             from pip._internal.exceptions import InstallationError
 

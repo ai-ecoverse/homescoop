@@ -138,6 +138,8 @@ SYSROOT_LIBC="$WASIXCC_SYSROOT_PREFIX/sysroot-ehpic/lib/wasm32-wasip1/libc.a"
   || { echo "homescoop wasix-python: libunwind's __wasm_lpad_context is not plain data (side-module ABI)" >&2; exit 1; }
 "$LLVM_NM" --defined-only "$SYSROOT_LIBC" 2>/dev/null | grep -q ' T __wasi_proc_raise_interval2$' \
   || { echo "homescoop wasix-python: sysroot-ehpic libc lacks proc_raise_interval2 (setitimer patch)" >&2; exit 1; }
+"$LLVM_NM" --defined-only "$SYSROOT_LIBC" 2>/dev/null | grep -E ' [Tt] __lookup_name$' >/dev/null \
+  || { echo "homescoop wasix-python: sysroot-ehpic libc defines no __lookup_name, which lookup_name_wrap.c wraps" >&2; exit 1; }
 
 EMU="-D_WASI_EMULATED_PROCESS_CLOCKS -D_WASI_EMULATED_GETPID -D_WASI_EMULATED_MMAN"
 DEP_CFLAGS="-O2 -fPIC -matomics -mbulk-memory -mmutable-globals -pthread -mthread-model posix $EMU -ffile-prefix-map=$B=."
@@ -358,7 +360,7 @@ fi
 STUBS="$B/stubs"
 rm -rf "$STUBS" && mkdir -p "$STUBS"
 cp "$PKG/fcntl_wasix_extra.h" "$STUBS/"
-for s in cpp_tls_stubs; do
+for s in cpp_tls_stubs lookup_name_wrap; do
   # shellcheck disable=SC2086
   wasixcc $DEP_CFLAGS -I"$STUBS" -include "$STUBS/fcntl_wasix_extra.h" -c "$PKG/$s.c" -o "$STUBS/$s.o"
 done
@@ -370,6 +372,7 @@ WRAP=""
 for f in _ZTH5errno __cxa_thread_atexit_impl mprotect; do
   WRAP+=" -Wl,-u,$f -Wl,--export=$f"
 done
+WRAP+=" -Wl,--wrap=__lookup_name"
 
 # --- CPython: patch, configure, make ------------------------------------------
 SRCDIR="$B/Python-$VER"

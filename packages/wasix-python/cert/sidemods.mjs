@@ -40,7 +40,11 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 fig, ax = plt.subplots(figsize=(2, 2), dpi=50); ax.plot([0, 1, 2], [0, 1, 4]); fig.savefig("/tmp/plot.png")
-out["matplotlib"] = [matplotlib.__version__, open("/tmp/plot.png", "rb").read(8) == b"\x89PNG\r\n\x1a\n"]
+tfig, tax = plt.subplots(figsize=(3, 2), dpi=50); tax.set_title("Title \u00c4\u00d6\u00dc \u20ac"); tax.text(0.05, 0.5, "\ufb01 office \u00c4\u00d6\u00dc \u20ac")
+tfig.savefig("/tmp/text.pdf"); tfig.savefig("/tmp/text.png")
+pdf = open("/tmp/text.pdf", "rb").read()
+out["matplotlib"] = [matplotlib.__version__, open("/tmp/plot.png", "rb").read(8) == b"\x89PNG\r\n\x1a\n",
+                     pdf[:5] == b"%PDF-" and b"/Subtype /Type3" in pdf and len(pdf) > 2000, open("/tmp/text.png", "rb").read(8) == b"\x89PNG\r\n\x1a\n"]
 `,
   'py-pillow': String.raw`
 from PIL import Image
@@ -130,7 +134,7 @@ export default async function (ctx) {
   }
   if (has('py-pandas')) assert.deepEqual(o.pandas[1], { a: 4, b: 2 });
   if (has('py-scipy')) assert.deepEqual(o.scipy.slice(1), [[1, 1], 9]);
-  if (has('py-matplotlib')) assert.equal(o.matplotlib[1], true);
+  if (has('py-matplotlib')) assert.deepEqual(o.matplotlib.slice(1), [true, true, true], `matplotlib: a line plot to PNG, and a titled figure with text through ft2font ("\ufb01 office \u00c4\u00d6\u00dc \u20ac") to PDF, Type 3 fonts embedded, and PNG (homescoop#1411): ${JSON.stringify(o.matplotlib)}`);
   if (has('py-pillow')) assert.deepEqual(o.pillow, [[100, 100], [10, 10]]);
   if (has('py-kiwisolver')) assert.deepEqual(o.kiwisolver, ['1.5.1', '1 * a + -3 == 0 | strength = 1.001e+09 (VIOLATED)']);
   if (has('py-contourpy')) assert.deepEqual(o.contourpy, [true]);

@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-python-dev",
-  "version": "3.15.3-4",
+  "version": "3.15.3-5",
   "description": "The C headers, static library and pkg-config files for building extension modules for wasix-python; you don't need it to run Python.",
   "license": "PSF-2.0 AND MIT AND BSD-2-Clause AND BSD-3-Clause AND dtoa AND Unicode-3.0",
   "repository": {

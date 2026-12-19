@@ -2,6 +2,12 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-5
+
+- **OpenSSL 3.5.10** for `ssl` and `hashlib`, with its six low-severity security fixes.
+- **A failing name server is a temporary error.** When the DNS server fails a lookup (SERVFAIL, or no answer), `socket.getaddrinfo` and `socket.gethostbyname` raise `socket.gaierror` with `EAI_AGAIN`, "temporary failure in name resolution.", instead of "no address associated with hostname.", which still means the name doesn't exist. Failed lookups aren't cached, so a retry asks again.
+- **pip stops at once in more cases for the native packages.** With py-numpy (or another native py-\*) installed, `pip install "numpy<2"`, and `--target`, `--ignore-installed`, `--force-reinstall` or `--upgrade` installs of numpy, used to look for another numpy on PyPI and try to build it from source. Now they stop with the hint, naming the installed version and why pip can't use it. Update the native packages with pnpm instead, and add `--no-deps` to install a package that needs numpy into a `--target` directory.
+
 ## Since 3.15.3-4
 
 **pip is one file too: `lib/python3.15/site-packages/pip-26.3.zip`**, pip's files with their `.pyc`, put on `sys.path` by `pip.pth`. An install now has 48 files instead of 1,000. `pip`, `pip3` and `python -m pip` run it as before, and `python -m venv` still gives each venv its own pip.
@@ -135,7 +141,7 @@ Use `subprocess.Popen(..., start_new_session=True)` for a new session, `process_
 
 - PIE dynamic-main (`dylink.0`) on wasix-sysroot 2025.9.30-45's `sysroot-ehpic` (-44 in 3.15.0-9 through 3.15.2-1, -40 in 3.15.0-5 to -8, -38 in 3.15.0-1 to -3, -39 in -4, -34 up to 3.14.2-28) (legacy wasm EH), SOABI `cpython-315-wasm32-wasix` (3.14.2-N: `cpython-314-wasm32-wasix`); native side modules (py-numpy, py-scipy, py-pandas, …) load by `dlopen`
 - **File modes** (3.14.2-12, on slicc-kernel ≥ 1.35.1; older kernels keep the no-op modes): `os.umask`, `open()`/`os.mkdir` create modes, `os.chmod`, `tempfile.mkstemp` 600 / `mkdtemp` 700, pip console scripts 755
-- Built in: `ssl`/`hashlib` (OpenSSL 3.5.9, `@ai-ecoverse/wasix-openssl`), `zlib` 1.3.1, `bz2`, `lzma` (xz 5.8.4), `sqlite3` (3.54.0; FTS5, JSON, math, R*Tree; no WAL, no extensions), `readline` 8.3 (ncurses 6.5 terminfo compiled in: xterm, screen, tmux, vt100, linux), `ctypes` / `_ctypes` (wasix-org/libffi; needs slicc-kernel#306 step 1 for `call_dynamic` + `closure_{allocate,free}`), `mmap`, `fcntl`, `termios`, `resource`, `pwd`, `grp`, `select`
+- Built in: `ssl`/`hashlib` (OpenSSL 3.5.10, `@ai-ecoverse/wasix-openssl`), `zlib` 1.3.1, `bz2`, `lzma` (xz 5.8.4), `sqlite3` (3.54.0; FTS5, JSON, math, R*Tree; no WAL, no extensions), `readline` 8.3 (ncurses 6.5 terminfo compiled in: xterm, screen, tmux, vt100, linux), `ctypes` / `_ctypes` (wasix-org/libffi; needs slicc-kernel#306 step 1 for `call_dynamic` + `closure_{allocate,free}`), `mmap`, `fcntl`, `termios`, `resource`, `pwd`, `grp`, `select`
 - Two binaries (since 3.14.2-25): the default has no `fork`/`vfork`; `PYTHON_FORK=true` selects the fork-capable one (below). `subprocess` uses `os.posix_spawn` in both
 - `os.getuid()`/`getgid()`/`getgroups()` and `pwd`/`grp` come from slicc-kernel's process credentials and its `/etc/passwd`/`/etc/group` (3.14.2-13, wasix-sysroot -20; slicc-kernel ≥ 1.44.0, no fallback: ids are -1 on older kernels). Root is uid 0 with home `/root`.
 - Record locks (`fcntl` F_SETLK*, `lockf`) go through slicc-kernel (since -21, below). Since 3.14.2-26 `fcntl.flock` is real: per open file description, on any descriptor (`slicc.flock`, slicc-kernel ≥ 1.117.0). On older kernels it's a whole-file record lock, and up to -25 it was a no-op.
