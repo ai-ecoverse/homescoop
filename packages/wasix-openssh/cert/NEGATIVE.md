@@ -1,5 +1,13 @@
 # Negative proof (wasix-openssh)
 
+## 10.6.0-15: OpenSSL 3.5.10, a spec that grows the heap (homescoop#2461, #1606; 2026-12-19)
+
+The published 10.6.0-14 was run with `cert/ci.sh` against this branch's `grow.mjs`, `heap.mjs` and `openssl.mjs` and its `recipe.yaml`. The host was a macOS sshd on slicc-kernel 1.195.29, with `HOME` set to a `mktemp -d` directory.
+
+- **#2461, `openssl.mjs`:** FAIL: `ssh -V reports OpenSSL 3.5.9, recipe.yaml links wasix-openssl 3.5.10-1 (homescoop#2461): OpenSSH_10.6p1, OpenSSL 3.5.9 29 Sep 2026`. -15 links wasix-openssl 3.5.10-1.
+- **#1606, `grow.mjs`:** this is coverage, not a fix, so it passes on -14 as well. In each of the 3 `ls -1 <dir>/f_*` rounds over 50,000 files, sftp grew from 32,768 kB to 41,344 kB VmSize; the scp -r copy stayed at 32,768 kB. Both had rc 0, all 50,000 names and 0 traps. On that host each listing took 35-43 s and the copy took 121 s.
+- **#1606, `heap.mjs`:** the new rows send 64 MiB of random bytes down and up with `ssh -C`. They pass on -14 too: the sha256 matches on both sides, VmSize stays at 32,768 kB and there are 0 traps.
+
 ## 10.6.0-14: the `system()` child’s signal mask
 
 `cert/spawn.mjs` compares the published 10.6.0-13 with the candidate on slicc-kernel 1.195.29, using the same loopback sshd. OpenSSH calls `system()` when preparing its X11 helper, not for `LocalCommand`. The cert supplies a guest `sh` that reads the blocked and ignored signals at entry, writes them to stderr (ssh has already redirected its local stdout), then exits 7 without contacting a display. `system()` temporarily blocks SIGCHLD in the parent and requests the **original** mask for the child.

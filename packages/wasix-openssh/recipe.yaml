@@ -16,8 +16,8 @@ sources:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasix-zlib/-/wasix-zlib-1.3.1-3.tgz"
     sha256: "f55d56c0837722e5d1e309f4344f723c95c7f68cd3ddb3089d6b4c025aaf14c7"
   wasix_openssl:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openssl/-/wasix-openssl-3.5.9-4.tgz"
-    sha256: "47629bd4e1f53ee1aa32e3ef150cd744c4eb242632f8bad2818c631aa6c645b7"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openssl/-/wasix-openssl-3.5.10-1.tgz"
+    sha256: "15894d085fb76dcddb5b215dda1b00206fd5397aecbe423bcb6e28249c75cddf"
 wasm:
   initial-memory: 32MiB
   measured-peak: 14MiB
@@ -30,9 +30,9 @@ about:
   homepage: https://www.openssh.com/
   license: SSH-OpenSSH
   notes: |
-    10.6.0-14 is built with wasixcc on wasix-sysroot 2025.9.30-45 (select/pselect
+    10.6.0-15 is built with wasixcc on wasix-sysroot 2025.9.30-45 (select/pselect
     sub-second timeouts + socketpair flags from -18; slicc_fs from -17). Links
-    wasix-openssl 3.5.9-4 and wasix-zlib 1.3.1-3 via pkg-config only, with
+    wasix-openssl 3.5.10-1 and wasix-zlib 1.3.1-3 via pkg-config only, with
     -Wl,--fatal-warnings. OpenSSH 10.6's client loop uses poll/ppoll.
 
     ssh uses musl system() for X11 helper setup. Its signal defaults and

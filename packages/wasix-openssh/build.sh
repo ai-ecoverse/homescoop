@@ -293,7 +293,7 @@ if [[ -d "$PKG/patches" ]]; then
 fi
 
 homescoop_notices_begin "The ssh and ssh-keygen (and optional scp/sftp/ssh-add) wasm modules statically link OpenSSL and zlib from the published WASIX dev packages and the wasix libc."
-homescoop_notice "OpenSSL 3.5.9 (@ai-ecoverse/wasix-openssl 3.5.9-4), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
+homescoop_notice "OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
 homescoop_notice "zlib 1.3.1 (@ai-ecoverse/wasix-zlib 1.3.1-3)" "$ZLIB_PREFIX/LICENSE" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \
@@ -311,7 +311,7 @@ homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files fro
   echo "| tarball | sha256 |"
   echo "| --- | --- |"
   echo "| openssh-$UPSTREAM_PORTABLE.tar.gz | \`$SRC_SHA\` |"
-  echo "| @ai-ecoverse/wasix-openssl 3.5.9-4 | (recipe sources.wasix_openssl) |"
+  echo "| @ai-ecoverse/wasix-openssl 3.5.10-1 | (recipe sources.wasix_openssl) |"
   echo "| @ai-ecoverse/wasix-zlib 1.3.1-3 | (recipe sources.wasix_zlib) |"
   echo
   echo "Build recipe: https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-openssh"
@@ -357,7 +357,7 @@ pkg = {
     "homescoop": {
         "recipe": "wasix-openssh",
         "upstream": portable,
-        "openssl": "@ai-ecoverse/wasix-openssl@3.5.9-4",
+        "openssl": "@ai-ecoverse/wasix-openssl@3.5.10-1",
         "zlib": "@ai-ecoverse/wasix-zlib@1.3.1-3",
         "sysroot": f"@ai-ecoverse/wasix-sysroot@{sysroot}",
     },
