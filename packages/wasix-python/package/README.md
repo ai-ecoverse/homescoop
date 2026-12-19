@@ -2,6 +2,11 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-6
+
+- **`pip install -U numpy` is a no-op again when nothing is newer.** With py-numpy (or another native py-\*) installed, `pip install --upgrade numpy` prints pip's `Requirement already satisfied` and exits 0 when the index has no newer numpy. It still stops with the hint when the index has a newer release, because pip would build that from source or install it over the py-\* copy. Update the native packages with pnpm.
+- **`os.system` passes your environment to the shell**, as on Linux: a variable you set in `os.environ` is there for the command. Before, the shell started with an empty environment.
+
 ## Since 3.15.3-5
 
 - **OpenSSL 3.5.10** for `ssl` and `hashlib`, with its six low-severity security fixes.
@@ -139,7 +144,7 @@ Use `subprocess.Popen(..., start_new_session=True)` for a new session, `process_
 
 ## Features
 
-- PIE dynamic-main (`dylink.0`) on wasix-sysroot 2025.9.30-45's `sysroot-ehpic` (-44 in 3.15.0-9 through 3.15.2-1, -40 in 3.15.0-5 to -8, -38 in 3.15.0-1 to -3, -39 in -4, -34 up to 3.14.2-28) (legacy wasm EH), SOABI `cpython-315-wasm32-wasix` (3.14.2-N: `cpython-314-wasm32-wasix`); native side modules (py-numpy, py-scipy, py-pandas, …) load by `dlopen`
+- PIE dynamic-main (`dylink.0`) on wasix-sysroot 2025.9.30-47's `sysroot-ehpic` (-45 in 3.15.2-2 through 3.15.3-5, -44 in 3.15.0-9 through 3.15.2-1, -40 in 3.15.0-5 to -8, -38 in 3.15.0-1 to -3, -39 in -4, -34 up to 3.14.2-28) (legacy wasm EH), SOABI `cpython-315-wasm32-wasix` (3.14.2-N: `cpython-314-wasm32-wasix`); native side modules (py-numpy, py-scipy, py-pandas, …) load by `dlopen`
 - **File modes** (3.14.2-12, on slicc-kernel ≥ 1.35.1; older kernels keep the no-op modes): `os.umask`, `open()`/`os.mkdir` create modes, `os.chmod`, `tempfile.mkstemp` 600 / `mkdtemp` 700, pip console scripts 755
 - Built in: `ssl`/`hashlib` (OpenSSL 3.5.10, `@ai-ecoverse/wasix-openssl`), `zlib` 1.3.1, `bz2`, `lzma` (xz 5.8.4), `sqlite3` (3.54.0; FTS5, JSON, math, R*Tree; no WAL, no extensions), `readline` 8.3 (ncurses 6.5 terminfo compiled in: xterm, screen, tmux, vt100, linux), `ctypes` / `_ctypes` (wasix-org/libffi; needs slicc-kernel#306 step 1 for `call_dynamic` + `closure_{allocate,free}`), `mmap`, `fcntl`, `termios`, `resource`, `pwd`, `grp`, `select`
 - Two binaries (since 3.14.2-25): the default has no `fork`/`vfork`; `PYTHON_FORK=true` selects the fork-capable one (below). `subprocess` uses `os.posix_spawn` in both

@@ -20,11 +20,12 @@ print(json.dumps([os.getuid(), os.geteuid(), os.getgid(), sorted(os.getgroups())
 
 export default async function (ctx) {
   const { run, write, assert, addUser } = ctx;
-  await addUser({ name: 'cone' });
+  const cone = await addUser({ name: 'cone' });
+  assert.ok(Number.isInteger(cone?.uid) && cone.uid >= 1000 && cone.gid === cone.uid, `kernel.users.add gives cone a uid from 1000 up and a private group of the same id: ${JSON.stringify(cone)}`);
   await write('/tmp/users_check.py', SCRIPT);
   const want = {
     root: [0, 0, 0, [0], 'root', '/root', 'root', '/root', 'root', true],
-    cone: [1000, 1000, 1000, [100, 1000], 'cone', '/home/cone', 'cone', '/home/cone', 'cone', true],
+    cone: [cone.uid, cone.uid, cone.gid, [100, cone.gid].sort((a, b) => a - b), 'cone', '/home/cone', 'cone', '/home/cone', 'cone', true],
   };
   for (const user of ['root', 'cone']) {
     const r = await run(['python3', '/tmp/users_check.py'], { cwd: '/tmp', ...(user === 'cone' && { user }) });

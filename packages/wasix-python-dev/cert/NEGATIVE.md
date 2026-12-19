@@ -1,3 +1,18 @@
+## pair.mjs: 3.15.3-5's .pc files name the build machine (3.15.3-6; homescoop#2611; 2026-12-19)
+
+`node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-5` (sha256 `134634bf…`), with npm wasix-python 3.15.3-5 (sha256 `4df73d16…`) as `--runtime`, fails 10 rows:
+
+- the version row: `packages/wasix-python is 3.15.3-6`;
+- both `.pc` files' `prefix is '/tmp/homescoop-wasix-python/prefix', not ${pcfiledir}/../..`;
+- `names a build-machine path: lib/pkgconfig/python-3.15-embed.pc (/tmp/homescoop), lib/pkgconfig/python-3.15.pc (/tmp/homescoop)`. No other file of the package names one;
+- all four `pkg-config` `--libs` rows. `--static --libs python-3.15-embed` gives `-L/tmp/homescoop-wasix-python/prefix/lib -lpython3.15 -ldl /tmp/homescoop-wasix-python/stubs/libpython-wasix-stubs.a -Wl,-u,_ZTH5errno -Wl,--export=_ZTH5errno -Wl,-u,__cxa_thread_atexit_impl -Wl,--export=__cxa_thread_atexit_impl -Wl,-u,mprotect -Wl,--export=mprotect -Wl,--wrap=__lookup_name -lwasi-emulated-getpid -lwasi-emulated-process-clocks -lpthread`;
+- `--cflags python-3.15-embed` gives `-I/tmp/homescoop-wasix-python/prefix/include/python3.15`;
+- so wasixcc, with only those cflags, fails: `fatal error: 'Python.h' file not found`.
+
+The rows that were already there pass. The same two tarballs with this release's `.pc` files pass every row: build.sh's rewrite, applied to 3.15.3-5's, with both versions set to 3.15.3-6. The `.pc` files then have `prefix=${pcfiledir}/../..` and `Libs.private: -ldl -lwasi-emulated-getpid -lwasi-emulated-process-clocks -lpthread`. wasixcc 0.4.7 on wasix-sysroot 2025.9.30-47 compiles `#include <Python.h>` with `-I<package>/lib/pkgconfig/../../include/python3.15`.
+
+A program that embeds Python still doesn't link from those flags alone. The same embedder, linked with them against 3.15.3-5's archive, leaves 673 symbols undefined: mpd_*, SSL_*, sqlite3_*, PyExpat_XML_*, rl_*, ffi_*, lzma_*, BZ2_*, zlib's and others. The libraries that the archive's static standard-library modules call aren't in the package, and upstream's `python-embed.pc` (`Libs.private: @LIBS@`) doesn't name them either.
+
 ## pair.mjs: 3.15.3-4 is not this release's pair (3.15.3-5; homescoop#2461, #2141; 2026-12-18)
 
 `node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-4` (sha256 `ae6b88c1…`), with npm wasix-python 3.15.3-4 as `--runtime`, fails: `@ai-ecoverse/wasix-python-dev@3.15.3-4: packages/wasix-python is 3.15.3-5; the two are one version, bump them together`. The spec is unchanged. This release's package comes from the same build as wasix-python 3.15.3-5, which links OpenSSL 3.5.10 and `lookup_name_wrap.c`: `libpython3.15.a`'s `_ssl` and `_hashlib` objects are compiled against OpenSSL 3.5.10's headers, and both `.pc` files' `Libs.private`, which is configure's `LIBS`, gains `-Wl,--wrap=__lookup_name`.

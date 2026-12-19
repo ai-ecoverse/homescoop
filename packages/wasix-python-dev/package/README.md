@@ -9,7 +9,7 @@ npm pack "@ai-ecoverse/wasix-python-dev@$v" && tar xzf "ai-ecoverse-wasix-python
 
 - `include/python3.15/`: the headers, with the `pyconfig.h` of this build (SOABI `cpython-315-wasm32-wasix`).
 - `lib/libpython3.15.a`: CPython's objects, as LLVM bitcode (`-flto`, PIC, legacy wasm exceptions). `bin/python.wasm` exports every symbol it defines.
-- `lib/pkgconfig/python-3.15.pc` and `python-3.15-embed.pc`.
+- `lib/pkgconfig/python-3.15.pc` and `python-3.15-embed.pc`. Since 3.15.3-6 they are relative to where you unpack the package, so with `PKG_CONFIG_PATH=<package>/lib/pkgconfig`, `pkg-config --cflags python-3.15` names these headers. Before, they named a directory of the build machine. `pkg-config --static --libs python-3.15-embed` doesn't name the libraries that the archive's standard-library modules call (OpenSSL, SQLite, GNU Readline and the others), and neither does upstream's, so its flags alone don't link a program that embeds Python.
 
 Each version comes from the same build as the wasix-python of the same version, so take both at one version. An extension is a `dylink.0` side module that imports the C API from `python.wasm` and doesn't link `libpython3.15.a`; wasix-python's README, "Side modules", has the toolchain it needs. homescoop's [py-\* recipes](https://github.com/ai-ecoverse/homescoop/tree/main/packages) build theirs that way.
 

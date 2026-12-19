@@ -104,7 +104,7 @@ export default async function (ctx) {
     await run(['rm', '-f', '/etc/sudoers.d/isopy'], { cwd: '/tmp' });
     removed = await page.evaluate((n) => window.kernel.users.remove(n), 'isopy');
   }
-  assert.equal(removed, true, 'the spec removes its user isopy again, so the next spec\'s first user is still uid 1000');
+  assert.equal(removed, true, 'the spec removes its user isopy again');
   assert.deepEqual(problems, [], `isolated: ${problems.join('; ')}`);
   const plain = await run(['python3', '-c', 'print(1)'], { cwd: '/tmp', env: { PYTHONHOME: '/tmp/fh' } });
   assert.notEqual(plain.status, 0, `PYTHONHOME=/tmp/fh python3 without -I/-E uses that home: rc=${plain.status} ${plain.stderr}`);

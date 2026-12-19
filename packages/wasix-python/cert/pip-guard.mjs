@@ -115,7 +115,6 @@ with zipfile.ZipFile(f"/home/pgwheels/{name}-{ver}-py3-none-any.whl", "w") as z:
     ['python3 -m pip install --target /home/pgt hs_needs_numpy', '--target and --ignore-installed look for another copy'],
     ['pip install --ignore-installed numpy', '--target and --ignore-installed look for another copy'],
     ['pip install --force-reinstall numpy', '--force-reinstall looks for another copy'],
-    ['pip install --upgrade numpy', '--upgrade looks for a newer copy'],
   ];
   const refused = [];
   for (const [cmd, why] of unusable) {
@@ -136,6 +135,44 @@ with zipfile.ZipFile(f"/home/pgwheels/{name}-{ver}-py3-none-any.whl", "w") as z:
   assert.match(nodeps.stdout, /^hs_needs_numpy$/m, nodeps.stdout);
   assert.doesNotMatch(nodeps.stdout, /^numpy/m, `--no-deps leaves numpy out of the target: ${nodeps.stdout}`);
 
+  const natives = JSON.parse((await ok(`python3 -c 'import json, importlib.metadata as m, _slicc_pip as g
+v = {}
+for n in g.HOMESCOOP_PIP_NATIVE:
+    try:
+        v[n] = m.version(n)
+    except Exception:
+        pass
+print(json.dumps(v))'`)).stdout.trim());
+  assert.equal(natives.numpy, npver, JSON.stringify(natives));
+  const sdists = Object.entries(natives).flatMap(([n, v]) => [`${n}-${v}.tar.gz`, `${n}-1.0.tar.gz`]);
+  await ok(`mkdir -p /home/pgsame /home/pgsdist /home/pgwheel && for f in ${sdists.join(' ')}; do printf fixture > /home/pgsame/$f; cp /home/pgsame/$f /home/pgsdist/; cp /home/pgsame/$f /home/pgwheel/; done && printf fixture > /home/pgsdist/numpy-99.0.0.tar.gz && printf fixture > /home/pgwheel/numpy-99.0.0-py3-none-any.whl`);
+  const upToDate = [
+    ['pip install --upgrade numpy', ['numpy']],
+    ['PIP_FIND_LINKS=/home/pgsame pip install -U numpy', ['numpy']],
+    ['PIP_FIND_LINKS=/home/pgsame pip3 install --upgrade NumPy', ['numpy']],
+    [`PIP_FIND_LINKS=/home/pgsame python3 -m pip install -U ${Object.keys(natives).join(' ')}`, Object.keys(natives)],
+  ];
+  for (const [cmd, names] of upToDate) {
+    const r = await ok(cmd);
+    const text = `${r.stdout}\n${r.stderr}`;
+    for (const n of names) {
+      assert.match(text, new RegExp(`Requirement already satisfied: ${n} `, 'i'), `${cmd}: pip keeps the installed ${n} when the index has nothing newer: ${text}`);
+    }
+    assert.doesNotMatch(text, /pip cannot install|Successfully installed|Processing |Preparing metadata/, `${cmd}: ${text}`);
+  }
+  const newer = [
+    ['PIP_FIND_LINKS=/home/pgsdist pip install -U numpy', '--upgrade finds numpy 99.0.0, which pip would build from source'],
+    ['PIP_FIND_LINKS=/home/pgsdist python3 -m pip install --upgrade numpy scipy', '--upgrade finds numpy 99.0.0, which pip would build from source'],
+    ['PIP_FIND_LINKS=/home/pgwheel pip install -U numpy', '--upgrade finds numpy 99.0.0, which would replace it'],
+  ];
+  for (const [cmd, why] of newer) {
+    const text = await fail(cmd);
+    const want = `numpy ${npver} is installed (@ai-ecoverse/py-numpy), but pip can't use it: ${why}`;
+    assert.ok(text.includes(want), `${cmd}: want "${want}"\n${text}`);
+    assert.doesNotMatch(text, /Processing |Preparing metadata|Successfully installed/, `${cmd} stops before pip fetches numpy 99.0.0: ${text}`);
+    refused.push(cmd);
+  }
+
   // Fresh venv without system site-packages: natives missing → refuse; six ok.
   await ok('python3 -m venv /home/pgv');
   await fail('/home/pgv/bin/pip install numpy');
@@ -146,6 +183,7 @@ with zipfile.ZipFile(f"/home/pgwheels/{name}-{ver}-py3-none-any.whl", "w") as z:
     'pip-guard: with pydata present natives are satisfied and deps install; '
       + `${refused.join(', ')} stop at once with the installed numpy ${npver} and why pip can't use it; `
       + `${satisfied.join(', ')} are already satisfied; --target --no-deps of a package that needs numpy installs without it; `
+      + `${upToDate.map(([c]) => c).join(', ')} keep the installed ${Object.keys(natives).join(', ')} with exit 0 when the index has nothing newer; `
       + 'a plain venv refuses numpy and still installs six',
   );
 }
