@@ -5,12 +5,12 @@ name: wasi-biome
 builder: host
 runner: pool
 # renovate: datasource=github-tags depName=biomejs/biome extractVersion=^@biomejs/biome@(?<version>.*)$
-version: "2.6.10"
+version: "2.6.11"
 npm: "@ai-ecoverse/wasi-biome"
 summary: "Biome 2.6 for slicc WASI preview1 (command biome)"
 source:
   url: "https://github.com/biomejs/biome/archive/refs/tags/@biomejs/biome@{{version}}.tar.gz"
-  sha256: "a506b66b050358b98cc55b1de030557a455d5fbd323c7fc82c9bd2a09607fff7"
+  sha256: "2d995b1295949c52e2de7dff7f7f0dc7e2d2300c8cd1457d59deb3b4456a193a"
 toolchain:
   rust: "1.100.1"
 inputs:
