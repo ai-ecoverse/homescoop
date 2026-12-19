@@ -24,7 +24,7 @@ const legal = [
   bsdBinary,
 ];
 
-export default licenceFilesSpec({
+export const want = {
   LICENSE: [
     '==> COPYING <==',
     'Ruby is copyrighted free software by Yukihiro Matsumoto',
@@ -34,5 +34,7 @@ export default licenceFilesSpec({
     bsdBinary,
   ],
   LEGAL: ['LEGAL NOTICE INFORMATION', ...legal],
-  'THIRD-PARTY-NOTICES.md': ['## Ruby 3.4.11 bundled third-party code (upstream LEGAL)', 'LEGAL NOTICE INFORMATION', ...legal, '## OpenSSL 3.5.9', '## libyaml 0.2.5, MIT'],
-});
+  'THIRD-PARTY-NOTICES.md': ['## Ruby 3.4.11 bundled third-party code (upstream LEGAL)', 'LEGAL NOTICE INFORMATION', ...legal, '## OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1), Apache-2.0', '## libyaml 0.2.5, MIT'],
+};
+
+export default licenceFilesSpec(want);
