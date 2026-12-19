@@ -33,3 +33,20 @@ Runs: slicc-kernel 1.110.1, users enforce, `scripts/browser-cert/run.mjs`. The w
 ## 1.27.2-2: Go's PATENTS (homescoop#897; 2026-10-20)
 
 `cert/licence.mjs` against the published @ai-ecoverse/wasm-go-std-wasip1@1.27.2-1: FAIL, `PATENTS is not in the package`, and `files[]` doesn't list it. -1 staged Go's `LICENSE` alone. -2 copies `PATENTS` from the pinned `go1.27.2.src.tar.gz` too.
+
+## 1.27.5-2: a nil interface map key (homescoop#2610; 2026-12-19)
+
+Go issue 83042 is in the runtime, so it reaches every program users build, not only wasm-go's `compile`. wasm maps use 32-bit hashes, but `interhash` and `nilinterhash` return the full 64-bit seed for a nil interface. Once a map with interface keys has more than one table (over 1024 entries), a nil key indexes past the directory. wasm-go 1.27.5-2 carries Go's fix (f2858e6, Go 1.28) for the tree its tools are built from. Until this release, the std archives programs link were built without it.
+
+Runs: slicc-kernel 1.110.1 (this cert's kernel), users enforce, `scripts/browser-cert/run.mjs --spec nilkey.mjs --spec hello.mjs` by hand on this Mac, with the published wasm-go 1.27.5-2 (npm integrity `sha512-05e5heBy…`) as the cert installs it.
+
+- **The published 1.27.5-1** (npm integrity `sha512-qf+jQ7hz…`): `hello.mjs` passes. In `nilkey.mjs`, `go build` links the program, and its first nil key traps:
+  ```
+  browser-cert: FAIL packages/wasm-go-std-wasip1/cert/nilkey.mjs
+  AssertionError [ERR_ASSERTION]: a nil any key in a map past one table hashes inside the directory (Go issue 83042): rc=134
+
+  nilkey: wasm trap: memory access out of bounds
+  ```
+- **This PR's 1.27.5-2**: `build.sh` applies wasm-go's `runtime-nil-interface-hash.patch` to the Go tree the archives are compiled from, and CI's cert runs `nilkey.mjs` on the real build.
+
+The spec runs the `any` and `error` cases separately, so each hunk is pinned. The same program, built by host go 1.27.4 for wasip1 and run in wasmtime 48, traps in both cases without the patch. With only the `nilinterhash` hunk (a `-overlay` of `runtime/alg.go`), `any` passes and `error` still traps. With both hunks, both cases print what the spec expects.
