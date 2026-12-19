@@ -57,5 +57,8 @@ export default async function (ctx) {
   );
   assert.equal(int.status, 0, `${int.stdout}${int.stderr}`);
   assert.equal(int.stdout, 'i1\nrc=0\nrc=130\n', `under an inherited INT ignore a child bash survives kill -INT $$, and after trap - INT it ends by SIGINT, rc 130, as GNU bash on Linux; rc 137 is the 20 s timeout of a hang (homescoop#1113, slicc-kernel#1258): ${JSON.stringify(int.stdout)}`);
-  console.log('selfkill: kill -TERM/-KILL/-INT $$ end bash by the signal (sync.run status null + signal, wait 128+n + signal); exit 143 is an exit; a trapped or ignored TERM stays in bash; under an inherited TERM/HUP ignore a child bash survives kill -TERM/-HUP $$, also after trap -; under an inherited INT ignore kill -INT $$ is survived, and after trap - INT it ends the child with rc 130');
+  const intFg = await run(['bash', '-c', `trap '' INT; (sleep 20; kill -KILL $$) >/dev/null 2>&1 & w=$!; bash -c 'trap "echo caught" INT; kill -INT $$; echo i3'; echo rc=$?; bash -c 'kill -INT $$; echo i4'; echo rc=$?; kill $w`], { cwd: '/tmp' });
+  assert.equal(intFg.status, 0, `${intFg.stdout}${intFg.stderr}`);
+  assert.equal(intFg.stdout, 'i3\nrc=0\ni4\nrc=0\n', `under an inherited INT ignore a foreground child bash can't trap INT (no caught) and survives kill -INT $$, with or without a trap, rc 0, as GNU bash 5.3; rc 137 is the row's 20 s kill -KILL of a hang: ${JSON.stringify(intFg.stdout + intFg.stderr)}`);
+  console.log('selfkill: kill -TERM/-KILL/-INT $$ end bash by the signal (sync.run status null + signal, wait 128+n + signal); exit 143 is an exit; a trapped or ignored TERM stays in bash; under an inherited TERM/HUP ignore a child bash survives kill -TERM/-HUP $$, also after trap -; under an inherited INT ignore kill -INT $$ is survived, and after trap - INT it ends the child with rc 130; a foreground child under it ignores trap "echo caught" INT and survives kill -INT $$ (i3, i4, rc 0)');
 }

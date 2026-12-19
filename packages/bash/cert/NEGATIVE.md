@@ -215,3 +215,72 @@ AssertionError [ERR_ASSERTION]: round 1: resize to 80x25 while bash writes the E
 ```
 
 After Enter's CRLF, readline handles the SIGWINCH in its accept-line cleanup: `rl_resize_terminal` calls `_rl_redisplay_after_sigwinch`, which clears the fresh row and draws the prompt and the accepted 45-cell line on it again. Turning bracketed paste off (`\e[?2004l\r`) puts the cursor back in column 0, and the command's 44 stderr cells leave the line's last cell, the `@`, behind. The controls (no resize, a resize while editing, `--noediting`) pass on 5.3.0-23. GNU bash 5.3 and 5.3.20 built natively on Linux 6.18 print the same bytes when the resize lands while the CRLF write is held by ^S flow control, so this is upstream readline 8.3 behaviour. 5.3.0-24's `readline-resize-after-accept.patch` only updates the screen size once `rl_done` is set, and passes all rounds and the controls.
+
+## 5.3.0-25: a ^Z while a command substitution reads the terminal stops the next job (homescoop#1157)
+
+`cert/tty-keys.mjs` (`--soft`) with the published 5.3.0-24 on slicc-kernel 1.136.8 (users enforce, 2026-12-19) fails 9 of its 34 assertions, all in the command-substitution rows. `x=$(head -n1); sleep 1; echo "rs=$? x=$x"`, then ^Z while head reads, then `hello` and Enter, gives this in all 3 rounds:
+
+```text
+^Zhello
+
+[1]+  Stopped                    sleep 1
+rs=148 x=hello
+There are stopped jobs.
+```
+
+GNU bash 5.3.15 in a real pty (Python's `pty`, macOS) prints `rs=0 x=hello`: the ^Z goes to the shell's process group, where the shell and the command substitution both ignore it. The cause was `eval-tty-signals.patch`. It recorded a SIGTSTP from the moment bash had read a line until it read the next one, and make_child passed that SIGTSTP on to the next job. The patch dropped the record after a builtin, but not after a command substitution. A local build of 5.3.0-24 without the patch gives `rs=0 x=hello`.
+
+slicc-kernel's settling now does the job the patch was written for. It is in 1.130.2, bash's engines floor, and in 1.205.3. A ^C, ^\ or ^Z typed while nobody reads the terminal goes to the foreground group, and is also parked: the next child that group starts gets it once the child has the terminal. A read of the terminal by that group drops the parked signal.
+
+The local builds:
+
+- The baseline is origin/main 9859520a, built on macOS with host-run.sh and emsdk 4.0.23.
+- Each variant reverts one hunk in the build tree and relinks. A variant differs from the baseline only in that hunk and in bash's `.build` counter.
+- Relinking with nothing reverted gives the baseline's bytes.
+
+Without the whole patch:
+
+- `cert/jobs.mjs` passes in full, the 20 ^C and 20 ^Z rounds after Enter and the builtin ^Z row included.
+- The command-substitution row passes.
+
+The patch's other two hunks only undid its own side effects:
+
+- Without just the execute_builtin hunk, jobs.mjs's builtin row (`read x; sleep 1`) stops `sleep 1`, rs=148.
+- Without just the hunk that restored SIG_IGN before the next read, a ^Z typed at the prompt after a job makes readline echo `^Z` and redraw the line.
+
+5.3.0-25 drops the patch. It also drops `slicc_tty_sig_begin`/`slicc_tty_sig_end` from `jobs-parent-terminal.patch`: nothing calls them any more. Every spec passes on 1.136.8 and on 1.205.3. The ^Z, ^\ and ^C rows at the prompt are byte for byte what GNU bash 5.3.15 prints (PS1 `$ `).
+
+## environ.patch (homescoop#1157)
+
+`cert/environ.mjs` (`--soft`) on a local build of 5.3.0-24 with only `environ.patch` reverted (slicc-kernel 1.136.8) fails 4 of its 7 assertions. Emscripten calls `main(argc, argv)`, so bash's `env` argument is not the environment, and bash starts with no variables from it:
+
+```text
+bash -c (FOO, BAR from the kernel)  [] [] [unset]; printenv FOO BAR rc 1
+bash's HOME USER PATH LOGNAME        "" "" /usr/local/bin:/usr/local/sbin:/usr/bin:/usr/sbin:/bin:/sbin:. ""
+printenv's                           /root root /usr/local/share/pnpm/bin:/usr/local/bin:/usr/bin:/bin root
+a child bash                         a=[] b=[] d=[unset] e=[unset] f=[unset]; bash: line 1: f: command not found
+```
+
+FOO and BAR from the kernel are empty, and printenv FOO BAR in bash's child fails. HOME, USER and LOGNAME are empty and PATH is bash's built-in default. A child bash gets neither `FOO=one` nor `export A`, nor an exported function. The published build passes.
+
+## pipestatus-restore-null.patch (homescoop#1157)
+
+`cert/pipestatus.mjs` (`--soft`) on a local build of 5.3.0-24 with only `pipestatus-restore-null.patch` reverted fails 2 of its 10 assertions. The failures are in bash -c after a first `x=${ :; }` and in `PROMPT_COMMAND=: bash --norc -i`: `a=[] b=[] c=[] d=[]`. In both, the parser state or function substitution saved PIPESTATUS before it existed and put back a NULL array, which set_pipestatus_array never fills again. GNU bash 5.3.15 prints the same four empty arrays in both cases, so this is an upstream bug and not WASI-specific. Without PROMPT_COMMAND and without the first `${ :; }`, the reverted build and GNU bash give `[1 0] [3 4 0] [0] [1 0]`, like the published build.
+
+## The rows added for #1157's coverage comments
+
+- `cert/builtin-loop-sigint.mjs` (`--soft`) with the published 5.3.0-21 on 1.136.8 fails 8 of 12. Besides the two untrapped rows already known:
+  - `trap 'echo got; n=1' INT` and a ^C in `while ((n==0)); do :; done` never print `got` (the step times out);
+  - in bash -c, a SIGINT from `(sleep 0.5; kill -INT $$) &` never runs the trap: rc 137 with no output at the row's 20 s kill -KILL.
+
+  The `kill -TERM` row passes on 5.3.0-21 too, since the kernel applies a default action to a busy program itself.
+- `cert/selfkill.mjs`'s foreground row with the published 5.3.0-19 (no inherited-ignore hook) on 1.136.8 prints `caught` and `i3`. Then `bash -c 'kill -INT $$; echo i4'` never returns, until the row's 20 s kill -KILL: rc 137, `caught\ni3\nrc=0\n`. 5.3.0-20 and later print `i3 rc=0 i4 rc=0`, as GNU bash 5.3.15 does.
+- `cert/env-i.mjs` (`--soft`) with the published 5.3.0-22 on 1.136.8 fails 20 of 28:
+  - `env -i bash -c cd` says `cd: /home/web_user: No such file or directory`;
+  - after `unset HOME` a child bash has `HOME=/home/web_user`;
+  - with PATH=/, `env -i bash -c env` can't find env.
+
+  The meta's wasm-coreutils pin moves from 9.12.0-5 to 9.12.0-18, since 9.12.0-5's `env` still printed Emscripten's placeholders.
+- `cert/k130-1/floor.mjs` (`--soft`, extra kernel 1.130.1) with the published 5.3.0-20 (engines >=1.48.3) fails all 10. Its engines are `>=1.48.3`, and bash --version, bash -c and sh -c run with rc 0. 5.3.0-24 and -25 are refused with rc 126 and `bash: @ai-ecoverse/wasm-bash@<version> needs slicc-kernel >=1.130.2; this kernel is 1.130.1`.
+
+  The glue run by path (`/node_modules/@ai-ecoverse/wasm-bash/bin/bash --version`) isn't refused there. The kernel checks engines for commands by name only, so glue by path passes under users enforce on 1.130.1.
