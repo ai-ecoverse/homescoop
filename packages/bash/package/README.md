@@ -35,8 +35,6 @@ list with the files each one changes is in `THIRD-PARTY-NOTICES.md`):
 
 - `environ.patch`: the shell's environment comes from `environ` (Emscripten
   calls `main(argc, argv)` without `envp`).
-- `eval-tty-signals.patch`: a ^C or ^Z typed right after Enter reaches the new
-  job (the recorder between command reads).
 - `jobs-notify-unqueue.patch`: a SIGCHLD that arrives while job status is
   printed is reaped, so a killed stopped job reports "Killed".
 - `jobs-parent-terminal.patch`: the shell gives the terminal to a new
@@ -50,6 +48,9 @@ list with the files each one changes is in `THIRD-PARTY-NOTICES.md`):
   lands just after Enter no longer draws the prompt and the command a second
   time on the row the command's output goes to. Upstream readline 8.3 does
   that natively too.
+
+Since 5.3.0-25 a ^Z typed while a command substitution reads the terminal is
+ignored, as in GNU bash; 5.3.0-24 stopped the next command of the line.
 
 Since 5.3.0-18 a signal bash sends itself with its default action
 (`kill -TERM $$`, `kill -9 $$`, a `timeout` script killing its own shell)
