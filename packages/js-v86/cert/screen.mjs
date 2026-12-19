@@ -1,9 +1,8 @@
 import { ECHO, MODE13, SECTORS, sha256 as imageSha } from './lib/images.mjs';
-import { HOME, asUser, output, png } from './lib/v86.mjs';
+import { HOME, spec, output, png } from './lib/v86.mjs';
 
-export default async function (ctx) {
+export default spec(async (ctx, v86) => {
   const { assert } = ctx;
-  const v86 = await asUser(ctx);
   assert.equal(imageSha(MODE13), SECTORS.mode13);
   await ctx.write(`${HOME}/mode13.img`, MODE13);
   await ctx.write(`${HOME}/echo.img`, ECHO);
@@ -47,4 +46,4 @@ export default async function (ctx) {
   for (let y = 300; y < 400; y++) for (let x = 0; x < 720; x++) if (text.pixel(x, y)[0] > 64) dark++;
   assert.equal(dark, 0, 'the empty rows stay black');
   await v86(['v86', 'stop', '-n', 'txt']);
-}
+});

@@ -26,6 +26,27 @@ export async function v86Processes(run) {
     .filter((l) => /^\d+\s+v86(\s|$)/.test(l));
 }
 
+export async function stopAll(ctx, run) {
+  try {
+    const r = await run(['v86', 'ls', '--json']);
+    for (const vm of JSON.parse(r.stdout)) await run(['v86', 'stop', '-n', vm.name, '--force']);
+  } catch {}
+  try {
+    for (const line of await v86Processes(ctx.run)) await ctx.run(['kill', '-KILL', line.split(/\s+/)[0]]);
+  } catch {}
+}
+
+export function spec(body) {
+  return async (ctx) => {
+    const run = await asUser(ctx);
+    try {
+      await body(ctx, run);
+    } finally {
+      await stopAll(ctx, run);
+    }
+  };
+}
+
 export const BUILDROOT = {
   url: 'https://i.copy.sh/buildroot-bzimage68.bin',
   size: 10068480,

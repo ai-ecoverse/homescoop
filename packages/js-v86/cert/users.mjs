@@ -1,12 +1,11 @@
 import { ECHO } from './lib/images.mjs';
-import { HOME, USER, asUser, output, v86Processes } from './lib/v86.mjs';
+import { HOME, USER, spec, output, v86Processes } from './lib/v86.mjs';
 
 const OTHER = 'mallory';
 const OTHER_HOME = `/home/${OTHER}`;
 
-export default async function (ctx) {
+export default spec(async (ctx, v86) => {
   const { assert } = ctx;
-  const v86 = await asUser(ctx);
   const { uid } = await ctx.addUser({ name: USER });
   await ctx.addUser({ name: OTHER });
   const other = (argv, options = {}) => ctx.run(argv, { cwd: OTHER_HOME, user: OTHER, ...options, env: { HOME: OTHER_HOME, ...(options.env ?? {}) } });
@@ -63,4 +62,4 @@ export default async function (ctx) {
   assert.match(r.stderr, /refusing .*\/run\/mine\.json: it is not a regular file/);
   await v86(['rm', `${run}/mine.json`]);
   assert.deepEqual(await v86Processes(v86), []);
-}
+});

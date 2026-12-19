@@ -1,9 +1,8 @@
 import { SECTORS, SERIAL, sha256 as imageSha } from './lib/images.mjs';
-import { HOME, asUser, output } from './lib/v86.mjs';
+import { HOME, spec, output } from './lib/v86.mjs';
 
-export default async function (ctx) {
+export default spec(async (ctx, v86) => {
   const { assert } = ctx;
-  const v86 = await asUser(ctx);
   assert.equal(imageSha(SERIAL), SECTORS.serial);
   await ctx.write(`${HOME}/serial.img`, SERIAL);
 
@@ -27,4 +26,4 @@ export default async function (ctx) {
   assert.equal(JSON.parse(r.stdout)[0].memoryMiB, 16);
   r = await v86(['v86', 'stop', '-n', 'com']);
   assert.equal(r.status, 0, output(r));
-}
+});

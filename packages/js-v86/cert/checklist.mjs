@@ -1,9 +1,8 @@
 import { ECHO, SECTORS, sha256 as imageSha } from './lib/images.mjs';
-import { HOME, asUser, output, v86Processes } from './lib/v86.mjs';
+import { HOME, spec, output, v86Processes } from './lib/v86.mjs';
 
-export default async function (ctx) {
+export default spec(async (ctx, v86) => {
   const { assert } = ctx;
-  const v86 = await asUser(ctx);
   assert.equal(imageSha(ECHO), SECTORS.echo, 'the boot floppy the spec builds is the pinned one');
   await ctx.write(`${HOME}/echo.img`, ECHO);
 
@@ -96,4 +95,4 @@ export default async function (ctx) {
   assert.equal(r.status, 1, output(r));
   assert.match(r.stderr, /-fda \/home\/cone\/missing\.img: ENOENT/);
   assert.deepEqual(await v86Processes(v86), []);
-}
+});
