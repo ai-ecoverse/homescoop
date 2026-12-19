@@ -1,0 +1,11 @@
+== pam
+rust-lld: error: unable to find library -lpam
+status 1
+== openpty
+rust-lld: error: symbol exported via --export not found: openpty
+status 1
+== close_range
+rust-lld: error: symbol exported via --export not found: close_range
+status 1
+== setresuid
+status 0

@@ -1,0 +1,215 @@
+src/pam/mod.rs:26:1: error[E0583]: file not found for module `sys`
+src/system/mod.rs:41:1: error: sudo-rs only works on Linux and FreeBSD
+src/exec/mod.rs:14:31: error[E0432]: unresolved import `std::os::unix::process::CommandExt`: no `CommandExt` in `os::wasi::process`
+src/pam/askpass.rs:2:5: error[E0432]: unresolved import `std::os::unix::process::CommandExt`: no `CommandExt` in `os::wasi::process`
+src/pam/rpassword.rs:24:5: error[E0432]: unresolved imports `libc::ECHO`, `libc::ECHONL`, `libc::ICANON`, `libc::SIGALRM`, `libc::SIGHUP`, `libc::SIGINT`, `libc::SIGQUIT`, `libc::SIGTERM`, `libc::SIGTSTP`, `libc::SIGTTIN`, `libc::SIGTTOU`, `libc::TCSANOW`, `libc::VEOF`, `libc::VERASE`, `libc::VKILL`, `libc::tcsetattr`, `libc::termios`: no `ECHO` in the root, no `ECHONL` in the root, no `ICANON` in the root, no `SIGALRM` in the root, no `SIGHUP` in the root, no `SIGINT` in the root, no `SIGQUIT` in the root, no `SIGTERM` in the root, no `SIGTSTP` in the root, no `SIGTTIN` in the root
+src/system/mod.rs:18:9: error[E0432]: unresolved import `libc::PATH_MAX`: no `PATH_MAX` in the root
+src/system/mod.rs:19:12: error[E0432]: unresolved import `libc::CLOSE_RANGE_CLOEXEC`: no `CLOSE_RANGE_CLOEXEC` in the root
+src/system/audit.rs:10:10: error[E0432]: unresolved imports `std::os::unix::fs::DirBuilderExt`, `std::os::unix::fs::PermissionsExt`: no `DirBuilderExt` in `os::wasi::fs`, no `PermissionsExt` in `os::wasi::fs`
+src/system/term/user_term.rs:14:5: error[E0432]: unresolved imports `libc::CS7`, `libc::CS8`, `libc::ECHO`, `libc::ECHOCTL`, `libc::ECHOE`, `libc::ECHOK`, `libc::ECHOKE`, `libc::ECHONL`, `libc::ICANON`, `libc::ICRNL`, `libc::IEXTEN`, `libc::IGNCR`, `libc::IGNPAR`, `libc::IMAXBEL`, `libc::INLCR`, `libc::INPCK`, `libc::ISIG`, `libc::ISTRIP`, `libc::IXANY`, `libc::IXOFF`, `libc::IXON`, `libc::NOFLSH`, `libc::OCRNL`, `libc::ONLCR`, `libc::ONLRET`, `libc::ONOCR`, `libc::OPOST`, `libc::PARENB`, `libc::PARMRK`, `libc::PARODD`, `libc::PENDIN`, `libc::SIGTTOU`, `libc::TCSADRAIN`, `libc::TCSAFLUSH`, `libc::TIOCGWINSZ`, `libc::TIOCSWINSZ`, `libc::TOSTOP`, `libc::cfgetispeed`, `libc::cfgetospeed`, `libc::cfmakeraw`, `libc::cfsetispeed`, `libc::cfsetospeed`, `libc::sigaction`, `libc::sigemptyset`, `libc::sighandler_t`, `libc::siginfo_t`, `libc::tcflag_t`, `libc::tcgetattr`, `libc::tcsetattr`, `libc::termios`, `libc::winsize`: no `CS7` in the root, no `CS8` in the root, no `ECHO` in the root, no `ECHOCTL` in the root, no `ECHOE` in the root, no `ECHOK` in the root, no `ECHOKE` in the root, no `ECHONL` in the root, no `ICANON` in the root, no `ICRNL` in the root
+src/system/term/mod.rs:12:12: error[E0432]: unresolved imports `libc::TIOCSWINSZ`, `libc::winsize`: no `TIOCSWINSZ` in the root, no `winsize` in the root
+src/system/wait.rs:7:5: error[E0432]: unresolved imports `libc::WEXITSTATUS`, `libc::WIFCONTINUED`, `libc::WIFEXITED`, `libc::WIFSIGNALED`, `libc::WIFSTOPPED`, `libc::WNOHANG`, `libc::WSTOPSIG`, `libc::WTERMSIG`, `libc::WUNTRACED`: no `WEXITSTATUS` in the root, no `WIFCONTINUED` in the root, no `WIFEXITED` in the root, no `WIFSIGNALED` in the root, no `WIFSTOPPED` in the root, no `WNOHANG` in the root, no `WSTOPSIG` in the root, no `WTERMSIG` in the root, no `WUNTRACED` in the root
+src/system/mod.rs:289:9: error[E0432]: unresolved import `std::os::unix::process::CommandExt`: no `CommandExt` in `os::wasi::process`
+src/sudo/edit.rs:7:58: error[E0432]: unresolved import `std::os::unix::process::ExitStatusExt`: no `ExitStatusExt` in `os::wasi::process`
+src/visudo/mod.rs:11:9: error[E0432]: unresolved imports `std::os::unix::fs::fchown`, `std::os::unix::prelude::PermissionsExt`: no `fchown` in `os::wasi::fs`, no `PermissionsExt` in `os::wasi::prelude`
+src/system/signal/mod.rs:24:37: error[E0432]: unresolved import `libc::SIGINT`: no `SIGINT` in the root
+src/exec/no_pty.rs:178:20: error[E0408]: variable `SIGTTIN` is not bound in all patterns: pattern doesn't bind `SIGTTIN`
+src/exec/no_pty.rs:178:30: error[E0408]: variable `SIGTTOU` is not bound in all patterns: pattern doesn't bind `SIGTTOU`
+src/exec/use_pty/parent.rs:576:16: error[E0408]: variable `SIGTTIN` is not bound in all patterns: pattern doesn't bind `SIGTTIN`
+src/exec/use_pty/parent.rs:576:26: error[E0408]: variable `SIGTTOU` is not bound in all patterns: pattern doesn't bind `SIGTTOU`
+src/pam/rpassword.rs:154:17: error[E0408]: variable `SIGTTIN` is not bound in all patterns: pattern doesn't bind `SIGTTIN`, pattern doesn't bind `SIGTTIN`
+src/pam/rpassword.rs:154:17: error[E0408]: variable `SIGTTOU` is not bound in all patterns: pattern doesn't bind `SIGTTOU`, pattern doesn't bind `SIGTTOU`
+src/pam/rpassword.rs:154:27: error[E0408]: variable `SIGTSTP` is not bound in all patterns: pattern doesn't bind `SIGTSTP`, pattern doesn't bind `SIGTSTP`
+src/exec/use_pty/parent.rs:140:28: error[E0425]: cannot find function `pipe2` in crate `libc`: not found in `libc`
+src/exec/mod.rs:179:48: error[E0425]: cannot find function `umask` in crate `libc`: not found in `libc`
+src/exec/mod.rs:180:27: error[E0425]: cannot find function `umask` in crate `libc`: not found in `libc`
+src/exec/mod.rs:183:27: error[E0425]: cannot find function `umask` in crate `libc`: not found in `libc`
+src/log/syslog.rs:131:31: error[E0425]: cannot find value `LOG_AUTH` in crate `libc`: not found in `libc`
+src/log/syslog.rs:136:35: error[E0425]: cannot find value `LOG_ERR` in crate `libc`: not found in `libc`
+src/log/syslog.rs:137:34: error[E0425]: cannot find value `LOG_WARNING` in crate `libc`: not found in `libc`
+src/log/syslog.rs:138:34: error[E0425]: cannot find value `LOG_INFO` in crate `libc`: not found in `libc`
+src/log/syslog.rs:139:35: error[E0425]: cannot find value `LOG_DEBUG` in crate `libc`: not found in `libc`
+src/pam/askpass.rs:19:20: error[E0425]: cannot find function `pipe2` in crate `libc`: not found in `libc`
+src/pam/converse.rs:19:21: error[E0425]: cannot find value `PAM_PROMPT_ECHO_OFF` in this scope: not found in this scope
+src/pam/converse.rs:22:20: error[E0425]: cannot find value `PAM_PROMPT_ECHO_ON` in this scope: not found in this scope
+src/pam/converse.rs:24:20: error[E0425]: cannot find value `PAM_ERROR_MSG` in this scope: not found in this scope
+src/pam/converse.rs:27:16: error[E0425]: cannot find value `PAM_TEXT_INFO` in this scope: not found in this scope
+src/pam/converse.rs:214:22: error[E0425]: cannot find type `pam_message` in this scope: not found in this scope
+src/pam/converse.rs:215:25: error[E0425]: cannot find type `pam_response` in this scope: not found in this scope
+src/pam/converse.rs:226:27: error[E0425]: cannot find type `pam_message` in this scope: not found in this scope
+src/pam/converse.rs:265:37: error[E0425]: cannot find type `pam_response` in this scope: not found in this scope
+src/pam/converse.rs:267:19: error[E0425]: cannot find type `pam_response` in this scope: not found in this scope
+src/pam/converse.rs:277:32: error[E0425]: cannot find type `pam_response` in this scope: not found in this scope
+src/pam/error.rs:119:24: error[E0425]: cannot find value `PAM_SUCCESS` in this scope: not found in this scope
+src/pam/error.rs:120:26: error[E0425]: cannot find value `PAM_OPEN_ERR` in this scope: not found in this scope
+src/pam/error.rs:121:28: error[E0425]: cannot find value `PAM_SYMBOL_ERR` in this scope: not found in this scope
+src/pam/error.rs:122:29: error[E0425]: cannot find value `PAM_SERVICE_ERR` in this scope: not found in this scope
+src/pam/error.rs:123:28: error[E0425]: cannot find value `PAM_SYSTEM_ERR` in this scope: not found in this scope
+src/pam/error.rs:124:28: error[E0425]: cannot find value `PAM_BUF_ERR` in this scope: not found in this scope
+src/pam/error.rs:125:34: error[E0425]: cannot find value `PAM_CONV_ERR` in this scope: not found in this scope
+src/pam/error.rs:126:33: error[E0425]: cannot find value `PAM_PERM_DENIED` in this scope: not found in this scope
+src/pam/error.rs:127:25: error[E0425]: cannot find value `PAM_MAXTRIES` in this scope: not found in this scope
+src/pam/error.rs:128:26: error[E0425]: cannot find value `PAM_AUTH_ERR` in this scope: not found in this scope
+src/pam/error.rs:129:37: error[E0425]: cannot find value `PAM_NEW_AUTHTOK_REQD` in this scope: not found in this scope
+src/pam/error.rs:130:40: error[E0425]: cannot find value `PAM_CRED_INSUFFICIENT` in this scope: not found in this scope
+src/pam/error.rs:131:36: error[E0425]: cannot find value `PAM_AUTHINFO_UNAVAIL` in this scope: not found in this scope
+src/pam/error.rs:132:28: error[E0425]: cannot find value `PAM_USER_UNKNOWN` in this scope: not found in this scope
+src/pam/error.rs:133:39: error[E0425]: cannot find value `PAM_CRED_UNAVAIL` in this scope: not found in this scope
+src/pam/error.rs:134:35: error[E0425]: cannot find value `PAM_CRED_EXPIRED` in this scope: not found in this scope
+src/pam/error.rs:135:33: error[E0425]: cannot find value `PAM_CRED_ERR` in this scope: not found in this scope
+src/pam/error.rs:136:31: error[E0425]: cannot find value `PAM_ACCT_EXPIRED` in this scope: not found in this scope
+src/pam/error.rs:137:33: error[E0425]: cannot find value `PAM_AUTHTOK_EXPIRED` in this scope: not found in this scope
+src/pam/error.rs:138:29: error[E0425]: cannot find value `PAM_SESSION_ERR` in this scope: not found in this scope
+src/pam/error.rs:139:31: error[E0425]: cannot find value `PAM_AUTHTOK_ERR` in this scope: not found in this scope
+src/pam/error.rs:140:39: error[E0425]: cannot find value `PAM_AUTHTOK_RECOVERY_ERR` in this scope: not found in this scope
+src/pam/error.rs:141:34: error[E0425]: cannot find value `PAM_AUTHTOK_LOCK_BUSY` in this scope: not found in this scope
+src/pam/error.rs:142:38: error[E0425]: cannot find value `PAM_AUTHTOK_DISABLE_AGING` in this scope: not found in this scope
+src/pam/error.rs:143:29: error[E0425]: cannot find value `PAM_NO_MODULE_DATA` in this scope: not found in this scope
+src/pam/error.rs:144:23: error[E0425]: cannot find value `PAM_IGNORE` in this scope: not found in this scope
+src/pam/error.rs:145:22: error[E0425]: cannot find value `PAM_ABORT` in this scope: not found in this scope
+src/pam/error.rs:146:25: error[E0425]: cannot find value `PAM_TRY_AGAIN` in this scope: not found in this scope
+src/pam/error.rs:147:30: error[E0425]: cannot find value `PAM_MODULE_UNKNOWN` in this scope: not found in this scope
+src/pam/error.rs:148:24: error[E0425]: cannot find value `PAM_BAD_ITEM` in this scope: not found in this scope
+src/pam/error.rs:274:15: error[E0425]: cannot find value `PAM_SUCCESS` in this scope: not found in this scope
+src/pam/rpassword.rs:80:27: error[E0425]: cannot find function `tcgetattr` in crate `::libc`: not found in `::libc`
+src/pam/rpassword.rs:323:45: error[E0425]: cannot find value `POLLRDHUP` in crate `libc`
+src/pam/mod.rs:38:16: error[E0425]: cannot find type `pam_handle_t` in this scope: not found in this scope
+src/pam/mod.rs:98:18: error[E0422]: cannot find struct, variant or union type `pam_conv` in this scope: not found in this scope
+src/pam/mod.rs:141:26: error[E0425]: cannot find value `PAM_SILENT` in this scope: not found in this scope
+src/pam/mod.rs:149:13: error[E0425]: cannot find value `PAM_DISALLOW_NULL_AUTHTOK` in this scope: not found in this scope
+src/pam/mod.rs:232:50: error[E0425]: cannot find value `PAM_USER` in this scope: not found in this scope
+src/pam/mod.rs:239:50: error[E0425]: cannot find value `PAM_USER` in this scope: not found in this scope
+src/pam/mod.rs:262:50: error[E0425]: cannot find value `PAM_TTY` in this scope: not found in this scope
+src/pam/mod.rs:270:50: error[E0425]: cannot find value `PAM_RUSER` in this scope: not found in this scope
+src/pam/mod.rs:275:26: error[E0425]: cannot find value `PAM_REINITIALIZE_CRED` in this scope: not found in this scope
+src/pam/mod.rs:296:22: error[E0425]: cannot find value `PAM_CHANGE_EXPIRED_AUTHTOK` in this scope: not found in this scope
+src/pam/mod.rs:396:48: error[E0425]: cannot find value `PAM_SUCCESS` in this scope: not found in this scope
+src/pam/mod.rs:396:72: error[E0425]: cannot find value `PAM_DATA_SILENT` in this scope: not found in this scope
+src/system/audit.rs:41:37: error[E0425]: cannot find function `geteuid` in crate `libc`: not found in `libc`
+src/system/audit.rs:41:68: error[E0425]: cannot find function `getegid` in crate `libc`: not found in `libc`
+src/system/audit.rs:46:39: error[E0425]: cannot find function `getgroups` in crate `libc`: not found in `libc`
+src/system/audit.rs:52:19: error[E0425]: cannot find function `getgroups` in crate `libc`: not found in `libc`
+src/system/audit.rs:78:37: error[E0425]: cannot find function `setresuid` in crate `libc`: not found in `libc`
+src/system/audit.rs:80:37: error[E0425]: cannot find function `setresgid` in crate `libc`: not found in `libc`
+src/system/audit.rs:91:25: error[E0425]: cannot find function `setresgid` in crate `libc`: not found in `libc`
+src/system/audit.rs:93:25: error[E0425]: cannot find function `setresuid` in crate `libc`: not found in `libc`
+src/system/audit.rs:133:30: error[E0425]: cannot find function `getuid` in crate `libc`
+src/system/audit.rs:134:35: error[E0425]: cannot find function `geteuid` in crate `libc`: not found in `libc`
+src/system/audit.rs:140:20: error[E0425]: cannot find function `setuid` in crate `libc`: not found in `libc`
+src/system/audit.rs:430:61: error[E0425]: cannot find value `AT_EMPTY_PATH` in crate `libc`: not found in `libc`
+src/system/file/lock.rs:44:44: error[E0425]: cannot find value `LOCK_EX` in crate `libc`: not found in `libc`
+src/system/file/lock.rs:45:37: error[E0425]: cannot find value `LOCK_UN` in crate `libc`: not found in `libc`
+src/system/file/lock.rs:53:28: error[E0425]: cannot find value `LOCK_NB` in crate `libc`: not found in `libc`
+src/system/file/lock.rs:58:25: error[E0425]: cannot find function `flock` in crate `libc`
+src/system/file/tmpdir.rs:10:30: error[E0425]: cannot find function `mkdtemp` in crate `libc`: not found in `libc`
+src/system/time.rs:27:39: error[E0425]: cannot find value `CLOCK_BOOTTIME` in crate `libc`
+src/system/signal/info.rs:10:17: error[E0425]: cannot find type `siginfo_t` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:12:16: error[E0425]: cannot find type `sigaction` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:19:34: error[E0425]: cannot find value `SA_RESTART` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:24:54: error[E0425]: cannot find value `SIG_DFL` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:25:53: error[E0425]: cannot find value `SIG_IGN` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:28:35: error[E0425]: cannot find value `SA_SIGINFO` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:30:71: error[E0425]: cannot find type `sighandler_t` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:35:53: error[E0425]: cannot find type `sighandler_t` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:40:28: error[E0425]: cannot find type `sigaction` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:53:29: error[E0425]: cannot find function `sigaction` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:90:29: error[E0425]: cannot find function `sigemptyset` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:101:29: error[E0425]: cannot find function `sigfillset` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:110:29: error[E0425]: cannot find function `sigaddset` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:119:29: error[E0425]: cannot find function `sigprocmask` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:130:32: error[E0425]: cannot find value `SIG_BLOCK` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:138:32: error[E0425]: cannot find value `SIG_UNBLOCK` in crate `libc`: not found in `libc`
+src/system/signal/set.rs:146:32: error[E0425]: cannot find value `SIG_SETMASK` in crate `libc`: not found in `libc`
+src/system/signal/state.rs:11:15: error[E0425]: cannot find type `sigaction` in crate `libc`: not found in `libc`
+src/system/signal/state.rs:38:33: error[E0425]: cannot find function `sigaction` in crate `libc`: not found in `libc`
+src/system/signal/state.rs:68:37: error[E0425]: cannot find function `sigaction` in crate `libc`: not found in `libc`
+src/system/signal/stream.rs:34:70: error[E0425]: cannot find value `MSG_DONTWAIT` in crate `libc`: not found in `libc`
+src/system/term/user_term.rs:25:20: error[E0425]: cannot find type `tcflag_t` in crate `libc`: not found in `libc`
+src/system/term/user_term.rs:27:20: error[E0425]: cannot find type `tcflag_t` in crate `libc`: not found in `libc`
+src/system/term/user_term.rs:86:28: error[E0425]: cannot find type `sigaction` in crate `libc`: not found in `libc`
+src/system/term/user_term.rs:214:31: error[E0425]: cannot find value `B0` in crate `libc`: not found in `libc`
+src/system/term/user_term.rs:215:31: error[E0425]: cannot find value `B38400` in crate `libc`: not found in `libc`
+src/system/term/mod.rs:34:39: error[E0425]: cannot find value `PATH_MAX` in crate `libc`: not found in `libc`
+src/system/term/mod.rs:46:19: error[E0425]: cannot find function `openpty` in crate `libc`
+src/system/term/mod.rs:50:34: error[E0425]: cannot find type `termios` in crate `libc`: not found in `libc`
+src/system/term/mod.rs:51:34: error[E0425]: cannot find type `winsize` in crate `libc`: not found in `libc`
+src/system/term/mod.rs:97:61: error[E0425]: cannot find type `winsize` in crate `libc`: not found in `libc`
+src/system/term/mod.rs:208:42: error[E0425]: cannot find function `tcgetpgrp` in crate `libc`: not found in `libc`
+src/system/term/mod.rs:216:38: error[E0425]: cannot find function `tcgetpgrp` in crate `libc`: not found in `libc`
+src/system/term/mod.rs:222:29: error[E0425]: cannot find function `tcsetpgrp` in crate `libc`: not found in `libc`
+src/system/term/mod.rs:229:67: error[E0425]: cannot find value `TIOCSCTTY` in crate `libc`: not found in `libc`
+src/system/term/mod.rs:242:29: error[E0425]: cannot find function `ttyname_r` in crate `libc`: not found in `libc`
+src/system/term/mod.rs:253:38: error[E0425]: cannot find function `tcgetsid` in crate `libc`: not found in `libc`
+src/system/wait.rs:37:39: error[E0425]: cannot find function `waitpid` in crate `libc`: not found in `libc`
+src/common/resolve.rs:8:5: warning: unused import: `os::unix::prelude::MetadataExt`
+src/pam/mod.rs:15:5: warning: unused import: `sys::*`
+src/pam/converse.rs:9:5: warning: unused import: `super::sys::*`
+src/pam/error.rs:8:5: warning: unused import: `super::sys::*`
+src/system/mod.rs:20:5: warning: unused import: `time::ProcessCreateTime`
+src/system/term/find_tty.rs:4:33: warning: unused import: `MetadataExt`
+src/sudo/edit.rs:7:21: warning: unused import: `fs::OpenOptionsExt`
+src/visudo/mod.rs:12:19: warning: unused import: `MetadataExt`
+src/common/resolve.rs:8:5: error[E0658]: use of unstable library feature `wasi_ext`
+src/system/audit.rs:10:25: error[E0658]: use of unstable library feature `wasi_ext`
+src/system/audit.rs:12:5: error[E0658]: use of unstable library feature `wasi_ext`
+src/system/term/find_tty.rs:4:20: error[E0658]: use of unstable library feature `wasi_ext`
+src/system/term/find_tty.rs:4:33: error[E0658]: use of unstable library feature `wasi_ext`
+src/sudo/edit.rs:7:21: error[E0658]: use of unstable library feature `wasi_ext`
+src/visudo/mod.rs:12:19: error[E0658]: use of unstable library feature `wasi_ext`
+src/common/resolve.rs:197:30: error[E0599]: no method named `mode` found for struct `Metadata` in the current scope
+src/exec/mod.rs:107:17: error[E0599]: no method named `arg0` found for struct `std::process::Command` in the current scope
+src/exec/mod.rs:117:17: error[E0599]: no method named `arg0` found for struct `std::process::Command` in the current scope
+src/exec/mod.rs:151:21: error[E0599]: no method named `pre_exec` found for struct `std::process::Command` in the current scope: method not found in `std::process::Command`
+src/exec/mod.rs:172:17: error[E0599]: no method named `pre_exec` found for struct `std::process::Command` in the current scope: method not found in `std::process::Command`
+src/exec/mod.rs:258:23: error[E0599]: no method named `exec` found for struct `std::process::Command` in the current scope: method not found in `std::process::Command`
+src/pam/askpass.rs:51:66: error[E0599]: no method named `exec` found for mutable reference `&mut std::process::Command` in the current scope: method not found in `&mut std::process::Command`
+src/pam/converse.rs:34:22: error[E0282]: type annotations needed: cannot infer type
+src/pam/error.rs:74:24: error[E0282]: type annotations needed: cannot infer type
+src/pam/error.rs:163:29: error[E0425]: cannot find function `pam_strerror` in this scope: not found in this scope
+src/pam/mod.rs:95:13: error[E0425]: cannot find function `pam_start` in this scope: not found in this scope
+src/pam/mod.rs:167:41: error[E0425]: cannot find function `pam_authenticate` in this scope: not found in this scope
+src/pam/mod.rs:210:26: error[E0425]: cannot find function `pam_acct_mgmt` in this scope: not found in this scope
+src/pam/mod.rs:232:26: error[E0425]: cannot find function `pam_set_item` in this scope: not found in this scope
+src/pam/mod.rs:239:26: error[E0425]: cannot find function `pam_get_item` in this scope: not found in this scope
+src/pam/mod.rs:262:26: error[E0425]: cannot find function `pam_set_item` in this scope: not found in this scope
+src/pam/mod.rs:270:26: error[E0425]: cannot find function `pam_set_item` in this scope: not found in this scope
+src/pam/mod.rs:284:26: error[E0425]: cannot find function `pam_setcred` in this scope: not found in this scope
+src/pam/mod.rs:299:26: error[E0425]: cannot find function `pam_chauthtok` in this scope: not found in this scope
+src/pam/mod.rs:307:26: error[E0425]: cannot find function `pam_open_session` in this scope: not found in this scope
+src/pam/mod.rs:318:38: error[E0425]: cannot find function `pam_close_session` in this scope: not found in this scope
+src/pam/mod.rs:333:29: error[E0425]: cannot find function `pam_getenvlist` in this scope: not found in this scope
+src/pam/mod.rs:394:13: error[E0425]: cannot find function `pam_end` in this scope
+src/system/audit.rs:185:10: error[E0599]: no method named `mode` found for mutable reference `&mut OpenOptions` in the current scope: method not found in `&mut OpenOptions`
+src/system/audit.rs:207:40: error[E0599]: no method named `mode` found for struct `Permissions` in the current scope: method not found in `Permissions`
+src/system/audit.rs:208:13: error[E0599]: no method named `uid` found for struct `Metadata` in the current scope: method not found in `Metadata`
+src/system/audit.rs:213:20: error[E0599]: no method named `gid` found for struct `Metadata` in the current scope: method not found in `Metadata`
+src/system/audit.rs:243:18: error[E0599]: no method named `mode` found for mutable reference `&mut DirBuilder` in the current scope: method not found in `&mut DirBuilder`
+src/system/audit.rs:406:40: error[E0599]: no method named `mode` found for struct `Permissions` in the current scope: method not found in `Permissions`
+src/system/audit.rs:408:17: error[E0599]: no method named `uid` found for struct `Metadata` in the current scope: method not found in `Metadata`
+src/system/audit.rs:422:73: error[E0599]: no method named `gid` found for struct `Metadata` in the current scope: method not found in `Metadata`
+src/system/audit.rs:424:59: error[E0599]: no method named `uid` found for struct `Metadata` in the current scope: method not found in `Metadata`
+src/system/timestamp.rs:425:45: error[E0599]: no associated function or constant named `tty_device_id` found for struct `system::Process` in the current scope: associated function or constant not found in `system::Process`
+src/system/timestamp.rs:429:41: error[E0599]: no associated function or constant named `starting_time` found for struct `system::Process` in the current scope: associated function or constant not found in `system::Process`
+src/system/timestamp.rs:448:41: error[E0599]: no associated function or constant named `starting_time` found for struct `system::Process` in the current scope: associated function or constant not found in `system::Process`
+src/system/term/find_tty.rs:11:38: error[E0599]: no associated function or constant named `tty_device_id` found for struct `system::Process` in the current scope: associated function or constant not found in `system::Process`
+src/system/term/find_tty.rs:28:26: error[E0658]: use of unstable library feature `wasi_ext`
+src/system/term/find_tty.rs:28:55: error[E0599]: no method named `rdev` found for struct `Metadata` in the current scope: method not found in `Metadata`
+src/system/mod.rs:298:13: error[E0599]: no method named `pre_exec` found for mutable reference `&mut std::process::Command` in the current scope: method not found in `&mut std::process::Command`
+src/sudo/edit.rs:233:14: error[E0599]: no method named `mode` found for mutable reference `&mut OpenOptions` in the current scope: method not found in `&mut OpenOptions`
+src/sudo/edit.rs:275:38: error[E0599]: no method named `signal` found for struct `ExitStatus` in the current scope: method not found in `ExitStatus`
+src/visudo/mod.rs:101:43: error[E0599]: no method named `mode` found for struct `Permissions` in the current scope: method not found in `Permissions`
+src/visudo/mod.rs:112:31: error[E0599]: no method named `uid` found for struct `Metadata` in the current scope: method not found in `Metadata`
+src/visudo/mod.rs:112:47: error[E0599]: no method named `gid` found for struct `Metadata` in the current scope: method not found in `Metadata`
+src/visudo/mod.rs:168:47: error[E0599]: no associated function or constant named `from_mode` found for struct `Permissions` in the current scope: associated function or constant not found in `Permissions`
+src/visudo/mod.rs:188:51: error[E0599]: no associated function or constant named `from_mode` found for struct `Permissions` in the current scope: associated function or constant not found in `Permissions`
+src/visudo/mod.rs:225:43: error[E0599]: no associated function or constant named `from_mode` found for struct `Permissions` in the current scope: associated function or constant not found in `Permissions`
+src/exec/use_pty/monitor.rs:373:13: warning: unreachable pattern: no value can reach this
+src/exec/use_pty/monitor.rs:372:13: warning: unused variable: `SIGCHLD`: help: if this is intentional, prefix it with an underscore: `_SIGCHLD`
+src/exec/use_pty/parent.rs:719:13: warning: unreachable pattern: no value can reach this
+src/exec/use_pty/parent.rs:722:13: warning: unreachable pattern: no value can reach this
+src/exec/use_pty/parent.rs:727:13: warning: unreachable pattern: no value can reach this
+src/exec/use_pty/parent.rs:718:13: warning: unused variable: `SIGCHLD`: help: if this is intentional, prefix it with an underscore: `_SIGCHLD`
+src/exec/use_pty/parent.rs:719:13: warning: unused variable: `SIGCONT`: help: if this is intentional, prefix it with an underscore: `_SIGCONT`
+src/exec/use_pty/parent.rs:722:13: warning: unused variable: `SIGWINCH`: help: if this is intentional, prefix it with an underscore: `_SIGWINCH`
+warning: `sudo-rs` (lib) generated 16 warnings
+error: could not compile `sudo-rs` (lib) due to 197 previous errors; 16 warnings emitted
