@@ -90,3 +90,5 @@ about:
     12.9.1-21's 0012: a replaced tree that can't be deleted after the swap
     is named on stderr and recorded, and every later install removes it
     once it can, or names it again (#1532).
+    12.9.1-22's 0013: package-import-method=auto falls back to copy when
+    OPFS refuses a hard link with EPERM, as on unix (#2570).
