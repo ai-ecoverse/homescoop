@@ -417,3 +417,14 @@ about:
     the new Codex hook trust after install and update sits in their native
     arms (upstream skips it off unix). Every hunk of 0001 applies at its
     own line again. No new crates.
+    0.1.46-1: 0001 rebased onto engine-v0.1.46 by a three-way merge (the
+    bump skips 0.1.45). CI's patch rejected lib.rs's module gates (the new
+    engine_cleanup module sits beside setup_report), loop_connect.rs's
+    launcher writer (now write_launcher_with_bytes) and signed_in (it reads
+    account's state.json first), and router.rs's setup-report allowlist (now
+    schedules_background, which leaves out agents running). engine_cleanup.rs
+    (first-run engine seeding and a refresh of the copies under
+    ~/.impeccable/bin and codex-hooks) builds on wasm with IMPECCABLE_HOME
+    from the cli's account config.rs; upstream runs it only on macOS, so on
+    WASI it writes nothing. 0.1.46 adds only Loop 0.2.9's checksum. No new
+    verbs and no new crates. Every hunk of 0001 applies at its own line.
