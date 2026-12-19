@@ -41,7 +41,6 @@ const USERS_KERNEL_FLOOR = '1.57.0';
 const USERS_ON_KERNEL_WITHOUT_USERS = {
   'ncurses-utils': '#1850',
   diffutils: '#1220',
-  less: '#1592',
   patch: '#1851',
   gawk: '#1221',
 };

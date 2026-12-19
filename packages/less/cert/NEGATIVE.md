@@ -66,3 +66,25 @@ The local build of 668.0.0-7 with both hunks passes `checklist.mjs` and `lessope
 ## 668.0.0-8: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 668.0.0-8 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 668.0.0-7 in `bin/less.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## cert/metachars.mjs, and the cert on a kernel with users (homescoop#1592; 2026-12-19)
+
+Cert-only: the published 668.0.0-8 is certified as is. The cert kernel moves from slicc-kernel 1.26.6, which predates users (>= 1.57.0), so `"users": "enforce"` checked nothing, to the root `package.json` dev-pin, 1.205.3. Glue by path now runs on the cert kernel itself. `needsInstall` moves to wasm-bash 5.3.0-24, wasm-coreutils 9.12.0-18 and wasm-xz 5.8.4-8. wasm-xz 5.8.4-8 names its sibling commands as `*` peers, so nothing nests under it. `checklist.mjs`, `lessopen.mjs` and `metachars.mjs` pass on 1.205.3 under users enforce with the published 668.0.0-8 tarball (local run, 2026-12-19).
+
+`metachars.mjs` has two kinds of rows. The first kind guards `--with-secure`, not secure-lessopen.patch. In less 668, `defines.h` sets `PIPEC`, `EDITOR` and `EXAMINE` to `!SECURE`, so a SECURE build compiles `|`, `v` and `:e` out, and they give "Command not available" whatever `secure_allow_features` holds. The patch's `init_secure` line changes only that runtime mask, so these rows pass with or without it. A local build with `--with-secure` dropped from `build.sh` (one line; not committed) fails each of them (8 of 26 assertions, `--soft`):
+
+```
+metachars.mjs:31: | status=null failed={"expect":"Command not available"} out="… a.txt (END) … |mark: "
+metachars.mjs:31#2: v status=null failed={"expect":"Command not available"} out="… !vi +2 a.txt … sh: line 1: vi: command not found …"
+metachars.mjs:31#3: :e status=null failed={"expect":"Command not available"} out="… Examine: "
+```
+
+The second kind is the LESSOPEN rows, which need the patch. Without it, a SECURE build sets `secure_allow_features = 0`, so `open_altfile` returns before it reads `LESSOPEN`, and the file is shown as is. The PWNED check alone would then pass with nothing quoted, which is why the rows also require LESSCLOSE's `closed q;touch PWNED -` line: it proves that LESSOPEN ran on that name. The published 668.0.0-6 (no patch, and a stub `popen`) fails those rows, 7 of 26 assertions (`--soft`, slicc-kernel 1.205.3, users enforce):
+
+```
+metachars.mjs:47: LESSOPEN and LESSCLOSE ran on the quoted name   (actual '', expected 'closed q;touch PWNED -\n')
+metachars.mjs:51: filter out="semi\ncolon\n" err=cat: close.log: No such file or directory
+metachars.mjs:56: with LESSMETACHARS=x less leaves the ; unquoted and the shell runs touch PWNED
+```
+
+The last row is the control for the PWNED check. less quotes `%s` through `shell_quote`, which escapes each character listed in `LESSMETACHARS` (by default `;`, space and the shell's other metacharacters). With `LESSMETACHARS=x`, the same `LESSOPEN='|cat %s' less 'q;touch PWNED'` runs `cat q;touch PWNED`, and the kernel's shell makes `PWNED`. So a `%s` that wasn't quoted leaves the file behind, and the spec sees it.
