@@ -31,7 +31,7 @@ list is in [Packages](#packages) below. The name says how a package is built:
 | `wasi-*` | WASI preview1 (Rust, Go, Zig) | ripgrep, gh, esbuild, pnpm, rustc |
 | `wasix-*` | WASIX, on `wasix-sysroot` | Python, Perl, Ruby, PHP, OpenSSL |
 | `py-*` | Python extensions for `wasix-python` | NumPy, pandas, Matplotlib, SciPy |
-| `js-*` | slicc-kernel JS programs (`"abi": "js"`): an upstream npm engine with its wrapper bundled by esbuild | vpod |
+| `js-*` | slicc-kernel JS programs (`"abi": "js"`): an upstream npm engine with its wrapper bundled by esbuild | vpod, v86 |
 
 A few others are data or images for SLICC's neighbours, such as the
 `slicc-alpine` and `slicc-debian` root images for
@@ -138,6 +138,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasm-imagemagick-heif`](https://www.npmjs.com/package/@ai-ecoverse/wasm-imagemagick-heif) | [recipe](packages/imagemagick-heif) | ImageMagick with HEIC, HEIF and AVIF support, a drop-in for wasm-imagemagick that includes a patent-encumbered HEVC decoder. |
 | [`@ai-ecoverse/wasm-imagemagick-relink`](https://www.npmjs.com/package/@ai-ecoverse/wasm-imagemagick-relink) | [recipe](packages/imagemagick-relink) | The objects and libraries to relink ImageMagick against modified libraries; you don't need it to use ImageMagick. |
 | [`@ai-ecoverse/wasm-jq`](https://www.npmjs.com/package/@ai-ecoverse/wasm-jq) | [recipe](packages/jq) | jq, a command-line JSON processor. |
+| [`@ai-ecoverse/js-v86`](https://www.npmjs.com/package/@ai-ecoverse/js-v86) | [recipe](packages/js-v86) | v86, x86 virtual machines in the browser: boot Linux, DOS and other 32-bit systems, type into them and read their screen. |
 | [`@ai-ecoverse/js-vpod`](https://www.npmjs.com/package/@ai-ecoverse/js-vpod) | [recipe](packages/js-vpod) | vpod, a Linux sandbox: an Alpine Linux guest that runs in the browser, with sessions that keep their files between commands. |
 | [`@ai-ecoverse/wasm-kido`](https://www.npmjs.com/package/@ai-ecoverse/wasm-kido) | [recipe](packages/kido) | kido-wasm 0.3.1, kido's AArch64 VMM that boots Darwin, as a wasm module built from source |
 | [`@ai-ecoverse/kido-darwin`](https://www.npmjs.com/package/@ai-ecoverse/kido-darwin) | [recipe](packages/kido-darwin) | kido's Darwin guest (KidoDarwin 26.5) for kido-wasm: kernel, initrd and a packed 8 GiB disk |

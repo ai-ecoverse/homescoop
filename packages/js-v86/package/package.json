@@ -1,0 +1,50 @@
+{
+  "name": "@ai-ecoverse/js-v86",
+  "version": "0.5.494-1",
+  "description": "v86, x86 virtual machines in the browser: boot Linux, DOS and other 32-bit systems, type into them and read their screen.",
+  "license": "BSD-2-Clause AND MIT AND BSD-3-Clause AND (BSD-3-Clause OR GPL-2.0-only) AND LGPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/js-v86/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/js-v86",
+  "keywords": [
+    "v86",
+    "x86",
+    "emulator",
+    "virtual-machine",
+    "wasm",
+    "slicc",
+    "homescoop"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "bin",
+    "dist"
+  ],
+  "engines": {
+    "slicc-kernel": ">=1.125.4"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "js-v86",
+    "upstream": "0.5.494",
+    "source": "copy/v86@3d290f2fcdde31e41a70374fc87fc6ba19bc6849"
+  },
+  "slicc": {
+    "commands": {
+      "v86": {
+        "abi": "js",
+        "module": "bin/v86.mjs",
+        "env": {
+          "V86_PACKAGE": "${package}"
+        }
+      }
+    }
+  }
+}

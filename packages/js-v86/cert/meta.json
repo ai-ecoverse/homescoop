@@ -1,0 +1,50 @@
+{
+  "harness": "slicc-kernel",
+  "users": "enforce",
+  "runTimeoutMs": 300000,
+  "needs": [
+    "@ai-ecoverse/wasm-procps",
+    "@ai-ecoverse/wasm-coreutils"
+  ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-procps@4.0.8-1",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-18"
+  ],
+  "notices": [
+    {
+      "name": "floppy controller ported from QEMU",
+      "license": "MIT"
+    },
+    {
+      "name": "SoftFloat",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "name": "zstd",
+      "license": "BSD-3-Clause OR GPL-2.0-only",
+      "text": "Redistribution and use in source and binary forms"
+    },
+    {
+      "name": "SeaBIOS",
+      "license": "LGPL-3.0-only",
+      "text": "GNU LESSER GENERAL PUBLIC LICENSE"
+    }
+  ],
+  "checklist": [
+    "as cone (users enforce): v86 --version names v86 0.5.494, copy/v86@3d290f2f, the package and SeaBIOS 1.16.2; --help (checklist.mjs)",
+    "v86 start -fda boots a floppy the spec builds (pinned sha256) in one background v86 process; text --wait shows 'SeaBIOS (version rel-1.16.2-0-gea1b7a0)', 'Booting from Floppy...' and the guest's prompt; type 'hi there\\n' and key a shift-b minus enter reach the guest ('aB-'); ls --json lists the VM with its pid, memory and floppy; a second start of the same name is refused (checklist.mjs)",
+    "state save, more typing, state load brings the saved screen back; v86 stop leaves no v86 process and ls empty; text then says no VM is running; start -state resumes the saved machine; stop --force and kill -TERM end a VM and its record; bad arguments (nothing to boot, -fs9p, -net e1000, -m 4096, a bad name, an unknown key, serve, an unknown command) exit 2 and a missing image exits 1 (checklist.mjs)",
+    "screenshot of a mode 13h floppy is a 320x200 PNG whose pixels are VGA colour 4 (168,0,0); text in graphics mode says to use screenshot; a text-mode screenshot is a 720x400 PNG with the text rows drawn and the empty rows black (screen.mjs)",
+    "a COM1 floppy: serial --wait shows 'serial ready'; serial --send 'hello\\n' --wait HELLO shows only what came back; --send alone prints nothing; --tail 2; a --wait that never matches exits 1 after -t; -m 16 (serial.mjs)",
+    "a Linux guest (buildroot-bzimage68.bin from i.copy.sh, pinned sha256, fetched by the spec) with -net ne2k,relay=fetch: uname -sm is Linux i686; udhcpc gets 192.168.86.100 from 192.168.86.1; wget of http://cert.example/hello?x=1 with a header reaches ctx.serve as GET https://cert.example/hello?x=1 with the header, and the body comes back; v86 mouse move 5 3 arrives as EV_REL REL_X 5 on the guest's mouse event device; state save, stop, start -state resumes with the guest's files (linux.mjs)",
+    "two users under users enforce: another user's /tmp/v86-<uid> and /tmp/vpod-<uid> with planted records don't matter; the run dir is ~/.local/state/v86/run (0700) and the record 0600; an XDG_RUNTIME_DIR of another user's (with her VM in it) or /tmp is refused for text, type, stop, ls and start, and her VM is untouched; a run dir at mode 0777 and a record that is a symlink are refused (users.mjs)",
+    "dist/bios/seabios.bin, vgabios.bin and seabios-1.16.2.tar.gz are the pinned files; seabios.config and fetch-and-build-seabios.sh ship; the notices name the source; the licence names BSD-2-Clause, MIT, BSD-3-Clause and LGPL-3.0-only (bios.mjs); THIRD-PARTY-NOTICES.md has the QEMU floppy code (MIT), SoftFloat 3e, zstd and SeaBIOS with their texts (notices.mjs)"
+  ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.125.4",
+      "why": "the engines.slicc-kernel floor (>=1.125.4): every spec passes there",
+      "specs": true
+    }
+  ]
+}
