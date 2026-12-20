@@ -1,0 +1,83 @@
+Subject: [PATCH] quickjs: count JSON and regexp nesting against the stack limit on WASI
+
+QuickJS checks its C stack in linear memory (the shadow stack that
+__builtin_frame_address reads), but a wasm function's frame is mostly on
+the wasm engine's own stack: only locals whose address is taken reach
+linear memory. A JS call takes about 350 bytes of linear memory per level
+against 480 to 580 on V8's stack, so 0003's 256 KiB limit throws before a
+browser worker's 500 KiB stack runs out. The C recursions do not: a level
+of JSON.parse takes 17 bytes against up to 190 on V8's stack,
+JSON.stringify 17 against 225, a reviver 48 against 270, a regexp group
+128 against 530 and a v-flag class 64 against 180. The limit fired only
+after about 15,000 levels of JSON or 2,000 groups, long after the
+engine's stack ran out (RangeError in wasm, status 70). The C stack size
+the build links does not change that: it is not the stack that runs out.
+
+On WASI each of these five functions now also reserves about three
+quarters of its V8 frame in linear memory, so QuickJS's own check throws
+first: RangeError (SyntaxError "stack overflow" in a regexp, as upstream)
+after about 1,200 to 1,700 levels of JSON, 600 groups or 1,500 classes,
+before about 340 KB of the engine's stack. 1,000 levels of JSON still
+work. Other platforms are unchanged.
+
+--- a/cutils.h
++++ b/cutils.h
+@@ -45,6 +45,14 @@
+ extern "C" {
+ #endif
+ 
++#if defined(__wasi__)
++#define JS_WASI_NATIVE_FRAME(size) \
++    char js_wasi_native_frame[size]; \
++    __asm__ volatile("" : : "r"(js_wasi_native_frame))
++#else
++#define JS_WASI_NATIVE_FRAME(size) do { } while (0)
++#endif
++
+ #if defined(_MSC_VER)
+ #include <malloc.h>
+ #define alloca _alloca
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -51102,6 +51102,7 @@
+     JSValue val = JS_NULL;
+     int ret;
+ 
++    JS_WASI_NATIVE_FRAME(128);
+     if (js_check_stack_overflow(ctx->rt, 0)) {
+         return JS_ThrowStackOverflow(ctx);
+     }
+@@ -51327,6 +51328,7 @@
+     JSAtom prop;
+     JSPropertyEnum *atoms = NULL;
+ 
++    JS_WASI_NATIVE_FRAME(160);
+     if (js_check_stack_overflow(ctx->rt, 0)) {
+         return JS_ThrowStackOverflow(ctx);
+     }
+@@ -51617,6 +51619,7 @@
+     tab = JS_UNDEFINED;
+     prop = JS_UNDEFINED;
+ 
++    JS_WASI_NATIVE_FRAME(160);
+     if (js_check_stack_overflow(ctx->rt, 0)) {
+         JS_ThrowStackOverflow(ctx);
+         goto exception;
+--- a/libregexp.c
++++ b/libregexp.c
+@@ -1431,6 +1431,7 @@
+     REStringList cr1_s, *cr1 = &cr1_s;
+     bool invert, is_first;
+ 
++    JS_WASI_NATIVE_FRAME(80);
+     if (lre_check_stack_overflow(s->opaque, 0))
+         return re_parse_error(s, "stack overflow");
+ 
+@@ -2456,6 +2457,7 @@
+ {
+     int start, len, pos;
+ 
++    JS_WASI_NATIVE_FRAME(272);
+     if (lre_check_stack_overflow(s->opaque, 0))
+         return re_parse_error(s, "stack overflow");
+ 

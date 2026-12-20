@@ -1,5 +1,48 @@
 # Negative proof (wasi-quickjs)
 
+## 0.18.0-2
+
+**Date:** 2026-12-20. slicc-kernel 1.205.4 (the root `package.json` pin),
+users `enforce`, with wasm-bash 5.3.0-23, wasm-coreutils 9.12.0-15 and
+slicc-jsh 0.64.0. The real build (`scripts/host-run.sh wasi-quickjs` at
+this PR's head, `qjs.wasm` sha256 `e7b910d3…`, 11 pages of initial memory)
+passes all nine runs of `test/node-kernel.mjs` and all six specs of the
+browser cert (`scripts/browser-cert/run.mjs`, Chrome Headless Shell
+160.0.8195.19, playwright-core 1.66.0) locally.
+
+- **0.18.0-1 from npm** (all of 0001 to 0003 but not 0004; `qjs.wasm`
+  sha256 `112609c7…`, which the PR's base rebuilds byte for byte) with this
+  PR's `cert/limits.mjs`: FAIL on every host. Recorded with the new rows'
+  asserts turned into logs, so each row ran:
+
+  | row | browser | `createNodeKernel()` | `{ blocking: 'async' }` |
+  | --- | --- | --- | --- |
+  | `JSON.parse` 5,000 deep (the #2078 command) | rc=70 | rc=0, no output | rc=0, no output |
+  | deep JSON (100,000 levels, the 1,500-level reviver) | rc=70 | `reviver1500 returned` | rc=70 |
+  | deep regexp (100,000 groups, alternatives, lookaheads, classes) | rc=70 | pass | pass |
+  | deep JS recursion, JSON 1,000 deep, regexp 500 groups | pass | pass | pass |
+
+  ```text
+  NEG JSON.parse 5000 deep (0004): rc=70
+  --- stderr
+  RangeError: Maximum call stack size exceeded
+  NEG deep regexp (0004): rc=70
+  --- stderr
+  RangeError: Maximum call stack size exceeded
+  ```
+
+  The `RangeError` on stderr is the wasm engine's own stack overflow,
+  which ends the process. On Node the 5,000-level parse doesn't throw at
+  all: 5,000 levels took about 80 KiB of the 256 KiB limit in linear
+  memory, so it returned where upstream throws.
+
+- **Margin in Chromium** (this build, `qjs --stack-size <KiB>` over the
+  same rows): JS recursion throws up to 352 and traps from 384.
+  100,000 levels of `JSON.parse`, `JSON.stringify` and regexp groups still
+  throw at 448, v-flag classes at 384, and the 1,700-level reviver throws
+  up to 320 and returns from 352 without trapping. So each 0004 row throws
+  with at least the margin the JS recursion row has at the default 256.
+
 ## 0.18.0-1
 
 **Date:** 2026-11-13. slicc-kernel 1.185.0 (the root `package.json` pin)
@@ -79,3 +122,6 @@ directory that has its own `tmp/` and `home/`, so a build that resolved
 relative paths from `/`, trusted `PWD`, or left `/` on the cwd fails it.
 `cert/limits.mjs` lists the `qjs:std` and `qjs:os` functions by name both
 ways, so a build that gained or lost one (threads, a different libc) fails.
+Its deep-nesting rows compare each row's whole output line by line, so a
+build where one of them returned, threw another error, or ended the
+process fails, and the 1,000-level row fails a build that throws too early.
