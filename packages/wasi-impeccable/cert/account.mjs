@@ -8,10 +8,11 @@ export default async function ({ run, write, assert }) {
     ['logout'],
     ['whoami'],
     ['design-refresh'],
+    ['design-file-refresh'],
+    ['design-file-refresh', '--key', 'k'],
     ['agent-lines-refresh'],
     ['agent-lines-refresh', '--personal'],
     ['pro-refresh'],
-    ['uploads'],
     ['journeys'],
     ['journeys', 'sign up and save a draft', '--url', 'http://localhost:5173/', '--json'],
     ['journeys', 'workflows', '--json'],
@@ -28,6 +29,11 @@ export default async function ({ run, write, assert }) {
     assert.ok(!/Unknown command|panicked|wasm trap|unreachable/.test(r.stderr), show(label, r));
     assert.equal(r.stdout, '', show(label, r));
   }
+
+  const uploads = await run(['impeccable', 'uploads'], { cwd: H, env: { HOME: H } });
+  assert.equal(uploads.status, 1, show('uploads', uploads));
+  assert.equal(uploads.stderr, 'Unknown command: "uploads"\n\nTo see a list of supported commands, run:\n  impeccable --help\n', show('uploads', uploads));
+  assert.equal(uploads.stdout, '', show('uploads', uploads));
 
   const loop = await run(['impeccable', 'loop', 'install', '--no-open'], { cwd: H, env: { HOME: H } });
   assert.equal(loop.status, 1, show('loop install', loop));

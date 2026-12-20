@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-impeccable`
 
-[Impeccable](https://impeccable.style) engine **0.1.46** for
+[Impeccable](https://impeccable.style) engine **0.1.47** for
 [slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm
 (`abi: "wasi"`: a module only, no Emscripten glue).
 
@@ -12,7 +12,7 @@ impeccable install --providers=claude -y   # downloads and verifies the signed s
 impeccable check
 impeccable generate-image --prompt "…" --out comps/hero.png   # needs OPENAI_API_KEY
 impeccable concept-seed --scope surface
-impeccable --version   # prints the engine version (e.g. 0.1.46)
+impeccable --version   # prints the engine version (e.g. 0.1.47)
 ```
 
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
@@ -28,7 +28,9 @@ blank answer when none was detected, refuses at once (`Unknown
 provider(s): …`, `no harness selected; …`); pass `--providers=<names>` or
 `-y`. Since 0.1.36 an answer that uses up the input (no newline after it)
 without naming a harness gets upstream's `No harness chosen and no more
-input to read. …` instead.
+input to read. …` instead. Since 0.1.47 `update` asks nothing: without
+`-y` it stops at once, as upstream does when stdin isn't a terminal, and
+names the command to run with `--yes`.
 **Sampled contrast** (since 0.1.27): `detect` measures text over a local or
 data-URI `background-image` against the image's pixels, decoded in the
 engine, and caches the samples under `~/.impeccable/sample-cache/`, which the
@@ -164,7 +166,8 @@ with `not available in this build yet` instead of `Unknown command`, and so
 do the account verbs: `login`, `logout`, `whoami` since 0.1.22,
 `setup`, `critiques` since 0.1.23, `world`, `taste-refresh` since 0.1.24,
 `status` since 0.1.25, `mcp` and `switches-refresh` since 0.1.27,
-`taste` and `critique-frames` since 0.1.29, `uploads` since 0.1.32, and
+`taste` and `critique-frames` since 0.1.29, `uploads` from 0.1.32 (gone
+upstream since 0.1.47, it now answers `Unknown command`), and
 `journeys` (a persona walking a workflow in the person's Chrome) since 0.1.34,
 `agent-lines` (the How we build lines the account holds for a
 repository) since 0.1.38, and `pro` (what Pro and Team add) since 0.1.39.
@@ -174,7 +177,10 @@ do `agents running` (since 0.1.27), which lists the sessions `mcp` records,
 `harnesses --catalog` (since 0.1.38), which names the harnesses `mcp` sees
 running, and `walkthrough` (since 0.1.24), which needs the system's ffmpeg.
 `hooks install-codex` isn't available in SLICC: Codex's design hooks run
-the native engine binary, so it refuses and writes nothing.
+the native engine binary, so it refuses and writes nothing. Nor is
+`hooks trust` (since 0.1.47), which approves the hooks through Codex's and
+Hermes's own CLIs: it refuses, and so do `install` and `update` with
+`--trust-hooks`, before anything is written.
 `--help` lists only the free commands and no `pro` row, as upstream does
 until sign-in opens, which it never does in this build; the Pro verbs still
 answer when typed. `install` registers no browser relay and offers no

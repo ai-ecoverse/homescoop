@@ -1,6 +1,6 @@
 diff -ruN a/crates/agents/src/fs_writer.rs b/crates/agents/src/fs_writer.rs
---- a/crates/agents/src/fs_writer.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/agents/src/fs_writer.rs	2026-12-19 07:16:30.126407560 +0100
+--- a/crates/agents/src/fs_writer.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/agents/src/fs_writer.rs	2026-12-20 13:24:33.819005479 +0100
 @@ -37,7 +37,7 @@
          .ok_or_else(|| ("unsafe_target", "Target has no parent directory".into(), 4))?;
      let temp = loop {
@@ -11,8 +11,8 @@ diff -ruN a/crates/agents/src/fs_writer.rs b/crates/agents/src/fs_writer.rs
          options.write(true).create_new(true);
          #[cfg(unix)]
 diff -ruN a/crates/agents/src/lib.rs b/crates/agents/src/lib.rs
---- a/crates/agents/src/lib.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/agents/src/lib.rs	2026-12-19 07:16:30.123372801 +0100
+--- a/crates/agents/src/lib.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/agents/src/lib.rs	2026-12-20 13:24:33.829352430 +0100
 @@ -438,7 +438,7 @@
      let tmp = loop {
          let t = parent.join(format!(
@@ -23,8 +23,8 @@ diff -ruN a/crates/agents/src/lib.rs b/crates/agents/src/lib.rs
          ));
          let mut o = fs::OpenOptions::new();
 diff -ruN a/crates/cli/Cargo.toml b/crates/cli/Cargo.toml
---- a/crates/cli/Cargo.toml	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/Cargo.toml	2026-12-19 07:16:30.216547657 +0100
+--- a/crates/cli/Cargo.toml	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/Cargo.toml	2026-12-20 13:24:33.840210382 +0100
 @@ -9,31 +9,43 @@
  # See crates/account: lets a test or rehearsal build trust its own Pro release key.
  test-release-keys = ["impeccable-account/test-release-keys"]
@@ -77,8 +77,8 @@ diff -ruN a/crates/cli/Cargo.toml b/crates/cli/Cargo.toml
  impeccable-account = { workspace = true, features = ["test-release-keys"] }
  regex = { workspace = true }
 diff -ruN a/crates/cli/src/agent_block.rs b/crates/cli/src/agent_block.rs
---- a/crates/cli/src/agent_block.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/src/agent_block.rs	2026-12-19 07:16:30.250548173 +0100
+--- a/crates/cli/src/agent_block.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/src/agent_block.rs	2026-12-20 13:24:33.851449378 +0100
 @@ -211,7 +211,7 @@
          return file.write_all(bytes).map_err(|e| e.to_string());
      };
@@ -99,8 +99,8 @@ diff -ruN a/crates/cli/src/agent_block.rs b/crates/cli/src/agent_block.rs
  }
  
 diff -ruN a/crates/cli/src/codex_session.rs b/crates/cli/src/codex_session.rs
---- a/crates/cli/src/codex_session.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/src/codex_session.rs	2026-12-19 07:16:30.272066986 +0100
+--- a/crates/cli/src/codex_session.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/src/codex_session.rs	2026-12-20 13:24:33.917458345 +0100
 @@ -12,6 +12,11 @@
  //! Codex takes a session hook's plain stdout as context, and fires it on startup, resume,
  //! clear and compact (learn.chatgpt.com/docs/hooks, 4 Dec 2026).
@@ -113,7 +113,7 @@ diff -ruN a/crates/cli/src/codex_session.rs b/crates/cli/src/codex_session.rs
  use serde_json::{json, Value};
  use std::path::{Path, PathBuf};
  
-@@ -142,7 +147,7 @@
+@@ -146,7 +151,7 @@
      let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
      let key = Sha256::digest(root.display().to_string().as_bytes());
      let hex: String = key.iter().take(8).map(|b| format!("{b:02x}")).collect();
@@ -123,8 +123,8 @@ diff -ruN a/crates/cli/src/codex_session.rs b/crates/cli/src/codex_session.rs
  
  /// The hook ran: proof that Codex runs it (trusted, hooks on).
 diff -ruN a/crates/cli/src/engine_cleanup.rs b/crates/cli/src/engine_cleanup.rs
---- a/crates/cli/src/engine_cleanup.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/src/engine_cleanup.rs	2026-12-19 07:18:57.554929874 +0100
+--- a/crates/cli/src/engine_cleanup.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/src/engine_cleanup.rs	2026-12-20 13:24:33.979886176 +0100
 @@ -17,6 +17,10 @@
  //! 3. Writes `.consolidated-<VERSION>` only when every step succeeded.
  
@@ -136,7 +136,7 @@ diff -ruN a/crates/cli/src/engine_cleanup.rs b/crates/cli/src/engine_cleanup.rs
  use impeccable_skills::providers::{Sys, PROVIDER_DIRS};
  use sha2::{Digest, Sha256};
  use std::fs;
-@@ -74,7 +78,7 @@
+@@ -73,7 +77,7 @@
      if !enabled(io) || !should_trigger(verb, rest) {
          return;
      }
@@ -145,7 +145,7 @@ diff -ruN a/crates/cli/src/engine_cleanup.rs b/crates/cli/src/engine_cleanup.rs
          return;
      };
      let stamp = stamp_path(&home, crate::VERSION);
-@@ -95,7 +99,7 @@
+@@ -94,7 +98,7 @@
      if !enabled(io) || has_help_flag(rest) {
          return;
      }
@@ -155,9 +155,19 @@ diff -ruN a/crates/cli/src/engine_cleanup.rs b/crates/cli/src/engine_cleanup.rs
      };
      let Ok(exe) = std::env::current_exe() else {
 diff -ruN a/crates/cli/src/install_sign_in.rs b/crates/cli/src/install_sign_in.rs
---- a/crates/cli/src/install_sign_in.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/src/install_sign_in.rs	2026-12-19 07:16:30.252906430 +0100
-@@ -87,6 +87,8 @@
+--- a/crates/cli/src/install_sign_in.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/src/install_sign_in.rs	2026-12-20 13:32:54.433775307 +0100
+@@ -3,6 +3,9 @@
+ //! whole, and `impeccable pro` explains Pro when someone asks. After `impeccable login`,
+ //! `add_mcp` gives each coding agent Impeccable's MCP server.
+ use impeccable_common::Io;
++// homescoop WASI: account stays native; the next command's spelling is built in.
++#[cfg(target_family = "wasm")]
++use crate::account_shim as impeccable_account;
+ use std::io::Write;
+ 
+ #[derive(Debug, PartialEq)]
+@@ -89,6 +92,8 @@
  /// agent's other servers are never touched. A sign-in to a service other than production
  /// or staging (a local rehearsal) adds none and says nothing: agents never point at it.
  /// Whether it gave at least one agent the server, so the closing lines don't send the person to add it by hand.
@@ -166,7 +176,7 @@ diff -ruN a/crates/cli/src/install_sign_in.rs b/crates/cli/src/install_sign_in.r
  pub(crate) fn add_mcp(io: &mut Io) -> bool {
      // A sign-in kept in its own Impeccable home (a walk or a rehearsal) never points this machine's agents at
      // that home's binary (REN-3139, Paul's walk): they keep the tools they have.
-@@ -121,6 +123,7 @@
+@@ -126,6 +131,7 @@
  }
  
  /// The service a sign-in from this environment goes to: `IMPECCABLE_ACCOUNT_URL`, else production.
@@ -175,8 +185,8 @@ diff -ruN a/crates/cli/src/install_sign_in.rs b/crates/cli/src/install_sign_in.r
      impeccable_account::config::Account::from_env(env).ok().map(|a| a.issuer)
  }
 diff -ruN a/crates/cli/src/lib.rs b/crates/cli/src/lib.rs
---- a/crates/cli/src/lib.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/src/lib.rs	2026-12-19 07:18:06.163935814 +0100
+--- a/crates/cli/src/lib.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/src/lib.rs	2026-12-20 13:32:54.432947014 +0100
 @@ -1,22 +1,35 @@
  //! Embeddable CLI router and native browser adapters.
  //! Downstream binaries call [`run`] with their build's [`InstalledPack`].
@@ -213,7 +223,15 @@ diff -ruN a/crates/cli/src/lib.rs b/crates/cli/src/lib.rs
  mod font_render;
  mod router;
  pub use router::{is_scan, run, InstalledPack};
-@@ -31,16 +44,34 @@
+@@ -27,21 +40,54 @@
+ mod claude_session;
+ mod codex_trust;
+ mod codex_session;
++// homescoop WASI: hooks trust runs the harnesses' own CLIs (codex
++// app-server, hermes plugins enable); install and update skip it there.
++#[cfg(not(target_family = "wasm"))]
+ mod hook_trust;
+ mod loop_install;
  mod designer;
  mod designer_hook;
  mod agent_block;
@@ -229,6 +247,18 @@ diff -ruN a/crates/cli/src/lib.rs b/crates/cli/src/lib.rs
 +#[allow(dead_code)]
 +#[path = "../../account/src/config.rs"]
 +mod account_config;
++// homescoop WASI: loop, install and loop connect spell the command to run
++// next the way this run was started, from account's next_step.rs.
++#[cfg(target_family = "wasm")]
++#[allow(dead_code)]
++#[path = "../../account/src/next_step.rs"]
++mod account_next_step;
++#[cfg(target_family = "wasm")]
++#[allow(unused_imports)]
++mod account_shim {
++    pub(crate) use crate::account_config as config;
++    pub(crate) use crate::account_next_step::command as cli_command;
++}
  mod switch_sync;
  
 +// homescoop WASI: setup reporting (and the taste refresh it schedules) is
@@ -249,9 +279,9 @@ diff -ruN a/crates/cli/src/lib.rs b/crates/cli/src/lib.rs
  pub fn schedule_setup_report(io: &impeccable_common::Io) {
      setup_report::schedule(io);
 diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
---- a/crates/cli/src/loop_connect.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/src/loop_connect.rs	2026-12-19 07:18:06.164797442 +0100
-@@ -15,6 +15,11 @@
+--- a/crates/cli/src/loop_connect.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/src/loop_connect.rs	2026-12-20 13:32:54.433372723 +0100
+@@ -15,6 +15,13 @@
  use crate::agent_block;
  use crate::codex_trust;
  use impeccable_common::Io;
@@ -260,10 +290,12 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
 +use impeccable_account::config as account_config;
 +#[cfg(target_family = "wasm")]
 +use crate::account_config;
++#[cfg(target_family = "wasm")]
++use crate::account_shim as impeccable_account;
  use serde_json::{json, Value};
  use std::fs;
  use std::path::{Path, PathBuf};
-@@ -24,7 +29,7 @@
+@@ -24,7 +31,7 @@
  /// The account services an agent's server may use, as `normalize_origin` spells them. The
  /// entry pins one in the agent's own configuration, where it outlives the variable, so any
  /// other account URL is refused, never followed and never replaced by production.
@@ -272,7 +304,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
  /// The web MCP servers earlier connects wrote: an entry naming one is connect's own and is
  /// replaced by the local server. Staging's retired host stays here, read only, so an entry
  /// written before staging moved to its own domain is still replaced rather than refused.
-@@ -66,7 +71,7 @@
+@@ -66,7 +73,7 @@
  
  fn account_for(io: &Io) -> Result<&'static str> {
      if let Some(raw) = io.env(ACCOUNT_VAR).map(str::trim).filter(|s| !s.is_empty()) {
@@ -281,7 +313,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
          return ACCOUNTS.iter().copied().find(|a| origin.as_deref() == Some(*a)).ok_or_else(|| {
              "IMPECCABLE_ACCOUNT_URL isn't the Impeccable account or its staging service, so no MCP server was added. Unset it to connect to Impeccable.".into()
          });
-@@ -79,7 +84,7 @@
+@@ -79,7 +86,7 @@
  /// Loop built for anything else (a local rehearsal), or none, names none.
  fn loop_account(home: &Path) -> Option<&'static str> {
      let built = plist_string(&home.join(APP).join("Contents/Info.plist"), LOOP_BUNDLE_SERVER)?;
@@ -290,7 +322,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
      let built = ACCOUNTS.iter().copied().find(|a| *a == built)?;
      Some(match plist_string(&home.join(LOOP_PREFERENCES), LOOP_PICK).as_deref() {
          Some("staging") => ACCOUNTS[1],
-@@ -108,7 +113,7 @@
+@@ -108,7 +115,7 @@
      let account = account_for(io);
      let command = mcp_command(io)?;
      let home = (!cfg!(unix))
@@ -299,7 +331,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
          .flatten();
      TARGET.set(Some(Target { account: *account.as_ref().unwrap_or(&ACCOUNTS[0]), command, home }));
      account.map(|_| ())
-@@ -118,7 +123,12 @@
+@@ -118,7 +125,12 @@
  /// folder (`<IMPECCABLE_HOME>/bin/mcp`), which outlives updates and the bare PATH an agent app
  /// starts with. On Windows, the engine itself, from the version cache when it's there.
  fn mcp_command(io: &Io) -> Result<String> {
@@ -313,7 +345,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
      if cfg!(unix) {
          return Ok(home.join("bin").join("mcp").display().to_string());
      }
-@@ -158,7 +168,7 @@
+@@ -158,7 +170,7 @@
      if !cfg!(unix) {
          return Ok(());
      }
@@ -322,7 +354,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
          .ok_or("HOME is not set to an absolute path.")?;
      let dir = home.join("bin");
      if crate::engine_cleanup::has_symlink_ancestor(&home, &dir) {
-@@ -723,6 +733,9 @@
+@@ -733,6 +745,9 @@
      match connect_agents(io, only) {
          Err(e) => (Err(e), Vec::new()),
          Ok((mut out, connected, failed, rows)) => {
@@ -332,7 +364,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
              if connected > 0 {
                  if let Ok(home) = home(io) {
                      let account_url = target().account;
-@@ -1345,6 +1358,7 @@
+@@ -1415,6 +1430,7 @@
  /// The one sign-in step every agent's server needs, or None when the CLI is already signed in
  /// to the account service the entries name: the local server works under that sign-in.
  /// The env that names Loop's account.
@@ -340,7 +372,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
  fn target_env(io: &Io) -> std::collections::HashMap<String, String> {
      let mut env = io.env.clone();
      env.insert(ACCOUNT_VAR.into(), target().account.into());
-@@ -1355,6 +1369,7 @@
+@@ -1425,6 +1441,7 @@
  /// verifies the credentials file directly (never touching the OS keychain).
  /// For keychain-backed sign-ins, reads `state.json` alone so `loop status`
  /// never triggers a macOS Keychain prompt.
@@ -348,7 +380,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
  fn signed_in(io: &Io) -> bool {
      let Ok(account) = impeccable_account::config::Account::from_env(&target_env(io)) else {
          return false;
-@@ -1373,11 +1388,21 @@
+@@ -1443,11 +1460,21 @@
      }
  }
  
@@ -372,7 +404,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
          format!("run `{login}`.")
      } else {
          format!("run `{ACCOUNT_VAR}={account} {login}`.")
-@@ -1912,6 +1937,8 @@
+@@ -1988,6 +2015,8 @@
          }
          match run_spec("undo", spec) {
              Ok(result) => {
@@ -381,7 +413,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
                  if spec.harness == "claude" && impeccable_account::sign_in_recorded(io) {
                      crate::claude_session::install_for(io, &spec.root);
                  }
-@@ -2004,12 +2031,17 @@
+@@ -2082,12 +2111,17 @@
  /// The Loop step on the person's own How we build follows a connect or disconnect here, so the page,
  /// which is the only writer of the switches, never takes the Loop line back (REN-2877). Best effort:
  /// signed out or unreachable changes nothing; the refresh keeps the line while Loop is connected.
@@ -399,7 +431,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
  /// The line saying where `spec`'s MCP server stays and the exact command to remove it,
  /// or nothing when connect recorded no target or the server is already gone.
  fn mcp_stays(support: &Path, spec: &Spec) -> String {
-@@ -2198,8 +2230,13 @@
+@@ -2280,8 +2314,13 @@
      // PATH entries with `;`, which split_paths knows.
      let names: &[&str] = if cfg!(windows) { &[".exe", ".cmd", ".bat"] } else { &[""] };
      let on_path = io.env("PATH").and_then(|path| {
@@ -415,7 +447,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
              .flat_map(|d| names.iter().map(move |ext| d.join(format!("{binary}{ext}"))))
              .find(|p| runnable(p))
      });
-@@ -3189,7 +3226,7 @@
+@@ -3272,7 +3311,7 @@
  }
  
  fn mcp_lock(io: &Io) -> Result<fs::File> {
@@ -424,7 +456,7 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
          .ok_or("HOME is not set to an absolute path.")?;
      fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
      lock_at(&dir.join(".mcp-connect.lock"))
-@@ -3239,7 +3276,7 @@
+@@ -3322,7 +3361,7 @@
  /// installed engine binary on Windows (`<impeccable home>/bin/<version>/impeccable.exe` when
  /// present, else the running binary).
  pub(crate) fn launcher_path(io: &Io) -> Option<PathBuf> {
@@ -434,9 +466,18 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
          return Some(home.join("bin").join("mcp"));
      }
 diff -ruN a/crates/cli/src/loop_install.rs b/crates/cli/src/loop_install.rs
---- a/crates/cli/src/loop_install.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/src/loop_install.rs	2026-12-19 07:16:30.258849864 +0100
-@@ -23,6 +23,7 @@
+--- a/crates/cli/src/loop_install.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/src/loop_install.rs	2026-12-20 13:32:54.433604349 +0100
+@@ -1,5 +1,8 @@
+ //! Loop pins are part of the verified engine, never read from the filesystem.
+ use impeccable_common::Io;
++// homescoop WASI: account stays native; the next command's spelling is built in.
++#[cfg(target_family = "wasm")]
++use crate::account_shim as impeccable_account;
+ use semver::Version;
+ use sha2::{Digest, Sha256};
+ use std::collections::BTreeMap;
+@@ -23,6 +26,7 @@
  /// and status all say it. The day's cached answer decides, never a wait on the network.
  /// The way on is always named (captain-4, REN-2886): the public CLI keeps sign-in closed until launch, and a
  /// person off macOS still needs the command. Closed, the line names only the command, with no account or Loop page.
@@ -444,7 +485,7 @@ diff -ruN a/crates/cli/src/loop_install.rs b/crates/cli/src/loop_install.rs
  fn platform(io: &Io, os: &str) -> Result<()> {
      check_platform(os).map_err(|e| {
          if impeccable_account::sign_in_offered_at_boot(io) {
-@@ -33,9 +34,19 @@
+@@ -33,12 +37,22 @@
      })
  }
  
@@ -458,13 +499,16 @@ diff -ruN a/crates/cli/src/loop_install.rs b/crates/cli/src/loop_install.rs
 +
  /// Off macOS while sign-in is closed: the agents' tools without the app, and nothing about an account.
 +#[cfg(not(target_family = "wasm"))]
- const MCP_ONLY_CLOSED: &str = "Your agents can still use Impeccable's tools here: `npx impeccable loop connect --mcp-only`.";
+ fn mcp_only_closed(io: &Io) -> String {
+     let cmd = impeccable_account::cli_command(&io.env, "loop connect --mcp-only");
+     format!("Your agents can still use Impeccable's tools here: `{cmd}`.")
+ }
  
 +#[cfg(not(target_family = "wasm"))]
  fn mcp_only(io: &Io) -> String {
      let page = impeccable_account::config::Account::from_env(&io.env)
          .ok()
-@@ -565,6 +576,8 @@
+@@ -570,6 +584,8 @@
  /// not connected to it yet, offer that step, so Loop never needs a door of its own. A
  /// person at a terminal is asked once (Enter means yes); anything else gets one sentence
  /// and nothing is changed. The sign-in already succeeded, so nothing here fails it.
@@ -474,8 +518,8 @@ diff -ruN a/crates/cli/src/loop_install.rs b/crates/cli/src/loop_install.rs
      use std::io::IsTerminal;
      // A sign-in kept in its own Impeccable home never offers to point this machine's agents at
 diff -ruN a/crates/cli/src/main.rs b/crates/cli/src/main.rs
---- a/crates/cli/src/main.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/src/main.rs	2026-12-19 07:16:30.269460270 +0100
+--- a/crates/cli/src/main.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/src/main.rs	2026-12-20 13:24:34.241861748 +0100
 @@ -15,6 +15,8 @@
      let args: Vec<String> = std::env::args().skip(1).collect();
      let mut io = Io::stdio();
@@ -486,9 +530,9 @@ diff -ruN a/crates/cli/src/main.rs b/crates/cli/src/main.rs
          if let Some(code) = impeccable_account::pro::dispatch(&args, &mut io) {
              if !matches!(
 diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
---- a/crates/cli/src/router.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/src/router.rs	2026-12-19 07:18:06.164234107 +0100
-@@ -1,7 +1,16 @@
+--- a/crates/cli/src/router.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/src/router.rs	2026-12-20 13:33:53.139299337 +0100
+@@ -1,7 +1,26 @@
 +#[cfg(not(target_family = "wasm"))]
  use crate::font_render;
  use crate::VERSION;
@@ -502,10 +546,20 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
 +    1
 +}
 +
++// homescoop WASI: hooks trust runs codex app-server and hermes plugins
++// enable, so install, update and skills refuse --trust-hooks up front.
++#[cfg(target_family = "wasm")]
++const TRUST_HOOKS: &str = "needs the codex and hermes CLIs";
++
++#[cfg(target_family = "wasm")]
++fn trust_hooks_asked(args: &[String]) -> bool {
++    args.iter().any(|a| a == "--trust-hooks") && !args.iter().any(|a| a == "-h" || a == "--help")
++}
++
  /// Build-time composition of native scan hooks.
  pub type InstalledPack =
      impeccable_core::rule_pack::RulePackSet<dyn impeccable_html::StaticRulePack>;
-@@ -29,7 +38,10 @@
+@@ -29,7 +48,10 @@
      if buffers_upload_json(args, io) {
          let (mut capture, cap) = Io::captured("", io.cwd.clone(), io.env.clone());
          std::mem::swap(&mut io.stdout, &mut capture.stdout);
@@ -516,7 +570,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          std::mem::swap(&mut io.stdout, &mut capture.stdout);
          if args.iter().any(|a| matches!(a.as_str(), "--quiet" | "--github")) {
              urls.clear();
-@@ -69,7 +81,10 @@
+@@ -69,7 +91,10 @@
      };
      let engines = impeccable_detect::Engines {
          html: &html,
@@ -527,7 +581,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
      };
      // cli/bin/cli.js dispatch: help / version / detect / ignores / skills verbs
      let Some(verb) = args.first().map(String::as_str) else {
-@@ -78,11 +93,17 @@
+@@ -78,7 +103,11 @@
      };
      let rest = &args[1..];
      // Only this router names the plan for `context`: a value from outside never reaches it.
@@ -539,13 +593,16 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
      io.env.remove(impeccable_context::context_cli::FOUNDATIONS_CONNECT_ENV);
      // The same for its How we build choices.
      io.env.remove(impeccable_context::context_cli::HOW_WE_BUILD_ENV);
+@@ -86,6 +115,8 @@
+     io.env.remove(impeccable_context::context::ACCOUNT_DESIGN_FILE_ENV);
+     io.env.remove(impeccable_context::context::ACCOUNT_DESIGN_REPO_ROOT_ENV);
      // Chrome starts the binary as the Impeccable extension's native-messaging host, its origin first (REN-2053).
 +    // homescoop WASI: the mcp crate (account's MCP proxy) stays native.
 +    #[cfg(not(target_family = "wasm"))]
      if impeccable_mcp::browser::is_extension_origin(verb) {
          return impeccable_mcp::native_host(args, io);
      }
-@@ -95,7 +116,11 @@
+@@ -98,7 +129,11 @@
      }
      // A small allowlist excludes every hook and internal verb. All I/O beyond
      // the cheap daily gate belongs to a detached process.
@@ -557,7 +614,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
      if schedules_background(verb, rest) {
          crate::setup_report::schedule(io);
          let focus = if verb == "context" {
-@@ -127,12 +152,8 @@
+@@ -130,12 +165,8 @@
              0
          }
          "--version" | "-v" => {
@@ -572,7 +629,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
              0
          }
          // Launcher handshake: a cheap discriminator so the launchers can tell
-@@ -144,10 +165,15 @@
+@@ -147,10 +178,15 @@
              io.out(&format!("impeccable-engine {VERSION}\n"));
              0
          }
@@ -588,7 +645,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "login" => {
              // Login is the one setup command: with no skill in place for this machine's
              // agents yet, it installs as `install -y` does, then signs in.
-@@ -197,8 +223,11 @@
+@@ -208,8 +244,11 @@
              }
              code
          }
@@ -600,20 +657,19 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "logout" => {
              let code = impeccable_account::run_logout(rest, io);
              // How we build needs a sign-in: session hooks go with it (Claude keeps its hook while Loop is connected).
-@@ -208,19 +237,26 @@
+@@ -219,7 +258,9 @@
              }
              code
          }
 +        #[cfg(not(target_family = "wasm"))]
-         "uploads" => impeccable_account::uploads::run(rest, io),
-+        #[cfg(not(target_family = "wasm"))]
          "whoami" => impeccable_account::run_whoami(rest, io),
 +        #[cfg(not(target_family = "wasm"))]
          "status" => {
-             // What the Impeccable block holds in each agent's rule file (REN-2056), read here.
-             impeccable_account::setup_status::run_with(rest, io, &|io| {
-                 format!("Impeccable lines in your agents' rule files:\n{}", crate::agent_block::listing(io))
-             })
+             let help_or_json = rest.iter().any(|a| matches!(a.as_str(), "--help" | "-h" | "--json"));
+             if !help_or_json {
+@@ -244,11 +285,15 @@
+             }
+             code
          }
 +        #[cfg(not(target_family = "wasm"))]
          "taste" => impeccable_account::taste::run(rest, io),
@@ -627,7 +683,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "pro" => {
              if rest.is_empty() && impeccable_account::sign_in_offered(io) {
                  io.out(impeccable_detect::PRO_USAGE);
-@@ -229,15 +265,35 @@
+@@ -257,16 +302,37 @@
              io.err("Unknown command: \"pro\"\n\nTo see a list of supported commands, run:\n  impeccable --help\n");
              1
          }
@@ -641,6 +697,8 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "journeys" => impeccable_account::journeys::run(rest, io),
 +        #[cfg(not(target_family = "wasm"))]
          "design-refresh" => impeccable_account::design_sync::run_refresh(rest, io),
++        #[cfg(not(target_family = "wasm"))]
+         "design-file-refresh" => impeccable_account::design_file::run_refresh(rest, io),
          // Background Pro renewal (pro dispatch spawns it). Not in --help.
 +        #[cfg(not(target_family = "wasm"))]
          "pro-refresh" => impeccable_account::pro::run_refresh(rest, io),
@@ -653,9 +711,9 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
 +        // journeys, Pro and the plan, the switch sync, the How we build lines
 +        // and the MCP server that proxies the account's tools) stays native.
 +        #[cfg(target_family = "wasm")]
-+        "login" | "setup" | "setup-report" | "logout" | "uploads" | "whoami" | "status" | "taste"
++        "login" | "setup" | "setup-report" | "logout" | "whoami" | "status" | "taste"
 +        | "taste-refresh" | "world" | "pro" | "critique-frames" | "critiques-refresh" | "critiques"
-+        | "journeys" | "design-refresh" | "pro-refresh" | "sign-in-offer-refresh"
++        | "journeys" | "design-refresh" | "design-file-refresh" | "pro-refresh" | "sign-in-offer-refresh"
 +        | "plan-refresh" | "switches-refresh" | "agent-lines" | "agent-lines-refresh" | "mcp" => {
 +            unavailable(io, verb, "needs Impeccable account sign-in")
 +        }
@@ -663,12 +721,16 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "skills" => {
              let code = impeccable_skills::run(rest, io);
              // The launcher finds the newest engine itself, so only install registers it, never update.
-@@ -251,23 +307,49 @@
+@@ -280,23 +346,53 @@
              }
              code
          }
 +        // homescoop WASI: no Chrome to register the browser relay with, and no
 +        // usage-data question (it lives with install's native sign-in offer).
++        #[cfg(target_family = "wasm")]
++        "skills" if matches!(rest.first().map(String::as_str), Some("install" | "update")) && trust_hooks_asked(rest) => {
++            unavailable(io, &format!("skills {} --trust-hooks", rest[0]), TRUST_HOOKS)
++        }
 +        #[cfg(target_family = "wasm")]
 +        "skills" => impeccable_skills::run(rest, io),
          "loop" => crate::loop_install::run(rest, io),
@@ -713,7 +775,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "install" => {
              let code = impeccable_skills::run(args, io);
              // Install ends with the usage-data question at most: no account, no plan (REN-3177).
-@@ -279,6 +361,7 @@
+@@ -308,6 +404,7 @@
              }
              code
          }
@@ -721,12 +783,14 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "update" => {
              let code = impeccable_skills::run(args, io);
              if code == 0 {
-@@ -288,11 +371,16 @@
+@@ -317,11 +414,18 @@
              }
              code
          }
 +        // homescoop WASI: no browser relay to register, no sign-in to offer,
 +        // and install's usage-data question lives with that offer (native).
++        #[cfg(target_family = "wasm")]
++        "install" | "update" if trust_hooks_asked(rest) => unavailable(io, &format!("{verb} --trust-hooks"), TRUST_HOOKS),
 +        #[cfg(target_family = "wasm")]
 +        "install" | "update" => impeccable_skills::run(args, io),
          "help" | "link" | "check" => impeccable_skills::run(args, io),
@@ -738,7 +802,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "context" => {
              if let Some(plan) = impeccable_account::plan_hint::at_boot(io) {
                  io.env.insert(impeccable_account::plan_hint::ENV.into(), plan.into());
-@@ -319,10 +407,15 @@
+@@ -385,10 +489,15 @@
              }
              impeccable_hook::run_context(rest, io)
          }
@@ -754,7 +818,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "critique-storage" => {
              let mut saved = None;
              let code = impeccable_context::critique_storage::run_with_saved(rest, io, &mut |s| {
-@@ -336,6 +429,10 @@
+@@ -402,6 +511,10 @@
              }
              code
          }
@@ -765,7 +829,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "audit-storage" => {
              let mut saved = None;
              let code = impeccable_context::critique_storage::run_audit_with_saved(rest, io, &mut |s| {
-@@ -347,6 +444,9 @@
+@@ -413,10 +526,14 @@
              }
              code
          }
@@ -775,7 +839,20 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "embed-prompt" => impeccable_context::run_embed_prompt(rest, io),
          "signals" | "context-signals" => impeccable_context::run_signals(rest, io),
          "doctor" => impeccable_context::run_doctor(rest, io),
-@@ -356,22 +456,38 @@
+         "design-compact" => impeccable_context::run_design_compact(rest, io),
++        #[cfg(not(target_family = "wasm"))]
+         "design-lookup" => {
+             if impeccable_account::design_file::signed_in_for_read(io) {
+                 let cwd = io.cwd.to_string_lossy();
+@@ -447,26 +564,46 @@
+             }
+             impeccable_context::run_design_lookup(rest, io)
+         }
++        // homescoop WASI: an account-served DESIGN.md is the account's, which
++        // stays native, so lookup reads only the repository's own.
++        #[cfg(target_family = "wasm")]
++        "design-lookup" => impeccable_context::run_design_lookup(rest, io),
+         "font-fetch" => impeccable_context::run_font_fetch(rest, io),
          "concept-seed" => impeccable_context::run_concept_seed(rest, io),
          "telemetry" => impeccable_context::run_telemetry(rest, io),
          "generate-image" => impeccable_context::run_generate_image(rest, io),
@@ -814,7 +891,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "capture-server" => match crate::capture_service::serve(rest) {
              Ok(()) => 0,
              Err(e) => {
-@@ -379,6 +495,9 @@
+@@ -474,6 +611,9 @@
                  1
              }
          },
@@ -824,7 +901,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          "build-phase" => {
              // Inject the organic-clip-path CSS scanner (a rule that lives in the
              // closed `core` crate) so comp-verbs stays core-free.
-@@ -419,14 +538,28 @@
+@@ -514,17 +654,38 @@
              }
              code
          }
@@ -847,13 +924,23 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
 +            "hooks install-codex",
 +            "Codex's hooks run the native engine binary, which this WASI build for SLICC doesn't have",
 +        ),
-         "hooks" | "hook-admin" => impeccable_hook::run_hook_admin(rest, io),
++        #[cfg(not(target_family = "wasm"))]
+         "hooks" | "hook-admin" => match rest.split_first() {
+             Some((sub, more)) if sub == "trust" => crate::hook_trust::run_hooks_trust(more, io),
+             _ => impeccable_hook::run_hook_admin(rest, io),
+         },
++        // homescoop WASI: hooks trust refuses (TRUST_HOOKS above).
++        #[cfg(target_family = "wasm")]
++        "hooks" | "hook-admin" => match rest.first().map(String::as_str) {
++            Some("trust") => unavailable(io, "hooks trust", TRUST_HOOKS),
++            _ => impeccable_hook::run_hook_admin(rest, io),
++        },
          // A successful variant accept records the prototyping session (REN-1917), after its result is out.
 +        #[cfg(not(target_family = "wasm"))]
          v if v.starts_with("live") => impeccable_live::run_with_accepted(v, rest, io, &mut |io, a| {
              let json = rest.iter().any(|a| matches!(a.as_str(), "--json" | "-json"));
              let silent = rest.iter().any(|a| matches!(a.as_str(), "--quiet" | "--github"));
-@@ -450,6 +583,9 @@
+@@ -548,6 +709,9 @@
              impeccable_account::prototypes::after_accept_quiet(io, &a.session_id, &a.root, &a.target, a.variants, (&a.accepted_at, a.accepted_ms), quiet);
              None
          }),
@@ -863,7 +950,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          // `npx impeccable src/` shorthand: a path-shaped, flag, URL, or existing
          // first arg is a detect target (cli.js looksLikeDetectTarget).
          v if impeccable_detect::looks_like_detect_target(v, &io.cwd.to_string_lossy()) => {
-@@ -470,6 +606,7 @@
+@@ -568,6 +732,7 @@
  
  /// `detect`, then DESIGN.md sync of a full scan once the output is out. It never changes what detect printed or its
  /// exit code. Hook scans don't come through here.
@@ -871,15 +958,23 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn detect(
      args: &[String],
      io: &mut Io,
-@@ -513,6 +650,7 @@
+@@ -611,6 +776,7 @@
  }
  
  /// A person at a terminal ends a sign-in on one tidy summary of where things stand; anything else ends as before.
 +#[cfg(not(target_family = "wasm"))]
- pub(crate) fn sign_in_summary(io: &mut Io) {
+ pub(crate) fn sign_in_summary(io: &mut Io, setup: Option<&serde_json::Value>) {
      let Some(steps) = impeccable_common::steps::Steps::new(io) else {
          return;
-@@ -531,6 +669,7 @@
+@@ -619,6 +785,7 @@
+     steps.summary(io, "You're signed in", &rows);
+ }
+ 
++#[cfg(not(target_family = "wasm"))]
+ fn sign_in_summary_rows(io: &Io, setup: Option<&serde_json::Value>) -> Vec<(&'static str, String)> {
+     let mut rows = vec![];
+     if let Ok(account) = impeccable_account::config::Account::from_env(&io.env) {
+@@ -637,6 +804,7 @@
  /// prints what changed; a failure is named and never fails it. `args` are the verb's own: asking for
  /// help changes nothing.
  /// Runs `f` with everything it prints sent to stderr.
@@ -887,7 +982,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn on_stderr<T>(io: &mut Io, f: impl FnOnce(&mut Io) -> T) -> T {
      use std::{cell::RefCell, io::Write, rc::Rc};
      struct Shared(Rc<RefCell<Box<dyn Write>>>);
-@@ -548,6 +687,7 @@
+@@ -654,6 +822,7 @@
      result
  }
  
@@ -895,7 +990,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn register_browser_host(args: &[String], io: &mut Io) {
      // CI runs install in throwaway machines: no browser to register with, and no files left behind.
      if io.env.get("CI").is_some_and(|v| !v.is_empty()) || args.iter().any(|a| a == "-h" || a == "--help") {
-@@ -562,6 +702,31 @@
+@@ -668,6 +837,31 @@
      }
  }
  
@@ -927,7 +1022,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  /// Whether this invocation is a scan the Pro engine may take over: the
  /// verbs that run rule packs (`detect`, its path shorthand, and the hooks).
  /// `detect --before` / `--kept` run no rules, and a Pro build older than
-@@ -573,6 +738,7 @@
+@@ -679,6 +873,7 @@
      match args.first().map(String::as_str) {
          Some("detect" | "hook" | "hook-before-edit") => true,
          // Chrome starting the extension's native host: never a path to scan, never through Pro dispatch.
@@ -935,7 +1030,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
          Some(v) if impeccable_mcp::browser::is_extension_origin(v) => false,
          Some(v) if !KNOWN_VERBS.contains(&v) && !v.starts_with("live") => {
              impeccable_detect::looks_like_detect_target(v, &io.cwd.to_string_lossy())
-@@ -665,6 +831,7 @@
+@@ -771,6 +966,7 @@
  /// The URL engine, built once from the process environment (browser
  /// discovery reads `IMPECCABLE_BROWSER` / `PUPPETEER_EXECUTABLE_PATH` /
  /// `CHROME_PATH`, sandbox flags read `CI`).
@@ -943,7 +1038,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn url_engine() -> &'static impeccable_browser::BrowserEngine {
      static ENGINE: std::sync::OnceLock<impeccable_browser::BrowserEngine> =
          std::sync::OnceLock::new();
-@@ -942,6 +1109,8 @@
+@@ -1063,6 +1259,8 @@
      }
  }
  
@@ -952,7 +1047,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn is_build_finish_ship(rest: &[String]) -> bool {
      rest.first().map(String::as_str) == Some("finish")
          && !rest.iter().any(|a| a == "--json")
-@@ -949,6 +1118,7 @@
+@@ -1070,6 +1268,7 @@
              || rest.iter().any(|a| a == "--disposition=ship"))
  }
  
@@ -960,7 +1055,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn foundations_connect_url(io: &Io) -> Option<String> {
      impeccable_account::plan_hint::at_boot(io)?;
      if impeccable_account::repo::github_repository(&io.cwd.to_string_lossy()).is_some() {
-@@ -961,6 +1131,7 @@
+@@ -1082,6 +1281,7 @@
      Some(format!("{home}/-/connect"))
  }
  
@@ -968,7 +1063,7 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
  fn foundations_connect_hint(io: &Io) -> Option<String> {
      let url = foundations_connect_url(io)?;
      Some(format!(
-@@ -971,10 +1142,18 @@
+@@ -1092,10 +1292,18 @@
  /// `impeccable --help` lists only free commands (REN-3177): Pro's are explained by `impeccable pro`,
  /// whose row shows once sign-in is open (the boot cache only, no network; missing or stale is closed).
  /// Before launch nothing may reveal Pro.
@@ -988,8 +1083,8 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
      if open {
          return impeccable_detect::ROOT_USAGE.to_string();
 diff -ruN a/crates/cli/src/switch_sync.rs b/crates/cli/src/switch_sync.rs
---- a/crates/cli/src/switch_sync.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/cli/src/switch_sync.rs	2026-12-19 07:16:30.254434018 +0100
+--- a/crates/cli/src/switch_sync.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/cli/src/switch_sync.rs	2026-12-20 13:24:34.335352056 +0100
 @@ -1,17 +1,26 @@
  //! Personal switches flow from the How we build page to agents, never back.
  use crate::agent_block;
@@ -1050,8 +1145,8 @@ diff -ruN a/crates/cli/src/switch_sync.rs b/crates/cli/src/switch_sync.rs
      let Ok(account) = Account::from_env(&io.env) else { return "skipped: no account" };
      // A change notice (`--now`) must not be lost to a refresh already under way, which may
 diff -ruN a/crates/common/Cargo.toml b/crates/common/Cargo.toml
---- a/crates/common/Cargo.toml	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/common/Cargo.toml	2026-12-19 07:16:30.380096635 +0100
+--- a/crates/common/Cargo.toml	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/common/Cargo.toml	2026-12-20 13:24:34.348701975 +0100
 @@ -14,6 +14,14 @@
  sha2 = { version = "0.10", optional = true }
  getrandom = { version = "0.2", optional = true }
@@ -1068,8 +1163,8 @@ diff -ruN a/crates/common/Cargo.toml b/crates/common/Cargo.toml
 +[target.'cfg(target_os = "wasi")'.dependencies]
 +libc = "0.2"
 diff -ruN a/crates/common/src/fsx.rs b/crates/common/src/fsx.rs
---- a/crates/common/src/fsx.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/common/src/fsx.rs	2026-12-19 07:16:30.381494472 +0100
+--- a/crates/common/src/fsx.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/common/src/fsx.rs	2026-12-20 13:24:34.363051314 +0100
 @@ -23,7 +23,7 @@
          .duration_since(std::time::UNIX_EPOCH)
          .map(|d| d.subsec_nanos())
@@ -1080,8 +1175,8 @@ diff -ruN a/crates/common/src/fsx.rs b/crates/common/src/fsx.rs
          // A dangling link can point into a directory that does not exist yet
          // (a first-time dotfiles checkout); callers only create the link's own
 diff -ruN a/crates/common/src/git.rs b/crates/common/src/git.rs
---- a/crates/common/src/git.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/common/src/git.rs	2026-12-19 07:16:30.385824901 +0100
+--- a/crates/common/src/git.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/common/src/git.rs	2026-12-20 13:24:34.374932311 +0100
 @@ -112,7 +112,7 @@
  
      #[test]
@@ -1092,8 +1187,8 @@ diff -ruN a/crates/common/src/git.rs b/crates/common/src/git.rs
          let tmp = base.to_string_lossy().into_owned();
  
 diff -ruN a/crates/common/src/http.rs b/crates/common/src/http.rs
---- a/crates/common/src/http.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/common/src/http.rs	2026-12-19 07:16:30.388545826 +0100
+--- a/crates/common/src/http.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/common/src/http.rs	2026-12-20 13:24:34.386656975 +0100
 @@ -11,7 +11,7 @@
  
  use std::collections::HashMap;
@@ -1104,8 +1199,8 @@ diff -ruN a/crates/common/src/http.rs b/crates/common/src/http.rs
  use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
  use std::sync::Arc;
 diff -ruN a/crates/common/src/lib.rs b/crates/common/src/lib.rs
---- a/crates/common/src/lib.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/common/src/lib.rs	2026-12-19 07:16:30.382998185 +0100
+--- a/crates/common/src/lib.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/common/src/lib.rs	2026-12-20 13:24:34.398388264 +0100
 @@ -70,7 +70,7 @@
              stdin: Some(Box::new(std::io::stdin())),
              stdin_cache: None,
@@ -1196,8 +1291,8 @@ diff -ruN a/crates/common/src/lib.rs b/crates/common/src/lib.rs
 +    wasix_command::process::id()
 +}
 diff -ruN a/crates/common/src/proc.rs b/crates/common/src/proc.rs
---- a/crates/common/src/proc.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/common/src/proc.rs	2026-12-19 07:16:30.384228022 +0100
+--- a/crates/common/src/proc.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/common/src/proc.rs	2026-12-20 13:24:34.409492800 +0100
 @@ -5,7 +5,7 @@
  //! Unix uses libc; Windows declares the handful of kernel32 entry points it
  //! needs directly so no windows-sys dependency is pulled into every crate.
@@ -1284,8 +1379,8 @@ diff -ruN a/crates/common/src/proc.rs b/crates/common/src/proc.rs
  }
  
 diff -ruN a/crates/common/src/prompt.rs b/crates/common/src/prompt.rs
---- a/crates/common/src/prompt.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/common/src/prompt.rs	2026-12-19 07:16:30.386978655 +0100
+--- a/crates/common/src/prompt.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/common/src/prompt.rs	2026-12-20 13:24:34.420657295 +0100
 @@ -27,7 +27,13 @@
          let style = stdout_tty
              && io.env("NO_COLOR").is_none()
@@ -1302,8 +1397,8 @@ diff -ruN a/crates/common/src/prompt.rs b/crates/common/src/prompt.rs
  
      /// Piped (non-TTY) answers are all used up: every further `ask` would read blank.
 diff -ruN a/crates/common/src/seed.rs b/crates/common/src/seed.rs
---- a/crates/common/src/seed.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/common/src/seed.rs	2026-12-19 07:16:30.389547954 +0100
+--- a/crates/common/src/seed.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/common/src/seed.rs	2026-12-20 13:24:34.434889759 +0100
 @@ -37,7 +37,7 @@
  pub fn new_key() -> String {
      random_hex32().unwrap_or_else(|| {
@@ -1314,8 +1409,8 @@ diff -ruN a/crates/common/src/seed.rs b/crates/common/src/seed.rs
  }
  
 diff -ruN a/crates/comp/src/png_io.rs b/crates/comp/src/png_io.rs
---- a/crates/comp/src/png_io.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/comp/src/png_io.rs	2026-12-19 07:16:30.300051234 +0100
+--- a/crates/comp/src/png_io.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/comp/src/png_io.rs	2026-12-20 13:24:34.448310928 +0100
 @@ -202,7 +202,7 @@
      fn load_raster_reads_an_edited_non_png_source() {
          let unique = format!(
@@ -1326,8 +1421,8 @@ diff -ruN a/crates/comp/src/png_io.rs b/crates/comp/src/png_io.rs
                  .duration_since(std::time::UNIX_EPOCH)
                  .unwrap()
 diff -ruN a/crates/comp-verbs/src/map_inspection.rs b/crates/comp-verbs/src/map_inspection.rs
---- a/crates/comp-verbs/src/map_inspection.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/comp-verbs/src/map_inspection.rs	2026-12-19 07:35:34.281410236 +0100
+--- a/crates/comp-verbs/src/map_inspection.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/comp-verbs/src/map_inspection.rs	2026-12-20 13:24:34.460159842 +0100
 @@ -451,7 +451,7 @@
                  .duration_since(std::time::UNIX_EPOCH)
                  .unwrap_or_default()
@@ -1338,8 +1433,8 @@ diff -ruN a/crates/comp-verbs/src/map_inspection.rs b/crates/comp-verbs/src/map_
          let output = arg(argv, "out-dir").unwrap_or(&default);
          write_report(&io.cwd.join(output), comp, &mut report)?;
 diff -ruN a/crates/context/Cargo.toml b/crates/context/Cargo.toml
---- a/crates/context/Cargo.toml	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/Cargo.toml	2026-12-19 07:16:29.986377318 +0100
+--- a/crates/context/Cargo.toml	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/Cargo.toml	2026-12-20 13:24:34.473537761 +0100
 @@ -12,6 +12,8 @@
  core-registry = []
  
@@ -1369,8 +1464,8 @@ diff -ruN a/crates/context/Cargo.toml b/crates/context/Cargo.toml
  [dev-dependencies]
  # Stand-in upstream APIs in unit tests only; the runtime servers use
 diff -ruN a/crates/context/src/component_review/mod.rs b/crates/context/src/component_review/mod.rs
---- a/crates/context/src/component_review/mod.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/component_review/mod.rs	2026-12-19 07:16:30.016602073 +0100
+--- a/crates/context/src/component_review/mod.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/component_review/mod.rs	2026-12-20 13:24:34.489378438 +0100
 @@ -4,6 +4,7 @@
  mod lifecycle;
  mod manifest;
@@ -1407,8 +1502,8 @@ diff -ruN a/crates/context/src/component_review/mod.rs b/crates/context/src/comp
                      io.out(&format!("{}\n", json!({
                          "revision": state["packet"]["revision"],
 diff -ruN a/crates/context/src/component_review/server.rs b/crates/context/src/component_review/server.rs
---- a/crates/context/src/component_review/server.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/component_review/server.rs	2026-12-19 07:16:30.015671987 +0100
+--- a/crates/context/src/component_review/server.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/component_review/server.rs	2026-12-20 13:24:34.500288432 +0100
 @@ -93,13 +93,13 @@
      let server =
          SerialServer::bind(("127.0.0.1", port), MAX_DECISION + 1).map_err(|e| e.to_string())?;
@@ -1426,8 +1521,8 @@ diff -ruN a/crates/context/src/component_review/server.rs b/crates/context/src/c
              }
          }
 diff -ruN a/crates/context/src/component_review/store.rs b/crates/context/src/component_review/store.rs
---- a/crates/context/src/component_review/store.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/component_review/store.rs	2026-12-19 07:16:30.014712317 +0100
+--- a/crates/context/src/component_review/store.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/component_review/store.rs	2026-12-20 13:24:34.511216635 +0100
 @@ -19,7 +19,7 @@
      fs::create_dir_all(parent).map_err(|e| e.to_string())?;
      let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -1438,8 +1533,8 @@ diff -ruN a/crates/context/src/component_review/store.rs b/crates/context/src/co
          let mut f = fs::File::create(&temp)?;
          f.write_all(bytes)?;
 diff -ruN a/crates/context/src/component_review/tests.rs b/crates/context/src/component_review/tests.rs
---- a/crates/context/src/component_review/tests.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/component_review/tests.rs	2026-12-19 07:16:30.020394751 +0100
+--- a/crates/context/src/component_review/tests.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/component_review/tests.rs	2026-12-20 13:24:34.522344921 +0100
 @@ -141,7 +141,7 @@
      fn new() -> Self {
          let root = std::env::temp_dir().join(format!(
@@ -1450,8 +1545,8 @@ diff -ruN a/crates/context/src/component_review/tests.rs b/crates/context/src/co
          ));
          let project = root.join("project");
 diff -ruN a/crates/context/src/concept_seed.rs b/crates/context/src/concept_seed.rs
---- a/crates/context/src/concept_seed.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/concept_seed.rs	2026-12-19 07:16:29.991730208 +0100
+--- a/crates/context/src/concept_seed.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/concept_seed.rs	2026-12-20 13:24:34.533967960 +0100
 @@ -875,7 +875,7 @@
      }
  
@@ -1462,9 +1557,9 @@ diff -ruN a/crates/context/src/concept_seed.rs b/crates/context/src/concept_seed
          std::fs::create_dir_all(&dir).unwrap();
          dir
 diff -ruN a/crates/context/src/context_cli.rs b/crates/context/src/context_cli.rs
---- a/crates/context/src/context_cli.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/context_cli.rs	2026-12-19 07:16:30.000057816 +0100
-@@ -605,7 +605,17 @@
+--- a/crates/context/src/context_cli.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/context_cli.rs	2026-12-20 13:24:34.606354323 +0100
+@@ -600,7 +600,17 @@
              .map(|d| if d.as_os_str().is_empty() { std::path::PathBuf::from(".") } else { d })
              .collect()
      }
@@ -1484,8 +1579,8 @@ diff -ruN a/crates/context/src/context_cli.rs b/crates/context/src/context_cli.r
          std::env::split_paths(path_os)
              .filter(|d| !d.as_os_str().is_empty())
 diff -ruN a/crates/context/src/critique_storage.rs b/crates/context/src/critique_storage.rs
---- a/crates/context/src/critique_storage.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/critique_storage.rs	2026-12-19 07:16:30.005317873 +0100
+--- a/crates/context/src/critique_storage.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/critique_storage.rs	2026-12-20 13:24:34.616702566 +0100
 @@ -1036,7 +1036,7 @@
      fn tmp() -> String {
          let base = std::env::temp_dir().join(format!(
@@ -1496,8 +1591,8 @@ diff -ruN a/crates/context/src/critique_storage.rs b/crates/context/src/critique
              // A per-process counter: Windows' clock is coarse enough that two
              // parallel tests can share a nanosecond stamp and then delete each
 diff -ruN a/crates/context/src/design_compact.rs b/crates/context/src/design_compact.rs
---- a/crates/context/src/design_compact.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/design_compact.rs	2026-12-19 07:16:30.022938216 +0100
+--- a/crates/context/src/design_compact.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/design_compact.rs	2026-12-20 13:24:34.630238610 +0100
 @@ -199,7 +199,7 @@
          use std::io::Write;
          std::fs::OpenOptions::new().write(true).create_new(true).open(p)?.write_all(body.as_bytes())
@@ -1508,8 +1603,8 @@ diff -ruN a/crates/context/src/design_compact.rs b/crates/context/src/design_com
          .and_then(|_| fresh(&archive, &design))
          .and_then(|_| fresh(&tmp, &proposal))
 diff -ruN a/crates/context/src/detect_csp.rs b/crates/context/src/detect_csp.rs
---- a/crates/context/src/detect_csp.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/detect_csp.rs	2026-12-19 07:16:29.998326811 +0100
+--- a/crates/context/src/detect_csp.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/detect_csp.rs	2026-12-20 13:24:34.643122778 +0100
 @@ -227,7 +227,7 @@
              loop {
                  let root = std::env::temp_dir().join(format!(
@@ -1520,8 +1615,8 @@ diff -ruN a/crates/context/src/detect_csp.rs b/crates/context/src/detect_csp.rs
                  match std::fs::create_dir(&root) {
                      Ok(()) => return Self(root),
 diff -ruN a/crates/context/src/generate_image.rs b/crates/context/src/generate_image.rs
---- a/crates/context/src/generate_image.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/generate_image.rs	2026-12-19 07:16:30.027107395 +0100
+--- a/crates/context/src/generate_image.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/generate_image.rs	2026-12-20 13:24:34.656653531 +0100
 @@ -597,7 +597,7 @@
          let _proxy_lock = crate::http::PROXY_ENV_LOCK.lock().unwrap();
          let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
@@ -1541,8 +1636,8 @@ diff -ruN a/crates/context/src/generate_image.rs b/crates/context/src/generate_i
          std::fs::create_dir_all(&dir).unwrap();
          dir
 diff -ruN a/crates/context/src/http.rs b/crates/context/src/http.rs
---- a/crates/context/src/http.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/http.rs	2026-12-19 07:16:30.022328506 +0100
+--- a/crates/context/src/http.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/http.rs	2026-12-20 13:24:34.670579577 +0100
 @@ -24,13 +24,24 @@
  //! prefers `ALL_PROXY`, which is often `socks5://`. We opt in on this
  //! builder only, not globally via ureq's `proxy-from-env` feature.
@@ -1605,8 +1700,8 @@ diff -ruN a/crates/context/src/http.rs b/crates/context/src/http.rs
      use super::*;
      use ureq::rustls::pki_types::pem::PemObject;
 diff -ruN a/crates/context/src/lib.rs b/crates/context/src/lib.rs
---- a/crates/context/src/lib.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/lib.rs	2026-12-19 07:16:30.000972319 +0100
+--- a/crates/context/src/lib.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/lib.rs	2026-12-20 13:24:34.682836034 +0100
 @@ -60,6 +60,7 @@
  pub use generate_image::run as run_generate_image;
  pub mod question_page;
@@ -1616,8 +1711,8 @@ diff -ruN a/crates/context/src/lib.rs b/crates/context/src/lib.rs
  
  pub mod component_review;
 diff -ruN a/crates/context/src/palette.rs b/crates/context/src/palette.rs
---- a/crates/context/src/palette.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/palette.rs	2026-12-19 07:16:29.990689080 +0100
+--- a/crates/context/src/palette.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/palette.rs	2026-12-20 13:24:34.695760076 +0100
 @@ -14,7 +14,7 @@
  /// JS: Math.random() substitute; only used with no key.
  fn random_unit() -> f64 {
@@ -1628,8 +1723,8 @@ diff -ruN a/crates/context/src/palette.rs b/crates/context/src/palette.rs
      x = x.wrapping_mul(0xff51afd7ed558ccd);
      x ^= x >> 33;
 diff -ruN a/crates/context/src/serve_question.rs b/crates/context/src/serve_question.rs
---- a/crates/context/src/serve_question.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/serve_question.rs	2026-12-19 07:16:29.994001632 +0100
+--- a/crates/context/src/serve_question.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/serve_question.rs	2026-12-20 13:24:34.708467826 +0100
 @@ -488,7 +488,7 @@
      if !in_repo {
          return vec![];
@@ -1891,8 +1986,8 @@ diff -ruN a/crates/context/src/serve_question.rs b/crates/context/src/serve_ques
          std::fs::write(dir.join(".impeccable/questions/k1.flip.json"), r#"{"buildPath":"comp"}"#).unwrap();
          let (_, out) = run_captured(&dir, &["--wait", "--key", "k1", "--poll", "2"]);
 diff -ruN a/crates/context/src/signals.rs b/crates/context/src/signals.rs
---- a/crates/context/src/signals.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/signals.rs	2026-12-19 07:16:30.006952420 +0100
+--- a/crates/context/src/signals.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/signals.rs	2026-12-20 13:24:34.721858954 +0100
 @@ -7,7 +7,7 @@
  use crate::util::{exists, js_num, js_trim, json_pretty, opt_string, Env};
  use impeccable_common::Io;
@@ -1949,8 +2044,8 @@ diff -ruN a/crates/context/src/signals.rs b/crates/context/src/signals.rs
  
  const SCANNABLE_EXT: [&str; 11] = [".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".js", ".ts", ".vue", ".svelte", ".astro"];
 diff -ruN a/crates/context/src/staleness_deep.rs b/crates/context/src/staleness_deep.rs
---- a/crates/context/src/staleness_deep.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/staleness_deep.rs	2026-12-19 07:16:29.988712991 +0100
+--- a/crates/context/src/staleness_deep.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/staleness_deep.rs	2026-12-20 13:24:34.734702080 +0100
 @@ -604,7 +604,7 @@
      fn tmp() -> String {
          let base = std::env::temp_dir().join(format!(
@@ -1961,8 +2056,8 @@ diff -ruN a/crates/context/src/staleness_deep.rs b/crates/context/src/staleness_
              // A per-process counter: Windows' clock is coarse enough that two
              // parallel tests can share a nanosecond stamp and then delete each
 diff -ruN a/crates/context/src/surface_briefs.rs b/crates/context/src/surface_briefs.rs
---- a/crates/context/src/surface_briefs.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/surface_briefs.rs	2026-12-19 07:16:30.002548323 +0100
+--- a/crates/context/src/surface_briefs.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/surface_briefs.rs	2026-12-20 13:24:34.747962498 +0100
 @@ -362,7 +362,7 @@
      fn resolves_pre_hash_long_slug_briefs() {
          let root = std::env::temp_dir().join(format!(
@@ -1982,8 +2077,8 @@ diff -ruN a/crates/context/src/surface_briefs.rs b/crates/context/src/surface_br
          ));
          let root = root.to_string_lossy().into_owned();
 diff -ruN a/crates/context/src/telemetry.rs b/crates/context/src/telemetry.rs
---- a/crates/context/src/telemetry.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/context/src/telemetry.rs	2026-12-19 07:16:29.988210531 +0100
+--- a/crates/context/src/telemetry.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/context/src/telemetry.rs	2026-12-20 13:24:34.827295301 +0100
 @@ -385,7 +385,7 @@
      static COUNTER: AtomicU64 = AtomicU64::new(0);
      let n = COUNTER.fetch_add(1, Ordering::Relaxed);
@@ -1994,8 +2089,8 @@ diff -ruN a/crates/context/src/telemetry.rs b/crates/context/src/telemetry.rs
  
  struct LockGuard(String);
 diff -ruN a/crates/detect/Cargo.toml b/crates/detect/Cargo.toml
---- a/crates/detect/Cargo.toml	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/detect/Cargo.toml	2026-12-19 07:16:29.927829605 +0100
+--- a/crates/detect/Cargo.toml	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/detect/Cargo.toml	2026-12-20 13:24:34.838698672 +0100
 @@ -12,3 +12,5 @@
  serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
  regex = { workspace = true }
@@ -2003,8 +2098,8 @@ diff -ruN a/crates/detect/Cargo.toml b/crates/detect/Cargo.toml
 +# homescoop: std::process on wasm (WASIX); std's own types elsewhere.
 +wasix-command = { path = "../../homescoop-crates/wasix-command" }
 diff -ruN a/crates/detect/src/changed.rs b/crates/detect/src/changed.rs
---- a/crates/detect/src/changed.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/detect/src/changed.rs	2026-12-19 07:16:29.949846753 +0100
+--- a/crates/detect/src/changed.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/detect/src/changed.rs	2026-12-20 13:24:34.848720039 +0100
 @@ -8,7 +8,8 @@
  //! files git does not ignore, minus generated paths. Paths come back relative
  //! to cwd, so the scan reports them as if they had been typed.
@@ -2016,8 +2111,8 @@ diff -ruN a/crates/detect/src/changed.rs b/crates/detect/src/changed.rs
  use crate::config::ExtensionEntry;
  use crate::file_system::{
 diff -ruN a/crates/detect/src/engines.rs b/crates/detect/src/engines.rs
---- a/crates/detect/src/engines.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/detect/src/engines.rs	2026-12-19 07:16:29.951575758 +0100
+--- a/crates/detect/src/engines.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/detect/src/engines.rs	2026-12-20 13:24:34.859815617 +0100
 @@ -204,7 +204,23 @@
  impl UrlEngine for MissingUrlEngine {
      fn detect_url(&self, _url: &str, _options: &ScanOptions) -> Result<Vec<Finding>, EngineError> {
@@ -2044,8 +2139,8 @@ diff -ruN a/crates/detect/src/engines.rs b/crates/detect/src/engines.rs
 +    }
  }
 diff -ruN a/crates/hook/src/before_edit.rs b/crates/hook/src/before_edit.rs
---- a/crates/hook/src/before_edit.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/hook/src/before_edit.rs	2026-12-19 07:16:30.507838174 +0100
+--- a/crates/hook/src/before_edit.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/hook/src/before_edit.rs	2026-12-20 13:24:34.870750486 +0100
 @@ -515,7 +515,7 @@
      scan: &HookScanOptions,
  ) -> Result<Vec<Finding>, String> {
@@ -2056,8 +2151,8 @@ diff -ruN a/crates/hook/src/before_edit.rs b/crates/hook/src/before_edit.rs
      std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
      let tmp = dir.join(jsp::basename(file_path));
 diff -ruN a/crates/hook/src/hook_sessions.rs b/crates/hook/src/hook_sessions.rs
---- a/crates/hook/src/hook_sessions.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/hook/src/hook_sessions.rs	2026-12-19 07:16:30.505954460 +0100
+--- a/crates/hook/src/hook_sessions.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/hook/src/hook_sessions.rs	2026-12-20 13:24:34.882242191 +0100
 @@ -298,9 +298,12 @@
  
  fn atomic_write_json(session_dir: &Path, target: &Path, temp_tag: &str, body: &str) -> bool {
@@ -2073,8 +2168,8 @@ diff -ruN a/crates/hook/src/hook_sessions.rs b/crates/hook/src/hook_sessions.rs
      let mut opts = std::fs::OpenOptions::new();
      opts.write(true).create_new(true);
 diff -ruN a/crates/html/src/image_sampling.rs b/crates/html/src/image_sampling.rs
---- a/crates/html/src/image_sampling.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/html/src/image_sampling.rs	2026-12-19 07:16:30.181450304 +0100
+--- a/crates/html/src/image_sampling.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/html/src/image_sampling.rs	2026-12-20 13:24:34.896468363 +0100
 @@ -561,7 +561,7 @@
      let tmp = dir.join(format!(
          ".{}.{}.tmp",
@@ -2085,8 +2180,8 @@ diff -ruN a/crates/html/src/image_sampling.rs b/crates/html/src/image_sampling.r
      if std::fs::write(&tmp, text).is_ok() && std::fs::rename(&tmp, file).is_err() {
          let _ = std::fs::remove_file(&tmp);
 diff -ruN a/crates/live/Cargo.toml b/crates/live/Cargo.toml
---- a/crates/live/Cargo.toml	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/Cargo.toml	2026-12-19 07:16:30.390394748 +0100
+--- a/crates/live/Cargo.toml	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/Cargo.toml	2026-12-20 13:24:34.910498284 +0100
 @@ -15,7 +15,17 @@
  regex = { workspace = true }
  once_cell = { workspace = true }
@@ -2107,8 +2202,8 @@ diff -ruN a/crates/live/Cargo.toml b/crates/live/Cargo.toml
 +[target.'cfg(not(target_family = "wasm"))'.dependencies]
 +ureq = { version = "2", default-features = false, features = ["tls", "json"] }
 diff -ruN a/crates/live/src/bake.rs b/crates/live/src/bake.rs
---- a/crates/live/src/bake.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/bake.rs	2026-12-19 07:16:30.423034344 +0100
+--- a/crates/live/src/bake.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/bake.rs	2026-12-20 13:24:34.921956155 +0100
 @@ -739,7 +739,7 @@
  
      #[test]
@@ -2119,8 +2214,8 @@ diff -ruN a/crates/live/src/bake.rs b/crates/live/src/bake.rs
          std::fs::create_dir_all(dir.join("src")).unwrap();
          std::fs::create_dir_all(dir.join("node_modules/x")).unwrap();
 diff -ruN a/crates/live/src/browser_open.rs b/crates/live/src/browser_open.rs
---- a/crates/live/src/browser_open.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/browser_open.rs	2026-12-19 07:16:30.434010834 +0100
+--- a/crates/live/src/browser_open.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/browser_open.rs	2026-12-20 13:24:34.937392331 +0100
 @@ -12,7 +12,7 @@
  use crate::util::Env;
  use serde_json::Value;
@@ -2140,8 +2235,8 @@ diff -ruN a/crates/live/src/browser_open.rs b/crates/live/src/browser_open.rs
          std::fs::create_dir_all(dir.join(".impeccable")).unwrap();
          let cwd = dir.to_string_lossy().into_owned();
 diff -ruN a/crates/live/src/copy_edit_agent.rs b/crates/live/src/copy_edit_agent.rs
---- a/crates/live/src/copy_edit_agent.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/copy_edit_agent.rs	2026-12-19 07:16:30.427943733 +0100
+--- a/crates/live/src/copy_edit_agent.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/copy_edit_agent.rs	2026-12-20 13:24:34.949005453 +0100
 @@ -10,7 +10,7 @@
  use regex::Regex;
  use serde_json::{json, Map, Value};
@@ -2152,8 +2247,8 @@ diff -ruN a/crates/live/src/copy_edit_agent.rs b/crates/live/src/copy_edit_agent
  /// JS: parseCopyEditBatchResult(text)
  pub fn parse_copy_edit_batch_result(text: &str) -> Option<Value> {
 diff -ruN a/crates/live/src/dev_url.rs b/crates/live/src/dev_url.rs
---- a/crates/live/src/dev_url.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/dev_url.rs	2026-12-19 07:16:30.409649929 +0100
+--- a/crates/live/src/dev_url.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/dev_url.rs	2026-12-20 13:24:34.960878867 +0100
 @@ -4,7 +4,7 @@
  //! open the page.
  
@@ -2164,8 +2259,8 @@ diff -ruN a/crates/live/src/dev_url.rs b/crates/live/src/dev_url.rs
  
  /// Ports worth a knock when nothing narrows the search: Vite, Next, Astro,
 diff -ruN a/crates/live/src/gitignore.rs b/crates/live/src/gitignore.rs
---- a/crates/live/src/gitignore.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/gitignore.rs	2026-12-19 07:16:30.440819479 +0100
+--- a/crates/live/src/gitignore.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/gitignore.rs	2026-12-20 13:24:34.974581328 +0100
 @@ -170,7 +170,7 @@
      fn linked_worktree_resolves_to_the_common_dir_exclude() {
          let base = std::env::temp_dir().join(format!(
@@ -2176,8 +2271,8 @@ diff -ruN a/crates/live/src/gitignore.rs b/crates/live/src/gitignore.rs
          ));
          let _ = std::fs::remove_dir_all(&base);
 diff -ruN a/crates/live/src/live_accept.rs b/crates/live/src/live_accept.rs
---- a/crates/live/src/live_accept.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/live_accept.rs	2026-12-19 07:16:30.434676336 +0100
+--- a/crates/live/src/live_accept.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/live_accept.rs	2026-12-20 13:24:34.986391201 +0100
 @@ -264,7 +264,7 @@
      let tmp = format!(
          "{}.{}.{}.tmp",
@@ -2206,8 +2301,8 @@ diff -ruN a/crates/live/src/live_accept.rs b/crates/live/src/live_accept.rs
          std::fs::create_dir_all(dir.join("src")).unwrap();
          std::fs::create_dir_all(dir.join(".impeccable/live")).unwrap();
 diff -ruN a/crates/live/src/live_inject.rs b/crates/live/src/live_inject.rs
---- a/crates/live/src/live_inject.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/live_inject.rs	2026-12-19 07:16:30.439588225 +0100
+--- a/crates/live/src/live_inject.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/live_inject.rs	2026-12-20 13:24:35.002066711 +0100
 @@ -288,7 +288,7 @@
                  Some(r.name.as_str()),
                  Some(port),
@@ -2227,8 +2322,8 @@ diff -ruN a/crates/live/src/live_inject.rs b/crates/live/src/live_inject.rs
      let mut out = Map::new();
      out.insert("ok".into(), json!(any_inserted));
 diff -ruN a/crates/live/src/live_server.rs b/crates/live/src/live_server.rs
---- a/crates/live/src/live_server.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/live_server.rs	2026-12-19 07:16:30.421229130 +0100
+--- a/crates/live/src/live_server.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/live_server.rs	2026-12-20 13:24:35.014667086 +0100
 @@ -35,7 +35,7 @@
  use crate::util::{exists, jsp, println, read_dir_names_raw, safe_read, Env};
  use impeccable_common::Io;
@@ -2268,8 +2363,8 @@ diff -ruN a/crates/live/src/live_server.rs b/crates/live/src/live_server.rs
                  }
                  active_connections.fetch_add(1, Ordering::SeqCst);
 diff -ruN a/crates/live/src/manual_edits/mod.rs b/crates/live/src/manual_edits/mod.rs
---- a/crates/live/src/manual_edits/mod.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/manual_edits/mod.rs	2026-12-19 07:16:30.443775571 +0100
+--- a/crates/live/src/manual_edits/mod.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/manual_edits/mod.rs	2026-12-20 13:24:35.026678292 +0100
 @@ -39,12 +39,12 @@
  }
  
@@ -2288,8 +2383,8 @@ diff -ruN a/crates/live/src/manual_edits/mod.rs b/crates/live/src/manual_edits/m
      let status = cmd.status();
      matches!(status, Ok(s) if s.success())
 diff -ruN a/crates/live/src/project_ignores.rs b/crates/live/src/project_ignores.rs
---- a/crates/live/src/project_ignores.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/project_ignores.rs	2026-12-19 07:16:30.406678004 +0100
+--- a/crates/live/src/project_ignores.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/project_ignores.rs	2026-12-20 13:24:35.042622053 +0100
 @@ -221,7 +221,7 @@
          fn new() -> Tmp {
              let base = std::env::temp_dir().join(format!(
@@ -2300,8 +2395,8 @@ diff -ruN a/crates/live/src/project_ignores.rs b/crates/live/src/project_ignores
              ));
              let _ = std::fs::remove_dir_all(&base);
 diff -ruN a/crates/live/src/random.rs b/crates/live/src/random.rs
---- a/crates/live/src/random.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/random.rs	2026-12-19 07:16:30.405693876 +0100
+--- a/crates/live/src/random.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/random.rs	2026-12-20 13:24:35.056396723 +0100
 @@ -9,7 +9,7 @@
              .duration_since(std::time::UNIX_EPOCH)
              .map(|d| d.as_nanos())
@@ -2312,8 +2407,8 @@ diff -ruN a/crates/live/src/random.rs b/crates/live/src/random.rs
              x ^= x >> 33;
              x = x.wrapping_mul(0xff51afd7ed558ccd);
 diff -ruN a/crates/live/src/server_state.rs b/crates/live/src/server_state.rs
---- a/crates/live/src/server_state.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/server_state.rs	2026-12-19 07:16:30.430988034 +0100
+--- a/crates/live/src/server_state.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/server_state.rs	2026-12-20 13:24:35.069411391 +0100
 @@ -1555,15 +1555,15 @@
      let exe = std::env::current_exe()
          .map(|p| p.to_string_lossy().into_owned())
@@ -2335,8 +2430,8 @@ diff -ruN a/crates/live/src/server_state.rs b/crates/live/src/server_state.rs
      {
          Ok(c) => c,
 diff -ruN a/crates/live/src/server.rs b/crates/live/src/server.rs
---- a/crates/live/src/server.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/server.rs	2026-12-19 07:16:30.426177353 +0100
+--- a/crates/live/src/server.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/server.rs	2026-12-20 13:24:35.082286392 +0100
 @@ -63,19 +63,20 @@
  /// windows) with ignored stdio, then wait up to 10 s for a `server.json`
  /// written by a pid other than ours and return its record.
@@ -2365,8 +2460,8 @@ diff -ruN a/crates/live/src/server.rs b/crates/live/src/server.rs
      let mut result: Option<Value> = None;
      while Instant::now() < deadline {
 diff -ruN a/crates/live/src/source_lock.rs b/crates/live/src/source_lock.rs
---- a/crates/live/src/source_lock.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/source_lock.rs	2026-12-19 07:16:30.439123599 +0100
+--- a/crates/live/src/source_lock.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/source_lock.rs	2026-12-20 13:24:35.093207344 +0100
 @@ -75,7 +75,7 @@
          .duration_since(std::time::UNIX_EPOCH)
          .map(|d| d.as_nanos())
@@ -2386,8 +2481,8 @@ diff -ruN a/crates/live/src/source_lock.rs b/crates/live/src/source_lock.rs
                      "file": jsp::resolve(cwd, &[file]),
                  });
 diff -ruN a/crates/live/src/source_search.rs b/crates/live/src/source_search.rs
---- a/crates/live/src/source_search.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/source_search.rs	2026-12-19 07:16:30.408407509 +0100
+--- a/crates/live/src/source_search.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/source_search.rs	2026-12-20 13:24:35.105164759 +0100
 @@ -139,12 +139,12 @@
  }
  
@@ -2406,8 +2501,8 @@ diff -ruN a/crates/live/src/source_search.rs b/crates/live/src/source_search.rs
      let status = cmd.status();
      matches!(status, Ok(s) if s.success())
 diff -ruN a/crates/live/src/svelte_bridge.rs b/crates/live/src/svelte_bridge.rs
---- a/crates/live/src/svelte_bridge.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/live/src/svelte_bridge.rs	2026-12-19 07:16:30.446666163 +0100
+--- a/crates/live/src/svelte_bridge.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/live/src/svelte_bridge.rs	2026-12-20 13:24:35.115940711 +0100
 @@ -14,11 +14,19 @@
  use serde_json::{json, Value};
  use std::collections::HashMap;
@@ -2458,8 +2553,8 @@ diff -ruN a/crates/live/src/svelte_bridge.rs b/crates/live/src/svelte_bridge.rs
                  column: None,
              })?;
 diff -ruN a/crates/skills/Cargo.toml b/crates/skills/Cargo.toml
---- a/crates/skills/Cargo.toml	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/skills/Cargo.toml	2026-12-19 07:16:30.448635918 +0100
+--- a/crates/skills/Cargo.toml	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/skills/Cargo.toml	2026-12-20 13:24:35.130085216 +0100
 @@ -14,8 +14,18 @@
  regex = { workspace = true }
  once_cell = { workspace = true }
@@ -2482,8 +2577,8 @@ diff -ruN a/crates/skills/Cargo.toml b/crates/skills/Cargo.toml
 +ureq = { version = "2", default-features = false, features = ["tls", "json"] }
  libc = "0.2"
 diff -ruN a/crates/skills/src/bundle_signature.rs b/crates/skills/src/bundle_signature.rs
---- a/crates/skills/src/bundle_signature.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/skills/src/bundle_signature.rs	2026-12-19 07:16:30.463948838 +0100
+--- a/crates/skills/src/bundle_signature.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/skills/src/bundle_signature.rs	2026-12-20 13:24:35.143401843 +0100
 @@ -2,7 +2,6 @@
  //! public keys compiled into this binary, never anything in a download.
  use once_cell::sync::Lazy;
@@ -2527,8 +2622,8 @@ diff -ruN a/crates/skills/src/bundle_signature.rs b/crates/skills/src/bundle_sig
  mod tests {
      use super::*;
 diff -ruN a/crates/skills/src/bundle.rs b/crates/skills/src/bundle.rs
---- a/crates/skills/src/bundle.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/skills/src/bundle.rs	2026-12-19 07:16:30.461527081 +0100
+--- a/crates/skills/src/bundle.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/skills/src/bundle.rs	2026-12-20 13:24:35.217687505 +0100
 @@ -1211,7 +1211,7 @@
          static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
          let dir = std::env::temp_dir().join(format!(
@@ -2539,8 +2634,8 @@ diff -ruN a/crates/skills/src/bundle.rs b/crates/skills/src/bundle.rs
          ));
          std::fs::create_dir_all(&dir).unwrap();
 diff -ruN a/crates/skills/src/commands.rs b/crates/skills/src/commands.rs
---- a/crates/skills/src/commands.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/skills/src/commands.rs	2026-12-19 07:16:30.462725710 +0100
+--- a/crates/skills/src/commands.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/skills/src/commands.rs	2026-12-20 13:24:35.293277254 +0100
 @@ -336,6 +336,10 @@
          if answer.is_empty() && !defaults.is_empty() {
              return Ok(unique_providers(defaults));
@@ -2582,8 +2677,8 @@ diff -ruN a/crates/skills/src/commands.rs b/crates/skills/src/commands.rs
      }
  }
 diff -ruN a/crates/skills/src/util.rs b/crates/skills/src/util.rs
---- a/crates/skills/src/util.rs	2026-12-12 04:58:38.000000000 +0100
-+++ b/crates/skills/src/util.rs	2026-12-19 07:16:30.458668073 +0100
+--- a/crates/skills/src/util.rs	2026-12-13 04:54:30.000000000 +0100
++++ b/crates/skills/src/util.rs	2026-12-20 13:24:35.305183710 +0100
 @@ -245,6 +245,11 @@
      {
          std::os::windows::fs::symlink_dir(target, path).map_err(|e| node_error("symlink", path, &e))

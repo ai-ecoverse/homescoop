@@ -13,14 +13,14 @@ inputs:
   - scripts/build-common.sh
   - scripts/rust-wasm-refresh-alloc.rs
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
-version: "0.1.46"
+version: "0.1.47"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
-summary: "impeccable engine 0.1.46 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
+summary: "impeccable engine 0.1.47 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
 source:
   url: "https://github.com/pbakaus/impeccable/archive/refs/tags/engine-v{{version}}.tar.gz"
-  sha256: "b17dc431f3fcbc8d002c5ca41aadc503f504a330b7b70d8d95b86a2ac71c0db5"
+  sha256: "6688d1a5fe0ce75867590de74d89dad0357c0c19c77dd97dbf29b2d6c9fa51ef"
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 80MiB
@@ -443,3 +443,28 @@ about:
     cert/deep.mjs a finding at the innermost of 2000 nested divs, and
     cert/journal.mjs 0.1.43's JSONC and empty-file rows for Cursor,
     Antigravity, Copilot, Claude Code and Codex.
+    0.1.47-1: 0001 rebased onto engine-v0.1.47 by a three-way merge. CI's
+    patch rejected five router.rs hunks and one of loop_install.rs. In
+    router.rs: the boot's variable clears (upstream also clears the
+    account-served DESIGN.md pair there, on every target), the account arms
+    and their wasm refusal (upstream removed uploads, so it now answers
+    Unknown command, and added the hidden design-file-refresh, which refuses
+    with the other account verbs), the hooks arm (the new hooks trust) and
+    sign_in_summary, which now takes the account's setup. In loop_install.rs
+    the closed-sign-in line became a function naming the command. hooks
+    trust approves Impeccable's user-level hooks through codex app-server
+    and hermes plugins enable; on wasm it refuses with "needs the codex and
+    hermes CLIs; not available in this build yet", and so do install,
+    update, skills install and skills update with --trust-hooks, before
+    anything is written (cert/trust.mjs). The new hook_trust.rs is native
+    only, and the approval step after install and update stays in their
+    native arms, where Codex's trust sat since 0.1.42. design-lookup and
+    context read an account-served DESIGN.md only when signed in, so on wasm
+    both read the repository's own. loop, install and loop connect now spell
+    their next command the way the run was started (account's next_step.rs,
+    built into the cli on wasm as crate::account_shim beside its config.rs).
+    Upstream's update without --yes fails fast when stdin isn't a terminal,
+    which on WASI is every run (cert/update.mjs), and Grok Build TUI (.grok)
+    is retired on every target. The new std::process::id() calls are all in
+    tests. No new crates. detect --json over the stress site ends at 80 MiB
+    with the same findings as 0.1.46-1, so the heap stays at 80 MiB.
