@@ -32,3 +32,15 @@ jq.wasm is an Emscripten `-pthread` build (jq's configure adds it), so it has a 
 1.8.2-6 links `-sINITIAL_MEMORY` from recipe.yaml's `wasm.initial-memory` (64 MiB, from a 48 MiB measured peak) and drops its line from `scripts/threaded-heap-allowlist.txt`.
 
 `cert/heap.mjs` runs 4 rounds of five jq workloads over 25,000 objects (2.7 MB of JSON), polling the process's VmSize from `/proc/<pid>/status`, and asserts the right output, 0 wasm traps and a VmSize that stays at 65,536 kB. On the published 1.8.2-5 (slicc-kernel 1.143.5) it FAILs: the memory starts at 16 MiB and grows to 28 MiB (generate), 40 MiB (select), 48 MiB (group_by, sort_by) and 17 MiB (--stream).
+
+## cert/filters.mjs: the vendored Oniguruma and the command line (homescoop#1637; 2026-12-20)
+
+Cert-only. These are coverage rows, so the published package passes them: 1.8.2-6 passes all 46 rows (138 assertions) on the cert kernel, the dev-pin slicc-kernel 1.205.7.
+
+- **Upstream's output.** Each row's expected stdout, stderr and rc is what upstream jq 1.8.2 gives. I built it natively on macOS from the same tarball (sha256 `71b8d6e8…af3af`, `--with-oniguruma=builtin`) and ran the same spec through a stand-in `ctx` that spawns that jq: 138 of 138 pass.
+  - Where the jq 1.8 manual has an example, the row is that example.
+  - Elsewhere the row comes from upstream's `tests/onig.test`, `base64.test` or `jq.test`, or from the native run (the `\p{...}` classes, which no upstream test covers).
+  - In the manual, the unmatched group in `match("foo (?<bar123>bar)? foo"; "ig")` shows `"length"` before `"string"`. jq 1.8.2 prints `"string"` first, and the row uses jq's order.
+- **No Oniguruma.** Native jq 1.8.2 built with `--without-oniguruma`: FAIL, 63 of 138. All 21 regex rows fail with `jq: error (at <unknown>): jq was compiled without ONIGURUMA regex library. match/test/sub and related functions are not available.`, rc 5. The 25 command-line rows pass.
+- **1.8.1-1 from npm**: FAIL, 1 of 138. Its runtime error reads `Cannot index number with string "a"`, where 1.8.2 says `Cannot index number with string ("a")`. The row follows upstream, so an upstream bump that changes the text shows up here.
+- **Every row is live.** A one-line change that adds 1 to every row's expected rc fails 46 of 46 rows.

@@ -19,3 +19,12 @@ input exits non-zero.
 ## 1.15.0-6: shim drift (homescoop#1491; 2026-10-20)
 
 1.15.0-6 links the updated `shims/slicc`: a failed posix_spawn `open()` file action returns its errno (#1302), an empty `envp` stays empty, getaddrinfo reads `/etc/hosts` first (#580), `slicc-env.js` builds the environment from the kernel's values only, and on kernels that don't answer uname(2) the node name comes from `/etc/hostname`, `HOSTNAME`, then `slicc`. On #1491, npm-parity found that the build differs from the published 1.15.0-5 in `THIRD-PARTY-NOTICES.md` and `bin/gzip`, so this is a packaging bump. The package's own code is unchanged. `THIRD-PARTY-NOTICES.md` also gains the slicc-shims section that every wasm linking the shims now carries (homescoop#1388). The behaviour tests are `shims/slicc/test`'s spawn, resolve and uname tests.
+
+## cert/nonroot.mjs: gzip as a user (homescoop#1182; 2026-12-20)
+
+Cert-only. These are coverage rows, so the published package passes them: 1.15.0-6 passes all 25 assertions on the cert kernel, slicc-kernel 1.73.3, under users enforce. 1.15.0-1 and 1.15.0-4 pass them too.
+
+- **`--users off`** (`run.mjs --package gzip --spec nonroot.mjs --users off --soft`, 1.15.0-6): FAIL, 16 of 25 assertions, all of them in the refusal rows and the checks after them. alice's `gzip -c /tmp/gzr` writes root's 0600 file to stdout, compressed, with rc 0 instead of `gzip: /tmp/gzr: Permission denied`, rc 1. bob's `gzip -c` of alice's 0600 file works, and so do his `gzip` and `gunzip` into her 0755 dir, so her `pub` and `pub2.gz` are gone and root's `gzip -k pub` finds no file.
+- **1.13.0-1 from npm**: FAIL, 6 of 25. Its `gunzip` doesn't decompress (`gunzip: a.gz already has .gz suffix -- unchanged`), so the round trip and bob's `gunzip` row fail.
+- **The messages are upstream's.** gzip 1.15's `write_err` prints `\ngzip: <output>: Permission denied` (with the leading newline) and exits 1 when it can't create the output. `progerror` prints `gzip: <input>: Permission denied` when it can't open the input.
+- **Every assertion is live.** A wrapper around the spec breaks each expectation by one character: it appends `!` to each expected string, adds 1 to each expected rc and adds a line to each expected listing. With it, 25 of 25 assertions fail.
