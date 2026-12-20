@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -126,6 +126,25 @@ test("NEGATIVE: build-date.mjs fails a bump that kept the old release's build.da
     assert.match(missing.stderr, /^build-date: FAIL can't read the committer date of f{40} from file:/);
     assert.doesNotMatch(missing.stdout, /PASS/);
   } finally {
+    rmSync(up.dir, { recursive: true, force: true });
+  }
+});
+
+test('build-date.mjs prints its verdict when run through a symlinked checkout, as on CI\'s build root', () => {
+  const up = upstream();
+  const link = mkdtempSync(join(tmpdir(), 'wasi-html-to-markdown-link-'));
+  try {
+    const packages = join(link, 'packages');
+    symlinkSync(fileURLToPath(new URL('../', pkg)), packages, 'dir');
+    const script = join(packages, 'wasi-html-to-markdown', 'test', 'build-date.mjs');
+    const ok = spawnSync(process.execPath, [script, up.repo, up.v252, '2026-06-07T12:48:53Z'], { encoding: 'utf8', env });
+    assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    assert.equal(ok.stdout, `build-date: PASS build.date 2026-06-07T12:48:53Z is the committer date of ${up.v252}\n`);
+    const stale = spawnSync(process.execPath, [script, up.repo, up.v253, '2026-06-07T12:48:53Z'], { encoding: 'utf8', env });
+    assert.equal(stale.status, 1, stale.stdout + stale.stderr);
+    assert.match(stale.stderr, /^build-date: FAIL build\.date is 2026-06-07T12:48:53Z, /);
+  } finally {
+    rmSync(link, { recursive: true, force: true });
     rmSync(up.dir, { recursive: true, force: true });
   }
 });
