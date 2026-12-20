@@ -47,5 +47,16 @@ about:
     process worker and in the async process host (JSPI), which trapped
     (status 70) instead of throwing a RangeError. The default limit on
     WASI is 256 KiB (--stack-size sets another) and the C stack 512 KiB.
+    0004-quickjs-count-JSON-and-regexp-nesting-against-the-stack-limit-on-WASI.patch:
+    QuickJS's check measures the C stack in linear memory, where a level
+    of JSON.parse, JSON.stringify, a reviver or a regexp group or v-flag
+    class takes 17 to 128 bytes against 180 to 530 on V8's own stack, so
+    256 KiB let deep JSON (5,000 levels) or a regexp nested 2,000 groups
+    exhaust the engine's stack first (status 70). On WASI each of those
+    five functions reserves about three quarters of its V8 frame in linear
+    memory (80 to 272 bytes), and QuickJS throws its RangeError (regexp:
+    SyntaxError "stack overflow") after about 1,200 JSON levels or 600
+    groups. The linked C stack size cannot do it: the shadow stack is not
+    the one that runs out.
     THIRD-PARTY-NOTICES.md has wasi-libc (wasi-sdk-34), musl, cloudlibc,
     compiler-rt's builtins and the Unicode data in libunicode-table.h.

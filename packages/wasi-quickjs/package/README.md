@@ -24,7 +24,7 @@ timers (`os.setTimeout`, `os.sleepAsync`) and `std.exit`. `--std` makes
 
 `bin/qjs.wasm` is QuickJS-NG `0.18.0` from its release source, built by
 homescoop as upstream builds its `qjs-wasi.wasm` (CMake with wasi-sdk 34),
-with three patches:
+with four patches:
 
 - **The working directory.** wasi-libc starts every program in `/`, so
   `std.loadFile('tmp/f')` in `/home/u` read `/tmp/f`, and `os.getcwd()` was
@@ -41,6 +41,12 @@ with three patches:
   smaller and upstream's limit let it run out first (the process ended).
   About 750 nested JS calls fit. `--stack-size <KiB>` sets another limit;
   above about 400 the process can end instead of throwing.
+- **Deep JSON and regexps.** Each level of `JSON.parse`, `JSON.stringify`
+  and a regexp's groups also counts its share of the wasm engine's stack
+  towards that limit, so data or patterns nested too deep throw as upstream
+  does (`RangeError`, or `SyntaxError: stack overflow` for a regexp) where
+  the process used to end. About 1,200 levels of JSON and 600 nested
+  regexp groups fit.
 
 **Memory.** The module's initial memory is 704 KiB (11 wasm pages): the
 linker's minimum, static data plus 512 KiB of C stack. The heap grows as a
@@ -67,10 +73,11 @@ or terminal modes:
 - the REPL's raw mode: on a terminal the REPL reads whole lines, `^D`
   doesn't end it (`.quit` does, or `^C`).
 
-Data nested thousands of levels deep (`JSON.stringify` of an array 7,000
-levels deep) can still exhaust the wasm engine's stack in a browser or the
-async process host, which ends the process rather than throwing; 1,000
-levels work.
+Some other deep recursion inside the engine can still exhaust the wasm
+engine's stack in a browser, which ends the process rather than throwing:
+source code nested a few hundred levels deep (an array literal in `eval`),
+chains of hundreds of bound functions, and very deep proxies or
+`flat(Infinity)`.
 
 Certified on slicc-kernel in the browser and on Node, with
 `createNodeKernel()` and `createNodeKernel({ blocking: 'async' })`: `-e`, a
