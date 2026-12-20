@@ -110,3 +110,64 @@ README of the published `@ai-ecoverse/wasi-ntfy@2.32.0-2` tarball
 (2026-12-19), it fails with `The input did not match the regular expression
 /On seven, \`slicc ntfy setup\` gives \`ntfy\` its token/`; against this
 README it passes.
+
+## 2.32.0-4 against 2.32.0-3: default credentials only to `default-host`
+
+2.32.0-4 adds `0003-default-credentials-host.patch`. Built by
+`scripts/host-run.sh wasi-ntfy` (Go 1.27.1, macOS arm64, 2026-12-19),
+`bin/ntfy.wasm` is sha256
+`9a205a5e6ec3db91f69b9905bc6ed90184d965d78d48ffe2c7a01f5d956a7a36`. The same
+build with only 0001 and 0002 gives `16e635a0…`, the `bin/ntfy.wasm` of
+2.32.0-2 and 2.32.0-3, so a local build matches CI's. Two builds in
+different directories gave the same `package.tgz`.
+
+`cert/lib/hosts.mjs` holds 23 cases. `default-host.mjs` runs them in the
+browser cert, and `test/e2e/default-host.test.mjs` runs them on the Node
+entry with a transport that records each request as `ctx.serve` does. With
+the published 2.32.0-2 (`npm pack @ai-ecoverse/wasi-ntfy@2.32.0-2`, tarball
+sha256 `12267d14…`, the same `ntfy.wasm` as 2.32.0-3) in place of
+`package/`, `node --test
+e2e/default-host.test.mjs` passes 11 cases and fails 12. The 11 are what has
+to keep working: the default host by topic, in capitals with a trailing dot
+and with `:443`; `--token`, `NTFY_TOKEN` and `NTFY_USER` to another host;
+`default-user` on the default host; `sub --poll` on the default host, and
+with `--token` or `NTFY_TOKEN` to another host; a streaming `sub` on the
+default host. Each of the 12 sends a credential where none may go:
+
+- `pub` to `https://other.test`, `https://ntfy.test:8443`, `http://ntfy.test`
+  and `https://ntfy.test.evil.test`, and `pub --wait-cmd` to
+  `https://other.test`: `Bearer tk_certhome0gatewaydefault00000`, where `''`
+  was expected.
+- `pub` to `https://ntfy.test@evil.test/alerts`: the same token. The patched
+  client sends only the URL's own user part (`Basic bnRmeS50ZXN0Og==`, that
+  is `ntfy.test:`), as Go does for a URL with a user and no Authorization.
+- `pub` with `default-user` to another host: `Basic cGhpbDpzM2NyZXQ=`
+  (`phil:s3cret`).
+- `pub alerts` with a `default-token` and no `default-host`: the token goes
+  to `https://ntfy.sh/alerts`.
+- `sub --poll` and a streaming `sub` to `https://other.test`: the token.
+- `sub --from-config --poll https://fourth.test/cli`: the entry
+  `https://third.test/logs`, which has no token of its own, gets the default
+  token, and `https://fourth.test/cli` gets the entry before it's
+  `Basic cGhpbDpzM2NyZXQ=`.
+- `sub --from-config`, streaming: `https://third.test/logs` gets the default
+  token.
+
+Built with 0003 but without its `doPoll` hunk (`ntfy.wasm` sha256
+`b5103ca1…`), only the `--from-config --poll` case fails:
+`https://third.test/logs` gets the earlier entry's
+`Bearer tk_certhome0entryowntoken000000`, and `https://fourth.test/cli`
+gets `Basic cGhpbDpzM2NyZXQ=`.
+
+`other-server.mjs` (2.32.0-3) pinned upstream's behaviour: its first step
+expected the `default-token` at `https://other.test`. It now expects no
+Authorization there, the same request as the `pub, another host` case, which
+2.32.0-3's bytes fail as shown above.
+
+`readme.mjs`'s four new checks, run with Node's `assert/strict` against
+2.32.0-3's README (#2656), all fail. The first is `The input was expected to
+not match the regular expression /to that server too/`, for its sentence
+that `ntfy` sends the gateway's `default-token` to other servers too. The
+other three are `The input did not match the regular expression`, starting
+with
+``/`ntfy` sends `default-token` \(or `default-user` and `default-password`\) only\s+to the server in `default-host`: the same scheme, host and port\./``.

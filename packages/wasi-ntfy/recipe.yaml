@@ -37,5 +37,9 @@ about:
     patches/0002-gateway-contract.patch: resume with since=<last id>,
     Retry-After honoured, auth errors end ntfy sub, oversize messages
     refused before any request.
+    patches/0003-default-credentials-host.patch: client.yml's
+    default-token, default-user and default-password go only to the
+    server in default-host (same scheme, host and port), and nowhere when
+    default-host isn't set.
     build.date is the tag commit's time (2026-10-18T12:30:13Z) as a Unix
     time, which is what upstream's Makefile passes.
