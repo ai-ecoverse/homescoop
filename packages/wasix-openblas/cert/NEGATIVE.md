@@ -37,3 +37,13 @@ cert/obblock.c adds 44 rows to the cert, and the published 0.3.34-1 tarball (sha
 - **The other triangle written** (`dpotrf_` sets one entry of the unreferenced triangle to 0): both tridiagonal `dpotrf_` rows fail with `other-triangle=written`.
 
 Every one of the 44 rows fails in at least one of these runs. cert/obblock.mjs also fails if a row is missing, renamed or out of order, or if the final `obblock ok 44 rows, 0 bad` line or exit status 0 is missing.
+
+## #2646: obprobe links the whole archive (cert only, 2026-12-19)
+
+obprobe's cert/meta.json `ldflags` put `-Wl,--whole-archive <pkg>/lib/libopenblas.a -Wl,--no-whole-archive` ahead of pkg-config's flags, so every object in the archive has to resolve under `-Wl,--fatal-warnings`, as py-numpy links it. The published 0.3.34-1 tarball (sha256 `eeeaa693…6e14e`) is certified as is: obprobe links, and cert/probe.mjs and cert/obblock.mjs pass on the cert kernel (slicc-kernel 1.132.1 Node entry; macOS, wasixcc 0.4.7, wasix-sysroot -38). The linked obprobe has no `env` function imports, so nothing is left for a dynamic loader to fill in.
+
+- **What a plain link checks.** With pkg-config's `-lopenblas` only, wasm-ld takes 158 of the archive's 3,708 objects (`-Wl,-Map`), and obprobe exports 2,132 symbols. With the whole archive it takes 3,686 (the other 22 have no sections) and exports 5,674. `zheevd_`, `zgemm_`, `sgemm_`, `dgesdd_`, `ssyevd_`, `zpotrf_` and `cblas_zdotc_sub` are missing from the plain link, and so are `slaed3_`, `slaed4_`, `slacpy_` and `slaset_`, the single-precision half of #1173's void/int mismatches: a plain link of obprobe never checked those (obblock's `ssyevd_` pulls them into obblock).
+- **A stray object.** One extra object was added to scratch copies of that archive (`llvm-ar q`, not committed). The previous harness and meta.json still pass both, because nothing obprobe or obblock calls pulls the object in. With obprobe's `ldflags`, the link fails:
+  - `homescoop_stray_()` calls an undefined `homescoop_missing_()`: `wasm-ld: error: …/libopenblas.a(stray-undef.o): undefined symbol: homescoop_missing_`.
+  - `homescoop_stray_()` calls `dlacpy_` through a `void` prototype: `wasm-ld: error: function signature mismatch: dlacpy_`, with `-> void` in `stray-sig.o` and `-> i32` in `dlacpy.o`.
+- **Bad values.** scripts/wasix-lib-cert.mjs checks every probe's `ldflags` before it installs the toolchain. `-Wl,--no-fatal-warnings` in obprobe's list stops the run with `cert/meta.json probe obprobe: ldflags -Wl,--no-fatal-warnings would let a bad link pass: a warning, an unresolved symbol or a duplicate`. scripts/test/wasix-lib-cert.test.mjs covers the rest.

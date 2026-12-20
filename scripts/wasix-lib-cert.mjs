@@ -20,6 +20,7 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, wr
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { probeLdflags, probeLink } from './wasix-lib-cert-link.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -31,6 +32,7 @@ if (!name || !opt('--tarball')) {
 }
 const pkgDir = join(root, 'packages', name);
 const meta = JSON.parse(readFileSync(join(pkgDir, 'cert/meta.json'), 'utf8'));
+for (const p of meta.probes) probeLdflags(p, '');
 const work = mkdtempSync(join(tmpdir(), `${name}-cert-`));
 const sh = (cmd, argv, o = {}) => execFileSync(cmd, argv, { stdio: ['ignore', 'pipe', 'inherit'], ...o }).toString();
 const FLAVOURS = {
@@ -69,6 +71,7 @@ try {
         env: { ...process.env, PKG_CONFIG_PATH: pc, PKG_CONFIG_LIBDIR: pc, PKG_CONFIG_SYSROOT_DIR: '' },
       }).trim().split(/\s+/).filter(Boolean);
       console.log(`   pkg-config ${p.pkg.join(' ')}: ${flags.join(' ').replaceAll(pkg, '<pkg>')}`);
+      if (p.ldflags) console.log(`   ldflags: ${probeLdflags(p, join(pkg, f.lib)).join(' ').replaceAll(pkg, '<pkg>')}`);
       // p.cc: a compiler driver the package ships (wasix-f2c's bin/gfortran),
       // given a copy of the source, since it may write next to it.
       let src = join(pkgDir, p.src);
@@ -77,7 +80,7 @@ try {
         writeFileSync(join(work, 'src', cmd, p.src.split('/').pop()), readFileSync(src));
         src = join(work, 'src', cmd, p.src.split('/').pop());
       }
-      sh(p.cc ? join(pkg, p.cc) : 'wasixcc', ['-O2', src, ...flags, '-Wl,--fatal-warnings', '-o', join(probes, `bin/${cmd}.wasm`)], {
+      sh(p.cc ? join(pkg, p.cc) : 'wasixcc', probeLink(p, { src, lib: join(pkg, f.lib), flags, out: join(probes, `bin/${cmd}.wasm`) }), {
         env: { ...env, ...f.env },
       });
       commands[cmd] = { wasm: `bin/${cmd}.wasm` };
