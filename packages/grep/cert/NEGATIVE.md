@@ -52,3 +52,15 @@ How each row fails:
 - **grep -r /root.** With `--users off` cone's grep reads root's 0700 `/root`, and the row fails: `cone: grep -r homescoop-needle /root: rc=1` (1 !== 2).
 
 The expected bytes are GNU grep 3.12 run on the host as a non-root user: an unreadable directory gives `grep: <dir>: Permission denied`, rc 2.
+
+## cert/perl-regexp-edge.mjs: -P, egrep and fgrep edges (homescoop#1222; 2026-12-20)
+
+This is cert-only coverage, so the published 3.12.0-8 passes the new rows, and so does 3.12.0-7. `perl-regexp-edge.mjs` and the other specs pass on the dev-pin slicc-kernel 1.205.7 with users enforce. Every expected stdout, stderr and rc is from native GNU grep 3.12 built with PCRE2 10.49 and no JIT, both from the recipe's pinned tarballs, as the package builds them.
+
+On npm's 3.12.0-6 every row fails (each row was run with its assertions logged instead of thrown):
+
+- **egrep and fgrep on stdin, with -f and -r.** 3.12.0-6 ran them as plain grep: `egrep 'x|q'` on stdin prints nothing with rc 1, `fgrep x.y` also matches `xzy`, `egrep -rn 'x|z' d` finds nothing, and none of them prints the obsolescence warning.
+- **-P on UTF-8, -zP, and the backtracking limit.** Each is rc 2 with `grep: Perl matching not supported in a --disable-perl-regexp build`.
+- **grep -V.** It has no `grep -P uses PCRE2 10.49 2026-09-28` line.
+
+The `LC_ALL=C.UTF-8` and `LC_ALL=C` rows run the same pattern and expect different output (`wör` and 3, then `wor` and 2). A grep that ignored the locale would fail one of each pair.

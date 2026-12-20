@@ -36,10 +36,7 @@ const NO_USERS_ENFORCE = [
 
 const USERS_KERNEL_FLOOR = '1.57.0';
 
-const USERS_ON_KERNEL_WITHOUT_USERS = {
-  'ncurses-utils': '#1850',
-  patch: '#1851',
-};
+const USERS_ON_KERNEL_WITHOUT_USERS = {};
 
 function recipes(dir = root) {
   return readdirSync(join(dir, 'packages'))
