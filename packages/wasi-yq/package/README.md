@@ -44,14 +44,14 @@ This is the real yq, so expressions, flags and output are upstream's.
 
 ## Build
 
-`yq.wasm` is yq `4.54.3` (tag `v4.54.3`, commit `f2944b8`), built by
+`yq.wasm` is yq `4.55.1` (tag `v4.55.1`, commit `c445872`), built by
 homescoop with Go 1.27.3, `GOOS=wasip1 GOARCH=wasm`, from vendored modules
 (go.sum checked), with upstream's release flags (`-s -w`). No patches: every
 module it links builds for wasip1 as it is. It needs no slicc-kernel imports
 beyond WASI preview1, and the build is reproducible. The wasm is about
 26 MB (6 MB in the npm tarball), since it has all of upstream's formats.
 
-The build also compiles the same source natively and runs the cert's 41
+The build also compiles the same source natively and runs the cert's 59
 cases (`test/goldens.mjs`) with it against the committed goldens
 (`test/fixtures/expected.json`), so the cert's byte-for-byte comparisons are
 with native yq. To refresh them after a version bump, run
@@ -59,8 +59,10 @@ with native yq. To refresh them after a version bump, run
 
 Certified under slicc-kernel users `enforce`: a GitHub Actions workflow and
 a k8s manifest read and edited in place with comments kept, front matter,
-YAML, JSON, TOML and XML in and out, `eval-all`, `env()`/`strenv()`, the
-errors, a 4 MB file, each compared byte for byte with native yq; `-i` on
+YAML, JSON, TOML, XML, INI, CSV/TSV, properties, HCL and Lua in and out,
+`eval-all`, `env()`/`strenv()`, `load()`, `--security-disable-file-ops`,
+`--security-disable-env-ops` and the `system` operator refused by default,
+the errors, a 4 MB file, each compared byte for byte with native yq; `-i` on
 another user's file is refused; the licence and notices.
 
 MIT; see `LICENSE` and `THIRD-PARTY-NOTICES.md`. `github.com/hashicorp/hcl/v2`

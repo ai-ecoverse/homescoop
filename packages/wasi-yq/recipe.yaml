@@ -3,15 +3,15 @@ builder: host
 runner: pool
 reproducible: true
 # renovate: datasource=github-tags depName=mikefarah/yq extractVersion=^v(?<version>4\..*)$
-version: "4.54.3"
+version: "4.55.1"
 npm: "@ai-ecoverse/wasi-yq"
-summary: "yq 4.54.3 for slicc WASI preview1 (command yq)"
+summary: "yq 4.55.1 for slicc WASI preview1 (command yq)"
 source:
-  url: "https://github.com/mikefarah/yq/archive/f2944b823f84906a127dbd29e4c2a3e60c4e550e.tar.gz"
-  sha256: "785a5fa7a35db485d9769c838c5558fec24db772176d7c897ad48c715f4805a7"
+  url: "https://github.com/mikefarah/yq/archive/c445872bc57a912fb752f753abb620fd249f8f09.tar.gz"
+  sha256: "a8e4070f2b9ba913d0f88eb6556bd7ee18cde46bf530a81e218ea0defd239bf5"
   tag: "v{{version}}"
-  commit: "f2944b823f84906a127dbd29e4c2a3e60c4e550e"
-  tree: "dfe36c54e8239e4e733f029982bd0c2c19d46c5e"
+  commit: "c445872bc57a912fb752f753abb620fd249f8f09"
+  tree: "cf7ac0a7b03c06a008ff506e336aee4145686a63"
 toolchain:
   go: "1.27.3"
   go_sha256_linux_x64: "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
@@ -24,7 +24,7 @@ about:
   homepage: https://github.com/mikefarah/yq
   license: MIT
   notes: |
-    yq v4.54.3 (tag v4.54.3, commit f2944b8, Go, MIT). build.sh fetches
+    yq v4.55.1 (tag v4.55.1, commit c445872, Go, MIT). build.sh fetches
     the pinned source and Go 1.27.3, checks that the tag v<version> still
     names the pinned commit (so a version-only bump fails closed), vendors
     the modules (go.sum checked) and builds yq with GOOS=wasip1
@@ -34,5 +34,6 @@ about:
     wasip1 code and reports no terminal, so output is never coloured
     unless -C is given, as native yq into a pipe).
     build.sh also builds the same tree natively and checks its output on
-    the cases of test/goldens.mjs against test/fixtures/expected.json,
-    which the cert compares the wasm's output with.
+    the cases of test/goldens.mjs against test/fixtures/expected.json
+    (--version against recipe.yaml's version), which the cert compares
+    the wasm's output with.
