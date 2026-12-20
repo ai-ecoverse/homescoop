@@ -480,6 +480,12 @@ bytes only when they match the pinned sha256. It prints
 `source: <pkg> from mirror <url> (sha256 match)`. A url that answers with
 other bytes still fails as above; the mirrors don't hide it.
 
+A source whose url is on `https://mirrors.kernel.org/gnu/` also gets
+`https://ftpmirror.gnu.org/gnu/<path>` and then `https://ftp.gnu.org/gnu/<path>`
+as mirrors, after the ones it lists and skipping a host it already lists, so
+the GNU recipes need no `mirrors:` of their own
+(`scripts/test/gnu-mirrors.test.mjs`).
+
 A mirror never sets or refreshes a pin. `refresh-recipe-sha.mjs` tries one
 only when the source's url and its pin are both the base's, so the pin came
 from the url on an earlier run; a new or changed url, an empty pin, or one the
