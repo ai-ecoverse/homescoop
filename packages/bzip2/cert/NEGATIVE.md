@@ -31,3 +31,14 @@ bzip2: README says "ships `bzgrep` / `bzdiff` shell scripts", but package.json's
 ```
 
 1.0.8-7's README says they aren't commands, and the test passes.
+
+## cert/users.mjs: bzip2 as a user (homescoop#819, #1219; 2026-12-21)
+
+This is cert-only coverage, so the published 1.0.8-7 passes the new rows: `users.mjs` and `checklist.mjs` pass on the cert kernel, slicc-kernel 1.69.0, with users enforce, and `users.mjs` also passes on the dev pin, 1.205.9. 1.69.0 has users (>= 1.57.0), so the cert kernel stays.
+
+How each row fails:
+
+- **bzip2 -k, -t and -dc as cone in its 0700 home.** With `--users off`, cone's home is 0755 and the row fails: `cone: stat -c "%a %u:%g" "$HOME": stdout` (`755 1000:1000`, not `700`). The archive's size and sha256 are compared: a one-line break, `bzip2 -1 -k data`, fails with `644 1000:1000 25483 data.bz2` (not 25147).
+- **root's files under /root.** With `--users off` and the home row left out, cone's `bzip2 -k /root/secret` gets as far as the output file: `bzip2: Output file /root/secret.bz2 already exists.`, not `Permission denied`.
+
+The expected bytes are native bzip2 1.0.8, built from the recipe's tarball (sha256 checked), run as a non-root user. `seq 1 20000 | bzip2` is 25147 bytes, sha256 `11bc4536…106a`. In a mode 000 directory, `bzip2 -k` and `bzip2 -dc` give `bzip2: Can't open input file …: Permission denied.` and `bzip2 -t` gives `bzip2: Can't open input …: Permission denied.`, each rc 1.

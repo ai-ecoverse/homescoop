@@ -22,9 +22,7 @@ const HOST_HARNESSES = ['host-node', 'host-smoke'];
 const NO_CERT = [];
 
 // "<recipe>: <checklist item>" that no spec, ci command or named file checks.
-const UNCOVERED = [
-  'xxd: --version / -v', // #519
-];
+const UNCOVERED = [];
 
 // Command packages whose cert/meta.json has no "users": "enforce".
 const NO_USERS_ENFORCE = [
