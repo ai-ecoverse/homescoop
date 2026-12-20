@@ -13,6 +13,7 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const fixtures = join(root, 'scripts', 'test', 'fixtures', 'agent-loop');
 const PASSED = join(fixtures, 'passed-rounds.jsonl');
 const FAILED = join(fixtures, 'failed-rounds.jsonl');
+const MISSING = join(fixtures, 'no-such-rounds.jsonl');
 const RUN = (n) => `https://github.com/o/r/actions/runs/${n}`;
 const ENV = { GH_TOKEN: 't0ken', GITHUB_REPOSITORY: 'o/r' };
 
@@ -60,7 +61,7 @@ test('the fixtures: a trapped or non-zero round fails, a retried round that pass
   assert.equal(passed.length, 8);
   assert.deepEqual(failedRounds(passed), []);
   assert.deepEqual(failedRounds(readRounds(FAILED)).map((r) => r.round), [3, 5, 6]);
-  assert.equal(readRounds(join(fixtures, 'no-such-rounds.jsonl')), null);
+  assert.equal(readRounds(MISSING), null);
 });
 
 test('no trapped or failed round files nothing and calls no API', async () => {
@@ -73,12 +74,54 @@ test('no trapped or failed round files nothing and calls no API', async () => {
   assert.deepEqual(gh.comments, []);
 });
 
-test('no rounds.jsonl at all files nothing', async () => {
-  const gh = fakeGitHub();
-  const r = await runMain(gh, ['--rounds', join(fixtures, 'no-such-rounds.jsonl'), '--run', RUN(1)]);
-  assert.equal(r.code, 0);
-  assert.equal(r.verdict, 'PASS');
-  assert.deepEqual(gh.calls, []);
+test('NEGATIVE: a scheduled run with no rounds.jsonl files one issue; a second one comments on it instead of filing again', async () => {
+  const gh = fakeGitHub([{ number: 40, state: 'open', title: 'unrelated', body: 'no marker' }]);
+  const args = ['--kernel', '@ai-ecoverse/slicc-kernel@1.205.4', '--pnpm', '@ai-ecoverse/wasi-pnpm@12.9.1-16'];
+  const first = await runMain(gh, ['--rounds', MISSING, '--run', RUN(201), ...args]);
+  assert.equal(first.code, 0, first.lines.join('\n'));
+  assert.equal(first.verdict, 'PASS');
+  assert.equal(first.lines.at(-1), 'agent-loop-issue: PASS opened #41: no round ran');
+  assert.deepEqual(gh.writes(), ['POST /repos/o/r/issues']);
+  const filed = gh.issues.find((i) => i.number === 41);
+  assert.equal(filed.title, TITLE);
+  assert.ok(filed.body.startsWith(`${MARKER}\n`));
+  assert.ok(filed.body.includes(`Run: ${RUN(201)}`));
+  assert.match(filed.body, /^Rounds: none ran$/m);
+  assert.match(filed.body, /^Packages: `@ai-ecoverse\/wasi-pnpm@12\.9\.1-16` on `@ai-ecoverse\/slicc-kernel@1\.205\.4`$/m);
+  assert.match(filed.body, /failed before any round finished/);
+  assert.doesNotMatch(filed.body, /^\| round \|/m);
+
+  const second = await runMain(gh, ['--rounds', MISSING, '--run', RUN(202), '--kernel', '', '--pnpm', '']);
+  assert.equal(second.code, 0, second.lines.join('\n'));
+  assert.equal(second.lines.at(-1), 'agent-loop-issue: PASS commented on #41: no round ran');
+  assert.deepEqual(gh.writes(), ['POST /repos/o/r/issues', 'POST /repos/o/r/issues/41/comments']);
+  assert.equal(gh.issues.filter((i) => i.title === TITLE).length, 1);
+  assert.equal(gh.comments.length, 1);
+  assert.ok(gh.comments[0].body.startsWith('Seen again.\n'));
+  assert.ok(gh.comments[0].body.includes(`Run: ${RUN(202)}`));
+  assert.match(gh.comments[0].body, /^Rounds: none ran$/m);
+  assert.doesNotMatch(gh.comments[0].body, /^Packages:/m);
+});
+
+test('NEGATIVE: an empty rounds.jsonl is no round too, and runs with no rounds, passed rounds and failed rounds share one issue', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'agent-loop-issue-'));
+  try {
+    const empty = join(dir, 'rounds.jsonl');
+    writeFileSync(empty, '\n');
+    const gh = fakeGitHub();
+    const none = await runMain(gh, ['--rounds', empty, '--run', RUN(301)]);
+    assert.equal(none.lines.at(-1), 'agent-loop-issue: PASS opened #1: no round ran');
+    const passed = await runMain(gh, ['--rounds', PASSED, '--run', RUN(302)]);
+    assert.equal(passed.lines.at(-1), 'agent-loop-issue: PASS 8 rounds, none trapped or failed; nothing filed');
+    const failed = await runMain(gh, ['--rounds', FAILED, '--run', RUN(303)]);
+    assert.equal(failed.lines.at(-1), 'agent-loop-issue: PASS commented on #1: rounds 3,5,6 of 8 trapped or failed');
+    for (const r of [none, passed, failed]) assert.equal(r.code, 0, r.lines.join('\n'));
+    assert.deepEqual(gh.writes(), ['POST /repos/o/r/issues', 'POST /repos/o/r/issues/1/comments']);
+    assert.equal(gh.issues.length, 1);
+    assert.match(gh.comments[0].body, /^Rounds: 3 of 8 trapped or failed \(3, 5, 6\)$/m);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('NEGATIVE: failed rounds file one issue; a second failing run comments on it instead of filing again', async () => {
@@ -141,6 +184,11 @@ test('NEGATIVE: a missing token, a failing API, bad usage or a broken rounds.jso
   assert.match(noToken.lines.at(-1), /GH_TOKEN is not set/);
   assert.deepEqual(gh.calls, []);
 
+  const noRoundsNoToken = await runMain(gh, ['--rounds', MISSING, '--run', RUN(1)], { GITHUB_REPOSITORY: 'o/r' });
+  assert.equal(noRoundsNoToken.code, 1);
+  assert.equal(noRoundsNoToken.lines.at(-1), 'agent-loop-issue: FAIL GH_TOKEN is not set');
+  assert.deepEqual(gh.calls, []);
+
   const denied = await runMain(gh, ['--rounds', FAILED, '--run', RUN(1)], { GH_TOKEN: 'wrong', GITHUB_REPOSITORY: 'o/r' });
   assert.equal(denied.code, 1);
   assert.match(denied.lines.at(-1), /^agent-loop-issue: FAIL GET \/issues\?state=open&per_page=100&page=1 returned 401$/);
@@ -173,13 +221,21 @@ test('the report keeps markdown out of its cells', () => {
   assert.match(t, /^Packages: `k`$/m);
 });
 
-test('the CLI prints its verdict through gate.mjs and reaches no network when nothing failed', () => {
+test('the CLI prints its verdict through gate.mjs: no network when nothing failed, and FAIL with no token when no round ran', () => {
   const r = spawnSync(process.execPath, [join(root, 'scripts', 'gate.mjs'), GATE, '--', process.execPath, join(root, 'scripts', 'agent-loop-issue.mjs'), '--rounds', PASSED, '--run', RUN(1), '--repo', 'o/r'], {
     encoding: 'utf8',
     env: { PATH: process.env.PATH },
   });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /^agent-loop-issue: PASS 8 rounds, none trapped or failed; nothing filed$/m);
+
+  const none = spawnSync(process.execPath, [join(root, 'scripts', 'gate.mjs'), GATE, '--', process.execPath, join(root, 'scripts', 'agent-loop-issue.mjs'), '--rounds', MISSING, '--run', RUN(1), '--repo', 'o/r'], {
+    encoding: 'utf8',
+    env: { PATH: process.env.PATH },
+  });
+  assert.equal(none.status, 1, none.stdout + none.stderr);
+  assert.match(none.stdout, /^agent-loop-issue: FAIL GH_TOKEN is not set$/m);
+  assert.doesNotMatch(none.stdout, /PASS/);
 });
 
 function permissions(block) {

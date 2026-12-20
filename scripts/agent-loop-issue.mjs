@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 
 export const GATE = 'agent-loop-issue';
 export const MARKER = '<!-- homescoop:agent-loop-failures -->';
-export const TITLE = 'wasi-pnpm: the daily agent-loop stress run has trapped or failed rounds';
+export const TITLE = 'wasi-pnpm: the daily agent-loop stress run failed';
 const USAGE = 'usage: agent-loop-issue.mjs --rounds <rounds.jsonl> --run <run url> [--kernel <spec>] [--pnpm <spec>] [--repo owner/name]';
 
 export function readRounds(file) {
@@ -29,13 +29,16 @@ export const failedRounds = (rows) => rows.filter((r) => r.trapped || r.status);
 const plain = (v) => String(v ?? '').replace(/[`|<>\r\n]/g, ' ').trim();
 const num = (v, digits = 0) => (v !== null && v !== '' && Number.isFinite(Number(v)) ? Number(v).toFixed(digits) : '?');
 const yes = (v) => (v ? 'yes' : 'no');
+const packages = (kernel, pnpm) => {
+  const on = [pnpm && `\`${plain(pnpm)}\``, kernel && `\`${plain(kernel)}\``].filter(Boolean).join(' on ');
+  return on ? [`Packages: ${on}`] : [];
+};
 
 export function report({ rows, bad, run, kernel, pnpm }) {
-  const on = [pnpm && `\`${plain(pnpm)}\``, kernel && `\`${plain(kernel)}\``].filter(Boolean).join(' on ');
   return [
     `Run: ${plain(run)}`,
     `Rounds: ${bad.length} of ${rows.length} trapped or failed (${bad.map((r) => num(r.round)).join(', ')})`,
-    ...(on ? [`Packages: ${on}`] : []),
+    ...packages(kernel, pnpm),
     '',
     '| round | store | rc | trapped | retried | seconds | peak MiB |',
     '|---|---|---|---|---|---|---|',
@@ -46,10 +49,21 @@ export function report({ rows, bad, run, kernel, pnpm }) {
   ].join('\n');
 }
 
+export function noRoundsReport({ run, kernel, pnpm }) {
+  return [
+    `Run: ${plain(run)}`,
+    'Rounds: none ran',
+    ...packages(kernel, pnpm),
+    '',
+    "The loop wrote no line to rounds.jsonl, so the run failed before any round finished: in the harness, the pins, Chromium's start or the loop's setup, or the first round outlived the job. The run's log shows the step that failed.",
+    '',
+  ].join('\n');
+}
+
 export function issueBody(text) {
   return [
     MARKER,
-    "ladder-build.yml's `agent-loop` job runs stress/wasi-pnpm-agent (the stress loop for #1127's intermittent wasm trap) once a day. Its first run with trapped or failed rounds opened this issue; while it stays open, each later one adds a comment here instead of filing again. Close it once the cause is fixed, and the next failure opens a new one.",
+    "ladder-build.yml's `agent-loop` job runs stress/wasi-pnpm-agent (the stress loop for #1127's intermittent wasm trap) once a day. Its first failing run (a round trapped or failed, or no round ran) opened this issue; while it stays open, each later failing run adds a comment here instead of filing again. Close it once the cause is fixed, and the next failure opens a new one.",
     '',
     text,
   ].join('\n');
@@ -80,21 +94,22 @@ export async function openIssue(call) {
 }
 
 export async function fileOrComment({ call, rows, run, kernel, pnpm, out = console.log }) {
-  const bad = failedRounds(rows);
-  if (!bad.length) {
+  const none = !rows?.length;
+  const bad = none ? [] : failedRounds(rows);
+  if (!none && !bad.length) {
     out(`${GATE}: PASS ${rows.length} rounds, none trapped or failed; nothing filed`);
     return { action: 'none' };
   }
-  const text = report({ rows, bad, run, kernel, pnpm });
-  const which = `rounds ${bad.map((r) => num(r.round)).join(',')} of ${rows.length}`;
+  const text = none ? noRoundsReport({ run, kernel, pnpm }) : report({ rows, bad, run, kernel, pnpm });
+  const which = none ? 'no round ran' : `rounds ${bad.map((r) => num(r.round)).join(',')} of ${rows.length} trapped or failed`;
   const open = await openIssue(call);
   if (open) {
     await call(`/issues/${open.number}/comments`, { method: 'POST', body: { body: `Seen again.\n\n${text}` } });
-    out(`${GATE}: PASS commented on #${open.number}: ${which} trapped or failed`);
+    out(`${GATE}: PASS commented on #${open.number}: ${which}`);
     return { action: 'commented', number: open.number };
   }
   const created = await call('/issues', { method: 'POST', body: { title: TITLE, body: issueBody(text) } });
-  out(`${GATE}: PASS opened #${created.number}: ${which} trapped or failed`);
+  out(`${GATE}: PASS opened #${created.number}: ${which}`);
   return { action: 'opened', number: created.number };
 }
 
@@ -108,13 +123,9 @@ export async function main(argv, { env = process.env, fetchImpl = fetch, out = c
     return 1;
   }
   try {
-    const rows = readRounds(file);
-    if (!rows) {
-      out(`${GATE}: PASS no ${file}, so no round ran; nothing filed`);
-      return 0;
-    }
+    const rows = readRounds(file) ?? [];
     const token = env.GH_TOKEN || env.GITHUB_TOKEN;
-    if (failedRounds(rows).length && !token) throw new Error('GH_TOKEN is not set');
+    if ((!rows.length || failedRounds(rows).length) && !token) throw new Error('GH_TOKEN is not set');
     await fileOrComment({ call: api(repo, token, fetchImpl), rows, run, kernel: at('--kernel'), pnpm: at('--pnpm'), out });
     return 0;
   } catch (e) {
