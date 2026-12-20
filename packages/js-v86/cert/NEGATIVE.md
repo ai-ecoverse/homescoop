@@ -32,4 +32,13 @@ Each row is the 0.5.494-1 tarball with one change to `bin/v86.mjs`, run with `--
 
 In the full run of the first row, the specs after linux.mjs still pass: each spec that starts a VM stops every VM in a `finally`, so one spec's failure can't leave a VM behind for the next.
 
+## The old cert lib fails linux.mjs (homescoop#2627)
+
+linux.mjs plants a symlink at `js-v86-cert-<sha256>.bin` in a fresh tmp dir before it fetches the buildroot image. With the 0.5.494-1 tarball and the `lib/v86.mjs` that cached the image under that name, PR #2661's first CI run (slicc-kernel 1.205.4, users enforce) fails it, and every other spec passes:
+
+```text
+browser-cert: FAIL packages/js-v86/cert/linux.mjs
+AssertionError [ERR_ASSERTION]: fetching the image writes nothing through a link planted at a fixed name in the tmp dir
+```
+
 `scripts/browser-cert/prove-negative.mjs` doesn't apply: the engine is `dist/v86.wasm`, which no `slicc.commands` entry names.
