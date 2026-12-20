@@ -5,7 +5,7 @@ reproducible: true
 inputs:
   - scripts/build-wasip1-go-command.sh
 # renovate: datasource=github-tags depName=okfcli/okf extractVersion=^v(?<version>.*)$
-version: "0.5.2"
+version: "0.6.0"
 npm: "@ai-ecoverse/wasi-okf"
 summary: "okf 0.5 for slicc WASI preview1 (command okf)"
 source:
