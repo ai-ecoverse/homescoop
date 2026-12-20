@@ -1,0 +1,17 @@
+{
+  "harness": "host-node",
+  "host": "node scripts/em-lib-cert.mjs openjpeg --tarball <package.tgz | npm spec>: with the pinned emsdk (scripts/install-emsdk.sh), unpacks the tarball (the recipe has no build inputs), compiles test/probe.c with nothing but pkg-config of the package's .pc (PKG_CONFIG_LIBDIR: the package, no host dirs), links it with -Wl,--fatal-warnings, runs it under Node (NODERAWFS) and then test/check.mjs. A static library has no commands of its own; the recipe builds without the opj_* tools (BUILD_CODEC=OFF).",
+  "pkgconfig": [
+    "libopenjp2"
+  ],
+  "checklist": [
+    "opj_version(), opj_config.h's OPJ_VERSION_* and libopenjp2.pc's Version are the recipe version",
+    "the probe compiles and links from the .pc flags alone with -Wl,--fatal-warnings: no undefined symbol and no signature mismatch",
+    "encodes a 64x48 8-bit RGB image to a lossless J2K codestream (5-3 reversible, RCT, 2x2 tiles of 32x32, a COM comment) through file streams; decodes it back with the exact pixels, a 31x23 area (opj_set_decode_area) and tile 3 alone (opj_get_decoded_tile) with their exact pixels, and opj_get_cstr_info's tiling and coding style",
+    "encodes the same image to a lossy JP2 file (9-7 irreversible, two quality layers at 40:1 and 8:1); decodes it as sRGB at 30 dB PSNR or more, and its first layer alone at a lower PSNR",
+    "test/check.mjs parses probe.j2k and probe.jp2 itself in Node: SOC, SIZ, COD, COM, each tile-part's Psot and EOC; the JP2 signature, ftyp, jp2h (ihdr, colr) and jp2c boxes, with the encoder's default COM naming the recipe version"
+  ],
+  "ci": [
+    "node scripts/em-lib-cert.mjs openjpeg --tarball .homescoop-out/package.tgz"
+  ]
+}

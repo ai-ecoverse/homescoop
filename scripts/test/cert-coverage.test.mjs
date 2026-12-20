@@ -19,9 +19,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const HOST_HARNESSES = ['host-node', 'host-smoke'];
 
 // Recipes that ship but have no cert/ at all.
-const NO_CERT = [
-  'openjpeg', // #426
-];
+const NO_CERT = [];
 
 // "<recipe>: <checklist item>" that no spec, ci command or named file checks.
 const UNCOVERED = [
