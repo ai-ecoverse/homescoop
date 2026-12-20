@@ -1,6 +1,6 @@
 import { cases, expected, fixture, largeHtml, matches, sha256 } from '../test/goldens.mjs';
+import { recipePins, versionStdout } from './lib/version.mjs';
 
-const VERSION = 'html2markdown\n\nGitVersion:  2.5.2\nGitCommit:   290df46a279e3d7d9011dbbb199658dfcb5ec272\nBuildDate:   2026-06-07T12:48:53Z\n';
 const USAGE = '\nerror: the html input should be piped into the cli\n\nHere is how you can use the CLI:\n\n    echo "<strong>important</strong>" | html2markdown\n\n';
 
 export default async function (ctx) {
@@ -14,7 +14,7 @@ export default async function (ctx) {
   for (const command of ['html-to-markdown', 'html2markdown']) {
     const r = await run([command, '--version']);
     assert.equal(r.status, 0, out(r));
-    assert.equal(r.stdout, VERSION);
+    assert.equal(r.stdout, versionStdout(), `${command} --version names recipe.yaml's version, source.commit and build.date (${JSON.stringify(recipePins())}): ${out(r)}`);
   }
 
   const body = new Function(`return () => ({ status: 200, headers: [['content-type', 'text/html; charset=utf-8']], body: ${JSON.stringify(page)} })`)();

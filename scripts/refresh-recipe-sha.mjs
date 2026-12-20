@@ -410,7 +410,11 @@ function resolveTag(repo, tag) {
       if (/couldn't find remote ref|not our ref|no such ref/i.test(msg)) return null;
       throw new Error(`git fetch ${repo} refs/tags/${tag}: ${msg.trim().split('\n').pop()}`);
     }
-    return { commit: git('rev-parse', `refs/tags/${tag}^{commit}`), tree: git('rev-parse', `refs/tags/${tag}^{tree}`) };
+    return {
+      commit: git('rev-parse', `refs/tags/${tag}^{commit}`),
+      tree: git('rev-parse', `refs/tags/${tag}^{tree}`),
+      time: Number(git('show', '-s', '--format=%ct', `refs/tags/${tag}^{commit}`)),
+    };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -433,7 +437,25 @@ function resolveTag(repo, tag) {
  * upstream, which fails. With --check (or mismatches) it re-pins nothing.
  * Returns { text, src, swap } re-pinned, or null when the pin is already the tag's.
  */
-function repinTag({ name, job, label, src, version, text, check, mismatches }) {
+function commitDate(like, seconds) {
+  const iso = new Date(seconds * 1000).toISOString();
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(like)) return iso.replace(/\.\d{3}Z$/, 'Z');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(like)) return iso.slice(0, 10);
+  if (/^\d+$/.test(like)) return String(seconds);
+  return null;
+}
+
+function replaceBuildDate(text, { name, was, now }) {
+  const lines = text.split('\n');
+  const start = lines.indexOf('build:');
+  const end = lines.findIndex((l, i) => i > start && /^\S/.test(l));
+  const at = start < 0 ? -1 : lines.findIndex((l, i) => i > start && (end < 0 || i < end) && /^ {2}date: "[^"]*"\s*$/.test(l));
+  if (at < 0 || lines[at].trim() !== `date: "${was}"`) throw new Error(`${name}: no build.date line "${was}" in recipe.yaml to rewrite. Nothing was written.`);
+  lines[at] = lines[at].replace(`"${was}"`, `"${now}"`);
+  return lines.join('\n');
+}
+
+function repinTag({ name, job, label, src, version, text, check, mismatches, build }) {
   if (!src.tag) return null;
   const tag = expandUrl(src, version, src.tag);
   const gh = githubArchive(expandUrl(src, version));
@@ -491,6 +513,17 @@ function repinTag({ name, job, label, src, version, text, check, mismatches }) {
     out = out.split(oldTree).join(got.tree);
     next.tree = got.tree;
   }
+  if (!job.key && build?.date !== undefined && build?.date !== null) {
+    const was = String(build.date);
+    const now = commitDate(was, got.time);
+    if (now === null) {
+      throw new Error(
+        `${name}: build.date "${was}" is not an ISO 8601 UTC time, a date or Unix seconds, so the re-pin can't write ${got.commit}'s committer date in its format. Nothing was written.`
+      );
+    }
+    if (now !== was) out = replaceBuildDate(out, { name, was, now });
+    console.log(`   build.date: ${was} → ${now} (the committer date of ${got.commit})`);
+  }
   console.log(`   tag ${tag}: re-pin ${pinned} → ${got.commit}${src.tree ? ` (tree ${src.tree} → ${got.tree})` : ''}`);
   console.log(`recipe-sha: REPIN ${name}${job.key ? `/${job.key}` : ''} ${tag} ${pinned}→${got.commit}`);
   return { text: out, src: next, swap };
@@ -521,7 +554,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
       console.log(`skip ${name}${job.key ? '/' + job.key : ''}: sha256 skip (prebuilt, not fetched)`);
       continue;
     }
-    const repinned = repinTag({ name, job, label, src, version, text, check, mismatches });
+    const repinned = repinTag({ name, job, label, src, version, text, check, mismatches, build: recipe.build });
     if (repinned) {
       text = repinned.text;
       src = repinned.src;

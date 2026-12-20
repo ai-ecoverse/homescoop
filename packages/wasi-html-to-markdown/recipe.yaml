@@ -33,7 +33,8 @@ about:
     and builds the CLI ./cli/html2markdown with GOOS=wasip1 GOARCH=wasm
     CGO_ENABLED=0 -trimpath -buildvcs=false -mod=vendor, main.version,
     main.commit and main.date set as upstream's goreleaser does (build.date
-    is the tag commit's time), so the build is reproducible.
+    is the tag commit's committer date, and build.sh fails when it isn't:
+    test/build-date.mjs), so the build is reproducible.
     0001-termenv-wasip1.patch: termenv (the CLI's coloured error prefix) has
     no wasip1 build; its js/plan9/aix fallback (no colours) builds for
     wasip1 too. The same one-line patch is in wasi-gh.
