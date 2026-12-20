@@ -462,3 +462,79 @@ These rows cover code 0.1.44-1 already has, so 0.1.44-1 passes them, as 0.1.46-1
 - **deep.mjs:** the 2000-deep page with plain text where the `<p>` sits is clean (rc 0), so the one low-contrast finding is the innermost element's.
 
 Timings on this Mac: 1200 pages in 25 to 40 s, the deep page in 3.3 to 3.7 s.
+
+## 0.1.47-1: hooks trust and --trust-hooks refuse, design-file-refresh refuses, uploads is gone, update without --yes (cert/trust.mjs, cert/update.mjs, cert/account.mjs, 2026-12-20)
+
+All runs below are `scripts/browser-cert/run.mjs --spec <file>` on the cert kernel (slicc-kernel 1.134.3, users enforce), against the published 0.1.46-1 (`npm pack @ai-ecoverse/wasi-impeccable@0.1.46-1`, tarball sha256 055236f1…09d31d) and a local `host-run.sh` build of 0.1.47-1 (tarball sha256 45db7fa5…7f8660, `bin/impeccable.wasm` 019f0c89…10bdd87).
+
+### hooks trust and --trust-hooks (cert/trust.mjs)
+
+engine-v0.1.47 adds `impeccable hooks trust`, which approves Impeccable's user-level hooks by starting `codex app-server` and `hermes plugins enable`, and a `--trust-hooks` flag that does the same after `install`, `update` and `skills install|update`. Neither CLI is in SLICC, so 0001 answers all of them with `needs the codex and hermes CLIs; not available in this build yet` and exit 1, in the router, before anything is installed.
+
+- **0.1.47-1** passes.
+- **0.1.46-1** fails at the first step:
+
+```text
+browser-cert: FAIL packages/wasi-impeccable/cert/trust.mjs
+AssertionError [ERR_ASSERTION]: hooks trust → rc=1
+--- stdout
+
+--- stderr
+Unknown action: trust
+Valid: status, on, off, ignore-rule, ignore-file, ignore-value, reset
+```
+
+With the three `hooks trust` rows taken out, it fails at the first `--trust-hooks` row, having installed the bundle's skill into the site:
+
+```text
+AssertionError [ERR_ASSERTION]: install --trust-hooks -y --providers=claude --scope=project → rc=0
+--- stdout
+Installing for this project only, in ~/site.
+
+Downloading impeccable skills...
+Installed impeccable into: .claude (project)
+```
+
+A probe of every new step on 0.1.46-1 gives `Unknown action: trust` for `hooks trust --help` and `hook-admin trust`, and rc 0 for the `update` and `skills install|update` rows with `--trust-hooks`, which it ignores.
+
+### update without --yes (cert/update.mjs)
+
+Upstream's `update` now fails fast when stdin isn't a terminal and names the command to rerun with `--yes`. A WASI program's stdin is never a terminal here (0001's `Prompt::new`), so on WASI every `update` without `-y` stops there. This is upstream's behaviour, pinned so that a change to it shows up on a later bump.
+
+- **0.1.47-1** passes.
+- **0.1.46-1** asks and reads the closed stdin as yes:
+
+```text
+browser-cert: FAIL packages/wasi-impeccable/cert/update.mjs
+AssertionError [ERR_ASSERTION]: update --project --providers=claude --no-hooks → rc=0
+--- stdout
+Updating the project install: ~/site (.claude)
+Checking for updates...
+Found skills in: .claude
+Update skills in 1 provider folder(s)? (Y/n) Updated 1 skill(s) to v9.9.9.
+Done!
+```
+
+### design-file-refresh and uploads (cert/account.mjs)
+
+engine-v0.1.47 adds the hidden `design-file-refresh` (the worker that caches a signed-in account's DESIGN.md for a repository without one), which refuses with the other account verbs, and removes `uploads`, which now answers upstream's `Unknown command`.
+
+- **0.1.47-1** passes.
+- **0.1.46-1** fails at `design-file-refresh`:
+
+```text
+browser-cert: FAIL packages/wasi-impeccable/cert/account.mjs
+AssertionError [ERR_ASSERTION]: design-file-refresh → rc=1
+--- stdout
+
+--- stderr
+Unknown command: "design-file-refresh"
+```
+
+and answers `uploads` with `impeccable uploads: needs Impeccable account sign-in; not available in this build yet`.
+
+### The rest of the checklist and the heap
+
+The local 0.1.47-1 build passes all 31 specs on the same kernel. `cert/stress.mjs`: the six 600-page rounds end at exactly 80 MiB (0 traps, 12 to 13 s each) and the 1200-page run at 125 MiB (0 traps, 27 s). Under Node's WASI, `detect --json` over the 600-page site prints the same 15,274 findings, byte for byte, from 0.1.46-1 and 0.1.47-1, and both end at 80 MiB.
+
+The new `std::process::id()` calls in 0.1.47 are all in tests (codex_trust.rs, context_cli.rs, design_map.rs, skills' commands.rs) or in the account crate, which isn't built for wasm.
