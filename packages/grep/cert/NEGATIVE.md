@@ -41,3 +41,14 @@ This branch's build passes both, plus checklist.mjs, on the same kernel.
 ## 3.12.0-8: shim drift (homescoop#1491; 2026-10-20)
 
 3.12.0-8 links the updated `shims/slicc`: a failed posix_spawn `open()` file action returns its errno (#1302), an empty `envp` stays empty, getaddrinfo reads `/etc/hosts` first (#580), `slicc-env.js` builds the environment from the kernel's values only, and on kernels that don't answer uname(2) the node name comes from `/etc/hostname`, `HOSTNAME`, then `slicc`. On #1491, npm-parity found that the build differs from the published 3.12.0-7 in `bin/grep` and `bin/grep.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test`'s spawn, resolve and uname tests.
+
+## cert/users.mjs: grep as a user (homescoop#1222; 2026-12-20)
+
+This is cert-only coverage, so the published 3.12.0-8 passes the new rows: `cert/users.mjs` and the other specs pass on the dev-pin slicc-kernel 1.205.7 (grep's cert names no kernel) with users enforce.
+
+How each row fails:
+
+- **grep -n, -c and -rn as cone in ~.** One broken line, `'3:beta\n'` for `grep -n beta hay.txt`, fails with `'2:beta\n'`.
+- **grep -r /root.** With `--users off` cone's grep reads root's 0700 `/root`, and the row fails: `cone: grep -r homescoop-needle /root: rc=1` (1 !== 2).
+
+The expected bytes are GNU grep 3.12 run on the host as a non-root user: an unreadable directory gives `grep: <dir>: Permission denied`, rc 2.

@@ -1,22 +1,23 @@
 {
   "harness": "slicc-kernel",
   "users": "enforce",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.30.0",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.205.7",
   "uplink": true,
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-8",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-4"
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "checklist": [
     "system()",
     "getline from pipe",
     "print | cmd",
     "/inet/tcp via the socket shim (clinet): realm-proxy round trip on 127.0.0.1:3128, tailnet name via the uplink, Connection refused, Name does not resolve (cert/inet.mjs)",
-    "cert/extensions.mjs (5.4.1-5, homescoop#681): built --disable-extensions --disable-mpfr, as the README says; gawk -i inplace is rc 2 with \"cannot open source file `inplace'\" and leaves the file alone; -l filefuncs is rc 2 with \"cannot open shared library `filefuncs'\"; -M warns \"-M ignored: MPFR/GMP support not compiled in\"; the README's replacement (gawk … f > f.new && mv f.new f) doubles the file's numbers"
+    "cert/extensions.mjs (5.4.1-5, homescoop#681): built --disable-extensions --disable-mpfr, as the README says; gawk -i inplace is rc 2 with \"cannot open source file `inplace'\" and leaves the file alone; -l filefuncs is rc 2 with \"cannot open shared library `filefuncs'\"; -M warns \"-M ignored: MPFR/GMP support not compiled in\"; the README's replacement (gawk … f > f.new && mv f.new f) doubles the file's numbers",
+    "cert/users.mjs (users enforce, homescoop#1221): as cone (kernel.users.add), gawk writes nums (print > file), reads it, writes doubled and reads it back (getline < file) in ~, and both files are cone's; root reads its 0600 secret, cone's gawk '{ print }' secret is rc 2 with \"gawk: fatal: cannot open file `secret' for reading: Permission denied\""
   ],
   "patches": {
     "emscripten-no-fork-popen.patch": "system / getline pipe / print|cmd in cert/checklist.mjs (PIPES_SIMULATED + musl popen)"

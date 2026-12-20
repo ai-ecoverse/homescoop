@@ -6,7 +6,8 @@
     "no-match exit 1",
     "LC_ALL=C match (locale patch path)",
     "cert/perl-regexp.mjs (3.12.0-7, homescoop#680): grep -P '\\d', -oP 'foo=\\K\\w+', a lookbehind, -cP '^\\w+$' and (?i) with a lookahead give GNU grep's output with rc 0 and no stderr; a -P no-match is rc 1, and an unbalanced '(' is rc 2 with 'missing closing parenthesis'. grep links a static PCRE2 10.49 (no JIT), and build.sh fails if config.h lacks HAVE_LIBPCRE. 3.12.0-6: 'Perl matching not supported in a --disable-perl-regexp build', rc 2 (NEGATIVE.md)",
-    "cert/egrep-fgrep.mjs (3.12.0-7, homescoop#645): egrep 'a|z' and egrep -o '[0-9]{3}' match as grep -E; fgrep 'a.' doesn't match and fgrep -x ab does, as grep -F; each prints upstream's 'egrep: warning: egrep is obsolescent; using grep -E' (or the fgrep one) on stderr; plain grep 'a|z' stays BRE (rc 1). 3.12.0-6 ran both as plain grep (NEGATIVE.md)"
+    "cert/egrep-fgrep.mjs (3.12.0-7, homescoop#645): egrep 'a|z' and egrep -o '[0-9]{3}' match as grep -E; fgrep 'a.' doesn't match and fgrep -x ab does, as grep -F; each prints upstream's 'egrep: warning: egrep is obsolescent; using grep -E' (or the fgrep one) on stderr; plain grep 'a|z' stays BRE (rc 1). 3.12.0-6 ran both as plain grep (NEGATIVE.md)",
+    "cert/users.mjs (users enforce, homescoop#1222): as cone (kernel.users.add), grep -n, -c (a match, and a no-match: 0, rc 1) and -rn on files in ~ give GNU grep 3.12's output; grep -r on /root is rc 2 with 'grep: /root: Permission denied', while root's finds nothing, rc 1"
   ],
   "patches": {
     "gnulib-emscripten-locale.patch": "LC_ALL=C grep in cert/checklist.mjs; build fails without the patch",

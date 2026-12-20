@@ -54,3 +54,14 @@ There's no behaviour change, so the negative is the documentation: `cert/extensi
 ## 5.4.1-7: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 5.4.1-7 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 5.4.1-6 in `bin/gawk.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## cert/users.mjs: gawk as a user (homescoop#1221; 2026-12-20)
+
+This is cert-only coverage, so the published 5.4.1-7 passes the new rows: `cert/users.mjs`, `checklist.mjs`, `extensions.mjs` and `inet.mjs` pass on slicc-kernel 1.205.7 with users enforce. The cert kernel moves from 1.30.0 to 1.205.7, the dev pin. 1.30.0 predates users (>= 1.57.0), so `"users": "enforce"` checked nothing there, and `users.mjs` stops at its first line: `TypeError: Cannot read properties of undefined (reading 'add')`.
+
+How each row fails:
+
+- **Reading and writing in ~ as cone.** One broken line that expects root's ids (`const ids = "0:0"`) fails with `'1000:1000 nums\n1000:1000 doubled\n'`: the files gawk writes as cone are cone's.
+- **Root's 0600 `secret`.** With `--users off` cone's gawk reads it, and the row fails: `cone: gawk on root's 0600 secret: rc=0 stdout=s` (0 !== 2).
+
+The message is upstream's. gawk 5.4.1 built natively on the host, run as a non-root user on a mode 000 file, gives ``gawk: fatal: cannot open file `secret' for reading: Permission denied``, rc 2. With a `BEGIN` rule in the program, upstream prefixes `cmd. line:1: `; the row's program has none.
