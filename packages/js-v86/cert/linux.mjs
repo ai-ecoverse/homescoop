@@ -1,10 +1,32 @@
+import { mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { BUILDROOT, HOME, spec, buildroot, output, sha256 } from './lib/v86.mjs';
 
 const PROMPT = '~% $';
+const PLANTED = 'planted by linux.mjs\n';
+
+async function withPlantedTmp(get) {
+  const tmp = mkdtempSync(join(tmpdir(), 'js-v86-cert-'));
+  const victim = join(tmp, 'victim');
+  writeFileSync(victim, PLANTED);
+  symlinkSync(victim, join(tmp, `js-v86-cert-${BUILDROOT.sha256}.bin`));
+  const saved = process.env.TMPDIR;
+  process.env.TMPDIR = tmp;
+  try {
+    const image = await get();
+    return { image, untouched: readFileSync(victim).equals(Buffer.from(PLANTED)) };
+  } finally {
+    if (saved === undefined) delete process.env.TMPDIR;
+    else process.env.TMPDIR = saved;
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
 
 export default spec(async (ctx, v86) => {
   const { assert } = ctx;
-  const image = await buildroot();
+  const { image, untouched } = await withPlantedTmp(buildroot);
+  assert.ok(untouched, 'fetching the image writes nothing through a link planted at a fixed name in the tmp dir');
   assert.equal(sha256(image), BUILDROOT.sha256, 'the Linux guest is the pinned buildroot-bzimage68.bin');
   await ctx.write(`${HOME}/buildroot.bin`, image);
   await ctx.serve(({ url, method, headers }) => ({

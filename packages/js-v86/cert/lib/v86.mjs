@@ -1,7 +1,4 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
 
 export const USER = 'cone';
@@ -54,11 +51,6 @@ export const BUILDROOT = {
 };
 
 export async function buildroot() {
-  const cached = join(tmpdir(), `js-v86-cert-${BUILDROOT.sha256}.bin`);
-  if (existsSync(cached)) {
-    const bytes = readFileSync(cached);
-    if (sha256(bytes) === BUILDROOT.sha256) return bytes;
-  }
   let last;
   for (let attempt = 0; attempt < 4; attempt++) {
     if (attempt) await new Promise((r) => setTimeout(r, 3000 * attempt));
@@ -67,8 +59,6 @@ export async function buildroot() {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const bytes = Buffer.from(await res.arrayBuffer());
       if (bytes.length !== BUILDROOT.size || sha256(bytes) !== BUILDROOT.sha256) throw new Error(`got ${bytes.length} bytes, sha256 ${sha256(bytes)}`);
-      mkdirSync(tmpdir(), { recursive: true });
-      writeFileSync(cached, bytes);
       return bytes;
     } catch (e) {
       last = e;
