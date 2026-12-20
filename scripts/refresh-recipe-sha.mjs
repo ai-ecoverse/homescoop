@@ -117,7 +117,7 @@ function fetchBlob(url) {
   try {
     execFileSync(
       'curl',
-      ['-fsSL', '--retry', CURL_RETRY, '--retry-all-errors', '--retry-delay', '2', ...registryAuth(url), '-o', file, url],
+      ['-fsSL', '--connect-timeout', '20', '--retry', CURL_RETRY, '--retry-all-errors', '--retry-delay', '2', ...registryAuth(url), '-o', file, url],
       { stdio: ['ignore', 'inherit', 'inherit'] }
     );
   } catch (e) {

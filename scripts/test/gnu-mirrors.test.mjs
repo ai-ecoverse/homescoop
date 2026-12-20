@@ -5,6 +5,7 @@ import { promisify } from 'node:util';
 import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
+import { createServer as createTcpServer } from 'node:net';
 import { basename, join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -21,6 +22,8 @@ const FTP = 'https://ftp.gnu.org/gnu/';
 const COPIED = ['refresh-recipe-sha.mjs', 'read-recipe.mjs', 'source-tree.mjs', 'recipe-env.mjs', 'build-common.sh'];
 
 let server;
+let silent;
+const held = new Set();
 let home;
 let env;
 let hosts = {};
@@ -36,6 +39,11 @@ before(async () => {
     else res.writeHead(404).end();
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  silent = createTcpServer((socket) => {
+    held.add(socket);
+    socket.on('close', () => held.delete(socket));
+  });
+  await new Promise((r) => silent.listen(0, '127.0.0.1', r));
   home = mkdtempSync(join(tmpdir(), 'gnu-mirrors-home-'));
   const bin = join(home, 'bin');
   mkdirSync(bin);
@@ -46,8 +54,9 @@ before(async () => {
       '#!/usr/bin/env bash',
       'a=()',
       'for x in "$@"; do',
+      '  h="$(cut -d/ -f3 <<<"$x")"',
       '  case "$x" in',
-      `    https://*) a+=("http://127.0.0.1:${server.address().port}/\${x#https://}") ;;`,
+      `    https://*) if [[ " \${CURL_SILENT:-} " == *" $h "* ]]; then a+=("https://127.0.0.1:${silent.address().port}/"); else a+=("http://127.0.0.1:${server.address().port}/\${x#https://}"); fi ;;`,
       '    *) a+=("$x") ;;',
       '  esac',
       'done',
@@ -69,6 +78,8 @@ before(async () => {
   };
 });
 after(() => {
+  for (const socket of held) socket.destroy();
+  silent.close();
   server.close();
   rmSync(home, { recursive: true, force: true });
 });
@@ -125,7 +136,8 @@ function repo(base, head = base) {
   return {
     dir,
     env: (...a) => execFileSync(process.execPath, [join(dir, 'scripts/recipe-env.mjs'), 'fx', ...a], { encoding: 'utf8', env }),
-    refresh: () => run(process.execPath, [join(dir, 'scripts/refresh-recipe-sha.mjs'), 'fx', '--base', 'main'], { cwd: dir }),
+    refresh: (extra = {}) =>
+      run(process.execPath, [join(dir, 'scripts/refresh-recipe-sha.mjs'), 'fx', '--base', 'main'], { cwd: dir, env: { ...env, ...extra }, timeout: 90000 }),
     fetch: (source) => {
       const work = join(dir, 'work');
       mkdirSync(work, { recursive: true });
@@ -260,6 +272,24 @@ test('refresh-recipe-sha: a dead mirrors.kernel.org url passes from the GNU mirr
     assert.ok(r.stdout.includes(`source: fx from mirror ${FTP}fx/fx-1.0.tar.gz (sha256 match)`), r.stdout);
     assert.ok(r.stdout.includes(`source: fx/extra from mirror ${FTP}extra/extra-2.0.tar.gz (sha256 match)`), r.stdout);
     assert.match(r.stdout, /recipe-sha: PASS 1 recipe/);
+    assert.equal(f.read(), text);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('refresh-recipe-sha: a mirrors.kernel.org that never answers gives up after its 20 s connect timeout, and the GNU mirror stands in', async () => {
+  const text = recipe({ extra: 'https://example.org/extra-{{version}}.tar.gz' });
+  const f = repo(text);
+  try {
+    serve({ 'ftpmirror.gnu.org': 'good', 'example.org': 'good' });
+    const start = Date.now();
+    const r = await f.refresh({ CURL_SILENT: 'mirrors.kernel.org' });
+    const took = Date.now() - start;
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(r.stdout.includes(`source: fx from mirror ${FTPMIRROR}fx/fx-1.0.tar.gz (sha256 match)`), r.stdout);
+    assert.match(r.stdout, /recipe-sha: PASS 1 recipe/);
+    assert.ok(took >= 19000 && took < 60000, `took ${took} ms`);
     assert.equal(f.read(), text);
   } finally {
     f.cleanup();
