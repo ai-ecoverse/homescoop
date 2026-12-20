@@ -65,3 +65,19 @@ How each row fails:
 - **Root's 0600 `secret`.** With `--users off` cone's gawk reads it, and the row fails: `cone: gawk on root's 0600 secret: rc=0 stdout=s` (0 !== 2).
 
 The message is upstream's. gawk 5.4.1 built natively on the host, run as a non-root user on a mode 000 file, gives ``gawk: fatal: cannot open file `secret' for reading: Permission denied``, rc 2. With a `BEGIN` rule in the program, upstream prefixes `cmd. line:1: `; the row's program has none.
+
+## cert/extensions.mjs: the installed README and @load (homescoop#1221; 2026-12-20)
+
+This is cert-only coverage, so the published 5.4.1-7 passes the new rows. `extensions.mjs` and the other specs pass on slicc-kernel 1.205.7 with users enforce.
+
+How each row fails:
+
+- **The installed README.** The spec used to read `packages/gawk/package/README.md` from the checkout, so it passed with any tarball. It now reads `/node_modules/@ai-ecoverse/wasm-gawk/README.md`. npm's 5.4.1-4, whose README has no extensions section, fails: `AssertionError: the installed README has its 'Not built: extensions and -M' section`.
+- **The README's list.** A repack of 5.4.1-7 whose README drops `fork` from the list fails: `the README's list of extensions: …` (`- 'fork'`).
+- **A shipped extension.** The spec counts an extension as shipped when the tarball has `lib/gawk/<name>.so`, where upstream's `make install` puts it. Three repacks of 5.4.1-7, each with one empty `.so` added, fail:
+  - `inplace.so`: the spec runs its `-i inplace` case, and that fails: `inplace: bash -c cp f g && gawk -i inplace '{ print $0 * 2 }' g && cat g: stderr` is ``gawk: fatal: cannot open source file `inplace' for reading: No such file or directory``, not empty.
+  - `ordchr.so`: `@ai-ecoverse/wasm-gawk ships ordchr.so, but its README lists ordchr among the extensions that don't load`.
+  - `fnmatch.so`: `@ai-ecoverse/wasm-gawk ships fnmatch.so, but extensions.mjs has no @load case for it`.
+- **An extension the tarball doesn't ship.** Each of the 12 `@load` rows expects upstream's bytes. gawk 5.4.1 built natively with `--disable-extensions --disable-mpfr` gives ``gawk: cmd. line:1: error: cannot open shared library `<name>' for reading: No such file or directory`` with rc 1 for an `@load` in the program text. For `-l`, it gives `gawk: fatal: …` with rc 2. A gawk that loaded the extension would print `loaded`, and the row fails on stdout.
+
+The working `@load` cases (filefuncs `stat()`, ordchr, readdir, time and `-i inplace`) give the expected output with gawk 5.4.1 built natively with its extensions installed.
