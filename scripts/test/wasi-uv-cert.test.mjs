@@ -15,6 +15,7 @@ import { SINCE as LINKED_SINCE, UNTOUCHED, checkLink, checkLinkedPipInstall, che
 import notices, { ASTRAL_CODEC, ASTRAL_CODEC_COMMIT, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
 import { CONFIG, PROJECT_CACHE, PYPROJECT, SINCE as SETTINGS_SINCE, checkConfigFile, checkProjectCacheDir } from '../../packages/wasi-uv/cert/settings.mjs';
 import * as pydata from '../../packages/wasi-uv/cert/pydata.mjs';
+import * as network from '../../packages/wasi-uv/cert/network.mjs';
 import { message as nativeMessage } from '../../packages/wasi-uv/cert/lib/natives.mjs';
 import { MAKE, SCRIPT, SINCE as REFUSALS_SINCE, checkContiguous, checkNoProject, checkNoRecord, checkNotImported, checkScriptLock } from '../../packages/wasi-uv/cert/refusals.mjs';
 
@@ -766,4 +767,76 @@ test('NEGATIVE: a pydata row fails on a crash, another exit code, the hint for a
   assert.throws(() => pydata.checkLocked(assert, null), /uv lock still resolves numpy/);
   assert.throws(() => pydata.checkLocked(assert, SYNC_LOCK.replace(/^sdist = .*\n/m, '')), /keeps numpy's sdist/);
   assert.throws(() => pydata.checkPure(assert, 'uv pip install purehello', ran('', 1, `${IN_V}error: no build\n`)), /rc=1/);
+});
+
+const NET_IN = (venv) => `Using Python ${PY.patch} environment at: ${venv}\n`;
+const NET_FETCH = (url) => `  cause: Failed to fetch: ${url}\n  cause: error sending request for url (${url})\n  cause: client error (Connect)\n`;
+const NETWORK_0_13_15_3 = {
+  ip: `${NET_IN('vl0')}Resolved 2 packages in 318ms\nPrepared 2 packages in 105ms\nInstalled 2 packages in 116ms\n + netdep==1.0\n + nethello==1.0\n`,
+  localhost: `${NET_IN('vl1')}error: Request failed after 3 retries in 11.4s\n${NET_FETCH('http://localhost:18765/simple/nethello/')}  cause: dns error\n  cause: error resolving DNS\n  cause: operation not supported on this platform\n`,
+  direct: `${NET_IN('vt')}error: Request failed after 3 retries in 6.8s\n${NET_FETCH('https://pypi.test/simple/nethello/')}  cause: dns error\n  cause: error resolving DNS\n  cause: operation not supported on this platform\n`,
+  decoy: `${NET_IN('vt')}error: Failed to fetch: https://pypi.test/simple/nethello/\n  cause: error sending request for url (https://pypi.test/simple/nethello/)\n  cause: client error (Connect)\n  cause: invalid peer certificate: UnknownIssuer\n`,
+  down: `${NET_IN('vt')}error: Request failed after 3 retries in 5.8s\n  cause: Failed to fetch: https://down.test/simple/nethello/\n  cause: HTTP status server error (502 Bad Gateway) for url (https://down.test/simple/nethello/)\n`,
+  refused: `${NET_IN('vt')}error: Request failed after 3 retries in 11.5s\n${NET_FETCH('http://127.0.0.1:9/simple/nethello/')}  cause: tcp connect error\n  cause: Connection refused (os error 14)\n`,
+  hang: `${NET_IN('vt')}error: Failed to fetch: https://hang.test/simple/nethello/\n  cause: error sending request for url (https://hang.test/simple/nethello/)\n  cause: operation timed out\n`,
+  proxy: `${NET_IN('vt')}error: Request failed after 3 retries in 11.4s\n${NET_FETCH('https://pypi.test/simple/nethello/')}  cause: tunnel error: failed to create underlying connection\n  cause: tcp connect error\n  cause: Connection refused (os error 14)\n`,
+};
+const NET_PIP = (venv, index) => `uv pip install --python ${venv} --index-url ${index} nethello`;
+
+test('network: the served index lists each project\'s wheels with their sha256, serves them, and fails down.test and hang.test', async () => {
+  const before = globalThis.window;
+  globalThis.window = { uvnLog: [], uvnFiles: { 'nethello-1.0-py3-none-any.whl': { b64: Buffer.from('whl').toString('base64'), sha256: 'ab'.repeat(32) }, 'netdep-1.0-py3-none-any.whl': { b64: '', sha256: 'cd'.repeat(32) } } };
+  try {
+    const page = await network.responder({ url: 'https://pypi.test/simple/nethello/', method: 'GET' });
+    assert.equal(page.status, undefined);
+    assert.match(page.body, new RegExp(`<a href="/files/nethello-1\\.0-py3-none-any\\.whl#sha256=${'ab'.repeat(32)}">nethello-1\\.0-py3-none-any\\.whl</a>`));
+    assert.doesNotMatch(page.body, /netdep/);
+    const file = await network.responder({ url: 'http://pypi.test/files/nethello-1.0-py3-none-any.whl', method: 'GET' });
+    assert.equal(Buffer.from(file.body).toString(), 'whl');
+    assert.equal((await network.responder({ url: 'https://pypi.test/simple/nosuch/', method: 'GET' })).status, 404);
+    assert.equal((await network.responder({ url: 'https://other.test/simple/nethello/', method: 'GET' })).status, 404);
+    await assert.rejects(network.responder({ url: 'https://down.test/simple/nethello/', method: 'GET' }), /no route to down\.test/);
+    const hang = await Promise.race([network.responder({ url: 'https://hang.test/simple/nethello/', method: 'GET' }), new Promise((r) => setTimeout(() => r('pending'), 50))]);
+    assert.equal(hang, 'pending');
+    assert.deepEqual(globalThis.window.uvnLog, ['GET https://pypi.test/simple/nethello/', 'GET http://pypi.test/files/nethello-1.0-py3-none-any.whl', 'GET https://pypi.test/simple/nosuch/', 'GET https://other.test/simple/nethello/', 'GET https://down.test/simple/nethello/', 'GET https://hang.test/simple/nethello/']);
+  } finally {
+    globalThis.window = before;
+  }
+});
+
+test("network: 0.13.15-3's TLS, unreachable and IP-literal rows pass (slicc-kernel 1.195.29, 2026-12-20)", () => {
+  const N = NETWORK_0_13_15_3;
+  network.checkUntrusted(assert, 'decoy', timed(2, N.decoy), []);
+  network.checkUnreachable(assert, 'down', timed(2, N.down, 7), 'https://down.test/simple/nethello/', [/502 Bad Gateway/]);
+  assert.equal(network.retries(N.down), 3);
+  assert.equal(network.retries(N.hang), 0);
+  network.checkUnreachable(assert, 'refused', timed(2, N.refused, 12), 'http://127.0.0.1:9/simple/nethello/', [/^ {2}cause: tcp connect error$/m]);
+  network.checkUnreachable(assert, 'hang', timed(2, N.hang, 6), 'https://hang.test/simple/nethello/', [/^ {2}cause: operation timed out$/m]);
+  network.checkUnreachable(assert, 'proxy', timed(2, N.proxy, 12), 'https://pypi.test/simple/nethello/', [/tunnel error/]);
+  network.checkLocal(assert, NET_PIP('vl0', 'http://127.0.0.1:18765/simple'), timed(0, N.ip), '127.0.0.1');
+  network.checkLocal(assert, NET_PIP('vl1', 'http://localhost:18765/simple'), timed(0, N.ip.replace('vl0', 'vl1')), 'localhost');
+});
+
+test('NEGATIVE: the published 0.13.15-3 resolves names with std, which has no lookup on wasip1, and fails the localhost and no-route rows (slicc-kernel 1.195.29, 2026-12-20)', () => {
+  const N = NETWORK_0_13_15_3;
+  assert.throws(() => network.checkLocal(assert, NET_PIP('vl1', 'http://localhost:18765/simple'), timed(2, N.localhost, 12), 'localhost'), /uv resolves localhost with the kernel's resolver \(0\.13\.15-4/);
+  assert.throws(() => network.checkNoRoute(assert, NET_PIP('vt', 'https://pypi.test/simple'), timed(2, N.direct, 9)), /cannot resolve/);
+  const kernel = N.direct.replace('  cause: operation not supported on this platform\n', '  cause: cannot resolve `pypi.test`: no such name\n');
+  network.checkNoRoute(assert, NET_PIP('vt', 'https://pypi.test/simple'), timed(2, kernel, 9));
+});
+
+test('NEGATIVE: a network row fails on a crash, another exit code, a hang past 60 s, an install, a request that reached the index, or another index', () => {
+  const N = NETWORK_0_13_15_3;
+  assert.throws(() => network.checkUntrusted(assert, 'decoy', timed(134, `${N.decoy}uv: wasm trap in thread 2: unreachable\n`), []), /not a crash/);
+  assert.throws(() => network.checkUntrusted(assert, 'decoy', timed(1, N.decoy), []), /cannot verify is an error \(2\)/);
+  assert.throws(() => network.checkUntrusted(assert, 'decoy', timed(2, N.decoy.replace('UnknownIssuer', 'BadEncoding')), []), /rustls refuses/);
+  assert.throws(() => network.checkUntrusted(assert, 'decoy', timed(2, N.decoy, network.QUICK_S + 1), []), /not a hang/);
+  assert.throws(() => network.checkUntrusted(assert, 'decoy', timed(2, N.decoy), ['GET https://pypi.test/simple/nethello/']), /before any request reaches the index/);
+  assert.throws(() => network.checkUnreachable(assert, 'down', timed(2, N.down, network.QUICK_S + 1), 'https://down.test/simple/nethello/', []), /gives up within 60 s/);
+  assert.throws(() => network.checkUnreachable(assert, 'down', timed(2, N.down), 'https://hang.test/simple/nethello/', []), /names the index page/);
+  assert.throws(() => network.checkUnreachable(assert, 'down', timed(2, `${N.down} + nethello==1.0\n`), 'https://down.test/simple/nethello/', []), /nothing is installed/);
+  assert.throws(() => network.checkLocal(assert, 'ip', timed(0, N.ip.replace(' + netdep==1.0\n', '')), '127.0.0.1'), /installs netdep==1\.0/);
+  assert.throws(() => network.checkReached(assert, 'http', ['GET https://pypi.test/simple/nethello/'], 'http', ['/simple/nethello/']), /every request reached http:\/\/pypi\.test/);
+  assert.throws(() => network.checkReached(assert, 'https', [], 'https', []), /the index saw uv's requests/);
+  assert.throws(() => network.checkReached(assert, 'https', ['GET https://pypi.test/simple/nethello/'], 'https', ['/simple/netdep/']), /GET https:\/\/pypi\.test\/simple\/netdep\//);
 });

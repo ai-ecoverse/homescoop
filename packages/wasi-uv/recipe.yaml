@@ -200,7 +200,22 @@ about:
     cert/pydata.mjs checks the refusals against a local index. The map's
     installHint reads "Python data tools (pydata) from seven's
     Install/Update". FAILFAST.md, the design note, is folded into the PR.
-    crates/: hyper-util (dial via wasix-net), rustls-native-certs,
+    0.13.15-4 (homescoop#776): crates/hyper-util's GaiResolver resolves
+    names with wasix_net::resolve, the kernel's resolver, on WASI. std's
+    to_socket_addrs has no lookup on wasip1, so 0.13.15-3 failed every
+    index it dialled itself by name (a host in no_proxy: localhost,
+    *.localhost, the kernel's hostname) with "dns error … operation not
+    supported on this platform"; indexes through the kernel's proxy and
+    IP literals were not affected. One hunk in the same patch file, at
+    its own line; wasix-net was already hyper-util's WASI dependency, so
+    lock.json and Cargo.lock are unchanged. cert/network.mjs serves an
+    index with ctx.serve and checks uv over http and https through the
+    proxy (CONNECT, rustls against SSL_CERT_FILE), uv lock and uv sync
+    with [[tool.uv.index]], the TLS refusals, unreachable indexes, and an
+    index in the kernel by 127.0.0.1, localhost, index.localhost and the
+    kernel's hostname; the cert installs @ai-ecoverse/wasm-tls-engine,
+    which the kernel's proxy needs to terminate CONNECT.
+    crates/: hyper-util (dial and resolve via wasix-net), rustls-native-certs,
     cargo-util (compile on WASI), reqsign-core/-google/-http-send-reqwest
     and astral-reqwest-middleware/-retry (mechanical: wasm32 means
     wasm32-unknown, not WASI).

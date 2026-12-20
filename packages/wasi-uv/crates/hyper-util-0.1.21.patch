@@ -2,6 +2,9 @@ hyper-util: dial on WASI without socket2 or TcpSocket (neither exists there).
 connect() opens the socket with wasix-net (WASIX sock_connect, slicc's
 kernel) and hands it to tokio::net::TcpStream::from_std. socket2 becomes
 a non-WASI dependency; keepalive and bind options do not apply on WASI.
+GaiResolver resolves names with wasix_net::resolve (WASIX resolve, the
+kernel's resolver: localhost, the kernel's own names, an uplink's), since
+std's to_socket_addrs is unsupported on wasip1.
 
 --- a/Cargo.toml
 +++ b/Cargo.toml
@@ -21,6 +24,24 @@ a non-WASI dependency; keepalive and bind options do not apply on WASI.
  [dependencies.tokio]
  version = "1.13"
  optional = true
+--- a/src/client/legacy/connect/dns.rs
++++ b/src/client/legacy/connect/dns.rs
+@@ -116,9 +116,13 @@
+ 
+     fn call(&mut self, name: Name) -> Self::Future {
+         let blocking = tokio::task::spawn_blocking(move || {
+-            (&*name.host, 0)
++            #[cfg(target_os = "wasi")]
++            let addrs = wasix_net::resolve(&name.host, 0).map(SocketAddrs::new);
++            #[cfg(not(target_os = "wasi"))]
++            let addrs = (&*name.host, 0)
+                 .to_socket_addrs()
+-                .map(|i| SocketAddrs { iter: i })
++                .map(|i| SocketAddrs { iter: i });
++            addrs
+         });
+ 
+         GaiFuture { inner: blocking }
 --- a/src/client/legacy/connect/http.rs
 +++ b/src/client/legacy/connect/http.rs
 @@ -11,8 +11,11 @@

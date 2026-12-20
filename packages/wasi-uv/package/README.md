@@ -26,7 +26,9 @@ uvx --from charset-normalizer normalizer file.txt   # uvx is uv tool run, as ups
 ```
 
 PyPI is reached through the kernel's proxy (`HTTPS_PROXY`, CA in
-`SSL_CERT_FILE`, both set by the kernel). Checked in the kernel: `uv venv`,
+`SSL_CERT_FILE`, both set by the kernel). Since 0.13.15-4, an index that
+uv dials itself by name also works: one in `no_proxy`, such as
+`http://localhost:8000/simple` served in the kernel. Checked in the kernel: `uv venv`,
 `uv pip install|list|uninstall`, `uv init`, `uv add`, `uv remove`,
 `uv lock`, `uv sync`, `uv tree`, `uv run` (python, modules, console
 scripts), `uv tool install|run|uninstall`, `uv pip compile`, `uv pip check`,
