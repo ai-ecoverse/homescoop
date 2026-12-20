@@ -34,3 +34,14 @@ The published 3.12.0-2 also has 8 occurrence(s) of the CI build directory `/tmp/
 ## 3.12.0-4: shim drift (homescoop#1491; 2026-10-20)
 
 3.12.0-4 links the updated `shims/slicc`: a failed posix_spawn `open()` file action returns its errno (#1302), an empty `envp` stays empty, getaddrinfo reads `/etc/hosts` first (#580), `slicc-env.js` builds the environment from the kernel's values only, and on kernels that don't answer uname(2) the node name comes from `/etc/hostname`, `HOSTNAME`, then `slicc`. On #1491, npm-parity found that the build differs from the published 3.12.0-3 in `THIRD-PARTY-NOTICES.md`, `bin/cmp`, `bin/diff`, `bin/diff.wasm`, `bin/diff3` and more, so this is a packaging bump. The package's own code is unchanged. `THIRD-PARTY-NOTICES.md` also gains the slicc-shims section that every wasm linking the shims now carries (homescoop#1388). The behaviour tests are `shims/slicc/test`'s spawn, resolve and uname tests.
+
+## cert/users.mjs: diffutils as a user (homescoop#1220; 2026-12-20)
+
+This is cert-only coverage, so the published 3.12.0-4 passes the new rows: `cert/users.mjs` and `checklist.mjs` pass on slicc-kernel 1.205.7 with users enforce. The cert kernel moves from 1.26.6 to 1.205.7, the dev pin. 1.26.6 predates users (>= 1.57.0), so `"users": "enforce"` checked nothing there, and `users.mjs` stops at its first line: `TypeError: Cannot read properties of undefined (reading 'add')`.
+
+How each row fails:
+
+- **diff -u, cmp and diff3 -m as cone in ~.** The published 3.12.0 (the `cli` shim profile, no fork) fails the diff3 row: `cone: diff3 -m y x z: rc=2 stderr=diff3: fork: Function not implemented`.
+- **diff -r with root's 0700 `A/s`.** With `--users off` the kernel lets cone read `A/s`, and the row fails: `cone: diff -r A B: rc=1` (1 !== 2).
+
+The expected bytes are GNU diffutils 3.12 run on the host as a non-root user, with `A/s` at mode 000: stdout `Only in A: only`, stderr `diff: A/s: Permission denied`, rc 2.
