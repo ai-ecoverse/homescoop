@@ -67,3 +67,20 @@ The published 5.8.4-3 also has 76 occurrence(s) of the CI build directory `/tmp/
 - **5.8.4-7 from npm** fails `cert/deps.mjs`: `package.json's dependencies name homescoop command packages, so npm nests its own copies under wasm-xz next to the top-level ones (slicc-bios#939)`, listing its six exact pins.
 - **The nesting itself**, npm 11.20.0: `npm install` of wasm-bash 5.3.0-23, wasm-coreutils 9.12.0-15, wasm-grep 3.12.0-8, wasm-sed 4.10.0-6, wasm-diffutils 3.12.0-4, wasm-less 668.0.0-7 and wasm-xz 5.8.4-7 puts `@ai-ecoverse/wasm-coreutils@9.12.0-13` under wasm-xz (`npm ls --all`). With 5.8.4-8 in its place, every peer is `deduped`, and there's no `node_modules` under wasm-xz. Installing 5.8.4-8 on its own puts all six peers at the top level.
 - **Why not a `>=` range:** a peer `>=9.12.0-13` with a top-level `9.13.0-1` fails `npm install` with `ERESOLVE ... peer cu@">=9.12.0-13"` (tested with stand-in packages), because npm matches a prerelease only on the same `X.Y.Z`. A `"*"` peer installs next to both 9.12.0-15 and 9.13.0-1. pnpm 10.15.0 accepts both.
+
+## cert/users.mjs, and more rows in cert/scripts.mjs (homescoop#1216; 2026-12-20)
+
+Cert-only. These are coverage rows, so the published package passes them: 5.8.4-8 passes `users.mjs` (49 of 49 assertions) and `scripts.mjs` (56 of 56) on the cert kernel, the dev-pin slicc-kernel 1.205.7, under users enforce.
+
+- **`users.mjs` with `--users off`** (5.8.4-8): FAIL, 26 of 49, every refusal row.
+  - bob's `xz -c ~alice/a.txt` prints the .xz with rc 0, instead of `xz: /home/alice/a.txt: Permission denied`, rc 1.
+  - alice's `xz -d -k -f /tmp/xr.xz` replaces root's file with rc 0 and no `Cannot remove`.
+  - alice's `xz /tmp/xq` removes root's original: `cat: /tmp/xq: No such file or directory`.
+- **The messages are upstream's** (xz 5.8.4's `src/xz/file_io.c`):
+  - `<file>: Cannot remove: Operation not permitted` comes from two places. One is the `--force` unlink in `io_open_dest_real`: an error, rc 1. The other is `io_unlink`'s removal of the source: a warning, rc 2.
+  - `Cannot set the file group` is `io_copy_attrs`'s group `fchown`, which fails for a user who isn't in the source's group.
+  - `<file>: Permission denied` is the failed `open` of the source or the destination.
+- **`scripts.mjs`**: the published 5.8.4-6 and older stop before the new rows, at `xzless: command not found` (see above).
+  - Each new row that runs without a pty gives the same output and rc as upstream xz 5.8.4's scripts with less 668 natively (Homebrew xz 5.8.4, macOS less 668). For example, `xzgrep -H beta < a.txt.xz` gives `(standard input):beta`.
+  - `xzless nope.xz` prints `xz: nope.xz: No such file or directory` and `nope.xz: No such file or directory`, rc 0. Paging `long.txt.xz` with space, `/250`, `G` and `q` shows `...skipping...`, a highlighted `250`, and then `500` and `(END)`.
+- **Every assertion is live.** A wrapper around each spec breaks every expectation by one character: it appends `!` to each expected string, adds 1 to each expected rc, adds a line to each expected listing and negates each `ok` and `match`. With it, `users.mjs` fails 49 of 49 and `scripts.mjs` fails 56 of 56.

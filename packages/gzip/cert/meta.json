@@ -14,6 +14,7 @@
     "gzip / gunzip round trip",
     "zcat",
     "corrupt input rejected",
-    "mtime (slicc-kernel 1.73.3, #441): gzip -k of a 4-byte and a 300 kB file gives the .gz the input's mtime, and gunzip gives the output the .gz's (gzip's fdutimens then fchown on the open output: on 1.73.2 and older the fchown reset the mtime in the browser entry)"
+    "mtime (slicc-kernel 1.73.3, #441): gzip -k of a 4-byte and a 300 kB file gives the .gz the input's mtime, and gunzip gives the output the .gz's (gzip's fdutimens then fchown on the open output: on 1.73.2 and older the fchown reset the mtime in the browser entry)",
+    "cert/nonroot.mjs (homescoop#1182): as alice in her home, gzip -k and gunzip keep the mtime and give alice the output (stat -c '%Y %U'), and the round trip matches md5sum; gzip -c of root's 0600 file as alice, and as bob gzip -c of alice's 0600 file and gzip / gunzip into her 0755 dir, give 'Permission denied', rc 1, with her files unchanged; root's gzip -k of alice's file gives the .gz alice as owner. --users off fails 16 of its 25 assertions (NEGATIVE.md)"
   ]
 }
