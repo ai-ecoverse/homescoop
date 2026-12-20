@@ -12,13 +12,14 @@ okf validate ~/kb
 okf search ~/kb --tag analytics
 ```
 
-Exit codes are upstream's: 0 success, 1 validation error, 2 I/O error,
-3 internal error, 4 usage error.
+Exit codes are upstream's: 0 success, 1 validation error (or a warning
+whose rule you name with `validate` or `lint --promote <rule-id>`), 2 I/O
+error, 3 internal error, 4 usage error.
 
 ## Build
 
 `build.sh` runs `scripts/build-wasip1-go-command.sh`: upstream's tag
-v0.6.0 (commit 9df2f76), unpatched, built with Go 1.27.3,
+v0.6.0 (commit 9df2f76), unpatched, built with Go 1.27.5,
 `GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath -buildvcs=false` and
 `-ldflags='-s -w -buildid= -X main.version=0.6.0'`. `okf version` prints
 0.6.0; the commit and date that upstream's release builds also stamp are
@@ -32,5 +33,5 @@ as `Bad file number` (slicc-kernel#1868).
 ## Licence
 
 okf is Apache-2.0 (`LICENSE`). `okf.wasm` statically links the Go runtime
-(BSD-3-Clause) and gopkg.in/yaml.v3 (MIT AND Apache-2.0); their licences are
-in `THIRD-PARTY-NOTICES.md`.
+(BSD-3-Clause) and go.yaml.in/yaml/v4 (Apache-2.0, with MIT for its
+libyaml-derived files); their licences are in `THIRD-PARTY-NOTICES.md`.

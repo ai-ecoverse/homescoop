@@ -15,9 +15,9 @@ source:
   commit: "9df2f767be1ed6a2649f70160ea9d4496e14d687"
   tree: "08e25003d90a2d8294ede710656f4965d87b278e"
 toolchain:
-  go: "1.27.3"
-  go_sha256_linux_x64: "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
-  go_sha256_macos_arm64: "dd3908cf20959d798c1e06ebe5b72213f0505ce01373b40ce3110975a6cd99c2"
+  go: "1.27.5"
+  go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+  go_sha256_macos_arm64: "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
 build:
   module: "."
   package: "./cmd/okf"
@@ -35,7 +35,10 @@ about:
     source with the pinned Go (GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
     -trimpath -buildvcs=false -ldflags='-s -w -buildid= -X
     main.version=<version>'), unpatched. okf links one module besides the
-    standard library, gopkg.in/yaml.v3 v3.0.1 (MIT AND Apache-2.0), checked
-    against go.sum as it downloads. The command sets "preopenRoot": true, so
+    standard library, go.yaml.in/yaml/v4 v4.0.0 (Apache-2.0 AND MIT),
+    checked against go.sum as it downloads. That module ships only its
+    Apache-2.0 licence and a NOTICE naming MIT for its libyaml-derived files,
+    so build.sh adds the MIT text for those files from go-yaml v3's LICENSE
+    (pinned by sha256) to the notices. The command sets "preopenRoot": true, so
     a bundle path anywhere (and a cwd of /) resolves; without it Go reports
     a missing top-level path as EBADF (slicc-kernel#1868).

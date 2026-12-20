@@ -22,7 +22,7 @@ export default async function (ctx) {
 
   let r = await run(['okf', 'version']);
   assert.equal(r.status, 0, out(r));
-  assert.equal(json(r).version, '0.5.2', out(r));
+  assert.equal(json(r).version, '0.6.0', out(r));
 
   r = await run(['okf', 'init', '/home/kb'], { cwd: '/' });
   assert.equal(r.status, 0, out(r));
@@ -85,5 +85,5 @@ export default async function (ctx) {
     assert.match(r.stderr, /no such file or directory/i, out(r));
     assert.doesNotMatch(r.stderr, /Bad file number/, out(r));
   }
-  console.log('checklist: okf 0.5.2 init/validate/lint/list/show/search/backlinks/graph/index on the fixture bundle, exit codes 1/2/4, ENOENT for missing paths');
+  console.log('checklist: okf 0.6.0 init/validate/lint/list/show/search/backlinks/graph/index on the fixture bundle, exit codes 1/2/4, ENOENT for missing paths');
 }
