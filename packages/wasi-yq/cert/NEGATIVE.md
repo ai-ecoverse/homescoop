@@ -65,7 +65,7 @@ adds `startswith`/`endswith` and bumps modules). This release:
   `versionStdout()` from recipe.yaml (`cert/lib/version.mjs`), so
   `native-goldens.mjs --write` leaves it out of `expected.json` and a
   version-only bump passes native-goldens and the cert with no fixture
-  edit. `scripts/test/wasi-yq-cert-version.test.mjs` fails on 4.54.3-1's
+  edit. `scripts/test/wasi-yq-goldens.test.mjs` fails on 4.54.3-1's
   goldens (`expected.json` pins `version v4.54.3`, and its `version` case
   reads that pin, not recipe.yaml).
 - **Coverage rows (#1906):** 18 goldens for INI, CSV/TSV, properties
