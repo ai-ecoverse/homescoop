@@ -1,0 +1,307 @@
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFile as execFileCb, execFileSync } from 'node:child_process';
+import { promisify } from 'node:util';
+import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { createServer } from 'node:http';
+import { basename, join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { fileURLToPath } from 'node:url';
+
+const execFile = promisify(execFileCb);
+const scripts = join(dirname(fileURLToPath(import.meta.url)), '..');
+const root = join(scripts, '..');
+const sha = (b) => createHash('sha256').update(b).digest('hex');
+const good = (file) => `pinned bytes of ${file}\n`;
+const BAD = 'other bytes\n';
+const KERNEL = 'https://mirrors.kernel.org/gnu/';
+const FTPMIRROR = 'https://ftpmirror.gnu.org/gnu/';
+const FTP = 'https://ftp.gnu.org/gnu/';
+const COPIED = ['refresh-recipe-sha.mjs', 'read-recipe.mjs', 'source-tree.mjs', 'recipe-env.mjs', 'build-common.sh'];
+
+let server;
+let home;
+let env;
+let hosts = {};
+let hits = [];
+before(async () => {
+  server = createServer((req, res) => {
+    const [, host, ...rest] = req.url.split('/');
+    hits.push(host);
+    const mode = hosts[host];
+    if (mode === 'dead') req.socket.destroy();
+    else if (mode === 'good') res.writeHead(200).end(good(rest.at(-1)));
+    else if (mode === 'bad') res.writeHead(200).end(BAD);
+    else res.writeHead(404).end();
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  home = mkdtempSync(join(tmpdir(), 'gnu-mirrors-home-'));
+  const bin = join(home, 'bin');
+  mkdirSync(bin);
+  const curl = execFileSync('bash', ['-c', 'command -v curl'], { encoding: 'utf8' }).trim();
+  writeFileSync(
+    join(bin, 'curl'),
+    [
+      '#!/usr/bin/env bash',
+      'a=()',
+      'for x in "$@"; do',
+      '  case "$x" in',
+      `    https://*) a+=("http://127.0.0.1:${server.address().port}/\${x#https://}") ;;`,
+      '    *) a+=("$x") ;;',
+      '  esac',
+      'done',
+      `exec ${JSON.stringify(curl)} "\${a[@]}"`,
+      '',
+    ].join('\n')
+  );
+  chmodSync(join(bin, 'curl'), 0o755);
+  env = {
+    ...process.env,
+    PATH: `${bin}:${process.env.PATH}`,
+    HOME: home,
+    XDG_CONFIG_HOME: join(home, '.config'),
+    XDG_CACHE_HOME: join(home, '.cache'),
+    GIT_CONFIG_NOSYSTEM: '1',
+    GIT_CONFIG_GLOBAL: '/dev/null',
+    RECIPE_SHA_BASE: '',
+    HOMESCOOP_FETCH_RETRY: '0',
+  };
+});
+after(() => {
+  server.close();
+  rmSync(home, { recursive: true, force: true });
+});
+
+function serve(map) {
+  hosts = map;
+  hits = [];
+}
+
+async function run(cmd, args, opts) {
+  try {
+    const { stdout, stderr } = await execFile(cmd, args, { encoding: 'utf8', env, maxBuffer: 1 << 24, ...opts });
+    return { status: 0, stdout, stderr };
+  } catch (e) {
+    return { status: e.code ?? 1, stdout: e.stdout || '', stderr: e.stderr || '' };
+  }
+}
+
+const git = (cwd, ...a) =>
+  execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'init.defaultBranch=main', ...a], { cwd, encoding: 'utf8', env }).trim();
+
+function recipe({ version = '1.0', url = `${KERNEL}fx/fx-{{version}}.tar.gz`, mirrors = [], extra = `${KERNEL}extra/extra-{{version}}.tar.gz` } = {}) {
+  const file = (u, v) => basename(u).replace('{{version}}', v);
+  return [
+    'name: fx',
+    'builder: host',
+    `version: "${version}"`,
+    'source:',
+    `  url: "${url}"`,
+    `  sha256: "${sha(good(file(url, version)))}"`,
+    ...(mirrors.length ? ['  mirrors:', ...mirrors.map((m) => `    - "${m}"`)] : []),
+    'sources:',
+    '  extra:',
+    '    version: "2.0"',
+    `    url: "${extra}"`,
+    `    sha256: "${sha(good(file(extra, '2.0')))}"`,
+    '',
+  ].join('\n');
+}
+
+function repo(base, head = base) {
+  const dir = mkdtempSync(join(tmpdir(), 'gnu-mirrors-'));
+  mkdirSync(join(dir, 'scripts'));
+  for (const f of COPIED) copyFileSync(join(scripts, f), join(dir, 'scripts', f));
+  mkdirSync(join(dir, 'packages/fx'), { recursive: true });
+  git(dir, 'init', '-q');
+  writeFileSync(join(dir, 'packages/fx/recipe.yaml'), base);
+  git(dir, 'add', '--', ...COPIED.map((f) => `scripts/${f}`), 'packages/fx/recipe.yaml');
+  git(dir, 'commit', '-qm', 'base');
+  git(dir, 'checkout', '-qb', 'pr');
+  writeFileSync(join(dir, 'packages/fx/recipe.yaml'), head);
+  git(dir, 'add', '--', 'packages/fx/recipe.yaml');
+  git(dir, 'commit', '-q', '--allow-empty', '-m', 'head');
+  return {
+    dir,
+    env: (...a) => execFileSync(process.execPath, [join(dir, 'scripts/recipe-env.mjs'), 'fx', ...a], { encoding: 'utf8', env }),
+    refresh: () => run(process.execPath, [join(dir, 'scripts/refresh-recipe-sha.mjs'), 'fx', '--base', 'main'], { cwd: dir }),
+    fetch: (source) => {
+      const work = join(dir, 'work');
+      mkdirSync(work, { recursive: true });
+      const [load, url, pin] = source ? [`fx --source ${source}`, '$EXTRA_URL', '$EXTRA_SHA'] : ['fx', '$SRC_URL', '$SRC_SHA'];
+      const script = [
+        'set -euo pipefail',
+        `export HOMESCOOP_ROOT=${JSON.stringify(dir)} HOMESCOOP_WORK=${JSON.stringify(work)} PREFIX=${JSON.stringify(join(work, 'prefix'))}`,
+        'source "$HOMESCOOP_ROOT/scripts/build-common.sh"',
+        `homescoop_load_recipe ${load}`,
+        `homescoop_fetch "${url}" "${pin}" "$WORK/got.tar.gz"`,
+        'cat "$WORK/got.tar.gz"',
+      ].join('\n');
+      return run('bash', ['-c', script], { cwd: dir });
+    },
+    read: () => readFileSync(join(dir, 'packages/fx/recipe.yaml'), 'utf8'),
+    cleanup: () => rmSync(dir, { recursive: true, force: true }),
+  };
+}
+
+function mirrorsFor(out, pin) {
+  const m = new RegExp(`^export HOMESCOOP_MIRRORS_${pin}='([^']*)'$`, 'm').exec(out);
+  return m ? m[1].split('\n') : [];
+}
+
+test('recipe-env: a mirrors.kernel.org/gnu source and sources: entry get ftpmirror.gnu.org, then ftp.gnu.org, after the listed mirrors', () => {
+  const f = repo(recipe({ mirrors: ['https://example.org/fx-{{version}}.tar.gz'] }));
+  try {
+    for (const out of [f.env(), f.env('--source', 'extra')]) {
+      assert.deepEqual(mirrorsFor(out, sha(good('fx-1.0.tar.gz'))), [
+        'https://example.org/fx-1.0.tar.gz',
+        `${FTPMIRROR}fx/fx-1.0.tar.gz`,
+        `${FTP}fx/fx-1.0.tar.gz`,
+      ]);
+      assert.deepEqual(mirrorsFor(out, sha(good('extra-2.0.tar.gz'))), [`${FTPMIRROR}extra/extra-2.0.tar.gz`, `${FTP}extra/extra-2.0.tar.gz`]);
+    }
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('recipe-env: a mirror the recipe lists on a GNU host keeps its place, and that host is not added again', () => {
+  const f = repo(recipe({ mirrors: ['https://ftpmirror.gnu.org/fx/fx-{{version}}.tar.gz'] }));
+  try {
+    assert.deepEqual(mirrorsFor(f.env(), sha(good('fx-1.0.tar.gz'))), ['https://ftpmirror.gnu.org/fx/fx-1.0.tar.gz', `${FTP}fx/fx-1.0.tar.gz`]);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('recipe-env: a source that is not on mirrors.kernel.org/gnu gets no derived mirrors', () => {
+  for (const url of ['https://example.org/fx-{{version}}.tar.gz', 'https://mirrors.kernel.org/pub/linux/utils/fx/fx-{{version}}.tar.gz', `${FTP}fx/fx-{{version}}.tar.gz`]) {
+    const extra = url.replace('fx-{{version}}', 'extra-{{version}}');
+    const bare = repo(recipe({ url, extra }));
+    const listed = repo(recipe({ url, extra, mirrors: ['https://example.net/fx-{{version}}.tar.gz'] }));
+    try {
+      const out = bare.env();
+      assert.doesNotMatch(out, /HOMESCOOP_MIRRORS_/, url);
+      assert.deepEqual(mirrorsFor(listed.env(), sha(good('fx-1.0.tar.gz'))), ['https://example.net/fx-1.0.tar.gz'], url);
+    } finally {
+      bare.cleanup();
+      listed.cleanup();
+    }
+  }
+});
+
+test('homescoop_fetch: a dead mirrors.kernel.org url falls back to ftpmirror.gnu.org', async () => {
+  const f = repo(recipe());
+  try {
+    serve({ 'mirrors.kernel.org': 'dead', 'ftpmirror.gnu.org': 'good', 'ftp.gnu.org': 'good' });
+    const r = await f.fetch();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(r.stdout.includes(`source: fx from mirror ${FTPMIRROR}fx/fx-1.0.tar.gz (sha256 match)`), r.stdout);
+    assert.ok(r.stdout.endsWith(good('fx-1.0.tar.gz')), r.stdout);
+    assert.deepEqual(hits, ['mirrors.kernel.org', 'ftpmirror.gnu.org']);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('homescoop_fetch: a derived mirror with the wrong bytes is rejected, and the next one with the pinned bytes is kept', async () => {
+  const f = repo(recipe());
+  try {
+    for (const [source, file] of [[null, 'fx/fx-1.0.tar.gz'], ['extra', 'extra/extra-2.0.tar.gz']]) {
+      serve({ 'mirrors.kernel.org': 'dead', 'ftpmirror.gnu.org': 'bad', 'ftp.gnu.org': 'good' });
+      rmSync(join(f.dir, 'work'), { recursive: true, force: true });
+      const r = await f.fetch(source);
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.ok(r.stderr.includes(`homescoop_fetch: mirror ${FTPMIRROR}${file} has sha256 ${sha(BAD)}, not the pin`), r.stderr);
+      assert.ok(r.stdout.includes(`from mirror ${FTP}${file} (sha256 match)`), r.stdout);
+      assert.ok(r.stdout.endsWith(good(basename(file))), r.stdout);
+    }
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('homescoop_fetch: a dead mirrors.kernel.org url fails when no GNU mirror has the pinned bytes', async () => {
+  const f = repo(recipe());
+  try {
+    serve({ 'mirrors.kernel.org': 'dead', 'ftpmirror.gnu.org': 'bad', 'ftp.gnu.org': 'bad' });
+    const r = await f.fetch();
+    assert.notEqual(r.status, 0, r.stdout);
+    assert.match(r.stderr, /homescoop_fetch: download failed/);
+    assert.doesNotMatch(r.stdout, /source: fx from mirror/);
+    assert.deepEqual(hits, ['mirrors.kernel.org', 'ftpmirror.gnu.org', 'ftp.gnu.org']);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('homescoop_fetch: a dead url that is not on mirrors.kernel.org/gnu tries no GNU mirror', async () => {
+  const f = repo(recipe({ url: 'https://example.org/fx-{{version}}.tar.gz' }));
+  try {
+    serve({ 'example.org': 'dead', 'ftpmirror.gnu.org': 'good', 'ftp.gnu.org': 'good' });
+    const r = await f.fetch();
+    assert.notEqual(r.status, 0, r.stdout);
+    assert.match(r.stderr, /homescoop_fetch: download failed/);
+    assert.deepEqual(hits, ['example.org']);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('refresh-recipe-sha: a dead mirrors.kernel.org url passes from the GNU mirror with the pinned bytes, nothing written', async () => {
+  const text = recipe();
+  const f = repo(text);
+  try {
+    serve({ 'mirrors.kernel.org': 'dead', 'ftpmirror.gnu.org': 'bad', 'ftp.gnu.org': 'good' });
+    const r = await f.refresh();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(r.stdout.includes(`mirror ${FTPMIRROR}fx/fx-1.0.tar.gz: sha256 ${sha(BAD)} does not match the pin`), r.stdout);
+    assert.ok(r.stdout.includes(`source: fx from mirror ${FTP}fx/fx-1.0.tar.gz (sha256 match)`), r.stdout);
+    assert.ok(r.stdout.includes(`source: fx/extra from mirror ${FTP}extra/extra-2.0.tar.gz (sha256 match)`), r.stdout);
+    assert.match(r.stdout, /recipe-sha: PASS 1 recipe/);
+    assert.equal(f.read(), text);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('refresh-recipe-sha: a version bump never takes its pin from a GNU mirror', async () => {
+  const head = recipe({ version: '1.1' });
+  const f = repo(recipe(), head);
+  try {
+    serve({ 'mirrors.kernel.org': 'dead', 'ftpmirror.gnu.org': 'good', 'ftp.gnu.org': 'good' });
+    const r = await f.refresh();
+    assert.notEqual(r.status, 0, r.stdout);
+    assert.match(r.stdout, /recipe-sha: FAIL fx: .*mirrors can't stand in: the url changed against main/);
+    assert.doesNotMatch(r.stdout, /source: fx from mirror/);
+    assert.equal(f.read(), head);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('every recipe source on mirrors.kernel.org/gnu has ftpmirror.gnu.org and ftp.gnu.org mirrors for its pin (homescoop#2684)', () => {
+  const names = readdirSync(join(root, 'packages')).filter((n) => {
+    try {
+      return readFileSync(join(root, 'packages', n, 'recipe.yaml'), 'utf8').includes(KERNEL);
+    } catch {
+      return false;
+    }
+  });
+  let checked = 0;
+  for (const name of names) {
+    const r = JSON.parse(execFileSync(process.execPath, [join(scripts, 'read-recipe.mjs'), name, '--json'], { encoding: 'utf8', env }));
+    const out = execFileSync(process.execPath, [join(scripts, 'recipe-env.mjs'), name], { encoding: 'utf8', env });
+    for (const s of [r.source, ...Object.values(r.sources || {})]) {
+      if (!s || !String(s.url || '').startsWith(KERNEL)) continue;
+      const v = String(s.version || r.version);
+      const path = String(s.url).slice(KERNEL.length).replaceAll('{{version}}', v);
+      const mirrors = mirrorsFor(out, String(s.sha256).toLowerCase());
+      assert.ok(mirrors.some((m) => new URL(m).host === 'ftpmirror.gnu.org'), `${name} ${path}: ${mirrors.join(' ')}`);
+      assert.equal(mirrors.at(-1), `${FTP}${path}`, `${name}: ${mirrors.join(' ')}`);
+      checked++;
+    }
+  }
+  assert.ok(checked >= 20, `${names.length} recipes, ${checked} sources`);
+});

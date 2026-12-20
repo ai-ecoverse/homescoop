@@ -73,6 +73,15 @@ function shQuote(s) {
   return `'${String(s).replace(/'/g, `'\\''`)}'`;
 }
 
+const GNU_KERNEL = 'https://mirrors.kernel.org/gnu/';
+
+function gnuMirrors(url, listed) {
+  const path = url.slice(GNU_KERNEL.length);
+  const hosts = new Set(listed.map((m) => URL.parse(m)?.host));
+  const derived = ['https://ftpmirror.gnu.org/gnu/', 'https://ftp.gnu.org/gnu/'].map((b) => b + path);
+  return [...listed, ...derived.filter((m) => !hosts.has(new URL(m).host))];
+}
+
 const version = String(recipe.version || '');
 const parts = splitVersion(version);
 
@@ -171,14 +180,19 @@ for (const [label, s] of [
   ['source', recipe.source],
   ...Object.entries(recipe.sources || {}).map(([k, v]) => [`sources.${k}`, v]),
 ]) {
-  if (!s || typeof s !== 'object' || s.mirrors === undefined || s.mirrors === null) continue;
-  if (!Array.isArray(s.mirrors) || s.mirrors.some((m) => typeof m !== 'string' || !m)) {
+  if (!s || typeof s !== 'object') continue;
+  const listed = s.mirrors === undefined || s.mirrors === null ? [] : s.mirrors;
+  if (!Array.isArray(listed) || listed.some((m) => typeof m !== 'string' || !m)) {
     console.error(`recipe-env: ${name}: ${label}.mirrors must be a list of URL templates`);
     process.exit(1);
   }
   const pin = String(s.sha256 || '');
   if (!/^[0-9a-f]{64}$/i.test(pin)) continue;
   const v = varsOf(s);
-  console.log(`export HOMESCOOP_MIRRORS_${pin.toLowerCase()}=${shQuote(s.mirrors.map((m) => expand(m, v)).join('\n'))}`);
+  const template = String(s.url || '');
+  const expanded = listed.map((m) => expand(m, v));
+  const mirrors = template.startsWith(GNU_KERNEL) ? gnuMirrors(expand(template, v), expanded) : expanded;
+  if (!mirrors.length) continue;
+  console.log(`export HOMESCOOP_MIRRORS_${pin.toLowerCase()}=${shQuote(mirrors.join('\n'))}`);
 }
 if (vars.amal) console.log(`export ${prefix}AMAL=${shQuote(vars.amal)}`);

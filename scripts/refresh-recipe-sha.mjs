@@ -205,11 +205,21 @@ function expandUrl(src, version, template = src.url) {
 
 /** source.mirrors (or sources.<key>.mirrors), expanded like its url. */
 function mirrorsOf(src, version, label) {
-  if (src.mirrors === undefined || src.mirrors === null) return [];
-  if (!Array.isArray(src.mirrors) || src.mirrors.some((m) => typeof m !== 'string' || !m)) {
+  const listed = src.mirrors === undefined || src.mirrors === null ? [] : src.mirrors;
+  if (!Array.isArray(listed) || listed.some((m) => typeof m !== 'string' || !m)) {
     throw new Error(`${label}.mirrors must be a list of URL templates`);
   }
-  return src.mirrors.map((m) => expandUrl(src, version, m));
+  const expanded = listed.map((m) => expandUrl(src, version, m));
+  return String(src.url || '').startsWith(GNU_KERNEL) ? gnuMirrors(expandUrl(src, version), expanded) : expanded;
+}
+
+const GNU_KERNEL = 'https://mirrors.kernel.org/gnu/';
+
+function gnuMirrors(url, listed) {
+  const path = url.slice(GNU_KERNEL.length);
+  const hosts = new Set(listed.map((m) => URL.parse(m)?.host));
+  const derived = ['https://ftpmirror.gnu.org/gnu/', 'https://ftp.gnu.org/gnu/'].map((b) => b + path);
+  return [...listed, ...derived.filter((m) => !hosts.has(new URL(m).host))];
 }
 
 /**
