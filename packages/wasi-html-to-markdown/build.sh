@@ -21,6 +21,8 @@ if [[ "$TAG_COMMIT" != "$COMMIT" ]]; then
   echo "homescoop: tag v$VERSION of $REPO is '${TAG_COMMIT:-missing}', the recipe pins $COMMIT; update source.url, sha256, commit and tree" >&2
   exit 1
 fi
+node "$HOMESCOOP_PKG/test/build-date.mjs" "$REPO" "$COMMIT" "$BUILD_DATE" 2>&1 | tee "$WORK/wasi-html-to-markdown-build-date.log"
+grep -q '^build-date: PASS ' "$WORK/wasi-html-to-markdown-build-date.log" || { echo "homescoop: no build-date PASS verdict" >&2; exit 1; }
 
 TOOLS="$WORK/wasi-html-to-markdown-tools"
 mkdir -p "$TOOLS"

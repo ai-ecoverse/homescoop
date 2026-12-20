@@ -24,10 +24,13 @@ function upstream(root) {
   mkdirSync(dir, { recursive: true });
   mkdirSync(served);
   git(dir, 'init', '-q');
-  const release = (v, annotated) => {
+  const release = (v, annotated, when) => {
     writeFileSync(join(dir, 'version.txt'), `${v}\n`);
     git(dir, 'add', '--', 'version.txt');
-    git(dir, 'commit', '-qm', `release ${v}`);
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', `release ${v}`], {
+      cwd: dir,
+      env: { ...env, GIT_AUTHOR_DATE: when.author, GIT_COMMITTER_DATE: when.committer },
+    });
     git(dir, 'tag', ...(annotated ? ['-a', '-m', v] : []), `v${v}`);
     const commit = git(dir, 'rev-parse', 'HEAD');
     const tar = execFileSync('git', ['archive', '--format=tar', `--prefix=up-${commit}/`, 'HEAD'], { cwd: dir, env });
@@ -35,7 +38,12 @@ function upstream(root) {
     writeFileSync(file, execFileSync('gzip', ['-n', '-9'], { input: tar }));
     return { commit, tree: git(dir, 'rev-parse', 'HEAD^{tree}'), sha: sha(readFileSync(file)) };
   };
-  return { dir, served, v10: release('1.0', false), v11: release('1.1', true) };
+  return {
+    dir,
+    served,
+    v10: release('1.0', false, { author: '2026-01-01T00:00:00Z', committer: '2026-01-02T03:04:05Z' }),
+    v11: release('1.1', true, { author: '2026-06-01T00:00:00Z', committer: '2026-06-07T12:48:53Z' }),
+  };
 }
 
 const recipe = ({ up, version, pin, extra = [] }) =>
@@ -118,6 +126,52 @@ test('a version-only bump re-pins url, commit and tree to the new tag, then refr
     assert.equal(again.status, 0, again.stdout + again.stderr);
     assert.match(again.stdout, new RegExp(`tag v1\\.1: ${up.v11.commit} \\(pinned\\)`));
     assert.match(again.stdout, /sha256 unchanged/);
+  }));
+
+test('a re-pin writes the new commit\'s committer date to build.date, in the format the recipe uses (#2666)', () => {
+  for (const [was, now] of [
+    ['2026-01-02T03:04:05Z', '2026-06-07T12:48:53Z'],
+    ['2026-01-02', '2026-06-07'],
+    ['1767323045', '1780836533'],
+  ]) {
+    fixture((up, mk) => {
+      const base = recipe({ up, version: '1.0', pin: up.v10, extra: ['build:', `  date: "${was}"`, '  version: "v1.0"'] });
+      const f = mk({ baseRecipe: base, headRecipe: base.replace('version: "1.0"', 'version: "1.1"') });
+      const r = f.run();
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+      assert.ok(r.stdout.includes(`build.date: ${was} → ${now} (the committer date of ${up.v11.commit})`), r.stdout);
+      const text = f.read();
+      assert.ok(text.includes(`build:\n  date: "${now}"\n  version: "v1.0"\n`), text);
+      assert.ok(!text.includes(was), text);
+      assert.ok(!text.includes('2026-06-01'), `build.date is the committer date, not the author date: ${text}`);
+      assert.ok(text.includes(`commit: "${up.v11.commit}"`), text);
+      const again = f.run();
+      assert.equal(again.status, 0, again.stdout + again.stderr);
+      assert.equal(f.read(), text);
+    });
+  }
+});
+
+test('a build.date the re-pin cannot write in its own format fails and writes nothing', () =>
+  fixture((up, mk) => {
+    const base = recipe({ up, version: '1.0', pin: up.v10, extra: ['build:', '  date: "Jan 2 2026"'] });
+    const head = base.replace('version: "1.0"', 'version: "1.1"');
+    const f = mk({ baseRecipe: base, headRecipe: head });
+    const r = f.run();
+    assert.notEqual(r.status, 0, r.stdout);
+    assert.match(r.stdout, /recipe-sha: FAIL fx: fx: build\.date "Jan 2 2026" is not an ISO 8601 UTC time, a date or Unix seconds/);
+    assert.equal(f.read(), head);
+  }));
+
+test('a build.date that is not a quoted line under build: fails and writes nothing', () =>
+  fixture((up, mk) => {
+    const base = recipe({ up, version: '1.0', pin: up.v10, extra: ['build:', '  date: 2026-01-02'] });
+    const head = base.replace('version: "1.0"', 'version: "1.1"');
+    const f = mk({ baseRecipe: base, headRecipe: head });
+    const r = f.run();
+    assert.notEqual(r.status, 0, r.stdout);
+    assert.match(r.stdout, /recipe-sha: FAIL fx: fx: no build\.date line "2026-01-02" in recipe\.yaml to rewrite/);
+    assert.equal(f.read(), head);
   }));
 
 test('a pin that is already the tag\'s commit is left alone', () =>

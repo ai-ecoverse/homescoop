@@ -33,6 +33,40 @@ WORK directories). All three specs pass there and on 1.132.1 (the `engines` floo
   - 'error: unknown arguments: tty.html\n' +
   ```
 
+## 2.5.2-2: version rows from recipe.yaml, build.date checked, EACCES (homescoop#2666, #1902; 2026-12-20)
+
+A Renovate bump of html-to-markdown (v2.5.3 is tagged upstream) moves
+`version`, and the refresh re-pins `source.url`, `commit`, `tree` and
+`sha256`, but it would have gone red twice: `checklist.mjs` held the
+`--version` output as a literal (`GitVersion:  2.5.2`, `290df46…`,
+`2026-06-07T12:48:53Z`), and `build.date` was neither refreshed nor
+checked, so the bump would also have built a binary reporting 2.5.2's
+date. This release changes no bytes of `html2markdown.wasm`:
+
+- **Version rows from recipe.yaml:** `cert/lib/version.mjs` builds the
+  expected `--version` output from `version`, `source.commit` and
+  `build.date`. `scripts/test/wasi-html-to-markdown-cert-version.test.mjs`
+  fails on 2.5.2-1's spec (`checklist.mjs` and `meta.json` pin
+  `290df46…` and `2026-06-07T12:48:53Z`), and shows that 2.5.2-1's
+  `--version` output fails the row once recipe.yaml names v2.5.3
+  (`9bb19d5…`, `2026-12-19T18:02:49Z`) or only some of those.
+- **build.date checked:** `build.sh` runs `test/build-date.mjs`, which
+  fetches the pinned commit (depth 1, no trees) and fails unless
+  `build.date` is its committer date, before anything is built. Against
+  upstream on 2026-12-20: `290df46` with `2026-06-07T12:48:53Z` passes;
+  v2.5.3's `9bb19d5` with that date fails (`the committer date of
+  9bb19d5… is 2026-12-19T18:02:49Z`). 2.5.2-1's `build.sh` has no such
+  check (the scripts/test case above fails on it). `refresh-recipe-sha.mjs`
+  now writes the new commit's committer date when it re-pins the tag
+  (`scripts/test/recipe-sha-tag.test.mjs`).
+- **users row expects EACCES (#1902):** the cert kernel is now 1.205.5
+  (>= 1.167.4, slicc-kernel#1696), so bob's `--output` into alice's 0700
+  home must fail with `mkdir /home/alice/web: Permission denied`, not
+  just rc 1; nothing is written, as before. Before 1.167.4 the kernel
+  answered that `mkdir` with `File exists` (#1902), which fails the row.
+  The error comes from the kernel, not from `html2markdown.wasm`, so this
+  row tightens the spec rather than fixing the package.
+
 ## Wrong-output cases (in-spec)
 
 Every conversion in `cert/checklist.mjs` and `cert/users.mjs` is compared

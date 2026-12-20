@@ -33,7 +33,7 @@ export default async function (ctx) {
   assert.match(r.stderr, /\/home\/alice\/web\/tty\.html: Permission denied/);
   r = await run(['html-to-markdown', '--output', '/home/alice/web/bob.md'], { user: 'bob', cwd: '/home/bob', stdin: '<p>bob</p>' });
   assert.equal(r.status, 1, out(r));
-  assert.match(r.stderr, /^\nerror: mkdir \/home\/alice\/web: /, out(r));
+  assert.match(r.stderr, /^\nerror: mkdir \/home\/alice\/web: Permission denied\n/, `bob's --output into alice's 0700 home is EACCES, as on Linux: ${out(r)}`);
   assert.equal(await read('/home/alice/web/bob.md'), null, 'bob wrote nothing into alice\'s home');
   r = await run(['bash', '-c', "printf '<p><b>bob</b></p>' | html-to-markdown --output mine.md && ls -ln mine.md && cat mine.md"], { user: 'bob', cwd: '/home/bob' });
   assert.equal(r.status, 0, out(r));
