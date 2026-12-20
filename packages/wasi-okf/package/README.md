@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-okf`
 
-[okf](https://github.com/okfcli/okf) 0.5.2, the Open Knowledge Format CLI,
+[okf](https://github.com/okfcli/okf) 0.6.0, the Open Knowledge Format CLI,
 built for WASI preview1 so it runs in slicc-kernel. An OKF bundle is a
 folder of Markdown files with YAML front matter; okf creates, validates,
 lints, indexes, searches and graphs one, and prints JSON on stdout.
@@ -18,10 +18,10 @@ Exit codes are upstream's: 0 success, 1 validation error, 2 I/O error,
 ## Build
 
 `build.sh` runs `scripts/build-wasip1-go-command.sh`: upstream's tag
-v0.5.2 (commit 802abaa), unpatched, built with Go 1.27.3,
+v0.6.0 (commit 9df2f76), unpatched, built with Go 1.27.3,
 `GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath -buildvcs=false` and
-`-ldflags='-s -w -buildid= -X main.version=0.5.2'`. `okf version` prints
-0.5.2; the commit and date that upstream's release builds also stamp are
+`-ldflags='-s -w -buildid= -X main.version=0.6.0'`. `okf version` prints
+0.6.0; the commit and date that upstream's release builds also stamp are
 left out so the build is reproducible.
 
 The command sets `"preopenRoot": true` (slicc-kernel 1.30.0 and later), so
