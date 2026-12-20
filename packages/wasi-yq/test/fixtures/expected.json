@@ -1,9 +1,4 @@
 {
- "version": {
-  "status": 0,
-  "stdout": "yq (https://github.com/mikefarah/yq/) version v4.54.3\n",
-  "stderr": ""
- },
  "gha first steps": {
   "status": 0,
   "stdout": "uses: actions/checkout@v4 # pinned by tag\nname: Check out\nuses: actions/checkout@v4\nwith:\n  fetch-depth: 0\n",
@@ -140,6 +135,98 @@
   "stderr": "",
   "after": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>com.example</groupId>\n  <artifactId>shop-api</artifactId>\n  <version>2.4.0</version><!-- runtime dependencies -->\n  <dependencies>\n    <dependency>\n      <groupId>org.springframework.boot</groupId>\n      <artifactId>spring-boot-starter-web</artifactId>\n      <version>3.5.6</version>\n    </dependency>\n    <dependency scope=\"test\">\n      <groupId>org.junit.jupiter</groupId>\n      <artifactId>junit-jupiter</artifactId>\n      <version>5.13.4</version>\n    </dependency>\n  </dependencies>\n</project>\n",
   "left": 0
+ },
+ "ini to json": {
+  "status": 0,
+  "stdout": "{\n  \"name\": \"web\",\n  \"server\": {\n    \"host\": \"0.0.0.0\",\n    \"port\": \"8080\"\n  },\n  \"database\": {\n    \"url\": \"postgres://db.internal:5432/app\",\n    \"pool\": \"10\"\n  }\n}\n",
+  "stderr": ""
+ },
+ "ini query": {
+  "status": 0,
+  "stdout": "10\n",
+  "stderr": ""
+ },
+ "yaml to ini": {
+  "status": 0,
+  "stdout": "[server]\nport = 8080\n\n[logging]\nlevel = info\n",
+  "stderr": ""
+ },
+ "csv to json": {
+  "status": 0,
+  "stdout": "[\n  {\n    \"name\": \"Ada\",\n    \"team\": \"platform\",\n    \"age\": 36,\n    \"active\": true\n  },\n  {\n    \"name\": \"Grace\",\n    \"team\": \"compilers\",\n    \"age\": 45,\n    \"active\": false\n  },\n  {\n    \"name\": \"Lin, Jr.\",\n    \"team\": \"docs\",\n    \"age\": 29,\n    \"active\": true\n  }\n]\n",
+  "stderr": ""
+ },
+ "csv select": {
+  "status": 0,
+  "stdout": "name,team,age,active\nAda,platform,36,true\nGrace,compilers,45,false\n",
+  "stderr": ""
+ },
+ "tsv on stdin to yaml": {
+  "status": 0,
+  "stdout": "- name: Ada\n  team: platform\n  age: 36\n- name: Grace\n  team: compilers\n  age: 45\n",
+  "stderr": ""
+ },
+ "properties to json": {
+  "status": 0,
+  "stdout": "{\n  \"server\": {\n    \"port\": \"8080\",\n    \"hosts\": [\n      \"a.example\",\n      \"b.example\"\n    ]\n  },\n  \"logging\": {\n    \"level\": \"info\"\n  },\n  \"greeting\": \"café — hello\"\n}\n",
+  "stderr": ""
+ },
+ "yaml to properties": {
+  "status": 0,
+  "stdout": "server.port = 8080\nserver.hosts.0 = a.example\nlogging.level = info\n",
+  "stderr": ""
+ },
+ "properties edit in place": {
+  "status": 0,
+  "stdout": "",
+  "stderr": "",
+  "after": "# application settings\nserver.port = 9090\nserver.hosts.0 = a.example\nserver.hosts.1 = b.example\nlogging.level = info\ngreeting = café — hello\n",
+  "left": 0
+ },
+ "hcl to json": {
+  "status": 0,
+  "stdout": "{\n  \"variable\": {\n    \"region\": {\n      \"default\": \"eu-west-1\"\n    }\n  },\n  \"resource\": {\n    \"aws_s3_bucket\": {\n      \"logs\": {\n        \"bucket\": \"example-logs\",\n        \"tags\": {\n          \"team\": \"platform\"\n        }\n      }\n    }\n  }\n}\n",
+  "stderr": ""
+ },
+ "hcl query": {
+  "status": 0,
+  "stdout": "eu-west-1\n",
+  "stderr": ""
+ },
+ "yaml to hcl": {
+  "status": 0,
+  "stdout": "server {\n  port = 8080\n  hosts = [\"a.example\"]\n}\nlogging {\n  level = info\n}\n",
+  "stderr": ""
+ },
+ "lua to json": {
+  "status": 0,
+  "stdout": "{\n  \"name\": \"web\",\n  \"port\": 8080,\n  \"hosts\": [\n    \"a.example\",\n    \"b.example\"\n  ]\n}\n",
+  "stderr": ""
+ },
+ "yaml to lua": {
+  "status": 0,
+  "stdout": "return {\n\t[\"server\"] = {\n\t\t[\"port\"] = 8080;\n\t\t[\"hosts\"] = {\n\t\t\t\"a.example\",\n\t\t};\n\t};\n\t[\"logging\"] = {\n\t\t[\"level\"] = \"info\";\n\t};\n};\n",
+  "stderr": ""
+ },
+ "load": {
+  "status": 0,
+  "stdout": "server:\n  port: 8080\n  hosts: [a.example]\nlogging:\n  level: info\nextra:\n  server:\n    hosts: [b.example, c.example]\n  logging:\n    level: warn # quieter in prod\n  replicas: 3\n",
+  "stderr": ""
+ },
+ "load with file ops disabled": {
+  "status": 1,
+  "stdout": "",
+  "stderr": "Error: file operations have been disabled\n"
+ },
+ "env with env ops disabled": {
+  "status": 1,
+  "stdout": "",
+  "stderr": "Error: env operations have been disabled\n"
+ },
+ "system disabled by default": {
+  "status": 1,
+  "stdout": "",
+  "stderr": "Error: system operations are disabled, use --security-enable-system-operator to enable\n"
  },
  "eval-all merge": {
   "status": 0,

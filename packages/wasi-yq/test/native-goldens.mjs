@@ -20,10 +20,10 @@ cases.forEach((c, i) => {
   const after = c.after ? readFileSync(join(dir, c.after), 'utf8') : undefined;
   const o = observed(c, r, after, c.after ? tempFiles(readdirSync(tmp)) : undefined);
   out[c.name] = o;
-  if (mode !== '--write') bad = bad.concat(compare(c, o));
+  if (mode !== '--write' || c.want) bad = bad.concat(compare(c, o));
 });
 rmSync(root, { recursive: true, force: true });
-if (mode === '--write') writeFileSync(new URL('expected.json', fixtures), `${JSON.stringify(out, null, 1)}\n`);
+if (mode === '--write') writeFileSync(new URL('expected.json', fixtures), `${JSON.stringify(Object.fromEntries(cases.filter((c) => !c.want).map((c) => [c.name, out[c.name]])), null, 1)}\n`);
 if (bad.length) {
   for (const b of bad.slice(0, 20)) console.error(`native-goldens: ${b}`);
   console.error(`native-goldens: FAIL ${bad.length} differences in ${cases.length} cases`);

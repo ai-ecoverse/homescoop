@@ -52,3 +52,35 @@ bump).
   1.167.3, users enforce). It also fails `notices.mjs` (intro line and
   the bumped module headings) and the goldens for `bad expression in
   place` (`left` 1→0) and `bad yaml` stderr.
+
+## 4.55.1-1: the version golden from recipe.yaml, more formats (homescoop#2663, #1906; 2026-12-20)
+
+Renovate bumped mikefarah/yq to 4.55.1 (#2663). Its refresh re-pinned the
+commit, tree and sha256, but host-build failed on native-goldens (`1
+differences in 41 cases`): `test/fixtures/expected.json` still held
+`version v4.54.3`. The other 40 goldens are unchanged in 4.55.1 (upstream
+adds `startswith`/`endswith` and bumps modules). This release:
+
+- **No version in the goldens:** the `version` case's golden is
+  `versionStdout()` from recipe.yaml (`cert/lib/version.mjs`), so
+  `native-goldens.mjs --write` leaves it out of `expected.json` and a
+  version-only bump passes native-goldens and the cert with no fixture
+  edit. `scripts/test/wasi-yq-cert-version.test.mjs` fails on 4.54.3-1's
+  goldens (`expected.json` pins `version v4.54.3`, and its `version` case
+  reads that pin, not recipe.yaml).
+- **Coverage rows (#1906):** 18 goldens for INI, CSV/TSV, properties
+  (`-i` keeping a comment), HCL and Lua in and out, `load()`, `load()` with
+  `--security-disable-file-ops`, `env()` with `--security-disable-env-ops`
+  and `system()` off by default. The checklist also asserts that the three
+  security goldens are refusals (rc 1, nothing on stdout, the refusal on
+  stderr) and that `load()` reads the second file. These rows record
+  behaviour 4.54.3-1 already had, so the published 4.54.3-1 likely passes
+  them too: a native yq 4.54.3 matches all 18, and so does 4.54.3-1's
+  `yq.wasm` under Node's WASI (not slicc-kernel), by hand on 2026-12-20.
+  They are coverage, not a fix.
+- **NEGATIVE:** the published 4.54.3-1 fails the `version` row
+  (`yq (https://github.com/mikefarah/yq/) version v4.54.3` against
+  recipe.yaml's `v4.55.1`) and `notices.mjs` (the intro line and the
+  headings of the seven bumped modules: orderedmap v1.9.0, properties
+  v1.19.0, pflag v1.1.0, go-cty v1.20.0, go.yaml.in/yaml/v4 v4.0.0, x/net
+  v0.65.0, x/text v0.45.0).

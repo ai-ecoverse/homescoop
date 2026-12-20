@@ -1,4 +1,4 @@
-import { cases, compare, digest, expected, files, observed, stdin, tempFiles } from '../test/goldens.mjs';
+import { cases, compare, digest, expected, files, golden, observed, stdin, tempFiles } from '../test/goldens.mjs';
 import { wasip1 } from '../test/wasip1.mjs';
 import { recipeVersion, reportsVersion } from './lib/version.mjs';
 
@@ -19,7 +19,7 @@ export default async function (ctx) {
     const after = c.after ? await read(`${cwd}/${c.after}`) : undefined;
     const left = c.after ? tempFiles((await run(['ls', '-A', tmp], { cwd })).stdout.split('\n')) : undefined;
     const o = observed(c, r, after, left);
-    o.stderr = o.stderr === wasip1(want[c.name].stderr) ? want[c.name].stderr : o.stderr;
+    o.stderr = o.stderr === wasip1(golden(c).stderr) ? golden(c).stderr : o.stderr;
     bad.push(...compare(c, o));
   }
   assert.deepEqual(bad, [], `yq.wasm differs from native yq:\n${bad.join('\n')}`);
@@ -53,5 +53,11 @@ export default async function (ctx) {
   assert.equal(tempFiles(r.stdout.split('\n').slice(1)), before, `a successful -i in /tmp leaves no temp file behind: ${out(r)}`);
   assert.ok(want['gha edit in place'].after.includes('      - uses: actions/checkout@v4 # pinned by tag\n'), 'in-place edits keep comments');
   assert.deepEqual(digest(''), { sha256: 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855', bytes: 0 });
-  console.log(`checklist: ${cases.length} yq runs (GitHub Actions, k8s, front matter, JSON, TOML, XML, eval-all, env/strenv, errors, a 4 MB file) match native yq byte for byte, in-place edits included; pipes through bash too`);
+  for (const [name, text] of [['load with file ops disabled', /file operations .*disabled/], ['env with env ops disabled', /env operations .*disabled/], ['system disabled by default', /system operations .*disabled/]]) {
+    assert.equal(want[name].status, 1, `${name}: native yq refuses`);
+    assert.equal(want[name].stdout, '', `${name}: nothing on stdout`);
+    assert.match(want[name].stderr, text, `${name}: the refusal names it`);
+  }
+  assert.ok(want.load.stdout.includes('extra:\n  server:\n    hosts: [b.example, c.example]\n'), 'load() reads prod.yaml when file ops are on');
+  console.log(`checklist: ${cases.length} yq runs (GitHub Actions, k8s, front matter, JSON, TOML, XML, INI, CSV/TSV, properties, HCL, Lua, eval-all, env/strenv, load() and the security flags, errors, a 4 MB file) match native yq byte for byte, in-place edits included; pipes through bash too`);
 }

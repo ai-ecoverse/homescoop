@@ -24,7 +24,7 @@ about:
   homepage: https://github.com/mikefarah/yq
   license: MIT
   notes: |
-    yq v4.54.3 (tag v4.54.3, commit f2944b8, Go, MIT). build.sh fetches
+    yq v4.55.1 (tag v4.55.1, commit c445872, Go, MIT). build.sh fetches
     the pinned source and Go 1.27.3, checks that the tag v<version> still
     names the pinned commit (so a version-only bump fails closed), vendors
     the modules (go.sum checked) and builds yq with GOOS=wasip1
@@ -34,5 +34,6 @@ about:
     wasip1 code and reports no terminal, so output is never coloured
     unless -C is given, as native yq into a pipe).
     build.sh also builds the same tree natively and checks its output on
-    the cases of test/goldens.mjs against test/fixtures/expected.json,
-    which the cert compares the wasm's output with.
+    the cases of test/goldens.mjs against test/fixtures/expected.json
+    (--version against recipe.yaml's version), which the cert compares
+    the wasm's output with.

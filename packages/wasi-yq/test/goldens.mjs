@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
+import { versionStdout } from '../cert/lib/version.mjs';
 
 export const fixtures = new URL('./fixtures/', import.meta.url);
 export const fixture = (name) => readFileSync(new URL(name, fixtures), 'utf8');
@@ -30,7 +31,7 @@ export function largeYaml() {
 const content = (name) => (name === 'large.yaml' ? largeYaml() : fixture(name));
 
 export const cases = [
-  { name: 'version', args: ['--version'] },
+  { name: 'version', args: ['--version'], want: () => ({ status: 0, stdout: versionStdout(), stderr: '' }) },
   { name: 'gha first steps', args: ['.jobs.*.steps[0]', 'ci.yml'], files: ['ci.yml'] },
   { name: 'gha job names', args: ['.jobs | keys', 'ci.yml'], files: ['ci.yml'] },
   { name: 'gha matrix as json', args: ['-o', 'json', '-I0', '.jobs.test.strategy.matrix', 'ci.yml'], files: ['ci.yml'] },
@@ -56,6 +57,24 @@ export const cases = [
   { name: 'xml to json', args: ['-p', 'xml', '-o', 'json', 'pom.xml'], files: ['pom.xml'] },
   { name: 'yaml to xml', args: ['-o', 'xml', '{"config": .}', 'base.yaml'], files: ['base.yaml'] },
   { name: 'xml edit in place', args: ['-i', '.project.version = "2.4.0"', 'pom.xml'], files: ['pom.xml'], after: 'pom.xml' },
+  { name: 'ini to json', args: ['-p', 'ini', '-o', 'json', 'app.ini'], files: ['app.ini'] },
+  { name: 'ini query', args: ['.database.pool', 'app.ini'], files: ['app.ini'] },
+  { name: 'yaml to ini', args: ['-o', 'ini', 'base.yaml'], files: ['base.yaml'] },
+  { name: 'csv to json', args: ['-p', 'csv', '-o', 'json', 'users.csv'], files: ['users.csv'] },
+  { name: 'csv select', args: ['-p', 'csv', '-o', 'csv', 'map(select(.age > 30))', 'users.csv'], files: ['users.csv'] },
+  { name: 'tsv on stdin to yaml', args: ['-p', 'tsv', '-o', 'yaml'], stdin: 'users.tsv' },
+  { name: 'properties to json', args: ['-p', 'props', '-o', 'json', 'app.properties'], files: ['app.properties'] },
+  { name: 'yaml to properties', args: ['-o', 'props', 'base.yaml'], files: ['base.yaml'] },
+  { name: 'properties edit in place', args: ['-i', '.server.port = 9090', 'app.properties'], files: ['app.properties'], after: 'app.properties' },
+  { name: 'hcl to json', args: ['-p', 'hcl', '-o', 'json', 'main.tf'], files: ['main.tf'] },
+  { name: 'hcl query', args: ['.variable.region.default', 'main.tf'], files: ['main.tf'] },
+  { name: 'yaml to hcl', args: ['-o', 'hcl', 'base.yaml'], files: ['base.yaml'] },
+  { name: 'lua to json', args: ['-p', 'lua', '-o', 'json', 'config.lua'], files: ['config.lua'] },
+  { name: 'yaml to lua', args: ['-o', 'lua', 'base.yaml'], files: ['base.yaml'] },
+  { name: 'load', args: ['.extra = load("prod.yaml")', 'base.yaml'], files: ['base.yaml', 'prod.yaml'] },
+  { name: 'load with file ops disabled', args: ['--security-disable-file-ops', '.extra = load("prod.yaml")', 'base.yaml'], files: ['base.yaml', 'prod.yaml'] },
+  { name: 'env with env ops disabled', args: ['--security-disable-env-ops', '-n', '.tag = env(TAG)'], env: { TAG: '1.20' } },
+  { name: 'system disabled by default', args: ['-n', '.out = system("echo"; "hi")'] },
   { name: 'eval-all merge', args: ['eval-all', '. as $item ireduce ({}; . * $item)', 'base.yaml', 'prod.yaml'], files: ['base.yaml', 'prod.yaml'] },
   { name: 'ea file index', args: ['ea', 'select(fi == 1) | filename + ": " + (keys | join(","))', 'base.yaml', 'prod.yaml'], files: ['base.yaml', 'prod.yaml'] },
   { name: 'ea collect documents', args: ['ea', '[.metadata.name + "/" + .kind]', 'k8s.yaml'], files: ['k8s.yaml'] },
@@ -91,8 +110,10 @@ export function observed(c, r, after, left) {
 
 export const expected = () => JSON.parse(fixture('expected.json'));
 
+export const golden = (c) => (c.want ? c.want() : expected()[c.name]);
+
 export function compare(c, o) {
-  const want = expected()[c.name];
+  const want = golden(c);
   if (!want) return [`${c.name}: no golden`];
   const bad = [];
   for (const k of ['status', 'stdout', 'stderr', 'after', 'left']) {
