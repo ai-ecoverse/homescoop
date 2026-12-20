@@ -1,5 +1,44 @@
 # Negative proof (wasi-okf)
 
+## 0.6.0-1
+
+**Date:** 2026-12-20. The previous published version is
+`@ai-ecoverse/wasi-okf@0.5.2-1` (`package.tgz` sha256 `d1b1a9cb…`,
+`bin/okf.wasm` sha256 `4e1ad5a4…`). The control, the ladder-pr tarball of
+this PR (`bin/okf.wasm` sha256 `769f8af7…`, Go 1.27.5), passes all four
+specs in the CI cert under `users: "enforce"`. The negatives below were
+checked with upstream v0.5.2 and v0.6.0 built natively from the same
+sources (the specs' commands, paths mapped to a temporary directory) and by
+reading the published tarball's files.
+
+- **The published 0.5.2-1:**
+  - `cert/checklist.mjs` → FAIL at its first case: `okf version` prints
+    `"version": "0.5.2"`, the spec wants 0.6.0.
+  - `cert/promote.mjs` → FAIL at its first case: 0.5.2 has no `--promote`,
+    so `okf validate <bundle> --promote okf/legacy/citations` exits 4, not 1:
+
+    ```text
+    error[usage]: unknown validate flag: --promote
+    ```
+
+  - `cert/notices.mjs` → FAIL at the headings: its `THIRD-PARTY-NOTICES.md`
+    has `## Go go1.27.3 (runtime and standard library)` and
+    `## gopkg.in/yaml.v3 v3.0.1`, not Go go1.27.5, go.yaml.in/yaml/v4 v4.0.0
+    and the MIT section.
+- **This PR's build without build.sh's MIT notice** (`build.sh` as it was,
+  only `scripts/build-wasip1-go-command.sh`): `cert/notices.mjs` → FAIL at
+  the headings. go.yaml.in/yaml/v4 ships only its Apache-2.0 `LICENSE` and a
+  `NOTICE` that names its libyaml-derived files MIT, so the MIT permission
+  text (`Permission is hereby granted, free of charge`) is nowhere in the
+  file.
+- **Go 1.27.3** (the recipe's pin before this PR, Renovate's head 757141b):
+  no build. `go.mod` at v0.6.0 says `go 1.27.5`, and the build sets
+  `GOTOOLCHAIN=local`:
+
+  ```text
+  go: go.mod requires go >= 1.27.5 (running go 1.27.3; GOTOOLCHAIN=local)
+  ```
+
 ## 0.5.2-1
 
 **Date:** 2026-11-19. slicc-kernel 1.191.2 (the cert kernel), its Node entry
