@@ -488,13 +488,21 @@ describe('client sessions (slicc-kernel#922)', () => {
     }
   });
 
-  test('RSA client keys of 4096 and 8192 bits load and authenticate; a certificate with an RSA key over 8192 bits is refused with TLS_RSA_TOO_LARGE (homescoop#1376)', async () => {
+  test('RSA client keys of 4096 and 8192 bits load and authenticate over TLS 1.3 and 1.2; a certificate with an RSA key over 8192 bits is refused with TLS_RSA_TOO_LARGE (homescoop#1376, homescoop#1041)', async () => {
     const TOO_LARGE = -0x10000;
     const seen = [];
+    const seen12 = [];
     const srv = await server('client.test', {
       tls: { requestCert: true, rejectUnauthorized: true, ca: ca.pem },
       onSocket: (socket) => {
         seen.push(socket.getPeerCertificate().subject?.CN);
+        socket.pipe(socket);
+      },
+    });
+    const srv12 = await server('client.test', {
+      tls: { requestCert: true, rejectUnauthorized: true, ca: ca.pem, minVersion: 'TLSv1.2', maxVersion: 'TLSv1.2' },
+      onSocket: (socket) => {
+        seen12.push(socket.getPeerCertificate().subject?.CN);
         socket.pipe(socket);
       },
     });
@@ -518,11 +526,22 @@ describe('client sessions (slicc-kernel#922)', () => {
         await wire.write(Buffer.from('rsa'));
         assert.equal((await back).toString(), 'rsa');
         wire.close();
+        const s12 = fresh();
+        assert.deepEqual(engine.ownCert(s12, [leaf, ca.der], key), { ret: 0, wiped: true });
+        const wire12 = new Wire(engine, s12, srv12.port);
+        const hs12 = await wire12.handshake();
+        assert.equal(hs12, 1, `RSA-${size} TLS 1.2 handshake: ${engine.strerror(hs12)}`);
+        assert.equal(engine.m._tls_version(s12), 0x0303);
+        const back12 = wire12.read(3);
+        await wire12.write(Buffer.from('rsa'));
+        assert.equal((await back12).toString(), 'rsa');
+        wire12.close();
       }
       const stranger = generateKeyPairSync('rsa', { modulusLength: size }).privateKey.export({ type: 'pkcs8', format: 'pem' });
       assert.equal(engine.ownCert(fresh(), [leaf], stranger).ret, BADARG, `RSA-${size}: a key for another certificate`);
     }
-    assert.deepEqual(seen, ['rsa4096-client.test', 'rsa8192-client.test'], 'the server saw both RSA client certificates');
+    assert.deepEqual(seen, ['rsa4096-client.test', 'rsa8192-client.test'], 'the TLS 1.3 server saw both RSA client certificates');
+    assert.deepEqual(seen12, ['rsa4096-client.test', 'rsa8192-client.test'], 'the TLS 1.2 server saw both RSA client certificates');
     const modulus = randomBytes(1025);
     modulus[0] = 0x80;
     modulus[1024] |= 1;
@@ -536,6 +555,41 @@ describe('client sessions (slicc-kernel#922)', () => {
     }
     assert.equal(engine.strerror(TOO_LARGE), 'tls-engine - RSA key larger than 8192 bits (TLS_RSA_TOO_LARGE)');
   });
+
+  let rsa8192;
+  const big = () => {
+    rsa8192 ??= {
+      leaf: generateKeyPairSync('rsa', { modulusLength: 8192 }),
+      root: makeCa('homescoop tls-engine RSA-8192 root', { keyOptions: { type: 'rsa', modulusLength: 8192 } }),
+    };
+    return rsa8192;
+  };
+
+  for (const [version, code] of [['TLSv1.3', 0x0304], ['TLSv1.2', 0x0303]]) {
+    test(`${version}: an RSA-8192 server leaf from the test CA, and a P-384 leaf under an RSA-8192 root in the store, verify (tls_verify_result 0) and echo (homescoop#1041)`, async () => {
+      const { leaf, root } = big();
+      const leafDer = ca.issue('rsa8192.test', leaf.publicKey.export({ type: 'spki', format: 'der' }));
+      const tls = { minVersion: version, maxVersion: version };
+      const rsaLeaf = await listen({ key: leaf.privateKey.export({ type: 'pkcs8', format: 'pem' }), cert: pem(leafDer) + ca.pem, ...tls });
+      servers.push(rsaLeaf.server);
+      const underRoot = serverCert(root, 'root8192.test');
+      const rsaRoot = await listen({ key: underRoot.key, cert: underRoot.cert, ...tls });
+      servers.push(rsaRoot.server);
+      let rootStore = 0;
+      for (const [label, port, host, store, chain] of [['an RSA-8192 leaf', rsaLeaf.port, 'rsa8192.test', () => trust, [leafDer, ca.der]], ['an RSA-8192 root', rsaRoot.port, 'root8192.test', () => (rootStore = engine.store([root.der])), [underRoot.der, root.der]]]) {
+        const { wire, result } = await attempt(port, host, { store: store() });
+        assert.equal(result, 1, `${label}: ${engine.strerror(result)}`);
+        assert.equal(wire.verify, 0, label);
+        assert.equal(engine.m._tls_version(wire.s), code, label);
+        assert.deepEqual([wire.peer(0), wire.peer(1)], chain.map((d) => Buffer.from(d)), label);
+        const back = wire.read(7);
+        await wire.write(Buffer.from('rsa8192'));
+        assert.equal((await back).toString(), 'rsa8192', label);
+        wire.close();
+      }
+      engine.m._tls_ca_free(rootStore);
+    });
+  }
 
   test('a server name is its bytes: tls_client_new_name refuses one with a NUL inside, where tls_client_new ends it at the NUL (homescoop#1042)', async () => {
     const named = (bytes, flags = 0) => engine.with(bytes, (p) => engine.m._tls_client_new_name(trust, p, bytes.length, 0, 0, flags)) || null;
@@ -724,6 +778,22 @@ describe('client sessions (slicc-kernel#922)', () => {
     assert.equal(refused.result, VERIFY_FAILED);
     assert.ok(refused.wire.verify & BADCERT.CN_MISMATCH, `flags ${refused.wire.verify}`);
     refused.wire.close();
+  });
+
+  test('a wildcard leaf (*.wild.test) verifies a.wild.test and A.Wild.Test, and is refused for wild.test, a.b.wild.test and awild.test with CN_MISMATCH (homescoop#1041)', async () => {
+    const srv = await server('*.wild.test');
+    for (const name of ['a.wild.test', 'A.Wild.Test']) {
+      const { wire, result } = await attempt(srv.port, name);
+      assert.equal(result, 1, `${name}: ${engine.strerror(result)}`);
+      assert.equal(wire.verify, 0, name);
+      wire.close();
+    }
+    for (const name of ['wild.test', 'a.b.wild.test', 'awild.test']) {
+      const { wire, result } = await attempt(srv.port, name);
+      assert.equal(result, VERIFY_FAILED, name);
+      assert.equal(wire.verify, BADCERT.CN_MISMATCH, name);
+      wire.close();
+    }
   });
 
   test('TLS_CLIENT_INSECURE_SKIP_VERIFY finishes the handshake and still reports the result', async () => {
@@ -917,6 +987,15 @@ describe('tls_chain_verify, a chain checked without a handshake (4.2.0-5, slicc-
     const tooLong = verify([leaf], `${longest}a`);
     assert.equal(tooLong.ret, BADARG);
     assert.equal(tooLong.flags, UNVERIFIED);
+  });
+
+  test('a wildcard leaf (*.wild.test) matches one leftmost label: a.wild.test, A.WILD.test and a.wild.test. verify; wild.test, a.b.wild.test and awild.test are CN_MISMATCH, and a leaf for a*.wild.test matches neither ab.wild.test nor a.wild.test (homescoop#1041)', () => {
+    const leaf = leafFor('*.wild.test');
+    for (const host of ['a.wild.test', 'A.WILD.test', 'a.wild.test.']) assert.deepEqual(verify([leaf], host), { ret: 0, flags: 0 }, host);
+    for (const host of ['wild.test', 'a.b.wild.test', 'awild.test']) assert.deepEqual(verify([leaf], host), { ret: 1, flags: BADCERT.CN_MISMATCH }, host);
+    const partial = leafFor('a*.wild.test');
+    assert.deepEqual(verify([partial], 'ab.wild.test'), { ret: 1, flags: BADCERT.CN_MISMATCH });
+    assert.deepEqual(verify([partial], 'a.wild.test'), { ret: 1, flags: BADCERT.CN_MISMATCH });
   });
 
   test('keeps nothing: 2000 verifications leave the heap where it was', () => {

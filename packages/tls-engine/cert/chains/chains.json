@@ -1,0 +1,133 @@
+{
+  "captured": "2026-12-21",
+  "verifyAt": "2026-12-21T00:00:00Z",
+  "chains": [
+    {
+      "file": "www.apple.com.pem",
+      "host": "www.apple.com",
+      "leaf": "rsa-2048",
+      "path": [
+        "www.apple.com (rsa-2048)",
+        "Apple Public EV Server RSA CA 1 - G1 (rsa-2048)"
+      ],
+      "root": {
+        "name": "DigiCert Global Root G2",
+        "key": "rsa-2048",
+        "sha256": "cb3ccbb76031e5e0138f8dd39a23f9de47ffc35e43c1144cea27d46a5ab1cb5f"
+      }
+    },
+    {
+      "file": "www.google.com-rsa.pem",
+      "host": "www.google.com",
+      "leaf": "rsa-2048",
+      "path": [
+        "www.google.com (rsa-2048)",
+        "WR2 (rsa-2048)"
+      ],
+      "root": {
+        "name": "GTS Root R1",
+        "key": "rsa-4096",
+        "sha256": "d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf"
+      }
+    },
+    {
+      "file": "www.google.com-ecdsa.pem",
+      "host": "www.google.com",
+      "leaf": "ecdsa-p256",
+      "path": [
+        "www.google.com (ecdsa-p256)",
+        "WR2 (rsa-2048)"
+      ],
+      "root": {
+        "name": "GTS Root R1",
+        "key": "rsa-4096",
+        "sha256": "d947432abde7b7fa90fc2e6b59101b1280e0e1c7e4e40fa3c6887fff57a7f4cf"
+      }
+    },
+    {
+      "file": "registry.npmjs.org.pem",
+      "host": "registry.npmjs.org",
+      "leaf": "ecdsa-p256",
+      "path": [
+        "npmjs.org (ecdsa-p256)",
+        "WE6 (ecdsa-p384)"
+      ],
+      "root": {
+        "name": "GTS Root R4",
+        "key": "ecdsa-p384",
+        "sha256": "349dfa4058c5e263123b398ae795573c4e1313c83fe68f93556cd5e8031b3c7d"
+      }
+    },
+    {
+      "file": "letsencrypt.org.pem",
+      "host": "letsencrypt.org",
+      "leaf": "ecdsa-p256",
+      "path": [
+        "letsencrypt.org (ecdsa-p256)",
+        "YE1 (ecdsa-p384)",
+        "Root YE (ecdsa-p384)"
+      ],
+      "root": {
+        "name": "ISRG Root X2",
+        "key": "ecdsa-p384",
+        "sha256": "69729b8e15a86efc177a57afb7171dfc64add28c2fca8cf1507e34453ccb1470"
+      },
+      "crossSigned": {
+        "path": [
+          "letsencrypt.org (ecdsa-p256)",
+          "YE1 (ecdsa-p384)",
+          "Root YE (ecdsa-p384)",
+          "ISRG Root X2 (ecdsa-p384)"
+        ],
+        "root": {
+          "name": "ISRG Root X1",
+          "key": "rsa-4096",
+          "sha256": "96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6"
+        }
+      }
+    },
+    {
+      "file": "www.mozilla.org.pem",
+      "host": "www.mozilla.org",
+      "leaf": "rsa-2048",
+      "path": [
+        "www.mozilla.org (rsa-2048)",
+        "YR1 (rsa-2048)",
+        "Root YR (rsa-4096)"
+      ],
+      "root": {
+        "name": "ISRG Root X1",
+        "key": "rsa-4096",
+        "sha256": "96bcec06264976f37460779acf28c5a7cfe8a3c0aae11a8ffcee05c0bddf08c6"
+      }
+    },
+    {
+      "file": "kormany.hu.pem",
+      "host": "www.kormany.hu",
+      "leaf": "rsa-2048",
+      "path": [
+        "*.kormany.hu (rsa-2048)",
+        "e-Szigno RSA OV TLS CA 2026 (rsa-3072)",
+        "e-Szigno RSA TLS Root CA 2025 (rsa-4096)"
+      ],
+      "root": {
+        "name": "e-Szigno TLS Root CA 2023",
+        "key": "ecdsa-p521",
+        "sha256": "b49141502d00663d740f2e7ec340c52800962666121a36d09cf7dd2b90384fb4"
+      },
+      "crossSigned": {
+        "path": [
+          "*.kormany.hu (rsa-2048)",
+          "e-Szigno RSA OV TLS CA 2026 (rsa-3072)",
+          "e-Szigno RSA TLS Root CA 2025 (rsa-4096)",
+          "e-Szigno TLS Root CA 2023 (ecdsa-p521)"
+        ],
+        "root": {
+          "name": "Microsec e-Szigno Root CA 2009",
+          "key": "rsa-2048",
+          "sha256": "3c5f81fea5fab82c64bfa2eaecafcde8e077fc8620a7cae537163df36edbf378"
+        }
+      }
+    }
+  ]
+}
