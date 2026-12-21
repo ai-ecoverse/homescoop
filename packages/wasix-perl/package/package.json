@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-perl",
-  "version": "5.42.0-23",
+  "version": "5.42.0-24",
   "description": "The Perl 5.42 programming language, with prove, perldoc, pod2man and cpan.",
   "engines": {
     "slicc-kernel": ">=1.120.0"
@@ -39,6 +39,7 @@
     "commands": {
       "perl": {
         "wasm": "bin/perl.wasm",
+        "loopSignals": true,
         "env": {
           "PERL5LIB": "${package}/lib/perl5:${package}/lib/perl5/wasm32-wasix:${package}/lib/perl5/site_perl:${package}/lib/perl5/site_perl/wasm32-wasix"
         }

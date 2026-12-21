@@ -5,6 +5,7 @@ Perl 5.42 for slicc WASIX (`perl`, `prove`, `pod2man`, `cpan`, `perldoc`).
 - Cross-built with [perl-cross](https://github.com/arsv/perl-cross) + wasixcc against wasix-sysroot
 - Built on wasix-sysroot 2025.9.30-42 (the asyncify tree, for real fork)
 - From wasix-sysroot and slicc-kernel (≥ 1.120.0): user ids, `%SIG` (inherited IGNORE too), signal masks, `flock` (per open file description) and `fcntl` record locks, `mkfifo` and times; file modes via slicc_fs; DynaLoader and all of Encode statically linked
+- On slicc-kernel ≥ 1.206.0 `%SIG` handlers, such as an `alarm` timeout or a `$SIG{TERM}` handler, also run while perl is busy in a loop that makes no system calls (such loops run a few percent slower); older kernels run them at the loop's next system call
 - Core XS (POSIX, Fcntl, Cwd, Digest::*, Encode, Socket, …) statically linked
 - `fork` / `system` / backticks via WASIX `proc_fork` (asyncify)
 - `PERL5LIB` defaults to package `lib/perl5` plus `~/.local/share/perl5`
