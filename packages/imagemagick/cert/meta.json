@@ -57,6 +57,48 @@
     "mogrify.mjs (7.1.2-38-2, homescoop#1209, mogrify-per-file-status.patch): mogrify -resize 50% f1.png fbad.png f2.png, with fbad.png a PNG cut at 100 bytes, exits 1 with one error, naming fbad.png, leaves fbad.png byte-identical and resizes f1.png and f2.png (40x20 to 20x10). mogrify -path out -resize 50% fbad.png f3.png f4.png and -path out2 -resize 50% nope.png f5.png exit 1 and write only the good files to out and out2 (20x10), leaving the sources at 40x20; mogrify -format jpg -resize 50% fbad.png f3.png f4.png writes f3.jpg and f4.jpg (JPEG 20x10) and no fbad.jpg; no stray files. 7.1.2-34-9.6: f2.png stays 40x20, and nothing is written to out, out2 or as .jpg (NEGATIVE.md)",
     "mogrify-users.mjs (7.1.2-38-2, homescoop#1209, #1656, write-temp-then-rename.patch): as kim over root's 0666 w.png in root's 0755 /tmp/rd, TMPDIR=~/afile (a regular file) mogrify, MAGICK_TEMPORARY_PATH= TMPDIR=/tmp/rd mogrify, MAGICK_TEMPORARY_PATH=/tmp/rd TMPDIR=/tmp/rd magick, and a 4200-character TMPDIR (mogrify) or MAGICK_TEMPORARY_PATH (magick and mogrify) all succeed through /tmp, root root 666, with no *~ in /tmp, /tmp/rd, $TMPDIR or ~. With /tmp made 0755 for one row, the first three are refused and w.png is left: 'tried /home/kim/afile (Not a directory), /tmp (Permission denied)', and 'tried /tmp/rd (Permission denied), /tmp (Permission denied)' for both the empty and the repeated directory (an empty one is skipped, a repeated one tried once). kim's magick over her own 0640 kim:users mine.png and root's magick over it print kim users 640 before and after. 7.1.2-34-9.6: all six good writes are refused (Not a directory, Permission denied, Filename too long) (NEGATIVE.md)"
   ],
+  "negatives": [
+    {
+      "version": "7.1.2-34-9.6",
+      "specs": [
+        "mogrify.mjs"
+      ],
+      "expect": "/a corrupt file in the middle: f1\\.png and f2\\.png both resized \\(homescoop#1655, #1209\\)/",
+      "why": "before mogrify-per-file-status.patch (7.1.2-34-9.7), as upstream, every file after the corrupt fbad.png is left unchanged, so f2.png stays 40x20 (homescoop#1209)"
+    },
+    {
+      "version": "7.1.2-34-9.6",
+      "specs": [
+        "mogrify-users.mjs"
+      ],
+      "expect": "/the temporary file skips a \\$TMPDIR that is a regular file \\(ENOTDIR\\).*\\(homescoop#1656, #1209\\): rc=1\\n/",
+      "why": "7.1.2-34-9.6's HomescoopFallbackTemp tries only the first set directory, so a regular-file, empty, repeated or 4200-character $TMPDIR or $MAGICK_TEMPORARY_PATH refuses the write: Not a directory, Permission denied, Filename too long (homescoop#1656, #1209)"
+    },
+    {
+      "version": "7.1.2-34-9.6",
+      "specs": [
+        "links.mjs"
+      ],
+      "expect": "/through a dangling link d\\.png -> nowhere\\.png are refused, the link stays and nowhere\\.png is not created.*\\): rc=0\\n/",
+      "why": "upstream 7.1.2-34 follows a dangling symlink and creates nowhere.png, rc 0; since 7.1.2-36 upstream's path policy refuses the write (homescoop#1209)"
+    },
+    {
+      "version": "7.1.2-34-9.1",
+      "specs": [
+        "fonts.mjs"
+      ],
+      "expect": "/magick -list font names the four faces of type\\.xml/",
+      "why": "7.1.2-34-9.1 ships upstream's type.xml (type-dejavu.xml) and no fonts, so the four Helvetica faces of type-slicc.xml (7.1.2-34-9.2, homescoop#586) aren't there (homescoop#1209)"
+    },
+    {
+      "version": "7.1.2-32-3",
+      "specs": [
+        "delegates.mjs"
+      ],
+      "expect": "/magick src\\.png -define webp:lossless=true l\\.webp: .*no encode delegate for this image format .WEBP'/",
+      "why": "7.1.2-32-3 links no libwebp (the 7.1.2-32-4 fix), so the lossless WebP round trip can't be written (homescoop#1209)"
+    }
+  ],
   "ci": [
     "node packages/imagemagick/cert/lib/wasm-check.mjs"
   ],
