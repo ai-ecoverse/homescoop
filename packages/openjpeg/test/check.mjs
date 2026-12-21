@@ -1,5 +1,5 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { readdirSync, readFileSync } from 'node:fs';
+import { join, relative, resolve } from 'node:path';
 
 function markers(cs, assert, what) {
   assert.equal(cs.readUInt16BE(0), 0xff4f, `${what}: starts with SOC`);
@@ -55,7 +55,12 @@ function boxes(buf, assert, what) {
   return out;
 }
 
-export default async function ({ assert, dir, stdout, version }) {
+export default async function ({ assert, dir, stdout, version, pkg, pkgConfig }) {
+  const sub = `openjpeg-${version.split('.').slice(0, 2).join('.')}`;
+  const cflags = pkgConfig('--cflags', 'libopenjp2').split(/\s+/).filter(Boolean);
+  assert.deepEqual(cflags.map((f) => (f.startsWith('-I') ? `-I${relative(pkg, resolve(f.slice(2)))}` : f)), [`-Iinclude/${sub}`], `pkg-config --cflags libopenjp2 names include/${sub}, upstream's header directory`);
+  assert.equal(relative(pkg, resolve(pkgConfig('--variable=includedir', 'libopenjp2'))), `include/${sub}`, `libopenjp2.pc's includedir is include/${sub}, as upstream's`);
+  assert.deepEqual(readdirSync(join(pkg, 'include'), { recursive: true }).sort(), [sub, `${sub}/openjpeg.h`, `${sub}/opj_config.h`], `include/ holds upstream's two installed headers, ${sub}/openjpeg.h and ${sub}/opj_config.h, and nothing else`);
   const v = version.replaceAll('.', '\\.');
   assert.match(stdout, new RegExp(`^openjpeg ${v}$`, 'm'), 'opj_version() is the recipe version');
   assert.match(stdout, new RegExp(`^header ${v}$`, 'm'), "opj_config.h's OPJ_VERSION_* is the recipe version");

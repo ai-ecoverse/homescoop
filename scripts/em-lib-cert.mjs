@@ -1,23 +1,36 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { expectLabel, expectMatches, parseExpect } from './cert-negatives.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const args = process.argv.slice(2);
-const arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
-const name = args[0];
-if (!name || name.startsWith('-') || !arg('--tarball')) {
-  console.error('usage: em-lib-cert.mjs <recipe> --tarball <package.tgz | npm spec>');
-  process.exit(2);
-}
+const USAGE = 'usage: em-lib-cert.mjs <recipe> --tarball <package.tgz | npm spec> [--expect <text | /regex/flags>]';
 const sh = (cmd, argv, o = {}) => execFileSync(cmd, argv, { stdio: ['ignore', 'pipe', 'inherit'], ...o }).toString();
-const pkgDir = join(root, 'packages', name);
-const meta = JSON.parse(readFileSync(join(pkgDir, 'cert/meta.json'), 'utf8'));
-const recipe = JSON.parse(sh(process.execPath, [join(root, 'scripts/read-recipe.mjs'), name, '--json']));
+
+export function parseArgs(args) {
+  const arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
+  const name = args[0];
+  if (!name || name.startsWith('-') || !arg('--tarball')) return { error: USAGE };
+  if (!args.includes('--expect')) return { name, tarball: arg('--tarball'), expect: null };
+  try {
+    return { name, tarball: arg('--tarball'), expect: parseExpect(arg('--expect')) };
+  } catch (e) {
+    return { error: `em-lib-cert.mjs: --expect: ${e.message}` };
+  }
+}
+
+export function verdict({ expect, label, failure, passed }) {
+  if (!expect) return failure ? { code: 1, lines: [`FAIL ${failure}`] } : { code: 0, lines: [`PASS ${label}: ${passed}`] };
+  if (!failure) return { code: 1, lines: [`FAIL ${label} passed, so the row --expect ${expectLabel(expect)} names proves nothing there`] };
+  if (!expectMatches(expect, failure)) return { code: 1, lines: [`FAIL ${label} failed, but not with ${expectLabel(expect)}: ${failure}`] };
+  const lines = failure.split('\n');
+  const line = lines.find((l) => expectMatches(expect, l)) ?? lines[0];
+  return { code: 0, lines: [lines.map((l) => `   ${l}`).join('\n'), `PASS NEGATIVE ${label} fails as expected with ${expectLabel(expect)}: ${line.trim()}`] };
+}
 
 function unpack(spec, dir) {
   mkdirSync(dir, { recursive: true });
@@ -47,11 +60,14 @@ function buildPathHits(dir, rel = '') {
   return hits;
 }
 
-const work = mkdtempSync(join(tmpdir(), `${name}-em-lib-cert-`));
-try {
-  const { pkg, tgz } = unpack(arg('--tarball'), join(work, 'self'));
+async function certify(name, tarball, work, state) {
+  const pkgDir = join(root, 'packages', name);
+  const meta = JSON.parse(readFileSync(join(pkgDir, 'cert/meta.json'), 'utf8'));
+  const recipe = JSON.parse(sh(process.execPath, [join(root, 'scripts/read-recipe.mjs'), name, '--json']));
+  const { pkg, tgz } = unpack(tarball, join(work, 'self'));
   const manifest = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'));
-  console.log(`== ${manifest.name}@${manifest.version} (${tgz})`);
+  state.label = `${manifest.name}@${manifest.version}`;
+  console.log(`== ${state.label} (${tgz})`);
   const leaks = buildPathHits(pkg);
   assert.deepEqual(leaks, [], `no shipped file names the build machine's checkout or work directory (homescoop#941, #970)`);
   console.log('== no build paths in the tarball');
@@ -72,11 +88,12 @@ try {
   }
   console.log(`== ${sh('emcc', ['--version'], { env }).split('\n')[0]}`);
   const pcEnv = { ...env, PKG_CONFIG_LIBDIR: pcDirs.join(':'), PKG_CONFIG_PATH: '' };
+  const pkgConfig = (...a) => sh('pkg-config', a, { env: pcEnv }).trim();
   const mods = meta.pkgconfig;
   assert.ok(Array.isArray(mods) && mods.length, 'cert/meta.json pkgconfig: the .pc modules the probe compiles with');
-  const version = sh('pkg-config', ['--modversion', mods[0]], { env: pcEnv }).trim();
+  const version = pkgConfig('--modversion', mods[0]);
   assert.equal(version, recipe.version, `${mods[0]}.pc Version is the recipe version`);
-  const flags = sh('pkg-config', ['--cflags', '--libs', '--static', ...mods], { env: pcEnv }).trim().split(/\s+/).filter(Boolean);
+  const flags = pkgConfig('--cflags', '--libs', '--static', ...mods).split(/\s+/).filter(Boolean);
   console.log(`== pkg-config ${mods.join(' ')}: ${flags.join(' ').replaceAll(work, '<work>')}`);
   const run = join(work, 'run');
   mkdirSync(run);
@@ -91,11 +108,30 @@ try {
   console.log(stdout.trim().split('\n').map((l) => `   ${l}`).join('\n'));
   assert.match(stdout, /^probe ok$/m, 'every check in test/probe.c passed');
   const check = join(pkgDir, 'test/check.mjs');
-  if (existsSync(check)) await (await import(pathToFileURL(check).href)).default({ assert, dir: run, stdout, version: recipe.version });
-  console.log(`PASS ${manifest.name}@${manifest.version}: test/probe.c links with -Wl,--fatal-warnings from ${mods.join(', ')}.pc and the recipe's build inputs, and its checks pass`);
-} catch (e) {
-  process.exitCode = 1;
-  console.log(`FAIL ${e.stack}`);
-} finally {
-  rmSync(work, { recursive: true, force: true });
+  if (existsSync(check)) await (await import(pathToFileURL(check).href)).default({ assert, dir: run, stdout, version: recipe.version, pkg, pkgConfig });
+  return { passed: `test/probe.c links with -Wl,--fatal-warnings from ${mods.join(', ')}.pc and the recipe's build inputs, and its checks pass` };
 }
+
+async function main(args) {
+  const opts = parseArgs(args);
+  if (opts.error) {
+    console.error(opts.error);
+    return 2;
+  }
+  const work = mkdtempSync(join(tmpdir(), `${opts.name}-em-lib-cert-`));
+  const state = { label: opts.tarball };
+  let passed = null;
+  let failure = null;
+  try {
+    ({ passed } = await certify(opts.name, opts.tarball, work, state));
+  } catch (e) {
+    failure = `${e.stack ?? e}`.replaceAll(work, '<work>');
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+  const v = verdict({ expect: opts.expect, label: state.label, failure, passed });
+  for (const l of v.lines) console.log(l);
+  return v.code;
+}
+
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) process.exitCode = await main(process.argv.slice(2));
