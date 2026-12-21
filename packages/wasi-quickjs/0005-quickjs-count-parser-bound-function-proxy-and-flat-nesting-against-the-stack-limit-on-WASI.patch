@@ -1,0 +1,111 @@
+Subject: [PATCH] quickjs: count parser, bound function, proxy and flat nesting against the stack limit on WASI
+
+0004 made five JSON and regexp functions reserve part of their wasm
+engine frame in linear memory, where QuickJS's stack check looks. The
+other deep C recursion still ran the engine's stack out first (RangeError
+in wasm, status 70). Per level of nesting, in bytes of linear memory
+against V8's stack (node:wasi; default tiering, Liftoff and TurboFan):
+
+- source nested in brackets, parentheses, calls or templates, through
+  about 15 parser functions: 160 against up to 2,200; a unary operator,
+  ternary or assignment 16 to 32 against 190; a block, if or function
+  declaration 96 to 256 against 300 to 450;
+- a bound function call 304 against 870, new almost none against 370,
+  instanceof 384 against 1,100;
+- a proxy trap forwarded to a proxy target 16 to 320 against 190 to 1,100;
+- a level of Array.prototype.flat 48 against 210.
+
+On WASI these functions now reserve linear memory with 0004's
+JS_WASI_NATIVE_FRAME, so that each level counts at least about three
+quarters of its V8 frames:
+
+- js_parse_postfix_expr 1,584 bytes, js_parse_unary 128,
+  js_parse_assign_expr2 128, js_parse_statement_or_decl 224 and
+  js_parse_function_decl2 112;
+- js_call_bound_function 352 and JS_OrdinaryIsInstanceOf 544;
+- get_proxy_method 608;
+- JS_FlattenIntoArray 144.
+
+QuickJS's existing checks (next_token's, js_call_bound_function's,
+js_call_c_function's, get_proxy_method's and JS_FlattenIntoArray's) then
+throw before about 350 KB of the engine's stack: RangeError, or the
+SyntaxError the parser reports when the overflow lands in a property
+name or a parameter list. At 0003's 256 KiB limit that is about 128
+levels of bracketed source, 55 nested function expressions, 280 to 740
+bound functions, 170 to 430 proxies and 1,360 levels of flat. Other
+platforms are unchanged.
+
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -8849,6 +8849,7 @@
+     const JSObject *p, *proto1;
+     int ret;
+ 
++    JS_WASI_NATIVE_FRAME(544);
+     if (!JS_IsFunction(ctx, obj))
+         return false;
+     p = JS_VALUE_GET_OBJ(obj);
+@@ -17999,6 +18000,7 @@
+     JSValueConst *arg_buf, new_target;
+     int arg_count, i;
+ 
++    JS_WASI_NATIVE_FRAME(352);
+     p = JS_VALUE_GET_OBJ(func_obj);
+     bf = p->u.bound_function;
+     arg_count = bf->argc + argc;
+@@ -27095,6 +27097,7 @@
+     int import_line_num, import_col_num;
+     bool accept_lparen = (parse_flags & PF_POSTFIX_CALL) != 0;
+ 
++    JS_WASI_NATIVE_FRAME(1584);
+     call_type = FUNC_CALL_NORMAL;
+     switch(s->token.val) {
+     case TOK_NUMBER:
+@@ -27849,6 +27852,7 @@
+ {
+     int op;
+ 
++    JS_WASI_NATIVE_FRAME(128);
+     switch(s->token.val) {
+     case '+':
+     case '-':
+@@ -28240,6 +28244,7 @@
+     JSAtom name0 = JS_ATOM_NULL;
+     JSAtom name;
+ 
++    JS_WASI_NATIVE_FRAME(128);
+     if (s->token.val == TOK_YIELD) {
+         bool is_star = false, is_async;
+ 
+@@ -29381,6 +29386,7 @@
+     JSAtom label_name;
+     int tok;
+ 
++    JS_WASI_NATIVE_FRAME(224);
+     /* specific label handling */
+     /* XXX: support multiple labels on loop statements */
+     label_name = JS_ATOM_NULL;
+@@ -37459,6 +37465,7 @@
+     bool has_opt_arg;
+     bool create_func_var = false;
+ 
++    JS_WASI_NATIVE_FRAME(112);
+     is_expr = (func_type != JS_PARSE_FUNC_STATEMENT &&
+                func_type != JS_PARSE_FUNC_VAR);
+ 
+@@ -44648,6 +44655,7 @@
+     int64_t sourceIndex, elementLen;
+     int present, is_array;
+ 
++    JS_WASI_NATIVE_FRAME(144);
+     if (js_check_stack_overflow(ctx->rt, 0)) {
+         JS_ThrowStackOverflow(ctx);
+         return -1;
+@@ -52174,6 +52182,7 @@
+     JSProxyData *s = JS_GetOpaque(obj, JS_CLASS_PROXY);
+     JSValue method;
+ 
++    JS_WASI_NATIVE_FRAME(608);
+     /* safer to test recursion in all proxy methods */
+     if (js_check_stack_overflow(ctx->rt, 0)) {
+         JS_ThrowStackOverflow(ctx);

@@ -58,5 +58,20 @@ about:
     SyntaxError "stack overflow") after about 1,200 JSON levels or 600
     groups. The linked C stack size cannot do it: the shadow stack is not
     the one that runs out.
+    0005-quickjs-count-parser-bound-function-proxy-and-flat-nesting-against-the-stack-limit-on-WASI.patch:
+    the same for the other deep C recursion, which still ended the
+    process (status 70): a level of bracketed source takes about 160
+    bytes of linear memory against up to 2,200 on V8's stack (about 15
+    parser functions), a bound function call 304 against 870, a proxy
+    trap forwarded to a proxy 16 to 320 against 190 to 1,100, a level of
+    flat 48 against 210. On WASI js_parse_postfix_expr, js_parse_unary,
+    js_parse_assign_expr2, js_parse_statement_or_decl,
+    js_parse_function_decl2, js_call_bound_function,
+    JS_OrdinaryIsInstanceOf, get_proxy_method and JS_FlattenIntoArray
+    reserve 112 to 1,584 bytes of linear memory, so each level counts at
+    least about three quarters of its V8 frames, and QuickJS's own
+    checks throw (RangeError, or the parser's SyntaxError) after about 128
+    levels of bracketed source, 55 nested function expressions, 280 bound
+    functions, 170 proxies or 1,360 levels of flat.
     THIRD-PARTY-NOTICES.md has wasi-libc (wasi-sdk-34), musl, cloudlibc,
     compiler-rt's builtins and the Unicode data in libunicode-table.h.

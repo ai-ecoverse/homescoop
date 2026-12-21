@@ -24,7 +24,7 @@ timers (`os.setTimeout`, `os.sleepAsync`) and `std.exit`. `--std` makes
 
 `bin/qjs.wasm` is QuickJS-NG `0.18.0` from its release source, built by
 homescoop as upstream builds its `qjs-wasi.wasm` (CMake with wasi-sdk 34),
-with four patches:
+with five patches:
 
 - **The working directory.** wasi-libc starts every program in `/`, so
   `std.loadFile('tmp/f')` in `/home/u` read `/tmp/f`, and `os.getcwd()` was
@@ -41,12 +41,15 @@ with four patches:
   smaller and upstream's limit let it run out first (the process ended).
   About 750 nested JS calls fit. `--stack-size <KiB>` sets another limit;
   above about 400 the process can end instead of throwing.
-- **Deep JSON and regexps.** Each level of `JSON.parse`, `JSON.stringify`
-  and a regexp's groups also counts its share of the wasm engine's stack
-  towards that limit, so data or patterns nested too deep throw as upstream
-  does (`RangeError`, or `SyntaxError: stack overflow` for a regexp) where
-  the process used to end. About 1,200 levels of JSON and 600 nested
-  regexp groups fit.
+- **Deep nesting.** Each level of `JSON.parse`, `JSON.stringify`, a
+  regexp's groups, source code (in `eval` or a script), a chain of bound
+  functions or proxies, and `flat` also counts its share of the wasm
+  engine's stack towards that limit, so anything nested too deep throws as
+  upstream does (`RangeError`, or a `SyntaxError` for a regexp and some
+  source) where the process used to end. About 1,200 levels of JSON, 600
+  nested regexp groups, 120 levels of brackets or parentheses in source
+  (50 of nested functions), 280 chained bound functions, 170 nested proxies
+  and 1,300 levels of `flat` fit.
 
 **Memory.** The module's initial memory is 704 KiB (11 wasm pages): the
 linker's minimum, static data plus 512 KiB of C stack. The heap grows as a
@@ -72,12 +75,6 @@ or terminal modes:
   this package doesn't ship;
 - the REPL's raw mode: on a terminal the REPL reads whole lines, `^D`
   doesn't end it (`.quit` does, or `^C`).
-
-Some other deep recursion inside the engine can still exhaust the wasm
-engine's stack in a browser, which ends the process rather than throwing:
-source code nested a few hundred levels deep (an array literal in `eval`),
-chains of hundreds of bound functions, and very deep proxies or
-`flat(Infinity)`.
 
 Certified on slicc-kernel in the browser and on Node, with
 `createNodeKernel()` and `createNodeKernel({ blocking: 'async' })`: `-e`, a
