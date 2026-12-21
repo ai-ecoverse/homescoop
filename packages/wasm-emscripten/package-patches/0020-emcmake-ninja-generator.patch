@@ -1,0 +1,19 @@
+--- a/emcmake.py
++++ b/emcmake.py
+@@ -40,9 +40,15 @@
+     args.append(f'-DCMAKE_CROSSCOMPILING_EMULATOR={node_js}')
+ 
+   # SLICC: wasm-gmake is `make` on PATH; Unix Makefiles need CMAKE_MAKE_PROGRAM.
++  generator = os.environ.get('CMAKE_GENERATOR', '')
++  for i, a in enumerate(args):
++    if a == '-G' and i + 1 < len(args):
++      generator = args[i + 1]
++    elif a.startswith('-G') and a != '-G':
++      generator = a[2:]
+   if (not has_substr(args, '-DCMAKE_MAKE_PROGRAM')
+       and 'CMAKE_MAKE_PROGRAM' not in os.environ
+-      and not any(a.startswith('-G') and 'Ninja' in a for a in args)):
++      and 'Ninja' not in generator):
+     make = shutil.which('make')
+     if make:
+       args.append(f'-DCMAKE_MAKE_PROGRAM={make}')

@@ -1,5 +1,59 @@
 # Negative proof (wasm-emscripten)
 
+## 6.0.9-33: a program's own clock_nanosleep, flock, setgroups, execve and posix_spawn; emcmake -G Ninja; the #1029 rows (homescoop#1743; 2026-12-21)
+
+**The derived set.** `test/host-rows.mjs --expect old` against the published 6.0.9-32 is a `ci` row. It takes the strong globals of the six objects the default link always adds and intersects them with the globals of the pinned emscripten-cache's `libc.a` and `libstubs.a`, leaving out reserved names (`__*`, `_[A-Z]*`):
+
+```text
+   derived LIBC_OWN (always-linked strong ∩ libc.a/libstubs.a): clock_nanosleep, execve, flock, posix_spawn, setgroups
+   own clock_nanosleep: wasm-ld: error: duplicate symbol: clock_nanosleep
+   own flock: wasm-ld: error: duplicate symbol: flock
+   own setgroups: wasm-ld: error: duplicate symbol: setgroups
+   own posix_spawn: wasm-ld: error: duplicate symbol: posix_spawn
+   own execve: wasm-ld: error: duplicate symbol: execve
+   emcmake: 0008/0020: emcmake cmake with -G Ninja passes no -DCMAKE_MAKE_PROGRAM
+```
+
+On 6.0.9-33 the set is empty in `lib/slicc` and `lib/slicc/linkable`. `test/files.test.mjs` fails three rows on 6.0.9-32: row 13 (`lib/slicc/linkable defines libc.a's own slicc_libc_gaps.o (clock_nanosleep)`), row 14 (`the default link always adds slicc_libc_gaps.o (clock_nanosleep)`) and the new row 15 (`lib/slicc/slicc_spawn.o defines posix_spawn strong`).
+
+**Why weak, not archive members, for four of them.** `libstubs.a`'s `emscripten_libc_stubs.o` defines `execve`, `flock`, `posix_spawn` and `setgroups` weak, in one object with `popen`, `fork`, `times`, `getloadavg` and more. A program that pulls that object in brings those weak definitions along, and they replace an archive member that is still lazy. `host-rows.mjs --expect negative` builds that shape, #1724's plain forwarders (`execve` and `posix_spawn` renamed in `slicc_exec.o` and `slicc_spawn.o`, one-line members `slicc_execve.o` and `slicc_posix_spawn.o` in `libslicc_libc_gaps.a`, the linkable objects renamed as well). `own5.c` references `popen` and calls `posix_spawn` and `execvp`. That variant fails:
+
+```text
+   negative own: none, execve and posix_spawn as plain archive forwarders: … execve libc
+   negative own: -sMAIN_MODULE=1, execve and posix_spawn as plain archive forwarders: … posix_spawn libc | execve libc
+```
+
+`execvp` reaches libstubs' `execve` (ENOEXEC), and `-sMAIN_MODULE=1`, which leaves the archives out, loses slicc's spawn and exec as well. 6.0.9-33 makes the four weak in the always-linked objects and in `lib/slicc/linkable`. Those come before every system library, so the first definition is slicc's, the stub's weak one never replaces it, and a program's own strong definition wins.
+
+**clock_nanosleep stays renamed.** With `clock_nanosleep` made weak instead of renamed (the other variant `--expect negative` builds), `cn-on-ns.c`, whose own `clock_nanosleep` calls `nanosleep`, recurses. The shim's `nanosleep` calls the program's `clock_nanosleep`, which calls `nanosleep` again:
+
+```text
+   negative own: clock_nanosleep on nanosleep, clock_nanosleep weak but not renamed: … exit 1, … RangeError: Maximum call stack size exceeded
+```
+
+6.0.9-33 renames it `slicc_libc_gaps_clock_nanosleep` (the shim's `nanosleep` calls that) and forwards to it from `slicc_clock_nanosleep.o` in `libslicc_libc_gaps.a`. Nothing in `libc.a` or `libstubs.a` calls `clock_nanosleep` by name.
+
+**emcmake -G Ninja (package patch 0020).** 0008's Ninja test was `a.startswith('-G') and 'Ninja' in a`, which only matches `-GNinja`. So `emcmake cmake -G Ninja` passed `-DCMAKE_MAKE_PROGRAM=<make>`, and cmake 4.4.2 then stops in configure (`Configuring incomplete, errors occurred!`). On 6.0.9-32 the row fails at `-G Ninja` (above). `--expect negative` reverses 0020 (`… with -G Ninja passes no -DCMAKE_MAKE_PROGRAM`), and 0020 together with 0008 (`… with no -G passes -DCMAKE_MAKE_PROGRAM=<bin>/make`).
+
+**The #1029 rows, each with its patch reversed** (`host-rows.mjs --expect negative`, on the unpacked tree):
+
+- 0003: `ModuleNotFoundError: import of _ctypes halted; None in sys.modules`
+- 0004: `probe=unset`
+- 0009: `read 2 -1` (EAGAIN, not end of file)
+- 0010: `emcc --clear-cache fails with a symlinked sysroot: OSError: [Errno None] None: '…/.cache/emscripten/sysroot'`
+- 0013: `libc.get_files() follows the file system's walk order`
+- 0006 can't be reversed in the tree, because its code is in the pinned `libc.a`. Its negative is emsdk 6.0.9's own emscripten and cache: `getpwnam alice (null) | getpwuid 0 (null) | … | getgrnam staff (null)`.
+
+**Kernel rows** (`test/kernel-rows.mjs --expect negative`, slicc-kernel 1.132.0, Node entry, users enforce, as alice):
+
+- without `lib/slicc/slicc-env.js` (6.0.9-26's default link): `env -i envi` shows `USER=web_user LOGNAME=web_user HOME=/home/web_user PATH=/ PWD=/`;
+- without `libslicc_realpath.a`: `abs40 open ok stat ok realpath ELOOP`;
+- with package patch 0014 reversed: `abs40 open ELOOP stat ELOOP realpath ok`.
+
+**python3 --version** (`run-paths.mjs --python 3.14.2-16 --expect python-out-of-range`): with wasix-python 3.14.2-16 at the top level the row fails: `python3 --version is Python 3.14.2 (wasix-python 3.14.2-16), not 3.15.x`.
+
+**clang through em-config** (`run-paths.mjs` flat): the same clang with `--sysroot` pointing at an empty directory gives `'stdio.h' file not found`, so the row really compiles against the cache's headers.
+
 ## python-range.mjs: 6.0.9-31 nests a second python under a later 3.15 patch release (6.0.9-32; homescoop#1939; 2026-11-18)
 
 npm `@ai-ecoverse/wasm-emscripten@6.0.9-31` takes wasix-python as `>=3.15.0-2 <3.15.1`. `npm install --package-lock-only` of its tarball beside a stand-in `@ai-ecoverse/wasix-python` 3.15.2-1 (a package.json-only tarball, `python-range.mjs`'s `fakePython`) resolves a second python from the registry: `node_modules/@ai-ecoverse/wasm-emscripten/node_modules/@ai-ecoverse/wasix-python` 3.15.0-10, so emcc would run on a nested 3.15.0 python beside the 3.15.2 one. 6.0.9-32's repack, with the series range, resolves one python at the top level with the 3.15.2-1 stand-in, and `python-range.mjs --lock-only` passes with 3.15.0-2, 3.15.0-10 and stand-ins 3.15.1-1 and 3.15.29-1.

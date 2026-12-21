@@ -99,17 +99,45 @@ slicc_libc_overrides() {
   case "$1" in
     slicc_signals) echo kill ;;
     slicc_select) echo poll pselect ;;
-    slicc_libc_gaps) echo nanosleep setuid setgid seteuid setegid setreuid setregid setresuid setresgid ;;
+    slicc_libc_gaps) echo nanosleep clock_nanosleep setuid setgid seteuid setegid setreuid setregid setresuid setresgid ;;
     slicc_jobs) echo tcgetpgrp tcsetpgrp ;;
   esac
+}
+slicc_weak_defs() {
+  case "$1" in
+    slicc_spawn) echo posix_spawn ;;
+    slicc_exec) echo execve ;;
+    slicc_libc_gaps) echo flock setgroups ;;
+  esac
+}
+SLICC_WEAK_DIR="$WORK/wasm-emscripten-weak"
+rm -rf "$SLICC_WEAK_DIR"
+mkdir -p "$SLICC_WEAK_DIR"
+slicc_weak_flags() {
+  local sym weak
+  read -ra weak <<<"$(slicc_weak_defs "$1")"
+  [[ ${#weak[@]} -gt 0 ]] || return 0
+  : > "$SLICC_WEAK_DIR/$1.h"
+  for sym in "${weak[@]}"; do printf '#pragma weak %s\n' "$sym" >> "$SLICC_WEAK_DIR/$1.h"; done
+  echo "-include $SLICC_WEAK_DIR/$1.h"
+}
+slicc_assert_weak() {
+  local obj=$1 file=$2 sym bind weak
+  read -ra weak <<<"$(slicc_weak_defs "$obj")"
+  for sym in "${weak[@]}"; do
+    bind="$("$SLICC_NM" --defined-only --extern-only "$file" | awk -v s="$sym" '$3 == s {print $2}')"
+    [[ "$bind" == W ]] || { echo "homescoop: $file defines $sym as '${bind:-nothing}', not weak, so a program's own $sym gets duplicate symbol (homescoop#1743)" >&2; exit 1; }
+  done
 }
 SLICC_OVERRIDE_OBJS=(slicc_signals slicc_select slicc_libc_gaps)
 for obj in slicc_spawn slicc_exec slicc_signals slicc_select slicc_libc_gaps slicc_main_envp slicc_fork; do
   read -ra overrides <<<"$(slicc_libc_overrides "$obj")"
   read -ra flags <<<"$(slicc_renames "$obj" "${overrides[@]}")"
-  echo "  emcc -c $obj.c${overrides[*]:+ with ${overrides[*]} renamed ${obj}_<name>}"
-  EM_CONFIG="$HOST_EM_CONFIG" "${HOST_EMCC[@]}" -O2 "${flags[@]}" -c "$SLICC_SHIMS/$obj.c" -o "$PKG/lib/slicc/$obj.o"
+  read -ra weak_flags <<<"$(slicc_weak_flags "$obj")"
+  echo "  emcc -c $obj.c${overrides[*]:+ with ${overrides[*]} renamed ${obj}_<name>}${weak_flags[*]:+ and $(slicc_weak_defs "$obj") weak}"
+  EM_CONFIG="$HOST_EM_CONFIG" "${HOST_EMCC[@]}" -O2 "${flags[@]}" "${weak_flags[@]}" -c "$SLICC_SHIMS/$obj.c" -o "$PKG/lib/slicc/$obj.o"
   test -f "$PKG/lib/slicc/$obj.o"
+  slicc_assert_weak "$obj" "$PKG/lib/slicc/$obj.o"
 done
 slicc_globals() {
   "$SLICC_NM" --defined-only --extern-only "$@" | awk '$2 ~ /^[A-Z]$/ && $3 !~ /^__em_js/ {print $3}'
@@ -148,6 +176,7 @@ slicc_forwarder() {
     poll) echo 'poll.h|struct pollfd *fds, nfds_t n, int timeout|fds, n, timeout' ;;
     pselect) echo 'sys/select.h|int n, fd_set *rfds, fd_set *wfds, fd_set *efds, const struct timespec *ts, const sigset_t *mask|n, rfds, wfds, efds, ts, mask' ;;
     nanosleep) echo 'time.h|const struct timespec *req, struct timespec *rem|req, rem' ;;
+    clock_nanosleep) echo 'time.h|clockid_t clk, int flags, const struct timespec *req, struct timespec *rem|clk, flags, req, rem' ;;
     setuid | seteuid) echo 'unistd.h|uid_t id|id' ;;
     setgid | setegid) echo 'unistd.h|gid_t id|id' ;;
     setreuid) echo 'unistd.h|uid_t r, uid_t e|r, e' ;;
@@ -184,7 +213,9 @@ mkdir -p "$PKG/lib/slicc/linkable"
 for obj in slicc_spawn slicc_exec slicc_signals slicc_select slicc_libc_gaps slicc_jobs; do
   read -ra overrides <<<"$(slicc_libc_overrides "$obj")"
   read -ra flags <<<"$(slicc_renames slicc_linkable "${overrides[@]}")"
-  EM_CONFIG="$HOST_EM_CONFIG" "${HOST_EMCC[@]}" -O2 -fPIC "${flags[@]}" -c "$SLICC_SHIMS/$obj.c" -o "$PKG/lib/slicc/linkable/$obj.o"
+  read -ra weak_flags <<<"$(slicc_weak_flags "$obj")"
+  EM_CONFIG="$HOST_EM_CONFIG" "${HOST_EMCC[@]}" -O2 -fPIC "${flags[@]}" "${weak_flags[@]}" -c "$SLICC_SHIMS/$obj.c" -o "$PKG/lib/slicc/linkable/$obj.o"
+  slicc_assert_weak "$obj" "$PKG/lib/slicc/linkable/$obj.o"
   linkable_defs="$(slicc_globals "$PKG/lib/slicc/linkable/$obj.o")"
   link_defs="$(slicc_globals "$PKG/lib/slicc/$obj.o" "$JOBS_MEMBERS"/*.o "$OVR_MEMBERS"/*.o)"
   for sym in "${overrides[@]}"; do
@@ -390,6 +421,9 @@ int pselect(int n, fd_set *restrict r, fd_set *restrict w, fd_set *restrict e, c
 #ifdef OWN_nanosleep
 int nanosleep(const struct timespec *req, struct timespec *rem) { (void)req; (void)rem; return 77; }
 #endif
+#ifdef OWN_clock_nanosleep
+int clock_nanosleep(clockid_t clk, int flags, const struct timespec *req, struct timespec *rem) { (void)clk; (void)flags; (void)req; (void)rem; return 77; }
+#endif
 #ifdef OWN_setuid
 int setuid(uid_t id) { (void)id; return 77; }
 #endif
@@ -419,7 +453,7 @@ static void row(const char *name, int r, int slicc) { printf("%s %s\n", name, r 
 int main(void) {
   struct pollfd p = {0, POLLIN, 0};
   fd_set rd;
-  struct timespec zero = {0, 0}, req = {0, 1000}, rem = {9, 9};
+  struct timespec zero = {0, 0}, req = {0, 1000}, rem = {9, 9}, crem = {9, 9};
   FD_ZERO(&rd);
   FD_SET(0, &rd);
   row("kill", kill(4242, 0), 0);
@@ -427,6 +461,8 @@ int main(void) {
   row("pselect", pselect(1, &rd, NULL, NULL, &zero, NULL), 42);
   int ns = nanosleep(&req, &rem);
   row("nanosleep", ns == 77 ? 77 : (int)rem.tv_sec, 0);
+  int cns = clock_nanosleep(CLOCK_REALTIME, 0, &req, &crem);
+  row("clock_nanosleep", cns == 77 ? 77 : (int)crem.tv_sec, 0);
   row("setuid", setuid(5), 0);
   row("setgid", setgid(5), 0);
   row("seteuid", seteuid(5), 0);
@@ -548,7 +584,7 @@ env EM_CONFIG="$HOST_EM_CONFIG" SLICC_EM_LIBDIR="$NO_JOBS" "${HOST_EMCC[@]}" "$P
 grep -qx 'tcgetpgrp 0 tcsetpgrp -1 EINVAL' <<<"$(cd "$PRE_WORK" && node jobs-no-archive.js)" || { echo "homescoop: without libslicc_jobs.a, libc's tcgetpgrp/tcsetpgrp should answer 0 and EINVAL; PRESTAGE no longer tests the override" >&2; exit 1; }
 "${RP_EMCC[@]}" "$PRE_WORK/own-tc.c" -o "$PRE_WORK/own-tc.js" 2>"$PRE_WORK/own-tc.err" || { cat "$PRE_WORK/own-tc.err" >&2; echo "homescoop: a program that defines its own tcsetpgrp does not link under the default link (homescoop#1678)" >&2; exit 1; }
 grep -qx 'own tcsetpgrp 7 tcgetpgrp self' <<<"$(cd "$PRE_WORK" && node own-tc.js)" || { echo "homescoop: a program that defines its own tcsetpgrp runs another one, or loses the slicc tcgetpgrp (homescoop#1678)" >&2; exit 1; }
-OWN_SYMS=(kill poll pselect nanosleep setuid setgid seteuid setegid setreuid setregid setresuid setresgid)
+OWN_SYMS=(kill poll pselect nanosleep clock_nanosleep setuid setgid seteuid setegid setreuid setregid setresuid setresgid)
 own_libc_want() {
   local others=$1 s
   shift
@@ -564,7 +600,7 @@ own_libc_run() {
 }
 OWN_OUT="$(own_libc_run "$PKG/lib/slicc" own-libc-none "$PRE_WORK/own-libc.c")"
 printf '%s\n' "$OWN_OUT"
-[[ "$OWN_OUT" == "$(own_libc_want slicc)" ]] || { echo "homescoop: a default-linked program does not get the slicc kill, poll, pselect, nanosleep and set*id from lib/slicc's override archives (homescoop#1724)" >&2; exit 1; }
+[[ "$OWN_OUT" == "$(own_libc_want slicc)" ]] || { echo "homescoop: a default-linked program does not get the slicc kill, poll, pselect, nanosleep, clock_nanosleep and set*id from lib/slicc's override archives (homescoop#1724, #1743)" >&2; exit 1; }
 for sym in "${OWN_SYMS[@]}"; do
   out="$(own_libc_run "$PKG/lib/slicc" "own-libc-$sym" "-DOWN_$sym" "$PRE_WORK/own-libc.c")" || { echo "homescoop: a program that defines its own $sym does not link under the default link (homescoop#1724)" >&2; exit 1; }
   [[ "$out" == "$(own_libc_want slicc "$sym")" ]] || { printf '%s\n' "$out" >&2; echo "homescoop: a program that defines its own $sym runs another one, or loses the slicc version of the other overrides (homescoop#1724)" >&2; exit 1; }
@@ -579,7 +615,7 @@ mkdir -p "$NO_OVR"
 cp -R "$PKG"/lib/slicc/. "$NO_OVR/"
 for obj in "${SLICC_OVERRIDE_OBJS[@]}"; do rm "$NO_OVR/lib$obj.a"; done
 out="$(own_libc_run "$NO_OVR" own-libc-no-archives "$PRE_WORK/own-libc.c")"
-[[ "$out" == "$(own_libc_want libc)" ]] || { printf '%s\n' "$out" >&2; echo "homescoop: without the override archives a default link should get libc's kill, poll, pselect, nanosleep and set*id; PRESTAGE no longer tells them apart" >&2; exit 1; }
+[[ "$out" == "$(own_libc_want libc)" ]] || { printf '%s\n' "$out" >&2; echo "homescoop: without the override archives a default link should get libc's kill, poll, pselect, nanosleep, clock_nanosleep and set*id; PRESTAGE no longer tells them apart" >&2; exit 1; }
 PRIV_WANT=$'start 0 0 0 0\nsetgid 0 getgid 5 getegid 5\nsetresuid 0 getresuid 6 0 6\nsetuid 0 getuid 5 geteuid 5 getresuid 5 5 5'
 priv_run() {
   local libdir=$1 out=$2
@@ -612,6 +648,20 @@ for sym in "${OWN_SYMS[@]}"; do
   fi
   grep -qE "duplicate symbol: $sym\$" "$PRE_WORK/own-libc-old-$sym.err"
 done
+LIBC_DIR="$HOST_CACHE/sysroot/lib/wasm32-emscripten"
+LIBC_LIBS=()
+for lib in libc.a libc-debug.a libstubs.a libstubs-debug.a; do
+  [[ -f "$LIBC_DIR/$lib" ]] && LIBC_LIBS+=("$LIBC_DIR/$lib")
+done
+grep -q '/libc' <<<"${LIBC_LIBS[*]:-}" && grep -q '/libstubs' <<<"${LIBC_LIBS[*]:-}" || { echo "homescoop: PRESTAGE built no libc and libstubs archive in $LIBC_DIR to check the shim objects against" >&2; exit 1; }
+LIBC_GLOBALS="$("$SLICC_NM" --defined-only --extern-only "${LIBC_LIBS[@]}" 2>/dev/null | awk '$2 ~ /^[A-Z]$/ && $3 !~ /^_[_A-Z]/ {print $3}' | sort -u)"
+[[ -n "$LIBC_GLOBALS" ]]
+for objdir in "$PKG/lib/slicc" "$PKG/lib/slicc/linkable"; do
+  strong="$(cd "$objdir" && "$SLICC_NM" --defined-only --extern-only slicc_spawn.o slicc_exec.o slicc_signals.o slicc_select.o slicc_libc_gaps.o slicc_jobs.o | awk '$2 ~ /^[A-Z]$/ && $2 != "W" && $2 != "V" && $3 !~ /^_[_A-Z]/ {print $3}' | sort -u)"
+  clash="$(comm -12 <(printf '%s\n' "$strong") <(printf '%s\n' "$LIBC_GLOBALS") | tr '\n' ' ')"
+  [[ -z "${clash// }" ]] || { echo "homescoop: $objdir's always-linked objects strongly define libc.a or libstubs.a's $clash, so a program that defines one gets duplicate symbol (homescoop#1743): rename it into an override archive, or add it to slicc_weak_defs" >&2; exit 1; }
+done
+echo "  PRESTAGE: the always-linked objects and lib/slicc/linkable strongly define none of the $(wc -l <<<"$LIBC_GLOBALS" | tr -d ' ') libc.a/libstubs.a functions (${LIBC_LIBS[*]##*/})"
 "${RP_EMCC[@]}" -sMAIN_MODULE=1 "$PRE_WORK/jobs.c" -o "$PRE_WORK/jobs-main.js" 2>"$PRE_WORK/jobs-main.err" || { cat "$PRE_WORK/jobs-main.err" >&2; echo "homescoop: -sMAIN_MODULE=1 does not link with the slicc defaults (homescoop#1678)" >&2; exit 1; }
 grep -q sliccKernel "$PRE_WORK/jobs-main.js"
 MAIN_OUT="$(cd "$PRE_WORK" && node jobs-main.js)"
@@ -660,7 +710,7 @@ CC_OUT=$(EM_CONFIG="$HOST_EM_CONFIG" python3 "$HOST_EM/emconfigure.py" sh -c 'pr
 echo "$CC_OUT" | grep -q 'emcc'
 RO_CLEANUP
 trap - EXIT
-echo "  PRESTAGE: hello links with the slicc defaults, a program calling uname, link, getuid, getrlimit and raise links with -Werror and runs (#1056, #1069), under env -i a default-linked program sees no placeholder USER, LOGNAME, HOME, PATH or PWD (#1531), 40 symlink follows open, stat and realpath and 41 are ELOOP, absolute and relative, and without libslicc_realpath.a realpath is ELOOP at 40 (#611, #1631), a program's own realpath (in its own source, a later object, an archive or -l) links and runs, not the archive's, and 6.0.9-28's plain slicc_realpath.o gives duplicate symbol: realpath (#1664), a default link gets the slicc tcgetpgrp/tcsetpgrp from libslicc_jobs.a and a program's own tcsetpgrp wins, -sMAIN_MODULE=1 and -sLINKABLE=1 links with the slicc defaults take lib/slicc/linkable (slicc_linkable_kill exported, libc's tcgetpgrp/tcsetpgrp, which the default link does not have) and run, and 6.0.9-29's lib/slicc gives duplicate symbol: tcsetpgrp and fails -sMAIN_MODULE=1 and -sLINKABLE=1 (#1678), a default link gets the slicc kill, poll, pselect, nanosleep and 8 set*id from libslicc_signals.a, libslicc_select.a and libslicc_libc_gaps.a (libc's without them), a program's own definition of each of the 12 (in its source, or poll and nanosleep in its own -l archive) links and runs its own while the other 11 stay slicc's, and 6.0.9-30's plain objects give duplicate symbol for each, and as root setgid(5), setresuid(6, 0, 6) and setuid(5) change what getgid, getresuid, getuid and geteuid report, which libc's stubs (without libslicc_libc_gaps.a) do not (#1724), --closure is refused, emconfigure sets CC"
+echo "  PRESTAGE: hello links with the slicc defaults, a program calling uname, link, getuid, getrlimit and raise links with -Werror and runs (#1056, #1069), under env -i a default-linked program sees no placeholder USER, LOGNAME, HOME, PATH or PWD (#1531), 40 symlink follows open, stat and realpath and 41 are ELOOP, absolute and relative, and without libslicc_realpath.a realpath is ELOOP at 40 (#611, #1631), a program's own realpath (in its own source, a later object, an archive or -l) links and runs, not the archive's, and 6.0.9-28's plain slicc_realpath.o gives duplicate symbol: realpath (#1664), a default link gets the slicc tcgetpgrp/tcsetpgrp from libslicc_jobs.a and a program's own tcsetpgrp wins, -sMAIN_MODULE=1 and -sLINKABLE=1 links with the slicc defaults take lib/slicc/linkable (slicc_linkable_kill exported, libc's tcgetpgrp/tcsetpgrp, which the default link does not have) and run, and 6.0.9-29's lib/slicc gives duplicate symbol: tcsetpgrp and fails -sMAIN_MODULE=1 and -sLINKABLE=1 (#1678), a default link gets the slicc kill, poll, pselect, nanosleep, clock_nanosleep and 8 set*id from libslicc_signals.a, libslicc_select.a and libslicc_libc_gaps.a (libc's without them), a program's own definition of each of the 13 (in its source, or poll and nanosleep in its own -l archive) links and runs its own while the other 12 stay slicc's, and 6.0.9-30's plain objects give duplicate symbol for each (#1724, #1743), no object the default link always adds strongly defines a libc.a or libstubs.a function (#1743), and as root setgid(5), setresuid(6, 0, 6) and setuid(5) change what getgid, getresuid, getuid and geteuid report, which libc's stubs (without libslicc_libc_gaps.a) do not (#1724), --closure is refused, emconfigure sets CC"
 
 
 echo "== wasm-emscripten: config + launchers (+ optional vfs pre-js)"
@@ -701,6 +751,7 @@ grep -q "ac_cv_build" "$PKG/emconfigure.py"
 grep -q "sysroot_install.stamp" "$PKG/tools/cache.py"
 grep -q "package symlink" "$PKG/tools/system_libs.py"
 grep -q "CMAKE_MAKE_PROGRAM" "$PKG/emcmake.py"
+grep -q "and 'Ninja' not in generator):" "$PKG/emcmake.py"
 grep -q "SLICC_EMCC_PLAIN" "$PKG/tools/link.py"
 grep -q "default_setting('FORCE_FILESYSTEM'" "$PKG/tools/link.py"
 grep -q "slicc_spawn.o" "$PKG/tools/link.py"

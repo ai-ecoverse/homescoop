@@ -117,7 +117,7 @@ test("a program's own realpath wins: no object the default link always adds defi
 });
 
 const ARCHIVES = /for lib in \('libslicc_signals\.a', 'libslicc_select\.a', 'libslicc_libc_gaps\.a', 'libslicc_jobs\.a', 'libslicc_realpath\.a'\):\n {6}path = os\.path\.join\(slicc_lib, lib\)\n {6}if not linkable and os\.path\.isfile\(path\) and path not in linker_args:\n {8}linker_args\.append\(path\)\n/;
-const LIBC_OWN = ['kill', 'nanosleep', 'poll', 'pselect', 'realpath', 'setegid', 'seteuid', 'setgid', 'setregid', 'setresgid', 'setresuid', 'setreuid', 'setuid', 'tcgetpgrp', 'tcsetpgrp'];
+const LIBC_OWN = ['clock_nanosleep', 'kill', 'nanosleep', 'poll', 'pselect', 'realpath', 'setegid', 'seteuid', 'setgid', 'setregid', 'setresgid', 'setresuid', 'setreuid', 'setuid', 'tcgetpgrp', 'tcsetpgrp'];
 
 function defaultLink() {
   const link = execFileSync('tar', ['-xzOf', tgz, 'package/tools/link.py'], { encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -155,10 +155,10 @@ test('-sMAIN_MODULE=1 and -sLINKABLE links take lib/slicc/linkable, which define
 const OVERRIDE_ARCHIVES = {
   'libslicc_signals.a': ['kill'],
   'libslicc_select.a': ['poll', 'pselect'],
-  'libslicc_libc_gaps.a': ['nanosleep', 'setuid', 'setgid', 'seteuid', 'setegid', 'setreuid', 'setregid', 'setresuid', 'setresgid'],
+  'libslicc_libc_gaps.a': ['nanosleep', 'clock_nanosleep', 'setuid', 'setgid', 'seteuid', 'setegid', 'setreuid', 'setregid', 'setresuid', 'setresgid'],
 };
 
-test("a program's own kill, poll, pselect, nanosleep and set*id win: no object the default link always adds defines a libc symbol the slicc defaults override, and each is one member of an override archive (homescoop#1724, package patch 0019)", () => {
+test("a program's own kill, poll, pselect, nanosleep, clock_nanosleep and set*id win: no object the default link always adds defines a libc symbol the slicc defaults override, and each is one member of an override archive (homescoop#1724, #1743, package patch 0019)", () => {
   const { paths } = tarball();
   const { link, objs } = defaultLink();
   const always = objs.filter((o) => paths.includes(`package/lib/slicc/${o}`)).flatMap((o) => defines(execFileSync('tar', ['-xzOf', tgz, `package/lib/slicc/${o}`], { maxBuffer: 1 << 26 }), LIBC_OWN).map((s) => `${o} (${s})`));
@@ -172,6 +172,24 @@ test("a program's own kill, poll, pselect, nanosleep and set*id win: no object t
   const covered = [...Object.values(OVERRIDE_ARCHIVES).flat(), 'tcgetpgrp', 'tcsetpgrp', 'realpath'].sort();
   assert.deepEqual(covered, [...LIBC_OWN].sort(), 'every libc symbol the slicc defaults override is an archive member');
   assert.match(link, ARCHIVES, "tools/link.py's default link does not add the override archives");
+});
+
+const WEAK = {
+  'slicc_spawn.o': ['posix_spawn'],
+  'slicc_exec.o': ['execve'],
+  'slicc_libc_gaps.o': ['flock', 'setgroups'],
+};
+
+test("a program's own flock, setgroups, execve and posix_spawn win: the objects the default link always adds, and lib/slicc/linkable, define them weak (homescoop#1743)", () => {
+  const { paths } = tarball();
+  const { objs } = defaultLink();
+  const binding = (file, names) => wasmSymbols(execFileSync('tar', ['-xzOf', tgz, `package/lib/slicc/${file}`], { maxBuffer: 1 << 26 })).filter((s) => names.includes(s.name) && s.defined && s.binding !== 'local').map((s) => `${s.name} ${s.binding}`).sort();
+  for (const dir of ['', 'linkable/']) {
+    for (const [obj, names] of Object.entries(WEAK)) {
+      assert.ok(objs.includes(obj) && paths.includes(`package/lib/slicc/${dir}${obj}`), `the tarball lacks lib/slicc/${dir}${obj}`);
+      assert.deepEqual(binding(`${dir}${obj}`, names), names.map((n) => `${n} weak`).sort(), `lib/slicc/${dir}${obj} defines ${names.join(' and ')} strong, so a program that defines one gets duplicate symbol`);
+    }
+  }
 });
 
 function arMembers(buf) {

@@ -4,8 +4,10 @@ Emscripten **6.0.9-git** for the SLICC wasm realm. Launchers run `emcc.py`
 (and friends) on `@ai-ecoverse/wasix-python` (`python3 -S`) with `EM_CONFIG`
 pointing at this package's config.
 
-> **emcc does not run on slicc-kernel yet** (exec of the glue by path, and no
-> `node`), see [slicc-kernel#390](https://github.com/ai-ecoverse/slicc-kernel/issues/390).
+> **emcc can't link on slicc-kernel yet.** With slicc-jsh's `node`, `emcc -c`
+> compiles there, but a link stops in emscripten's JS compiler
+> ([homescoop#1034](https://github.com/ai-ecoverse/homescoop/issues/1034)).
+> Programs linked elsewhere run on slicc-kernel, by path too.
 > Since 6.0.9-18 the companions are found beside this package (npm, slicc's
 > `ipk add -g`, pnpm's virtual store) instead of only under
 > `/shared/lib/node_modules`.
@@ -30,13 +32,16 @@ Executable links (not `-c` / `-r` / `-shared`) inject `homescoop_em_cli_ldflags`
 `lib/slicc/{slicc_spawn,slicc_exec,slicc_signals,slicc_select,slicc_libc_gaps,slicc_jobs}.o`
 and the archives `lib/slicc/libslicc_signals.a` (`kill`),
 `lib/slicc/libslicc_select.a` (`poll`, `pselect`),
-`lib/slicc/libslicc_libc_gaps.a` (`nanosleep` and the 8 `set*id`),
+`lib/slicc/libslicc_libc_gaps.a` (`nanosleep`, `clock_nanosleep` and the 8 `set*id`),
 `lib/slicc/libslicc_jobs.a` (`tcgetpgrp`, `tcsetpgrp`) and
 `lib/slicc/libslicc_realpath.a`,
 with the JS libraries `lib/slicc/{slicc-writev,slicc-linkat,slicc-uname,slicc-env}.js`.
 `slicc-env.js` (since 6.0.9-27) gives a program only the environment the
 kernel passes: none of Emscripten's placeholders (`USER`/`LOGNAME=web_user`,
 `HOME=/home/web_user`, `PATH=/`, `PWD=/`), so under `env -i` they are unset.
+`flock`, `setgroups`, `execve` and `posix_spawn` are weak in the objects, so
+a program that defines its own links and runs it; until 6.0.9-32 these four
+and `clock_nanosleep` gave `duplicate symbol` (homescoop#1743).
 Opt out with **`SLICC_EMCC_PLAIN=1`** for plain web glue.
 
 `-sMAIN_MODULE=1` and `-sLINKABLE=1` links (since 6.0.9-30, homescoop#1678)
@@ -44,7 +49,7 @@ wrap every input in `--whole-archive`, so all of `libc.a` is linked, and
 every slicc override of a libc function would be a duplicate symbol. Those
 links take `lib/slicc/linkable/*.o` instead: the same six objects compiled
 with `-fPIC` (a main module needs it), with `kill`, `poll`, `pselect`,
-`nanosleep`, `setuid`, `setgid`, `seteuid`, `setegid`, `setreuid`,
+`nanosleep`, `clock_nanosleep`, `setuid`, `setgid`, `seteuid`, `setegid`, `setreuid`,
 `setregid`, `setresuid`, `setresgid`, `tcgetpgrp` and `tcsetpgrp` renamed
 out (`-D<name>=slicc_linkable_<name>`, so the shim's own calls inside an
 object still reach its version), and without the override archives. Those links
@@ -97,7 +102,7 @@ Root `$PKG/emcc` (cmake toolchain) and `$PKG/bin/emcc` are the same self-suffici
 
 On top of the shared `patches/` (which `scripts/emscripten-tree.sh` also
 applies for emscripten-cache, llvm-emscripten, wasm-clang, wasm-binaryen and
-cmake), this package ships five patches from `package-patches/` and one from
+cmake), this package ships six patches from `package-patches/` and one from
 `package-patches/libc/`. They are kept
 out of `patches/` so they don't change the published glue of those packages
 without their own release:
@@ -150,13 +155,17 @@ without their own release:
   go through the symbol, so they reach the program's version when it has
   one. build.sh fails if a plain object still defines an override, or a
   member defines anything but its own symbol.
+- **0020, `emcmake cmake -G Ninja`**: 0008 passes the `make` on `PATH` as
+  `CMAKE_MAKE_PROGRAM` unless the generator is Ninja, but it only saw
+  `-GNinja`. `-G Ninja`, `-G "Ninja Multi-Config"` and `CMAKE_GENERATOR=Ninja`
+  now get none; until 6.0.9-32 `emcmake cmake -G Ninja` failed in configure.
 - **libc/0017, musl's realpath bound** (homescoop#1631): musl stops at
   `++cnt == SYMLOOP_MAX`, so `realpath()` of a path of exactly 40 symlink
   follows was `ELOOP` even after 0014 fixed `open()` and `stat()`. 0017 makes
   it `cnt++ == SYMLOOP_MAX`: 40 follows resolve and the 41st is `ELOOP`, as
   in glibc.
 
-build.sh applies 0014-0016, 0018 and 0019 to the shipped tree and to the tree it links its
+build.sh applies 0014-0016 and 0018-0020 to the shipped tree and to the tree it links its
 PRESTAGE programs with. `package-patches/libc/` is applied to the shipped
 tree only, so the PRESTAGE host tree builds the same upstream `libc.a` that
 emscripten-cache ships; PRESTAGE then checks open, stat and realpath at 40
