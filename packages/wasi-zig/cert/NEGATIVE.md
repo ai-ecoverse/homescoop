@@ -116,3 +116,12 @@ Each new row also has a control the spec runs:
 - `zig cc -O2 -c`, with clang in zig's worker thread: 6 s, 0 traps, malloc peak 104 MiB. That's above the 96 MiB initial heap, so the wrapped allocations refreshed the view.
 
 The translate-c tool, a separate wasm32-wasi process, does the translating. What allocates in zig.wasm is building that tool, so the row's translate-c runs in a cold cache.
+
+## 0.16.0-23: zig init names the project after its directory (homescoop#2715, 2026-12-21)
+
+A rebuild of zig.wasm with patch 0028. Upstream zig 0.16's `introspect.getResolvedCwd` returns `""` on WASI, so `zig init` took the basename of `""` and fell back to `foo`. 0028 changes only `cmdInit`: on WASI it takes the cwd path from `PWD` when `PWD` is absolute and names the same directory as `.` (fd 3), by device and inode, as wasi-fnox's 0004 and wasi-uv's 0005 check it. Otherwise it keeps upstream's `""`, so the name is still `foo`. `getResolvedCwd` itself is unchanged, because `introspect.resolvePath`, `Compilation`'s cwd, `findBuildRoot` and the build runner's arguments all rely on `""` on WASI.
+
+`cert/workflows.mjs` ran on slicc-kernel's Node entry (`createNodeKernel`, users enforce, in-memory root), on the cert kernel 1.134.3, through a throwaway ctx with `run`, `write`, `read`, `readBytes` and `assert`, with wasm-bash 5.3.0-19 and wasm-coreutils 9.12.0-8 installed as the cert installs them. No browser cert ran on this Mac; CI's cert job runs the spec on the PR's build in Chrome.
+
+- **The published 0.16.0-22** (tarball sha512 checked against npm's integrity): **FAIL** in 2 s, at the new row. `zig init` in `/home/zw/hello` exits 0 and writes the four files, and build.zig.zon has `.name = .foo,`.
+- **The check itself**, as a stand-in until CI builds 0.16.0-23: a wasm32-wasi program with 0028's function, built with zig 0.16.0, run the same way. In `/home/zw/hello` it gives `/home/zw/hello`; after bash's `cd my-app.2`, `/home/zw/my-app.2`; with `env PWD=/home/zw/hello` in `/home/zw/stale`, `""`; with `PWD=/home/zw/hello/.`, `/home/zw/hello`; with a relative or missing `PWD` path, `""`; in `/`, `/` (basename `""`, so `foo`, as native zig names a project in `/`).
