@@ -106,7 +106,7 @@ No fifth function calls the refresh.
 - 0.16.0-18, `cert/heap.mjs`: no wraps, so nothing records the malloc peak of the 304 KB translate-c (or a stale view traps).
 
 Each new row also has a control the spec runs:
-- `cert/workflows.mjs`: with `lib/init` moved away, `zig init` fails naming `/node_modules/@ai-ecoverse/wasi-zig/lib/init` (0020's lookup). With `lib/prebuilt/wasm32-wasi/crt1-reactor.o` moved away, the reactor fails with 0026's missing-sources error. A failing `zig test` exits 1. The `-O2` build without `-g` carries no DWARF for `geo.c`.
+- `cert/workflows.mjs`: with `lib/init` moved away, `zig init` fails naming `/node_modules/@ai-ecoverse/wasi-zig/lib/init` (0020's lookup). With `lib/prebuilt/wasm32-wasi/crt1-reactor.o` moved away, the reactor fails with 0026's missing-sources error. A failing `zig test` exits 1. `zig cc -O2` without `-g` still names `geo.c` (zig strips only with `-s` or in ReleaseSmall), so the control is a `-s` build, which leaves no `.debug_info` and no mention of `geo.c`.
 - `cert/exceptions.mjs`: `-fexceptions -fno-exceptions` is logged next to the `-fexceptions` row: a compile error ("exceptions disabled"), not the link error that row asserts. The same program with a `new char[64]` exits 0 and prints the pointer, so the 134 comes from the failed allocation. #1063 says `-O2` elides the allocation. In this PR's first CI run, the `-O2` build also exited 134 after "before", so the row stays at `-O0` as suggested and makes no `-O2` claim.
 
 `-fexceptions` failing to link and the failed `new[]` aborting work the same on 0.16.0-17: those rows guard behaviour that hasn't changed, and the controls are their negatives.

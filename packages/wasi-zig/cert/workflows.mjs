@@ -157,7 +157,12 @@ export default async function (ctx) {
   r = await run([`${R}/cc/geo.wasm`, '64'], { cwd: `${R}/cc` });
   assert.equal(r.status, 0, out(r));
   assert.equal(r.stdout, 'hyp=5.0 cbrt=4.0\n', `the two units link, with libm's hypot and cbrt: ${out(r)}`);
-  assert.ok(plain.bytes && !plain.bytes.includes(Buffer.from('geo.c')), 'control: zig cc -O2 without -g carries no debug info for geo.c');
+  console.log(`workflows: zig cc -O2 without -g: ${plain.sections.some((x) => x.name === '.debug_info') ? 'DWARF' : 'no DWARF'} (zig strips with -s or in ReleaseSmall)`);
+  r = await detached('geos', 'zig cc -target wasm32-wasi -O2 -s main.c geo.c -lm -o geo-s.wasm', `${R}/cc`);
+  assert.equal(r.status, 0, `control: zig cc -s: ${out(r)}`);
+  const stripped = await program('cc-s', `${R}/cc/geo-s.wasm`);
+  assert.ok(!stripped.sections.some((x) => x.name === '.debug_info'), `control: zig cc -s leaves no .debug_info: ${stripped.sections.map((x) => x.name).filter(Boolean).join(',')}`);
+  assert.ok(stripped.bytes && !stripped.bytes.includes(Buffer.from('geo.c')), 'control: and no mention of geo.c');
 
   r = await detached('geog', 'zig cc -target wasm32-wasi -g main.c geo.c -lm -o geo-g.wasm', `${R}/cc`);
   assert.equal(r.status, 0, `zig cc -g: ${out(r)}`);
