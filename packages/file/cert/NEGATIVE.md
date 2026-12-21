@@ -59,3 +59,14 @@ The published 5.46.0-6 also has 23 occurrence(s) of the CI build directory `/tmp
 ## 5.46.0-11: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 5.46.0-11 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 5.46.0-10 in `lib/libmagic.a` (its nested `libslicc-cli.a`; every other member is the same), so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## cert/users.mjs: file as a user (homescoop#1842, #1169; 2026-12-21)
+
+This is cert-only coverage, so the published 5.46.0-11 passes the new rows: `users.mjs` and `checklist.mjs` pass on the cert kernel, slicc-kernel 1.110.1, with users enforce, and `users.mjs` also passes on the dev pin, 1.205.9. 1.110.1 has users (>= 1.57.0), so the cert kernel stays.
+
+How each row fails:
+
+- **file, file -i, file - and file -E as cone in its 0700 home.** With `--users off`, cone's home is 0755 and the row fails: `cone: stat -c %a %u:%g %n /home/cone run.sh … : stdout` (`755 1000:1000 /home/cone`, not `700`). The MAGIC row checks that cone can still read the package's root-owned database: a one-line break, root's `chmod 600` on `magic.mgc`, fails with ``cone: file run.sh data.json utf8.txt mod.wasm empty: rc=1 stderr=file: cannot read magic file `/node_modules/@ai-ecoverse/wasm-file/share/misc/magic.mgc' (Permission denied) (Permission denied)``. Native file 5.46 prints the same for a mode 000 magic file.
+- **root's /root/secret and 0600 /tmp/rootonly.** With `--users off` and the owner rows left out, cone's file reads root's file: `/root/secret: POSIX shell script, ASCII text executable`, not `cannot open … (Permission denied)`.
+
+The expected bytes are native file 5.46, built from the recipe's tarball (sha256 checked) with its own magic.mgc, run as a non-root user. In a mode 000 directory a file is ``cannot open `…' (Permission denied)``, rc 0, and with -E ``ERROR: cannot stat `…' (Permission denied)``, rc 1. A file it can stat but not read or write is `regular file, no read permission`.

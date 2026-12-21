@@ -18,6 +18,7 @@
     "stdin: file - and file -b -",
     "-z looks inside gzip (zlib), bzip2 (libbz2) and xz (liblzma, CRC32)",
     "missing file: 'cannot open' on stdout, rc 0; -E: ERROR and rc 1; mixed with a good file",
-    "5.46.0-8 (homescoop#819): the cert runs with users enforce (cert/meta.json \"users\"); every spec passes as a non-root user and as root under the kernel's credentials"
+    "5.46.0-8 (homescoop#819): the cert runs with users enforce (cert/meta.json \"users\"); every spec passes as a non-root user and as root under the kernel's credentials",
+    "cert/users.mjs (users enforce, homescoop#1842, #1169): as cone (kernel.users.add), in its 0700 home, file, file -i, file - and file -b - on cone's own files read the package's root-owned 0644 MAGIC and give file 5.46's bytes; file missing is 'cannot open', rc 0, and file -E missing is rc 1 'ERROR: cannot stat' and goes on to the next file; root's /root/secret (in its 0700 /root) is \"cannot open `/root/secret' (Permission denied)\", rc 0, and with -E \"ERROR: cannot stat `/root/secret' (Permission denied)\", rc 1; root's 0600 /tmp/rootonly is 'regular file, no read permission'; native file 5.46 gives the same bytes as a non-root user, and root's file reads both"
   ]
 }

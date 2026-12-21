@@ -25,3 +25,15 @@ The published 2.47.0-5 also has 90 occurrence(s) of the CI build directory `/tmp
 ## 2.47.0-8: shim drift (homescoop#1491; 2026-10-20)
 
 2.47.0-8 links the updated `shims/slicc`: a failed posix_spawn `open()` file action returns its errno (#1302), an empty `envp` stays empty, getaddrinfo reads `/etc/hosts` first (#580), `slicc-env.js` builds the environment from the kernel's values only, and on kernels that don't answer uname(2) the node name comes from `/etc/hostname`, `HOSTNAME`, then `slicc`. On #1491, npm-parity found that the build differs from the published 2.47.0-7 in `THIRD-PARTY-NOTICES.md`, `bin/readelf`, `bin/size` and `bin/strings`, so this is a packaging bump. The package's own code is unchanged. `THIRD-PARTY-NOTICES.md` also gains the slicc-shims section that every wasm linking the shims now carries (homescoop#1388). The behaviour tests are `shims/slicc/test`'s spawn, resolve and uname tests.
+
+## cert/users.mjs: binutils as a user (homescoop#819, #1168; 2026-12-21)
+
+This is cert-only coverage, so the published 2.47.0-8 passes the new rows: `users.mjs`, `checklist.mjs` and `wasm.mjs` pass on the cert kernel, slicc-kernel 1.110.1, with users enforce, and `users.mjs` also passes on the dev pin, 1.205.9. 1.110.1 has users (>= 1.57.0), so the cert kernel stays.
+
+How each row fails:
+
+- **strings, size -A and readelf -h as cone in its 0700 home.** With `--users off`, cone's home is 0755 and the row fails: `cone: stat -c "%a %u:%g %n" "$HOME" x86.o arm.o mixed.bin: stdout` (`755 1000:1000 /home/cone`, not `700`). Each output is compared byte for byte: a one-line break, `sizeA('arm.o', 24, 90)`, fails with `cone: size -A arm.o: stdout` (`.text 44`, not `24`).
+- **Redirects into /etc.** With `--users off` and the home row left out, cone's redirect works: `cone: strings mixed.bin > /etc/homescoop-strings: rc=0` (0 !== 1).
+- **root's 0600 /root/x86.o.** With `--users off` and the rows before it left out, cone's strings reads it: `cone: strings /root/x86.o: rc=0` (0 !== 1).
+
+The expected bytes are native GNU binutils 2.47 (Homebrew's build of the 2.47 release), run as a non-root user. A redirect into the host's root-owned /etc gives `bash: line 1: /etc/homescoop-strings: Permission denied`, rc 1, with bash 5.3. A file in a mode 000 directory gives `strings: Warning: could not locate '…'.  reason: Permission denied`, the same from size, and `readelf: Error: Could not locate '…'.  System error message: Permission denied`, each rc 1.
