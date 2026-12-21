@@ -98,6 +98,13 @@
       ],
       "expect": "deep bjson (0005): rc=70",
       "why": "0.18.0-2 predates 0005 (homescoop#2676): bjson's recursion runs the wasm engine's stack out before QuickJS's check fires, so the process ends with status 70"
+    },
+    {
+      "version": "0.18.0-2",
+      "specs": [
+        "depth-probe.mjs"
+      ],
+      "expect": "depth probe: 0.18.0-2 measured"
     }
   ]
 }
