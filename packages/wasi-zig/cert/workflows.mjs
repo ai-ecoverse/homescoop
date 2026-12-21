@@ -104,8 +104,9 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `0020 zig init: ${out(r)}`);
   assert.doesNotMatch(r.stderr, /self exe path|unable to find zig installation directory/, `0020 zig init finds its templates in ZIG_LIB_DIR: ${out(r)}`);
   for (const f of ['build.zig', 'build.zig.zon', 'src/main.zig', 'src/root.zig']) assert.ok(await read(`home/zw/app/${f}`), `0020 zig init wrote ${f}`);
-  assert.match((await read('home/zw/app/build.zig.zon')) ?? '', /\.name = \.app,/, '0020 the template is named after the directory');
-  assert.match((await read('home/zw/app/src/main.zig')) ?? '', /@import\("app"\)/, '0020 main.zig imports the module by its name');
+  const zon = (await read('home/zw/app/build.zig.zon')) ?? '';
+  assert.match(zon, /\.name = \.foo,/, `0020 on WASI zig knows no cwd path (introspect.getResolvedCwd is ""), so the template takes upstream's fallback name, foo: ${zon.slice(0, 300)}`);
+  assert.match((await read('home/zw/app/src/main.zig')) ?? '', /@import\("foo"\)/, '0020 main.zig imports the module by that name');
 
   r = await hidden(`${LIB}/init`, 'noinit', 'zig init', `${R}/noinit`);
   assert.notEqual(r.status, 0, `0020 control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
@@ -114,7 +115,7 @@ export default async function (ctx) {
 
   r = await detached('build', 'zig build', `${R}/app`);
   assert.equal(r.status, 0, `0020 zig build of the template: ${out(r)}`);
-  const app = await program('init-app', `${R}/app/zig-out/bin/app.wasm`);
+  const app = await program('init-app', `${R}/app/zig-out/bin/foo.wasm`);
   assert.ok(app.exports.includes('_start'), 'init-app: exports _start');
 
   r = await detached('buildrun', 'zig build run -- alpha beta', `${R}/app`);
