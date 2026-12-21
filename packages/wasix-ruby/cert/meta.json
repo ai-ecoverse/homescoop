@@ -6,6 +6,10 @@
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils"
+  ],
   "ci": ["bash packages/wasix-ruby/cert/spawn-baseline.sh", "bash packages/wasix-ruby/cert/openssl-baseline.sh"],
   "checklist": [
     "3.4.11-28 (homescoop#2461): links wasix-openssl 3.5.10-1. cert/checklist.mjs: OpenSSL::OPENSSL_LIBRARY_VERSION and OpenSSL::OPENSSL_VERSION are OpenSSL 3.5.10 and OPENSSL_VERSION_NUMBER is 0x305000a0; cert/licence.mjs: THIRD-PARTY-NOTICES.md has the heading OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1), Apache-2.0. npm 3.4.11-27 reports OpenSSL 3.5.9 and fails both; cert/openssl-baseline.sh runs the same probe and notices check against it as a negative control (NEGATIVE.md)",

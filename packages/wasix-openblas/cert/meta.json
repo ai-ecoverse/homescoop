@@ -2,6 +2,7 @@
   "harness": "host-node",
   "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
   "needs": ["@ai-ecoverse/wasm-bash", "@ai-ecoverse/wasm-coreutils"],
+  "needsInstall": ["@ai-ecoverse/wasm-bash@5.3.0-25", "@ai-ecoverse/wasm-coreutils"],
   "host": "node scripts/wasix-lib-cert.mjs wasix-openblas --tarball <package.tgz>: links test/obprobe.c and cert/obblock.c as PIC dynamic-main programs against lib/ with pkg-config openblas's flags and -Wl,--fatal-warnings (the pinned wasixcc), obprobe also with the whole archive (-Wl,--whole-archive lib/libopenblas.a -Wl,--no-whole-archive, its ldflags), then runs cert/obblock.mjs and cert/probe.mjs on the kernel's Node entry. A build input has no commands of its own.",
   "probes": [
     { "name": "obprobe", "src": "test/obprobe.c", "pkg": ["openblas"], "flavours": { "-pic": "lib" }, "ldflags": ["-Wl,--whole-archive", "{lib}/libopenblas.a", "-Wl,--no-whole-archive"] },

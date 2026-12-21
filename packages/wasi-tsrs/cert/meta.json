@@ -6,6 +6,10 @@
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils"
+  ],
   "checklist": [
     "tsrs --version → a compiler version line naming recipe.yaml's upstream tsrs version",
     "tsrs --noEmit -p . on a multi-file project (tsconfig.json, nested dir, @types package in node_modules) → exit 0, no output, nothing emitted",

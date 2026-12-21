@@ -9,6 +9,12 @@
     "@ai-ecoverse/wasm-sed",
     "@ai-ecoverse/wasm-tls-engine"
   ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils",
+    "@ai-ecoverse/wasm-sed",
+    "@ai-ecoverse/wasm-tls-engine"
+  ],
   "checklist": [
     "local bare-repo init",
     "clone",
