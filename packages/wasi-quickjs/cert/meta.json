@@ -49,7 +49,7 @@
     "cert/deep-bjson.mjs (homescoop#2676; 0005): bjson.write of arrays and objects nested 100,000 deep and bjson.read of such data throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70), and bjson.write of 10,000 nested arrays throws as upstream does (0.18.0-2 returned on createNodeKernel()); arrays and objects 1,000 deep round-trip",
     "cert/repl.mjs: qjs on a pty is the REPL in cooked mode (no raw mode on WASI): 6*7 prints 42, ^D does not end it, os.platform is wasi, .quit exits 0",
     "cert/notices.mjs: LICENSE is QuickJS-NG's MIT licence; THIRD-PARTY-NOTICES.md has exactly the Unicode data (Unicode-3.0), wasi-libc (wasi-sdk-34), musl, cloudlibc and compiler-rt builtins sections with their licence texts",
-    "test/node-kernel.mjs (the ci command): checklist, cwd, limits, repl, deep-eval, deep-bound, deep-proxy, deep-flat and deep-bjson on createNodeKernel({ blocking: 'async', emscripten: 'kernel' }), the async process host Cloudflare runs, and all ten specs on createNodeKernel(), slicc-kernel 1.205.13 (root package.json), users enforce"
+    "test/node-kernel.mjs (the ci command): checklist, cwd, limits, repl, deep-eval, deep-bound, deep-proxy, deep-flat and deep-bjson on createNodeKernel({ blocking: 'async', emscripten: 'kernel' }), the async process host Cloudflare runs, and all ten specs on createNodeKernel(), slicc-kernel 1.206.0 (root package.json), users enforce"
   ],
   "patches": {
     "0001-qjs-start-in-the-working-directory-on-WASI.patch": "cert/cwd.mjs and cert/cwd-node.mjs: without it tmp/where.txt in /home/qjscwd/sub reads /tmp/where.txt, os.getcwd() is / and os.readdir('/') lists the cwd (NEGATIVE.md)",

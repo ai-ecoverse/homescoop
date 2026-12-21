@@ -2,7 +2,7 @@
 
 ## 0.18.0-3
 
-**Date:** 2026-12-21. slicc-kernel 1.205.13 (the root `package.json` pin),
+**Date:** 2026-12-21. slicc-kernel 1.206.0 (the root `package.json` pin),
 users `enforce`, with wasm-bash 5.3.0-23, wasm-coreutils 9.12.0-15 and
 slicc-jsh 0.64.0. The real build (`scripts/host-run.sh wasi-quickjs`,
 `qjs.wasm` sha256 `f2f6f0a0…`, 11 pages of initial memory) passes all 19
