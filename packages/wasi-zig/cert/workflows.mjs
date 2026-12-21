@@ -1,0 +1,219 @@
+const PREVIEW1 = /^(args_|environ_|clock_|fd_|path_|poll_oneoff|proc_exit|proc_raise|sched_yield|random_get|sock_)/;
+
+const FILES = {
+  'run/hello.zig': [
+    'const std = @import("std");',
+    'pub fn main(init: std.process.Init) !void {',
+    '    const args = try init.minimal.args.toSlice(init.arena.allocator());',
+    '    std.debug.print("zig run: {d} args, last {s}\\n", .{ args.len, args[args.len - 1] });',
+    '    std.process.exit(5);',
+    '}',
+    '',
+  ].join('\n'),
+  'run/t.zig': [
+    'const std = @import("std");',
+    'fn add(a: i32, b: i32) i32 { return a + b; }',
+    'test "add" { try std.testing.expectEqual(@as(i32, 5), add(2, 3)); }',
+    'test "inverse" { try std.testing.expect(add(-7, 7) == 0); }',
+    '',
+  ].join('\n'),
+  'run/f.zig': [
+    'const std = @import("std");',
+    'fn add(a: i32, b: i32) i32 { return a + b; }',
+    'test "wrong sum" { try std.testing.expectEqual(@as(i32, 6), add(2, 3)); }',
+    '',
+  ].join('\n'),
+  'cc/geo.h': 'double hyp(double a, double b);\ndouble croot(double x);\n',
+  'cc/geo.c': '#include <math.h>\n#include "geo.h"\ndouble hyp(double a, double b) { return hypot(a, b); }\ndouble croot(double x) { return cbrt(x); }\n',
+  'cc/main.c': '#include <stdio.h>\n#include <stdlib.h>\n#include "geo.h"\nint main(int argc, char **argv) { double x = argc > 1 ? atof(argv[1]) : 27.0; printf("hyp=%.1f cbrt=%.1f\\n", hyp(3, atof("4")), croot(x)); return 0; }\n',
+  'ar/u.c': 'int twice(int x) { return 2 * x; }\n',
+  'ar/um.c': '#include <stdio.h>\nint twice(int);\nint main(int argc, char **argv) { (void)argv; printf("twice=%d\\n", twice(argc + 20)); return 0; }\n',
+  'reactor/sq.c': 'int sq(int x) { return x * x; }\n',
+};
+
+function sections(bytes) {
+  const out = [];
+  let at = 8;
+  const leb = () => {
+    let r = 0, s = 0, b;
+    do { b = bytes[at++]; r += (b & 127) * 2 ** s; s += 7; } while (b & 128);
+    return r;
+  };
+  while (at < bytes.length) {
+    const id = bytes[at++];
+    const size = leb();
+    const end = at + size;
+    let name = '';
+    if (id === 0) {
+      const n = leb();
+      name = Buffer.from(bytes.subarray(at, at + n)).toString('utf8');
+    }
+    out.push({ id, name });
+    at = end;
+  }
+  return out;
+}
+
+export default async function (ctx) {
+  const { run, write, readBytes, read, assert } = ctx;
+  const R = '/home/zw';
+  const LIB = '/node_modules/@ai-ecoverse/wasi-zig/lib';
+  for (const [path, text] of Object.entries(FILES)) await write(`home/zw/${path}`, text);
+  const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-2500)}`;
+  const detached = async (tag, cmd, cwd, limitS = 1500) => {
+    const start = await run(['bash', '-c', `rm -f ${tag}.rc; bash -c '${cmd} >${tag}.out 2>${tag}.err; echo $? > ${tag}.rc' </dev/null >/dev/null 2>&1 &`], { cwd });
+    assert.equal(start.status, 0, `${tag}: start: ${out(start)}`);
+    const t0 = Date.now();
+    for (;;) {
+      await new Promise((r) => setTimeout(r, 2000));
+      const p = await run(['bash', '-c', `[ -s ${tag}.rc ] && { read -r rc < ${tag}.rc; echo "rc=$rc"; echo ---; cat ${tag}.out; echo ---; cat ${tag}.err; }; exit 0`], { cwd });
+      const m = /^rc=(\d+)\n---\n([\s\S]*?)---\n([\s\S]*)$/.exec(p.stdout);
+      if (m) {
+        console.log(`workflows: ${tag} rc ${m[1]} in ${Math.round((Date.now() - t0) / 1000)} s`);
+        return { status: Number(m[1]), stdout: m[2], stderr: m[3] };
+      }
+      assert.ok(Date.now() - t0 < limitS * 1000, `${tag}: no exit within ${limitS} s`);
+    }
+  };
+  const program = async (name, path) => {
+    const bytes = await readBytes(path.slice(1));
+    assert.ok(bytes && bytes.length, `${name}: ${path} written`);
+    if (!bytes || !bytes.length) return { exports: [], sections: [], bytes };
+    const mod = new WebAssembly.Module(bytes);
+    const list = WebAssembly.Module.imports(mod);
+    assert.deepEqual(list.filter((i) => i.module !== 'wasi_snapshot_preview1' || !PREVIEW1.test(i.name)).map((i) => `${i.module}.${i.name}`), [], `${name}: preview1 imports only`);
+    const s = sections(bytes);
+    assert.ok(!s.some((x) => x.id === 8), `${name}: no start section`);
+    return { mod, exports: WebAssembly.Module.exports(mod).map((e) => e.name), sections: s, bytes };
+  };
+
+  const hidden = async (path, tag, cmd, cwd) => {
+    const h = await run(['mv', path, `${path}.off`], { cwd: '/' });
+    assert.equal(h.status, 0, `control: hide ${path}: ${out(h)}`);
+    try {
+      return await detached(tag, cmd, cwd);
+    } finally {
+      const back = await run(['mv', `${path}.off`, path], { cwd: '/' });
+      assert.equal(back.status, 0, `control: restore ${path}: ${out(back)}`);
+    }
+  };
+
+  let r = await run(['mkdir', '-p', `${R}/app`, `${R}/noinit`], { cwd: R });
+  assert.equal(r.status, 0, out(r));
+  r = await detached('init', 'zig init', `${R}/app`);
+  assert.equal(r.status, 0, `0020 zig init: ${out(r)}`);
+  assert.doesNotMatch(r.stderr, /self exe path|unable to find zig installation directory/, `0020 zig init finds its templates in ZIG_LIB_DIR: ${out(r)}`);
+  for (const f of ['build.zig', 'build.zig.zon', 'src/main.zig', 'src/root.zig']) assert.ok(await read(`home/zw/app/${f}`), `0020 zig init wrote ${f}`);
+  const zon = (await read('home/zw/app/build.zig.zon')) ?? '';
+  assert.match(zon, /\.name = \.foo,/, `0020 on WASI zig knows no cwd path (introspect.getResolvedCwd is ""), so the template takes upstream's fallback name, foo: ${zon.slice(0, 300)}`);
+  assert.match((await read('home/zw/app/src/main.zig')) ?? '', /@import\("foo"\)/, '0020 main.zig imports the module by that name');
+
+  r = await hidden(`${LIB}/init`, 'noinit', 'zig init', `${R}/noinit`);
+  assert.notEqual(r.status, 0, `0020 control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
+  assert.match(r.stderr, /unable to open zig project template directory '\/node_modules\/@ai-ecoverse\/wasi-zig\/lib\/init'/, `0020 control: zig init looks for its templates in ZIG_LIB_DIR (the package's lib/): ${out(r)}`);
+  assert.ok(!(await read('home/zw/noinit/build.zig')), '0020 control: and writes nothing');
+
+  r = await detached('build', 'zig build', `${R}/app`);
+  assert.equal(r.status, 0, `0020 zig build of the template: ${out(r)}`);
+  const app = await program('init-app', `${R}/app/zig-out/bin/foo.wasm`);
+  assert.ok(app.exports.includes('_start'), 'init-app: exports _start');
+
+  r = await detached('buildrun', 'zig build run -- alpha beta', `${R}/app`);
+  assert.equal(r.status, 0, `0020 zig build run: ${out(r)}`);
+  assert.match(r.stderr, /All your codebase are belong to us\./, `0020 zig build run runs the template: ${out(r)}`);
+  assert.match(r.stderr, /info: arg: alpha\n[\s\S]*info: arg: beta\n/, `0020 with the arguments after --: ${out(r)}`);
+  assert.equal(r.stdout, 'Run `zig build test` to run the tests.\n', `0020 and its stdout: ${out(r)}`);
+
+  r = await detached('buildtest', 'zig build test --summary all', `${R}/app`);
+  assert.equal(r.status, 0, `0020 zig build test of the template: ${out(r)}`);
+  const sum = /Build Summary: (\d+)\/(\d+) steps succeeded[^\n]*; (\d+)\/(\d+) tests passed([^\n]*)/.exec(r.stderr);
+  assert.ok(sum, `0020 zig build test --summary all reports the template's tests: ${out(r)}`);
+  if (sum) {
+    console.log(`workflows: zig build test: ${sum[0]}`);
+    assert.equal(sum[1], sum[2], `0020 every step succeeded: ${sum[0]}`);
+    assert.ok(Number(sum[3]) >= 2, `0020 the template's tests ran and passed: ${sum[0]}`);
+    assert.doesNotMatch(sum[5], /failed|crashed|timed out/, `0020 none failed: ${sum[0]}`);
+  }
+
+  r = await detached('run', 'zig run hello.zig -- a bc', `${R}/run`);
+  assert.equal(r.status, 5, `zig run passes the program's exit status: ${out(r)}`);
+  assert.equal(r.stderr, 'zig run: 3 args, last bc\n', `zig run runs it with the arguments after --: ${out(r)}`);
+
+  r = await detached('test', 'zig test t.zig', `${R}/run`);
+  assert.equal(r.status, 0, `zig test: ${out(r)}`);
+  assert.match(r.stderr, /All 2 tests passed\./, `zig test runs both tests: ${out(r)}`);
+  r = await detached('testfail', 'zig test f.zig', `${R}/run`);
+  assert.equal(r.status, 1, `zig test of a failing test exits 1: ${out(r)}`);
+  assert.match(r.stderr, /expected 6, found 5/, `and says what failed: ${out(r)}`);
+  assert.match(r.stderr, /0 passed; 0 skipped; 1 failed\./, `and counts it: ${out(r)}`);
+  assert.match(r.stderr, /the following test command failed with exit code 1/, `and zig test says the test program failed: ${out(r)}`);
+
+  r = await run(['bash', '-c', 'test ! -e /node_modules/@ai-ecoverse/wasi-zig/lib/libc/wasi && test ! -e /node_modules/@ai-ecoverse/wasi-zig-libc-src && test -f /node_modules/@ai-ecoverse/wasi-zig/lib/prebuilt/wasm32-wasi/crt1-reactor.o'], { cwd: R });
+  assert.equal(r.status, 0, `0025/0026: wasi-libc's C sources are not installed, so every C build below links lib/prebuilt: ${out(r)}`);
+
+  r = await detached('geo', 'zig cc -target wasm32-wasi -O2 main.c geo.c -lm -o geo.wasm', `${R}/cc`);
+  assert.equal(r.status, 0, `zig cc of two translation units with -lm: ${out(r)}`);
+  const plain = await program('cc-two-tu', `${R}/cc/geo.wasm`);
+  r = await run([`${R}/cc/geo.wasm`, '64'], { cwd: `${R}/cc` });
+  assert.equal(r.status, 0, out(r));
+  assert.equal(r.stdout, 'hyp=5.0 cbrt=4.0\n', `the two units link, with libm's hypot and cbrt: ${out(r)}`);
+  console.log(`workflows: zig cc -O2 without -g: ${plain.sections.some((x) => x.name === '.debug_info') ? 'DWARF' : 'no DWARF'} (zig strips with -s or in ReleaseSmall)`);
+  r = await detached('geos', 'zig cc -target wasm32-wasi -O2 -s main.c geo.c -lm -o geo-s.wasm', `${R}/cc`);
+  assert.equal(r.status, 0, `control: zig cc -s: ${out(r)}`);
+  const stripped = await program('cc-s', `${R}/cc/geo-s.wasm`);
+  assert.ok(!stripped.sections.some((x) => x.name === '.debug_info'), `control: zig cc -s leaves no .debug_info: ${stripped.sections.map((x) => x.name).filter(Boolean).join(',')}`);
+  assert.ok(stripped.bytes && !stripped.bytes.includes(Buffer.from('geo.c')), 'control: and no mention of geo.c');
+
+  r = await detached('geog', 'zig cc -target wasm32-wasi -g main.c geo.c -lm -o geo-g.wasm', `${R}/cc`);
+  assert.equal(r.status, 0, `zig cc -g: ${out(r)}`);
+  const dbg = await program('cc-g', `${R}/cc/geo-g.wasm`);
+  const names = dbg.sections.filter((s) => s.id === 0).map((s) => s.name);
+  assert.ok(names.includes('.debug_info') && names.includes('.debug_line'), `zig cc -g emits DWARF (.debug_info, .debug_line): ${names.join(',')}`);
+  assert.ok(dbg.bytes && dbg.bytes.includes(Buffer.from('geo.c')), 'the DWARF names geo.c');
+  r = await run([`${R}/cc/geo-g.wasm`, '8'], { cwd: `${R}/cc` });
+  assert.equal(r.stdout, 'hyp=5.0 cbrt=2.0\n', `the -g build runs: ${out(r)}`);
+
+  r = await detached('arc', 'zig cc -target wasm32-wasi -O2 -c u.c -o u.o', `${R}/ar`);
+  assert.equal(r.status, 0, `zig cc -c: ${out(r)}`);
+  r = await detached('ar', 'zig ar rcs libu.a u.o', `${R}/ar`);
+  assert.equal(r.status, 0, `zig ar rcs: ${out(r)}`);
+  const lib = await readBytes('home/zw/ar/libu.a');
+  assert.ok(lib && lib.subarray(0, 8).toString('latin1') === '!<arch>\n', 'zig ar writes an ar archive');
+  r = await detached('art', 'zig ar t libu.a', `${R}/ar`);
+  assert.equal(r.stdout, 'u.o\n', `zig ar t lists the member: ${out(r)}`);
+  r = await detached('arlink', 'zig cc -target wasm32-wasi -O2 um.c -L. -lu -o um.wasm', `${R}/ar`);
+  assert.equal(r.status, 0, `zig cc -L. -lu links the archive: ${out(r)}`);
+  await program('cc-ar', `${R}/ar/um.wasm`);
+  r = await run([`${R}/ar/um.wasm`], { cwd: `${R}/ar` });
+  assert.equal(r.stdout, 'twice=42\n', `the program calls into libu.a: ${out(r)}`);
+
+  await write('home/zw/reactor/sq0.c', 'int sq(int x) { return x * x + 0; }\n');
+  r = await hidden(`${LIB}/prebuilt/wasm32-wasi/crt1-reactor.o`, 'noreactor', 'zig cc -target wasm32-wasi -O2 -mexec-model=reactor -Wl,--export=sq sq0.c -o sq0.wasm', `${R}/reactor`);
+  assert.notEqual(r.status, 0, `0025/0026 control: without lib/prebuilt's crt1-reactor.o, the reactor needs wasi-libc's sources: ${out(r)}`);
+  assert.match(r.stderr, /wasi-libc for this target builds from its C sources, which are not installed/, `0026 control: and says so: ${out(r)}`);
+
+  r = await detached('reactor', 'zig cc -target wasm32-wasi -O2 -mexec-model=reactor -Wl,--export=sq sq.c -o sq.wasm', `${R}/reactor`);
+  assert.equal(r.status, 0, `zig cc -mexec-model=reactor (lib/prebuilt's crt1-reactor.o): ${out(r)}`);
+  assert.doesNotMatch(r.stderr, /C sources, which are not installed/, `the reactor crt is prebuilt: ${out(r)}`);
+  const re = await program('cc-reactor', `${R}/reactor/sq.wasm`);
+  assert.ok(re.exports.includes('_initialize'), `a reactor exports _initialize: ${re.exports.join(',')}`);
+  assert.ok(re.exports.includes('sq'), `and the --export'ed sq: ${re.exports.join(',')}`);
+  assert.ok(!re.exports.includes('_start'), `and no _start: ${re.exports.join(',')}`);
+  if (re.mod) {
+    const called = [];
+    const env = {};
+    for (const i of WebAssembly.Module.imports(re.mod)) {
+      env[i.module] ??= {};
+      env[i.module][i.name] = () => {
+        called.push(i.name);
+        return 52;
+      };
+    }
+    const inst = new WebAssembly.Instance(re.mod, env);
+    inst.exports._initialize();
+    assert.equal(inst.exports.sq(7), 49, 'the reactor, initialized, answers sq(7)');
+    assert.deepEqual(called, [], 'without calling WASI');
+  }
+
+  console.log('workflows: zig init + zig build/run/test; zig run and zig test; zig cc two units -lm, -g, -c + zig ar rcs + -L. -lu; a reactor with --export=sq');
+}

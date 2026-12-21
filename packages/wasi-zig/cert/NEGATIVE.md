@@ -63,3 +63,56 @@ A rebuild of zig.wasm, with no `repack:`. Patch 0026's error for missing libc so
 
 - **The published 0.16.0-21:** **FAIL** in 9 s, at the pnpm assertion. zig exits 1 with `error: wasi-libc for this target builds from its C sources, which are not installed; install them with: ipk install @ai-ecoverse/wasi-zig-libc-src`. The precondition (wasi-zig has no lib/libc/wasi, and wasi-zig-libc-src isn't installed) passes, and so do the rc and the first half of the message, so the spec reaches the error it is about.
 - **0.16.0-21's zig.wasm with the 11 bytes `ipk install` overwritten by `pnpm add -g`**, the same length, as a stand-in for 0.16.0-22 before CI builds it: passes in 8 s.
+
+## 0.16.0-22, cert only: the coverage gaps of homescoop#1063 (2026-12-21)
+
+The published 0.16.0-22 is certified as is: nothing under `package/` changes. The host checks ran locally on the published tarballs. No browser cert ran on this Mac (the no-local-Chrome rule); CI runs the specs on the PR's build, which npm-parity shows is the published 0.16.0-22.
+
+**`test/notices.mjs`, new markers.** The shipped `zig.wasm` has no name section, and its code isn't byte-identical to `libLLVMSupport.a`'s objects (xxHash64's body has other locals and instruction order), so the check matches data that survives:
+- regex: regerror's `llvm_regexec() failed to match`;
+- xxHash: XXH3's 192-byte default secret (`kSecret`), which is only in wasi-llvm 21.1.8-2's `xxhash.cpp.o`.
+
+The Zig-only 0.16.0-11's `zig.wasm` has neither. It does have xxHash's PRIME64 constants (168 `i64.const` of PRIME64_1) and BLAKE3's message schedule, from Zig's own std hashes, so those don't show LLVM's code and aren't used. BLAKE3's IV (3 tables in 0.16.0-22, 2 in 0.16.0-11) is logged only.
+
+| tarball | result |
+|---|---|
+| 0.16.0-22, -19, -17 | PASS: both markers matched once, the three notices present |
+| 0.16.0-16 | **FAIL**: both markers matched, all three notices missing |
+| 0.16.0-22 with one byte of XXH3's secret flipped | **FAIL**: no xxHash marker |
+| 0.16.0-22 with one byte of the regex string flipped | **FAIL**: no regex marker |
+
+The old check found only the regex string on every version (its CI line on 0.16.0-22: `zig.wasm carries LLVM Support code (llvm_regexec() failed to match)`).
+
+**`test/wraps.mjs`.** Without names, the wraps of `scripts/wasm-refresh-malloc.c` are found by shape. On 0.16.0-22 and -19 (69,947 functions):
+- the refresh: one function with `i32.const 0; memory.grow 0; drop`, f9271;
+- malloc: f9270, with 132 callers; the real malloc has 7 (the four wraps and three in libc's own malloc.c);
+- calloc: f9272 (memory.fill), 46 callers;
+- realloc: f9273 (memory.copy and free), 181 callers;
+- aligned allocation: f29857, 1,151 callers: libc++'s aligned operator new, with aligned_alloc's or memalign's wrap inlined (the two have the same shape, so the check doesn't tell which).
+
+No fifth function calls the refresh: posix_memalign's wrap, and the other of aligned_alloc's and memalign's, aren't in zig.wasm, because nothing calls them and the link drops them. They aren't checked.
+
+| tarball | result |
+|---|---|
+| 0.16.0-22, -19 | PASS |
+| 0.16.0-18, -17 (before the wraps) | **FAIL**: no refresh function |
+| 0.16.0-22, the malloc wrap's refresh call turned into a drop | **FAIL**: no malloc wrap |
+| the same for calloc, realloc, the aligned wrap | **FAIL**: no such wrap, each |
+
+**Browser specs.** CI runs the older published versions through `cert/meta.json`'s `negatives` (homescoop#2713), each with the failure it must show:
+- 0.16.0-11, `cert/workflows.mjs`: no 0020, so `zig init` fails with `unable to find self exe path`;
+- 0.16.0-17, `cert/exceptions.mjs`: no -fno-exceptions default, so `try {} catch (...) {}` compiles;
+- 0.16.0-17, `cert/user-translate.mjs`: no JIT self exe path, so carol's @cImport fails with `unable to find self exe path`;
+- 0.16.0-18, `cert/heap.mjs`: no wraps, so nothing records the malloc peak of the 304 KB translate-c (or a stale view traps).
+
+Each new row also has a control the spec runs:
+- `cert/workflows.mjs`: with `lib/init` moved away, `zig init` fails naming `/node_modules/@ai-ecoverse/wasi-zig/lib/init` (0020's lookup). With `lib/prebuilt/wasm32-wasi/crt1-reactor.o` moved away, the reactor fails with 0026's missing-sources error. A failing `zig test` exits 1. `zig cc -O2` without `-g` still names `geo.c` (zig strips only with `-s` or in ReleaseSmall), so the control is a `-s` build, which leaves no `.debug_info` and no mention of `geo.c`.
+- `cert/exceptions.mjs`: `-fexceptions -fno-exceptions` is logged next to the `-fexceptions` row: a compile error ("exceptions disabled"), not the link error that row asserts. The same program with a `new char[64]` exits 0 and prints the pointer, so the 134 comes from the failed allocation. #1063 says `-O2` elides the allocation. In this PR's first CI run, the `-O2` build also exited 134 after "before", so the row stays at `-O0` as suggested and makes no `-O2` claim.
+
+`-fexceptions` failing to link and the failed `new[]` aborting work the same on 0.16.0-17: those rows guard behaviour that hasn't changed, and the controls are their negatives.
+
+**The heap row's 304 KB C file** (1500 structs, macros and functions), in this PR's first CI run:
+- `zig translate-c` in a cold cache, which builds the translate-c tool first: 72 s, 0 traps, malloc peak 82 MiB;
+- `zig cc -O2 -c`, with clang in zig's worker thread: 6 s, 0 traps, malloc peak 104 MiB. That's above the 96 MiB initial heap, so the wrapped allocations refreshed the view.
+
+The translate-c tool, a separate wasm32-wasi process, does the translating. What allocates in zig.wasm is building that tool, so the row's translate-c runs in a cold cache.
