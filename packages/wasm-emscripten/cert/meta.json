@@ -6,12 +6,14 @@
   ],
   "needs": [
     "@ai-ecoverse/wasm-bash",
-    "@ai-ecoverse/wasm-coreutils"
+    "@ai-ecoverse/wasm-coreutils",
+    "@ai-ecoverse/slicc-jsh"
   ],
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-17",
     "@ai-ecoverse/wasm-coreutils@9.12.0-5",
-    "@ai-ecoverse/wasix-python@3.15.0-10"
+    "@ai-ecoverse/wasix-python@3.15.0-10",
+    "@ai-ecoverse/slicc-jsh@0.64.22"
   ],
   "ci": [
     "node scripts/browser-cert/python-range.mjs wasm-emscripten --tarball .homescoop-out/package.tgz --lock-only",
@@ -30,7 +32,9 @@
     "node packages/wasm-emscripten/test/host-rows.mjs --tarball .homescoop-out/package.tgz --expect negative",
     "node packages/wasm-emscripten/test/host-rows.mjs --tarball @ai-ecoverse/wasm-emscripten@6.0.9-32 --expect old",
     "node packages/wasm-emscripten/test/kernel-rows.mjs --tarball .homescoop-out/package.tgz",
-    "node packages/wasm-emscripten/test/kernel-rows.mjs --tarball .homescoop-out/package.tgz --expect negative"
+    "node packages/wasm-emscripten/test/kernel-rows.mjs --tarball .homescoop-out/package.tgz --expect negative",
+    "node packages/wasm-emscripten/test/kernel-emcc.mjs --tarball .homescoop-out/package.tgz",
+    "node packages/wasm-emscripten/test/kernel-emcc.mjs --tarball .homescoop-out/package.tgz --jsh 0.64.21 --expect asi"
   ],
   "host": "node packages/wasm-emscripten/test/run-paths.mjs --tarball <package.tgz> [--layout flat|pnpm] [--expect old] [--kernel <spec>]: npm install of the tarball (its exact companions), laid out flat (npm, slicc's ipk add -g) or as one `pnpm add -g` project (store copies symlinked beside wasm-emscripten), on slicc-kernel's Node entry; em-config LLVM_ROOT / BINARYEN_ROOT and em-ensure-cache's sysroot link must reach the installed wasm-clang (clang), wasm-binaryen (bin/wasm-opt) and emscripten-cache (include/stdio.h). Path resolution only: emcc does not run on slicc-kernel yet (exec of the Emscripten glue by path is ENOEXEC, and there is no node with vm for compiler.mjs), slicc-kernel#390; compiling stays a human check in slicc's webapp realm.",
   "checklist": [
@@ -59,6 +63,7 @@
     "6.0.9-33 (homescoop#1029 via #1743), test/host-rows.mjs on the host, the tarball's own emcc.py and emscripten-config with the pinned emscripten-cache read-only behind bin/em-ensure-cache: 0003, with _ctypes blocked tools.colored_logger and tools.file_packager import (ctypes None) and emcc --version runs; 0004, tools/utils.py exec() passes an os.environ update that never reached the C environ (os.putenv a no-op, as on wasix-python); 0006, getpwnam/getpwuid/getgrnam read an /etc/passwd and /etc/group written by a --pre-js; 0008 with package patch 0020, emcmake cmake adds -DCMAKE_MAKE_PROGRAM=<make on PATH> with no -G, -G \"Unix Makefiles\" and CMAKE_GENERATOR=\"Unix Makefiles\", none with -G Ninja, -GNinja, -G \"Ninja Multi-Config\", CMAKE_GENERATOR=Ninja or CMAKE_MAKE_PROGRAM set, keeps the caller's own -DCMAKE_MAKE_PROGRAM the only one, and where host cmake and ninja are on PATH emcmake cmake -G Ninja configures a trivial project; 0009, a drained pipe with its writers closed reads 0; 0010, emcc --clear-cache keeps the symlinked sysroot and sysroot_install.stamp and empties the rest, and without the stamp emcc refuses to install headers through the symlink; 0013, libc.get_files() of the shipped tools/system_libs.py is the same when os.walk lists backwards, exit/_Exit.c before unistd/_exit.c. --expect negative reverses each patch on the unpacked tree (0020, and 0020 with 0008, for emcmake) and each row fails; 0006's negative is emsdk 6.0.9's own emscripten and cache, where getpwnam(\"alice\") is NULL. --expect old: 6.0.9-32's emcmake passes make with -G Ninja. The -sMAIN_MODULE=1 dlopen of a -sSIDE_MODULE against the pinned cache is main-module.mjs (6.0.9-31)",
     "6.0.9-33 (homescoop#1029 via #1743), run-paths.mjs flat: \"$(em-config LLVM_ROOT)/clang\" --target=wasm32-unknown-emscripten --sysroot=$HOME/.cache/emscripten/sysroot -c hello.c and clang++ -fwasm-exceptions -c on a try/catch give wasm objects (with an empty --sysroot: 'stdio.h' file not found), and python3 --version is the installed wasix-python's 3.15.Z and that version is in the tarball's series range: with 3.15.0-10 (needsInstall), the range's floor 3.15.0-2, and the newest in range (npm install of the range itself, 3.15.3-6 today); every current run-paths row also asserts that the package's engines.slicc-kernel floor is at or above the installed wasix-python's (the installed tree's package.json, no registry lookup); --python 3.14.2-16 --expect python-out-of-range: Python 3.14.2 fails the row",
     "6.0.9-33 (homescoop#1029 via #1743), test/kernel-rows.mjs: envi.c, symloop.c and hello.c linked -O2 on the host with the tarball's emcc and default link (linking in the kernel still fails, #1034), installed as slicc.commands and run on the cert kernel's (1.205.13) Node entry with users enforce as alice: FOO=bar envi sees FOO=bar, USER=alice, HOME=/home/alice; env -i envi sees FOO, USER, LOGNAME, HOME, PATH and PWD unset; 40-follow chains (absolute, relative) open, stat and realpath and 41 are ELOOP; ./hello.js runs by path. --expect negative: without lib/slicc/slicc-env.js env -i envi sees USER=web_user, HOME=/home/web_user, PATH=/ and PWD=/; without libslicc_realpath.a realpath is ELOOP at 40 (0014 has no kernel negative: 1.205.13 resolves open and stat paths itself; PRESTAGE and files.test.mjs row 8 cover it)",
-    "6.0.9-33: engines.slicc-kernel >=1.195.29, the floor of the newest wasix-python in the series range (3.15.3-6), which a fresh install resolves; the cert kernel moves from 1.132.0 to the dev pin 1.205.13 (1.132.0 refuses the package's commands: needs slicc-kernel >=1.195.29). run-paths.mjs's engines row passes with the floor python 3.15.0-2 and the newest; --expect engines-below: the published 6.0.9-32 (>=1.122.3) with the newest python installed fails it"
+    "6.0.9-33: engines.slicc-kernel >=1.195.29, the floor of the newest wasix-python in the series range (3.15.3-6), which a fresh install resolves; the cert kernel moves from 1.132.0 to the dev pin 1.205.13 (1.132.0 refuses the package's commands: needs slicc-kernel >=1.195.29). run-paths.mjs's engines row passes with the floor python 3.15.0-2 and the newest; --expect engines-below: the published 6.0.9-32 (>=1.122.3) with the newest python installed fails it",
+    "6.0.9-33 (homescoop#1034), test/kernel-emcc.mjs: the tarball, its exact companions and @ai-ecoverse/slicc-jsh 0.64.22 (needsInstall) on slicc-kernel 1.205.13's Node entry, users enforce, as alice: node runs the two-file ASI case (u.mjs exports timer and go, m.mjs calls timer.start('x') with no semicolon, then go()) and prints go ran; emcc hello.c -o hello.js links in the kernel (hello.js 644, hello.wasm 755, both alice's, as emcc writes them on a host), and after chmod +x ./hello.js prints hello. --jsh 0.64.21 --expect asi: both stop with TypeError: __live.timer.start(...) is not a function, emcc's in tools/compiler.mjs"
   ]
 }

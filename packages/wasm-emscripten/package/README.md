@@ -4,10 +4,14 @@ Emscripten **6.0.9-git** for the SLICC wasm realm. Launchers run `emcc.py`
 (and friends) on `@ai-ecoverse/wasix-python` (`python3 -S`) with `EM_CONFIG`
 pointing at this package's config.
 
-> **emcc can't link on slicc-kernel yet.** With slicc-jsh's `node`, `emcc -c`
-> compiles there, but a link stops in emscripten's JS compiler
-> ([homescoop#1034](https://github.com/ai-ecoverse/homescoop/issues/1034)).
-> Programs linked elsewhere run on slicc-kernel, by path too.
+> **Linking on slicc-kernel needs a `node`:** install
+> [`@ai-ecoverse/slicc-jsh`](https://github.com/ai-ecoverse/slicc-jsh) 0.64.22
+> or later. With an older slicc-jsh, `emcc -c` compiles but a link stops in
+> emscripten's JS compiler with `TypeError: __live.timer.start(...) is not a
+> function` ([homescoop#1034](https://github.com/ai-ecoverse/homescoop/issues/1034)).
+> As on any host, `emcc hello.c -o hello.js` writes `hello.js` without the
+> execute bit: `chmod +x hello.js` before `./hello.js`, or link with
+> `-sEXECUTABLE`.
 >
 > Requires slicc-kernel 1.195.29 or later (its wasix-python needs it).
 > Since 6.0.9-18 the companions are found beside this package (npm, slicc's

@@ -53,6 +53,15 @@ Package patch 0014 (`FS.lookupPath`'s bound) has no kernel negative. On 1.205.13
 
 **python3 --version** (`run-paths.mjs --python 3.14.2-16 --expect python-out-of-range`): with wasix-python 3.14.2-16 at the top level the row fails: `python3 --version is Python 3.14.2 (wasix-python 3.14.2-16), not 3.15.x`.
 
+**Linking in the kernel (homescoop#1034)** (`test/kernel-emcc.mjs --jsh 0.64.21 --expect asi`, slicc-kernel 1.205.13, users enforce, as alice): with slicc-jsh 0.64.21, the two-file ASI case and `emcc hello.c -o hello.js` both fail. 0.64.22, the cert's pin, has the import-rewrite fix:
+
+```text
+   ASI case: TypeError: __live.timer.start(...) is not a function
+   emcc: file:///node_modules/@ai-ecoverse/wasm-emscripten/tools/compiler.mjs:22 … TypeError: __live.timer.start(...) is not a function
+```
+
+#1034 suggested `emcc hello.c -o hello.js && ./hello.js`. That command fails even with 0.64.22, as `bash: ./hello.js: Permission denied`, because emcc writes `hello.js` 644, the same as upstream emcc on a host (emsdk 6.0.9's own emcc gives `-rw-r--r-- up.js`). The row runs `chmod +x hello.js` before `./hello.js`, and asserts the 644/755 modes emcc wrote.
+
 **The engines floor** (`run-paths.mjs --tarball @ai-ecoverse/wasm-emscripten@6.0.9-32 --python newest --expect engines-below`): a fresh install of 6.0.9-32 resolves the newest wasix-python in its range, 3.15.3-6, which needs slicc-kernel >=1.195.29, while 6.0.9-32 claims `>=1.122.3`: `engines.slicc-kernel ">=1.122.3" is below ">=1.195.29", the engines.slicc-kernel of the wasix-python it installed (3.15.3-6)`. 6.0.9-33 says `>=1.195.29`; the old cert kernel 1.132.0 then refuses the package (`needs slicc-kernel >=1.195.29; this kernel is 1.132.0`, em-config rc 126), so the cert kernel moves to 1.205.13.
 
 **clang through em-config** (`run-paths.mjs` flat): the same clang with `--sysroot` pointing at an empty directory gives `'stdio.h' file not found`, so the row really compiles against the cache's headers.
