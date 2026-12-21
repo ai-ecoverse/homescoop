@@ -171,3 +171,20 @@ that `ntfy` sends the gateway's `default-token` to other servers too. The
 other three are `The input did not match the regular expression`, starting
 with
 ``/`ntfy` sends `default-token` \(or `default-user` and `default-password`\) only\s+to the server in `default-host`: the same scheme, host and port\./``.
+
+## 2.32.0-5 against 2.32.0-4: the ntfy token is sealed
+
+2.32.0-5 changes only `README.md` and `package.json`, as 2.32.0-3 did; the
+build is the same, so `bin/ntfy.wasm` is the published 2.32.0-4's (sha256
+`9a205a5e…`). Since slicc-bios v3.15.0, the token for `ntfy.sliccy.ai` is
+sealed in seven's vault, so the README's seven usage no longer says that
+the vault doesn't fill a placeholder sent there. It says that
+`slicc ntfy setup` writes a sealed `fnox_proxy_…` placeholder as
+`default-token`, that root adds the vault policy it prints, and that
+`ntfy`'s requests are refused and `ntfy sub` keeps retrying while the vault
+is locked or that policy is missing. `readme.mjs` checks the text: run with
+Node's `assert/strict` against the README of the published
+`@ai-ecoverse/wasi-ntfy@2.32.0-4` tarball (sha256 `8431429f…`, 2026-12-22),
+it fails with `The input was expected to not match the regular expression
+/the vault doesn't fill a\s+placeholder sent there/`; against this README it
+passes.

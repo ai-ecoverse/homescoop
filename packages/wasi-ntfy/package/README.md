@@ -44,10 +44,10 @@ slicc ntfy setup
 echo "$secret" | slicc ntfy hook add github --secret-file -   # give the URL to GitHub
 ```
 
-Don't keep a token for `ntfy.sliccy.ai` in seven's vault. The gateway is a
-protected origin in slicc-browsers' catalog, so the vault doesn't fill a
-placeholder sent there, and a vault token passed as `NTFY_TOKEN` or
-`--token` doesn't work. Use the `client.yml` token from `slicc ntfy setup`.
+`slicc ntfy setup` writes a sealed `fnox_proxy_…` placeholder as
+`default-token`, and root adds the vault policy it prints. While the vault
+is locked or that policy is missing, `ntfy`'s requests are refused and
+`ntfy sub` keeps retrying.
 
 After setup, `ntfy` needs no URL or token. Subscribe, and turn every message
 into a `webhook` lick for the cone (the lick needs
