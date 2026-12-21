@@ -1,5 +1,66 @@
 # Negative proof (wasi-fastly)
 
+## Cert coverage: compute deploy --package, log-tail streaming, large replies (homescoop#2113, #2114)
+
+**Date:** 2026-12-21
+
+No release: `deploy.mjs`, `log-tail.mjs` and `large-replies.mjs` are new,
+with `cert/lib/package.mjs` (a gzipped tar and its files hash, built in the
+spec, and a multipart parser) and new answers in `cert/lib/stub.mjs`: a wasm
+service `CO1Z0isxPaozGVKXdv0eC` with versions 3 and 4, its package, clone,
+domain, activation and log stream, the notification relay, the request bytes
+of a multipart body, and `service list` pages with a `Link` header. The
+log-tail body is a `Uint8Array` whose `slice()` hands each 16 KiB piece to
+the page's transport 500 ms after the program asks for it, so the response
+stays open while fastly reads it.
+
+Run locally with `scripts/browser-cert/run.mjs` (slicc-kernel 1.205.12,
+slicc-shared-web 1.30.13, playwright-core 1.66.0, users enforce, wasm-bash
+5.3.0-23, wasm-coreutils 9.12.0-15). The published
+`@ai-ecoverse/wasi-fastly@17.3.0-1` (tarball sha256
+`30c122d529c9bb27c573d935ea1c9d78547b83f1519b4f506d65a05bde24cef4`) passes
+all eleven specs (`cert-run: PASS wasi-fastly pass`). The previous
+`17.2.0-3` (sha256
+`9889c019b214653026afa9b18d3026838aa3278af880a07901dc805738650e7e`) passes
+`log-tail.mjs` and `large-replies.mjs`, and fails `deploy.mjs` only at the
+User-Agent, `FastlyCLI/v17.2.0`: the transport is the same. So each row
+below fails a broken build or a broken expectation instead, made in a
+scratch copy and collected assertion by assertion.
+
+17.3.0-1 repacked with `host/fastly-host.mjs` changed:
+
+- `http` sends the request body through a UTF-8 string
+  (`new TextEncoder().encode(new TextDecoder().decode(bytes))`):
+  `deploy.mjs` fails `the uploaded package has the tarball's size`
+  (`357859 !== 197004`) and `byte for byte`. The other specs pass.
+- `http.read` stops after 64 KiB of a body: `large-replies.mjs` fails with
+  `ERROR: unexpected EOF.` (rc 1, no JSON), and `log-tail.mjs` without
+  `still reading the stream`: the body ends after 4 of its 13 pieces
+  (`the body stayed open for 1539 ms`).
+- `http.read` reads the whole body before it returns any of it:
+  `log-tail.mjs` fails, because nothing is printed until the body has ended
+  (no `still reading the stream`). `deploy.mjs` and `large-replies.mjs`
+  pass.
+
+`deploy.mjs` with the stub's answers swapped:
+
+- the remote package given the local files hash on the first deploy: it
+  prints `INFO: Skipping package deployment, local and service version are
+  identical. (service CO1Z0isxPaozGVKXdv0eC, version 3)`, and the row fails
+  at `✓ Uploading package`;
+- the upload refused on the unchanged row: it uploads, and fails the
+  `Skipping package deployment` match and `an unchanged package is not
+  uploaded`;
+- the files hash on the refused row: it skips, with no `✗ Uploading
+  package` and no `400 Bad Request` error;
+- the real package on the missing-package row: it deploys (rc 0), and fails
+  the `error extracting package 'pkg/missing.tar.gz'` match and `a missing
+  package makes no request`.
+
+Not covered, by design: a run against a real Fastly account, with a token
+from the sealed store, to confirm the `Fastly-Key` placeholder end to end.
+It needs a person and a token, so it stays a manual check (#2113).
+
 ## 17.3.0-1: Fiddle's 1-based lint lines and `true` lint entries, backend create with `--ssl-enable-pq-kex`, re-auth refused at a terminal
 
 **Date:** 2026-12-16
