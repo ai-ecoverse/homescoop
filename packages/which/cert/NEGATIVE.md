@@ -36,3 +36,7 @@ CI-certified (thr_b83wwqmt4e): `@ai-ecoverse/wasm-which@2.23.0-1` on slicc-kerne
 ## 2.23.0-5: shim drift (homescoop#1491; 2026-10-20)
 
 2.23.0-5 links the updated `shims/slicc`: a failed posix_spawn `open()` file action returns its errno (#1302), an empty `envp` stays empty, getaddrinfo reads `/etc/hosts` first (#580), `slicc-env.js` builds the environment from the kernel's values only, and on kernels that don't answer uname(2) the node name comes from `/etc/hostname`, `HOSTNAME`, then `slicc`. On #1491, npm-parity found that the build differs from the published 2.23.0-4 in `THIRD-PARTY-NOTICES.md` and `bin/which`, so this is a packaging bump. The package's own code is unchanged. `THIRD-PARTY-NOTICES.md` also gains the slicc-shims section that every wasm linking the shims now carries (homescoop#1388). The behaviour tests are `shims/slicc/test`'s spawn, resolve and uname tests.
+
+## Rebuilt and compared (homescoop#1863, #808; 2026-12-22)
+
+which is off `scripts/reproducible-pending.json`, so ladder-build's `rebuild` job builds it a second time from another directory, WORK and user, and `reproducible` compares the two `package.tgz`. No `same_path:` and no `reproducible:` key: the default (the whole tarball, from a different path) applies. `scripts/test/reproducible-optin.test.mjs` lists which among the recipes that must be off the pending list and in classify's rebuild set; on main it fails with `which is still in scripts/reproducible-pending.json`. The program, the recipe and the build are unchanged, so the specs are too.
