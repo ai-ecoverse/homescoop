@@ -23,3 +23,9 @@ wasm-ld: error: …/probe.o: undefined symbol: cmsCreate_sRGBProfile
 The published 2.19.1-3 also has 26 occurrence(s) of the CI build directory `/tmp/homescoop-work` in lib/liblcms2.a (`__FILE__` strings and DWARF), so the bytes depend on where it was built.
 
 2.19.1-4 is built with `-ffile-prefix-map` (the checkout as `/src`, WORK as `/build`, PREFIX as `/prefix`), and host-run strips every wasm module, archive and object with `llvm-objcopy --strip-debug`. The name section stays, and check-no-debug asserts that no other section is lost. The package code is unchanged, so its specs pass on 2.19.1-3 too; the negative is the #908 check.
+
+## 2.20.0-1: rebuilt and compared (homescoop#1845, #808; 2026-12-22)
+
+lcms2 is off `scripts/reproducible-pending.json`, so ladder-build's `rebuild` job builds it a second time from another directory, WORK and user (`/home/runner/work/homescoop-rebuild/homescoop`, `homescoop-rebuild`), and `reproducible` compares the two `package.tgz`. No `same_path:` and no `reproducible:` key are needed: 2.19.1-4's `-ffile-prefix-map` keeps the build path out of `lib/liblcms2.a`, and its archive members carry uid 0, gid 0 and mtime 0. The recipe and the build are unchanged, so this is no release: `npm-parity` checks that CI's build has the published 2.20.0-1's contents.
+
+`scripts/test/reproducible-optin.test.mjs` lists lcms2 among the recipes that must be off the pending list and in classify's rebuild set; on main it fails with `lcms2 is still in scripts/reproducible-pending.json`.
