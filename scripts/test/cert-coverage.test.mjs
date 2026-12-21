@@ -26,7 +26,6 @@ const UNCOVERED = [];
 
 // Command packages whose cert/meta.json has no "users": "enforce".
 const NO_USERS_ENFORCE = [
-  'wasi-fnox', // #819
   'wasi-uv', // #772
 ];
 

@@ -89,6 +89,15 @@ fnox() {
 
 1.39.0-5 names `/usr/bin/fnox` there. The `export` case with an `as_file` secret passes on 1.39.0-4 too: it fills a test gap and isn't a fix.
 
+cert/shell.mjs (homescoop#946) runs the same hook end to end in bash. On 2026-12-21 the published 1.39.0-4 ran it on slicc-kernel 1.175.0 (browser harness, users enforce, wasm-bash 5.3.0-25, wasm-coreutils 9.12.0-19): with `PATH=/nonexistent`, `eval "$(/usr/bin/fnox activate bash)"; _fnox_hook` fails at the first assertion.
+
+```text
+AssertionError [ERR_ASSERTION]: activate with PATH=/nonexistent, in bash: RangeError: Maximum call stack size exceeded
+    at bash.wasm.xmalloc (wasm://wasm/bash.wasm-007cdae6:wasm-function[1274]:0xdcc3b)
+```
+
+The published 1.52.0-1 and the head build pass cert/shell.mjs.
+
 ## 1.39.0-6: exec with an as_file secret, activate and the exec bit (homescoop#945, #1129, 2026-10-20)
 
 The published 1.39.0-5 against -6's checklist (slicc-kernel 1.134.3, users enforce): **FAIL, 6 of 94 assertions.**
@@ -236,3 +245,19 @@ On 2026-12-15 the published 1.51.0-1 ran those rows on slicc-kernel 1.175.0's No
 The same rows on a 1.52.0 build without 0021: **2 of 76 fail** in the checklist, and **14 of 19** in case 8c. Upstream's `read_only` check doesn't know `--ask`, so `fnox set GH --ask --description token` on a `read_only = true` sealed secret opens the vault dialog (`Enter the value for GH in seven's vault dialog`) instead of refusing. With the vault double answering, `set RO_PLAIN --ask -d level` and `set RO_SEALED --ask -d token` or `--expires 2031-01-01` exit 0, print a placeholder and write the `read_only` secrets. Upstream 1.52.0 also moved `--base64-encode` before 0019's dialog, so `set B64_TOKEN --provider local --ask --base64-encode` stores the typed text as it is, and `get B64_TOKEN --base64-decode` fails with `decode_failed`.
 
 The head build passes all 76 assertions and all 19, the whole checklist, `cwd.mjs`, `exec-filter.mjs` and `test/sealed.mjs`.
+
+## 1.52.0-2: files fnox writes for itself are private on WASI (0022)
+
+On WASI, files fnox writes for itself (such as `--source` age files) are created private (0600) and kept so, as upstream does on Unix. 0022 creates `write_file`'s temporary file under umask 077 and puts the umask back once it exists, and its `set_private` sets a file that isn't 0600 to 0600 through slicc-kernel's `slicc_fs` `fd_mode` and `fd_chmod`.
+
+On 2026-12-21 the published 1.52.0-1 ran cert/modes.mjs and cert/users.mjs on slicc-kernel 1.175.0 (browser harness, users enforce, wasm-bash 5.3.0-25, wasm-coreutils 9.12.0-19). Under umask 022, `fnox set AGEKEY --provider team --source secrets/AGEKEY.age` creates `secrets/AGEKEY.age` 0644, and modes.mjs fails at its first mode check:
+
+```text
+AssertionError [ERR_ASSERTION]: fnox set --source creates the source file 0600 under umask 022, as upstream on Unix
++   '644 1000:1000 secrets/AGEKEY.age\n' +
+-   '600 1000:1000 secrets/AGEKEY.age\n' +
+```
+
+users.mjs fails on 1.52.0-1 at the mode of cone's age source file in `/srv/cone` (`644 1001:1001 secrets/AGEKEY.age`, expected 600).
+
+The head build passes cert/modes.mjs, cert/users.mjs, cert/shell.mjs and the rest of the cert, with users enforce.
