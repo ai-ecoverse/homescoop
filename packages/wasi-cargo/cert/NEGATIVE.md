@@ -48,3 +48,13 @@ This is a cert-only change, and the published 0.99.0-6 is certified as it is. Th
     - with the registry answering 503, `--offline` still builds from the cache;
     - with HOME=~/h2 and no CARGO_HOME, `cargo fetch` caches the crate under ~/h2/.cargo, so cargo's home follows $HOME. There's no unset-HOME row: what HOME the child gets then depends on the shell and the kernel. In CI, cargo still found a home, one without the tinyadd cache, and the review browser on 1.205.13 showed `/home/web_user`.
   - Builds without `home.patch` or `tar.patch` can't be certified. Without `home.patch`, the home crate has no `home_dir_inner` on WASI, so cargo doesn't compile. Without `tar.patch`, tar's `set_perms` returns "Not implemented" for each unpacked file (the patch's context).
+
+## grow.mjs grows on the first round (homescoop#2716, 2026-12-21)
+
+This is a cert-only change, and the published 0.99.0-6 is certified as it is.
+
+- **The flake:** in #1044's CI cert (ladder-build run 50808022084, job 156844604742), on slicc-kernel 1.205.13, round 1 of the 30-member workspace stayed at exactly 64 MiB and round 2 reached 70 MiB. On slicc-kernel 1.205.13's Node entry, with the same peers, the old spec stayed at 64 MiB in all 5 of its rounds and failed.
+- **The workload now:** m01's build.rs prints 40 MiB of log lines to stdout. Cargo reads a build script's whole stdout into one buffer before it parses the `cargo:` lines and saves it as `target/<triple>/debug/build/m01-<hash>/output`, so that buffer can't fit in the 64 MiB heap next to what cargo already holds. m01's build script runs first, because every other member depends on m01, so the other 29 members build in the grown memory. The spec checks that the saved output is all 41,943,072 bytes.
+- **The new assertion** is per round: every round's VmSize must go above 64 MiB, not just one of 2 to 5. There are now always 2 rounds.
+- **Node entry, 0.99.0-6:** 94 MiB in each of 6 rounds, 2 to 3 s into each build, with 0 traps, at 21 to 23 s a round (the old spec's rounds took 21 to 22 s).
+- **NEGATIVE, the same spec with the log set to 0 lines** (so the old workload): round 1 reached 70 MiB at 16 s, round 2 stayed at 64 MiB, and the spec failed with `round 2: cargo's wasm memory grows past the 64 MiB initial heap`.
