@@ -33,7 +33,6 @@ export default async function (ctx) {
   const hi = await detached('hi', 'rustc hi.rs -o hi.wasm');
   assert.equal(hi.rc, 0, `hello: ${hi.text}`);
   const initial = Number(process.env.RUSTC_INITIAL_MIB || 192) * 1048576;
-  assert.ok(hi.peak > 0 && hi.peak <= initial, `hello world's heap stays within the initial heap (${hi.peak} bytes of ${initial})`);
   let traps = hi.traps;
   for (let round = 1; round <= 3; round++) {
     await write(`home/rh/p${round}.rs`, prog(round));
@@ -57,5 +56,6 @@ export default async function (ctx) {
     console.log(`heap: ${what} in ${r.s} s, heap ${Math.round(r.peak / 1048576)} MiB, ${r.traps} traps`);
   }
   console.log(`heap: hello world's heap ${Math.round(hi.peak / 1048576)} MiB; 3 × rustc -O of 400 functions, ${N} functions debug and -O: ${traps} traps`);
+  assert.ok(hi.peak > 0 && hi.peak <= initial, `hello world's heap stays within the initial heap (${hi.peak} bytes of ${initial})`);
   assert.equal(traps, 0, 'no wasm trap in 6 rustc runs');
 }

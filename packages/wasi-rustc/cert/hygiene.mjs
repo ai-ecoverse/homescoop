@@ -7,20 +7,19 @@ export default async function (ctx) {
   const LTO = /-C lto=fat and -C lto=thin aren't available in this rustc: its LLVM 21 can't read the standard library's LLVM 22 bitcode; build without -C lto \(Cargo: lto = false\)/;
   await write('/home/alice/t/hi.rs', 'fn main() { println!("hi from rustc"); }\n');
 
+  for (const lto of ['fat', 'thin']) {
+    const r = await sh(`mkdir -p ../lto-${lto} && cp hi.rs ../lto-${lto}/ && cd ../lto-${lto} && rustc -O -C lto=${lto} hi.rs -o lto.wasm; echo "rc=$?"; ls -A`);
+    assert.match(r.stdout, /^rc=1$/m, `#1237 rustc -O -C lto=${lto} is refused: ${out(r)}`);
+    assert.match(r.stderr, LTO, `#1237 -C lto=${lto} fails with 0017's reason on stderr: ${out(r)}`);
+    console.log(`hygiene: -C lto=${lto} -O: ${r.stderr.trim().split('\n').find((l) => /error/.test(l))}`);
+    assert.deepEqual(listing(r.stdout), ['hi.rs'], `#953 a refused -C lto=${lto} leaves no program, objects or temp dirs: ${listing(r.stdout).join(' ')}`);
+  }
+
   const plain = await sh('rustc hi.rs -o hi.wasm && ./hi.wasm && ls -A');
   assert.equal(plain.status, 0, `rustc hi.rs: ${out(plain)}`);
   assert.match(plain.stdout, /^hi from rustc$/m);
   const left = plain.stdout.split('\n').filter((l) => l && l !== 'hi from rustc').sort();
   assert.deepEqual(left, ['hi.rs', 'hi.wasm'], `#953 only the source and the program are left: ${left.join(' ')}`);
-
-  for (const lto of ['fat', 'thin']) {
-    const r = await sh(`rustc -O -C lto=${lto} hi.rs -o lto.wasm`);
-    assert.equal(r.status, 1, `#1237 rustc -O -C lto=${lto} is refused: ${out(r)}`);
-    assert.match(r.stderr, LTO, `#1237 -C lto=${lto} fails with 0017's reason on stderr: ${out(r)}`);
-    console.log(`hygiene: -C lto=${lto} -O: rc ${r.status}: ${r.stderr.trim().split('\n').find((l) => /error/.test(l))}`);
-    const after = await sh('ls -A');
-    assert.deepEqual(listing(after.stdout), ['hi.rs', 'hi.wasm'], `#953 a refused -C lto=${lto} leaves no program, objects or temp dirs: ${after.stdout}`);
-  }
 
   const bad = await sh("printf 'fn main() { let x: u32 = \"no\"; }\\n' > bad.rs; rustc bad.rs -o bad.wasm");
   assert.notEqual(bad.status, 0, 'a type error fails');
@@ -45,6 +44,7 @@ export default async function (ctx) {
   assert.match(linked.stdout, /^add=42$/m, `and the program runs: ${out(linked)}`);
   assert.deepEqual(listing(linked.stdout).filter((l) => l !== 'add=42'), ['lib.rs', 'liblto.rlib', 'use.rs', 'use.wasm'], `the link leaves only the program: ${linked.stdout}`);
 
+  const refused = {};
   for (const [dir, flags] of [
     ['mix', '--crate-type rlib,cdylib -C lto=fat'],
     ['st', '--crate-type rlib,staticlib -C lto=thin'],
@@ -53,8 +53,10 @@ export default async function (ctx) {
     const r = await sh(`mkdir -p ${dir} && cp lib.rs ${dir}/ && cd ${dir} && rustc ${flags} --crate-name lt lib.rs; echo "rc=$?"; ls -A`);
     assert.match(r.stdout, /^rc=1$/m, `#1543 rustc ${flags} exits 1: ${out(r)}`);
     assert.match(r.stderr, LTO, `#1543 rustc ${flags} prints 0017's refusal: ${out(r)}`);
-    assert.deepEqual(listing(r.stdout), ['lib.rs'], `#1543 a refused rustc ${flags} leaves only lib.rs: ${listing(r.stdout).join(' ')}`);
+    refused[flags] = listing(r.stdout);
   }
+  const onlyLib = Object.fromEntries(Object.keys(refused).map((k) => [k, ['lib.rs']]));
+  assert.deepEqual(refused, onlyLib, `#1543 a refused -C lto build with an rlib among its crate types leaves only lib.rs: ${JSON.stringify(refused)}`);
 
   const pkg = JSON.parse((await run(['cat', '/node_modules/@ai-ecoverse/wasi-rustc/package.json'], { cwd: '/' })).stdout);
   assert.equal(pkg.slicc.dependencies, undefined, `#1087 no slicc.dependencies: ${JSON.stringify(pkg.slicc.dependencies)}`);

@@ -77,3 +77,18 @@ These runs used published tarballs against this PR's specs on slicc-kernel 1.134
 - **`test/imports.mjs`** (host only): 1.98.1-7 and 1.98.1-6 fail with `its initial 11.5 MiB is not recipe.yaml wasm.initial-memory 192MiB`. A fixture `rustc.wasm` that imports a shared `env.memory` of 192 MiB with a 2 GiB max fails with `its max 2048 MiB is not 4 GiB`. The same fixture with a 4 GiB max passes.
 - **`cert/corpus.mjs`, `rustc -g -C opt-level=2`:** no published version lacks this. 1.98.1-4 passes all 36 corpus assertions: its dbg.wasm is 300,639 bytes with `.debug_info`, against 120,191 bytes on 1.98.1-10.
 - **0012, the proc macro:** 1.98.1-0 is the only published 1.98.1 without 0012. Its rustc.wasm imports nothing from `wasix_32v1` (no `proc_spawn3`), and it links through wasm-clang. Running the spec on it in the browser is parked: local browser runs are off on the build host, and CI certifies only the PR's own tarball.
+
+**In CI (homescoop#2705):** `cert/meta.json` `negatives` runs these rows against the published versions in the PR's `cert` job. CI runs without `--soft`, so a spec stops at its first failed assertion. hygiene.mjs and heap.mjs are ordered so that this first failure is the #1074 row on each version:
+- hygiene.mjs runs the `-O -C lto` refusal first, in its own directory.
+- The three refused mixed builds are checked with one assertion that lists every leftover.
+- heap.mjs checks hello world's heap last.
+
+The `rustc --test` and std::thread rows moved from procmacro.mjs into `cert/threads.mjs`, so that 1.98.1-0's first failure in procmacro.mjs is the proc macro. The entries:
+- 1.98.1-9 `hygiene.mjs`: the three refused mixed builds leave `rmetaXXXXXX`, `rmetaXXXXXX` and `liblt.rmeta`.
+- 1.98.1-8 `hygiene.mjs`: the failed link leaves `link.*.rcgu.o` (×2) and `rustcXXXXXX`.
+- 1.98.1-6 `hygiene.mjs`: `-O -C lto=fat` exits 1 with nothing on stderr.
+- 1.98.1-7 `heap.mjs`: the 1000-function debug compile shows no growth past the initial heap (0 MiB), or traps.
+- 1.98.1-4 `procmacro.mjs` and `threads.mjs`: the `cargo test` build and the std::thread link fail on undefined `pthread_join` and `pthread_attr_init`.
+- 1.98.1-0 `procmacro.mjs`: predicted, not run before CI. The cargo build with a local derive fails because wasm32-wasip1 refuses the proc-macro crate type: ``cannot produce proc-macro for `hello v0.1.0 …` ``.
+
+`test/imports.mjs` is a host `ci` command, not a browser spec, so its 1.98.1-7 and -6 rows and the 2 GiB fixture stay as recorded above.
