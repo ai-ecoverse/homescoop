@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-python",
-  "version": "3.15.3-6",
+  "version": "3.15.3-7",
   "description": "The Python 3.15 programming language, with pip.",
   "license": "PSF-2.0 AND GPL-3.0-or-later",
   "engines": {
@@ -50,6 +50,7 @@
           }
         ],
         "argv0Path": true,
+        "loopSignals": true,
         "env": {
           "PYTHONHOME": "./",
           "PYTHONDONTWRITEBYTECODE": "1"
@@ -70,6 +71,7 @@
           }
         ],
         "argv0Path": true,
+        "loopSignals": true,
         "env": {
           "PYTHONHOME": "./",
           "PYTHONDONTWRITEBYTECODE": "1"
@@ -90,6 +92,7 @@
           }
         ],
         "argv0Path": true,
+        "loopSignals": true,
         "env": {
           "PYTHONHOME": "./",
           "PYTHONDONTWRITEBYTECODE": "1"
@@ -113,6 +116,7 @@
           }
         ],
         "argv0Path": true,
+        "loopSignals": true,
         "env": {
           "PYTHONHOME": "./",
           "PYTHONDONTWRITEBYTECODE": "1"

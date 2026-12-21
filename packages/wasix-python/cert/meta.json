@@ -58,6 +58,7 @@
   "noRepin": true,
   "ci": ["bash packages/wasix-python/test/spawn-baseline.sh", "bash packages/wasix-python/test/cpython-3153-baseline.sh"],
   "checklist": [
+    "3.15.3-7 (homescoop#1634, slicc-kernel 1.206.0 / kernel PR 2736): the python3, python, pip and pip3 command entries set \"loopSignals\": true, so slicc-kernel 1.206.0 adds a signal check to every loop of python.wasm and python-fork.wasm (once per module, cached) and a caught signal reaches a loop that makes no WASI call. On slicc-kernel 1.206.0 (extra kernel): cert/loop-alarm.mjs, signal.alarm(1) with a handler that raises, around while True: pass, is caught after about 1 s (0.9-5 s) under timeout -s KILL 10 for python3, python and PYTHON_FORK=true python3; cert/loop-sigint.mjs, ^C on the pty in while True: pass raises KeyboardInterrupt within 10 s, caught (exit 3) and uncaught (traceback, exit 130); cert/loop-sigterm.mjs, kill -TERM from bash runs a signal.signal(SIGTERM, ...) handler that ends while not stop: pass, exit 0 within 10 s. On the cert kernel 1.195.29, which ignores the field (its command parser reads only the keys it knows), the same specs check one row each with a 2 s limit: the loop is not interrupted, as before (no alarm caught, no KeyboardInterrupt, no handler; rc 137 from timeout -s KILL), so engines stays >=1.195.29. Each spec also checks the four command entries in the installed package.json. 3.15.3-6 on slicc-kernel 1.206.0: each first row fails at its 10 s limit (cert/meta.json negatives, NEGATIVE.md)",
     "3.15.3-6 (homescoop#2606): wasix-sysroot 2025.9.30-47 (build.sh's HOMESCOOP_WASIX_SYSROOT_VERSION/SHA; 3.15.3-5: -45), whose libc gives getaddrinfo and gethostbyname EAI_AGAIN/TRY_AGAIN for a SERVFAIL or a resolver timeout, so lookup_name_wrap.c and -Wl,--wrap=__lookup_name are gone and build.sh no longer checks the libc's __lookup_name. cert/dns/dns.mjs is unchanged and still passes. cert/sysroot.mjs: bin/python.wasm and bin/python-fork.wasm each carry exactly one slicc.libc section, 'wasix-sysroot <build.sh's pin>', and the pin is -47 or later. cert/spawn-attributes.mjs: os.system's shell sees a variable python set in os.environ (-46's system() passes the caller's environment; before, the shell started with none). 3.15.3-5: slicc.libc 'wasix-sysroot 2025.9.30-45' and an empty variable in the shell (NEGATIVE.md)",
     "3.15.3-6 (homescoop#2615): cert/pip-guard.mjs: with the native py-* installed, pip install --upgrade numpy (no numpy on the find-links), pip install -U numpy and pip3 install --upgrade NumPy on a find-links fixture with sdists of the installed version and 1.0 only, and python3 -m pip install -U of every installed native name on the same fixture, exit 0 with pip's 'Requirement already satisfied: <name>' for each, nothing processed or installed and no hint; with numpy-99.0.0.tar.gz added, pip install -U numpy and pip install --upgrade numpy scipy stop at once with the hint and 'numpy <version> is installed (@ai-ecoverse/py-numpy), but pip can't use it: --upgrade finds numpy 99.0.0, which pip would build from source', and with numpy-99.0.0-py3-none-any.whl instead '..., which would replace it', before pip fetches anything. _slicc_pip.refusal() asks pip's finder (find_best_candidate with the requirements' specifier and hashes) for the candidate pip's FoundCandidates would try first, skipping yanked ones as pip does, and refuses only when it is newer than the installed copy; a specifier the installed copy misses is refused as before. test/pip-guard.test.mjs covers the same choice with a fake finder. 3.15.3-5: pip install --upgrade numpy exits 1 with '--upgrade looks for a newer copy' (NEGATIVE.md)",
     "3.15.3-6 (homescoop#2612): cert/users.mjs takes cone's uid and gid from kernel.users.add's answer (from 1000 up, a private group of the same id) instead of assuming 1000, so it passes whichever spec added a user first; the ids, groups [100, gid], pwd, grp, home and file-owner rows are as before. 3.15.3-5's spec failed in ladder-build 50384080620 when isolated.mjs's isopy had taken uid 1000 (NEGATIVE.md)",
@@ -161,6 +162,45 @@
       ],
       "cert": "dns",
       "users": "enforce"
+    },
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.206.0",
+      "why": "slicc-kernel 1.206.0 (kernel PR 2736) checks for signals in the loops of a command whose entry sets \"loopSignals\": true (homescoop#1634): cert/loop-alarm.mjs, loop-sigint.mjs and loop-sigterm.mjs, each row under a 10 s limit. The cert kernel 1.195.29 ignores the field, and there the same specs check that a busy loop is not interrupted, as before",
+      "specs": [
+        "loop-alarm.mjs",
+        "loop-sigint.mjs",
+        "loop-sigterm.mjs"
+      ],
+      "users": "enforce"
+    }
+  ],
+  "negatives": [
+    {
+      "version": "3.15.3-6",
+      "specs": [
+        "loop-alarm.mjs"
+      ],
+      "kernel": "@ai-ecoverse/slicc-kernel@1.206.0",
+      "expect": "python3: signal.alarm(1) with a handler that raises, around while True: pass, is caught within 10 s on slicc-kernel 1.206.0: rc=137 stdout=\"\"",
+      "why": "3.15.3-6's command entries set no loopSignals, so slicc-kernel 1.206.0 runs python.wasm unchanged and the SIGALRM waits for a WASI call the loop never makes: timeout -s KILL 10 ends it (homescoop#1634)"
+    },
+    {
+      "version": "3.15.3-6",
+      "specs": [
+        "loop-sigint.mjs"
+      ],
+      "kernel": "@ai-ecoverse/slicc-kernel@1.206.0",
+      "expect": "^C in while True: pass raises KeyboardInterrupt, which the script catches and exits 3, within 10 s on slicc-kernel 1.206.0: status null, no \"KeyboardInterrupt after\" line",
+      "why": "3.15.3-6's command entries set no loopSignals, so ^C in a busy loop raises no KeyboardInterrupt and the terminal is hung up after 10 s (homescoop#1634)"
+    },
+    {
+      "version": "3.15.3-6",
+      "specs": [
+        "loop-sigterm.mjs"
+      ],
+      "kernel": "@ai-ecoverse/slicc-kernel@1.206.0",
+      "expect": "kill -TERM of while not stop: pass runs its signal.signal(SIGTERM, ...) handler, which ends the loop, within 10 s on slicc-kernel 1.206.0: rc=137",
+      "why": "3.15.3-6's command entries set no loopSignals, so a SIGTERM handler never runs in a busy loop and timeout -s KILL 10 ends python (homescoop#1634)"
     }
   ]
 }
