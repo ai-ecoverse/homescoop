@@ -5,10 +5,6 @@
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
-  "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-25",
-    "@ai-ecoverse/wasm-coreutils"
-  ],
   "checklist": [
     "package.json engines slicc-kernel >=1.44.0 (1.4.20-3): its wasm asks the kernel for user ids (wasix-sysroot >= -20, no fallback); 1.4.20-2 had no engines and check-package-meta refused to build it (#625)",
     "m4 --version: m4 (GNU M4) 1.4.20",
