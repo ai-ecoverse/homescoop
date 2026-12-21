@@ -41,5 +41,19 @@
   ],
   "patches": {
     "pgrep-wasm-no-pidfd.patch": "pgrep and pkill without pidfds: pidfd_open, pidfd_send_signal and process_mrelease fail with ENOSYS, so pkill signals with kill()/sigqueue(). cert/checklist.mjs (pkill -f 'sleep 100' rc 0) and cert/exec-pid.mjs (exec pkill -f kills sleep 101, which is then gone) cover it; --mrelease's pidfd_open failure has no spec yet (homescoop#886)"
-  }
+  },
+  "negatives": [
+    {
+      "version": "4.0.7-6",
+      "specs": ["pidof.mjs"],
+      "expect": "/pidof -S '' separates PIDs with 5c 30 because .*; got (?:3[0-9])+0a$/m",
+      "why": "4.0.7's pidof has no empty-separator case and joins the PIDs with nothing (homescoop#2550)"
+    },
+    {
+      "version": "4.0.7-5",
+      "specs": ["licence.mjs"],
+      "expect": "package.json files[] lists COPYING.LIB",
+      "why": "4.0.7-5 ships no COPYING.LIB, the libproc2 licence (homescoop#1878)"
+    }
+  ]
 }
