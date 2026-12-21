@@ -87,9 +87,6 @@ export default async function (ctx) {
     return { mod, exports: WebAssembly.Module.exports(mod).map((e) => e.name), sections: s, bytes };
   };
 
-  let r = await run(['bash', '-c', 'test ! -e /node_modules/@ai-ecoverse/wasi-zig/lib/libc/wasi && test ! -e /node_modules/@ai-ecoverse/wasi-zig-libc-src && test -f /node_modules/@ai-ecoverse/wasi-zig/lib/prebuilt/wasm32-wasi/crt1-reactor.o && mkdir -p app'], { cwd: R });
-  assert.equal(r.status, 0, `0025/0026: wasi-libc's C sources are not installed, so every C build below links lib/prebuilt: ${out(r)}`);
-
   const hidden = async (path, tag, cmd, cwd) => {
     const h = await run(['mv', path, `${path}.off`], { cwd: '/' });
     assert.equal(h.status, 0, `control: hide ${path}: ${out(h)}`);
@@ -101,18 +98,19 @@ export default async function (ctx) {
     }
   };
 
-  r = await run(['mkdir', '-p', `${R}/noinit`], { cwd: R });
-  r = await hidden(`${LIB}/init`, 'noinit', 'zig init', `${R}/noinit`);
-  assert.notEqual(r.status, 0, `0020 control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
-  assert.match(r.stderr, /unable to open zig project template directory '\/node_modules\/@ai-ecoverse\/wasi-zig\/lib\/init'/, `0020 control: zig init looks for its templates in ZIG_LIB_DIR (the package's lib/): ${out(r)}`);
-  assert.ok(!(await read('home/zw/noinit/build.zig')), '0020 control: and writes nothing');
-
+  let r = await run(['mkdir', '-p', `${R}/app`, `${R}/noinit`], { cwd: R });
+  assert.equal(r.status, 0, out(r));
   r = await detached('init', 'zig init', `${R}/app`);
   assert.equal(r.status, 0, `0020 zig init: ${out(r)}`);
   assert.doesNotMatch(r.stderr, /self exe path|unable to find zig installation directory/, `0020 zig init finds its templates in ZIG_LIB_DIR: ${out(r)}`);
   for (const f of ['build.zig', 'build.zig.zon', 'src/main.zig', 'src/root.zig']) assert.ok(await read(`home/zw/app/${f}`), `0020 zig init wrote ${f}`);
   assert.match((await read('home/zw/app/build.zig.zon')) ?? '', /\.name = \.app,/, '0020 the template is named after the directory');
   assert.match((await read('home/zw/app/src/main.zig')) ?? '', /@import\("app"\)/, '0020 main.zig imports the module by its name');
+
+  r = await hidden(`${LIB}/init`, 'noinit', 'zig init', `${R}/noinit`);
+  assert.notEqual(r.status, 0, `0020 control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
+  assert.match(r.stderr, /unable to open zig project template directory '\/node_modules\/@ai-ecoverse\/wasi-zig\/lib\/init'/, `0020 control: zig init looks for its templates in ZIG_LIB_DIR (the package's lib/): ${out(r)}`);
+  assert.ok(!(await read('home/zw/noinit/build.zig')), '0020 control: and writes nothing');
 
   r = await detached('build', 'zig build', `${R}/app`);
   assert.equal(r.status, 0, `0020 zig build of the template: ${out(r)}`);
@@ -148,6 +146,9 @@ export default async function (ctx) {
   assert.match(r.stderr, /expected 6, found 5/, `and says what failed: ${out(r)}`);
   assert.match(r.stderr, /0 passed; 0 skipped; 1 failed\./, `and counts it: ${out(r)}`);
   assert.match(r.stderr, /the following test command failed with exit code 1/, `and zig test says the test program failed: ${out(r)}`);
+
+  r = await run(['bash', '-c', 'test ! -e /node_modules/@ai-ecoverse/wasi-zig/lib/libc/wasi && test ! -e /node_modules/@ai-ecoverse/wasi-zig-libc-src && test -f /node_modules/@ai-ecoverse/wasi-zig/lib/prebuilt/wasm32-wasi/crt1-reactor.o'], { cwd: R });
+  assert.equal(r.status, 0, `0025/0026: wasi-libc's C sources are not installed, so every C build below links lib/prebuilt: ${out(r)}`);
 
   r = await detached('geo', 'zig cc -target wasm32-wasi -O2 main.c geo.c -lm -o geo.wasm', `${R}/cc`);
   assert.equal(r.status, 0, `zig cc of two translation units with -lm: ${out(r)}`);
