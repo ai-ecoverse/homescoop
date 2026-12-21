@@ -22,6 +22,10 @@ git config --global gpg.program gpg && git commit -S -m signed
   when git runs it with its stdio piped. Without a terminal (the agent's
   `bash` tool), use unprotected keys or `--batch --passphrase-fd`.
 
+## 2.4.9-18
+
+With this version, use slicc-kernel 1.196.0 or later and a real directory (not a symbolic link) for `private-keys-v1.d`; if an older installation left that directory owned by root in your own homedir, ask an administrator to restore its ownership to your account.
+
 ## 2.4.9-17
 
 - **A sized heap and the allocator refresh** (homescoop#1879, #1287). The five binaries are threaded wasm with a shared memory, and V8 can trap with `memory access out of bounds` when one thread fills or copies into pages another thread's `malloc` has just grown (ai-ecoverse/slicc-kernel#1172). 2.4.9-17 is built on wasix-sysroot 2025.9.30-43: its `malloc` refreshes the thread's view of the memory before it returns a block above it (-39), and it uses the initial memory before growing (-40). Each module now starts with 64 MiB (it was about 8.3 MiB); gpg and gpg-agent add one 64 KiB page at startup for libgcrypt's secure memory. gpg needs about 9 MiB. gpg-agent needs 8.3 MiB plus 8 MiB of thread stack for each client connected at the same time: 5 concurrent clients (key generation, a secret-key import, a signature and a decryption) peaked at 48.5 MiB, so a few clients at a time never grow the memory, and more grow it under the refresh (13 took it to 112.6 MiB). The cert runs both cases concurrently through one agent, with no traps.
@@ -110,7 +114,7 @@ decrypt yet).
   new homedir some failed with `invalid packet (ctb=00)` and lost their
   key. 2.4.9-9 writes the new keybox to `pubring.kbx.tmp` and renames it
   into place, which is atomic for other processes from slicc-kernel
-  1.117.2 (engines floor; ai-ecoverse/slicc-kernel#925). Updates already
+  1.117.2 (ai-ecoverse/slicc-kernel#925). Updates already
   replace the keybox by a rename, and its backup (`pubring.kbx~`) is a
   copy, so the keybox name is always there. A keyring shorter than a
   keybox header is probed under its lock, unless the caller can write
@@ -125,8 +129,7 @@ decrypt yet).
   short` (no key was lost). 2.4.9-10 writes each update to a tmp name of
   its own (`pubring.kbx.tmp.<pid>.<n>.<time>`) and removes it if the update
   fails. slicc-kernel 1.123.1 fixes #954 (ai-ecoverse/slicc-kernel#963).
-  The unique names are kept for kernels < 1.123.1, from the engines floor
-  (1.117.2) up.
+  The keybox still uses a unique name for each update.
 - Root's gpg on someone else's homedir (2.4.9-11, homescoop#1031): a keybox
   or trustdb it creates there, a keybox it updates, and the update's backup
   `pubring.kbx~` belong to the directory's (or the replaced keybox's)
@@ -150,7 +153,7 @@ tarball checksums ship in `patches/` and `SOURCES.md`.
   socket and exits), SIGINT shuts it down at once. User ids come from slicc-kernel's
   process credentials, and on slicc-kernel ≥ 1.47.1 a file's owner is the
   caller's ids, so each user's own homedir passes GnuPG's ownership check
-  (it refuses a homedir it does not own). Needs slicc-kernel ≥ 1.47.1.
+  (it refuses a homedir it does not own).
 
 License: GPL-3.0-or-later (GnuPG); the libraries' licenses are in
 `licenses/`.

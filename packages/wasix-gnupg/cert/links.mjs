@@ -242,7 +242,8 @@ export default async function (ctx) {
 
   const gw = await sh('root', [
     'rm -rf /root/dot /tmp/gw; mkdir -m 700 /root/dot; mkdir /tmp/gw',
-    `${GEN('/root/dot', 'GW <gw@example.org>')} > /dev/null 2>&1; echo "wgen=$?"`,
+    'gpg --homedir /root/dot --batch --pinentry-mode loopback --passphrase "" --cert-digest-algo SHA384 --quick-gen-key "GW <gw@example.org>" nistp384 sign never > /dev/null 2>&1; echo "wgen=$?"',
+    'echo sample > /root/dot/sample; gpg --homedir /root/dot --batch --digest-algo SHA384 --detach-sign /root/dot/sample; echo "wsign=$?"',
     'gpgconf --homedir /root/dot --kill gpg-agent',
     'echo "sum $(cksum < /root/dot/pubring.kbx)"',
     'ln -s /root/dot/pubring.kbx /tmp/gw/pubring.kbx',
@@ -261,6 +262,26 @@ export default async function (ctx) {
   assert.doesNotMatch(gw, /Symbolic link loop|Too many levels of symbolic links/, `no refusal reads as a filesystem loop (homescoop#1674):\n${gw}`);
   assert.match(gw, /^gw755=0$/m, `after chmod go-w, root's gpg lists the key through root's own link (homescoop#1674):\n${gw}`);
   assert.match(gw, /^755: uid .*GW <gw@example\.org>$/m, `the 755 listing shows root's key:\n${gw}`);
+
+  assert.match(gw, /^wsign=0$/m, `signed the sample for gpgv:\n${gw}`);
+  const gv = ['gpgv', '--keyring', '/tmp/gw/pubring.kbx', '/root/dot/sample.sig', '/root/dot/sample'];
+  const control = await run(gv);
+  assert.equal(control.status, 0, control.stderr);
+  assert.match(control.stderr, /Good signature from "GW <gw@example\.org>"/);
+  const refusal = async (args, dir, why, hint) => {
+    const r = await run(args);
+    const line = `${args[0]}: refusing to open '${dir}/pubring.kbx' as root: it is a symbolic link, and its directory '${dir}' ${why}, so another user could have put it there; ${hint}`;
+    assert.equal(r.status, 2, r.stderr);
+    assert.deepEqual(r.stderr.split('\n').filter((s) => s.startsWith(`${args[0]}: refusing to open `)), [line]);
+    assert.match(r.stderr, /: Operation not permitted$/m);
+  };
+  assert.equal((await run(['chmod', '777', '/tmp/gw'])).status, 0);
+  await refusal(gv, '/tmp/gw', 'is world-writable', "make the directory writable only by root (chmod go-w '/tmp/gw') or use a regular file with one link");
+  const userHome = '/home/cone/diagnostic';
+  const userDir = await sh('cone', `mkdir -m 700 ${userHome} && ln -s ../rg/pubring.kbx ${userHome}/pubring.kbx && stat -c '%u %a' ${userHome}`);
+  const uid = /^([1-9]\d*) 700$/m.exec(userDir)?.[1];
+  assert.ok(uid, `diagnostic homedir owner and permissions: ${userDir}`);
+  await refusal(['gpg', '--homedir', userHome, '--batch', '-k'], userHome, `is owned by uid ${uid}, not by root`, 'use a regular file with one link, or keep the link in a directory that root owns and only root can write');
 
   const grp = await sh('root', [
     'rm -rf /srv/gr /srv/gu; mkdir /srv/gr /srv/gu; chgrp users /srv/gu; chmod 2775 /srv/gr /srv/gu',

@@ -1,9 +1,9 @@
 {
   "name": "@ai-ecoverse/wasix-gnupg",
-  "version": "2.4.9-17",
+  "version": "2.4.9-18",
   "description": "GnuPG 2.4: OpenPGP encryption and signing with gpg, gpgv and gpg-agent.",
   "engines": {
-    "slicc-kernel": ">=1.117.2"
+    "slicc-kernel": ">=1.196.0"
   },
   "license": "GPL-3.0-or-later",
   "repository": {

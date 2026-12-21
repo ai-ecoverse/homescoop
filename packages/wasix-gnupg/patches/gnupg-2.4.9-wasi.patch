@@ -654,23 +654,144 @@
              {
                log_error ("setsid() failed: %s\n", strerror(errno) );
                cleanup ();
-@@ -2353,8 +2388,14 @@
-       if (gnupg_mkdir (fname, "-rwx"))
-         log_error (_("can't create directory '%s': %s\n"),
-                    fname, strerror (errno) );
--      else if (!opt.quiet)
--        log_info (_("directory '%s' created\n"), fname);
-+      else
-+        {
+@@ -2205,6 +2240,23 @@
+
+
+
 +#ifdef __wasi__
-+          gnupg_wasi_give_to_owner (fname, NULL, 1);
++static int
++agent_sock_bind (gnupg_fd_t fd, struct sockaddr *addr, socklen_t len)
++{
++  mode_t mask = umask (077);
++  int rc = assuan_sock_bind (fd, addr, len);
++  int e = errno;
++
++  umask (mask);
++  errno = e;
++  return rc;
++}
++#else
++#define agent_sock_bind assuan_sock_bind
 +#endif
-+          if (!opt.quiet)
-+            log_info (_("directory '%s' created\n"), fname);
-+        }
- 
-       if (gnupg_chmod (fname, "-rwx"))
++
++
+ /* Create a Unix domain socket with NAME.  Returns the file descriptor
+    or terminates the process in case of an error.  Note that this
+    function needs to be used for the regular socket first (indicated
+@@ -2262,7 +2314,7 @@
+   }
+
+   len = SUN_LEN (unaddr);
+-  rc = assuan_sock_bind (fd, addr, len);
++  rc = agent_sock_bind (fd, addr, len);
+
+   /* At least our error code mapping on Windows-CE used to return
+    * EEXIST thus we better test for this on Windows . */
+@@ -2298,7 +2350,7 @@
+             }
+         }
+       gnupg_remove (unaddr->sun_path);
+-      rc = assuan_sock_bind (fd, addr, len);
++      rc = agent_sock_bind (fd, addr, len);
+     }
+   if (rc != -1 && (rc=assuan_sock_get_nonce (addr, len, nonce)))
+     log_error (_("error getting nonce for the socket\n"));
+@@ -2316,9 +2368,27 @@
+       agent_exit (2);
+     }
+
++#ifdef __wasi__
++  {
++    struct stat st;
++
++    if (lstat (unaddr->sun_path, &st) || !S_ISSOCK (st.st_mode)
++        || (st.st_mode & 07777) != 0700 || st.st_uid != geteuid ())
++      {
++        log_error ("refusing to listen on '%s': expected a socket owned by"
++                   " uid %lu with mode 0700\n", unaddr->sun_path,
++                   (unsigned long)geteuid ());
++        *name = 0;
++        assuan_sock_close (fd);
++        xfree (unaddr);
++        agent_exit (2);
++      }
++  }
++#else
+   if (gnupg_chmod (unaddr->sun_path, "-rwx"))
+     log_error (_("can't set permissions of '%s': %s\n"),
+                unaddr->sun_path, strerror (errno));
++#endif
+
+   if (listen (FD2INT(fd), listen_backlog ) == -1)
+     {
+@@ -2348,6 +2418,59 @@
+   struct stat statbuf;
+
+   fname = make_filename (home, GNUPG_PRIVATE_KEYS_DIR, NULL);
++#ifdef __wasi__
++  {
++    const char *base = GNUPG_PRIVATE_KEYS_DIR;
++    struct stat opened, parent;
++    int fd, dfd, created = 0;
++
++    dfd = open (home, O_RDONLY | O_DIRECTORY | O_CLOEXEC);
++    if (dfd == -1)
++      log_fatal ("can't open directory '%s': %s\n", home, strerror (errno));
++    if (fstatat (dfd, base, &statbuf, AT_SYMLINK_NOFOLLOW))
++      {
++        mode_t mask;
++        int rc, e;
++
++        if (errno != ENOENT)
++          log_fatal ("can't check '%s': %s\n", fname, strerror (errno));
++        mask = umask (077);
++        rc = mkdirat (dfd, base, 0700);
++        e = errno;
++        umask (mask);
++        if (rc && e != EEXIST)
++          log_fatal ("can't create directory '%s': %s\n", fname, strerror (e));
++        created = !rc;
++        if (fstatat (dfd, base, &statbuf, AT_SYMLINK_NOFOLLOW))
++          log_fatal ("can't check '%s': %s\n", fname, strerror (errno));
++      }
++    if (!S_ISDIR (statbuf.st_mode))
++      log_fatal ("refusing '%s': use a directory, not a symbolic link or"
++                 " other file\n", fname);
++    fd = openat (dfd, base, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
++    if (fd == -1 || fstat (fd, &opened))
++      log_fatal ("can't open directory '%s': %s\n", fname, strerror (errno));
++    if (!S_ISDIR (opened.st_mode) || statbuf.st_dev != opened.st_dev
++        || statbuf.st_ino != opened.st_ino || statbuf.st_uid != opened.st_uid
++        || (created && opened.st_uid != geteuid ()))
++      log_fatal ("refusing '%s': directory changed while being opened\n", fname);
++    if (fchmod (fd, 0700 | (created ? 0 : opened.st_mode & 0070)))
++      {
++        if (errno == ENOENT)
++          log_fatal ("refusing '%s': directory is no longer available\n", fname);
++        log_fatal ("can't set permissions of '%s': %s\n", fname, strerror (errno));
++      }
++    if (created && !geteuid ()
++        && (fstat (dfd, &parent)
++            || ((parent.st_uid != opened.st_uid || parent.st_gid != opened.st_gid)
++                && fchown (fd, parent.st_uid, parent.st_gid))))
++      log_fatal ("can't set owner of '%s': %s\n", fname, strerror (errno));
++    close (fd);
++    close (dfd);
++    if (created && !opt.quiet)
++      log_info (_("directory '%s' created\n"), fname);
++  }
++#else
+   if (gnupg_stat (fname, &statbuf) && errno == ENOENT)
+     {
+       if (gnupg_mkdir (fname, "-rwx"))
+@@ -2369,6 +2492,7 @@
          log_error (_("can't set permissions of '%s': %s\n"),
+                    fname, strerror (errno));
+     }
++#endif
+   xfree (fname);
+ }
+
 --- a/tools/gpgconf-comp.c
 +++ b/tools/gpgconf-comp.c
 @@ -3038,9 +3038,15 @@
