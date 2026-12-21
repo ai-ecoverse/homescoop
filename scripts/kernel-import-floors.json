@@ -1,3 +1,4 @@
 [
-  { "module": "slicc", "name": "posix_spawn1", "kernel": "1.195.29", "why": "wasix-sysroot 2025.9.30-45 links it into posix_spawn, posix_spawnp and system(); an older kernel stubs it with ENOSYS (homescoop#2301)" }
+  { "module": "slicc", "name": "posix_spawn1", "kernel": "1.195.29", "why": "wasix-sysroot 2025.9.30-45 links it into posix_spawn, posix_spawnp and system(); an older kernel stubs it with ENOSYS (homescoop#2301)" },
+  { "module": "env", "name": "__syscall_prlimit64", "kernel": "1.206.0", "why": "wasm-bash 5.3.0-26 keeps its resource limits in the kernel through it; an older kernel refuses to start an Emscripten program that imports it, or answers ENOSYS in the glue (homescoop#655)" }
 ]

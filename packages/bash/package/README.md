@@ -8,10 +8,10 @@ pnpm add -g @ai-ecoverse/wasm-bash
 bash -i
 ```
 
-It needs slicc-kernel 1.130.2 or later (`engines`, since 5.3.0-21). On older
-kernels a ^C that arrives while an interactive bash forks a job can end bash
-with exit 130 instead of returning it to its prompt (homescoop#1230,
-slicc-kernel#1146).
+It needs slicc-kernel 1.206.0 or later (`engines`, since 5.3.0-26). `ulimit`
+now sets the kernel's limits, so they also bound the programs a script runs:
+open files and CPU time are enforced, and the other limits are kept and
+inherited but not applied.
 
 ## Users (5.3.0-13, slicc-kernel ≥ 1.44.0)
 

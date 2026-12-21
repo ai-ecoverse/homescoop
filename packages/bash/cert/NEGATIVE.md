@@ -250,6 +250,21 @@ The patch's other two hunks only undid its own side effects:
 
 5.3.0-25 drops the patch. It also drops `slicc_tty_sig_begin`/`slicc_tty_sig_end` from `jobs-parent-terminal.patch`: nothing calls them any more. Every spec passes on 1.136.8 and on 1.205.3. The ^Z, ^\ and ^C rows at the prompt are byte for byte what GNU bash 5.3.15 prints (PS1 `$ `).
 
+## 5.3.0-26: ulimit through the kernel's resource limits (homescoop#655, 2026-12-21)
+
+The published 5.3.0-25 on slicc-kernel 1.206.0, run on the kernel's Node entry with users enforce, as root and as cone. The cert job's `cert/meta.json` `negatives` runs the same three specs in the browser.
+
+- `ulimit.mjs` fails on its first row: `ulimit -S -n 64; bash -c 'ulimit -n'` prints 4096. 5.3.0-25's `__syscall_prlimit64` is the shims' table inside each process, so the kernel never sees the limit and a new bash starts at the default again. A fork keeps the table, so `$(ulimit -n)` and `( ulimit -n )` print 64, while a nested bash and `exec bash` print 4096. `-c 0` and `-v 100000` read back in the same shell, and a child bash shows `unlimited` for both.
+- `ulimit-nofile.mjs` fails on its first row: under `ulimit -n 10` all 20 `exec N</dev/null` succeed (`opened 20`), `exec 12</dev/null` gives rc 0, and the `paste` child opens all 20 files.
+- `ulimit-cpu.mjs` fails on its first row: `bash -c 'ulimit -S -t 1; while :; do :; done'` spins until the row's 15 s watchdog, which gives `rc=137` and `took 15 s`. Without the watchdog, `kernel.run` of the same loop never returns.
+- Root's `ulimit -H -c unlimited` after `ulimit -c 100` is `Operation not permitted` on 5.3.0-25. Its hard limits only went down, root's too. 5.3.0-26 lets root raise them, and a user gets EPERM, as on Linux.
+- `k205-13/floor.mjs`: 5.3.0-25's engines are `>=1.130.2`, so its first assertion fails. A local 5.3.0-26 build passes it on 1.205.13: `bash --version`, `bash -c` and `sh -c` are refused with rc 126 and `needs slicc-kernel >=1.206.0; this kernel is 1.205.13`. Under `emscripten: 'kernel'`, 1.205.13 would also refuse the module itself, because it doesn't provide `env.__syscall_prlimit64`. Its glue answers the default body, ENOSYS.
+
+The override, checked with a small program linked against the `cli` shim archive, on 1.206.0 and 1.205.13:
+
+- with `packages/bash/slicc_prlimit.c`, `-Wl,--wrap=__syscall_prlimit64 -Wl,--wrap=prlimit` and `slicc-prlimit.js`, the module imports `env.__syscall_prlimit64`. A spawned child sees the parent's `setrlimit(RLIMIT_NOFILE, 64)`, and the eighth open under a limit of 10 is EMFILE;
+- without them, as every other package links the shims, the module has no such import, the child sees 4096, and all 20 opens succeed.
+
 ## environ.patch (homescoop#1157)
 
 `cert/environ.mjs` (`--soft`) on a local build of 5.3.0-24 with only `environ.patch` reverted (slicc-kernel 1.136.8) fails 4 of its 7 assertions. Emscripten calls `main(argc, argv)`, so bash's `env` argument is not the environment, and bash starts with no variables from it:
