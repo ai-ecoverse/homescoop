@@ -8,6 +8,8 @@ The values these specs assert are Linux numpy 2.5.4's: PyPI's cp315 manylinux x8
 - `cert/workflow.mjs` on npm 2.5.4-3 (wasix-python 3.15.3-6, slicc-kernel 1.205.12, `--users enforce`): FAIL, 10 of 26 rows: `f2py x.f90 -m addm exits 0: 127`, no `addmmodule.c` or `addm-f2pywrappers.f` in `~`, `numpy-config --pkgconfigdir exits 0: 127`, so no `numpy.pc` (`f2py: command not found`, `numpy-config: command not found`). Its file, memmap, RandomState and residual rows pass.
 - cert-review's probe passed the 120x120 `linalg-large.mjs` rows on 2.5.4-3, and no older cp315 version is known to lack them or `workflow.mjs`'s file, memmap, RandomState and residual rows.
 
+`cert/meta.json` `negatives` runs these in the PR's `cert` job: 2.3.2-11's `linalg-errors.mjs` (on wasix-python 3.14.2-29) and 2.5.4-3's `workflow.mjs` with the failures above, and 2.5.4-2's `linalg-errors.mjs`, which links the same OpenBLAS 0.3.28 as 2.3.2-11 and must fail on `lstsq` the same way.
+
 ## no-tests.mjs and py-vs-sdist.mjs: 2.5.4-5 ships numpy's test suites (2.5.4-6; homescoop#2556; 2026-12-17)
 
 npm `@ai-ecoverse/py-numpy@2.5.4-5` has 1,320 files, and 727 of them sit under 13 `tests` directories (`numpy/tests`, `numpy/_core/tests`, `numpy/f2py/tests`, `numpy/typing/tests` and nine more). Its RECORD lists 493 of them.
