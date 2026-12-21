@@ -88,9 +88,9 @@ The old check found only the regex string on every version (its CI line on 0.16.
 - malloc: f9270, with 132 callers; the real malloc has 7 (the four wraps and three in libc's own malloc.c);
 - calloc: f9272 (memory.fill), 46 callers;
 - realloc: f9273 (memory.copy and free), 181 callers;
-- aligned allocation: f29857, 1,151 callers (libc++'s aligned operator new, with the aligned_alloc wrap inlined).
+- aligned allocation: f29857, 1,151 callers: libc++'s aligned operator new, with aligned_alloc's or memalign's wrap inlined (the two have the same shape, so the check doesn't tell which).
 
-No fifth function calls the refresh.
+No fifth function calls the refresh: posix_memalign's wrap, and the other of aligned_alloc's and memalign's, aren't in zig.wasm, because nothing calls them and the link drops them. They aren't checked.
 
 | tarball | result |
 |---|---|
