@@ -46,16 +46,17 @@
     "cert/deep-bound.mjs (homescoop#2676; 0005): calling, constructing and instanceof through 100,000 chained bound functions throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70); a chain of 200 with a bound argument calls, constructs and answers instanceof, with upstream's name and length",
     "cert/deep-proxy.mjs (homescoop#2676; 0005): get, set, has, deleteProperty, ownKeys, apply, construct, getOwnPropertyDescriptor, defineProperty and setPrototypeOf through 100,000 nested proxies throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70); 100 nested proxies forward each of them to the target",
     "cert/deep-flat.mjs (homescoop#2676; 0005): flat(Infinity) and flat(100000) of an array nested 100,000 deep throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70); 1,000 levels flatten",
+    "cert/deep-bjson.mjs (homescoop#2676; 0005): bjson.write of arrays and objects nested 100,000 deep and bjson.read of such data throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70), and bjson.write of 10,000 nested arrays throws as upstream does (0.18.0-2 returned on createNodeKernel()); arrays and objects 1,000 deep round-trip",
     "cert/repl.mjs: qjs on a pty is the REPL in cooked mode (no raw mode on WASI): 6*7 prints 42, ^D does not end it, os.platform is wasi, .quit exits 0",
     "cert/notices.mjs: LICENSE is QuickJS-NG's MIT licence; THIRD-PARTY-NOTICES.md has exactly the Unicode data (Unicode-3.0), wasi-libc (wasi-sdk-34), musl, cloudlibc and compiler-rt builtins sections with their licence texts",
-    "test/node-kernel.mjs (the ci command): checklist, cwd, limits, repl, deep-eval, deep-bound, deep-proxy and deep-flat on createNodeKernel({ blocking: 'async', emscripten: 'kernel' }), the async process host Cloudflare runs, and all nine specs on createNodeKernel(), slicc-kernel 1.205.13 (root package.json), users enforce"
+    "test/node-kernel.mjs (the ci command): checklist, cwd, limits, repl, deep-eval, deep-bound, deep-proxy, deep-flat and deep-bjson on createNodeKernel({ blocking: 'async', emscripten: 'kernel' }), the async process host Cloudflare runs, and all ten specs on createNodeKernel(), slicc-kernel 1.205.13 (root package.json), users enforce"
   ],
   "patches": {
     "0001-qjs-start-in-the-working-directory-on-WASI.patch": "cert/cwd.mjs and cert/cwd-node.mjs: without it tmp/where.txt in /home/qjscwd/sub reads /tmp/where.txt, os.getcwd() is / and os.readdir('/') lists the cwd (NEGATIVE.md)",
     "0002-qjs-run-stdin-as-a-script-when-it-is-not-a-terminal.patch": "the < file.js, pipe, - and caller-stdin rows of cert/checklist.mjs: without it qjs < file.js echoes the script into the REPL and never exits (NEGATIVE.md)",
     "0003-qjs-a-256-KiB-JS-stack-limit-and-512-KiB-of-C-stack-on-WASI.patch": "the deep-recursion row of cert/limits.mjs in the browser and on createNodeKernel({ blocking: 'async' }): without it (or with 512 KiB) f(1e7) ends the process with status 70 (the engine's RangeError in wasm) instead of a catchable RangeError (NEGATIVE.md); build.sh's initial-memory gate (at most 16 pages)",
     "0004-quickjs-count-JSON-and-regexp-nesting-against-the-stack-limit-on-WASI.patch": "the JSON.parse 5000 deep, deep JSON and deep regexp rows of cert/limits.mjs: without it JSON.parse of 5,000 nested arrays returns on Node and ends the process with status 70 in the browser, and 100,000 levels of JSON or regexp nesting end it with status 70 (NEGATIVE.md)",
-    "0005-quickjs-count-parser-bound-function-proxy-and-flat-nesting-against-the-stack-limit-on-WASI.patch": "cert/deep-eval.mjs, cert/deep-bound.mjs, cert/deep-proxy.mjs and cert/deep-flat.mjs: without it source, bound functions, proxies and arrays nested 100,000 deep end the process with status 70 in the browser instead of throwing (cert/meta.json negatives, NEGATIVE.md)"
+    "0005-quickjs-count-parser-bound-function-proxy-flat-and-bjson-nesting-against-the-stack-limit-on-WASI.patch": "cert/deep-eval.mjs, cert/deep-bound.mjs, cert/deep-proxy.mjs, cert/deep-flat.mjs and cert/deep-bjson.mjs: without it source, bound functions, proxies, arrays and bjson data nested 100,000 deep end the process with status 70 in the browser instead of throwing (cert/meta.json negatives, NEGATIVE.md)"
   },
   "negatives": [
     {
@@ -89,6 +90,14 @@
       ],
       "expect": "deep flat (0005): rc=70",
       "why": "0.18.0-2 predates 0005 (homescoop#2676): flat's recursion runs the wasm engine's stack out before QuickJS's check fires, so the process ends with status 70"
+    },
+    {
+      "version": "0.18.0-2",
+      "specs": [
+        "deep-bjson.mjs"
+      ],
+      "expect": "deep bjson (0005): rc=70",
+      "why": "0.18.0-2 predates 0005 (homescoop#2676): bjson's recursion runs the wasm engine's stack out before QuickJS's check fires, so the process ends with status 70"
     }
   ]
 }

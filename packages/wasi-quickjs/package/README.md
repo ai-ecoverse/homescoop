@@ -43,13 +43,14 @@ with five patches:
   above about 400 the process can end instead of throwing.
 - **Deep nesting.** Each level of `JSON.parse`, `JSON.stringify`, a
   regexp's groups, source code (in `eval` or a script), a chain of bound
-  functions or proxies, and `flat` also counts its share of the wasm
-  engine's stack towards that limit, so anything nested too deep throws as
-  upstream does (`RangeError`, or a `SyntaxError` for a regexp and some
-  source) where the process used to end. About 1,200 levels of JSON, 600
-  nested regexp groups, 120 levels of brackets or parentheses in source
-  (50 of nested functions), 280 chained bound functions, 170 nested proxies
-  and 1,300 levels of `flat` fit.
+  functions or proxies, `flat`, and `bjson.write` and `bjson.read` also
+  counts its share of the wasm engine's stack towards that limit, so
+  anything nested too deep throws as upstream does (`RangeError`, or a
+  `SyntaxError` for a regexp and some source) where the process used to
+  end. About 1,200 levels of JSON, 600 nested regexp groups, 120 levels of
+  brackets or parentheses in source (50 of nested functions), 280 chained
+  bound functions, 170 nested proxies, 1,300 levels of `flat` and 1,300 of
+  `bjson` fit.
 
 **Memory.** The module's initial memory is 704 KiB (11 wasm pages): the
 linker's minimum, static data plus 512 KiB of C stack. The heap grows as a

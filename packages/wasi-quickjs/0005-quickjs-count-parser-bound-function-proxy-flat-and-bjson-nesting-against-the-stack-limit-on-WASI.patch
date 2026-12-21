@@ -1,4 +1,4 @@
-Subject: [PATCH] quickjs: count parser, bound function, proxy and flat nesting against the stack limit on WASI
+Subject: [PATCH] quickjs: count parser, bound function, proxy, flat and bjson nesting against the stack limit on WASI
 
 0004 made five JSON and regexp functions reserve part of their wasm
 engine frame in linear memory, where QuickJS's stack check looks. The
@@ -13,7 +13,8 @@ against V8's stack (node:wasi; default tiering, Liftoff and TurboFan):
 - a bound function call 304 against 870, new almost none against 370,
   instanceof 384 against 1,100;
 - a proxy trap forwarded to a proxy target 16 to 320 against 190 to 1,100;
-- a level of Array.prototype.flat 48 against 210.
+- a level of Array.prototype.flat 48 against 210;
+- a level of bjson.write 16 and of bjson.read 64 against 210.
 
 On WASI these functions now reserve linear memory with 0004's
 JS_WASI_NATIVE_FRAME, so that each level counts at least about three
@@ -24,16 +25,18 @@ quarters of its V8 frames:
   js_parse_function_decl2 112;
 - js_call_bound_function 352 and JS_OrdinaryIsInstanceOf 544;
 - get_proxy_method 608;
-- JS_FlattenIntoArray 144.
+- JS_FlattenIntoArray 144;
+- JS_WriteObjectRec 160 and JS_ReadObjectRec 112.
 
 QuickJS's existing checks (next_token's, js_call_bound_function's,
-js_call_c_function's, get_proxy_method's and JS_FlattenIntoArray's) then
-throw before about 350 KB of the engine's stack: RangeError, or the
-SyntaxError the parser reports when the overflow lands in a property
-name or a parameter list. At 0003's 256 KiB limit that is about 128
-levels of bracketed source, 55 nested function expressions, 280 to 740
-bound functions, 170 to 430 proxies and 1,360 levels of flat. Other
-platforms are unchanged.
+js_call_c_function's, get_proxy_method's, JS_FlattenIntoArray's,
+JS_WriteObjectRec's and JS_ReadObjectRec's) then throw before about
+350 KB of the engine's stack: RangeError, or the SyntaxError the parser
+reports when the overflow lands in a property name or a parameter list.
+At 0003's 256 KiB limit that is about 128 levels of bracketed source, 55
+nested function expressions, 280 to 740 bound functions, 170 to 430
+proxies, 1,360 levels of flat and 1,350 of bjson. Other platforms are
+unchanged.
 
 --- a/quickjs.c
 +++ b/quickjs.c
@@ -93,7 +96,23 @@ platforms are unchanged.
      is_expr = (func_type != JS_PARSE_FUNC_STATEMENT &&
                 func_type != JS_PARSE_FUNC_VAR);
  
-@@ -44648,6 +44655,7 @@
+@@ -39130,6 +39137,7 @@
+ {
+     uint32_t tag;
+ 
++    JS_WASI_NATIVE_FRAME(160);
+     if (js_check_stack_overflow(s->ctx->rt, 0)) {
+         JS_ThrowStackOverflow(s->ctx);
+         return -1;
+@@ -40428,6 +40436,7 @@
+     uint8_t tag;
+     JSValue obj = JS_UNDEFINED;
+ 
++    JS_WASI_NATIVE_FRAME(112);
+     if (js_check_stack_overflow(ctx->rt, 0))
+         return JS_ThrowStackOverflow(ctx);
+ 
+@@ -44648,6 +44657,7 @@
      int64_t sourceIndex, elementLen;
      int present, is_array;
  
@@ -101,7 +120,7 @@ platforms are unchanged.
      if (js_check_stack_overflow(ctx->rt, 0)) {
          JS_ThrowStackOverflow(ctx);
          return -1;
-@@ -52174,6 +52182,7 @@
+@@ -52174,6 +52184,7 @@
      JSProxyData *s = JS_GetOpaque(obj, JS_CLASS_PROXY);
      JSValue method;
  
