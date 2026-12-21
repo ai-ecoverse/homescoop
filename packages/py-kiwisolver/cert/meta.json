@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.125.0",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils",
@@ -9,7 +9,7 @@
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-10",
     "@ai-ecoverse/wasm-coreutils@9.12.0-4",
-    "@ai-ecoverse/wasix-python@3.15.0-1"
+    "@ai-ecoverse/wasix-python@3.15.3-6"
   ],
   "patches": {
     "kiwisolver-wasm-call-signatures.patch": "the 17 METH_NOARGS methods and 4 strength getters get CPython's second parameter; cert/solver.mjs calls every one of them (1.5.1-6 traps at the first), py-matplotlib/cert/constrained.mjs runs constrained layout through them, and test/call-signatures.test.mjs checks the side module's method and getset tables"
@@ -17,15 +17,16 @@
   "checklist": [
     "cert/import.mjs: import kiwisolver 1.5.1 from /node_modules/@ai-ecoverse/py-kiwisolver, found by discovery without PYTHONPATH, no nested python; its side module imports",
     "cert/solver.mjs: import kiwisolver (1.5.1); strength.weak/medium/strong/required are 1, 1000, 1e6, 1001001000; a Solver with required, strong and weak constraints and a strong edit variable (suggestValue 150) solves left 150, width 300, right 450, mid 300; hasConstraint/hasEditVariable; Constraint op/strength/violated/expression, Expression constant/value/terms, Term variable/coefficient/value, Variable name/context/setContext/value, Solver dumps/reset. 1.5.1-6: the first strength getter ends python with 'wasm trap: function signature mismatch', rc 134 (NEGATIVE.md)",
+    "cert/errors.mjs (homescoop#821, #1203): every C++ exception kiwi's solver throws reaches python through the side module's legacy wasm EH as its kiwisolver.exceptions class with the constraint or variable as args[0]: UnsatisfiableConstraint (str '1 * x + -5 <= 0 | strength = 1.001e+09', the constraint not kept), DuplicateConstraint, UnknownConstraint, UnknownEditVariable from suggestValue and removeEditVariable, DuplicateEditVariable, and BadRequiredStrength with its C++ what() 'A required strength cannot be used in this context.'; the solver then solves a strong edit variable (42); 2000 UnsatisfiableConstraint throws in a row are all caught and the solver keeps z == 7; a 300-variable chain gives 299; repr(2 * x + 3) and strength.create(1, 2, 3) 1002003. Values from native CPython 3.15.3 with the kiwisolver 1.5.1 cp315 wheel. 1.5.1-13's side module with its catch clauses stripped (binaryen wasm-opt --strip-eh) ends python at the first throw, rc 70 with an uncaught WebAssembly.Exception, while import.mjs, solver.mjs and notices.mjs still pass (NEGATIVE.md)",
     "test/call-signatures.test.mjs: the package has one side module; its 27 PyMethodDef and 4 PyGetSetDef entries all have the arity CPython calls them with (1.5.1-6: 21 mismatches)",
-    "1.5.1-9 (homescoop#890, #984): built from the PyPI sdist again (no repack:), against wasix-python 3.14.2-27's headers (was -16, an expired input), with wasixcc on wasix-sysroot 2025.9.30-34 through build.sh's HOMESCOOP_WASIX_SYSROOT_VERSION/SHA override until #984 flips the default; build.sh checks that the dependency is >=<headers' version> <3.14.3. import.mjs, solver.mjs and matplotlib.mjs as before",
     "python-range.mjs (homescoop#702): the tarball takes wasix-python >=3.15.0-1 <3.15.1",
     "1.5.1-10 (homescoop#761, the cp315 wave; npm-tag python3.15): kiwisolver 1.5.1 from the sdist against wasix-python 3.15.0-1, wasix-sysroot -38 with the sysroot's libc++ headers (phase B); kiwisolver-wasm-call-signatures.patch unchanged. the cp314 line's matplotlib spec isn't carried over: no cp315 matplotlib exists yet, and py-matplotlib3.15's cert runs constrained layout on this package",
     "cert/notices.mjs (homescoop#815): THIRD-PARTY-NOTICES.md names cppy 1.3.1 (BSD-3-Clause), whose headers _cext compiles in, with its licence text",
     "1.5.1-11 (homescoop#761, the fold): packages/py-kiwisolver3.15 moved over packages/py-kiwisolver after the python3.15 -> latest flip; no npm-tag, the recipe and package name lose the 3.15 suffix (package.json homescoop.recipe, repository.directory), so the revision moves on; same sources and build as 1.5.1-10; every spec as before",
     "cert kernel 1.125.0 (homescoop#1292): was 1.100.3, below the engines floor of the wasix-python it installs (3.15: >=1.120.0, >=1.122.3 from 3.15.0-2), so the kernel would refuse python; the cert-kernel-floor allowlist line goes",
     "1.5.1-12 (homescoop#1323): the patches map names py-matplotlib's cert/constrained.mjs for the constrained-layout run (the old kiwisolver matplotlib spec went with the cp315 dir); a meta and description change, same sources and build",
-    "1.5.1-13 (homescoop#1939): packaging-only repack of 1.5.1-12 (repack.from, README.md) with @ai-ecoverse/wasix-python as the series range pythonSeries('3.15.0-1'), the 3.15.0-1 line and every 3.15.Z-1 line through 3.15.29, instead of >=3.15.0-1 <3.15.1. scripts/browser-cert/python-range.mjs: the tarball resolves one python with 3.15.0-1, with the newest in needsInstall and with stand-ins 3.15.1-1 and 3.15.29-1. 1.5.1-12 nests a second python under the 3.15.1-1 stand-in (NEGATIVE.md)"
+    "1.5.1-13 (homescoop#1939): packaging-only repack of 1.5.1-12 (repack.from, README.md) with @ai-ecoverse/wasix-python as the series range pythonSeries('3.15.0-1'), the 3.15.0-1 line and every 3.15.Z-1 line through 3.15.29, instead of >=3.15.0-1 <3.15.1. scripts/browser-cert/python-range.mjs: the tarball resolves one python with 3.15.0-1, with the newest in needsInstall and with stand-ins 3.15.1-1 and 3.15.29-1. 1.5.1-12 nests a second python under the 3.15.1-1 stand-in (NEGATIVE.md)",
+    "cert needsInstall @ai-ecoverse/wasix-python@3.15.3-6 (homescoop#821), npm's newest in the series range (was 3.15.0-1, the floor, which python-range.mjs still covers), so the PR run certifies the top of the range; cert kernel 1.195.29 (was 1.125.0), wasix-python 3.15.3-6's engines floor and its own cert kernel; with 1.125.0, scripts/cert-kernel-floor.mjs fails. Cert-only: the published 1.5.1-13 tarball is certified as is"
   ],
   "ci": [
     "node scripts/browser-cert/python-range.mjs py-kiwisolver"

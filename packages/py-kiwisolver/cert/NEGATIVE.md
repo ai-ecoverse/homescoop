@@ -1,5 +1,26 @@
 # py-kiwisolver: negative proof
 
+## errors.mjs: a side module that catches nothing ends python at its first throw (homescoop#821, #1203; 2026-12-21)
+
+Before errors.mjs, no spec made the solver throw. The fixture is npm's `@ai-ecoverse/py-kiwisolver@1.5.1-13` tarball (sha256 3f181306…c4575), with its `_cext.cpython-315-wasm32-wasix.so` run through binaryen 132's `wasm-opt -g --detect-features --strip-eh`. That removes the side module's 351 legacy `try` blocks, its 233 `rethrow`s and its `env.__cpp_exception` tag import. kiwi's `throw`s still reach `__cxa_throw` in python.wasm, but nothing in the side module catches them. The fixture stands in for a rebuild whose side module no longer catches what python.wasm's libc++abi throws.
+
+`node scripts/browser-cert/run.mjs --package py-kiwisolver --tarball <fixture> --users enforce`, on slicc-kernel 1.195.29 with wasix-python 3.15.3-6 (this PR's cert/meta.json):
+
+- **catch clauses stripped:** `cert/errors.mjs` fails at the first `UnsatisfiableConstraint`:
+
+  ```
+  browser-cert: FAIL packages/py-kiwisolver/cert/errors.mjs
+  AssertionError [ERR_ASSERTION]: rc=70 stderr=[object WebAssembly.Exception]
+  ```
+
+  `import.mjs`, `notices.mjs` and `solver.mjs` still pass, which is the gap #821 describes.
+- **control, the same module through `wasm-opt -g --detect-features` with no pass:** all four specs pass.
+- **npm's 1.5.1-13 as published:** all four pass, and again on the floor python 3.15.0-1 (`python-range.mjs`).
+
+The expected values come from native CPython 3.15.3 (python-build-standalone 20261215) with the kiwisolver 1.5.1 cp315 macOS arm64 wheel. CPython 3.14.2 with the cp314 wheel prints the same output.
+
+With the old cert kernel, 1.125.0, and the new needsInstall, wasix-python 3.15.3-6, `node scripts/cert-kernel-floor.mjs` fails: `kernel @ai-ecoverse/slicc-kernel@1.125.0 is below @ai-ecoverse/wasix-python@3.15.3-6's engines.slicc-kernel >=1.195.29`.
+
 ## python-range.mjs: 1.5.1-12 nests a second python under a later 3.15 patch release (1.5.1-13; homescoop#1939; 2026-11-18)
 
 npm `@ai-ecoverse/py-kiwisolver@1.5.1-12` takes wasix-python as the patch-line range. `npm install --package-lock-only` of its tarball beside a stand-in `@ai-ecoverse/wasix-python` 3.15.2-1 (a package.json-only tarball, `python-range.mjs`'s `fakePython`) resolves a second python from the registry: `node_modules/@ai-ecoverse/py-kiwisolver/node_modules/@ai-ecoverse/wasix-python` 3.15.0-10. `_slicc_site` refuses a py-\* whose python isn't the one running, so on wasix-python 3.15.2-1 its import would fail. 1.5.1-13's repack, with the series range, resolves one python, at the top level, with 3.15.1-1, 3.15.2-1 and 3.15.29-1 stand-ins and with the floor and newest from npm.
