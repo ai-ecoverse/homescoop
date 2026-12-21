@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-emscripten",
-  "version": "6.0.9-32",
+  "version": "6.0.9-33",
   "description": "Emscripten 6.0.9, the C and C++ to WebAssembly compiler (emcc), run on wasix-python.",
   "license": "MIT",
   "repository": {
@@ -63,7 +63,7 @@
     "acorn-import-phases": "^1.0.4"
   },
   "engines": {
-    "slicc-kernel": ">=1.122.3"
+    "slicc-kernel": ">=1.195.29"
   },
   "slicc": {
     "abi": "emscripten",
