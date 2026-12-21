@@ -4,7 +4,7 @@
   "description": "GNU bash 5.3, the shell, with line editing, history, completion and job control.",
   "license": "GPL-3.0-or-later",
   "engines": {
-    "slicc-kernel": ">=1.206.0"
+    "slicc-kernel": ">=1.206.2"
   },
   "repository": {
     "type": "git",

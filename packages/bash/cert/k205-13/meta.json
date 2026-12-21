@@ -4,6 +4,6 @@
   "needs": [],
   "glueByPath": false,
   "checklist": [
-    "floor.mjs on slicc-kernel 1.205.13, the last release below engines >=1.206.0 (homescoop#655): bash --version, bash -c, sh -c and bin/bash run by path are refused with rc 126 and \"needs slicc-kernel >=1.206.0; this kernel is 1.205.13\". The kernel refuses the glue by path too, so this leg's glue-by-path check is off (glueByPath false): floor.mjs asserts the refusal instead"
+    "floor.mjs on slicc-kernel 1.205.13, a release below engines >=1.206.2 and the last before 1.206.0 (homescoop#655, #2738): bash --version, bash -c, sh -c and bin/bash run by path are refused with rc 126 and \"needs slicc-kernel >=1.206.2; this kernel is 1.205.13\". The kernel refuses the glue by path too, so this leg's glue-by-path check is off (glueByPath false): floor.mjs asserts the refusal instead"
   ]
 }

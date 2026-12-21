@@ -11,7 +11,7 @@ const arg = (n) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const tarball = arg('--tarball');
-const kernelSpec = arg('--kernel') ?? '@ai-ecoverse/slicc-kernel@1.206.0';
+const kernelSpec = arg('--kernel') ?? '@ai-ecoverse/slicc-kernel@1.206.2';
 const rounds = Number(arg('--rounds') ?? 3);
 assert.ok(tarball, 'usage: resize-enter.mjs --tarball <package.tgz> [--kernel <spec>] [--rounds <n>]');
 const sh = (cmd, argv) => execFileSync(cmd, argv, { stdio: ['ignore', 'pipe', 'inherit'] }).toString();
