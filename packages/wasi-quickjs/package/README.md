@@ -39,18 +39,32 @@ with five patches:
   that unbounded recursion throws a `RangeError` you can catch in a browser
   and in the async process host too, where the wasm engine's own stack is
   smaller and upstream's limit let it run out first (the process ended).
-  About 750 nested JS calls fit. `--stack-size <KiB>` sets another limit;
-  above about 400 the process can end instead of throwing.
+  About 780 nested JS calls fit. `--stack-size <KiB>` sets another limit,
+  and every depth below grows with it; in a browser, from about 384 the
+  process can end instead of throwing, and from 512 there is no limit.
 - **Deep nesting.** Each level of `JSON.parse`, `JSON.stringify`, a
   regexp's groups, source code (in `eval` or a script), a chain of bound
   functions or proxies, `flat`, and `bjson.write` and `bjson.read` also
   counts its share of the wasm engine's stack towards that limit, so
   anything nested too deep throws as upstream does (`RangeError`, or a
   `SyntaxError` for a regexp and some source) where the process used to
-  end. About 1,200 levels of JSON, 600 nested regexp groups, 120 levels of
-  brackets or parentheses in source (50 of nested functions), 280 chained
-  bound functions, 170 nested proxies, 1,300 levels of `flat` and 1,300 of
-  `bjson` fit.
+  end. About 1,200 levels of JSON and 600 nested regexp groups fit; the
+  table below has the rest, each at about 60% of the depth at which
+  0.18.0-2 ended the process in Chromium.
+
+Nesting depth at which an error is thrown, with the default 256 KiB limit:
+
+| Nested | Upstream's native qjs, 256 KiB | 0.18.0-2 in Chromium: the process ended at | This build |
+| --- | --- | --- | --- |
+| Brackets, parentheses, calls, object literals, templates in source | 190 to 230 | 320 to 350 | 200 to 210 |
+| Function expressions in source | 87 | 142 | 85 |
+| Arrow functions, blocks, `if` statements | 700 to 1,150 | 1,240 to 1,810 | 770 to 1,020 |
+| Unary operators, ternaries | 1,790 to 2,690 | 3,170 to 4,510 | 2,030 to 2,700 |
+| Bound functions (call, `new`, `instanceof`) | 200 to 1,360 | 540 to 1,540 | 330 to 1,020 |
+| Proxies, depending on the trap | 180 to 3,260, three traps never | 540 to 4,540 (two traps threw first) | 330 to 2,740 |
+| `flat` | 960 | 2,050 | 1,260 |
+| `bjson.write`, `bjson.read` | 1,350 to 1,480 | 3,020 | 1,820 |
+| JS function calls | 250 | threw at 780 | 780 |
 
 **Memory.** The module's initial memory is 704 KiB (11 wasm pages): the
 linker's minimum, static data plus 512 KiB of C stack. The heap grows as a

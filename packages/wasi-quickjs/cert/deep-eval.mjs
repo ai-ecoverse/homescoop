@@ -45,18 +45,18 @@ export default async function (ctx) {
   assert.equal(r.stdout, 'RangeError: Maximum call stack size exceeded\n', out('eval of 1,000 nested arrays (0005)', r));
 
   const works = [
-    'const a = eval("[".repeat(100) + "]".repeat(100));',
-    'const o = eval("(" + "{a:".repeat(100) + "1" + "}".repeat(100) + ")");',
-    'let f = eval("(function () { return ".repeat(40) + "1" + " })".repeat(40));',
-    'for (let i = 0; i < 40; i++) f = f();',
+    'const a = eval("[".repeat(190) + "]".repeat(190));',
+    'const o = eval("(" + "{a:".repeat(190) + "1" + "}".repeat(190) + ")");',
+    'let f = eval("(function () { return ".repeat(76) + "1" + " })".repeat(76));',
+    'for (let i = 0; i < 76; i++) f = f();',
     'console.log(JSON.stringify(a).length, JSON.stringify(o).length, f,',
-    '  eval("(".repeat(100) + "7" + ")".repeat(100)),',
-    '  eval("!".repeat(1000) + "1"),',
-    '  eval("{".repeat(500) + "6" + "}".repeat(500)),',
-    '  eval("`${".repeat(100) + "5" + "}`".repeat(100)));',
+    '  eval("(".repeat(190) + "7" + ")".repeat(190)),',
+    '  eval("!".repeat(2400) + "1"),',
+    '  eval("{".repeat(780) + "6" + "}".repeat(780)),',
+    '  eval("`${".repeat(180) + "5" + "}`".repeat(180)));',
   ].join('\n');
   r = await run(['qjs', '-e', works], { cwd: '/home' });
-  assert.equal(r.status, 0, out('eval nested 100 deep', r));
-  assert.equal(r.stdout, '200 601 1 7 true 6 5\n', out('eval nested 100 deep', r));
-  console.log('deep-eval: source nested 100,000 deep in eval throws RangeError (or the parser\'s SyntaxError) instead of ending the process, 1,000 nested arrays throw as upstream; 100 levels, 40 nested functions, 500 blocks and 1,000 unary operators parse and run');
+  assert.equal(r.status, 0, out('eval nested 180 to 2,400 deep', r));
+  assert.equal(r.stdout, '380 1141 1 7 true 6 5\n', out('eval nested 180 to 2,400 deep', r));
+  console.log('deep-eval: source nested 100,000 deep in eval throws RangeError (or the parser\'s SyntaxError) instead of ending the process, 1,000 nested arrays throw as upstream; 190 levels of brackets, 180 templates, 76 nested functions, 780 blocks and 2,400 unary operators parse and run');
 }

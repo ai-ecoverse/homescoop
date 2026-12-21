@@ -68,11 +68,13 @@ about:
     js_parse_postfix_expr, js_parse_unary, js_parse_assign_expr2,
     js_parse_statement_or_decl, js_parse_function_decl2,
     js_call_bound_function, JS_OrdinaryIsInstanceOf, get_proxy_method,
-    JS_FlattenIntoArray, JS_WriteObjectRec and JS_ReadObjectRec reserve
-    112 to 1,584 bytes of linear memory, so each level counts at least
-    about three quarters of its V8 frames, and QuickJS's own checks throw
-    (RangeError, or the parser's SyntaxError) after about 128 levels of
-    bracketed source, 55 nested function expressions, 280 bound
-    functions, 170 proxies, 1,360 levels of flat or 1,350 of bjson.
+    seven js_proxy_* traps, JS_FlattenIntoArray, JS_WriteObjectRec and
+    JS_ReadObjectRec reserve 48 to 912 bytes of linear memory, sized from
+    the depth at which each construct ran Chromium's process worker out
+    of stack without them, so QuickJS's own checks throw (RangeError, or
+    the parser's SyntaxError) at 56% to 67% of that depth: about 210
+    levels of bracketed source, 85 nested function expressions, 330 to
+    1,020 bound functions, 330 to 2,740 proxies, 1,260 levels of flat and
+    1,820 of bjson.
     THIRD-PARTY-NOTICES.md has wasi-libc (wasi-sdk-34), musl, cloudlibc,
     compiler-rt's builtins and the Unicode data in libunicode-table.h.

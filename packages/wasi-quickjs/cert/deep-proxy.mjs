@@ -26,14 +26,14 @@ export default async function (ctx) {
 
   const works = [
     'let t = {}, p = t, q = function (a) { return a * 2 };',
-    'for (let i = 0; i < 100; i++) { p = new Proxy(p, {}); q = new Proxy(q, {}); }',
+    'for (let i = 0; i < 300; i++) { p = new Proxy(p, {}); q = new Proxy(q, {}); }',
     'p.x = 21;',
     'Object.defineProperty(p, "y", { value: 2, enumerable: true, configurable: true });',
     'const d = Object.getOwnPropertyDescriptor(p, "x");',
     'console.log(t.x, p.x, "x" in p, Reflect.ownKeys(p).join(), d.value, delete p.y, Object.keys(t).join(), q(21), typeof new q(1), Object.setPrototypeOf(p, null) === p, Object.getPrototypeOf(t));',
   ].join('\n');
   r = await run(['qjs', '-e', works], { cwd: '/home' });
-  assert.equal(r.status, 0, out('proxies 100 deep', r));
-  assert.equal(r.stdout, '21 21 true x,y 21 true x 42 object true null\n', out('proxies 100 deep', r));
-  console.log('deep-proxy: get, set, has, deleteProperty, ownKeys, apply, construct, getOwnPropertyDescriptor, defineProperty and setPrototypeOf through 100,000 nested proxies throw RangeError instead of ending the process; 100 nested proxies forward every one');
+  assert.equal(r.status, 0, out('proxies 300 deep', r));
+  assert.equal(r.stdout, '21 21 true x,y 21 true x 42 object true null\n', out('proxies 300 deep', r));
+  console.log('deep-proxy: get, set, has, deleteProperty, ownKeys, apply, construct, getOwnPropertyDescriptor, defineProperty and setPrototypeOf through 100,000 nested proxies throw RangeError instead of ending the process; 300 nested proxies forward every one');
 }

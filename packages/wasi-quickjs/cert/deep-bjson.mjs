@@ -32,13 +32,13 @@ export default async function (ctx) {
     make,
     'const depth = (v) => { let d = 0; while (v && typeof v === "object") { d++; v = Array.isArray(v) ? v[0] : v.a; } return d; };',
     'let a = [], o = {};',
-    'for (let i = 0; i < 1000; i++) { a = [a]; o = { a: o }; }',
+    'for (let i = 0; i < 1600; i++) { a = [a]; o = { a: o }; }',
     'const wa = bjson.write(a), wo = bjson.write(o);',
-    'const ra = arrays(1000), ro = objects(1000);',
+    'const ra = arrays(1600), ro = objects(1600);',
     'console.log(depth(bjson.read(wa, 0, wa.byteLength)), depth(bjson.read(wo, 0, wo.byteLength)), depth(bjson.read(ra, 0, ra.byteLength)), depth(bjson.read(ro, 0, ro.byteLength)));',
   ].join('\n');
   r = await run(['qjs', '-e', works], { cwd: '/home' });
-  assert.equal(r.status, 0, out('bjson 1000 deep', r));
-  assert.equal(r.stdout, '1001 1001 1000 1001\n', out('bjson 1000 deep', r));
-  console.log('deep-bjson: bjson.write and bjson.read of arrays and objects nested 100,000 deep throw RangeError instead of ending the process, 10,000 nested arrays throw in bjson.write as upstream; 1,000 levels round-trip');
+  assert.equal(r.status, 0, out('bjson 1600 deep', r));
+  assert.equal(r.stdout, '1601 1601 1600 1601\n', out('bjson 1600 deep', r));
+  console.log('deep-bjson: bjson.write and bjson.read of arrays and objects nested 100,000 deep throw RangeError instead of ending the process, 10,000 nested arrays throw in bjson.write as upstream; 1,600 levels round-trip');
 }

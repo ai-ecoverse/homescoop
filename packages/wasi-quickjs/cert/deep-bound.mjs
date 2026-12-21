@@ -14,12 +14,12 @@ export default async function (ctx) {
   const works = [
     'function C(x, y) { if (!new.target) return [x, y]; this.x = x; }',
     'let f = C.bind(null, 7);',
-    'for (let i = 0; i < 199; i++) f = f.bind(null);',
+    'for (let i = 0; i < 299; i++) f = f.bind(null);',
     'const o = new f(8);',
     'console.log(o.x, o instanceof f, o instanceof C, ({}) instanceof f, f(9).join(), f.name.length, f.length);',
   ].join('\n');
   r = await run(['qjs', '-e', works], { cwd: '/home' });
-  assert.equal(r.status, 0, out('200 chained bound functions', r));
-  assert.equal(r.stdout, '7 true true false 7,9 1201 1\n', out('200 chained bound functions', r));
-  console.log('deep-bound: calling, constructing and instanceof through 100,000 chained bound functions throw RangeError instead of ending the process; a chain of 200 works');
+  assert.equal(r.status, 0, out('300 chained bound functions', r));
+  assert.equal(r.stdout, '7 true true false 7,9 1801 1\n', out('300 chained bound functions', r));
+  console.log('deep-bound: calling, constructing and instanceof through 100,000 chained bound functions throw RangeError instead of ending the process; a chain of 300 works');
 }

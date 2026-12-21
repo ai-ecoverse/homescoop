@@ -13,12 +13,12 @@ export default async function (ctx) {
 
   const works = [
     'let a = [1];',
-    'for (let i = 0; i < 1000; i++) a = [a, i];',
+    'for (let i = 0; i < 1100; i++) a = [a, i];',
     'const all = a.flat(Infinity);',
-    'console.log(all.length, all[0], all[1000], JSON.stringify(a.flat(999)[0]), a.flat(1000).length);',
+    'console.log(all.length, all[0], all[1100], JSON.stringify(a.flat(1099)[0]), a.flat(1100).length);',
   ].join('\n');
   r = await run(['qjs', '-e', works], { cwd: '/home' });
-  assert.equal(r.status, 0, out('flat 1000 deep', r));
-  assert.equal(r.stdout, '1001 1 999 [1] 1001\n', out('flat 1000 deep', r));
-  console.log('deep-flat: flat(Infinity) and flat(100000) of arrays nested 100,000 deep throw RangeError instead of ending the process; 1,000 levels flatten');
+  assert.equal(r.status, 0, out('flat 1100 deep', r));
+  assert.equal(r.stdout, '1101 1 1099 [1] 1101\n', out('flat 1100 deep', r));
+  console.log('deep-flat: flat(Infinity) and flat(100000) of arrays nested 100,000 deep throw RangeError instead of ending the process; 1,100 levels flatten');
 }
