@@ -79,15 +79,18 @@ function name(dn) {
 const extension = (id, critical, value) =>
   critical ? seq(oid(id), TRUE, octets(value)) : seq(oid(id), octets(value));
 
-/** The BIT STRING of a SubjectPublicKeyInfo (EC: 0x04 || X || Y). */
+function contentAt(der, at) {
+  const first = der[at + 1];
+  const n = first & 0x80 ? first & 0x7f : 0;
+  const start = at + 2 + n;
+  return { start, end: start + (n ? der.readUIntBE(at + 2, n) : first) };
+}
+
 function publicKeyBits(spki) {
-  // SEQUENCE { SEQUENCE algorithm, BIT STRING key }: the key is the tail.
   const der = Buffer.from(spki);
-  const algLen = der[3] + 2; // the algorithm SEQUENCE is short-form
-  const key = der.subarray(2 + algLen);
-  const lenByte = key[1];
-  const start = lenByte & 0x80 ? 2 + (lenByte & 0x7f) : 2;
-  return key.subarray(start + 1);
+  const algorithm = contentAt(der, contentAt(der, 0).start);
+  const key = contentAt(der, algorithm.end);
+  return der.subarray(key.start + 1, key.end);
 }
 
 const keyId = (spki) => createHash('sha1').update(publicKeyBits(spki)).digest();
@@ -166,8 +169,9 @@ const DAY = 86400_000;
  * `issue(host, spki, { notBefore, notAfter, san, eku })` signs a leaf: `san:
  * 'dns'` writes an IP literal as a dNSName, `eku` replaces serverAuth.
  */
-export function makeCa(commonName = 'homescoop tls-engine cert CA', { parent, pathLen = 0 } = {}) {
-  const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-384' });
+export function makeCa(commonName = 'homescoop tls-engine cert CA', { parent, pathLen = 0, keyOptions = { type: 'ec', namedCurve: 'P-384' } } = {}) {
+  const { type, ...options } = keyOptions;
+  const { privateKey, publicKey } = generateKeyPairSync(type, options);
   const spki = publicKey.export({ type: 'spki', format: 'der' });
   const dn = { organization: 'homescoop', commonName };
   const now = Date.now();

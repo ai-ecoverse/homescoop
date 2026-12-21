@@ -18,6 +18,7 @@ const TOO_LARGE = -0x10000;
 const REQUEST_CERT = 1;
 const REQUIRE_CERT = 2;
 const NOT_TRUSTED = 0x08;
+const EXPIRED = 0x01;
 const CLIENT_AUTH = '1.3.6.1.5.5.7.3.2';
 const NEW_EXPORTS = ['_tls_leaf_import', '_tls_server_new', '_tls_sni'];
 const SELECT = 4;
@@ -650,7 +651,7 @@ function converse(client, server) {
     }
     if (!moved && (clientResult !== 0 || serverResult !== 0)) break;
   }
-  const outcome = { clientDone, clientResult, serverResult, alert: engine.m._tls_last_alert(client.ptr) };
+  const outcome = { clientDone, clientResult, serverResult, alert: engine.m._tls_last_alert(client.ptr), serverDone: server.done, serverVerify: server.verify };
   client.free();
   server.free();
   return outcome;
@@ -1423,4 +1424,146 @@ describe('tls_server_select is unchanged: the client CA and cert flags stay tls_
       }
     });
   }
+});
+
+describe('tls_server_new: expired and chained client certificates, the client_ca reference, repeated REQUIRE_CERT handshakes, and the SNI and ALPN length limits (homescoop#1041)', () => {
+  const DAY = 86400_000;
+  const certFrom = (ca, cn, opts = {}) => {
+    const { privateKey, publicKey } = generateKeyPairSync('ec', { namedCurve: 'P-384' });
+    const der = ca.issue(cn, publicKey.export({ type: 'spki', format: 'der' }), { eku: CLIENT_AUTH, ...opts });
+    return { der, cert: pem(der), key: privateKey.export({ type: 'pkcs8', format: 'pem' }) };
+  };
+  const pinned = (version) => ({ servername: 'server.test', ca: ecLeaf.pem, minVersion: version, maxVersion: version });
+
+  for (const version of ['TLSv1.3', 'TLSv1.2']) {
+    test(`over ${version}: an expired client certificate finishes a REQUEST_CERT handshake with tls_verify_result EXPIRED and its DER in tls_peer_der, and fails a REQUIRE_CERT one with certificate_expired (45)`, async () => {
+      const leaf = imported(ecLeaf);
+      const expired = certFrom(clientCa, 'expired.test', { notBefore: new Date(Date.now() - 3 * DAY), notAfter: new Date(Date.now() - DAY) });
+      const asked = engine.server(leaf, { ca: clientStore, flags: REQUEST_CERT });
+      const a = await serve(asked, { ...pinned(version), cert: expired.cert, key: expired.key });
+      assert.ok(served(a), `REQUEST_CERT: ${a.err?.code} ${engine.strerror(a.state.error ?? 0)}`);
+      assert.equal(asked.verify, EXPIRED, `tls_verify_result 0x${asked.verify.toString(16)}`);
+      assert.deepEqual(asked.peers, [Buffer.from(expired.der)]);
+      asked.free();
+      const required = engine.server(leaf, { ca: clientStore, flags: REQUIRE_CERT });
+      const r = await serve(required, { ...pinned(version), cert: expired.cert, key: expired.key });
+      assert.equal(served(r), false, 'REQUIRE_CERT served an expired certificate');
+      assert.match(String(r.err?.code), /CERTIFICATE_EXPIRED/, `${r.err?.code} ${r.err?.message}`);
+      assert.ok(r.state.error < 0);
+      assert.equal(required.done, false);
+      required.free();
+      engine.m._tls_leaf_free(leaf);
+    });
+
+    test(`over ${version}: a client chain through an intermediate, with only the root in client_ca: REQUIRE_CERT takes leaf plus intermediate (tls_peer_der gives both) and refuses the leaf alone with unknown_ca (48)`, async () => {
+      const leaf = imported(ecLeaf);
+      const root = makeCa('homescoop tls-engine client root', { pathLen: 1 });
+      const mid = makeCa('homescoop tls-engine client intermediate', { parent: root });
+      const store = engine.store([root.der]);
+      const chained = certFrom(mid, 'chained.test');
+      const whole = engine.server(leaf, { ca: store, flags: REQUIRE_CERT });
+      const w = await serve(whole, { ...pinned(version), cert: chained.cert + mid.pem, key: chained.key });
+      assert.ok(served(w), `leaf plus intermediate: ${w.err?.code} ${engine.strerror(w.state.error ?? 0)}`);
+      assert.equal(whole.verify, 0);
+      assert.deepEqual(whole.peers, [Buffer.from(chained.der), Buffer.from(mid.der)]);
+      whole.free();
+      const alone = engine.server(leaf, { ca: store, flags: REQUIRE_CERT });
+      const a = await serve(alone, { ...pinned(version), cert: chained.cert, key: chained.key });
+      assert.equal(served(a), false, 'the leaf alone was served');
+      assert.match(String(a.err?.code), /UNKNOWN_CA/, `${a.err?.code} ${a.err?.message}`);
+      alone.free();
+      engine.m._tls_ca_free(store);
+      engine.m._tls_leaf_free(leaf);
+    });
+  }
+
+  test('the session holds its own reference on client_ca: a store freed right after tls_server_new still verifies a REQUIRE_CERT client certificate and refuses one from another CA, on TLS 1.3 and 1.2', async () => {
+    const leaf = imported(ecLeaf);
+    const good = clientCert();
+    const stranger = clientCert(makeCa('homescoop tls-engine freed-store stranger CA'), 'stranger.test');
+    for (const version of ['TLSv1.3', 'TLSv1.2']) {
+      for (const [label, client, ok] of [['a client_ca certificate', good, true], ['a certificate from another CA', stranger, false]]) {
+        const store = engine.store([clientCa.der]);
+        const s = engine.server(leaf, { ca: store, flags: REQUIRE_CERT });
+        engine.m._tls_ca_free(store);
+        const r = await serve(s, { ...pinned(version), cert: client.cert, key: client.key });
+        assert.equal(served(r), ok, `${version}, ${label}: ${r.err?.code} ${engine.strerror(r.state.error ?? 0)}`);
+        if (ok) assert.equal(s.verify, 0);
+        s.free();
+      }
+    }
+    engine.m._tls_leaf_free(leaf);
+  });
+
+  test('200 REQUIRE_CERT handshakes, an engine client with a client certificate against a tls_server_new session, leave the heap where it was', () => {
+    const leaf = imported(ecLeaf);
+    const store = engine.store([ecLeaf.der]);
+    const good = clientCert();
+    const k = keyBytes(good.key);
+    const cycle = () => {
+      const client = engineClient(store, 'server.test');
+      assert.equal(engine.with(good.der, (c) => engine.with(k, (kp) => engine.m._tls_client_cert(client.ptr, c, good.der.length, kp, k.length, 0, 0))), 0);
+      const got = converse(client, engine.server(leaf, { ca: clientStore, flags: REQUIRE_CERT }));
+      assert.deepEqual(got, { clientDone: true, clientResult: 0, serverResult: 0, alert: -1, serverDone: true, serverVerify: 0 });
+    };
+    for (let i = 0; i < 20; i++) cycle();
+    const heap = engine.m.HEAPU8.length;
+    for (let i = 0; i < 200; i++) cycle();
+    assert.equal(engine.m.HEAPU8.length, heap, 'the heap grew');
+    engine.m._tls_ca_free(store);
+    engine.m._tls_leaf_free(leaf);
+  });
+
+  for (const version of ['TLSv1.3', 'TLSv1.2']) {
+    test(`over ${version}: a 255-byte SNI is served and tls_sni gives it; a ClientHello with a 256-byte one fails the handshake with Mbed TLS's illegal_parameter (47) and keeps no SNI`, async () => {
+      const leaf = imported(ecLeaf);
+      const label = 'a'.repeat(63);
+      const longest = [label, label, label, label].join('.');
+      assert.equal(longest.length, 255);
+      const s = engine.server(leaf);
+      const r = await serve(s, { ...pinned(version), servername: longest, anyName: true });
+      assert.ok(served(r), `255 bytes: ${r.err?.code} ${engine.strerror(r.state.error ?? 0)}`);
+      assert.equal(s.sni, longest);
+      s.free();
+      const parts = helloParts(await captureHello({ ...pinned(version), servername: 'sni.test' }));
+      const others = parts.exts.filter((e) => e.type !== 0);
+      for (const [name, refused] of [[longest, false], [`${longest}a`, true]]) {
+        const fed = engine.server(leaf);
+        fed.feed(helloRecords({ head: parts.head, exts: [sniExt(name), ...others] }));
+        const h = fed.handshake();
+        const out = fed.take();
+        if (refused) {
+          assert.ok(h < 0, `${name.length} bytes: ${h}`);
+          assert.deepEqual([...out], [21, 3, 3, 0, 2, 2, 47], `${name.length} bytes: the alert`);
+          assert.equal(fed.sni, '');
+        } else {
+          assert.equal(h, 0, `${name.length} bytes: ${h} ${engine.strerror(h)}`);
+          assert.equal(out[0], 22, 'a ServerHello');
+          assert.equal(fed.sni, name);
+        }
+        fed.free();
+      }
+      engine.m._tls_leaf_free(leaf);
+    });
+  }
+
+  test('ALPN: a 255-byte wire list (one 254-byte name, or names of 127 and 126 bytes) makes a session that agrees a name with a client offering it; a 256-byte list (one 255-byte name, or two of 127) is TLS_BADARG', async () => {
+    const leaf = imported(ecLeaf);
+    for (const [names, agreed] of [[['p'.repeat(254)], 'p'.repeat(254)], [['a'.repeat(127), 'b'.repeat(126)], 'b'.repeat(126)]]) {
+      assert.equal(wireAlpn(names).length, 255);
+      const s = engine.server(leaf, { alpn: names });
+      assert.ok(s, `a 255-byte list: ${engine.strerror(engine.error)}`);
+      const r = await serve(s, { servername: 'server.test', ca: ecLeaf.pem, ALPNProtocols: [agreed, 'h2'] });
+      assert.ok(served(r), `${r.err?.code}`);
+      assert.equal(s.alpn, agreed);
+      assert.equal(r.alpn, agreed);
+      s.free();
+    }
+    for (const names of [['p'.repeat(255)], ['a'.repeat(127), 'b'.repeat(127)]]) {
+      assert.equal(wireAlpn(names).length, 256);
+      assert.equal(engine.server(leaf, { alpn: names }), null);
+      assert.equal(engine.error, BADARG);
+    }
+    engine.m._tls_leaf_free(leaf);
+  });
 });

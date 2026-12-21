@@ -16,6 +16,8 @@ const PK_PASSWORD_REQUIRED = -0x3c00;
 const PK_PASSWORD_MISMATCH = -0x3b80;
 const PKCS5_FEATURE_UNAVAILABLE = -0x2e80;
 const ASN1_UNEXPECTED_TAG = -0x62;
+const PEM_UNKNOWN_ENC_ALG = -0x1280;
+const PK_FEATURE_UNAVAILABLE = -0x3980;
 const CLIENT_AUTH = '1.3.6.1.5.5.7.3.2';
 const KEYS = join(dirname(fileURLToPath(import.meta.url)), '..', 'keys');
 
@@ -30,6 +32,13 @@ const LUCKY = [
   { file: 'ec-camellia256.pem', pass: 'wrong 29' },
   { file: 'ec-aria-256-cbc.pem', pass: 'wrong 917' },
 ];
+const V1 = [
+  { file: 'ec-pbe-md5-des.pem', scheme: 'PBE-MD5-DES', oid: '1.2.840.113549.1.5.3' },
+  { file: 'ec-pbe-sha1-des.pem', scheme: 'PBE-SHA1-DES', oid: '1.2.840.113549.1.5.10' },
+  { file: 'ec-pbe-sha1-rc2-64.pem', scheme: 'PBE-SHA1-RC2-64', oid: '1.2.840.113549.1.5.11' },
+  { file: 'ec-pbe-sha1-3des.pem', scheme: 'PBE-SHA1-3DES', oid: '1.2.840.113549.1.12.1.3' },
+  { file: 'ec-pbe-sha1-rc4-128.pem', scheme: 'PBE-SHA1-RC4-128', oid: '1.2.840.113549.1.12.1.1' },
+].map((v) => ({ ...v, pass: `homescoop ${v.file.slice(3, -4)}` }));
 
 const CLIENT = {
   suites: ['1303', '1302', '1301', '1304', '1305', 'cca8', 'cca9', 'c02c', 'c030', 'c0ad', 'c024', 'c028', 'c00a', 'c014', 'c0af', 'c087', 'c08b', 'c073', 'c077', 'c05d', 'c061', 'c049', 'c04d', 'c02b', 'c02f', 'c0ac', 'c023', 'c027', 'c009', 'c013', 'c0ae', 'c086', 'c08a', 'c072', 'c076', 'c05c', 'c060', 'c048', 'c04c', '00ff'],
@@ -53,6 +62,21 @@ function packageDir() {
 
 const keyFile = (name) => readFileSync(join(KEYS, name), 'utf8');
 const pemBody = (text) => Buffer.from(text.replace(/-----[^-]+-----/g, '').replace(/\s/g, ''), 'base64');
+
+function schemeOid(der) {
+  const at = (p) => (der[p + 1] & 0x80 ? p + 2 + (der[p + 1] & 0x7f) : p + 2);
+  const oid = at(at(0));
+  const bytes = der.subarray(oid + 2, oid + 2 + der[oid + 1]);
+  const arcs = [Math.floor(bytes[0] / 40), bytes[0] % 40];
+  for (let i = 1, v = 0; i < bytes.length; i++) {
+    v = v * 128 + (bytes[i] & 0x7f);
+    if (!(bytes[i] & 0x80)) {
+      arcs.push(v);
+      v = 0;
+    }
+  }
+  return arcs.join('.');
+}
 
 let engine;
 let ca;
@@ -510,5 +534,62 @@ describe('the TLS configuration is 4.2.0-11\'s: the patch adds PBES2 OIDs only (
       const hex = accepted.map((c) => c.toString(16).padStart(4, '0'));
       assert.deepEqual(hex, SERVER_SUITES[kind], `${kind}: ${JSON.stringify(hex)}`);
     }
+  });
+});
+
+describe('keys the README says the engine refuses where Node may take them (homescoop#1041)', () => {
+  const refusedAtBoth = (leaf, key, pass) => {
+    const r = engine.importLeaf([leaf], key, pass);
+    const s = engine.client('server.test');
+    const own = engine.clientCert(s, [leaf], key, pass);
+    engine.m._tls_session_free(s);
+    return { importLeaf: [r.leaf, r.error, r.wiped], clientCert: [own.ret, own.wiped] };
+  };
+
+  test('traditional encrypted PEM (Proc-Type: 4,ENCRYPTED) is AES-CBC only: DEK-Info: CAMELLIA-256-CBC (an EC P-384 SEC1 and an RSA PKCS#1 key) is MBEDTLS_ERR_PEM_UNKNOWN_ENC_ALG (-0x1280, which tls_strerror does not name) at tls_leaf_import and tls_client_cert with the right, a wrong and no passphrase, where Node loads it; the same keys under DEK-Info: AES-256-CBC load', () => {
+    const pass = 'homescoop traditional pem';
+    const keys = [
+      ['EC P-384 SEC1', generateKeyPairSync('ec', { namedCurve: 'P-384' }).privateKey, 'sec1', 'EC PRIVATE KEY'],
+      ['RSA-2048 PKCS#1', generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey, 'pkcs1', 'RSA PRIVATE KEY'],
+    ];
+    for (const [kind, key, type, label] of keys) {
+      const spki = createPublicKey(key).export({ type: 'spki', format: 'der' });
+      const serverLeaf = ca.issue('server.test', spki);
+      const clientLeaf = ca.issue('client.test', spki, { eku: CLIENT_AUTH });
+      const camellia = key.export({ type, format: 'pem', cipher: 'camellia-256-cbc', passphrase: pass });
+      const lines = camellia.split('\n');
+      assert.deepEqual([lines[0], lines[1], lines[2].split(',')[0]], [`-----BEGIN ${label}-----`, 'Proc-Type: 4,ENCRYPTED', 'DEK-Info: CAMELLIA-256-CBC'], `${kind}: a traditional encrypted PEM`);
+      assert.deepEqual(createPublicKey(createPrivateKey({ key: camellia, passphrase: pass })).export({ type: 'spki', format: 'der' }), spki, `${kind}: Node loads it`);
+      for (const tried of [pass, 'not the passphrase', '']) {
+        assert.deepEqual(refusedAtBoth(serverLeaf, camellia, tried), { importLeaf: [0, PEM_UNKNOWN_ENC_ALG, true], clientCert: [PEM_UNKNOWN_ENC_ALG, true] }, `${kind}, passphrase ${JSON.stringify(tried)}`);
+      }
+      const aes = key.export({ type, format: 'pem', cipher: 'aes-256-cbc', passphrase: pass });
+      assert.match(aes, /\nDEK-Info: AES-256-CBC,/);
+      const ok = engine.importLeaf([serverLeaf], aes, pass);
+      assert.ok(ok.leaf, `${kind}, AES-256-CBC: ${engine.strerror(ok.error)}`);
+      engine.m._tls_leaf_free(ok.leaf);
+      const s = engine.client('server.test');
+      assert.deepEqual(engine.clientCert(s, [clientLeaf], aes, pass), { ret: 0, wiped: true }, `${kind}, AES-256-CBC at tls_client_cert`);
+      engine.m._tls_session_free(s);
+    }
+    assert.equal(engine.strerror(PEM_UNKNOWN_ENC_ALG), 'UNKNOWN ERROR CODE (1280)');
+  });
+
+  test('PBES1 and PKCS#12 schemes (openssl pkcs8 -topk8 -v1 PBE-MD5-DES, PBE-SHA1-DES, PBE-SHA1-RC2-64, PBE-SHA1-3DES, PBE-SHA1-RC4-128) are MBEDTLS_ERR_PK_FEATURE_UNAVAILABLE (-0x3980) at tls_leaf_import and tls_client_cert, with the right passphrase and a wrong one, for one key Node loads from the PBE-SHA1-3DES file', () => {
+    const threeDes = V1.find((v) => v.scheme === 'PBE-SHA1-3DES');
+    const spki = createPublicKey(nodeKey(threeDes.file, threeDes.pass)).export({ type: 'spki', format: 'der' });
+    const leaf = ca.issue('server.test', spki);
+    for (const { file, scheme, oid, pass } of V1) {
+      const text = keyFile(file);
+      assert.match(text, /^-----BEGIN ENCRYPTED PRIVATE KEY-----\n/, file);
+      assert.equal(schemeOid(pemBody(text)), oid, `${file} is ${scheme}`);
+      for (const tried of [pass, 'not the passphrase']) {
+        assert.deepEqual(refusedAtBoth(leaf, text, tried), { importLeaf: [0, PK_FEATURE_UNAVAILABLE, true], clientCert: [PK_FEATURE_UNAVAILABLE, true] }, `${scheme}, passphrase ${JSON.stringify(tried)}`);
+      }
+      const der = engine.importLeaf([leaf], pemBody(text), pass);
+      assert.equal(der.leaf, 0, `${scheme} as DER`);
+      assert.ok(der.error < 0 && der.error !== BADARG, `${scheme} as DER: ${der.error} ${engine.strerror(der.error)}`);
+    }
+    assert.equal(engine.strerror(PK_FEATURE_UNAVAILABLE), 'PK - Unavailable feature, e.g. RSA disabled for RSA key');
   });
 });
