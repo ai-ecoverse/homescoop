@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-impeccable`
 
-[Impeccable](https://impeccable.style) engine **0.1.47** for
+[Impeccable](https://impeccable.style) engine **0.1.49** for
 [slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm
 (`abi: "wasi"`: a module only, no Emscripten glue).
 
@@ -12,7 +12,7 @@ impeccable install --providers=claude -y   # downloads and verifies the signed s
 impeccable check
 impeccable generate-image --prompt "…" --out comps/hero.png   # needs OPENAI_API_KEY
 impeccable concept-seed --scope surface
-impeccable --version   # prints the engine version (e.g. 0.1.47)
+impeccable --version   # prints the engine version (e.g. 0.1.49)
 ```
 
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
@@ -106,22 +106,20 @@ saved.
 `context` prints the taste block from a cached `~/.impeccable/taste.json` as
 upstream does; this build never fetches one.
 
-**Telemetry** (since 0.1.34, as upstream): opted out (`impeccable telemetry
-off`, `DO_NOT_TRACK=1` or `IMPECCABLE_NO_TELEMETRY=1`), `concept-seed` sends
-no choice. Since 0.1.39, with telemetry off, impeccable still fetches design
-seeds and checks for updates; set `IMPECCABLE_OFFLINE=1` to skip those two
-requests. Before 0.1.39 an opt-out skipped both.
-`telemetry on` records `"telemetry": true`. The first `context`
-for a user nobody has told prints a `TELEMETRY_NOTICE:` paragraph for the
-agent to pass on and records `"telemetry": true` in
-`~/.impeccable/config.json`, so it is said once; `CI` or an opt-out skips it.
-Since 0.1.38 that paragraph says Impeccable learns "which visual template
-your design was inspired by, if any" (before, "which design directions
-people pick"); what is sent is the same. Since 0.1.38 a `beta` channel
-install (`IMPECCABLE_CHANNEL=beta` or `"channel": "beta"` in that file)
-names the channel in its client header and gets beta skill bundles.
-Upstream's `install` and `update` also ask a person at a terminal once;
-this build doesn't, since that question sits with the sign-in offer.
+**Telemetry** (as upstream): nothing is sent until someone answers the
+usage question. Since 0.1.49 `concept-seed` asks it first: with no answer
+saved it rolls nothing, exits 2 and prints the question for the agent to
+put to the person (`impeccable telemetry ask` prints it too), and
+`impeccable telemetry on` or `off` saves the answer in
+`~/.impeccable/config.json`. `context` no longer prints a
+`TELEMETRY_NOTICE:`, and the `"telemetry": true` that notice wrote before
+0.1.49 counts as no answer, so the question comes once more. `CI`, an
+opt-out (`telemetry off`, `DO_NOT_TRACK=1` or `IMPECCABLE_NO_TELEMETRY=1`)
+or `IMPECCABLE_OFFLINE=1` skip the question. Opted out, impeccable still
+fetches design seeds and checks for updates but sends no choice;
+`IMPECCABLE_OFFLINE=1` skips those two requests too. Since 0.1.38 a `beta`
+channel install (`IMPECCABLE_CHANNEL=beta` or `"channel": "beta"` in that
+file) names the channel in its client header and gets beta skill bundles.
 
 **HTTP** goes through the proxy that slicc's kernel names in `https_proxy`.
 The kernel does the TLS, so this build carries no TLS stack. Loopback and
@@ -180,7 +178,9 @@ running, and `walkthrough` (since 0.1.24), which needs the system's ffmpeg.
 the native engine binary, so it refuses and writes nothing. Nor is
 `hooks trust` (since 0.1.47), which approves the hooks through Codex's and
 Hermes's own CLIs: it refuses, and so do `install` and `update` with
-`--trust-hooks`, before anything is written.
+`--trust-hooks`, before anything is written. Since 0.1.49 upstream's
+`doctor` also reports older `impeccable` executables on PATH by running
+them; this build can't start them, so it never reports one.
 `--help` lists only the free commands and no `pro` row, as upstream does
 until sign-in opens, which it never does in this build; the Pro verbs still
 answer when typed. `install` registers no browser relay and offers no

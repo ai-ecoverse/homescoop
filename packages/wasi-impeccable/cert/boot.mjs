@@ -26,7 +26,7 @@ export default async function ({ run, write, read, assert }) {
   };
   const has = (r, prefix) => r.stdout.split('\n').some((l) => l.startsWith(prefix));
   const KEY = { OPENAI_API_KEY: 'sk-cert-not-a-key' };
-  const IMAGE_GEN = 'IMAGE_GEN_AVAILABLE: Prefer a harness-native image tool whenever one exists. OpenAI fallback is `impeccable generate-image --prompt "..." --out <file>` (';
+  const IMAGE_GEN = 'IMAGE_GEN_AVAILABLE: Prefer a harness-native image tool whenever one exists. OpenAI fallback is `impeccable generate-image --prompt-file <prompt.txt> --out <file>` (';
   const FOUND = 'IMAGE_TOOLS: available image converters on this machine: cwebp, ffmpeg. Use the first suitable one; never probe again this session.\n';
   const NONE = 'IMAGE_TOOLS: no image converter found (cwebp, sips, magick, ffmpeg). Ship PNG output unconverted rather than probing per image.\n';
 
@@ -69,7 +69,7 @@ export default async function ({ run, write, read, assert }) {
   assert.notEqual(await read(`${site}/comps/a.png`), null, 'comps/a.png');
 
   const offline = { IMPECCABLE_OFFLINE: '1' };
-  const gen = `- ${IMAGE_GEN}`;
+  const gen = '- IMAGE_GEN_AVAILABLE: Prefer a harness-native image tool whenever one exists. OpenAI fallback is `impeccable generate-image --prompt "..." --out <file>` (';
   const surface = await imp('concept-seed --scope surface', ['concept-seed', '--scope', 'surface'], { ...offline, ...KEY });
   assert.match(surface.stdout, /^PRESENTATION /m, show('concept-seed --scope surface', surface));
   assert.ok(surface.stdout.trimEnd().split('\n').at(-1).startsWith(gen), show('concept-seed --scope surface', surface));

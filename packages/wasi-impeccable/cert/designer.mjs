@@ -81,12 +81,50 @@ export default async function ({ run, write, assert }) {
     assert.equal(r.status, 1, show(label, r));
     assert.deepEqual(JSON.parse(r.stdout), { ok: false, error: OFF_MAC }, show(label, r));
   }
+  for (const args of [['loop', 'disconnect'], ['loop', 'disconnect', '--agent', 'claude'], ['loop', 'disconnect', '--remove-mcp'], ['loop', 'disconnect', '--agent', 'codex', '--remove-mcp'], ['loop', 'disconnect', '--agent', 'nope']]) {
+    const label = args.join(' ');
+    const r = await imp(args);
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.equal(r.stdout, '', show(label, r));
+    assert.equal(r.stderr, `${OFF_MAC}\n`, show(label, r));
+  }
+  for (const args of [['loop', 'disconnect', '--json'], ['loop', 'disconnect', '--agent', 'opencode', '--remove-mcp', '--json']]) {
+    const label = args.join(' ');
+    const r = await imp(args);
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.equal(r.stderr, '', show(label, r));
+    assert.deepEqual(JSON.parse(r.stdout), { ok: false, error: OFF_MAC, agents: [] }, show(label, r));
+  }
+  const DISCONNECT = '       impeccable loop disconnect [--agent claude|codex|cursor|copilot|opencode|antigravity] [--remove-mcp] [--json]\n';
+  for (const [args, why] of [
+    [['loop', 'disconnect', '--agent'], '--agent needs a harness name.'],
+    [['loop', 'disconnect', '--agent', 'claude', '--agent', 'codex'], '--agent may only be passed once to loop disconnect.'],
+    [['loop', 'disconnect', '--bogus'], 'Unknown argument for loop disconnect: --bogus'],
+  ]) {
+    const label = args.join(' ');
+    const r = await imp(args);
+    clean(label, r);
+    assert.equal(r.status, 1, show(label, r));
+    assert.equal(r.stdout, '', show(label, r));
+    assert.ok(r.stderr.startsWith(`${why}\nUsage: impeccable loop install `), show(label, r));
+    assert.ok(r.stderr.endsWith(`\n${DISCONNECT}`), show(label, r));
+  }
+  const bogus = await imp(['loop', 'disconnect', '--bogus', '--json']);
+  clean('loop disconnect --bogus --json', bogus);
+  assert.equal(bogus.status, 1, show('loop disconnect --bogus --json', bogus));
+  assert.equal(bogus.stderr, '', show('loop disconnect --bogus --json', bogus));
+  const bogusJson = JSON.parse(bogus.stdout);
+  assert.deepEqual([bogusJson.ok, bogusJson.agents], [false, []], show('loop disconnect --bogus --json', bogus));
+  assert.ok(bogusJson.error.startsWith('Unknown argument for loop disconnect: --bogus\nUsage: impeccable loop install ') && bogusJson.error.endsWith(DISCONNECT.trimEnd()), show('loop disconnect --bogus --json', bogus));
 
   const UPGRADE = '       impeccable loop connect --upgrade|--check [--agent claude|codex|antigravity|cursor] [--json]\n';
   const usage = await imp(['loop']);
   clean('loop', usage);
   assert.equal(usage.status, 1, show('loop', usage));
   assert.ok(usage.stderr.includes(`[--json]\n${UPGRADE}       impeccable loop connect --mcp-only `), show('loop', usage));
+  assert.ok(usage.stderr.endsWith(`\n${DISCONNECT}`), show('loop', usage));
   for (const args of [['loop', 'connect', '--upgrade'], ['loop', 'connect', '--check'], ['loop', 'connect', '--check', '--agent', 'cursor'], ['loop', 'connect', '--upgrade', '--agent', 'claude']]) {
     const label = args.join(' ');
     const r = await imp(args);

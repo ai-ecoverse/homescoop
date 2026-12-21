@@ -13,14 +13,14 @@ inputs:
   - scripts/build-common.sh
   - scripts/rust-wasm-refresh-alloc.rs
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
-version: "0.1.47"
+version: "0.1.49"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
-summary: "impeccable engine 0.1.47 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
+summary: "impeccable engine 0.1.49 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
 source:
   url: "https://github.com/pbakaus/impeccable/archive/refs/tags/engine-v{{version}}.tar.gz"
-  sha256: "6688d1a5fe0ce75867590de74d89dad0357c0c19c77dd97dbf29b2d6c9fa51ef"
+  sha256: "33281ed3d5927cc1cc775eb0011f1fdba70a73f7c1a6d67342b7c1c708a5b008"
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 80MiB
@@ -468,3 +468,33 @@ about:
     is retired on every target. The new std::process::id() calls are all in
     tests. No new crates. detect --json over the stress site ends at 80 MiB
     with the same findings as 0.1.46-1, so the heap stays at 80 MiB.
+    0.1.49-1: 0001 rebased onto engine-v0.1.49 by a three-way merge (the
+    bump skips 0.1.48). CI's patch rejected install_sign_in.rs's imports
+    (upstream moved the usage-data question out of install and update, and
+    added a Keychain migration after an interactive update, account code
+    that 0001 keeps native) and three loop_connect.rs hunks: signed_in, now
+    account's quiet sign-in status (native, with loop status's new
+    signInNeeded left null on wasm), the sign-in step and disconnect's
+    Claude session hook. New in 0.1.49 and gated on wasm: doctor, loop
+    status and update look for older impeccable executables on PATH and run
+    each one's engine-probe, through std's split_paths (which panics on
+    WASI) and std's Command, so engine_cleanup.rs's probe returns none
+    there; without that, every doctor with a PATH trapped (cert/stale.mjs).
+    Upstream moved the usage question into World Builder: an unanswered
+    concept-seed stops with exit 2 and the question for the agent, nothing
+    rolled or sent, context prints no TELEMETRY_NOTICE, answers are saved
+    with telemetryAnswered, a bare "telemetry": true (what 0.1.47-1's
+    notice wrote) is no answer, and telemetry ask prints the question. Its
+    check that the home config can be written reads std's readonly(), true
+    for every file on WASI (no permission bits in wasi-libc's stat), which
+    left telemetry off and the question unasked with the reason "user
+    config is not writable"; on wasm 0001 leaves that to the write, as
+    upstream does on a writable home (cert/telemetry.mjs,
+    test/e2e/http.test.mjs). login --auth-only refuses with login, and loop
+    disconnect's new --agent, --remove-mcp and --json answer as upstream
+    does off macOS (cert/account.mjs, cert/designer.mjs). The font
+    shorthand parser, the hook's single-quoted ignore-value hints and the
+    generate-image --prompt-file line build as is (cert/boot.mjs). The one
+    new std::process::id() call outside tests is the PATH probe's. No new
+    crates. detect --json over the stress site ends at 80 MiB with the same
+    findings as 0.1.47-1, so the heap stays at 80 MiB.

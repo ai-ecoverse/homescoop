@@ -94,7 +94,6 @@ export default async function ({ run, write, read, assert }) {
   assert.match(help.stdout, /^ {2}context +Read project context and task-focused taste$/m, show('--help', help));
   assert.doesNotMatch(help.stdout, /^ {2}taste /m, show('--help', help));
 
-  assert.deepEqual((await ls(H)).sort(), ['.impeccable', 'mono'], 'only context writes in $HOME');
-  assert.deepEqual(await ls(`${H}/.impeccable`), ['config.json'], 'only context writes in $HOME');
-  assert.equal(await read(`${H}/.impeccable/config.json`), '{\n  "telemetry": true\n}\n', "context's usage-data notice marker");
+  assert.deepEqual((await ls(H)).sort(), ['mono'], 'nothing writes in $HOME');
+  assert.equal(await read(`${H}/.impeccable/config.json`), null, 'context records no usage-data answer');
 }

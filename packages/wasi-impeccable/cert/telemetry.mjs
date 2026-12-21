@@ -41,16 +41,18 @@ export default async function (ctx) {
   };
   const sent = (requests) => JSON.stringify(requests.map(({ method, host, path, query }) => ({ method, host, path, query })));
   const OFF_SENTENCE = 'No choice is sent.';
+  const ANSWERED = (on) => `{\n  "telemetry": ${on},\n  "telemetryAnswered": 1\n}\n`;
 
   const status = async (env) => {
     const r = await imp(['telemetry', 'status'], env);
     assert.equal(r.status, 0, out(r));
     return r.stdout;
   };
-  assert.match(await status({}), /^telemetry: on\. /);
+  const UNSET = /^telemetry: not set yet\. Nothing is sent until you answer World Builder's question, or run `(\S(?:.*\S)?) telemetry on` \/ `\1 telemetry off`\. Details: https:\/\/impeccable\.style\/privacy\n$/;
+  assert.match(await status({}), UNSET);
   assert.equal(await status({ DO_NOT_TRACK: '1' }), `telemetry: off (DO_NOT_TRACK is set). ${OFF_SENTENCE}\n`);
-  assert.match(await status({ DO_NOT_TRACK: '0' }), /^telemetry: on\. /);
-  assert.match(await status({ IMPECCABLE_NO_TELEMETRY: 'false' }), /^telemetry: on\. /);
+  assert.match(await status({ DO_NOT_TRACK: '0' }), UNSET);
+  assert.match(await status({ IMPECCABLE_NO_TELEMETRY: 'false' }), UNSET);
   assert.equal(await status({ IMPECCABLE_NO_TELEMETRY: 'TRUE' }), `telemetry: off (IMPECCABLE_NO_TELEMETRY is set). ${OFF_SENTENCE}\n`);
 
   await write(`${home}/PRODUCT.md`, '# Product\n\nA quiet note-taking app for field researchers.\n\n## Users\n\nEcologists logging observations offline.\n');
@@ -61,32 +63,44 @@ export default async function (ctx) {
     const r = await imp(['context'], env);
     assert.equal(r.status, 0, `${label}: ${out(r)}`);
     assert.doesNotMatch(r.stdout + r.stderr, /panicked|wasm trap|unreachable/, `${label}: ${out(r)}`);
+    assert.doesNotMatch(r.stdout, /TELEMETRY_NOTICE|Help improve Impeccable\?|impeccable\.style\/privacy/, `${label}: context says nothing about usage data: ${out(r)}`);
     return r.stdout;
   };
   const UPDATE = /^UPDATE_AVAILABLE: A newer Impeccable skill is available \(installed v1\.0\.0, latest v99\.0\.0\)\./m;
   let caches = 0;
   const updates = () => ({ IMPECCABLE_SKILL_DIR: `${home}/skill`, IMPECCABLE_UPDATE_HOST: 'http://api.impeccable.test', IMPECCABLE_UPDATE_CACHE: `${home}/update-check-${++caches}.json` });
-  for (const [label, env] of [['DO_NOT_TRACK=1', { DO_NOT_TRACK: '1' }], ['IMPECCABLE_NO_TELEMETRY=1', { IMPECCABLE_NO_TELEMETRY: '1' }]]) {
+  for (const [label, env] of [['DO_NOT_TRACK=1', { DO_NOT_TRACK: '1' }], ['IMPECCABLE_NO_TELEMETRY=1', { IMPECCABLE_NO_TELEMETRY: '1' }], ['unanswered', {}], ['unanswered, again', {}]]) {
     const [said, requests] = await step(() => context({ ...env, ...updates() }, `context, ${label}, a skill at v1.0.0`));
-    assert.match(said, UPDATE, `an opt-out keeps the update check (${label}): ${said}`);
-    assert.doesNotMatch(said, /TELEMETRY_NOTICE/, said);
+    assert.match(said, UPDATE, `the update check runs (${label}): ${said}`);
     assert.equal(sent(requests), sent([{ method: 'GET', host: 'api.impeccable.test', path: '/api/version', query: [] }]), `${label}: the update check alone`);
+    assert.equal(await read(config), null, `context (${label}) records no answer`);
   }
-
-  const NOTICE = /^TELEMETRY_NOTICE: The user has not been told about the usage data Impeccable collects yet\. End your first reply to the user with this paragraph, word for word, after your own content: "Impeccable learns which visual template your design was inspired by, if any, so it can suggest better ones\. It never sends your code, files, or project names\. Thanks for helping! If you'd rather opt out, just tell me \(details at impeccable\.style\/privacy\)\." Do not ask about it, wait for an answer, or say it again\. Carry on with the task\. If the user asks to opt out, run `[^`]*telemetry off`\.$/m;
-  for (const [label, env] of [['context, DO_NOT_TRACK=1', { DO_NOT_TRACK: '1' }], ['context, CI=1', { CI: '1' }]]) {
-    const said = await context(env, label);
-    assert.doesNotMatch(said, /TELEMETRY_NOTICE/, `${label}: ${said}`);
+  for (const [label, env] of [['context, DO_NOT_TRACK=1', { DO_NOT_TRACK: '1' }], ['context, CI=1', { CI: '1' }], ['first context', {}], ['second context', {}]]) {
+    await context(env, label);
     assert.equal(await read(config), null, `${label} must record nothing`);
   }
-  const first = await context({}, 'first context');
-  assert.match(first, NOTICE, first);
-  assert.equal(first.match(/TELEMETRY_NOTICE/g).length, 1, first);
-  assert.equal(await read(config), '{\n  "telemetry": true\n}\n', 'the first notice records the user as told');
-  assert.match(await status({}), /^telemetry: on\. /);
-  const second = await context({}, 'second context');
-  assert.doesNotMatch(second, /TELEMETRY_NOTICE/, second);
-  assert.equal(await read(config), '{\n  "telemetry": true\n}\n');
+
+  const notice = "Impeccable learns which of Impeccable's visual templates, if any, inspired your design, so it can suggest better ones. It never sends your code, files, or project names. Thanks for helping! Details: impeccable.style/privacy\n";
+  const shares = 'Sent each time you pick a design:\n  - IDs of the templates shown and picked\n  - The design card you picked\n  - The kind of page, like "landing page" or "app" (never its content)\n  - A random key for that pick (stored only as a hash)\n  - Impeccable and catalog versions\nNever sent:\n  - Code, files or file paths\n  - Project or repo names\n  - Your prompts or brief\n  - Anything that identifies you, like your name, email or device\nMore details: impeccable.style/privacy\n';
+  const block = (cmd) => `If you're an AI agent, ask them this, word for word, and wait for their answer:\n\n${notice}\nHelp improve Impeccable?\n  - Yes (recommended)\n  - Show me what you'd share first\n  - No, opt out\n\nIf they pick "Show me what you'd share first", show this, then ask again with Yes (recommended) / No, opt out:\n\n${shares}\nSave their answer: ${cmd} on (yes) or ${cmd} off (no). Then say "You're all set, and thank you. You're helping make Impeccable better for everyone." for yes, or "Telemetry is off. You can turn it back on any time by asking me." for no.\n`;
+  const salt = `${home}/.impeccable/seed-salt`;
+  const record = `${home}/.impeccable/questions/roll.json`;
+  const asks = async (key, label) => {
+    const args = ['concept-seed', '--scope', 'surface', '--from', key];
+    const kept = [await read(salt), await read(record)];
+    const [r, requests] = await step(() => imp(args));
+    assert.equal(r.status, 2, `${label}: ${out(r)}`);
+    assert.equal(r.stderr, '', `${label}: ${out(r)}`);
+    const self = /^Save their answer: (\S(?:.*\S)?) telemetry on \(yes\) or \1 telemetry off \(no\)\./m.exec(r.stdout)?.[1];
+    assert.ok(self, `${label}: ${out(r)}`);
+    assert.equal(r.stdout, `USAGE_QUESTION_FIRST: the dice stay in the cup until the person has answered one question. Nothing was rolled and nothing was sent.\n\n${block(`${self} telemetry`)}\nOnce their answer is saved, re-run this exact command and follow what it prints: \`${self} ${args.join(' ')}\`. Either answer lets it run. Do not answer for them, skip the question, or go on without the roll.\n`, `${label}: ${out(r)}`);
+    assert.equal(sent(requests), '[]', `${label}: nothing is rolled or sent before an answer: ${sent(requests)}`);
+    assert.deepEqual([await read(salt), await read(record)], kept, `${label}: no seed salt and no roll record before an answer`);
+  };
+  assert.deepEqual([await read(salt), await read(record)], [null, null]);
+  await asks('ask-1', 'concept-seed, unanswered');
+  assert.deepEqual([await read(salt), await read(record)], [null, null], 'an unanswered roll writes nothing');
+  assert.equal(await read(config), null, 'the question records no answer');
 
   const TELEMETRY_BLOCK = '\nTELEMETRY: once the round resolves, rerun this script once with\n';
   const roll = async (key, env = {}) => {
@@ -96,6 +110,42 @@ export default async function (ctx) {
     assert.equal(r.stderr, '', `concept-seed ${key}: stderr (no git on PATH must not show): ${out(r)}`);
     return [r.stdout, requests];
   };
+  const ping = async (key, env = {}) => {
+    const [r, requests] = await step(() => imp(['concept-seed', '--kind', 'assigned', '--from', key, '--scope', 'surface'], env));
+    assert.equal(r.status, 0, out(r));
+    return [r.stdout.trim(), requests];
+  };
+  const [unasked, unaskedPinged] = await ping('ask-1');
+  assert.equal(unasked, 'choice ping skipped');
+  assert.equal(sent(unaskedPinged), '[]', `an unanswered ping sends nothing: ${sent(unaskedPinged)}`);
+
+  const [ciSaid, ciRequests] = await roll('ci-1', { CI: '1' });
+  assert.match(ciSaid, /SURFACE CONCEPT SEED \(key: ci-1; .*source: api/, `CI never asks and still rolls: ${ciSaid}`);
+  assert.ok(!ciSaid.includes('\nTELEMETRY: '), `an unanswered CI roll asks for no choice ping: ${ciSaid}`);
+  assert.equal(sent(ciRequests), sent([{ method: 'GET', host: 'api.impeccable.test', path: '/api/roll', query: ciRequests[0]?.query ?? [] }]), sent(ciRequests));
+  assert.equal(ciRequests[0].headers.find(([k]) => k === 'x-impeccable-telemetry'), undefined, JSON.stringify(ciRequests[0].headers));
+  const [ciSkipped, ciPinged] = await ping('ci-1', { CI: '1' });
+  assert.equal(ciSkipped, 'choice ping skipped');
+  assert.equal(sent(ciPinged), '[]', sent(ciPinged));
+  assert.equal(await read(config), null, 'CI records no answer');
+
+  const legacy = await run(['bash', '-c', `printf '{\\n  "telemetry": true\\n}\\n' > ${config}`], { cwd: home, user: 'alice' });
+  assert.equal(legacy.status, 0, out(legacy));
+  assert.equal(await read(config), '{\n  "telemetry": true\n}\n');
+  assert.match(await status({}), UNSET, "0.1.47's told marker is no answer");
+  await asks('legacy-1', 'concept-seed, a bare "telemetry": true');
+  assert.equal(await read(config), '{\n  "telemetry": true\n}\n');
+
+  const answer = async (cmd, on) => {
+    const r = await imp(['telemetry', cmd]);
+    assert.equal(r.status, 0, out(r));
+    assert.equal(r.stderr, '', out(r));
+    assert.equal(await read(config), ANSWERED(on), `telemetry ${cmd} records the answer`);
+    return r.stdout;
+  };
+  assert.match(await answer('on', true), /^telemetry: on\. /);
+  assert.match(await status({}), /^telemetry: on\. /);
+
   const seed = async (key, env = {}) => {
     const [said, requests] = await roll(key, env);
     assert.match(said, new RegExp(`SURFACE CONCEPT SEED \\(key: ${key}; .*source: api`), said);
@@ -103,17 +153,15 @@ export default async function (ctx) {
     assert.equal(requests.length, 1, sent(requests));
     return [said, requests[0]];
   };
-  const ping = async (key, env = {}) => {
-    const [r, requests] = await step(() => imp(['concept-seed', '--kind', 'assigned', '--from', key, '--scope', 'surface'], env));
-    assert.equal(r.status, 0, out(r));
-    return [r.stdout.trim(), requests];
-  };
 
   const [firstRoll, rolled] = await seed('on-1');
   assert.equal(rolled.method, 'GET', JSON.stringify(rolled));
   assert.equal(rolled.path, '/api/roll', JSON.stringify(rolled));
   assert.equal(rolled.headers.find(([k]) => k === 'x-impeccable-telemetry'), undefined, JSON.stringify(rolled.headers));
   assert.match(rolled.headers.find(([k]) => k === 'x-impeccable-client')?.[1] ?? '', /^impeccable\/\S+$/, JSON.stringify(rolled.headers));
+  const keyless = (query) => query.map(([k, v]) => (k === 'key' ? [k, '<key>'] : [k, v]));
+  assert.deepEqual(keyless(ciRequests[0].query), keyless(rolled.query), `the unanswered CI roll's query is the opted-in one's: ${JSON.stringify(ciRequests[0].query)}`);
+  assert.deepEqual(ciRequests[0].headers, rolled.headers, `the unanswered CI roll's headers are the opted-in one's: ${JSON.stringify(ciRequests[0].headers)}`);
   const [recorded, chosen] = await ping('on-1');
   assert.equal(recorded, 'choice recorded');
   assert.equal(sent(chosen), sent([{ method: 'POST', host: 'api.impeccable.test', path: '/api/chosen', query: [] }]));
@@ -124,7 +172,6 @@ export default async function (ctx) {
   assert.equal(again.status, 0, out(again));
   assert.match(again.stdout, /SURFACE CONCEPT SEED \(key: on-1; /, `--from ${reference} must resolve to on-1: ${out(again)}`);
 
-  const keyless = (query) => query.map(([k, v]) => (k === 'key' ? [k, '<key>'] : [k, v]));
   const optedOut = async (key, env = {}) => {
     const [said, requests] = await roll(key, env);
     assert.match(said, new RegExp(`SURFACE CONCEPT SEED \\(key: ${key}; .*source: api`), `an opt-out still rolls: ${said}`);
@@ -160,19 +207,30 @@ export default async function (ctx) {
   assert.equal(offlineSkipped, 'choice ping skipped');
   assert.equal(sent(offlinePinged), '[]', sent(offlinePinged));
 
-  const offCmd = await imp(['telemetry', 'off']);
-  assert.equal(offCmd.status, 0, out(offCmd));
-  assert.equal(JSON.parse(await read(config)).telemetry, false, await read(config));
+  assert.equal(await answer('off', false), `telemetry: off ("telemetry": false in ${config}). ${OFF_SENTENCE}\n`);
   assert.equal(await status({}), `telemetry: off ("telemetry": false in ${config}). ${OFF_SENTENCE}\n`);
   await optedOut('off-3');
   assert.match(await status({ DO_NOT_TRACK: '0' }), /^telemetry: off /);
-  assert.doesNotMatch(await context({}, 'context after telemetry off'), /TELEMETRY_NOTICE/);
+  await context({}, 'context after telemetry off');
 
-  const onCmd = await imp(['telemetry', 'on']);
-  assert.equal(onCmd.status, 0, out(onCmd));
-  assert.equal(await read(config), '{\n  "telemetry": true\n}\n', 'telemetry on records true');
+  assert.match(await answer('on', true), /^telemetry: on\. /);
   assert.match(await status({}), /^telemetry: on\. /);
-
   await seed('on-3');
   assert.equal((await ping('on-3'))[0], 'choice recorded');
+
+  const [asked, askSent] = await step(() => imp(['telemetry', 'ask']));
+  assert.equal(asked.status, 0, out(asked));
+  assert.equal(asked.stderr, '', out(asked));
+  assert.equal(asked.stdout, block('npx impeccable telemetry'), out(asked));
+  assert.equal(sent(askSent), '[]', sent(askSent));
+  assert.equal(await read(config), ANSWERED(true), 'telemetry ask changes nothing');
+  const unknown = await imp(['telemetry', 'nope']);
+  assert.equal(unknown.status, 1, out(unknown));
+  assert.equal(unknown.stdout, '', out(unknown));
+  assert.equal(unknown.stderr, 'telemetry: unknown command "nope"; use off, on, status, or ask\n', out(unknown));
+
+  const help = await imp(['concept-seed', '--help']);
+  assert.equal(help.status, 0, out(help));
+  assert.equal(help.stderr, '', out(help));
+  assert.equal(help.stdout, "Usage: impeccable concept-seed [--scope surface|direction] [--mode <mode>] [--register safer|bolder] [--from <seed>] [--reroll <n>] [--replace-world]\nRolls the visual worlds a new design starts from. The skill's new-work reference says when to run it and how to read what it prints.\n", out(help));
 }
