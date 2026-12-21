@@ -42,11 +42,11 @@ const arg = (n) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 if (!arg('--tarball')) {
-  console.error('usage: run-paths.mjs --tarball <wasm-emscripten package.tgz | npm spec> [--layout flat|pnpm] [--expect current|old|python-out-of-range] [--kernel <npm spec>|dev-pin] [--python floor|newest|<version>]');
+  console.error('usage: run-paths.mjs --tarball <wasm-emscripten package.tgz | npm spec> [--layout flat|pnpm] [--expect current|old|python-out-of-range|engines-below] [--kernel <npm spec>|dev-pin] [--python floor|newest|<version>]');
   process.exit(2);
 }
 const expect = arg('--expect') ?? 'current';
-if (!['current', 'old', 'python-out-of-range'].includes(expect)) throw new Error('--expect current|old|python-out-of-range');
+if (!['current', 'old', 'python-out-of-range', 'engines-below'].includes(expect)) throw new Error('--expect current|old|python-out-of-range|engines-below');
 const layout = arg('--layout') ?? 'flat';
 if (!['flat', 'pnpm'].includes(layout)) throw new Error('--layout flat|pnpm');
 const devKernel = () => `@ai-ecoverse/slicc-kernel@${JSON.parse(readFileSync(join(here, '../../../package.json'), 'utf8')).devDependencies['@ai-ecoverse/slicc-kernel']}`;
@@ -72,7 +72,7 @@ try {
   const pyRange = JSON.parse(execFileSync('tar', ['-xzOf', emTgz, 'package/package.json']).toString()).dependencies?.[PYTHON];
   let python = meta.needsInstall.find((n) => n.startsWith(`${PYTHON}@`))?.slice(PYTHON.length + 1);
   if (pythonArg === 'floor') python = seriesRange(pyRange)?.floor ?? /^>=(\S+)/.exec(pyRange || '')?.[1];
-  else if (pythonArg === 'newest') python = [].concat(JSON.parse(sh('npm', ['view', `${PYTHON}@${pyRange}`, 'version', '--json']))).pop();
+  else if (pythonArg === 'newest') python = pyRange;
   else if (pythonArg) python = pythonArg;
   assert.ok(python, `no wasix-python to install for ${pyRange}`);
   const installs = [...meta.needsInstall.filter((n) => !n.startsWith(`${PYTHON}@`)), `${PYTHON}@${python}`];
@@ -82,6 +82,32 @@ try {
   const em = man('wasm-emscripten');
   console.log(`== ${em.name}@${em.version}, ${kernelSpec}, layout ${layout}, wasix-python ${man('wasix-python').version}${pythonArg ? ` (--python ${pythonArg})` : ''}, expect ${expect}`);
   for (const d of DEPS) console.log(`   slicc.env ${d}: ${JSON.stringify(Object.entries(em.slicc.env).find(([, v]) => v.endsWith(d))?.[1] ?? null)} (installed ${man(d).version})`);
+  const floorOf = (s) => /^>=\s*(\d+)\.(\d+)\.(\d+)$/.exec(String(s ?? '').trim())?.slice(1).map(Number);
+  const enginesRow = () => {
+    const py = man('wasix-python');
+    const own = em.engines?.['slicc-kernel'];
+    const want = py.engines?.['slicc-kernel'];
+    const a = floorOf(own);
+    assert.ok(a, `${em.name}@${em.version} engines.slicc-kernel ${JSON.stringify(own)} is not a >=X.Y.Z floor`);
+    if (want === undefined) return `wasix-python ${py.version} declares no engines.slicc-kernel`;
+    const b = floorOf(want);
+    assert.ok(b, `wasix-python ${py.version} engines.slicc-kernel ${JSON.stringify(want)} is not a >=X.Y.Z floor`);
+    const i = a.findIndex((v, n) => v !== b[n]);
+    assert.ok(i < 0 || a[i] > b[i], `${em.name}@${em.version} engines.slicc-kernel ${JSON.stringify(own)} is below ${JSON.stringify(want)}, the engines.slicc-kernel of the wasix-python it installed (${py.version}), so it claims kernels where its python refuses to run`);
+    return `engines.slicc-kernel ${own} covers the installed wasix-python ${py.version}'s ${want}`;
+  };
+  if (expect === 'engines-below') {
+    let failed;
+    try {
+      enginesRow();
+    } catch (e) {
+      failed = e;
+    }
+    assert.ok(failed, `${em.name}@${em.version}'s engines floor covers wasix-python ${man('wasix-python').version}; the row no longer tests it`);
+    console.log(`   engines row: ${failed.message.split('\n')[0]}`);
+    console.log(`PASS negative: ${em.name}@${em.version} with wasix-python ${man('wasix-python').version} installed fails the engines row`);
+  } else {
+  const enginesLine = expect === 'current' ? enginesRow() : '';
 
   const kroot = join(nm, `${S}/slicc-kernel`);
   const kver = JSON.parse(readFileSync(join(kroot, 'package.json'), 'utf8')).version;
@@ -212,7 +238,8 @@ try {
       assert.match(bad.stderr, /stdio\.h' file not found/, bad.stderr);
       ran = `; clang ${man('wasm-clang').version} and wasm-opt ${man('wasm-binaryen').version} --version run clean through their glue on slicc-kernel ${kver}, by path too, and emcc -v reaches clang; "$(em-config LLVM_ROOT)/clang" -c hello.c and clang++ -fwasm-exceptions -c on a try/catch compile against em-ensure-cache's sysroot (an empty --sysroot: 'stdio.h' file not found)`;
     }
-    console.log(`PASS ${em.name}@${em.version} (${layout}): clang, wasm-opt and the cache sysroot found beside the package${ran}; ${pyLine}`);
+    console.log(`PASS ${em.name}@${em.version} (${layout}): clang, wasm-opt and the cache sysroot found beside the package${ran}; ${pyLine}; ${enginesLine}`);
+  }
   }
   }
 } catch (e) {

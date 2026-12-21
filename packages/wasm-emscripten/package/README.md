@@ -8,6 +8,8 @@ pointing at this package's config.
 > compiles there, but a link stops in emscripten's JS compiler
 > ([homescoop#1034](https://github.com/ai-ecoverse/homescoop/issues/1034)).
 > Programs linked elsewhere run on slicc-kernel, by path too.
+>
+> Requires slicc-kernel 1.195.29 or later (its wasix-python needs it).
 > Since 6.0.9-18 the companions are found beside this package (npm, slicc's
 > `ipk add -g`, pnpm's virtual store) instead of only under
 > `/shared/lib/node_modules`.

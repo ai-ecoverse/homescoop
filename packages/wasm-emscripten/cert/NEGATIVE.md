@@ -44,13 +44,16 @@ On 6.0.9-33 the set is empty in `lib/slicc` and `lib/slicc/linkable`. `test/file
 - 0013: `libc.get_files() follows the file system's walk order`
 - 0006 can't be reversed in the tree, because its code is in the pinned `libc.a`. Its negative is emsdk 6.0.9's own emscripten and cache: `getpwnam alice (null) | getpwuid 0 (null) | … | getgrnam staff (null)`.
 
-**Kernel rows** (`test/kernel-rows.mjs --expect negative`, slicc-kernel 1.132.0, Node entry, users enforce, as alice):
+**Kernel rows** (`test/kernel-rows.mjs --expect negative`, slicc-kernel 1.205.13, Node entry, users enforce, as alice):
 
 - without `lib/slicc/slicc-env.js` (6.0.9-26's default link): `env -i envi` shows `USER=web_user LOGNAME=web_user HOME=/home/web_user PATH=/ PWD=/`;
-- without `libslicc_realpath.a`: `abs40 open ok stat ok realpath ELOOP`;
-- with package patch 0014 reversed: `abs40 open ELOOP stat ELOOP realpath ok`.
+- without `libslicc_realpath.a`: `abs40 open ok stat ok realpath ELOOP`.
+
+Package patch 0014 (`FS.lookupPath`'s bound) has no kernel negative. On 1.205.13 the kernel resolves `open` and `stat` paths itself, so with 0014 reversed a 40-follow chain still opens there. On the old cert kernel 1.132.0 it was `abs40 open ELOOP stat ELOOP realpath ok`. 0014 stays covered by PRESTAGE's `symloop.c` under host node and by `files.test.mjs` row 8.
 
 **python3 --version** (`run-paths.mjs --python 3.14.2-16 --expect python-out-of-range`): with wasix-python 3.14.2-16 at the top level the row fails: `python3 --version is Python 3.14.2 (wasix-python 3.14.2-16), not 3.15.x`.
+
+**The engines floor** (`run-paths.mjs --tarball @ai-ecoverse/wasm-emscripten@6.0.9-32 --python newest --expect engines-below`): a fresh install of 6.0.9-32 resolves the newest wasix-python in its range, 3.15.3-6, which needs slicc-kernel >=1.195.29, while 6.0.9-32 claims `>=1.122.3`: `engines.slicc-kernel ">=1.122.3" is below ">=1.195.29", the engines.slicc-kernel of the wasix-python it installed (3.15.3-6)`. 6.0.9-33 says `>=1.195.29`; the old cert kernel 1.132.0 then refuses the package (`needs slicc-kernel >=1.195.29; this kernel is 1.132.0`, em-config rc 126), so the cert kernel moves to 1.205.13.
 
 **clang through em-config** (`run-paths.mjs` flat): the same clang with `--sysroot` pointing at an empty directory gives `'stdio.h' file not found`, so the row really compiles against the cache's headers.
 

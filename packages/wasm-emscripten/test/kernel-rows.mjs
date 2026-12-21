@@ -109,12 +109,7 @@ try {
     cpSync(join(em, 'lib/slicc'), noRp, { recursive: true });
     rmSync(join(noRp, 'libslicc_realpath.a'));
     build('symloop', 'symloop-no-realpath', [], { SLICC_EM_LIBDIR: noRp });
-    const p14 = join(root, 'packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch');
-    sh('patch', ['-R', '-p1', '--batch', '--no-backup-if-mismatch', '-s', '-d', em, '-i', p14]);
-    rmSync(join(host.cache, 'js_output'), { recursive: true, force: true });
-    build('symloop', 'symloop-no-0014');
-    sh('patch', ['-p1', '--batch', '--no-backup-if-mismatch', '-s', '-d', em, '-i', p14]);
-    Object.assign(variants, { noEnv: { envi: 'envi-no-slicc-env' }, noRp: { symloop: 'symloop-no-realpath' }, no14: { symloop: 'symloop-no-0014' } });
+    Object.assign(variants, { noEnv: { envi: 'envi-no-slicc-env' }, noRp: { symloop: 'symloop-no-realpath' } });
   }
   console.log(`== ${manifest.name}@${manifest.version}: envi.c, symloop.c and hello.c linked -O2 on the host with the package's emcc and default link, against its pinned emscripten-cache ${host.pin}; run on ${kernelSpec} (Node entry, users enforce), expect ${expect}`);
 
@@ -203,7 +198,6 @@ try {
     };
     await fails('envi without lib/slicc/slicc-env.js (6.0.9-26\'s default link)', () => checks.envi('envi-no-slicc-env'), /web_user|PATH=\//);
     await fails('symloop without lib/slicc/libslicc_realpath.a (musl\'s realpath)', () => checks.symloop('symloop-no-realpath'), /abs40 open ok stat ok realpath ELOOP/);
-    await fails('symloop with package patch 0014 reversed', () => checks.symloop('symloop-no-0014'), /abs40 open ELOOP/);
     console.log(`PASS negative: on slicc-kernel ${kver} each kernel row fails on its deliberately broken build`);
   }
   code = 0;
