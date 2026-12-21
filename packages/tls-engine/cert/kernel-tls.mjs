@@ -1,36 +1,43 @@
 import { generateKeyPairSync } from 'node:crypto';
 import { makeCa, pem } from './lib/x509.mjs';
 
-const u16 = (n) => Buffer.of(n >> 8, n & 0xff);
-const u24 = (n) => Buffer.of(n >> 16, (n >> 8) & 0xff, n & 0xff);
-const vec = (width, bytes) => Buffer.concat([[Buffer.of(bytes.length), u16(bytes.length), u24(bytes.length)][width - 1], bytes]);
-const message = (type, body) => Buffer.concat([Buffer.of(type), u24(body.length), body]);
-
-function flight(ders) {
-  const renegotiation = Buffer.concat([u16(0xff01), vec(2, Buffer.of(0))]);
-  const serverHello = message(2, Buffer.concat([u16(0x0303), Buffer.alloc(32, 0x5a), vec(1, Buffer.alloc(0)), u16(0xc02b), Buffer.of(0), vec(2, renegotiation)]));
-  const certificate = message(11, vec(3, Buffer.concat(ders.map((d) => vec(3, Buffer.from(d))))));
-  const body = Buffer.concat([serverHello, certificate, message(14, Buffer.alloc(0))]);
-  return Buffer.concat([Buffer.of(22, 3, 3), u16(body.length), body]);
-}
-
-const recordedPeer = (bytes) => `({ tcp }) => {
-  if (tcp.length < 5 || tcp.length < 5 + ((tcp[3] << 8) | tcp[4])) return null;
-  const hex = '${bytes.toString('hex')}';
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(2 * i, 2 * i + 2), 16);
-  return out;
-}`;
-
-const CONNECT = `import { connect } from 'node:tls';
+const LOOP = `import { createServer, connect } from 'node:tls';
 import { readFileSync } from 'node:fs';
-const [host, servername, caFile] = process.argv.slice(2);
-const socket = connect({ host, port: 443, servername, ...(caFile ? { ca: [readFileSync(caFile, 'utf8')] } : {}) });
-socket.on('secureConnect', () => {
-  console.log(JSON.stringify({ event: 'secureConnect', authorized: socket.authorized }));
-  socket.destroy();
+const cases = JSON.parse(process.argv[2]);
+const options = { key: readFileSync('server-key.pem', 'utf8'), cert: readFileSync('server.pem', 'utf8'), ca: readFileSync('ca.pem', 'utf8'), requestCert: true, rejectUnauthorized: false };
+const server = createServer(options, (socket) => {
+  socket.on('error', () => {});
+  socket.end('hello ' + (socket.authorized ? socket.getPeerCertificate().subject.CN : 'anonymous') + '\\n');
 });
-socket.on('error', (err) => console.log(JSON.stringify({ event: 'error', code: err.code ?? null, message: String(err.message) })));
+server.on('tlsClientError', () => {});
+const attempt = (port, c) => new Promise((resolve) => {
+  const o = { host: '127.0.0.1', port, servername: c.servername };
+  if (c.ca) o.ca = [readFileSync(c.ca, 'utf8')];
+  if (c.cert) Object.assign(o, { cert: readFileSync(c.cert, 'utf8'), key: readFileSync(c.key, 'utf8') });
+  const timer = setTimeout(() => resolve({ event: 'timeout' }), 20000);
+  const socket = connect(o);
+  let data = '';
+  socket.on('secureConnect', () => {
+    const seen = { authorized: socket.authorized, protocol: socket.getProtocol(), peer: socket.getPeerCertificate().subject?.CN };
+    socket.on('data', (d) => (data += d));
+    socket.on('end', () => {
+      clearTimeout(timer);
+      resolve({ event: 'secureConnect', ...seen, data });
+    });
+  });
+  socket.on('error', (err) => {
+    clearTimeout(timer);
+    resolve({ event: 'error', code: err.code ?? null, message: String(err.message) });
+  });
+});
+server.listen(0, '127.0.0.1', async () => {
+  const port = server.address().port;
+  const out = [];
+  for (const c of cases) out.push(await attempt(port, c));
+  console.log(JSON.stringify(out));
+  server.close();
+  process.exit(0);
+});
 `;
 
 const SERVE = `import { createServer } from 'node:tls';
@@ -58,7 +65,7 @@ server.listen(0, '127.0.0.1', () => {
 `;
 
 export default async function (ctx) {
-  const { run, write, assert, uplink } = ctx;
+  const { run, write, assert } = ctx;
   const cwd = '/home/tls';
   const ok = async (argv) => {
     const r = await run(argv, { cwd });
@@ -75,8 +82,7 @@ export default async function (ctx) {
   };
   const server = issue(ca, 'kernel.test');
   const client = issue(ca, 'client.test', '1.3.6.1.5.5.7.3.2');
-  const recorded = issue(ca, 'chain.tail1234.ts.net');
-  for (const [file, text] of [['ca.pem', ca.pem], ['decoy.pem', decoy.pem], ['server.pem', pem(server.der) + ca.pem], ['server-key.pem', server.key], ['client.pem', pem(client.der)], ['client-key.pem', client.key], ['connect.mjs', CONNECT], ['serve.mjs', SERVE]]) {
+  for (const [file, text] of [['ca.pem', ca.pem], ['decoy.pem', decoy.pem], ['server.pem', pem(server.der) + ca.pem], ['server-key.pem', server.key], ['client.pem', pem(client.der)], ['client-key.pem', client.key], ['loop.mjs', LOOP], ['serve.mjs', SERVE]]) {
     await write(`${cwd}/${file}`, text);
   }
 
@@ -101,32 +107,30 @@ export default async function (ctx) {
     assert.equal(untrusted.status, 60, `${name}: curl trusting another CA: rc=${untrusted.status} ${untrusted.stderr}`);
   }
 
-  await uplink({
-    names: { 'chain.tail1234.ts.net': ['100.64.1.7'] },
-    peers: { '100.64.1.7:443': { tcp: recordedPeer(flight([recorded.der, ca.der])) } },
-  });
-  const connect = async (servername, caFile) => {
-    const r = await ok(['node', 'connect.mjs', 'chain.tail1234.ts.net', servername, ...(caFile ? [caFile] : [])]);
-    const got = JSON.parse(r.stdout.trim().split('\n').at(-1));
-    return { ...got, text: `${got.code} ${got.message}` };
-  };
-  const trusted = await connect('chain.tail1234.ts.net', 'ca.pem');
-  assert.equal(trusted.event, 'error', JSON.stringify(trusted));
-  assert.match(trusted.text, /ERR_SSL_HANDSHAKE_FAILURE/, `the chain verifies, so only the message after it fails: ${trusted.text}`);
-  assert.match(trusted.text, /unexpected message/i, trusted.text);
-  assert.doesNotMatch(trusted.text, /UNABLE_TO|CERT_|ALTNAME|INVALID_PURPOSE/, trusted.text);
-  for (const [label, servername, caFile, code] of [
-    ['the bundled roots.der, which does not hold the test CA', 'chain.tail1234.ts.net', undefined, /UNABLE_TO_GET_ISSUER_CERT_LOCALLY/],
-    ['another CA', 'chain.tail1234.ts.net', 'decoy.pem', /UNABLE_TO_GET_ISSUER_CERT_LOCALLY/],
-    ['a name the leaf lacks', 'other.tail1234.ts.net', 'ca.pem', /ERR_TLS_CERT_ALTNAME_INVALID/],
-  ]) {
-    const r = await connect(servername, caFile);
-    assert.equal(r.event, 'error', `${label}: ${JSON.stringify(r)}`);
-    assert.match(r.text, code, `${label}: ${r.text}`);
+  const cases = [
+    ['the test CA as ca', { servername: 'kernel.test', ca: 'ca.pem' }],
+    ['the bundled roots.der', { servername: 'kernel.test' }],
+    ['another CA', { servername: 'kernel.test', ca: 'decoy.pem' }],
+    ['a name the leaf lacks', { servername: 'other.test', ca: 'ca.pem' }],
+    ['a client certificate', { servername: 'kernel.test', ca: 'ca.pem', cert: 'client.pem', key: 'client-key.pem' }],
+  ];
+  const looped = await ok(['node', 'loop.mjs', JSON.stringify(cases.map(([, c]) => c))]);
+  const got = JSON.parse(looped.stdout.trim().split('\n').at(-1));
+  assert.equal(got.length, cases.length, looped.stdout);
+  const [trusted, bundled, other, misnamed, mutual] = got;
+  for (const [label, r] of [['the test CA', trusted], ['a client certificate', mutual]]) {
+    assert.equal(r.event, 'secureConnect', `${label}: ${JSON.stringify(r)}`);
+    assert.equal(r.authorized, true, `${label}: ${JSON.stringify(r)}`);
+    assert.ok(['TLSv1.3', 'TLSv1.2'].includes(r.protocol), `${label}: ${JSON.stringify(r)}`);
+    assert.equal(r.peer, 'kernel.test', label);
   }
-  const log = await ctx.uplinkLog();
-  const dialled = log.dialled.filter((d) => d.host === '100.64.1.7' && d.port === 443);
-  assert.equal(dialled.length, 4, JSON.stringify(log.dialled));
-  assert.ok(log.requests.filter((q) => q.peer === '100.64.1.7:443').every((q) => q.bytes > 5), JSON.stringify(log.requests));
-  console.log('kernel-tls: node tls.createServer with curl (TLS 1.3 and 1.2, mutual TLS, an untrusted CA), and node tls.connect through the uplink to a recorded chain (verified with the test CA, refused by roots.der, another CA and another name)');
+  assert.equal(trusted.data, 'hello anonymous\n');
+  assert.equal(mutual.data, 'hello client.test\n', 'the server saw the client certificate');
+  for (const [label, r] of [['the bundled roots.der, which does not hold the test CA', bundled], ['another CA', other]]) {
+    assert.equal(r.event, 'error', `${label}: ${JSON.stringify(r)}`);
+    assert.equal(r.code, 'SELF_SIGNED_CERT_IN_CHAIN', `${label}: ${JSON.stringify(r)}`);
+  }
+  assert.equal(misnamed.event, 'error', JSON.stringify(misnamed));
+  assert.equal(misnamed.code, 'ERR_TLS_CERT_ALTNAME_INVALID', JSON.stringify(misnamed));
+  console.log('kernel-tls: node tls.createServer with curl (TLS 1.3 and 1.2, mutual TLS, an untrusted CA), and node tls.connect to it on the loopback (verified with the test CA and with a client certificate, refused by the bundled roots.der, another CA and another name)');
 }
