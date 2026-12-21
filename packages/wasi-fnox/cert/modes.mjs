@@ -32,7 +32,7 @@ export default async function (ctx) {
   const listed = await sh('ls -A secrets');
   assert.equal(listed.stdout, 'AGEKEY.age\n', `fnox set --source leaves no temporary file: ${listed.stdout}`);
   const cipher = await sh('cat secrets/AGEKEY.age fnox.toml');
-  assert.match(cipher.stdout, /-----BEGIN AGE ENCRYPTED FILE-----/, `the source file holds the ciphertext: ${cipher.stdout}`);
+  assert.match(Buffer.from(cipher.stdout.split('\n')[0], 'base64').toString('latin1'), /^age-encryption\.org\/v1\n/, `the source file holds the age ciphertext: ${cipher.stdout}`);
   assert.doesNotMatch(cipher.stdout, /mode-value/, 'the value is in the source file or fnox.toml');
 
   const widened = await sh('chmod 644 secrets/AGEKEY.age && stat -c "%a %n" secrets/AGEKEY.age');
