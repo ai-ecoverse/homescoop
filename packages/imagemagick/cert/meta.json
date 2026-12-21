@@ -95,8 +95,8 @@
       "specs": [
         "delegates.mjs"
       ],
-      "expect": "/magick src\\.png -define webp:lossless=true l\\.webp: .*no encode delegate for this image format .WEBP'/",
-      "why": "7.1.2-32-3 links no libwebp (the 7.1.2-32-4 fix), so the lossless WebP round trip can't be written (homescoop#1209)"
+      "expect": "/magick src\\.png -define webp:lossless=true l\\.webp: rc 1 .*delegate failed .'cwebp' /s",
+      "why": "7.1.2-32-3 links no libwebp (the 7.1.2-32-4 fix), so magick hands the lossless WebP write to the cwebp delegate, which slicc doesn't have: 'cwebp: command not found', 'delegate failed' (homescoop#1209)"
     }
   ],
   "ci": [
