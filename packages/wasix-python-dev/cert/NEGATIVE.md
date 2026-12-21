@@ -1,3 +1,7 @@
+## pair.mjs: 3.15.3-6 is not this release's pair (3.15.3-7; homescoop#1634; 2026-12-21)
+
+`node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-6` (sha256 `92dd62fd…`), with npm wasix-python 3.15.3-6 (sha256 `f87dbaf3…`) as `--runtime`, fails one row: `@ai-ecoverse/wasix-python-dev@3.15.3-6: packages/wasix-python is 3.15.3-7; the two are one version, bump them together`. Every other row passes. The spec is unchanged. This release comes from the same build as wasix-python 3.15.3-7, whose only change is `"loopSignals": true` on its command entries in `package.json`. The headers, `libpython3.15.a` and the `.pc` files are built as for 3.15.3-6.
+
 ## pair.mjs: 3.15.3-5's .pc files name the build machine (3.15.3-6; homescoop#2611; 2026-12-19)
 
 `node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-5` (sha256 `134634bf…`), with npm wasix-python 3.15.3-5 (sha256 `4df73d16…`) as `--runtime`, fails 10 rows:

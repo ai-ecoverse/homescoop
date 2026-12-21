@@ -1,3 +1,13 @@
+## loop-alarm.mjs, loop-sigint.mjs and loop-sigterm.mjs: 3.15.3-6's busy loops never run a signal handler (3.15.3-7; homescoop#1634; 2026-12-21)
+
+npm `@ai-ecoverse/wasix-python@3.15.3-6` (sha256 `f87dbaf3…`) with wasm-bash 5.3.0-10 and wasm-coreutils 9.12.0-4, on slicc-kernel 1.206.0's Node entry (users enforce, as root). Its command entries set no `loopSignals`, so the kernel runs `python.wasm` unchanged and a signal waits for the loop's next WASI call, which `while True: pass` never makes. Each spec fails at its first row, after its 10 s limit:
+
+- **`cert/loop-alarm.mjs`:** `timeout -s KILL 10 python3 /tmp/loop-alarm.py` ends with rc 137 and no output: `python3: signal.alarm(1) with a handler that raises, around while True: pass, is caught within 10 s on slicc-kernel 1.206.0: rc=137 stdout="" stderr=""`, after 12.1 s.
+- **`cert/loop-sigint.mjs`:** the terminal shows `spinning`, then `^C`, and no `KeyboardInterrupt after` line. The terminal is hung up after 10 s: `… within 10 s on slicc-kernel 1.206.0: status null, no "KeyboardInterrupt after" line: "spinning\r\n^C"`.
+- **`cert/loop-sigterm.mjs`:** bash's `kill -TERM` reaches python, but the handler never runs, and `timeout -s KILL 10` ends python: `… within 10 s on slicc-kernel 1.206.0: rc=137 stdout="rc=137\n"`.
+
+`cert/meta.json` `negatives` runs these three rows in CI on 3.15.3-6 with this kernel. The same tarball with this release's `package.json`, which sets `"loopSignals": true` on `python3`, `python`, `pip` and `pip3`, passes all three specs on that kernel. The alarm is caught after 1.002 s for `python3`, 1.002 s for `python` and 1.001 s for `PYTHON_FORK=true python3`. `^C` raises `KeyboardInterrupt` after 0.301 s, and the uncaught one prints the traceback and exits 130. The SIGTERM handler runs 0.144 s into the loop. On slicc-kernel 1.195.29, the cert kernel, that tarball also passes the three specs: the kernel ignores the field, and each spec checks there that the loop is not interrupted within 2 s.
+
 ## pip-guard.mjs, sysroot.mjs, spawn-attributes.mjs, users.mjs and source-mirrors.test.mjs: 3.15.3-5 refuses every pip --upgrade, links wasix-sysroot -45 and fetches ncurses from one host (3.15.3-6; homescoop#2615, #2606, #2612, #2609; 2026-12-19)
 
 npm `@ai-ecoverse/wasix-python@3.15.3-5` (sha256 `4df73d16…`) with py-numpy 2.5.4-5, py-scipy 1.18.1-4, wasm-bash 5.3.0-10 and wasm-coreutils 9.12.0-4, on slicc-kernel 1.195.29's Node entry (users enforce, as root), with the spec's environment (`PIP_NO_INDEX=1`, `PIP_FIND_LINKS=/home/pgwheels`) and its find-links fixtures (`numpy-2.5.4.tar.gz`, `numpy-1.0.tar.gz`, `scipy-1.18.1.tar.gz`, `scipy-1.0.tar.gz`, plus `numpy-99.0.0.tar.gz` or `numpy-99.0.0-py3-none-any.whl`):

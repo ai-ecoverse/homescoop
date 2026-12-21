@@ -2,6 +2,10 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-7
+
+**Ctrl-C and signal handlers now interrupt busy loops**, such as `while True: pass` or a long computation in pure Python, on slicc-kernel 1.206.0 or later; on older kernels they still wait until the loop reads, writes or sleeps.
+
 ## Since 3.15.3-6
 
 - **`pip install -U numpy` is a no-op again when nothing is newer.** With py-numpy (or another native py-\*) installed, `pip install --upgrade numpy` prints pip's `Requirement already satisfied` and exits 0 when the index has no newer numpy. It still stops with the hint when the index has a newer release, because pip would build that from source or install it over the py-\* copy. Update the native packages with pnpm.
