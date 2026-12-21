@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/py-six",
-  "version": "1.17.0-5",
-  "description": "six for slicc WASIX CPython",
+  "version": "1.17.0-6",
+  "description": "six, Python 2 and 3 compatibility utilities.",
   "license": "MIT",
   "repository": {
     "type": "git",

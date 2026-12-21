@@ -1,5 +1,11 @@
 # py-tzdata: negative proof
 
+## 2026.4.0-6 (homescoop#1856, #808): rebuilt and compared
+
+2026.4.0-6 changes no file under `lib/`: it is the same tzdata-2026.4-py2.py3-none-any.whl, staged by `scripts/stage-pure-wheel.sh` into `lib/python3/site-packages` with no .pyc. The release exists so that ladder-build builds and compares the package: it is off `scripts/reproducible-pending.json`, so the pull request's `rebuild` job builds it a second time from another directory, WORK and user, and `reproducible` requires both `package.tgz` to be byte-identical. `npm pack` writes fixed mtimes and the stage sets every mode (755 for directories, 644 for files), so the time and the path of the build don't reach the tarball, and no `same_path:` is needed.
+
+**What fails without it:** `scripts/test/reproducible-optin.test.mjs` names py-tzdata among the recipes that must be off the pending list and in classify's rebuild set. On main before this release it fails with `py-tzdata is still in scripts/reproducible-pending.json` (and `2026.4.0-5` is a build nobody compared).
+
 ## The version-neutral release (homescoop#1283; 2026-10-20)
 
 The previous revision declares `lib/python3.14/site-packages` and ships `__pycache__/*.cpython-314.pyc`. On wasix-python 3.15 it imports only because discovery adds the declared path, and its .pyc are dead weight: 3.15 ignores them. The bios `.pth` writer lists the `python3.14` path explicitly. This release stages into `lib/python3/site-packages` with no .pyc. Every spec passes on wasix-python 3.14.2-28 and 3.15.0-3 (slicc-kernel 1.125.0), and cert/record.mjs asserts there's no .pyc.
