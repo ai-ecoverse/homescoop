@@ -1,6 +1,7 @@
 {
   "harness": "slicc-kernel",
   "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+  "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
@@ -18,7 +19,8 @@
     "16.0.0 -G/--glob-not GLOB is -g '!GLOB'; a later -g re-includes; -G '!GLOB' includes; --files -G",
     "16.0.0 RIPGREP_THREADS: -j4, --threads=2, RIPGREP_THREADS=4 and RIPGREP_THREADS=0 print what the default prints, rc 0, nothing on stderr; -j1 wins over RIPGREP_THREADS=bogus; --files -j2 and RIPGREP_THREADS=2 --files list what --files lists; RIPGREP_THREADS=8 with two paths; RIPGREP_THREADS=bogus rc 2 with upstream's error",
     "16.0.0 --max-bytes: 8 bytes of f.txt hold no beta (rc 1), 11 do",
-    "cert/notices.mjs (15.2.0-5, homescoop#472): THIRD-PARTY-NOTICES.md is installed, has the Rust 1.98.1 standard library section, and exactly one wasi-libc section, headed wasi-sdk-33 (what Rust 1.98.1's dist-various-2 builds wasm32-wasip1 from). 15.2.0-4 says wasi-sdk-31 (NEGATIVE.md)"
+    "cert/notices.mjs (15.2.0-5, homescoop#472): THIRD-PARTY-NOTICES.md is installed, has the Rust 1.98.1 standard library section, and exactly one wasi-libc section, headed wasi-sdk-33 (what Rust 1.98.1's dist-various-2 builds wasm32-wasip1 from). 15.2.0-4 says wasi-sdk-31 (NEGATIVE.md)",
+    "cert/users.mjs (users enforce, homescoop#819): as cone (kernel.users.add, home 0700), rg -n --sort=path, -c, --files and a no-match in ~ give ripgrep 16.0.0's output (native, -j1 as this build always runs); rc 2 with upstream's error and nothing on stdout for ctwo's rg on cone's 0600 file in its 0700 home and on that home ('IO error for operation on … Permission denied'), and cone's rg on ctwo's and root's 0600 files ('Permission denied') and /root/r.txt; rg -n --sort=path in root's /srv/rg prints the readable match and both errors, rc 2, where root's finds all three, rc 0. WASI's EACCES is os error 2 (13 natively)"
   ],
   "patches": {
     "patches/grep-cli-wasi-stdin.patch": "pipe / redirect cases in cert/checklist.mjs (the published -2 fails them)",
