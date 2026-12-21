@@ -6,6 +6,10 @@
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils"
+  ],
   "checklist": [
     "bat --version → bat 0.27.0, the version recipe.yaml names (no git hash from the build checkout)",
     "not a terminal: bat t.rs and bat | bat print the file byte for byte (cat mode)",

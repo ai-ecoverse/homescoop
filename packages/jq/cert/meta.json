@@ -5,6 +5,10 @@
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils"
+  ],
   "checklist": [
     "jq -n arithmetic",
     "stdin filter",

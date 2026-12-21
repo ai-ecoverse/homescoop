@@ -6,6 +6,10 @@
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils"
+  ],
   "runTimeoutMs": 300000,
   "network": "ctx.serve() is registry.test: packuments and gzipped tarballs for dep-00 … dep-29, built from test/fixtures/registry.mjs's tarball(); every other host answers 502",
   "checklist": [

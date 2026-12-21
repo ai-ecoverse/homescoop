@@ -5,6 +5,10 @@
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils"
+  ],
   "patches": {
     "loadimage-unistd.patch": "a PostScript usershape (shape=epsf, shapefile=) is read into the output with -Tps"
   },
