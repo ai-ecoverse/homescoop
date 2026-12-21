@@ -1,5 +1,27 @@
 # Negative proof (wasi-ripgrep)
 
+## users: enforce and cert/users.mjs (homescoop#819, 2026-12-21)
+
+The cert now boots its kernel with `"users": "enforce"`. The published 16.0.0-1 (tarball sha256 `16a7c697…`) passes the whole cert that way on the cert kernel, slicc-kernel 1.132.1 (`scripts/browser-cert/run.mjs`, headless Chromium): `checklist.mjs`, `notices.mjs` and `users.mjs`. `users.mjs` passes on the dev pin, 1.205.9, too, and on the published 15.2.0-5. It adds coverage, so the published version passes it. How it fails:
+
+- **With `--users off`**, the first check fails, because the kernel makes cone's home 0755, not 0700:
+
+  ```text
+  AssertionError [ERR_ASSERTION]: cone's home is 0700 and its files are cone's
+  + '755 1000:1000 .\n644 1000:1000 notes/a.txt\n600 1000:1000 priv.txt\n'
+  - '700 1000:1000 .\n644 1000:1000 notes/a.txt\n600 1000:1000 priv.txt\n'
+  ```
+
+  With that line set aside (a scratch copy), ctwo reads cone's 0600 file:
+
+  ```text
+  AssertionError [ERR_ASSERTION]: ctwo: rg beta /home/cone/priv.txt: stdout (stderr=)
+  + 'secret beta\n'
+  - ''
+  ```
+
+- **The expected output is native ripgrep 16.0.0's.** It was built from the recipe's `.crate` (sha256 `bc0622e5…`) with Rust 1.98.1 and run on macOS as a user, with `-j1`, since this build always runs one thread (`patches/ripgrep-wasi-threads.patch`). With chmod 000 standing in for the other user's files and root's 0700 directory, and with `/private/etc/master.passwd` (root, 0600) and `/var/root` (root, 0750), it prints `rg: <path>: Permission denied (os error 13)` for an unreadable file in a readable directory, and `rg: <path>: IO error for operation on <path>: Permission denied (os error 13)` for an unreadable directory or a file inside one, rc 2. In a tree with both, `--sort=path` prints the readable match and the two errors in path order, rc 2. WASI's EACCES is `os error 2`. ripgrep's parallel walker, which this build never takes, says `rg: <dir>: Permission denied` for an unreadable directory.
+
 ## 16.0.0-1
 
 **Date:** 2026-12-07. slicc-kernel 1.132.1 (the browser harness,

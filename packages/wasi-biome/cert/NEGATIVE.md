@@ -164,3 +164,39 @@ The published 2.5.15-5's `package.json` lists `homescoop.patches: ["0001-wasi-cl
   - `cert/linked.mjs`, with its `bin/biome.wasm` under wasmer 7.4.2 (threads, the project as a volume), fails at its first lint row: `nursery/noArrayReduce is a rule of this Biome (new in 2.6.10)`, because 2.6.9 reports `Found an unknown key noArrayReduce` in `biome.json`. Native 2.6.9 fails at the same row.
 - **The npm launcher:** `bin/biome` of `@biomejs/biome` 2.6.10 is byte for byte 2.6.8's, sha256 `604b5fb4…`, the same as `fixtures/biomejs-biome-2.6.8-bin.js`, so `cert/npm-launcher.mjs` stays as it is.
 - **Not run here:** the cert specs under `scripts/browser-cert/run.mjs` (they need Chromium). CI's cert job runs them on the build.
+
+## users: enforce, cert/users.mjs and cert/formatter-includes.mjs (homescoop#819, homescoop#2647, 2026-12-21)
+
+The cert now boots its kernel with `"users": "enforce"`. The published 2.6.11-1 (tarball sha256 `45e9134a…`) passes the whole cert that way on the cert kernel, slicc-kernel 1.176.2 (`scripts/browser-cert/run.mjs`, headless Chromium): `checklist.mjs`, `cwd.mjs`, `formatter-includes.mjs`, `linked.mjs`, `notices.mjs`, `npm-launcher.mjs`, `stress.mjs` (0 traps, peak 128 MiB) and `users.mjs`. `users.mjs` and `formatter-includes.mjs` pass on the dev pin, 1.205.9, too. These rows add coverage, so the published version passes them. How each one fails:
+
+- **`users.mjs` with `--users off`:** the first check fails, because the kernel makes cone's home 0755, not 0700:
+
+  ```text
+  AssertionError [ERR_ASSERTION]: cone's home is 0700 and its files are cone's
+  + '755 1000:1000 /home/cone\n644 1000:1000 src/fmt.ts\n600 1000:1000 src/mine.ts\n'
+  - '700 1000:1000 /home/cone\n644 1000:1000 src/fmt.ts\n600 1000:1000 src/mine.ts\n'
+  ```
+
+  With that line set aside (a scratch copy), cone reads root's 0600 `src/secret.ts` and Biome reports its formatting:
+
+  ```text
+  AssertionError [ERR_ASSERTION]: cone: biome check --colors=off src/secret.ts in /srv/proj: stderr
+  + 'src/secret.ts format ━\n' +
+  - 'src/secret.ts fs/io  INTERNAL  ━\n' +
+  +   '  × Formatter would have printed the following content:\n' +
+  -   '  × Permission denied (os error 2)\n' +
+  ```
+
+- **`users.mjs`'s expected output is native Biome 2.6.11's:** `@biomejs/cli-darwin-arm64` 2.6.11 (tarball sha256 `8926f552…`), run by node on the same layout as a user on macOS, with chmod 000 standing in for root's and ctwo's files and for the 0700 directories, gives the same stderr and rc for every refusal row, once the rule lengths, the timings, the scratch prefix and `os error 13` (WASI's EACCES is 2) are normalised.
+- **`formatter-includes.mjs` on the published 2.6.10-1** (tarball sha256 `69d88746…`, slicc-kernel 1.176.2, users enforce) fails at its first row. 2.6.10 reports the files under the excluded directories:
+
+  ```text
+  AssertionError [ERR_ASSERTION]: check: only src/in.ts has a formatting diagnostic: excluded/skip.ts format ━━━…
+  + 'excluded/skip.ts format ━\n' +
+  - 'src/in.ts format ━\n' +
+  …
+  + 'Found 3 errors.\n' +
+  - 'Found 1 error.\n' +
+  ```
+
+  Native `@biomejs/cli-darwin-arm64` 2.6.10 does the same, and its `check --write` formats all three files (`Fixed 3 files`). Native 2.6.11 gives the spec's output: `Checked 4 files`, `Found 1 error` for check, `Checked 2 files` for format, and `Fixed 1 file` with `excluded/skip.ts` and `src/excluded/deep.ts` left as they were.
