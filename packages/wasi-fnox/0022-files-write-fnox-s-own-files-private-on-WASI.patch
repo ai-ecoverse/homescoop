@@ -1,0 +1,93 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Lars Trieloff <lars@trieloff.net>
+Date: Mon, 21 Dec 2026 01:10:00 +0100
+Subject: [PATCH 22/22] files: write fnox's own files private on WASI
+
+diff --git a/crates/fnox-core/src/files.rs b/crates/fnox-core/src/files.rs
+index 5f72487..24c78e9 100644
+--- a/crates/fnox-core/src/files.rs
++++ b/crates/fnox-core/src/files.rs
+@@ -592,10 +592,14 @@
+         .filter(|dir| !dir.as_os_str().is_empty())
+         .ok_or_else(|| FnoxError::Config(format!("Invalid file path {}", path.display())))?;
+     fs::create_dir_all(dir).map_err(fail)?;
++    #[cfg(target_os = "wasi")]
++    let private_umask = wasi_mode::PrivateUmask::set();
+     let mut temp = tempfile::Builder::new()
+         .prefix(".fnox-")
+         .tempfile_in(dir)
+         .map_err(fail)?;
++    #[cfg(target_os = "wasi")]
++    drop(private_umask);
+     temp.write_all(content.as_bytes())
+         .and_then(|_| temp.flush())
+         .map_err(fail)?;
+@@ -670,11 +674,67 @@
+     Ok(())
+ }
+ 
+-#[cfg(not(unix))]
++#[cfg(not(any(unix, target_os = "wasi")))]
+ fn set_private(_path: &Path) -> std::io::Result<()> {
+     Ok(())
+ }
+ 
++#[cfg(target_os = "wasi")]
++fn set_private(path: &Path) -> std::io::Result<()> {
++    wasi_mode::set_private(path)
++}
++
++#[cfg(target_os = "wasi")]
++mod wasi_mode {
++    use std::os::fd::AsRawFd;
++    use std::path::Path;
++
++    #[link(wasm_import_module = "slicc_fs")]
++    unsafe extern "C" {
++        fn fd_mode(fd: i32, mode: *mut u32) -> i32;
++        fn fd_chmod(fd: i32, mode: i32) -> i32;
++        fn umask(mask: i32, old: *mut u32) -> i32;
++    }
++
++    const ENOSYS: i32 = 52;
++
++    fn done(errno: i32) -> std::io::Result<bool> {
++        match errno {
++            0 => Ok(true),
++            ENOSYS => Ok(false),
++            errno => Err(std::io::Error::from_raw_os_error(errno)),
++        }
++    }
++
++    pub(super) fn set_private(path: &Path) -> std::io::Result<()> {
++        let file = std::fs::File::open(path)?;
++        let fd = file.as_raw_fd();
++        let mut mode = 0;
++        if done(unsafe { fd_mode(fd, &mut mode) })? && mode & 0o777 != 0o600 {
++            done(unsafe { fd_chmod(fd, 0o600) })?;
++        }
++        Ok(())
++    }
++
++    pub(super) struct PrivateUmask(Option<u32>);
++
++    impl PrivateUmask {
++        pub(super) fn set() -> Self {
++            let mut old = 0;
++            Self((unsafe { umask(0o077, &mut old) } == 0).then_some(old))
++        }
++    }
++
++    impl Drop for PrivateUmask {
++        fn drop(&mut self) {
++            if let Some(old) = self.0 {
++                let mut previous = 0;
++                unsafe { umask(old as i32, &mut previous) };
++            }
++        }
++    }
++}
++
+ #[cfg(test)]
+ mod tests {
+     use super::*;

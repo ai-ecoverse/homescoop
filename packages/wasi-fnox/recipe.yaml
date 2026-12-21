@@ -96,6 +96,11 @@ about:
            and trapped with 134)
       0018 refuse `fnox files`, `fnox set --file` and `fnox get --file`
            on WASI (1.44 secret files; seven has no deploy path)
+      0022 files fnox writes for itself (write_file: --source files)
+           are created 0600 and set back to 0600, as upstream's Unix
+           arm does: the temporary file is made under umask 077 (WASI
+           has no create mode), and set_private uses slicc_fs fd_mode
+           and fd_chmod; ENOSYS (a kernel without them) changes nothing
     (b) seven (secrets-tokens-design.md; /dev/sealed is §3.7):
       0006 the sealed provider and fnox_core::sealed, the device client;
            from 1.52.0 provider add's sealed entry sets the new merge field
@@ -316,3 +321,7 @@ about:
     v1.52.0 tag's commit time; build.sh's age notice moves to rage
     v0.13.0 and its usage-test notice to 7.5.0 (the same LICENSE
     texts).
+    1.52.0-2 adds 0022 (a): on WASI, files fnox writes for itself (such
+    as --source age files) are created private (0600) and kept so, as
+    upstream does on Unix. The other patches are unchanged, and the
+    cert runs with users enforce (homescoop#819).
