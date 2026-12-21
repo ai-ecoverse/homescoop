@@ -27,3 +27,23 @@ The published 0.99.0-4 runs `cargo test` on a library with a doc test (wasi-rust
 ## 0.99.0-6: cargo rustdoc without rustdoc (homescoop#1540, 2026-10-21)
 
 The published 0.99.0-5 covers `cargo doc`, `cargo test --doc` and `cargo test`, but `cargo rustdoc --offline` in a `cargo new --lib` crate still fails with `could not execute process \`rustdoc …\` (never executed)` … `No such file or directory (os error 44)`, rc 101, without saying that rustdoc isn't packaged (0.99.0-4 fails the same way, so it isn't a regression). The new cert/test.mjs row expects "cargo rustdoc needs rustdoc: rustdoc isn't available in slicc" and no os error 44, so 0.99.0-5 fails it. doc, rustdoc and test are the only cargo subcommands that run rustdoc (src/bin/cargo/commands at 797e8a9bc).
+
+## Cert coverage: registry, proc macros, patches, the heap's grow path and rustdoc in a workspace (homescoop#1044, 2026-12-21)
+
+This is a cert-only change, and the published 0.99.0-6 is certified as it is. The local runs used the cert harness that `scripts/cert-review/harness.sh` installs (slicc-kernel 1.205.13, wasi-rustc 1.98.1-6). `registry.mjs` also ran on the `meta.json` pin, 1.134.3.
+
+- **`cert/rustdoc.mjs`:**
+  - 0.99.0-6 passes 39 of 39.
+  - The published 0.99.0-5 fails 9 of 39. `cargo rustdoc -p b`, with `--lib`, `--bin a` and `RUSTDOC=/nope/rustdoc`, runs rustdoc and gets `could not execute process \`rustdoc …\` (never executed)` … `No such file or directory (os error 44)`, rc 101. It also leaves `target/wasm32-wasip1/doc` behind.
+  - 0.99.0-4 fails 18 of 39: those rows plus every skip row. `cargo test` runs the unit tests, then `Doc-tests b` fails with `error: doctest failed, to rerun pass \`-p b --doc\`` (os error 44), rc 101. `RUSTDOC=/nope/rustdoc cargo doc` fails the same way on `/nope/rustdoc`.
+- **`cert/grow.mjs`:**
+  - The new assertion fails when cargo never outgrows its 64 MiB initial heap. `test.mjs`'s 3-crate workspace stays within it (52 MiB at most), which is why this spec exists.
+  - A first draft of the workspace, whose members didn't depend on each other, peaked at 69 MiB, but one of its rounds stayed at 64 MiB. The committed workspace chains its members and reached 70 MiB in each of 3 rounds, with 0 traps.
+  - The older release without the refresh is 0.99.0-3, which has no `cargo-refresh-alloc.patch` and a smaller initial heap. It was not run: local browser runs stopped on 12-21 (PM), and CI certifies only the PR's tarball. homescoop#1287's trap is a V8 race (8% of runs on the canary), so a -3 run isn't expected to trap on demand. The 0-trap assertion is a guard, not a reproducer.
+- **`cert/registry.mjs`:**
+  - No older release lacks these rows: the issue's version of the spec passed on 0.99.0-2 and -3. The spec carries its own broken fixtures instead:
+    - `badsum`, whose index cksum doesn't match its bytes, is refused with rc 101 and leaves nothing in the cache;
+    - a zeroed `Cargo.lock` checksum fails with rc 101;
+    - with the registry answering 503, `--offline` still builds from the cache;
+    - with HOME unset, cargo fails with rc 101 and `couldn't find your home directory`.
+  - Builds without `home.patch` or `tar.patch` can't be certified. Without `home.patch`, the home crate has no `home_dir_inner` on WASI, so cargo doesn't compile. Without `tar.patch`, tar's `set_perms` returns "Not implemented" for each unpacked file (the patch's context).

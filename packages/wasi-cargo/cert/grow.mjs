@@ -1,0 +1,60 @@
+const LIBS = Array.from({ length: 29 }, (_, i) => `m${String(i + 1).padStart(2, '0')}`);
+const SUM = LIBS.reduce((s, _, i) => s + (i + 1) * (i + 1), 0);
+const HEAP_KIB = 64 * 1024;
+const ROUNDS = 3;
+
+function workspace() {
+  const files = {
+    'Cargo.toml': `[workspace]\nmembers = ["app", ${LIBS.map((m) => `"${m}"`).join(', ')}]\nresolver = "2"\n`,
+    'app/Cargo.toml': `[package]\nname = "app"\nversion = "0.1.0"\nedition = "2021"\nbuild = "build.rs"\n\n[dependencies]\n${LIBS.map((m) => `${m} = { path = "../${m}" }`).join('\n')}\n`,
+    'app/build.rs': `fn main() {\n    println!("cargo:rerun-if-changed=build.rs");\n    println!("cargo:rustc-env=APP_MEMBERS=${LIBS.length + 1}");\n}\n`,
+    'app/src/main.rs': `fn main() {\n    let sum = ${LIBS.map((m) => `${m}::N`).join(' + ')};\n    println!("members={} sum={}", env!("APP_MEMBERS"), sum);\n}\n`,
+  };
+  LIBS.forEach((m, i) => {
+    files[`${m}/Cargo.toml`] = `[package]\nname = "${m}"\nversion = "0.1.0"\nedition = "2021"\nbuild = "build.rs"\n\n[dependencies]\n${LIBS.slice(0, i).map((d) => `${d} = { path = "../${d}" }`).join('\n')}\n`;
+    files[`${m}/build.rs`] = `fn main() {\n    let out = std::env::var("OUT_DIR").unwrap();\n    std::fs::write(format!("{out}/n.rs"), "pub const N: u64 = ${(i + 1) * (i + 1)};\\n").unwrap();\n    println!("cargo:rerun-if-changed=build.rs");\n}\n`;
+    files[`${m}/src/lib.rs`] = 'include!(concat!(env!("OUT_DIR"), "/n.rs"));\n';
+  });
+  return files;
+}
+
+export default async function (ctx) {
+  const { run, write, assert } = ctx;
+  const W = '/home/grow';
+  const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-2500)}`;
+  const sh = (s) => run(['bash', '-c', s], { cwd: W, env: { SLICC_WASM_BACKTRACE: '1' } });
+  for (const [path, text] of Object.entries(workspace())) await write(`${W}/${path}`, text);
+
+  const peaks = [];
+  let traps = 0;
+  for (let round = 1; round <= ROUNDS; round++) {
+    const start = await sh(`rm -rf target build.rc build.pid; bash -c 'cargo build --offline >build.out 2>build.err & echo $! > build.pid; wait $!; echo $? > build.rc' </dev/null >/dev/null 2>&1 &`);
+    assert.equal(start.status, 0, out(start));
+    let rc;
+    let peak = 0;
+    const steps = [];
+    const t0 = Date.now();
+    for (let i = 0; i < 1200 && rc === undefined; i++) {
+      await new Promise((res) => setTimeout(res, 1000));
+      const p = await sh('[ -s build.rc ] && { read -r rc < build.rc; echo "done $rc"; exit 0; }; [ -s build.pid ] || exit 0; read -r pid < build.pid; while read -r k v u; do [ "$k" = VmSize: ] && echo "vm $v"; done < /proc/$pid/status 2>/dev/null; exit 0');
+      const d = /done (\d+)/.exec(p.stdout);
+      if (d) rc = Number(d[1]);
+      const v = /vm (\d+)/.exec(p.stdout);
+      if (v && Number(v[1]) > peak) {
+        peak = Number(v[1]);
+        steps.push(`${Math.round(peak / 1024)} MiB at ${Math.round((Date.now() - t0) / 1000)} s`);
+      }
+    }
+    peaks.push(peak);
+    console.log(`grow: round ${round}, ${Math.round((Date.now() - t0) / 1000)} s, cargo VmSize ${steps.join(', ')}`);
+    const e = await sh('t=0; c=0; while IFS= read -r l; do case $l in *"wasm trap"*) t=$((t+1));; *Compiling*) c=$((c+1));; esac; done < build.err; echo "traps=$t compiling=$c"');
+    traps += Number(/traps=(\d+)/.exec(e.stdout)?.[1] ?? 1);
+    assert.equal(rc, 0, `round ${round}: cargo build of the 30-member workspace: rc=${rc} ${(await sh('tail -c 1500 build.err')).stdout}`);
+    assert.match(e.stdout, /compiling=30$/m, `round ${round}: a clean build compiles all 30 members: ${e.stdout}`);
+  }
+  const r = await sh('./target/wasm32-wasip1/debug/app.wasm');
+  assert.equal(r.stdout, `members=30 sum=${SUM}\n`, out(r));
+  console.log(`grow: ${ROUNDS} clean cargo builds of a 30-member workspace with a build.rs each: ${traps} traps, cargo VmSize peaks ${peaks.map((p) => `${Math.round(p / 1024)} MiB`).join(', ')}`);
+  assert.equal(traps, 0, 'no wasm trap in cargo');
+  assert.ok(peaks.some((p) => p > HEAP_KIB), `cargo's wasm memory grows past the 64 MiB initial heap in at least one round, so the allocator refresh's grow path runs (peaks ${peaks.join(', ')} kB)`);
+}
