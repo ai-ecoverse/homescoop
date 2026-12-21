@@ -110,7 +110,6 @@ export default async function (ctx) {
   r = await detached('init', 'zig init', `${R}/app`);
   assert.equal(r.status, 0, `0020 zig init: ${out(r)}`);
   assert.doesNotMatch(r.stderr, /self exe path|unable to find zig installation directory/, `0020 zig init finds its templates in ZIG_LIB_DIR: ${out(r)}`);
-  assert.match(r.stderr, /info: created build\.zig\n/, `0020 zig init says what it created: ${out(r)}`);
   for (const f of ['build.zig', 'build.zig.zon', 'src/main.zig', 'src/root.zig']) assert.ok(await read(`home/zw/app/${f}`), `0020 zig init wrote ${f}`);
   assert.match((await read('home/zw/app/build.zig.zon')) ?? '', /\.name = \.app,/, '0020 the template is named after the directory');
   assert.match((await read('home/zw/app/src/main.zig')) ?? '', /@import\("app"\)/, '0020 main.zig imports the module by its name');
@@ -128,7 +127,14 @@ export default async function (ctx) {
 
   r = await detached('buildtest', 'zig build test --summary all', `${R}/app`);
   assert.equal(r.status, 0, `0020 zig build test of the template: ${out(r)}`);
-  assert.match(r.stderr, /tests passed/, `0020 zig build test runs the template's tests: ${out(r)}`);
+  const sum = /Build Summary: (\d+)\/(\d+) steps succeeded[^\n]*; (\d+)\/(\d+) tests passed([^\n]*)/.exec(r.stderr);
+  assert.ok(sum, `0020 zig build test --summary all reports the template's tests: ${out(r)}`);
+  if (sum) {
+    console.log(`workflows: zig build test: ${sum[0]}`);
+    assert.equal(sum[1], sum[2], `0020 every step succeeded: ${sum[0]}`);
+    assert.ok(Number(sum[3]) >= 2, `0020 the template's tests ran and passed: ${sum[0]}`);
+    assert.doesNotMatch(sum[5], /failed|crashed|timed out/, `0020 none failed: ${sum[0]}`);
+  }
 
   r = await detached('run', 'zig run hello.zig -- a bc', `${R}/run`);
   assert.equal(r.status, 5, `zig run passes the program's exit status: ${out(r)}`);

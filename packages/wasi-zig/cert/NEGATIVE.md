@@ -101,7 +101,13 @@ No fifth function calls the refresh.
 
 **Browser specs, negatives in the spec.** Each new row has a control the spec runs in CI:
 - `cert/workflows.mjs`: with `lib/init` moved away, `zig init` fails naming `/node_modules/@ai-ecoverse/wasi-zig/lib/init` (0020's lookup). With `lib/prebuilt/wasm32-wasi/crt1-reactor.o` moved away, the reactor fails with 0026's missing-sources error. A failing `zig test` exits 1. The `-O2` build without `-g` carries no DWARF for `geo.c`.
-- `cert/cimport.mjs`: `-fexceptions -fno-exceptions` and the `new[]` at `-O2` are logged next to the rows they control.
+- `cert/cimport.mjs`: `-fexceptions -fno-exceptions` is logged next to the `-fexceptions` row: a compile error ("exceptions disabled"), not the link error that row asserts. The same program with a `new char[64]` exits 0 and prints the pointer, so the 134 comes from the failed allocation. #1063 says `-O2` elides the allocation; in this PR's CI run the `-O2` build also exited 134 after "before", so the row stays at `-O0` as suggested and needs no `-O2` claim.
+
+**The heap row's 304 KB C file** (1500 structs, macros and functions), in this PR's first CI run:
+- `zig translate-c` in a cold cache, which builds the translate-c tool first: 72 s, 0 traps, malloc peak 82 MiB;
+- `zig cc -O2 -c`, with clang in zig's worker thread: 6 s, 0 traps, malloc peak 104 MiB, above the 96 MiB initial heap, so the wrapped allocations refreshed the view.
+
+The input itself is translated by the translate-c tool, a separate wasm32-wasi process. What allocates in zig.wasm is building that tool, which is why the row's translate-c runs in a cold cache. There's no published version to fail here: like 0.16.0-19's rounds, it's a guard.
 
 **Older published versions, not run (no remote path for a browser cert of an older tarball):**
 - 0.16.0-11: `cert/workflows.mjs` should fail. It has no 0020 (`zig init` fails with `unable to find self exe path`) and no LLVM (no `zig cc`).

@@ -66,9 +66,12 @@ export default async function (ctx) {
   r = await run([`${R}/x/big0.wasm`], { cwd: `${R}/x` });
   assert.equal(r.status, 134, `#1428 the failed new[] aborts (SIGABRT, 134), as libc++ built without exceptions does: ${out(r)}`);
   assert.equal(r.stdout, 'before\n', `#1428 after what came before, with no pointer printed: ${out(r)}`);
-  r = await detached('new2', 'zig c++ -target wasm32-wasi -O2 big.cpp -o big2.wasm', `${R}/x`);
-  const o2 = r.status === 0 ? await run([`${R}/x/big2.wasm`], { cwd: `${R}/x` }) : r;
-  console.log(`cimport: control: the same new[] at -O2 (clang may elide the allocation) rc ${o2.status}, stdout ${JSON.stringify(o2.stdout.slice(0, 80))}`);
+  await write('home/zi/x/small.cpp', '#include <cstdio>\nint main() { std::printf("before\\n"); std::fflush(stdout); char *p = new char[64]; std::printf("%p\\n", (void *)p); return 0; }\n');
+  r = await detached('newok', 'zig c++ -target wasm32-wasi -O0 small.cpp -o small.wasm', `${R}/x`);
+  assert.equal(r.status, 0, `control: the same program with a new[] that can be satisfied compiles: ${out(r)}`);
+  r = await run([`${R}/x/small.wasm`], { cwd: `${R}/x` });
+  assert.equal(r.status, 0, `control: and exits 0, so the 134 above is the failed allocation: ${out(r)}`);
+  assert.match(r.stdout, /^before\n0x[0-9a-f]+\n$/, `control: printing the pointer: ${out(r)}`);
 
   console.log('cimport: @cImport and translate-c work; zig c++ links without -fno-exceptions; throw and try don\'t compile, -fexceptions fails to link on __cxa_throw, a libc++ throw and a failed new[] abort');
 }
