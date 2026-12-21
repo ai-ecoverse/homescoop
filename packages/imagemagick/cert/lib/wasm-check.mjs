@@ -1,9 +1,3 @@
-// ladder-pr ci (cert/meta.json, homescoop#593, #396): the runtime package's
-// bin/magick.wasm has a name section and no DWARF; the package ships no relink
-// kit (no share/), its README's Relinking section points to
-// @ai-ecoverse/wasm-imagemagick-relink, and package.json (homescoop.relink) and
-// THIRD-PARTY-NOTICES.md name it, the notices at exactly this version (#678).
-//   node packages/imagemagick/cert/lib/wasm-check.mjs [package.tgz]
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -20,10 +14,15 @@ const KIT = '@ai-ecoverse/wasm-imagemagick-relink';
 try {
   const r = spawnSync('tar', ['-xzf', tarball, '-C', work], { encoding: 'utf8' });
   if (r.status !== 0) throw new Error(`tar -xzf ${tarball}: ${r.stderr}`);
+  const listing = spawnSync('tar', ['-tvzf', tarball], { encoding: 'utf8' });
+  if (listing.status !== 0) throw new Error(`tar -tvzf ${tarball}: ${listing.stderr}`);
+  const etc = listing.stdout.split('\n').map((l) => l.trim().split(/\s+/)).filter((f) => f.length > 2 && /^(\.\/)?package\/etc\//.test(f.at(-1)) && f[0].startsWith('-'));
+  if (!etc.length) throw new Error(`${tarball}: no files under package/etc`);
+  const modes = etc.filter((f) => f[0] !== '-rw-r--r--').map((f) => `${f.at(-1)} ${f[0]}`);
+  if (modes.length) throw new Error(`${tarball}: files under package/etc are not 0644 (homescoop#2515):\n  ${modes.join('\n  ')}`);
   const pkg = join(work, 'package');
   const manifest = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8'));
   const { name, version } = manifest;
-  // homescoop#678: the runtime names its relink kit package, of exactly this version.
   if (manifest.homescoop?.relink !== KIT) throw new Error(`${name}: package.json homescoop.relink is ${manifest.homescoop?.relink ?? '(none)'}, not ${KIT}`);
   const wasm = readFileSync(join(pkg, 'bin/magick.wasm'));
   const sec = [...customSections(wasm).entries()];
@@ -65,7 +64,7 @@ try {
   const cfg = readFileSync(join(pkg, 'etc/ImageMagick-7/configure.xml'), 'utf8');
   if (!/<configure name="LIBS" value="[^"]*-L\/prefix\/lib/.test(cfg)) throw new Error(`${name}: etc/ImageMagick-7/configure.xml LIBS doesn't name /prefix/lib (homescoop#937)`);
   const names = sec.find(([n]) => n === 'name')[1];
-  console.log(`wasm-check: ${name} bin/magick.wasm ${wasm.length} bytes, name section ${names} bytes, no DWARF; no share/; package.json and notices name ${KIT}@${version}; no build path (${needles.length} checked) in any file, configure.xml says /prefix; ${pfb.length} gsfonts .pfb with the font exception in etc/fonts/README, the notices and the licence; no libheif plugin directory in bin/magick.wasm`);
+  console.log(`wasm-check: ${name} bin/magick.wasm ${wasm.length} bytes, name section ${names} bytes, no DWARF; no share/; package.json and notices name ${KIT}@${version}; no build path (${needles.length} checked) in any file, configure.xml says /prefix; ${pfb.length} gsfonts .pfb with the font exception in etc/fonts/README, the notices and the licence; no libheif plugin directory in bin/magick.wasm; ${etc.length} files under etc/, all 0644`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

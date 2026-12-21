@@ -181,6 +181,7 @@ for d in "$CFG_DEST" "$CFG_OPEN"; do
     if grep -qF "$leak" "$d/configure.xml"; then echo "homescoop: $d/configure.xml still holds the build path $leak (homescoop#937)" >&2; exit 1; fi
   done
 done
+find "$HOMESCOOP_PKG/package/etc" -type f -exec chmod 0644 {} +
 
 # argv0 aliases are declared in package.json (convert/identify/mogrify → magick).
 homescoop_stage_license "$SRC"/LICENSE "$SRC"/COPYING "$SRC"/Copyright.txt

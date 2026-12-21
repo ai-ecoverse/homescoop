@@ -46,7 +46,7 @@ about:
     step with both runtime recipes: cert/relink-check.mjs fails otherwise.
     7.1.2-34-6 (homescoop#678): relink-check binds each kit to its runtime:
     kit.json's sha256 must be the bin/magick.wasm of the runtime package of
-    the same version, from this ladder-pr run (cert/meta.json peers: the cert
+    the same version, from this CI run (cert/meta.json peers: the cert
     job downloads host-imagemagick-prN and host-imagemagick-heif-prN) or
     else from the registry; no such runtime, another sha256, or a runtime
     that doesn't name this package (homescoop.relink, notices) fails.
@@ -57,3 +57,7 @@ about:
     with the rename judged on the write's own errors (homescoop#2219).
     7.1.2-38-1: the kits follow wasm-imagemagick(-heif) 7.1.2-38-1
     (homescoop#2513).
+    7.1.2-38-2: the kits follow wasm-imagemagick(-heif) 7.1.2-38-2
+    (homescoop#2515). relink-check.mjs finds this run's runtime through
+    scripts/peer-tarball.mjs, which also searches the reviewers'
+    $RUNNER_TEMP/review/artifacts (homescoop#1741).

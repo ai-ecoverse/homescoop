@@ -59,6 +59,8 @@ with the directories it tried (`unable to create temporary file 'f.png':
 tried /nonexistent (No such file or directory), /tmp (Permission denied)`,
 rc 1) and the file is left as it was (homescoop#1608; until 7.1.2-34-9.5 it
 was written in place, and a failed encode truncated it).
+A write through a symlink whose target doesn't exist yet is refused (`not
+authorized by the security policy`, rc 1), as upstream does since 7.1.2-36.
 
 `mogrify` over several files goes on with the rest when one fails (missing,
 undecodable, a failed encode, or a refused write), reports each failure and
@@ -146,6 +148,10 @@ write one anyway: `magick in.png out.heic` (or `.heif`, `.avif`) prints
 input's own format (PNG here) under the `.heic` name and exits **0**
 (homescoop#940). Only a built-in source such as `gradient:` fails with rc 1.
 Check the result with `identify out.heic`, or write PNG, JPEG, WebP or TIFF.
+`mogrify -format` to a format ImageMagick can only read (heic, avif, dng
+or xcf) empties an existing file of that name and leaves the image in a file
+named like `heic:f.heic-1a2b3c4d~` beside it, rc 0; upstream ImageMagick does
+the same.
 
 ## Licences
 

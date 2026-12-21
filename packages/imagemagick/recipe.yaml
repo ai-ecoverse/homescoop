@@ -66,7 +66,7 @@ about:
     area and 1.5 GiB memory bound what an image costs, and 30000x30000
     now fails on area, as fast. share/imagemagick/relink is an LGPL relink
     kit for the static GNU libiconv (homescoop#395), checked by
-    cert/lib/relink-check.mjs in ladder-pr. build.sh configures again a
+    cert/lib/relink-check.mjs in CI. build.sh configures again a
     $WORK tree configured with other delegates or built with other flags
     (a .homescoop-build stamp), and checks the delegates outside the skip
     (homescoop#350). CXXFLAGS -g (the C++ link of
@@ -86,7 +86,7 @@ about:
     and the LGPL relink kit moves out of this package into
     @ai-ecoverse/wasm-imagemagick-relink (packages/imagemagick-relink), the
     same version on the same registry (LGPL-2.1 s.6(d)); README and notices
-    point there. cert/lib/wasm-check.mjs (ladder-pr ci): name section, no
+    point there. cert/lib/wasm-check.mjs (a cert ci command): name section, no
     .debug_* sections, no share/ in the tarball, docs name the kit package.
     7.1.2-34-6 (homescoop#678): package.json homescoop.relink names
     @ai-ecoverse/wasm-imagemagick-relink, and THIRD-PARTY-NOTICES.md names it
@@ -121,3 +121,12 @@ about:
     preserve-timestamp code and dates the target again after its copy
     path. Upstream's magick composite takes the first image as the base
     since 7.1.2-37, and composite.mjs checks that order.
+    7.1.2-38-2 (homescoop#2515, #1209): build.sh sets every file it copies
+    into etc/ to 0644; upstream's 7.1.2-38 tarball has config/policy-*.xml
+    at 0775, and 7.1.2-38-1 shipped them 0755. cert/lib/wasm-check.mjs
+    checks the modes in the tarball. New cert rows for #1209: fonts.mjs,
+    delegates.mjs, links.mjs, and more rows in atomic-write.mjs, mogrify.mjs
+    and mogrify-users.mjs. Two pin upstream's behaviour: mogrify -format to
+    a format with no encoder empties an existing target and leaves the image
+    in <fmt>:<target>-xxxxxxxx~, and a write through a dangling symlink is
+    refused by the path policy check (since 7.1.2-36).

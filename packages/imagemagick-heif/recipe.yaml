@@ -99,3 +99,7 @@ about:
     homescoop#2219).
     7.1.2-38-1: same upstream and patches as wasm-imagemagick
     (homescoop#2513).
+    7.1.2-38-2: as wasm-imagemagick, etc/ files are 0644 (homescoop#2515)
+    and the #1209 cert rows run here too; mogrify -format heic or avif over
+    an existing file behaves as dng and xcf do (upstream: the file is left
+    empty).
