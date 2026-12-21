@@ -10,6 +10,25 @@
  * builtins).
  */
 import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { bytes, inspect } from '../../../scripts/check-threaded-heap.mjs';
+
+const PAGE = 65536;
+const HEAD = 65536;
+
+export function initialMemory (text = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8')) {
+  const m = /^wasm:\n(?: {2}.*\n)*? {2}initial-memory: (\S+)$/m.exec(text);
+  const size = m ? bytes(m[1]) : null;
+  if (!size || size % PAGE) throw new Error(`wasi-uv: recipe.yaml's wasm.initial-memory ${JSON.stringify(m?.[1] ?? null)} is not a whole number of 64 KiB pages`);
+  return { size: m[1], pages: size / PAGE };
+}
+
+export function checkMemory (assert, file, head, want) {
+  const memory = inspect(head)?.memory;
+  assert.ok(memory?.imported, `${file} imports its memory in its first ${HEAD} bytes: ${JSON.stringify(memory ?? null)}`);
+  assert.ok(memory.shared, `${file}'s imported memory is shared (wasm32-wasip1-threads): ${JSON.stringify(memory)}`);
+  assert.equal(memory.initial, want.pages, `${file} imports its memory with a minimum of ${want.pages} pages (${want.size}, recipe.yaml's wasm.initial-memory), the initial heap the rounds below run in (homescoop#1287): ${memory.initial} pages (${memory.initial * PAGE / 1024 / 1024} MiB)`);
+}
 
 // A stored (uncompressed) zip: enough for a wheel.
 function crc32 (buf) {
@@ -57,13 +76,22 @@ function wheel (name, requires, modules) {
 }
 
 export default async function (ctx) {
-  const { run, write, assert } = ctx;
+  const { run, write, read, assert, npmName } = ctx;
   const env = { UV_CONFIG_FILE: '/home/uvs.toml', SLICC_WASM_BACKTRACE: '1' };
   const ok = async (script, cwd = '/home') => {
     const r = await run(['bash', '-c', script], { cwd, env });
     assert.equal(r.status, 0, `${script}: rc=${r.status}\nstdout=${r.stdout}\nstderr=${r.stderr}`);
     return r;
   };
+  const want = initialMemory();
+  const manifest = JSON.parse(await read(`/node_modules/${npmName}/package.json`));
+  const wasms = [...new Set(Object.values(manifest.slicc.commands).map((c) => c.wasm))];
+  assert.deepEqual(wasms, ['bin/uv.wasm'], `uv and uvx run one uv.wasm: ${wasms.join(', ')}`);
+  for (const wasm of wasms) {
+    const head = await ok(`head -c ${HEAD} /node_modules/${npmName}/${wasm} | base64 -w 0`);
+    checkMemory(assert, wasm, Buffer.from(head.stdout.trim(), 'base64'), want);
+    console.log(`stress: ${manifest.name}@${manifest.version}'s ${wasm} imports a shared memory with a minimum of ${want.pages} pages (${want.size}, recipe.yaml's wasm.initial-memory)`);
+  }
   await ok('mkdir -p /home/sdists /home/s');
   const deps = [];
   for (let i = 0; i < 40; i++) {
