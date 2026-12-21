@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -72,8 +74,8 @@ test('both policies have a named entry for -list policy (homescoop#2217)', () =>
   }
 });
 
-test('read-errors.mjs, multi-input-write.mjs and composite.mjs run for both runtime packages', () => {
-  for (const spec of ['read-errors.mjs', 'multi-input-write.mjs', 'composite.mjs']) {
+test('read-errors.mjs, multi-input-write.mjs, composite.mjs, fonts.mjs, delegates.mjs and links.mjs run for both runtime packages', () => {
+  for (const spec of ['read-errors.mjs', 'multi-input-write.mjs', 'composite.mjs', 'fonts.mjs', 'delegates.mjs', 'links.mjs']) {
     assert.ok(existsSync(join(im, 'cert', spec)));
     assert.equal(read(heif, 'cert', spec), `export { default } from '../../imagemagick/cert/${spec}';\n`);
   }
@@ -105,4 +107,63 @@ test('OpenJPEG 2.5.4 pin from #1959 stays on both ImageMagick recipes', () => {
   for (const dir of [im, heif]) {
     assert.match(read(dir, 'recipe.yaml'), /@ai-ecoverse\/wasm-openjpeg@2\.5\.4-1/);
   }
+});
+
+test('both build.sh set every file under etc/ to 0644 once it is staged (homescoop#2515)', () => {
+  const line = 'find "$HOMESCOOP_PKG/package/etc" -type f -exec chmod 0644 {} +';
+  for (const dir of [im, heif]) {
+    const sh = read(dir, 'build.sh');
+    const at = sh.indexOf(line);
+    assert.ok(at > 0, `${dir}/build.sh sets etc/ to 0644`);
+    for (const step of ['cp "$SRC/config/policy-open.xml" "$CFG_OPEN/policy.xml"', 'cp "$GSFONTS_SRC/README" "$FONTS/README"', 'type-slicc.xml" "$d/type.xml"', '"$d/configure.xml"']) {
+      assert.ok(sh.lastIndexOf(step) > 0 && sh.lastIndexOf(step) < at, `${dir}/build.sh: ${step} comes before the chmod`);
+    }
+  }
+});
+
+test('wasm-check.mjs fails a tarball with a file under etc/ that is not 0644 (homescoop#2515)', () => {
+  const work = mkdtempSync(join(tmpdir(), 'im-modes-'));
+  try {
+    const cfg = join(work, 'package/etc/ImageMagick-7');
+    mkdirSync(cfg, { recursive: true });
+    writeFileSync(join(cfg, 'policy-open.xml'), '<policymap/>\n');
+    writeFileSync(join(cfg, 'colors.xml'), '<colormap/>\n');
+    chmodSync(join(cfg, 'policy-open.xml'), 0o755);
+    chmodSync(join(cfg, 'colors.xml'), 0o644);
+    const check = () => {
+      const tgz = join(work, 'p.tgz');
+      rmSync(tgz, { force: true });
+      assert.equal(spawnSync('tar', ['-czf', tgz, '-C', work, 'package']).status, 0);
+      return spawnSync(process.execPath, [join(im, 'cert/lib/wasm-check.mjs'), tgz], { encoding: 'utf8' });
+    };
+    const bad = check();
+    assert.notEqual(bad.status, 0);
+    assert.match(bad.stderr, /files under package\/etc are not 0644 \(homescoop#2515\):\n {2}package\/etc\/ImageMagick-7\/policy-open\.xml -rwxr-xr-x\n/);
+    assert.doesNotMatch(bad.stderr, /colors\.xml/);
+    chmodSync(join(cfg, 'policy-open.xml'), 0o644);
+    const good = check();
+    assert.notEqual(good.status, 0, 'the stub has no package.json, so wasm-check still fails, later');
+    assert.doesNotMatch(good.stderr, /not 0644/);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test('relink-check.mjs finds the runtime tarballs through scripts/peer-tarball.mjs (homescoop#1741)', () => {
+  const rc = read(relink, 'cert/relink-check.mjs');
+  assert.match(rc, /^import \{ peerTarball \} from '\.\.\/\.\.\/\.\.\/scripts\/peer-tarball\.mjs';$/m);
+  assert.match(rc, /const peer = peerTarball\(r\);/);
+  assert.doesNotMatch(rc, /HOMESCOOP_CERT_PEERS|\.homescoop-out\/peers/);
+});
+
+test('the imagemagick certs and recipes name no retired workflow (homescoop#1741)', () => {
+  for (const f of ['imagemagick/cert/lib/wasm-check.mjs', 'imagemagick/cert/meta.json', 'imagemagick/recipe.yaml', 'imagemagick-heif/cert/meta.json', 'imagemagick-relink/cert/meta.json', 'imagemagick-relink/cert/relink-check.mjs', 'imagemagick-relink/recipe.yaml']) {
+    assert.doesNotMatch(read(root, 'packages', f), /\bladder-pr\b|\bcert-review\b|\$RUNNER_TEMP\/artifacts/, f);
+  }
+});
+
+test('cert/meta.json patches names every patch of the shared set, for both runtime packages (homescoop#1209)', () => {
+  const patches = readdirSync(im).filter((f) => f.endsWith('.patch')).sort();
+  assert.deepEqual(Object.keys(JSON.parse(read(im, 'cert/meta.json')).patches).sort(), patches);
+  assert.deepEqual(Object.keys(JSON.parse(read(heif, 'cert/meta.json')).patches).sort(), patches.map((p) => `../imagemagick/${p}`));
 });

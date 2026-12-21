@@ -385,3 +385,59 @@ All eight patches are regenerated against the 7.1.2-38 tarball (sha256 87b7fa4câ
   In `multi-input-write.mjs`, `magick composite -geometry +5+0 a.png missing.png b.png o.png` now gives red at 0,0 and blue at 7,5 (7.1.2-36-3: blue, then red), and the row whose own WebP write must fail after a missing input names the 17000x10 `wide.png` first, so that it is the base in this order. The rows still check what #2219 is about: the output is written after a failed input, and a write that fails by itself leaves the target.
 
 Checked locally with native builds (no delegates, PPM files) of the 7.1.2-36 tarball with origin/main's patches (7.1.2-36-3's patch set) and of the 7.1.2-38 tarball with this PR's patches; mogrify.c, constitute.c and policy.c compile without warnings under `-Wall -Wextra`. The cert's own run of these rows is CI's: the kernel isn't run locally. The other rows of the specs are unchanged.
+
+## 7.1.2-38-2: etc/ modes, the #1209 coverage rows (homescoop#2515, #1209, #1741; 2026-12-21)
+
+The release changes one build step: build.sh sets every file under `etc/` to 0644. Everything else is cert coverage. The rows' commands were run in slicc-kernel 1.110.1 under users enforce against the published tarballs named below. A native build of the unpatched upstream 7.1.2-38 tarball (sha256 87b7fa4câ€¦, the recipe's; no delegates, PPM files) tells upstream's behaviour from this package's. CI's cert run of this PR is the positive run of the committed specs.
+
+- **#2515, `cert/lib/wasm-check.mjs`.** Against the published 7.1.2-38-1 (and wasm-imagemagick-heif 7.1.2-38-1, the same eight files):
+
+  ```text
+  Error: ai-ecoverse-wasm-imagemagick-7.1.2-38-1.tgz: files under package/etc are not 0644 (homescoop#2515):
+    package/etc/ImageMagick-7-open/policy-limited.xml -rwxr-xr-x
+    package/etc/ImageMagick-7/policy-limited.xml -rwxr-xr-x
+    package/etc/ImageMagick-7-open/policy-open.xml -rwxr-xr-x
+    package/etc/ImageMagick-7/policy-open.xml -rwxr-xr-x
+    package/etc/ImageMagick-7-open/policy-secure.xml -rwxr-xr-x
+    package/etc/ImageMagick-7/policy-secure.xml -rwxr-xr-x
+    package/etc/ImageMagick-7-open/policy-websafe.xml -rwxr-xr-x
+    package/etc/ImageMagick-7/policy-websafe.xml -rwxr-xr-x
+  ```
+
+  The published 7.1.2-36-3 passes (`42 files under etc/, all 0644`), and so does 7.1.2-38-1 with `chmod 0644` on those files. The 0755 comes from upstream: the 7.1.2-38 source tarball has `config/policy-*.xml` at 0775, and build.sh copied them with their mode. `scripts/test/imagemagick.test.mjs` checks wasm-check.mjs on a stub tarball with one 0755 file under etc/.
+
+- **`mogrify.mjs`, mogrify-per-file-status.patch with a corrupt file and with `-path`/`-format`.** The published 7.1.2-34-9.6 (before the patch, as upstream) fails each row: with `bad.png` a PNG cut at 100 bytes, `mogrify -resize 50% a.png bad.png b.png` leaves the file after it at 40x20; `mogrify -path out -resize 50% bad.png b.png c.png` and `mogrify -path out2 -resize 50% nope.png c.png` write nothing to out or out2 (`identify: unable to open image 'out/b.png': No such file or directory`); `mogrify -format jpg -resize 50% bad.png b.png c.png` writes no `.jpg`. 7.1.2-38-1 resizes them, writes out/b.png and out/c.png (20x10) and the JPEGs, exits 1 and reports one error for the corrupt file (`unexpected end-of-file 'bad.png' @ error/png.c`) besides libpng's warning.
+
+- **`mogrify-users.mjs`, HomescoopFallbackTemp's skips.** As kim over root's 0666 w.png in root's 0755 /tmp/rd, the published 7.1.2-34-9.6 refuses all of the new good writes, rc 1, w.png unchanged:
+
+  ```text
+  mogrify: unable to create temporary file `/tmp/rd/w.png': Not a directory @ error/mogrify.c/MogrifyImageCommand/3971.
+  mogrify: unable to create temporary file `/tmp/rd/w.png': Permission denied @ error/mogrify.c/MogrifyImageCommand/3971.
+  magick: unable to create temporary file '/tmp/rd/w.png': Permission denied @ error/constitute.c/WriteImages/1986.
+  mogrify: unable to create temporary file `/tmp/rd/w.png': Filename too long @ error/mogrify.c/MogrifyImageCommand/3971.
+  magick: unable to create temporary file '/tmp/rd/w.png': Filename too long @ error/constitute.c/WriteImages/1986.
+  ```
+
+  (`TMPDIR=~/afile`, `MAGICK_TEMPORARY_PATH= TMPDIR=/tmp/rd`, `MAGICK_TEMPORARY_PATH=/tmp/rd TMPDIR=/tmp/rd`, a 4200-character `TMPDIR` and `MAGICK_TEMPORARY_PATH`.) 7.1.2-38-1 writes all of them through /tmp, and with /tmp made 0755 its refusals read `tried /home/kim/afile (Not a directory), /tmp (Permission denied)` and `tried /tmp/rd (Permission denied), /tmp (Permission denied)`, the empty directory skipped and the repeated one tried once. The group rows now print `stat` before the write too; 7.1.2-34-9.1 fails them (`kim kim 640` after kim's write, `root root 640` after root's), as wasm-imagemagick-heif's NEGATIVE.md records for #1383.
+
+- **`links.mjs`.** The dangling-link row pins upstream's behaviour since 7.1.2-36: `magick -size 10x10 xc:red d.png` with `d.png -> nowhere.png` exits 1 with `attempt to perform an operation not authorized by the security policy 'd.png' @ error/blob.c/OpenBlob/3483`, and so does `mogrify`; nowhere.png isn't created. The native unpatched 7.1.2-38 refuses the same write (`d.ppm`), and the published 7.1.2-36-3 refuses it too; the published 7.1.2-34-9.6 (upstream 7.1.2-34) exits 0 and creates nowhere.png, so the row tells the two apart. The other rows (magick through a link into another directory, mogrify and magick through a link to a two-frame GIF) pass on 7.1.2-34-9.6 and 7.1.2-38-1: parity rows. 7.1.2-34-9.4 replaced a link with a 0600 file (the 9.5 section above). The row through a link into a directory the user can't write is new and runs only on this PR's build. The hard-link copy path (`st_nlink > 1`) has no row: slicc-kernel's `ln` makes no hard links.
+
+- **`atomic-write.mjs`, no encoder, MPC and `tile:mpr:`.** Parity rows: the published 7.1.2-34-9.1, 7.1.2-34-9.6, 7.1.2-36-3 and 7.1.2-38-1 all give the same results. `magick p.png q.xcf` and the same over an existing file write PNG bytes under the name, rc 0, with `no encode delegate for this image format 'XCF' @ warning/constitute.c/WriteImage`; `magick p.png dng:m2.dng` leaves m2.dng and writes a file literally named `dng:m2.dng`. `mogrify -format dng p.png` (and xcf) over an existing p.dng leaves p.dng at 0 bytes and the image in `dng:p.dng-30ce5032~`, rc 0. The native unpatched 7.1.2-38 does exactly the same:
+
+  ```text
+  $ printf old > p.dng; magick mogrify -format dng p.ppm; echo rc=$?; wc -c < p.dng; ls -A
+  mogrify: no encode delegate for this image format `DNG' @ warning/constitute.c/WriteImage/1520.
+  rc=0
+         0
+  dng:p.dng-9cdd5b24~
+  p.dng
+  p.ppm
+  ```
+
+  Upstream's MogrifyImageCommand creates the empty backup `p.dng-xxxxxxxx~`, writes to `dng:p.dng-xxxxxxxx~`, WriteImage's no-encoder fallback writes the PNG to that literal name, the status stays true, and the empty backup is renamed over p.dng. This package ships it as upstream has it (README, Writing HEIC / AVIF), and the row asserts it, so an upstream fix fails the row on a later bump. MPC through magick-open writes o.mpc and o.cache directly (no temporary file), and the tab policy's refusal leaves both byte-identical. `tile:mpr:tile` leaves a cwd file named tile alone, and `-write mpr:reg` creates no file reg.
+
+- **`fonts.mjs`.** 7.1.2-34-9.1 has no default font (the 9.2 section above: `label:hi` without `-font` is `unable to read font`), so its first row, the four type.xml faces in `magick -list font`, can't hold there. On 7.1.2-38-1 the four faces draw Hamburgefonts 272, 294, 272 and 295 px wide (label:, pointsize 40): Oblique shares Regular's advance widths, so the row asserts different pixels for every pair and a wider bold face, not four different widths. `-font Arial` exits 0 with `unable to read font 'Arial' @ warning/annotate.c/RenderType/1119` and draws the Helvetica image.
+
+- **`delegates.mjs`.** 7.1.2-32-3 links no libwebp (the first section above), so magick hands the lossless WebP write to a cwebp delegate slicc doesn't have (`cwebp: command not found`, `delegate failed`, rc 1), as the cert job's negatives run showed. On 7.1.2-36-3 and 7.1.2-38-1 every lossless round trip gives `0 (0)`, the lossy JP2 (`-quality 50`) `9.24575`, JPEG at quality 100 4:4:4 a PSNR of 50.5 dB, and the two spec-written ICC profiles convert the plasma (AE 38.5) and back with 1.5 pixels still differing; on this PR's first CI run the worst of them was 8 levels off (PAE 2056), so the row bounds the mean absolute error (under 0.001) and the peak at 16 levels (PAE <= 4096), which leaves room above the measured 2056 and still catches a defect confined to a few pixels. The lossy JP2 row is the row's own negative: compare finds a difference when there is one.
+
+These rows ran as commands in the kernel, not as the committed spec files, against the older tarballs; local browser runs stopped on 2026-12-21 (host load). The committed specs' negatives are `cert/meta.json` `negatives` (homescoop#2705), which the cert job runs against the published versions: 7.1.2-34-9.6 for `mogrify.mjs` (the corrupt-file row), `mogrify-users.mjs` (the fallback row) and `links.mjs` (the dangling-link row), 7.1.2-34-9.1 for `fonts.mjs`, and 7.1.2-32-3 for `delegates.mjs`, each with the failure it must show. So that each new row is the first to fail on its version, the corrupt-file block runs first in `mogrify.mjs`, and in `mogrify-users.mjs` the group rows run first and the fallback row before the #1656 row; the rows themselves are unchanged, and the fallback row's sizes follow from w.png's size at its new place.
