@@ -5,7 +5,7 @@
 **Date:** 2026-12-21. slicc-kernel 1.205.13 (the root `package.json` pin),
 users `enforce`, with wasm-bash 5.3.0-23, wasm-coreutils 9.12.0-15 and
 slicc-jsh 0.64.0. The real build (`scripts/host-run.sh wasi-quickjs`,
-`qjs.wasm` sha256 `dae209c1…`, 11 pages of initial memory) passes all 17
+`qjs.wasm` sha256 `f2f6f0a0…`, 11 pages of initial memory) passes all 19
 runs of `test/node-kernel.mjs` locally; the browser runs in the PR's CI
 cert job.
 
@@ -14,7 +14,8 @@ cert job.
   `deep-*.mjs` specs. In the browser, `cert/meta.json` `negatives` runs
   each spec in CI and expects its first row to end the process
   (`deep eval (0005): rc=70`, `deep bound functions (0005): rc=70`,
-  `deep proxies (0005): rc=70`, `deep flat (0005): rc=70`). On Node:
+  `deep proxies (0005): rc=70`, `deep flat (0005): rc=70`,
+  `deep bjson (0005): rc=70`). On Node:
 
   | spec | `createNodeKernel()` | `{ blocking: 'async' }` |
   | --- | --- | --- |
@@ -22,6 +23,7 @@ cert job.
   | `deep-bound.mjs` | FAIL: rc=70 (`call` threw, `new f()` trapped) | FAIL: rc=70 |
   | `deep-proxy.mjs` | pass | FAIL: rc=70 (after `get` and `set` threw) |
   | `deep-flat.mjs` | pass | FAIL: rc=70 |
+  | `deep-bjson.mjs` | FAIL: `bjson.write` of 10,000 nested arrays `returned` | FAIL: rc=70 |
 
   ```text
   AssertionError [ERR_ASSERTION]: deep eval (0005): rc=70
@@ -40,7 +42,7 @@ cert job.
   `resourceLimits.stackSizeMb` at which each row throws instead of
   trapping, Liftoff only, TurboFan only and default tiering): the new rows
   need at most 560 KB (`defineProperty` through proxies; source rows 480
-  to 555, bound functions 450 to 525, `flat` 520 to 545). The rows that already
+  to 555, bound functions 450 to 525, `flat` and `bjson` 520 to 545). The rows that already
   pass in Chromium need as much or more: JS recursion (0003) 580 to 685,
   `JSON.parse` and `JSON.stringify` (0004) up to 585.
 
