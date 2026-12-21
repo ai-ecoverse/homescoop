@@ -539,7 +539,7 @@ The local 0.1.47-1 build passes all 31 specs on the same kernel. `cert/stress.mj
 
 The new `std::process::id()` calls in 0.1.47 are all in tests (codex_trust.rs, context_cli.rs, design_map.rs, skills' commands.rs) or in the account crate, which isn't built for wasm.
 
-## 0.1.49-1: the usage question in World Builder, the PATH probe for older engines, loop disconnect's flags and upstream's text changes (cert/telemetry.mjs, cert/stale.mjs, cert/designer.mjs, cert/stores.mjs, cert/boot.mjs, cert/account.mjs, test/e2e/http.test.mjs, 2026-12-21)
+## 0.1.49-1: the usage question in World Builder, the PATH probe for older engines, loop disconnect's flags and upstream's text changes (cert/telemetry.mjs, cert/stale.mjs, cert/designer.mjs, cert/setup.mjs, cert/stores.mjs, cert/boot.mjs, cert/account.mjs, test/e2e/http.test.mjs, 2026-12-21)
 
 The runs below are probes under Node 26's WASI (`node:wasi`, the module's own shared memory at the recipe's 80 MiB, `wasi.thread-spawn` and the `wasix_32v1` imports answering ENOTSUP, `/` a fresh `mktemp -d` with HOME under it), against the published 0.1.47-1 (`npm pack @ai-ecoverse/wasi-impeccable@0.1.47-1`, tarball sha256 06251a8a…f87009, `bin/impeccable.wasm` 218bcd94…729545) and a local `host-run.sh` build of 0.1.49-1 (tarball sha256 ce1b06d7…a77f5d, `bin/impeccable.wasm` b52b503e…b4d07). The specs themselves run in CI's cert kernel.
 
@@ -574,14 +574,15 @@ engine-v0.1.49's `loop disconnect` takes `--agent <harness>`, `--remove-mcp` and
 - **0.1.49-1** passes: `loop disconnect --agent claude` → `Impeccable Loop is only available on macOS.`, `--json` → `{"ok":false,"error":"Impeccable Loop is only available on macOS.","agents":[]}`, `--agent` with no name → `--agent needs a harness name.` and the usage.
 - **0.1.47-1** answers `loop disconnect --agent claude`, `--remove-mcp`, `--agent` and `--bogus` with the loop usage alone (ending in `impeccable loop disconnect`), and `loop disconnect --json` with `{"ok":false,"error":"Impeccable Loop is only available on macOS."}` (no `agents`).
 
-### Upstream's text changes (cert/boot.mjs, cert/stores.mjs, cert/account.mjs)
+### Upstream's text changes (cert/boot.mjs, cert/setup.mjs, cert/stores.mjs, cert/account.mjs)
 
-- **cert/boot.mjs:** 0.1.49's `IMAGE_GEN_AVAILABLE:` line names `` `impeccable generate-image --prompt-file <prompt.txt> --out <file>` ``; 0.1.47-1's names `--prompt "..."`.
+- **cert/boot.mjs:** 0.1.49's `context` names `` `impeccable generate-image --prompt-file <prompt.txt> --out <file>` `` in its `IMAGE_GEN_AVAILABLE:` line; 0.1.47-1's names `--prompt "..."`. `concept-seed`'s PRESENTATION line still names `--prompt "..."` in both, as upstream has it.
+- **cert/setup.mjs:** 0.1.49's `loop` usage ends with `impeccable loop disconnect [--agent claude|codex|cursor|copilot|opencode|antigravity] [--remove-mcp] [--json]`; 0.1.47-1's with `impeccable loop disconnect` alone.
 - **cert/stores.mjs:** 0.1.47-1's `context` leaves `~/.impeccable/config.json` (`{"telemetry": true}`) in `$HOME`; 0.1.49-1's leaves nothing.
 - **cert/account.mjs:** `login --auth-only` (new in 0.1.49) refuses with `login`'s line; 0.1.47-1 refuses it the same way, since every `login` refuses there.
 
 ### The heap
 
-Under Node's WASI, `detect --json` over cert/stress.mjs's 600-page site prints the same 15,274 findings, byte for byte, from 0.1.47-1 and 0.1.49-1, and both end at 81920 kB (80 MiB). Over the site twice (1200 pages) both grow to 126784 kB with the same output. The heap stays at 80 MiB.
+Under Node's WASI, `detect --json` over cert/stress.mjs's 600-page site prints the same 15,274 findings, byte for byte, from 0.1.47-1 and 0.1.49-1, and both end at 81920 kB (80 MiB). Over the site twice (1200 pages) both grow to 126784 kB with the same output. The heap stays at 80 MiB. In CI's cert kernel (run 50732007519 at 152e7499) every spec passed but cert/boot.mjs and cert/setup.mjs, whose concept-seed and loop usage rows the next head corrects; the six 600-page rounds ended at exactly 80 MiB with 0 traps, and the 1200-page run at 125 MiB.
 
 The one new `std::process::id()` call outside tests in 0.1.49 is the PATH probe's temp file name (engine_cleanup.rs), which wasm never reaches.

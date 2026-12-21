@@ -69,7 +69,7 @@ export default async function ({ run, write, read, assert }) {
   assert.notEqual(await read(`${site}/comps/a.png`), null, 'comps/a.png');
 
   const offline = { IMPECCABLE_OFFLINE: '1' };
-  const gen = `- ${IMAGE_GEN}`;
+  const gen = '- IMAGE_GEN_AVAILABLE: Prefer a harness-native image tool whenever one exists. OpenAI fallback is `impeccable generate-image --prompt "..." --out <file>` (';
   const surface = await imp('concept-seed --scope surface', ['concept-seed', '--scope', 'surface'], { ...offline, ...KEY });
   assert.match(surface.stdout, /^PRESENTATION /m, show('concept-seed --scope surface', surface));
   assert.ok(surface.stdout.trimEnd().split('\n').at(-1).startsWith(gen), show('concept-seed --scope surface', surface));

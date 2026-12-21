@@ -32,5 +32,5 @@ export default async function ({ run, write, assert }) {
   const usage = await imp(['loop']);
   assert.equal(usage.status, 1, show('loop', usage));
   assert.match(usage.stderr, /^ +impeccable loop connect \[--agent claude\|codex\|antigravity\] \[--taste\|--no-taste\] \[--json\]$/m, show('loop', usage));
-  assert.match(usage.stderr, /^ +impeccable loop disconnect$/m, show('loop', usage));
+  assert.match(usage.stderr, /^ +impeccable loop disconnect \[--agent claude\|codex\|cursor\|copilot\|opencode\|antigravity\] \[--remove-mcp\] \[--json\]$/m, show('loop', usage));
 }
