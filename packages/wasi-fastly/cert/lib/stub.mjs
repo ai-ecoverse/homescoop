@@ -8,13 +8,22 @@ export const USER = 'cone'
 export const HOME = `/home/${USER}`
 export const TOKEN = 'sealed-placeholder'
 export const SERVICE_ID = 'SU1Z0isxPaozGVKXdv0eY'
+export const COMPUTE_ID = 'CO1Z0isxPaozGVKXdv0eC'
 
 // Runs in the page. Self-contained: no closures over this module.
 function responder (req) {
   const header = name => (req.headers.find(([key]) => key.toLowerCase() === name) || [])[1] || ''
-  const body = req.body instanceof Uint8Array ? new TextDecoder().decode(req.body) : String(req.body || '')
+  const bytes = req.body instanceof Uint8Array ? req.body : new TextEncoder().encode(String(req.body || ''))
+  const body = new TextDecoder().decode(bytes)
   const url = new URL(req.url)
-  window.fastlyLog.push({ method: req.method, url: req.url, key: header('fastly-key'), auth: header('authorization'), agent: header('user-agent'), type: header('content-type'), body })
+  const entry = { method: req.method, url: req.url, key: header('fastly-key'), auth: header('authorization'), agent: header('user-agent'), type: header('content-type'), body }
+  if (header('content-type').startsWith('multipart/')) {
+    let binary = ''
+    for (let at = 0; at < bytes.length; at += 32768) binary += String.fromCharCode(...bytes.subarray(at, at + 32768))
+    entry.raw = btoa(binary)
+  }
+  window.fastlyLog.push(entry)
+  const cert = window.fastlyCert || {}
   const json = (status, value) => ({ status, statusText: status === 200 ? 'OK' : 'Error', headers: [['content-type', 'application/json']], body: JSON.stringify(value) })
   const idp = window.fastlyIdp
   if (url.hostname === 'accounts.fastly.com' && !idp) return json(500, { error: 'accounts.fastly.com is down in this cert' })
@@ -35,6 +44,7 @@ function responder (req) {
     const token = bearer === `Bearer ${idp.login}` ? 'sso-api-token-0' : bearer === `Bearer ${idp.refreshed}` ? 'sso-api-token-1' : ''
     return token ? json(200, { access_token: token, customer_id: 'c1', expires_at: '2099-01-01T00:00:00Z', id: 'tok1', name: 'sso', user_id: 'u1' }) : json(401, { msg: 'no bearer access token from the identity provider' })
   }
+  if (url.hostname === 'fastly-notification-relay.edgecompute.app') return { status: 204, statusText: 'No Content', headers: [], body: '' }
   if (url.hostname === 'api.github.com' || url.hostname === 'developer.fastly.com') {
     return json(200, { tag_name: 'v99.0.0', name: 'v99.0.0', version: '99.0.0', url: 'https://example.invalid/fastly.tar.gz' })
   }
@@ -57,7 +67,50 @@ function responder (req) {
   const key = header('fastly-key')
   if (!window.fastlyTokens.includes(key)) return json(401, { msg: 'Provided credentials are missing or invalid' })
   const service = { id: 'SU1Z0isxPaozGVKXdv0eY', name: `cert-service for ${key}`, type: 'vcl', version: 3, customer_id: 'c1', created_at: '2026-11-01T10:00:00Z', updated_at: '2026-11-02T10:00:00Z', versions: [{ number: 3, active: true, service_id: 'SU1Z0isxPaozGVKXdv0eY' }] }
+  if (req.method === 'GET' && url.pathname === '/service' && cert.pages) {
+    const page = Number(url.searchParams.get('page') || '1')
+    const last = cert.pages.length
+    const link = (n, rel) => `<https://api.fastly.com/service?page=${n}&per_page=${url.searchParams.get('per_page')}>; rel="${rel}"`
+    const links = [...(page < last ? [link(page + 1, 'next')] : []), link(last, 'last')]
+    return { status: 200, statusText: 'OK', headers: [['content-type', 'application/json'], ['link', links.join(', ')]], body: cert.pages[page - 1] ?? '[]' }
+  }
   if (req.method === 'GET' && url.pathname === '/service') return json(200, [service])
+  const compute = '/service/CO1Z0isxPaozGVKXdv0eC'
+  if (url.pathname.startsWith(`${compute}/`)) {
+    const id = 'CO1Z0isxPaozGVKXdv0eC'
+    const rest = url.pathname.slice(compute.length)
+    const version = (number, active) => ({ number, service_id: id, active, locked: active, comment: '' })
+    if (req.method === 'GET' && rest === '/details') return json(200, { id, name: 'cert-app', type: 'wasm', customer_id: 'c1', active_version: version(3, true), version: version(3, true), versions: [version(3, true)] })
+    if (req.method === 'GET' && rest === '/version/3/package') return json(200, { id: 'pkg3', service_id: id, version: 3, metadata: { name: 'cert-app', language: 'rust', files_hash: cert.filesHash ?? 'a-different-package', size: 1 } })
+    if (req.method === 'PUT' && rest === '/version/3/clone') return json(200, version(4, false))
+    if (req.method === 'GET' && rest === '/version/4/domain') return json(200, [{ name: 'cert-app.edgecompute.app', service_id: id, version: 4 }])
+    if (req.method === 'PUT' && rest === '/version/4/package') {
+      if (cert.rejectPackage) return json(400, { msg: 'Bad request', detail: cert.rejectPackage })
+      return json(200, { id: 'pkg4', service_id: id, version: 4, metadata: { name: 'cert-app', language: 'rust', size: bytes.length } })
+    }
+    if (req.method === 'PUT' && rest === '/version/4/activate') return json(200, version(4, true))
+    if (req.method === 'POST' && rest === '/log_stream/managed/instance_output') return json(200, { service_id: id, kind: 'instance_output' })
+    if (req.method === 'GET' && rest === '/log_stream/managed/instance_output' && cert.tail) {
+      const { pieces, gapMs, next } = cert.tail
+      const size = 16384
+      const text = pieces.map(piece => piece + '\n'.repeat(size - new TextEncoder().encode(piece).length)).join('')
+      class Trickle extends Uint8Array {
+        static get [Symbol.species] () { return Uint8Array }
+        slice (start, end) {
+          const chunk = super.slice(start, end)
+          const index = Math.floor(start / size)
+          return new Promise(resolve => setTimeout(() => {
+            window.fastlyPieces.push({ index, at: Date.now() })
+            resolve(chunk)
+          }, index === 0 ? 0 : gapMs))
+        }
+      }
+      window.fastlyPieces = []
+      const link = `<https://api.fastly.com${compute}/log_stream/managed/instance_output?from=${next}>; rel="next"`
+      return { status: 200, statusText: 'OK', headers: [['content-type', 'application/x-ndjson'], ['link', link]], body: new Trickle(new TextEncoder().encode(text)) }
+    }
+    return json(404, { msg: `no ${req.method} ${url.pathname} in this cert` })
+  }
   if (req.method === 'POST' && url.pathname === '/service') {
     const form = new URLSearchParams(body)
     return json(200, { ...service, id: 'NEWSERVICE0000000000a', name: form.get('name'), type: form.get('type'), version: 1 })
@@ -81,11 +134,17 @@ export async function stub (ctx, tokens = [TOKEN], identityProvider) {
     window.fastlyLog = []
     window.fastlyTokens = list
     window.fastlyIdp = provider
+    window.fastlyCert = {}
+    window.fastlyPieces = []
   }, [tokens, idp ?? null])
   await ctx.serve(responder)
 }
 
 export const requests = ctx => ctx.page.evaluate(() => window.fastlyLog)
+
+export const configure = (ctx, settings) => ctx.page.evaluate(value => { window.fastlyCert = value }, settings)
+
+export const pieces = ctx => ctx.page.evaluate(() => window.fastlyPieces)
 
 export async function asUser (ctx, name = USER) {
   await ctx.addUser({ name })

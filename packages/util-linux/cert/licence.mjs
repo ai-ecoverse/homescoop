@@ -13,6 +13,8 @@ export default licenceFilesSpec({
     'Copyright (c) 1980 Regents of the University of California.',
     'Copyright (c) 1991, 1993 The Regents of the University of California. All rights reserved.',
     'This code is derived from software contributed to Berkeley by David Hitz of Auspex Systems, Inc.',
+    'text-utils/hexdump.c',
+    'Copyright (c) 1989 The Regents of the University of California.',
   ],
   LICENSE: ['GNU GENERAL PUBLIC LICENSE'],
 });
