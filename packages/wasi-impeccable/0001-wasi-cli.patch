@@ -1,6 +1,6 @@
 diff -ruN a/crates/agents/src/fs_writer.rs b/crates/agents/src/fs_writer.rs
---- a/crates/agents/src/fs_writer.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/agents/src/fs_writer.rs	2026-12-21 05:59:06.230920616 +0100
+--- a/crates/agents/src/fs_writer.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/agents/src/fs_writer.rs	2026-12-21 10:35:36.204524888 +0100
 @@ -37,7 +37,7 @@
          .ok_or_else(|| ("unsafe_target", "Target has no parent directory".into(), 4))?;
      let temp = loop {
@@ -11,8 +11,8 @@ diff -ruN a/crates/agents/src/fs_writer.rs b/crates/agents/src/fs_writer.rs
          options.write(true).create_new(true);
          #[cfg(unix)]
 diff -ruN a/crates/agents/src/lib.rs b/crates/agents/src/lib.rs
---- a/crates/agents/src/lib.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/agents/src/lib.rs	2026-12-21 05:59:06.270794725 +0100
+--- a/crates/agents/src/lib.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/agents/src/lib.rs	2026-12-21 10:35:36.201805168 +0100
 @@ -438,7 +438,7 @@
      let tmp = loop {
          let t = parent.join(format!(
@@ -23,8 +23,8 @@ diff -ruN a/crates/agents/src/lib.rs b/crates/agents/src/lib.rs
          ));
          let mut o = fs::OpenOptions::new();
 diff -ruN a/crates/cli/Cargo.toml b/crates/cli/Cargo.toml
---- a/crates/cli/Cargo.toml	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/Cargo.toml	2026-12-21 05:59:06.307756115 +0100
+--- a/crates/cli/Cargo.toml	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/Cargo.toml	2026-12-21 10:35:36.376046860 +0100
 @@ -9,31 +9,43 @@
  # See crates/account: lets a test or rehearsal build trust its own Pro release key.
  test-release-keys = ["impeccable-account/test-release-keys"]
@@ -77,8 +77,8 @@ diff -ruN a/crates/cli/Cargo.toml b/crates/cli/Cargo.toml
  impeccable-account = { workspace = true, features = ["test-release-keys"] }
  regex = { workspace = true }
 diff -ruN a/crates/cli/src/agent_block.rs b/crates/cli/src/agent_block.rs
---- a/crates/cli/src/agent_block.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/src/agent_block.rs	2026-12-21 05:59:06.345154507 +0100
+--- a/crates/cli/src/agent_block.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/src/agent_block.rs	2026-12-21 10:35:36.440800382 +0100
 @@ -211,7 +211,7 @@
          return file.write_all(bytes).map_err(|e| e.to_string());
      };
@@ -99,8 +99,8 @@ diff -ruN a/crates/cli/src/agent_block.rs b/crates/cli/src/agent_block.rs
  }
  
 diff -ruN a/crates/cli/src/codex_session.rs b/crates/cli/src/codex_session.rs
---- a/crates/cli/src/codex_session.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/src/codex_session.rs	2026-12-21 05:59:06.380581725 +0100
+--- a/crates/cli/src/codex_session.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/src/codex_session.rs	2026-12-21 10:35:36.477681912 +0100
 @@ -12,6 +12,11 @@
  //! Codex takes a session hook's plain stdout as context, and fires it on startup, resume,
  //! clear and compact (learn.chatgpt.com/docs/hooks, 4 Dec 2026).
@@ -123,8 +123,8 @@ diff -ruN a/crates/cli/src/codex_session.rs b/crates/cli/src/codex_session.rs
  
  /// The hook ran: proof that Codex runs it (trusted, hooks on).
 diff -ruN a/crates/cli/src/engine_cleanup.rs b/crates/cli/src/engine_cleanup.rs
---- a/crates/cli/src/engine_cleanup.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/src/engine_cleanup.rs	2026-12-21 05:59:06.413861392 +0100
+--- a/crates/cli/src/engine_cleanup.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/src/engine_cleanup.rs	2026-12-21 10:35:36.485513403 +0100
 @@ -17,6 +17,10 @@
  //! 3. Writes `.consolidated-<VERSION>` only when every step succeeded.
  
@@ -154,9 +154,9 @@ diff -ruN a/crates/cli/src/engine_cleanup.rs b/crates/cli/src/engine_cleanup.rs
          return;
      };
      let Ok(exe) = std::env::current_exe() else {
-@@ -186,6 +190,12 @@
- /// via `engine-probe`, symlink-safe, skipping relative entries and
- /// `current_exe`). Never deletes or modifies anything on disk.
+@@ -436,6 +440,12 @@
+ /// fingerprint cache when the scan completed cleanly and `<IMPECCABLE_HOME>`
+ /// already exists. Never deletes or modifies anything on `PATH`.
  pub(crate) fn find_stale_path_binaries(io: &Io) -> Vec<StalePathBinary> {
 +    // homescoop WASI: the probe starts each `impeccable` on PATH as a native
 +    // process (std's Command, which can't on WASI, after std's split_paths,
@@ -167,7 +167,37 @@ diff -ruN a/crates/cli/src/engine_cleanup.rs b/crates/cli/src/engine_cleanup.rs
      if io
          .env
          .get("IMPECCABLE_NO_PATH_PROBE")
-@@ -402,6 +412,9 @@
+@@ -462,7 +472,7 @@
+         )
+     };
+     if scan.complete {
+-        if let Some(home) = impeccable_account::config::impeccable_home(&io.env) {
++        if let Some(home) = account_config::impeccable_home(&io.env) {
+             write_stale_path_cache(&home, &fp, &scan.stale);
+         }
+     }
+@@ -473,6 +483,11 @@
+ /// returns immediately (<1 ms) when the `PATH` candidate fingerprint is
+ /// unchanged within 10 minutes, and bounds any cache-miss probe to 1.5 s total.
+ pub(crate) fn find_stale_path_binaries_cached(io: &Io) -> Vec<StalePathBinary> {
++    // homescoop WASI: the same probe (doctor, loop status), so there is
++    // nothing to probe and no stale-path-cache.json to read or write.
++    if cfg!(target_family = "wasm") {
++        return Vec::new();
++    }
+     if io
+         .env
+         .get("IMPECCABLE_NO_PATH_PROBE")
+@@ -484,7 +499,7 @@
+         return Vec::new();
+     };
+     let current_exe = std::env::current_exe().ok();
+-    let home = impeccable_account::config::impeccable_home(&io.env);
++    let home = account_config::impeccable_home(&io.env);
+     find_stale_path_binaries_cached_in(
+         path_env,
+         current_exe.as_deref(),
+@@ -671,6 +686,9 @@
          .stdin(Stdio::null())
          .stdout(Stdio::from(stdout_handle))
          .stderr(Stdio::null());
@@ -175,11 +205,11 @@ diff -ruN a/crates/cli/src/engine_cleanup.rs b/crates/cli/src/engine_cleanup.rs
 +    // and find_stale_path_binaries never probes on wasm.
 +    #[cfg(not(target_family = "wasm"))]
      impeccable_common::proc::detach(&mut cmd);
-     let mut child = cmd.spawn().ok()?;
-     let deadline = Instant::now() + timeout;
+     let Ok(mut child) = cmd.spawn() else {
+         return ProbeResult::Incomplete;
 diff -ruN a/crates/cli/src/install_sign_in.rs b/crates/cli/src/install_sign_in.rs
---- a/crates/cli/src/install_sign_in.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/src/install_sign_in.rs	2026-12-21 05:59:06.450071946 +0100
+--- a/crates/cli/src/install_sign_in.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/src/install_sign_in.rs	2026-12-21 10:35:36.442722682 +0100
 @@ -2,9 +2,14 @@
  //! Install and update ask nothing about usage data (that question lives only
  //! in World Builder's `concept-seed` roll).
@@ -221,8 +251,8 @@ diff -ruN a/crates/cli/src/install_sign_in.rs b/crates/cli/src/install_sign_in.r
      impeccable_account::config::Account::from_env(env).ok().map(|a| a.issuer)
  }
 diff -ruN a/crates/cli/src/lib.rs b/crates/cli/src/lib.rs
---- a/crates/cli/src/lib.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/src/lib.rs	2026-12-21 05:59:06.490908434 +0100
+--- a/crates/cli/src/lib.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/src/lib.rs	2026-12-21 10:35:36.458940292 +0100
 @@ -1,22 +1,35 @@
  //! Embeddable CLI router and native browser adapters.
  //! Downstream binaries call [`run`] with their build's [`InstalledPack`].
@@ -315,8 +345,8 @@ diff -ruN a/crates/cli/src/lib.rs b/crates/cli/src/lib.rs
  pub fn schedule_setup_report(io: &impeccable_common::Io) {
      setup_report::schedule(io);
 diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
---- a/crates/cli/src/loop_connect.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/src/loop_connect.rs	2026-12-21 05:59:06.526346694 +0100
+--- a/crates/cli/src/loop_connect.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/src/loop_connect.rs	2026-12-21 10:35:36.474680357 +0100
 @@ -15,6 +15,13 @@
  use crate::agent_block;
  use crate::codex_trust;
@@ -531,8 +561,8 @@ diff -ruN a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
          return Some(home.join("bin").join("mcp"));
      }
 diff -ruN a/crates/cli/src/loop_install.rs b/crates/cli/src/loop_install.rs
---- a/crates/cli/src/loop_install.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/src/loop_install.rs	2026-12-21 05:59:06.561611869 +0100
+--- a/crates/cli/src/loop_install.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/src/loop_install.rs	2026-12-21 10:35:36.453646395 +0100
 @@ -1,5 +1,8 @@
  //! Loop pins are part of the verified engine, never read from the filesystem.
  use impeccable_common::Io;
@@ -583,8 +613,8 @@ diff -ruN a/crates/cli/src/loop_install.rs b/crates/cli/src/loop_install.rs
      use std::io::IsTerminal;
      // A sign-in kept in its own Impeccable home never offers to point this machine's agents at
 diff -ruN a/crates/cli/src/main.rs b/crates/cli/src/main.rs
---- a/crates/cli/src/main.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/src/main.rs	2026-12-21 05:59:06.597033253 +0100
+--- a/crates/cli/src/main.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/src/main.rs	2026-12-21 10:35:36.475132901 +0100
 @@ -15,6 +15,8 @@
      let args: Vec<String> = std::env::args().skip(1).collect();
      let mut io = Io::stdio();
@@ -595,8 +625,8 @@ diff -ruN a/crates/cli/src/main.rs b/crates/cli/src/main.rs
          if let Some(code) = impeccable_account::pro::dispatch(&args, &mut io) {
              if !matches!(
 diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
---- a/crates/cli/src/router.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/src/router.rs	2026-12-21 05:59:06.631130382 +0100
+--- a/crates/cli/src/router.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/src/router.rs	2026-12-21 10:35:36.474122563 +0100
 @@ -1,7 +1,26 @@
 +#[cfg(not(target_family = "wasm"))]
  use crate::font_render;
@@ -1151,8 +1181,8 @@ diff -ruN a/crates/cli/src/router.rs b/crates/cli/src/router.rs
      if open {
          return impeccable_detect::ROOT_USAGE.to_string();
 diff -ruN a/crates/cli/src/switch_sync.rs b/crates/cli/src/switch_sync.rs
---- a/crates/cli/src/switch_sync.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/cli/src/switch_sync.rs	2026-12-21 05:59:06.660857412 +0100
+--- a/crates/cli/src/switch_sync.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/cli/src/switch_sync.rs	2026-12-21 10:35:36.445463735 +0100
 @@ -1,17 +1,26 @@
  //! Personal switches flow from the How we build page to agents, never back.
  use crate::agent_block;
@@ -1213,8 +1243,8 @@ diff -ruN a/crates/cli/src/switch_sync.rs b/crates/cli/src/switch_sync.rs
      let Ok(account) = Account::from_env(&io.env) else { return "skipped: no account" };
      // A change notice (`--now`) must not be lost to a refresh already under way, which may
 diff -ruN a/crates/common/Cargo.toml b/crates/common/Cargo.toml
---- a/crates/common/Cargo.toml	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/common/Cargo.toml	2026-12-21 05:59:06.692253947 +0100
+--- a/crates/common/Cargo.toml	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/common/Cargo.toml	2026-12-21 10:35:36.681686978 +0100
 @@ -14,6 +14,14 @@
  sha2 = { version = "0.10", optional = true }
  getrandom = { version = "0.2", optional = true }
@@ -1231,8 +1261,8 @@ diff -ruN a/crates/common/Cargo.toml b/crates/common/Cargo.toml
 +[target.'cfg(target_os = "wasi")'.dependencies]
 +libc = "0.2"
 diff -ruN a/crates/common/src/fsx.rs b/crates/common/src/fsx.rs
---- a/crates/common/src/fsx.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/common/src/fsx.rs	2026-12-21 05:59:06.728388834 +0100
+--- a/crates/common/src/fsx.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/common/src/fsx.rs	2026-12-21 10:35:36.685673453 +0100
 @@ -23,7 +23,7 @@
          .duration_since(std::time::UNIX_EPOCH)
          .map(|d| d.subsec_nanos())
@@ -1243,8 +1273,8 @@ diff -ruN a/crates/common/src/fsx.rs b/crates/common/src/fsx.rs
          // A dangling link can point into a directory that does not exist yet
          // (a first-time dotfiles checkout); callers only create the link's own
 diff -ruN a/crates/common/src/git.rs b/crates/common/src/git.rs
---- a/crates/common/src/git.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/common/src/git.rs	2026-12-21 05:59:06.764942264 +0100
+--- a/crates/common/src/git.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/common/src/git.rs	2026-12-21 10:35:36.693392277 +0100
 @@ -112,7 +112,7 @@
  
      #[test]
@@ -1255,8 +1285,8 @@ diff -ruN a/crates/common/src/git.rs b/crates/common/src/git.rs
          let tmp = base.to_string_lossy().into_owned();
  
 diff -ruN a/crates/common/src/http.rs b/crates/common/src/http.rs
---- a/crates/common/src/http.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/common/src/http.rs	2026-12-21 05:59:06.798888060 +0100
+--- a/crates/common/src/http.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/common/src/http.rs	2026-12-21 10:35:36.700120306 +0100
 @@ -11,7 +11,7 @@
  
  use std::collections::HashMap;
@@ -1267,8 +1297,8 @@ diff -ruN a/crates/common/src/http.rs b/crates/common/src/http.rs
  use std::sync::mpsc::{channel, Receiver, RecvTimeoutError};
  use std::sync::Arc;
 diff -ruN a/crates/common/src/lib.rs b/crates/common/src/lib.rs
---- a/crates/common/src/lib.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/common/src/lib.rs	2026-12-21 05:59:06.835567323 +0100
+--- a/crates/common/src/lib.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/common/src/lib.rs	2026-12-21 10:35:36.688960759 +0100
 @@ -70,7 +70,7 @@
              stdin: Some(Box::new(std::io::stdin())),
              stdin_cache: None,
@@ -1359,8 +1389,8 @@ diff -ruN a/crates/common/src/lib.rs b/crates/common/src/lib.rs
 +    wasix_command::process::id()
 +}
 diff -ruN a/crates/common/src/proc.rs b/crates/common/src/proc.rs
---- a/crates/common/src/proc.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/common/src/proc.rs	2026-12-21 05:59:06.870936207 +0100
+--- a/crates/common/src/proc.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/common/src/proc.rs	2026-12-21 10:35:36.690875558 +0100
 @@ -5,7 +5,7 @@
  //! Unix uses libc; Windows declares the handful of kernel32 entry points it
  //! needs directly so no windows-sys dependency is pulled into every crate.
@@ -1447,8 +1477,8 @@ diff -ruN a/crates/common/src/proc.rs b/crates/common/src/proc.rs
  }
  
 diff -ruN a/crates/common/src/prompt.rs b/crates/common/src/prompt.rs
---- a/crates/common/src/prompt.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/common/src/prompt.rs	2026-12-21 05:59:06.903791290 +0100
+--- a/crates/common/src/prompt.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/common/src/prompt.rs	2026-12-21 10:35:36.695899621 +0100
 @@ -27,7 +27,13 @@
          let style = stdout_tty
              && io.env("NO_COLOR").is_none()
@@ -1465,8 +1495,8 @@ diff -ruN a/crates/common/src/prompt.rs b/crates/common/src/prompt.rs
  
      /// Piped (non-TTY) answers are all used up: every further `ask` would read blank.
 diff -ruN a/crates/common/src/seed.rs b/crates/common/src/seed.rs
---- a/crates/common/src/seed.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/common/src/seed.rs	2026-12-21 05:59:06.942017393 +0100
+--- a/crates/common/src/seed.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/common/src/seed.rs	2026-12-21 10:35:36.703704529 +0100
 @@ -37,7 +37,7 @@
  pub fn new_key() -> String {
      random_hex32().unwrap_or_else(|| {
@@ -1477,8 +1507,8 @@ diff -ruN a/crates/common/src/seed.rs b/crates/common/src/seed.rs
  }
  
 diff -ruN a/crates/comp/src/png_io.rs b/crates/comp/src/png_io.rs
---- a/crates/comp/src/png_io.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/comp/src/png_io.rs	2026-12-21 05:59:06.981062375 +0100
+--- a/crates/comp/src/png_io.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/comp/src/png_io.rs	2026-12-21 10:35:36.539070878 +0100
 @@ -202,7 +202,7 @@
      fn load_raster_reads_an_edited_non_png_source() {
          let unique = format!(
@@ -1489,8 +1519,8 @@ diff -ruN a/crates/comp/src/png_io.rs b/crates/comp/src/png_io.rs
                  .duration_since(std::time::UNIX_EPOCH)
                  .unwrap()
 diff -ruN a/crates/comp-verbs/src/map_inspection.rs b/crates/comp-verbs/src/map_inspection.rs
---- a/crates/comp-verbs/src/map_inspection.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/comp-verbs/src/map_inspection.rs	2026-12-21 05:59:07.021541736 +0100
+--- a/crates/comp-verbs/src/map_inspection.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/comp-verbs/src/map_inspection.rs	2026-12-21 10:35:35.871987364 +0100
 @@ -451,7 +451,7 @@
                  .duration_since(std::time::UNIX_EPOCH)
                  .unwrap_or_default()
@@ -1501,8 +1531,8 @@ diff -ruN a/crates/comp-verbs/src/map_inspection.rs b/crates/comp-verbs/src/map_
          let output = arg(argv, "out-dir").unwrap_or(&default);
          write_report(&io.cwd.join(output), comp, &mut report)?;
 diff -ruN a/crates/context/Cargo.toml b/crates/context/Cargo.toml
---- a/crates/context/Cargo.toml	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/Cargo.toml	2026-12-21 05:59:07.054662153 +0100
+--- a/crates/context/Cargo.toml	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/Cargo.toml	2026-12-21 10:35:35.892100324 +0100
 @@ -12,6 +12,8 @@
  core-registry = []
  
@@ -1532,8 +1562,8 @@ diff -ruN a/crates/context/Cargo.toml b/crates/context/Cargo.toml
  [dev-dependencies]
  # Stand-in upstream APIs in unit tests only; the runtime servers use
 diff -ruN a/crates/context/src/component_review/mod.rs b/crates/context/src/component_review/mod.rs
---- a/crates/context/src/component_review/mod.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/component_review/mod.rs	2026-12-21 05:59:07.088889700 +0100
+--- a/crates/context/src/component_review/mod.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/component_review/mod.rs	2026-12-21 10:35:35.986644430 +0100
 @@ -4,6 +4,7 @@
  mod lifecycle;
  mod manifest;
@@ -1570,8 +1600,8 @@ diff -ruN a/crates/context/src/component_review/mod.rs b/crates/context/src/comp
                      io.out(&format!("{}\n", json!({
                          "revision": state["packet"]["revision"],
 diff -ruN a/crates/context/src/component_review/server.rs b/crates/context/src/component_review/server.rs
---- a/crates/context/src/component_review/server.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/component_review/server.rs	2026-12-21 05:59:07.123536914 +0100
+--- a/crates/context/src/component_review/server.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/component_review/server.rs	2026-12-21 10:35:35.976608388 +0100
 @@ -93,13 +93,13 @@
      let server =
          SerialServer::bind(("127.0.0.1", port), MAX_DECISION + 1).map_err(|e| e.to_string())?;
@@ -1589,8 +1619,8 @@ diff -ruN a/crates/context/src/component_review/server.rs b/crates/context/src/c
              }
          }
 diff -ruN a/crates/context/src/component_review/store.rs b/crates/context/src/component_review/store.rs
---- a/crates/context/src/component_review/store.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/component_review/store.rs	2026-12-21 05:59:07.152227523 +0100
+--- a/crates/context/src/component_review/store.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/component_review/store.rs	2026-12-21 10:35:35.975841426 +0100
 @@ -19,7 +19,7 @@
      fs::create_dir_all(parent).map_err(|e| e.to_string())?;
      let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -1601,8 +1631,8 @@ diff -ruN a/crates/context/src/component_review/store.rs b/crates/context/src/co
          let mut f = fs::File::create(&temp)?;
          f.write_all(bytes)?;
 diff -ruN a/crates/context/src/component_review/tests.rs b/crates/context/src/component_review/tests.rs
---- a/crates/context/src/component_review/tests.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/component_review/tests.rs	2026-12-21 05:59:07.178311997 +0100
+--- a/crates/context/src/component_review/tests.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/component_review/tests.rs	2026-12-21 10:35:35.991571784 +0100
 @@ -141,7 +141,7 @@
      fn new() -> Self {
          let root = std::env::temp_dir().join(format!(
@@ -1613,8 +1643,8 @@ diff -ruN a/crates/context/src/component_review/tests.rs b/crates/context/src/co
          ));
          let project = root.join("project");
 diff -ruN a/crates/context/src/concept_seed.rs b/crates/context/src/concept_seed.rs
---- a/crates/context/src/concept_seed.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/concept_seed.rs	2026-12-21 05:59:07.203424759 +0100
+--- a/crates/context/src/concept_seed.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/concept_seed.rs	2026-12-21 10:35:35.901943240 +0100
 @@ -919,7 +919,7 @@
      }
  
@@ -1625,9 +1655,9 @@ diff -ruN a/crates/context/src/concept_seed.rs b/crates/context/src/concept_seed
          std::fs::create_dir_all(&dir).unwrap();
          dir
 diff -ruN a/crates/context/src/context_cli.rs b/crates/context/src/context_cli.rs
---- a/crates/context/src/context_cli.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/context_cli.rs	2026-12-21 05:59:07.230706237 +0100
-@@ -600,7 +600,17 @@
+--- a/crates/context/src/context_cli.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/context_cli.rs	2026-12-21 10:35:35.920622860 +0100
+@@ -537,7 +537,17 @@
              .map(|d| if d.as_os_str().is_empty() { std::path::PathBuf::from(".") } else { d })
              .collect()
      }
@@ -1647,8 +1677,8 @@ diff -ruN a/crates/context/src/context_cli.rs b/crates/context/src/context_cli.r
          std::env::split_paths(path_os)
              .filter(|d| !d.as_os_str().is_empty())
 diff -ruN a/crates/context/src/critique_storage.rs b/crates/context/src/critique_storage.rs
---- a/crates/context/src/critique_storage.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/critique_storage.rs	2026-12-21 05:59:07.264873741 +0100
+--- a/crates/context/src/critique_storage.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/critique_storage.rs	2026-12-21 10:35:35.941553282 +0100
 @@ -1036,7 +1036,7 @@
      fn tmp() -> String {
          let base = std::env::temp_dir().join(format!(
@@ -1659,8 +1689,8 @@ diff -ruN a/crates/context/src/critique_storage.rs b/crates/context/src/critique
              // A per-process counter: Windows' clock is coarse enough that two
              // parallel tests can share a nanosecond stamp and then delete each
 diff -ruN a/crates/context/src/design_compact.rs b/crates/context/src/design_compact.rs
---- a/crates/context/src/design_compact.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/design_compact.rs	2026-12-21 05:59:07.296246985 +0100
+--- a/crates/context/src/design_compact.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/design_compact.rs	2026-12-21 10:35:35.996608013 +0100
 @@ -199,7 +199,7 @@
          use std::io::Write;
          std::fs::OpenOptions::new().write(true).create_new(true).open(p)?.write_all(body.as_bytes())
@@ -1671,8 +1701,8 @@ diff -ruN a/crates/context/src/design_compact.rs b/crates/context/src/design_com
          .and_then(|_| fresh(&archive, &design))
          .and_then(|_| fresh(&tmp, &proposal))
 diff -ruN a/crates/context/src/detect_csp.rs b/crates/context/src/detect_csp.rs
---- a/crates/context/src/detect_csp.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/detect_csp.rs	2026-12-21 05:59:07.336835556 +0100
+--- a/crates/context/src/detect_csp.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/detect_csp.rs	2026-12-21 10:35:35.916897053 +0100
 @@ -227,7 +227,7 @@
              loop {
                  let root = std::env::temp_dir().join(format!(
@@ -1683,8 +1713,8 @@ diff -ruN a/crates/context/src/detect_csp.rs b/crates/context/src/detect_csp.rs
                  match std::fs::create_dir(&root) {
                      Ok(()) => return Self(root),
 diff -ruN a/crates/context/src/generate_image.rs b/crates/context/src/generate_image.rs
---- a/crates/context/src/generate_image.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/generate_image.rs	2026-12-21 05:59:07.366807586 +0100
+--- a/crates/context/src/generate_image.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/generate_image.rs	2026-12-21 10:35:36.009985945 +0100
 @@ -597,7 +597,7 @@
          let _proxy_lock = crate::http::PROXY_ENV_LOCK.lock().unwrap();
          let server = tiny_http::Server::http("127.0.0.1:0").unwrap();
@@ -1704,8 +1734,8 @@ diff -ruN a/crates/context/src/generate_image.rs b/crates/context/src/generate_i
          std::fs::create_dir_all(&dir).unwrap();
          dir
 diff -ruN a/crates/context/src/http.rs b/crates/context/src/http.rs
---- a/crates/context/src/http.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/http.rs	2026-12-21 05:59:07.404513020 +0100
+--- a/crates/context/src/http.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/http.rs	2026-12-21 10:35:35.994768714 +0100
 @@ -24,13 +24,24 @@
  //! prefers `ALL_PROXY`, which is often `socks5://`. We opt in on this
  //! builder only, not globally via ureq's `proxy-from-env` feature.
@@ -1768,8 +1798,8 @@ diff -ruN a/crates/context/src/http.rs b/crates/context/src/http.rs
      use super::*;
      use ureq::rustls::pki_types::pem::PemObject;
 diff -ruN a/crates/context/src/lib.rs b/crates/context/src/lib.rs
---- a/crates/context/src/lib.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/lib.rs	2026-12-21 05:59:07.443639002 +0100
+--- a/crates/context/src/lib.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/lib.rs	2026-12-21 10:35:35.924312626 +0100
 @@ -61,6 +61,7 @@
  pub use generate_image::run as run_generate_image;
  pub mod question_page;
@@ -1779,8 +1809,8 @@ diff -ruN a/crates/context/src/lib.rs b/crates/context/src/lib.rs
  
  pub mod component_review;
 diff -ruN a/crates/context/src/palette.rs b/crates/context/src/palette.rs
---- a/crates/context/src/palette.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/palette.rs	2026-12-21 05:59:07.483537403 +0100
+--- a/crates/context/src/palette.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/palette.rs	2026-12-21 10:35:35.899962107 +0100
 @@ -14,7 +14,7 @@
  /// JS: Math.random() substitute; only used with no key.
  fn random_unit() -> f64 {
@@ -1791,8 +1821,8 @@ diff -ruN a/crates/context/src/palette.rs b/crates/context/src/palette.rs
      x = x.wrapping_mul(0xff51afd7ed558ccd);
      x ^= x >> 33;
 diff -ruN a/crates/context/src/serve_question.rs b/crates/context/src/serve_question.rs
---- a/crates/context/src/serve_question.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/serve_question.rs	2026-12-21 05:59:07.522574843 +0100
+--- a/crates/context/src/serve_question.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/serve_question.rs	2026-12-21 10:35:35.908874853 +0100
 @@ -488,7 +488,7 @@
      if !in_repo {
          return vec![];
@@ -2054,8 +2084,8 @@ diff -ruN a/crates/context/src/serve_question.rs b/crates/context/src/serve_ques
          std::fs::write(dir.join(".impeccable/questions/k1.flip.json"), r#"{"buildPath":"comp"}"#).unwrap();
          let (_, out) = run_captured(&dir, &["--wait", "--key", "k1", "--poll", "2"]);
 diff -ruN a/crates/context/src/signals.rs b/crates/context/src/signals.rs
---- a/crates/context/src/signals.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/signals.rs	2026-12-21 05:59:07.561822575 +0100
+--- a/crates/context/src/signals.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/signals.rs	2026-12-21 10:35:35.949874900 +0100
 @@ -7,7 +7,7 @@
  use crate::util::{exists, js_num, js_trim, json_pretty, opt_string, Env};
  use impeccable_common::Io;
@@ -2112,8 +2142,8 @@ diff -ruN a/crates/context/src/signals.rs b/crates/context/src/signals.rs
  
  const SCANNABLE_EXT: [&str; 11] = [".html", ".htm", ".css", ".scss", ".jsx", ".tsx", ".js", ".ts", ".vue", ".svelte", ".astro"];
 diff -ruN a/crates/context/src/staleness_deep.rs b/crates/context/src/staleness_deep.rs
---- a/crates/context/src/staleness_deep.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/staleness_deep.rs	2026-12-21 05:59:07.605709199 +0100
+--- a/crates/context/src/staleness_deep.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/staleness_deep.rs	2026-12-21 10:35:35.896270049 +0100
 @@ -604,7 +604,7 @@
      fn tmp() -> String {
          let base = std::env::temp_dir().join(format!(
@@ -2124,8 +2154,8 @@ diff -ruN a/crates/context/src/staleness_deep.rs b/crates/context/src/staleness_
              // A per-process counter: Windows' clock is coarse enough that two
              // parallel tests can share a nanosecond stamp and then delete each
 diff -ruN a/crates/context/src/surface_briefs.rs b/crates/context/src/surface_briefs.rs
---- a/crates/context/src/surface_briefs.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/surface_briefs.rs	2026-12-21 05:59:07.645044932 +0100
+--- a/crates/context/src/surface_briefs.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/surface_briefs.rs	2026-12-21 10:35:35.924960253 +0100
 @@ -362,7 +362,7 @@
      fn resolves_pre_hash_long_slug_briefs() {
          let root = std::env::temp_dir().join(format!(
@@ -2145,8 +2175,8 @@ diff -ruN a/crates/context/src/surface_briefs.rs b/crates/context/src/surface_br
          ));
          let root = root.to_string_lossy().into_owned();
 diff -ruN a/crates/context/src/telemetry.rs b/crates/context/src/telemetry.rs
---- a/crates/context/src/telemetry.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/context/src/telemetry.rs	2026-12-21 05:59:07.694574953 +0100
+--- a/crates/context/src/telemetry.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/context/src/telemetry.rs	2026-12-21 10:35:35.895709547 +0100
 @@ -257,7 +257,9 @@
                  }
                  #[cfg(not(unix))]
@@ -2177,8 +2207,8 @@ diff -ruN a/crates/context/src/telemetry.rs b/crates/context/src/telemetry.rs
  
  struct LockGuard(String);
 diff -ruN a/crates/detect/Cargo.toml b/crates/detect/Cargo.toml
---- a/crates/detect/Cargo.toml	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/detect/Cargo.toml	2026-12-21 05:59:07.717180663 +0100
+--- a/crates/detect/Cargo.toml	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/detect/Cargo.toml	2026-12-21 10:35:35.788027802 +0100
 @@ -12,3 +12,5 @@
  serde_json = { workspace = true, features = ["preserve_order", "float_roundtrip"] }
  regex = { workspace = true }
@@ -2186,8 +2216,8 @@ diff -ruN a/crates/detect/Cargo.toml b/crates/detect/Cargo.toml
 +# homescoop: std::process on wasm (WASIX); std's own types elsewhere.
 +wasix-command = { path = "../../homescoop-crates/wasix-command" }
 diff -ruN a/crates/detect/src/changed.rs b/crates/detect/src/changed.rs
---- a/crates/detect/src/changed.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/detect/src/changed.rs	2026-12-21 05:59:07.747043360 +0100
+--- a/crates/detect/src/changed.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/detect/src/changed.rs	2026-12-21 10:35:35.832939283 +0100
 @@ -8,7 +8,8 @@
  //! files git does not ignore, minus generated paths. Paths come back relative
  //! to cwd, so the scan reports them as if they had been typed.
@@ -2199,8 +2229,8 @@ diff -ruN a/crates/detect/src/changed.rs b/crates/detect/src/changed.rs
  use crate::config::ExtensionEntry;
  use crate::file_system::{
 diff -ruN a/crates/detect/src/engines.rs b/crates/detect/src/engines.rs
---- a/crates/detect/src/engines.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/detect/src/engines.rs	2026-12-21 05:59:07.776485555 +0100
+--- a/crates/detect/src/engines.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/detect/src/engines.rs	2026-12-21 10:35:35.835975087 +0100
 @@ -204,7 +204,23 @@
  impl UrlEngine for MissingUrlEngine {
      fn detect_url(&self, _url: &str, _options: &ScanOptions) -> Result<Vec<Finding>, EngineError> {
@@ -2227,8 +2257,8 @@ diff -ruN a/crates/detect/src/engines.rs b/crates/detect/src/engines.rs
 +    }
  }
 diff -ruN a/crates/hook/src/before_edit.rs b/crates/hook/src/before_edit.rs
---- a/crates/hook/src/before_edit.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/hook/src/before_edit.rs	2026-12-21 05:59:07.800329395 +0100
+--- a/crates/hook/src/before_edit.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/hook/src/before_edit.rs	2026-12-21 10:35:36.961604781 +0100
 @@ -515,7 +515,7 @@
      scan: &HookScanOptions,
  ) -> Result<Vec<Finding>, String> {
@@ -2239,8 +2269,8 @@ diff -ruN a/crates/hook/src/before_edit.rs b/crates/hook/src/before_edit.rs
      std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
      let tmp = dir.join(jsp::basename(file_path));
 diff -ruN a/crates/hook/src/hook_sessions.rs b/crates/hook/src/hook_sessions.rs
---- a/crates/hook/src/hook_sessions.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/hook/src/hook_sessions.rs	2026-12-21 05:59:07.827906166 +0100
+--- a/crates/hook/src/hook_sessions.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/hook/src/hook_sessions.rs	2026-12-21 10:35:36.957710264 +0100
 @@ -298,9 +298,12 @@
  
  fn atomic_write_json(session_dir: &Path, target: &Path, temp_tag: &str, body: &str) -> bool {
@@ -2256,8 +2286,8 @@ diff -ruN a/crates/hook/src/hook_sessions.rs b/crates/hook/src/hook_sessions.rs
      let mut opts = std::fs::OpenOptions::new();
      opts.write(true).create_new(true);
 diff -ruN a/crates/html/src/image_sampling.rs b/crates/html/src/image_sampling.rs
---- a/crates/html/src/image_sampling.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/html/src/image_sampling.rs	2026-12-21 05:59:07.854260849 +0100
+--- a/crates/html/src/image_sampling.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/html/src/image_sampling.rs	2026-12-21 10:35:36.309388454 +0100
 @@ -561,7 +561,7 @@
      let tmp = dir.join(format!(
          ".{}.{}.tmp",
@@ -2268,8 +2298,8 @@ diff -ruN a/crates/html/src/image_sampling.rs b/crates/html/src/image_sampling.r
      if std::fs::write(&tmp, text).is_ok() && std::fs::rename(&tmp, file).is_err() {
          let _ = std::fs::remove_file(&tmp);
 diff -ruN a/crates/live/Cargo.toml b/crates/live/Cargo.toml
---- a/crates/live/Cargo.toml	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/Cargo.toml	2026-12-21 05:59:07.888419521 +0100
+--- a/crates/live/Cargo.toml	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/Cargo.toml	2026-12-21 10:35:36.705960039 +0100
 @@ -15,7 +15,17 @@
  regex = { workspace = true }
  once_cell = { workspace = true }
@@ -2290,8 +2320,8 @@ diff -ruN a/crates/live/Cargo.toml b/crates/live/Cargo.toml
 +[target.'cfg(not(target_family = "wasm"))'.dependencies]
 +ureq = { version = "2", default-features = false, features = ["tls", "json"] }
 diff -ruN a/crates/live/src/bake.rs b/crates/live/src/bake.rs
---- a/crates/live/src/bake.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/bake.rs	2026-12-21 05:59:07.923038943 +0100
+--- a/crates/live/src/bake.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/bake.rs	2026-12-21 10:35:36.770245726 +0100
 @@ -739,7 +739,7 @@
  
      #[test]
@@ -2302,8 +2332,8 @@ diff -ruN a/crates/live/src/bake.rs b/crates/live/src/bake.rs
          std::fs::create_dir_all(dir.join("src")).unwrap();
          std::fs::create_dir_all(dir.join("node_modules/x")).unwrap();
 diff -ruN a/crates/live/src/browser_open.rs b/crates/live/src/browser_open.rs
---- a/crates/live/src/browser_open.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/browser_open.rs	2026-12-21 05:59:07.957115239 +0100
+--- a/crates/live/src/browser_open.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/browser_open.rs	2026-12-21 10:35:36.793292156 +0100
 @@ -12,7 +12,7 @@
  use crate::util::Env;
  use serde_json::Value;
@@ -2323,8 +2353,8 @@ diff -ruN a/crates/live/src/browser_open.rs b/crates/live/src/browser_open.rs
          std::fs::create_dir_all(dir.join(".impeccable")).unwrap();
          let cwd = dir.to_string_lossy().into_owned();
 diff -ruN a/crates/live/src/copy_edit_agent.rs b/crates/live/src/copy_edit_agent.rs
---- a/crates/live/src/copy_edit_agent.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/copy_edit_agent.rs	2026-12-21 05:59:07.990696616 +0100
+--- a/crates/live/src/copy_edit_agent.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/copy_edit_agent.rs	2026-12-21 10:35:36.776803462 +0100
 @@ -10,7 +10,7 @@
  use regex::Regex;
  use serde_json::{json, Map, Value};
@@ -2335,8 +2365,8 @@ diff -ruN a/crates/live/src/copy_edit_agent.rs b/crates/live/src/copy_edit_agent
  /// JS: parseCopyEditBatchResult(text)
  pub fn parse_copy_edit_batch_result(text: &str) -> Option<Value> {
 diff -ruN a/crates/live/src/dev_url.rs b/crates/live/src/dev_url.rs
---- a/crates/live/src/dev_url.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/dev_url.rs	2026-12-21 05:59:08.023507407 +0100
+--- a/crates/live/src/dev_url.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/dev_url.rs	2026-12-21 10:35:36.739535638 +0100
 @@ -4,7 +4,7 @@
  //! open the page.
  
@@ -2347,8 +2377,8 @@ diff -ruN a/crates/live/src/dev_url.rs b/crates/live/src/dev_url.rs
  
  /// Ports worth a knock when nothing narrows the search: Vite, Next, Astro,
 diff -ruN a/crates/live/src/gitignore.rs b/crates/live/src/gitignore.rs
---- a/crates/live/src/gitignore.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/gitignore.rs	2026-12-21 05:59:08.059190542 +0100
+--- a/crates/live/src/gitignore.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/gitignore.rs	2026-12-21 10:35:36.807661133 +0100
 @@ -170,7 +170,7 @@
      fn linked_worktree_resolves_to_the_common_dir_exclude() {
          let base = std::env::temp_dir().join(format!(
@@ -2359,8 +2389,8 @@ diff -ruN a/crates/live/src/gitignore.rs b/crates/live/src/gitignore.rs
          ));
          let _ = std::fs::remove_dir_all(&base);
 diff -ruN a/crates/live/src/live_accept.rs b/crates/live/src/live_accept.rs
---- a/crates/live/src/live_accept.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/live_accept.rs	2026-12-21 05:59:08.096484184 +0100
+--- a/crates/live/src/live_accept.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/live_accept.rs	2026-12-21 10:35:36.797196339 +0100
 @@ -264,7 +264,7 @@
      let tmp = format!(
          "{}.{}.{}.tmp",
@@ -2389,8 +2419,8 @@ diff -ruN a/crates/live/src/live_accept.rs b/crates/live/src/live_accept.rs
          std::fs::create_dir_all(dir.join("src")).unwrap();
          std::fs::create_dir_all(dir.join(".impeccable/live")).unwrap();
 diff -ruN a/crates/live/src/live_inject.rs b/crates/live/src/live_inject.rs
---- a/crates/live/src/live_inject.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/live_inject.rs	2026-12-21 05:59:08.127584676 +0100
+--- a/crates/live/src/live_inject.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/live_inject.rs	2026-12-21 10:35:36.804635121 +0100
 @@ -288,7 +288,7 @@
                  Some(r.name.as_str()),
                  Some(port),
@@ -2410,8 +2440,8 @@ diff -ruN a/crates/live/src/live_inject.rs b/crates/live/src/live_inject.rs
      let mut out = Map::new();
      out.insert("ok".into(), json!(any_inserted));
 diff -ruN a/crates/live/src/live_server.rs b/crates/live/src/live_server.rs
---- a/crates/live/src/live_server.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/live_server.rs	2026-12-21 05:59:08.159753465 +0100
+--- a/crates/live/src/live_server.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/live_server.rs	2026-12-21 10:35:36.764436118 +0100
 @@ -35,7 +35,7 @@
  use crate::util::{exists, jsp, println, read_dir_names_raw, safe_read, Env};
  use impeccable_common::Io;
@@ -2451,8 +2481,8 @@ diff -ruN a/crates/live/src/live_server.rs b/crates/live/src/live_server.rs
                  }
                  active_connections.fetch_add(1, Ordering::SeqCst);
 diff -ruN a/crates/live/src/manual_edits/mod.rs b/crates/live/src/manual_edits/mod.rs
---- a/crates/live/src/manual_edits/mod.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/manual_edits/mod.rs	2026-12-21 05:59:08.192842424 +0100
+--- a/crates/live/src/manual_edits/mod.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/manual_edits/mod.rs	2026-12-21 10:35:36.818399845 +0100
 @@ -39,12 +39,12 @@
  }
  
@@ -2471,8 +2501,8 @@ diff -ruN a/crates/live/src/manual_edits/mod.rs b/crates/live/src/manual_edits/m
      let status = cmd.status();
      matches!(status, Ok(s) if s.success())
 diff -ruN a/crates/live/src/project_ignores.rs b/crates/live/src/project_ignores.rs
---- a/crates/live/src/project_ignores.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/project_ignores.rs	2026-12-21 05:59:08.228971144 +0100
+--- a/crates/live/src/project_ignores.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/project_ignores.rs	2026-12-21 10:35:36.733923156 +0100
 @@ -221,7 +221,7 @@
          fn new() -> Tmp {
              let base = std::env::temp_dir().join(format!(
@@ -2483,8 +2513,8 @@ diff -ruN a/crates/live/src/project_ignores.rs b/crates/live/src/project_ignores
              ));
              let _ = std::fs::remove_dir_all(&base);
 diff -ruN a/crates/live/src/random.rs b/crates/live/src/random.rs
---- a/crates/live/src/random.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/random.rs	2026-12-21 05:59:08.263454566 +0100
+--- a/crates/live/src/random.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/random.rs	2026-12-21 10:35:36.728107965 +0100
 @@ -9,7 +9,7 @@
              .duration_since(std::time::UNIX_EPOCH)
              .map(|d| d.as_nanos())
@@ -2495,8 +2525,8 @@ diff -ruN a/crates/live/src/random.rs b/crates/live/src/random.rs
              x ^= x >> 33;
              x = x.wrapping_mul(0xff51afd7ed558ccd);
 diff -ruN a/crates/live/src/server_state.rs b/crates/live/src/server_state.rs
---- a/crates/live/src/server_state.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/server_state.rs	2026-12-21 05:59:08.296095815 +0100
+--- a/crates/live/src/server_state.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/server_state.rs	2026-12-21 10:35:36.787078130 +0100
 @@ -1555,15 +1555,15 @@
      let exe = std::env::current_exe()
          .map(|p| p.to_string_lossy().into_owned())
@@ -2518,8 +2548,8 @@ diff -ruN a/crates/live/src/server_state.rs b/crates/live/src/server_state.rs
      {
          Ok(c) => c,
 diff -ruN a/crates/live/src/server.rs b/crates/live/src/server.rs
---- a/crates/live/src/server.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/server.rs	2026-12-21 05:59:08.325236842 +0100
+--- a/crates/live/src/server.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/server.rs	2026-12-21 10:35:36.773351239 +0100
 @@ -63,19 +63,20 @@
  /// windows) with ignored stdio, then wait up to 10 s for a `server.json`
  /// written by a pid other than ours and return its record.
@@ -2548,8 +2578,8 @@ diff -ruN a/crates/live/src/server.rs b/crates/live/src/server.rs
      let mut result: Option<Value> = None;
      while Instant::now() < deadline {
 diff -ruN a/crates/live/src/source_lock.rs b/crates/live/src/source_lock.rs
---- a/crates/live/src/source_lock.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/source_lock.rs	2026-12-21 05:59:08.351870943 +0100
+--- a/crates/live/src/source_lock.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/source_lock.rs	2026-12-21 10:35:36.801393982 +0100
 @@ -75,7 +75,7 @@
          .duration_since(std::time::UNIX_EPOCH)
          .map(|d| d.as_nanos())
@@ -2569,8 +2599,8 @@ diff -ruN a/crates/live/src/source_lock.rs b/crates/live/src/source_lock.rs
                      "file": jsp::resolve(cwd, &[file]),
                  });
 diff -ruN a/crates/live/src/source_search.rs b/crates/live/src/source_search.rs
---- a/crates/live/src/source_search.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/source_search.rs	2026-12-21 05:59:08.377814333 +0100
+--- a/crates/live/src/source_search.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/source_search.rs	2026-12-21 10:35:36.736943002 +0100
 @@ -139,12 +139,12 @@
  }
  
@@ -2589,8 +2619,8 @@ diff -ruN a/crates/live/src/source_search.rs b/crates/live/src/source_search.rs
      let status = cmd.status();
      matches!(status, Ok(s) if s.success())
 diff -ruN a/crates/live/src/svelte_bridge.rs b/crates/live/src/svelte_bridge.rs
---- a/crates/live/src/svelte_bridge.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/live/src/svelte_bridge.rs	2026-12-21 05:59:08.400148417 +0100
+--- a/crates/live/src/svelte_bridge.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/live/src/svelte_bridge.rs	2026-12-21 10:35:36.821655817 +0100
 @@ -14,11 +14,19 @@
  use serde_json::{json, Value};
  use std::collections::HashMap;
@@ -2641,8 +2671,8 @@ diff -ruN a/crates/live/src/svelte_bridge.rs b/crates/live/src/svelte_bridge.rs
                  column: None,
              })?;
 diff -ruN a/crates/skills/Cargo.toml b/crates/skills/Cargo.toml
---- a/crates/skills/Cargo.toml	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/skills/Cargo.toml	2026-12-21 05:59:08.422850962 +0100
+--- a/crates/skills/Cargo.toml	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/skills/Cargo.toml	2026-12-21 10:35:36.824394704 +0100
 @@ -14,8 +14,18 @@
  regex = { workspace = true }
  once_cell = { workspace = true }
@@ -2665,8 +2695,8 @@ diff -ruN a/crates/skills/Cargo.toml b/crates/skills/Cargo.toml
 +ureq = { version = "2", default-features = false, features = ["tls", "json"] }
  libc = "0.2"
 diff -ruN a/crates/skills/src/bundle_signature.rs b/crates/skills/src/bundle_signature.rs
---- a/crates/skills/src/bundle_signature.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/skills/src/bundle_signature.rs	2026-12-21 05:59:08.449124103 +0100
+--- a/crates/skills/src/bundle_signature.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/skills/src/bundle_signature.rs	2026-12-21 10:35:36.857057049 +0100
 @@ -2,7 +2,6 @@
  //! public keys compiled into this binary, never anything in a download.
  use once_cell::sync::Lazy;
@@ -2710,8 +2740,8 @@ diff -ruN a/crates/skills/src/bundle_signature.rs b/crates/skills/src/bundle_sig
  mod tests {
      use super::*;
 diff -ruN a/crates/skills/src/bundle.rs b/crates/skills/src/bundle.rs
---- a/crates/skills/src/bundle.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/skills/src/bundle.rs	2026-12-21 05:59:08.473347486 +0100
+--- a/crates/skills/src/bundle.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/skills/src/bundle.rs	2026-12-21 10:35:36.850135687 +0100
 @@ -1211,7 +1211,7 @@
          static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
          let dir = std::env::temp_dir().join(format!(
@@ -2722,8 +2752,8 @@ diff -ruN a/crates/skills/src/bundle.rs b/crates/skills/src/bundle.rs
          ));
          std::fs::create_dir_all(&dir).unwrap();
 diff -ruN a/crates/skills/src/commands.rs b/crates/skills/src/commands.rs
---- a/crates/skills/src/commands.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/skills/src/commands.rs	2026-12-21 05:59:08.492507392 +0100
+--- a/crates/skills/src/commands.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/skills/src/commands.rs	2026-12-21 10:35:36.852842698 +0100
 @@ -336,6 +336,10 @@
          if answer.is_empty() && !defaults.is_empty() {
              return Ok(unique_providers(defaults));
@@ -2765,8 +2795,8 @@ diff -ruN a/crates/skills/src/commands.rs b/crates/skills/src/commands.rs
      }
  }
 diff -ruN a/crates/skills/src/util.rs b/crates/skills/src/util.rs
---- a/crates/skills/src/util.rs	2026-12-14 00:08:37.000000000 +0100
-+++ b/crates/skills/src/util.rs	2026-12-21 05:59:08.511327380 +0100
+--- a/crates/skills/src/util.rs	2026-12-14 05:26:15.000000000 +0100
++++ b/crates/skills/src/util.rs	2026-12-21 10:35:36.847402842 +0100
 @@ -245,6 +245,11 @@
      {
          std::os::windows::fs::symlink_dir(target, path).map_err(|e| node_error("symlink", path, &e))

@@ -37,4 +37,25 @@ export default async function ({ run, write, read, assert }) {
   const ls = await run(['ls', '-A', site], { cwd: H });
   assert.equal(ls.status, 0, show('ls site', ls));
   assert.deepEqual(ls.stdout.split('\n').filter(Boolean), ['PRODUCT.md'], show('ls site after doctor', ls));
+
+  await write(`${H.slice(1)}/.impeccable/.keep`, '');
+  for (const args of [['doctor', '--json'], ['doctor'], ['doctor']]) {
+    const r = await imp(args);
+    clean(args.join(' '), r);
+    assert.equal(r.status, 0, show(args.join(' '), r));
+    assert.equal(r.stderr, '', show(args.join(' '), r));
+    assert.doesNotMatch(r.stdout, /Older impeccable engine|stale-path-binary|staleBinaries/, show(args.join(' '), r));
+  }
+  const loop = await imp(['loop', 'status', '--json']);
+  clean('loop status --json', loop);
+  assert.equal(loop.status, 1, show('loop status --json', loop));
+  assert.deepEqual(JSON.parse(loop.stdout), { ok: false, error: 'Impeccable Loop is only available on macOS.' }, show('loop status --json', loop));
+  assert.equal(await read(`${H}/probed`), null, 'no impeccable on PATH was started with ~/.impeccable present');
+  assert.equal(await read(`${H}/.impeccable/stale-path-cache.json`), null, 'no stale-path-cache.json');
+  const imphome = await run(['ls', '-A', `${H}/.impeccable`], { cwd: H });
+  assert.equal(imphome.status, 0, show('ls ~/.impeccable', imphome));
+  assert.deepEqual(imphome.stdout.split('\n').filter(Boolean), ['.keep'], show('ls ~/.impeccable after doctor and loop status', imphome));
+  const again = await run(['ls', '-A', H], { cwd: H });
+  assert.equal(again.status, 0, show('ls', again));
+  assert.deepEqual(again.stdout.split('\n').filter(Boolean).sort(), ['.impeccable', 'bin', 'site'], show('ls $HOME after doctor and loop status', again));
 }
