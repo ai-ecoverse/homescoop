@@ -6,6 +6,6 @@
   "checklist": [
     "xxd | xxd -r round trip",
     "cert/version.mjs (homescoop#519): xxd -v and xxd --version are rc 0, with nothing on stdout and 'xxd <YYYY-MM-DD> by Juergen Weigert et al.' on stderr, as native xxd 9.2.1514 prints it",
-    "cert/users.mjs (users enforce, homescoop#519): as cone (kernel.users.add), in its 0700 home, xxd -r -p writes 3000 bytes to cone's own 0644 file, xxd dumps them to a file and xxd -r reads it back, and xxd -p, -p on stdin, -r -p and -i give native xxd 9.2.1514's bytes; xxd -r patches a file in place; a missing file is rc 2 'No such file or directory'; root's /root/secret is rc 2 'xxd: /root/secret: Permission denied', and xxd -r onto root's 0644 /tmp/rootfile is rc 3 'xxd: /tmp/rootfile: Permission denied' and leaves it as it was, while root's xxd reads and patches both"
+    "cert/users.mjs (users enforce, homescoop#519): as cone (kernel.users.add), in its 0700 home and again in root's 1777 /tmp, xxd -r -p writes 3000 bytes to cone's own 0644 file, xxd dumps them to a file and xxd -r reads it back, and xxd -p, -p on stdin, -r -p and -i give native xxd 9.2.1514's bytes; xxd -r patches a file in place; a missing file is rc 2 'No such file or directory'; root's /root/secret is rc 2 'xxd: /root/secret: Permission denied', and xxd -r onto root's 0644 /tmp/rootfile is rc 3 'xxd: /tmp/rootfile: Permission denied' and leaves it as it was, while root's xxd reads and patches both"
   ]
 }
