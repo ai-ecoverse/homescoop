@@ -3,4 +3,4 @@
 # measured-peak, measured-by } yet (homescoop#1287, slicc-kernel#1172).
 # "<recipe> #<issue> <reason>". scripts/check-threaded-heap.mjs fails a line
 # whose package gets the fields or stops being threaded: drop it then.
-wasix-websocat #1287 has the shared allocator refresh (4.0.0-alpha3-6); not sized: wasix-libc v2026-07-03.1's dlmalloc doesn't use the pages between __heap_base and the initial size (try_init_allocator commented out), so a larger initial heap only adds (the alpha3-6 128 MiB build peaked at 167 MiB, alpha3-5 at 94)
+wasix-websocat #1882 has the shared allocator refresh (4.0.0-alpha3-6); not sized: wasix-libc v2026-07-03.1's dlmalloc doesn't use the pages between __heap_base and the initial size (try_init_allocator commented out), so a larger initial heap only adds (the alpha3-6 128 MiB build peaked at 167 MiB, alpha3-5 at 94)

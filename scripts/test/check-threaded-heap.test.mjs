@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -70,7 +71,7 @@ test('verdict: an allowlist entry for a sized or non-threaded package is stale',
   assert.match(verdict('x', undefined, '#1287', []).problems.join(), /no module of it has a shared memory with bulk-memory opcodes: drop the line/);
 });
 
-test('the allowlist: "<recipe> #<issue> <reason>" lines, each an existing recipe', () => {
+test('the allowlist: "<recipe> #<issue> <reason>" lines, each an existing, unsized recipe under its own issue', () => {
   assert.equal(allowlisted('a', 'a #1287 why\n'), '#1287');
   assert.equal(allowlisted('b', 'a #1287 why\n'), null);
   assert.throws(() => allowlisted('a', 'a because\n'), /not "<recipe> #<issue> <reason>"/);
@@ -79,6 +80,9 @@ test('the allowlist: "<recipe> #<issue> <reason>" lines, each an existing recipe
     if (!l || l.startsWith('#')) continue;
     const name = l.split(/\s+/)[0];
     assert.ok(existsSync(join(root, 'packages', name, 'recipe.yaml')), `${name}: no packages/${name}/recipe.yaml`);
-    assert.equal(allowlisted(name), '#1287', l);
+    const entry = allowlisted(name);
+    assert.notEqual(entry, '#1287', `${l}: homescoop#1287 is the closed tracker; the line points to the package's own issue`);
+    const recipe = JSON.parse(execFileSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), name, '--json'], { encoding: 'utf8' }));
+    assert.equal(heapFields(recipe.wasm).fields, null, `${l}: packages/${name}/recipe.yaml has wasm:, so check-threaded-heap fails the line as stale: drop it`);
   }
 });
