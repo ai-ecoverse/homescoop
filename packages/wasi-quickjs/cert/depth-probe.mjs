@@ -43,7 +43,7 @@ export default async function (ctx) {
     if (r.status === 70) return 'trap';
     if (r.status === 0 && r.stdout.startsWith('ok')) return 'ok';
     if (r.status === 0 && r.stdout.startsWith('caught')) return r.stdout.trim();
-    return `other rc=${r.status} ${String(r.stdout).slice(0, 60)} ${String(r.stderr).slice(0, 60)}`;
+    return `rc=${r.status} ${String(r.stdout).slice(0, 40).trim()} ${String(r.stderr).split('\n')[0].slice(0, 60)}`.trim();
   };
   const firstFailure = async (row, stack) => {
     let lo = 1;
@@ -66,21 +66,16 @@ export default async function (ctx) {
     }
     return { n: hi, at };
   };
-  const sizes = [256, 288, 320, 352, 384, 416, 448, 512, 576, 640, 768, 1024, 1536, 2048];
+  const sizes = [320, 352, 384, 416, 448, 480, 511, 512, 1024];
+  const code = (c) => (c === 'trap' ? 'trap' : c.startsWith('caught') ? 'throws' : c === 'ok' ? 'returns' : c);
   const t0 = Date.now();
   for (const row of Object.keys(rows)) {
     const f = await firstFailure(row, 0);
     let line = `depth-probe: ${version} ${row}: first failure ${f.at} at ${f.n ?? '>131072'}`;
     if (version !== '0.18.0-2') {
-      let lo = -1;
-      let hi = sizes.length;
-      while (hi - lo > 1) {
-        const mid = (lo + hi) >> 1;
-        const c = await probe(row, 100000, sizes[mid]);
-        if (c === 'trap') hi = mid;
-        else lo = mid;
-      }
-      line += `; at 100000 deep --stack-size throws up to ${lo >= 0 ? sizes[lo] : '<256'} KiB, traps from ${hi < sizes.length ? sizes[hi] : '>2048'} KiB`;
+      const seen = [];
+      for (const k of sizes) seen.push(`${k}:${code(await probe(row, 100000, k))}`);
+      line += `; 100000 deep with --stack-size ${seen.join(' ')}`;
     }
     console.log(line);
   }

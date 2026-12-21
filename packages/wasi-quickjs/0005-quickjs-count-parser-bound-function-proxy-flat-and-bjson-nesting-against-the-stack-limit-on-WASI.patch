@@ -17,26 +17,30 @@ against V8's stack (node:wasi; default tiering, Liftoff and TurboFan):
 - a level of bjson.write 16 and of bjson.read 64 against 210.
 
 On WASI these functions now reserve linear memory with 0004's
-JS_WASI_NATIVE_FRAME, so that each level counts at least about three
-quarters of its V8 frames:
+JS_WASI_NATIVE_FRAME:
 
-- js_parse_postfix_expr 1,584 bytes, js_parse_unary 128,
-  js_parse_assign_expr2 128, js_parse_statement_or_decl 224 and
-  js_parse_function_decl2 112;
-- js_call_bound_function 352 and JS_OrdinaryIsInstanceOf 544;
-- get_proxy_method 608;
-- JS_FlattenIntoArray 144;
-- JS_WriteObjectRec 160 and JS_ReadObjectRec 112.
+- js_parse_postfix_expr 912 bytes, js_parse_unary 80,
+  js_parse_assign_expr2 96, js_parse_statement_or_decl 160 and
+  js_parse_function_decl2 48;
+- js_call_bound_function 256 and JS_OrdinaryIsInstanceOf 400;
+- get_proxy_method 96, and js_proxy_get 64, js_proxy_set 64,
+  js_proxy_has 48, js_proxy_delete_property 112,
+  js_proxy_get_own_property 48, js_proxy_define_own_property 288 and
+  js_proxy_call_constructor 96;
+- JS_FlattenIntoArray 160;
+- JS_WriteObjectRec 112 and JS_ReadObjectRec 80.
 
-QuickJS's existing checks (next_token's, js_call_bound_function's,
-js_call_c_function's, get_proxy_method's, JS_FlattenIntoArray's,
-JS_WriteObjectRec's and JS_ReadObjectRec's) then throw before about
-350 KB of the engine's stack: RangeError, or the SyntaxError the parser
-reports when the overflow lands in a property name or a parameter list.
-At 0003's 256 KiB limit that is about 128 levels of bracketed source, 55
-nested function expressions, 280 to 740 bound functions, 170 to 430
-proxies, 1,360 levels of flat and 1,350 of bjson. Other platforms are
-unchanged.
+The sizes are set from the depth at which each construct ran Chromium's
+process worker out of stack without them, so that QuickJS's existing
+checks (next_token's, js_call_bound_function's, js_call_c_function's,
+get_proxy_method's, JS_FlattenIntoArray's, JS_WriteObjectRec's and
+JS_ReadObjectRec's) throw at 56% to 67% of that depth with 0003's
+256 KiB limit, about the margin plain JS recursion has: RangeError, or
+the SyntaxError the parser reports when the overflow lands in a property
+name or a parameter list. That is about 210 levels of bracketed source,
+85 nested function expressions, 470 to 1,020 bound functions, 330 to
+2,700 proxies, 1,250 levels of flat and 1,820 of bjson. Other platforms
+are unchanged.
 
 --- a/quickjs.c
 +++ b/quickjs.c
@@ -44,7 +48,7 @@ unchanged.
      const JSObject *p, *proto1;
      int ret;
  
-+    JS_WASI_NATIVE_FRAME(544);
++    JS_WASI_NATIVE_FRAME(400);
      if (!JS_IsFunction(ctx, obj))
          return false;
      p = JS_VALUE_GET_OBJ(obj);
@@ -52,7 +56,7 @@ unchanged.
      JSValueConst *arg_buf, new_target;
      int arg_count, i;
  
-+    JS_WASI_NATIVE_FRAME(352);
++    JS_WASI_NATIVE_FRAME(256);
      p = JS_VALUE_GET_OBJ(func_obj);
      bf = p->u.bound_function;
      arg_count = bf->argc + argc;
@@ -60,7 +64,7 @@ unchanged.
      int import_line_num, import_col_num;
      bool accept_lparen = (parse_flags & PF_POSTFIX_CALL) != 0;
  
-+    JS_WASI_NATIVE_FRAME(1584);
++    JS_WASI_NATIVE_FRAME(912);
      call_type = FUNC_CALL_NORMAL;
      switch(s->token.val) {
      case TOK_NUMBER:
@@ -68,7 +72,7 @@ unchanged.
  {
      int op;
  
-+    JS_WASI_NATIVE_FRAME(128);
++    JS_WASI_NATIVE_FRAME(80);
      switch(s->token.val) {
      case '+':
      case '-':
@@ -76,7 +80,7 @@ unchanged.
      JSAtom name0 = JS_ATOM_NULL;
      JSAtom name;
  
-+    JS_WASI_NATIVE_FRAME(128);
++    JS_WASI_NATIVE_FRAME(96);
      if (s->token.val == TOK_YIELD) {
          bool is_star = false, is_async;
  
@@ -84,7 +88,7 @@ unchanged.
      JSAtom label_name;
      int tok;
  
-+    JS_WASI_NATIVE_FRAME(224);
++    JS_WASI_NATIVE_FRAME(160);
      /* specific label handling */
      /* XXX: support multiple labels on loop statements */
      label_name = JS_ATOM_NULL;
@@ -92,7 +96,7 @@ unchanged.
      bool has_opt_arg;
      bool create_func_var = false;
  
-+    JS_WASI_NATIVE_FRAME(112);
++    JS_WASI_NATIVE_FRAME(48);
      is_expr = (func_type != JS_PARSE_FUNC_STATEMENT &&
                 func_type != JS_PARSE_FUNC_VAR);
  
@@ -100,7 +104,7 @@ unchanged.
  {
      uint32_t tag;
  
-+    JS_WASI_NATIVE_FRAME(160);
++    JS_WASI_NATIVE_FRAME(112);
      if (js_check_stack_overflow(s->ctx->rt, 0)) {
          JS_ThrowStackOverflow(s->ctx);
          return -1;
@@ -108,7 +112,7 @@ unchanged.
      uint8_t tag;
      JSValue obj = JS_UNDEFINED;
  
-+    JS_WASI_NATIVE_FRAME(112);
++    JS_WASI_NATIVE_FRAME(80);
      if (js_check_stack_overflow(ctx->rt, 0))
          return JS_ThrowStackOverflow(ctx);
  
@@ -116,7 +120,7 @@ unchanged.
      int64_t sourceIndex, elementLen;
      int present, is_array;
  
-+    JS_WASI_NATIVE_FRAME(144);
++    JS_WASI_NATIVE_FRAME(160);
      if (js_check_stack_overflow(ctx->rt, 0)) {
          JS_ThrowStackOverflow(ctx);
          return -1;
@@ -124,7 +128,63 @@ unchanged.
      JSProxyData *s = JS_GetOpaque(obj, JS_CLASS_PROXY);
      JSValue method;
  
-+    JS_WASI_NATIVE_FRAME(608);
++    JS_WASI_NATIVE_FRAME(96);
      /* safer to test recursion in all proxy methods */
      if (js_check_stack_overflow(ctx->rt, 0)) {
          JS_ThrowStackOverflow(ctx);
+@@ -52343,6 +52354,7 @@
+     JSValueConst args[2];
+     bool ret;
+ 
++    JS_WASI_NATIVE_FRAME(48);
+     s = get_proxy_method(ctx, &method, obj, JS_ATOM_has);
+     if (!s)
+         return -1;
+@@ -52393,6 +52405,7 @@
+     JSValueConst args[3];
+     JSPropertyDescriptor desc;
+ 
++    JS_WASI_NATIVE_FRAME(64);
+     s = get_proxy_method(ctx, &method, obj, JS_ATOM_get);
+     if (!s)
+         return JS_EXCEPTION;
+@@ -52443,6 +52456,7 @@
+     int res;
+     JSValueConst args[4];
+ 
++    JS_WASI_NATIVE_FRAME(64);
+     s = get_proxy_method(ctx, &method, obj, JS_ATOM_set);
+     if (!s)
+         return -1;
+@@ -52540,6 +52554,7 @@
+     JSValueConst args[2];
+     JSPropertyDescriptor result_desc, target_desc;
+ 
++    JS_WASI_NATIVE_FRAME(48);
+     s = get_proxy_method(ctx, &method, obj, JS_ATOM_getOwnPropertyDescriptor);
+     if (!s)
+         return -1;
+@@ -52647,6 +52662,7 @@
+     JSPropertyDescriptor desc;
+     bool ret, setting_not_configurable;
+ 
++    JS_WASI_NATIVE_FRAME(288);
+     s = get_proxy_method(ctx, &method, obj, JS_ATOM_defineProperty);
+     if (!s)
+         return -1;
+@@ -52751,6 +52767,7 @@
+     bool res;
+     JSValueConst args[2];
+ 
++    JS_WASI_NATIVE_FRAME(112);
+     s = get_proxy_method(ctx, &method, obj, JS_ATOM_deleteProperty);
+     if (!s)
+         return -1;
+@@ -52950,6 +52967,7 @@
+     JSValue method, arg_array, ret;
+     JSValueConst args[3];
+ 
++    JS_WASI_NATIVE_FRAME(96);
+     s = get_proxy_method(ctx, &method, func_obj, JS_ATOM_construct);
+     if (!s)
+         return JS_EXCEPTION;
