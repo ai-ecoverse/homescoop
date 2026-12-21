@@ -8,5 +8,9 @@ export default async function (ctx) {
     assert.equal(r.stdout, '', `${argv.join(' ')} ran on a kernel below the floor: ${JSON.stringify(r.stdout)}`);
     assert.equal(r.stderr, `${argv[0]}: ${npmName}@${manifest.version} needs slicc-kernel >=1.206.0; this kernel is 1.205.13\n`, `${argv.join(' ')}: the kernel refuses bash by its engines`);
   }
-  console.log(`floor: on slicc-kernel 1.205.13 bash --version, bash -c and sh -c are refused with rc 126 and "needs slicc-kernel >=1.206.0" (${npmName}@${manifest.version})`);
+  const glue = `/node_modules/${npmName}/bin/bash`;
+  const byPath = await run([glue, '--version'], { cwd: '/tmp' });
+  assert.deepEqual([byPath.status, byPath.stdout], [126, ''], `${glue} --version on slicc-kernel 1.205.13: rc ${byPath.status} ${JSON.stringify(byPath.stdout + byPath.stderr)}`);
+  assert.match(byPath.stderr, /^\S+: @ai-ecoverse\/wasm-bash@\S+ needs slicc-kernel >=1\.206\.0; this kernel is 1\.205\.13\n$/, `${glue} --version: the kernel refuses the glue by path too: ${JSON.stringify(byPath.stderr)}`);
+  console.log(`floor: on slicc-kernel 1.205.13 bash --version, bash -c, sh -c and ${glue} --version are refused with rc 126 and "needs slicc-kernel >=1.206.0" (${npmName}@${manifest.version})`);
 }
