@@ -59,6 +59,7 @@ export default async function (ctx) {
   const R = '/home/zw';
   const LIB = '/node_modules/@ai-ecoverse/wasi-zig/lib';
   for (const [path, text] of Object.entries(FILES)) await write(`home/zw/${path}`, text);
+  const named = (zon) => /^\s*\.name = .*$/m.exec(zon)?.[0].trim() ?? `no .name line in: ${zon.slice(0, 300)}`;
   const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-2500)}`;
   const detached = async (tag, cmd, cwd, limitS = 1500) => {
     const start = await run(['bash', '-c', `rm -f ${tag}.rc; bash -c '${cmd} >${tag}.out 2>${tag}.err; echo $? > ${tag}.rc' </dev/null >/dev/null 2>&1 &`], { cwd });
@@ -98,33 +99,43 @@ export default async function (ctx) {
     }
   };
 
-  let r = await run(['mkdir', '-p', `${R}/app`, `${R}/noinit`], { cwd: R });
+  let r = await run(['mkdir', '-p', `${R}/hello`, `${R}/noinit`, `${R}/my-app.2`, `${R}/stale`], { cwd: R });
   assert.equal(r.status, 0, out(r));
-  r = await detached('init', 'zig init', `${R}/app`);
+  r = await detached('init', 'zig init', `${R}/hello`);
   assert.equal(r.status, 0, `0020 zig init: ${out(r)}`);
   assert.doesNotMatch(r.stderr, /self exe path|unable to find zig installation directory/, `0020 zig init finds its templates in ZIG_LIB_DIR: ${out(r)}`);
-  for (const f of ['build.zig', 'build.zig.zon', 'src/main.zig', 'src/root.zig']) assert.ok(await read(`home/zw/app/${f}`), `0020 zig init wrote ${f}`);
-  const zon = (await read('home/zw/app/build.zig.zon')) ?? '';
-  assert.match(zon, /\.name = \.foo,/, `0020 on WASI zig knows no cwd path (introspect.getResolvedCwd is ""), so the template takes upstream's fallback name, foo: ${zon.slice(0, 300)}`);
-  assert.match((await read('home/zw/app/src/main.zig')) ?? '', /@import\("foo"\)/, '0020 main.zig imports the module by that name');
+  for (const f of ['build.zig', 'build.zig.zon', 'src/main.zig', 'src/root.zig']) assert.ok(await read(`home/zw/hello/${f}`), `0020 zig init wrote ${f}`);
+  const zon = (await read('home/zw/hello/build.zig.zon')) ?? '';
+  assert.match(zon, /\.name = \.hello,/, `#2715 zig init in /home/zw/hello names the project hello, after its directory (0028: the cwd from PWD, the same directory as .): ${named(zon)}`);
+  assert.match((await read('home/zw/hello/src/main.zig')) ?? '', /@import\("hello"\)/, '#2715 main.zig imports the module by that name');
+
+  r = await detached('initcd', '(cd my-app.2 && zig init --minimal)', R);
+  assert.equal(r.status, 0, `#2715 bash cd my-app.2, then zig init --minimal: ${out(r)}`);
+  const mini = (await read('home/zw/my-app.2/build.zig.zon')) ?? '';
+  assert.match(mini, /\.name = \.my_app_2,/, `#2715 after bash's cd, the name is the new directory's, made a Zig name as upstream does (my-app.2 is my_app_2): ${named(mini)}`);
+
+  r = await detached('initstale', 'env PWD=/home/zw/hello zig init --minimal', `${R}/stale`);
+  assert.equal(r.status, 0, `#2715 control: zig init --minimal with a stale PWD: ${out(r)}`);
+  const stale = (await read('home/zw/stale/build.zig.zon')) ?? '';
+  assert.match(stale, /\.name = \.foo,/, `#2715 control: a PWD that names another directory than . is not taken, so zig init keeps upstream's fallback name, foo, not hello: ${named(stale)}`);
 
   r = await hidden(`${LIB}/init`, 'noinit', 'zig init', `${R}/noinit`);
   assert.notEqual(r.status, 0, `0020 control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
   assert.match(r.stderr, /unable to open zig project template directory '\/node_modules\/@ai-ecoverse\/wasi-zig\/lib\/init'/, `0020 control: zig init looks for its templates in ZIG_LIB_DIR (the package's lib/): ${out(r)}`);
   assert.ok(!(await read('home/zw/noinit/build.zig')), '0020 control: and writes nothing');
 
-  r = await detached('build', 'zig build', `${R}/app`);
+  r = await detached('build', 'zig build', `${R}/hello`);
   assert.equal(r.status, 0, `0020 zig build of the template: ${out(r)}`);
-  const app = await program('init-app', `${R}/app/zig-out/bin/foo.wasm`);
+  const app = await program('init-app', `${R}/hello/zig-out/bin/hello.wasm`);
   assert.ok(app.exports.includes('_start'), 'init-app: exports _start');
 
-  r = await detached('buildrun', 'zig build run -- alpha beta', `${R}/app`);
+  r = await detached('buildrun', 'zig build run -- alpha beta', `${R}/hello`);
   assert.equal(r.status, 0, `0020 zig build run: ${out(r)}`);
   assert.match(r.stderr, /All your codebase are belong to us\./, `0020 zig build run runs the template: ${out(r)}`);
   assert.match(r.stderr, /info: arg: alpha\n[\s\S]*info: arg: beta\n/, `0020 with the arguments after --: ${out(r)}`);
   assert.equal(r.stdout, 'Run `zig build test` to run the tests.\n', `0020 and its stdout: ${out(r)}`);
 
-  r = await detached('buildtest', 'zig build test --summary all', `${R}/app`);
+  r = await detached('buildtest', 'zig build test --summary all', `${R}/hello`);
   assert.equal(r.status, 0, `0020 zig build test of the template: ${out(r)}`);
   const sum = /Build Summary: (\d+)\/(\d+) steps succeeded[^\n]*; (\d+)\/(\d+) tests passed([^\n]*)/.exec(r.stderr);
   assert.ok(sum, `0020 zig build test --summary all reports the template's tests: ${out(r)}`);

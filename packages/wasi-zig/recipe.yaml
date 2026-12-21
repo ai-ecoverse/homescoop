@@ -59,3 +59,6 @@ about:
     0.16.0-22: 0026's error for missing libc sources says to install them
     with pnpm add -g @ai-ecoverse/wasi-zig-libc-src, not ipk install
     (#2436).
+    0.16.0-23: 0028: zig init names the project after the working
+    directory, taken from PWD when PWD is the same directory as `.` (device
+    and inode); otherwise upstream's WASI fallback, foo (#2715).

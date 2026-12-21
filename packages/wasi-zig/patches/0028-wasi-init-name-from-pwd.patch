@@ -1,0 +1,30 @@
+--- a/src/main.zig
++++ b/src/main.zig
+@@ -4839,6 +4839,18 @@
+     \\
+ ;
+ 
++fn wasiCwdPath(arena: Allocator, environ_map: *const process.Environ.Map) []const u8 {
++    const wasi = std.os.wasi;
++    const pwd = environ_map.get("PWD") orelse return "";
++    if (!fs.path.isAbsolute(pwd)) return "";
++    var here: wasi.filestat_t = undefined;
++    var there: wasi.filestat_t = undefined;
++    if (wasi.fd_filestat_get(Io.Dir.cwd().handle, &here) != .SUCCESS) return "";
++    if (wasi.path_filestat_get(Io.Dir.cwd().handle, .{ .SYMLINK_FOLLOW = true }, pwd.ptr, pwd.len, &there) != .SUCCESS) return "";
++    if (here.dev != there.dev or here.ino != there.ino) return "";
++    return fs.path.resolve(arena, &.{pwd}) catch "";
++}
++
+ fn cmdInit(gpa: Allocator, arena: Allocator, io: Io, args: []const []const u8, environ_map: *const process.Environ.Map) !void {
+     dev.check(.init_command);
+ 
+@@ -4862,7 +4874,7 @@
+         }
+     }
+ 
+-    const cwd_path = try introspect.getResolvedCwd(io, arena);
++    const cwd_path = if (native_os == .wasi) wasiCwdPath(arena, environ_map) else try introspect.getResolvedCwd(io, arena);
+     const cwd_basename = fs.path.basename(cwd_path);
+     const sanitized_root_name = try sanitizeExampleName(arena, cwd_basename);
+ 
