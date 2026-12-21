@@ -36,6 +36,14 @@ export default async function (ctx) {
   assert.ok(dump.stdout.endsWith('00000bb0: 7ba0 c5ea 0f34 597e                      {....4Y~\n'), dump.stdout.slice(-80));
   await exp(['xxd', '-p', 'data.bin'], 'cone', 0, PLAIN, '');
 
+  await exp(['xxd', '-r', '-p', '-', '/tmp/cone.bin'], 'cone', 0, '', '', PLAIN);
+  await exp(['xxd', '/tmp/cone.bin', '/tmp/cone.hex'], 'cone', 0, '', '');
+  await exp(['xxd', '-r', '/tmp/cone.hex', '/tmp/cone.back'], 'cone', 0, '', '');
+  await owner(['/tmp', '/tmp/cone.bin', '/tmp/cone.hex', '/tmp/cone.back'], `1777 0:0 /tmp\n644 ${ids} /tmp/cone.bin\n644 ${ids} /tmp/cone.hex\n644 ${ids} /tmp/cone.back\n`);
+  assert.equal(sha(await readBytes('tmp/cone.bin')), DATA_SHA, 'cone: xxd -r -p into /tmp gives the 3000 bytes');
+  assert.equal(sha(await readBytes('tmp/cone.hex')), DUMP_SHA, "cone: xxd /tmp/cone.bin /tmp/cone.hex is native xxd's dump");
+  assert.equal(sha(await readBytes('tmp/cone.back')), DATA_SHA, 'cone: xxd -r /tmp/cone.hex gives the 3000 bytes back');
+
   await exp(['xxd', '-p'], 'cone', 0, '41420a\n', '', 'AB\n');
   await exp(['xxd', '-r', '-p', '-', 'ab.txt'], 'cone', 0, '', '', '41420a\n');
   await exp(['xxd', '-i', 'ab.txt'], 'cone', 0, 'unsigned char ab_txt[] = {\n  0x41, 0x42, 0x0a\n};\nunsigned int ab_txt_len = 3;\n', '');
@@ -54,5 +62,5 @@ export default async function (ctx) {
   await exp(['xxd', '/root/secret'], undefined, 0, '00000000: 4142 0a                                  AB.\n', '');
   await exp(['xxd', '-r', '-', '/tmp/rootfile'], undefined, 0, '', '', '00000001: 62\n');
   assert.equal((await readBytes('tmp/rootfile')).toString(), 'Ab\n', "root's xxd -r patches its own file");
-  console.log("users: cone's xxd, xxd -r, -p, -r -p and -i in its 0700 home give native xxd's bytes, its files are cone's 0644, and -r patches in place; a missing file is rc 2; root's /root/secret is rc 2 and xxd -r onto root's /tmp/rootfile rc 3, both 'Permission denied', and the file is unchanged, where root's xxd reads and patches them");
+  console.log("users: cone's xxd, xxd -r, -p, -r -p and -i in its 0700 home and in root's 1777 /tmp give native xxd's bytes, its files are cone's 0644, and -r patches in place; a missing file is rc 2; root's /root/secret is rc 2 and xxd -r onto root's /tmp/rootfile rc 3, both 'Permission denied', and the file is unchanged, where root's xxd reads and patches them");
 }
