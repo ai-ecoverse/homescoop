@@ -29,17 +29,26 @@ fi
 test -f "$BUILD/bin/libopenjp2.a"
 sz=$(homescoop_require_lib_size "$BUILD/bin/libopenjp2.a")
 homescoop_stage_lib "$BUILD/bin/libopenjp2.a" libopenjp2.a
-# Public API: openjpeg.h + generated opj_config.h (2.5.x has no opj_stdint.h)
-mkdir -p "$HOMESCOOP_PKG/package/include/openjpeg-$VERSION" "$PREFIX/include/openjpeg-$VERSION"
-for h in openjpeg.h; do
-  cp "$SRC_DIR/src/lib/openjp2/$h" "$HOMESCOOP_PKG/package/include/openjpeg-$VERSION/"
-  cp "$SRC_DIR/src/lib/openjp2/$h" "$PREFIX/include/openjpeg-$VERSION/"
+OJ_SUBDIR="openjpeg-${VERSION%.*}"
+rm -rf "$HOMESCOOP_PKG/package/include"
+for inc in "$HOMESCOOP_PKG/package/include/$OJ_SUBDIR" "$PREFIX/include/$OJ_SUBDIR"; do
+  mkdir -p "$inc"
+  cp "$SRC_DIR/src/lib/openjp2/openjpeg.h" "$BUILD/src/lib/openjp2/opj_config.h" "$inc/"
 done
-cp "$BUILD/src/lib/openjp2/opj_config.h" "$HOMESCOOP_PKG/package/include/openjpeg-$VERSION/"
-cp "$BUILD/src/lib/openjp2/opj_config.h" "$PREFIX/include/openjpeg-$VERSION/"
-homescoop_stage_headers \
-  "$SRC_DIR/src/lib/openjp2/openjpeg.h" \
-  "$BUILD/src/lib/openjp2/opj_config.h"
-homescoop_write_pc libopenjp2 "$VERSION" "-lopenjp2"
+for pcdir in "$HOMESCOOP_PKG/package/lib/pkgconfig" "$PREFIX/lib/pkgconfig"; do
+  mkdir -p "$pcdir"
+  cat >"$pcdir/libopenjp2.pc" <<EOF
+prefix=\${pcfiledir}/../..
+exec_prefix=\${prefix}
+libdir=\${prefix}/lib
+includedir=\${prefix}/include/$OJ_SUBDIR
+
+Name: libopenjp2
+Description: libopenjp2 (homescoop wasm / emscripten)
+Version: $VERSION
+Cflags: -I\${includedir}
+Libs: -L\${libdir} -lopenjp2
+EOF
+done
 homescoop_stage_license "$SRC_DIR"/LICENSE "$SRC_DIR"/COPYING "$SRC_DIR"/COPYING.LIB "$SRC_DIR"/license.txt "$SRC_DIR"/LICENSE.md
 echo "== openjpeg: staged ($sz bytes)"

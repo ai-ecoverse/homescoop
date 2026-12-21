@@ -12,8 +12,14 @@ OpenJPEG **2.5.4** built for WebAssembly / emscripten, packaged by
 ## Contents
 
 - `lib/libopenjp2.a`
-- `include/openjpeg.h`, `opj_config.h` (and `include/openjpeg-2.5.4/`)
-- `lib/pkgconfig/libopenjp2.pc`
+- `include/openjpeg-2.5/openjpeg.h`, `opj_config.h`, where upstream installs them
+- `lib/pkgconfig/libopenjp2.pc`: `pkg-config --cflags libopenjp2` gives
+  `-I…/include/openjpeg-2.5`, so `#include <openjpeg.h>` works as with an
+  upstream install
+
+Since 2.5.4-2 the headers are no longer copied to `include/` itself. A build
+that passed `-I…/include` by hand needs `-I…/include/openjpeg-2.5` (or
+pkg-config) instead.
 
 ## License
 
