@@ -42,14 +42,62 @@
     "cert/cwd.mjs (homescoop#2013; 0001): in /home/qjscwd/sub, which has its own tmp/ and home/, tmp/where.txt is sub's and /tmp/where.txt the root's, ./, ../ and absolute paths resolve, os.readdir('.') is the cwd and os.readdir('/') the root, os.getcwd() is the cwd and a relative std.open('created.txt', 'w') creates it there (not in / or /tmp), with PWD the cwd, /tmp (stale), /nonexistent, relative, spelt with .., / and another real directory; bash cd then a stale PWD; cwd / with PWD naming sub is /; os.chdir to a relative and an absolute directory moves relative paths",
     "cert/cwd-node.mjs: node (slicc-jsh 0.64.0) in /tmp: spawnSync('qjs', …, { cwd }) with PWD=/tmp inherited, through sh -c, and without PWD, each reads the cwd's tmp/where.txt and os.getcwd() is the cwd",
     "cert/limits.mjs (what WASI lacks): os.platform is wasi; std.popen, tmpfile and urlGet and os.exec, getpid, waitpid, pipe, kill, dup, dup2, symlink, readlink, lstat, realpath, ttyGetWinSize, ttySetRaw, mkdtemp, mkstemp, cputime, Worker, SIGQUIT/SIGPIPE/SIGALRM/SIGUSR1/SIGCHLD and WNOHANG are absent while the rest of qjs:std and qjs:os is there; qjs -c is an unknown option and there is no qjsc; os.open/write/close and isatty, std.setenv/getenv/getenviron; --memory-limit 4096 ends a script with InternalError: out of memory (status 1); unbounded recursion is a catchable RangeError (0003's 256 KiB limit; without it the browser and the async host trap, status 70) while 500 levels work; JSON.parse of 5,000 nested arrays prints caught RangeError (the #2078 command), JSON.parse of 100,000 nested arrays and objects, JSON.stringify of 100,000 nested arrays (also with an indent) and a reviver over 1,500 levels (which parse plainly) throw RangeError: Maximum call stack size exceeded, and RegExp with 100,000 nested groups, alternatives, lookaheads or v-flag classes throws SyntaxError: stack overflow, as upstream (0004; without it the browser traps, status 70); JSON 1000 levels deep round-trips, also with an indent and a reviver, and regexps 500 groups and 1,000 v-flag classes deep compile and match",
+    "cert/deep-eval.mjs (homescoop#2676; 0005): eval of source nested 100,000 deep in brackets, parentheses, calls, member brackets, templates, unary operators, ternaries, blocks and ifs throws RangeError: Maximum call stack size exceeded, as upstream, and object literals, function expressions, arrows and function declarations as deep throw RangeError or the SyntaxError upstream's parser reports for them (invalid property name, missing formal parameter), each with status 0 (without 0005 the browser traps, status 70), and eval of 1,000 nested arrays throws RangeError as upstream does (0.18.0-2 returned on createNodeKernel()); 190 levels of brackets, parentheses and object literals, 180 of templates, 76 nested function expressions, 780 blocks and 2,400 unary operators parse and run",
+    "cert/deep-bound.mjs (homescoop#2676; 0005): calling, constructing and instanceof through 100,000 chained bound functions throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70); a chain of 300 with a bound argument calls, constructs and answers instanceof, with upstream's name and length",
+    "cert/deep-proxy.mjs (homescoop#2676; 0005): get, set, has, deleteProperty, ownKeys, apply, construct, getOwnPropertyDescriptor, defineProperty and setPrototypeOf through 100,000 nested proxies throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70); 300 nested proxies forward each of them to the target",
+    "cert/deep-flat.mjs (homescoop#2676; 0005): flat(Infinity) and flat(100000) of an array nested 100,000 deep throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70); 1,100 levels flatten",
+    "cert/deep-bjson.mjs (homescoop#2676; 0005): bjson.write of arrays and objects nested 100,000 deep and bjson.read of such data throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70), and bjson.write of 10,000 nested arrays throws as upstream does (0.18.0-2 returned on createNodeKernel()); arrays and objects 1,600 deep round-trip",
     "cert/repl.mjs: qjs on a pty is the REPL in cooked mode (no raw mode on WASI): 6*7 prints 42, ^D does not end it, os.platform is wasi, .quit exits 0",
     "cert/notices.mjs: LICENSE is QuickJS-NG's MIT licence; THIRD-PARTY-NOTICES.md has exactly the Unicode data (Unicode-3.0), wasi-libc (wasi-sdk-34), musl, cloudlibc and compiler-rt builtins sections with their licence texts",
-    "test/node-kernel.mjs (the ci command): checklist, cwd, limits and repl on createNodeKernel({ blocking: 'async', emscripten: 'kernel' }), the async process host Cloudflare runs, and all five specs on createNodeKernel(), slicc-kernel 1.205.4 (root package.json), users enforce"
+    "test/node-kernel.mjs (the ci command): checklist, cwd, limits, repl, deep-eval, deep-bound, deep-proxy, deep-flat and deep-bjson on createNodeKernel({ blocking: 'async', emscripten: 'kernel' }), the async process host Cloudflare runs, and all ten specs on createNodeKernel(), slicc-kernel 1.206.0 (root package.json), users enforce"
   ],
   "patches": {
     "0001-qjs-start-in-the-working-directory-on-WASI.patch": "cert/cwd.mjs and cert/cwd-node.mjs: without it tmp/where.txt in /home/qjscwd/sub reads /tmp/where.txt, os.getcwd() is / and os.readdir('/') lists the cwd (NEGATIVE.md)",
     "0002-qjs-run-stdin-as-a-script-when-it-is-not-a-terminal.patch": "the < file.js, pipe, - and caller-stdin rows of cert/checklist.mjs: without it qjs < file.js echoes the script into the REPL and never exits (NEGATIVE.md)",
     "0003-qjs-a-256-KiB-JS-stack-limit-and-512-KiB-of-C-stack-on-WASI.patch": "the deep-recursion row of cert/limits.mjs in the browser and on createNodeKernel({ blocking: 'async' }): without it (or with 512 KiB) f(1e7) ends the process with status 70 (the engine's RangeError in wasm) instead of a catchable RangeError (NEGATIVE.md); build.sh's initial-memory gate (at most 16 pages)",
-    "0004-quickjs-count-JSON-and-regexp-nesting-against-the-stack-limit-on-WASI.patch": "the JSON.parse 5000 deep, deep JSON and deep regexp rows of cert/limits.mjs: without it JSON.parse of 5,000 nested arrays returns on Node and ends the process with status 70 in the browser, and 100,000 levels of JSON or regexp nesting end it with status 70 (NEGATIVE.md)"
-  }
+    "0004-quickjs-count-JSON-and-regexp-nesting-against-the-stack-limit-on-WASI.patch": "the JSON.parse 5000 deep, deep JSON and deep regexp rows of cert/limits.mjs: without it JSON.parse of 5,000 nested arrays returns on Node and ends the process with status 70 in the browser, and 100,000 levels of JSON or regexp nesting end it with status 70 (NEGATIVE.md)",
+    "0005-quickjs-count-parser-bound-function-proxy-flat-and-bjson-nesting-against-the-stack-limit-on-WASI.patch": "cert/deep-eval.mjs, cert/deep-bound.mjs, cert/deep-proxy.mjs, cert/deep-flat.mjs and cert/deep-bjson.mjs: without it source, bound functions, proxies, arrays and bjson data nested 100,000 deep end the process with status 70 in the browser instead of throwing (cert/meta.json negatives, NEGATIVE.md)"
+  },
+  "negatives": [
+    {
+      "version": "0.18.0-2",
+      "specs": [
+        "deep-eval.mjs"
+      ],
+      "expect": "deep eval (0005): rc=70",
+      "why": "0.18.0-2 predates 0005 (homescoop#2676): the parser's recursion runs the wasm engine's stack out before QuickJS's check fires, so the process ends with status 70"
+    },
+    {
+      "version": "0.18.0-2",
+      "specs": [
+        "deep-bound.mjs"
+      ],
+      "expect": "deep bound functions (0005): rc=70",
+      "why": "0.18.0-2 predates 0005 (homescoop#2676): a bound function chain's recursion runs the wasm engine's stack out before QuickJS's check fires, so the process ends with status 70"
+    },
+    {
+      "version": "0.18.0-2",
+      "specs": [
+        "deep-proxy.mjs"
+      ],
+      "expect": "deep proxies (0005): rc=70",
+      "why": "0.18.0-2 predates 0005 (homescoop#2676): a proxy chain's recursion runs the wasm engine's stack out before QuickJS's check fires, so the process ends with status 70"
+    },
+    {
+      "version": "0.18.0-2",
+      "specs": [
+        "deep-flat.mjs"
+      ],
+      "expect": "deep flat (0005): rc=70",
+      "why": "0.18.0-2 predates 0005 (homescoop#2676): flat's recursion runs the wasm engine's stack out before QuickJS's check fires, so the process ends with status 70"
+    },
+    {
+      "version": "0.18.0-2",
+      "specs": [
+        "deep-bjson.mjs"
+      ],
+      "expect": "deep bjson (0005): rc=70",
+      "why": "0.18.0-2 predates 0005 (homescoop#2676): bjson's recursion runs the wasm engine's stack out before QuickJS's check fires, so the process ends with status 70"
+    }
+  ]
 }

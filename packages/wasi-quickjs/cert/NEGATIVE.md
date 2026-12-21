@@ -1,5 +1,110 @@
 # Negative proof (wasi-quickjs)
 
+## 0.18.0-3
+
+**Date:** 2026-12-21. slicc-kernel 1.206.0 (the root `package.json` pin),
+users `enforce`, with wasm-bash 5.3.0-23, wasm-coreutils 9.12.0-15 and
+slicc-jsh 0.64.0. The real build (`scripts/host-run.sh wasi-quickjs`,
+`qjs.wasm` sha256 `c28b9f10…`, 11 pages of initial memory) passes all 19
+runs of `test/node-kernel.mjs` locally, and the PR's CI cert job (Chrome
+Headless Shell 160.0.8195.19) passes every spec in the browser.
+
+- **0.18.0-2 from npm** (0001 to 0004, not 0005; `qjs.wasm` sha256
+  `e7b910d3…`, which the PR's base rebuilds byte for byte) with this PR's
+  `deep-*.mjs` specs. In the browser, `cert/meta.json` `negatives` runs
+  each spec in CI and expects its first row to end the process
+  (`deep eval (0005): rc=70`, `deep bound functions (0005): rc=70`,
+  `deep proxies (0005): rc=70`, `deep flat (0005): rc=70`,
+  `deep bjson (0005): rc=70`). On Node:
+
+  | spec | `createNodeKernel()` | `{ blocking: 'async' }` |
+  | --- | --- | --- |
+  | `deep-eval.mjs` | FAIL: 1,000 nested arrays `returned` | FAIL: rc=70 |
+  | `deep-bound.mjs` | FAIL: rc=70 (`call` threw, `new f()` trapped) | FAIL: rc=70 |
+  | `deep-proxy.mjs` | pass | FAIL: rc=70 (after `get` and `set` threw) |
+  | `deep-flat.mjs` | pass | FAIL: rc=70 |
+  | `deep-bjson.mjs` | FAIL: `bjson.write` of 10,000 nested arrays `returned` | FAIL: rc=70 |
+
+  ```text
+  AssertionError [ERR_ASSERTION]: deep eval (0005): rc=70
+  --- stderr
+  RangeError: Maximum call stack size exceeded
+      at wasm://wasm/0041b58a:wasm-function[825]:0xab9bd
+  ```
+
+  The sync host's stack is big enough for 0.18.0-2's limit on proxies and
+  `flat`, so only the browser and the async host show those. At 0.18.0-2's
+  ratios QuickJS's check fires only after 0.75 to 3.3 MB of the engine's
+  stack, and never for `new` through bound functions, which takes almost
+  no linear memory.
+
+- **Depths.** A temporary probe spec in the PR's CI cert job found, for
+  each construct, the first depth that does not return, on 0.18.0-2 (in
+  its negatives run, twice, with the same results) and on this build, in
+  Chromium; the native column is QuickJS-NG 0.18.0's own `qjs
+  --stack-size 256` on macOS arm64. 0005's reservations were sized from
+  the 0.18.0-2 column, so that each construct throws at 56% to 67% of it
+  (JS calls, which 0003 tuned, throw at about 70% of theirs):
+
+  | construct | native, 256 KiB | 0.18.0-2 in Chromium | 0.18.0-3 |
+  | --- | --- | --- | --- |
+  | brackets, parentheses, calls, member brackets, object literals | 222 to 232 | trap at 342 to 350 | 208 to 210 |
+  | templates | 188 | trap at 320 | 200 |
+  | function expressions | 87 | trap at 142 | 85 |
+  | arrow functions | 952 | trap at 1,240 | 772 |
+  | function declarations | 600 (SyntaxError) | 1,024 (SyntaxError) | 864 (SyntaxError) |
+  | unary operators | 2,688 | trap at 4,512 | 2,704 |
+  | ternaries | 1,792 | trap at 3,168 | 2,032 |
+  | blocks | 704 | trap at 1,296 | 864 |
+  | `if` | 1,152 | trap at 1,808 | 1,016 |
+  | bound call | 248 | trap at 808 | 468 |
+  | bound `new` | 1,360 | trap at 1,536 | 1,024 |
+  | bound `instanceof` | 202 | trap at 544 | 334 |
+  | proxy `get` | 628 | trap at 1,920 | 1,176 |
+  | proxy `set` | 904 | trap at 544 | 334 |
+  | proxy `has` | 3,264 | trap at 2,544 | 1,648 |
+  | proxy `deleteProperty` | 1,360 | trap at 1,680 | 1,096 |
+  | proxy `ownKeys` | 182 | 412 | 356 |
+  | proxy `apply` | 230 | 684 | 512 |
+  | proxy `construct` | 372 | trap at 1,024 | 608 |
+  | proxy `getOwnPropertyDescriptor` | returns | trap at 1,920 | 1,168 |
+  | proxy `defineProperty` | returns | trap at 896 | 584 |
+  | proxy `setPrototypeOf` | returns | trap at 4,544 | 2,736 |
+  | `flat` | 960 | trap at 2,048 | 1,256 |
+  | `bjson.write` | 1,352 | trap at 3,024 | 1,824 |
+  | `bjson.read` | 1,480 | trap at 3,024 | 1,824 |
+  | JS calls (0003) | 252 | 780 | 780 |
+
+  A number without "trap" is where `RangeError` (or the `SyntaxError`
+  shown) is thrown. Searched to 1%, from 8 doubling, so a value such as
+  2,048 means between 2,028 and 2,048. With 0005's first sizes (three
+  quarters of each level's largest V8 frame on Node) the 0.18.0-3 column
+  was 10% to 50% of the 0.18.0-2 one: 56 function expressions, 130
+  brackets, 178 to 432 proxies.
+
+  The same probe ran each construct 100,000 deep with `qjs --stack-size`:
+  every one throws up to 384 KiB (JS calls up to 352); from 416 KiB
+  templates, arrows, declarations, ternaries, blocks and the proxy `has`,
+  `deleteProperty` and `defineProperty` traps end the process (status
+  70), from 448 most of the rest, and from 511 all of them: deep JSON,
+  `flat` and proxy `ownKeys`, whose C frames are large against their V8
+  ones, run the 512 KiB C stack itself out first (status 134, `wasm trap:
+  memory access out of bounds`). From 512 KiB the limit is more than the
+  C stack, so QuickJS checks nothing at all.
+
+- **Upstream, natively** (QuickJS-NG 0.18.0's own `qjs`, macOS arm64):
+  the same specs pass, with two differences in what a row may print. For
+  nested object literals, function expressions, arrows and declarations
+  the parser reports the overflow as a `SyntaxError` (`invalid property
+  name`, `missing formal parameter`) or a `RangeError`, depending on where
+  the limit falls, which moves with the stack already in use (a native
+  build with this package's patches, none of which touches the parser,
+  prints the other one), so `deep-eval.mjs` accepts either. Through 100,000 proxies,
+  `getOwnPropertyDescriptor`, `defineProperty` and `setPrototypeOf` return
+  natively, because the C compiler turns that forwarding into a loop;
+  wasm32 has no tail calls here, so on WASI they recurse and throw
+  `RangeError` like the other traps.
+
 ## 0.18.0-2
 
 **Date:** 2026-12-20. slicc-kernel 1.205.4 (the root `package.json` pin),
