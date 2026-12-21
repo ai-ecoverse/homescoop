@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-findutils",
-  "version": "4.11.0-5",
+  "version": "4.11.0-6",
   "description": "GNU findutils: find, to search for files, and xargs.",
   "license": "GPL-3.0-or-later",
   "repository": {
