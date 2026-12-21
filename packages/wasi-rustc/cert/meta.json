@@ -4,40 +4,101 @@
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
-    "@ai-ecoverse/wasm-coreutils"
+    "@ai-ecoverse/wasm-coreutils",
+    "@ai-ecoverse/wasi-cargo"
   ],
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-19",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-8"
+    "@ai-ecoverse/wasm-coreutils@9.12.0-8",
+    "@ai-ecoverse/wasi-cargo@0.99.0-6"
   ],
   "runTimeoutMs": 600000,
   "checklist": [
     "rustc --version is 1.98.1; rustc -vV says host wasm32-wasip1-threads and LLVM version 21.1.8 (the wasi-llvm it links)",
-    "corpus, compiled and run in the kernel: hello world; -O with std::fs, std::env (args, OUT), process::exit(7); a crate with a dependency (greet as an rlib, --extern) printing `hello, slicc!` and fib(25)=75025; an out-of-bounds panic; a missing source and E0308 fail with rc 1",
+    "corpus, compiled and run in the kernel: hello world; -O with std::fs, std::env (args, OUT), process::exit(7); a crate with a dependency (greet as an rlib, --extern) printing `hello, slicc!` and fib(25)=75025; rustc -g -C opt-level=2 builds a program that runs (Some(Point { x: 4, y: 16 }), sum=40) and carries .debug_info; an out-of-bounds panic; a missing source and E0308 fail with rc 1",
     "every compiled program imports only wasi_snapshot_preview1 functions and exports _start; the corpus sizes and import sets are logged for the old-vs-new comparison",
     "users enforce: alice compiles in her home (the output is hers), is refused bob's 0600 source (couldn't read … Permission denied) and his 0755 directory (nothing left there), compiles his 0644 source into her home; root compiles everything",
-    "test/imports.mjs (ci): rustc.wasm imports only env (shared memory), wasi (thread-spawn), wasi_snapshot_preview1 and wasix_32v1, and the list is logged for the import-set diff",
+    "test/imports.mjs (ci): rustc.wasm imports only env (shared memory), wasi (thread-spawn), wasi_snapshot_preview1 and wasix_32v1, and the list is logged for the import-set diff; env.memory is an imported shared memory whose initial size is recipe.yaml's wasm.initial-memory (192 MiB) and whose max is 4 GiB (homescoop#1074: 1.98.1-7 links 11.5 MiB)",
     "test/notices.mjs (ci, 1.98.1-6, homescoop#1086): rustc.wasm carries LLVM Support code (llvm_regcomp, the regexec error string, llvm_blake3_hasher, xxh3_64bits) and THIRD-PARTY-NOTICES.md (in files) has Henry Spencer's regex, BLAKE3 and xxHash notices, taken from wasi-llvm 21.1.8-2's share/licenses/llvm-support. 1.98.1-5: none of the three (NEGATIVE.md)",
-    "cert/hygiene.mjs (1.98.1-7, patches/0016), as alice: rustc hi.rs -o hi.wasm leaves only hi.rs and hi.wasm, as does a failed compile (homescoop#953: 0004's in-process LLD call exited before link_binary removed the *.rcgu.o objects and its rustcXXXXXX temp dir); -C lto=fat and -C lto=thin build a program that runs or fail with an error on stderr, never silently (homescoop#1237: 0016 drains the codegen's shared emitter in 0015's WASI fatal exit); no slicc.dependencies (homescoop#1087). 1.98.1-6 fails 7 of its 11 assertions",
+    "cert/hygiene.mjs (1.98.1-7, patches/0016), as alice: rustc hi.rs -o hi.wasm leaves only hi.rs and hi.wasm, as does a failed compile (homescoop#953: 0004's in-process LLD call exited before link_binary removed the *.rcgu.o objects and its rustcXXXXXX temp dir); -C lto=fat and -C lto=thin are never silent: they fail with 0017's reason on stderr (homescoop#1237: 0016 drains the codegen's shared emitter in 0015's WASI fatal exit; the #1074 entry below has the exact contract); no slicc.dependencies (homescoop#1087). 1.98.1-6 fails 7 of its 11 assertions",
     "cert/heap.mjs (1.98.1-8, homescoop#1287): rustc.wasm links the malloc family wrapped by scripts/wasm-refresh-malloc.c (the view refresh); hello world's heap (HOMESCOOP_WASM_PEAK, 161 MiB) stays within the 192 MiB initial heap, and 3 rounds of rustc -O (16 parallel codegen units) of a new 400-function program under SLICC_WASM_BACKTRACE=1 exit 0, run, and give 0 wasm traps (about 280 MiB each)",
-    "1.98.1-9 (patches/0018), cert/hygiene.mjs: a compile that fails at the link (an undefined extern) shows LLD's error and \"linking with rust-lld failed\" and leaves no *.rcgu.o or rustcXXXXXX (homescoop#1439: the link error is a plain error, so link_binary's cleanup runs); rustc -C lto=fat --crate-type rlib builds lto.rlib and leaves no temp files (homescoop#1464: 0017 only refuses crate types that link upstream bitcode). 1.98.1-8 fails 3 of these assertions",
-    "1.98.1-10 (patches/0019), cert/hygiene.mjs: rustc --crate-type rlib,cdylib -C lto=fat --crate-name lt lib.rs exits 1 with 0017's refusal on stderr, and ls -A shows only lib.rs (homescoop#1543: the refusal now comes before the rlib's rmetaXXXXXX metadata dir is written). 1.98.1-9 fails it: rmetaXXXXXX is left"
+    "1.98.1-9 (patches/0018), cert/hygiene.mjs: a compile that fails at the link (an undefined extern) shows LLD's error and \"linking with rust-lld failed\" and leaves no *.rcgu.o or rustcXXXXXX (homescoop#1439: the link error is a plain error, so link_binary's cleanup runs); rustc -C lto=fat --crate-type rlib --crate-name lto builds liblto.rlib and leaves no temp files (homescoop#1464: 0017 only refuses crate types that link upstream bitcode). 1.98.1-8 fails 3 of these assertions",
+    "1.98.1-10 (patches/0019), cert/hygiene.mjs: rustc --crate-type rlib,cdylib -C lto=fat --crate-name lt lib.rs exits 1 with 0017's refusal on stderr, and ls -A shows only lib.rs (homescoop#1543: the refusal now comes before the rlib's rmetaXXXXXX metadata dir is written). 1.98.1-9 fails it: rmetaXXXXXX is left",
+    "cert/procmacro.mjs (homescoop#1074, patches/0012): wasi-cargo 0.99.0-6 builds an offline workspace whose app derives with a local proc-macro crate, and app.wasm prints `hello from Widget Widget { n: 42 }`; cargo test --no-run's test binary prints `test result: ok. 1 passed`; rustc --crate-type proc-macro writes hello.wasm, and rustc --extern hello=hello.wasm builds a program that prints `hello from Gadget`",
+    "cert/threads.mjs (homescoop#1043, #1074): a program calling std::thread::spawn links, and at run time panics with `failed to spawn thread: … kind: Unsupported` (upstream: wasm32-wasip1 has no threads); std::thread::Builder::spawn returns Err(Unsupported) and the program exits 0 without a wasm trap; rustc --test of a crate with one #[test] prints `test doubles ... ok` and `test result: ok. 1 passed; 0 failed`. 1.98.1-4 fails the first std::thread link on undefined pthread_attr_init, as procmacro.mjs's cargo test build fails on pthread_join (negatives)",
+    "cert/hygiene.mjs (homescoop#1074): rustc -O -C lto=fat and -C lto=thin exit 1 with 0017's reason on stderr and leave only hi.rs and hi.wasm (1.98.1-6: rc 1, nothing on stderr); an undefined extern exits 1 with rust-lld's `undefined symbol: nope` and `linking with rust-lld failed`, and leaves only link.rs (1.98.1-8: link.*.rcgu.o and rustcXXXXXX); a -C lto=fat rlib (liblto.rlib) links into a program that prints add=42 (1.98.1-8 refuses the rlib); --crate-type rlib,cdylib -C lto=fat, rlib,staticlib -C lto=thin and rlib,cdylib -C lto=fat --emit=metadata,link exit 1 with 0017's reason and leave only lib.rs (1.98.1-9: rmetaXXXXXX, rmetaXXXXXX, liblt.rmeta)",
+    "cert/heap.mjs (homescoop#1074): a new 1000-function BTreeMap program, compiled debug and -O under SLICC_WASM_BACKTRACE=1, exits 0, runs, gives 0 wasm traps, and grows the heap past the 192 MiB initial heap (HOMESCOOP_WASM_PEAK; about 540 MiB and 910 MiB on slicc-kernel 1.134.3), so the malloc refresh is exercised"
   ],
   "patches": {
     "0003-rust-1.98-wasi-host-paths.patch": "PATH splitting, TMPDIR and HOME in the WASI host std: the driver's PATH and the corpus runs",
     "0004-rust-1.98-static-llvm-lld.patch": "lld inside rustc.wasm: every corpus link",
-    "0005-rust-1.98-llvm-wasi-threads-target.patch": "bootstrap's in-tree LLVM config for a wasip1-threads host (applied for parity; this build takes wasi-llvm's llvm-config instead)",
+    "0005-rust-1.98-llvm-wasi-threads-target.patch": "not exercised by this build: bootstrap's cmake flags for building the in-tree LLVM for a wasm32-wasip1-threads host, and this build takes wasi-llvm's llvm-config for that host (the in-tree LLVM is built only for the Linux build machine); applied for parity, no spec can reach it",
     "0006-rust-1.98-wasi-sysroot-env.patch": "the sysroot the driver passes: the target std the corpus links",
-    "0007-rust-1.98-llvm-wasi-endian.patch": "endian headers of the in-tree LLVM on a WASI host (applied for parity; wasi-llvm carries the same guards)",
-    "0008-rust-1.98-llvm-wasi-unix.patch": "bootstrap treats the WASI host as Unix-like for the in-tree LLVM (applied for parity; wasi-llvm's llvm-config is used)",
-    "0009-rust-1.98-llvm-wasi-support.patch": "LLVM Support/ExecutionEngine on a WASI host, in-tree copy (applied for parity; wasi-llvm carries the same guards)",
+    "0007-rust-1.98-llvm-wasi-endian.patch": "not exercised by this build: __wasi__ endian guards in the in-tree LLVM, which is compiled only for the Linux build machine (rustc.wasm links wasi-llvm, which carries the same guards); applied for parity, no spec can reach it",
+    "0008-rust-1.98-llvm-wasi-unix.patch": "not exercised by this build: bootstrap's cmake config for an in-tree LLVM on a WASI host, which this build doesn't build (wasi-llvm's llvm-config is used); applied for parity, no spec can reach it",
+    "0009-rust-1.98-llvm-wasi-support.patch": "not exercised by this build: LLVM Support/ExecutionEngine on a WASI host in the in-tree copy, which is compiled only for the Linux build machine (wasi-llvm carries the same guards); applied for parity, no spec can reach it",
     "0010-rust-1.98-wasi-no-dlopen.patch": "no dlopen on WASI: rustc.wasm links without libloading",
     "0011-rust-1.98-wasi-output-writeable.patch": "the output-writeable check skipped on WASI: every corpus -o",
-    "0012-rust-1.98-wasi-process-proc-macros.patch": "proc macros as child processes (wasix_32v1.proc_spawn3 in the import list); wasi-cargo's cert drives cargo with it",
+    "0012-rust-1.98-wasi-process-proc-macros.patch": "proc macros as child processes (wasix_32v1.proc_spawn3 in the import list): cert/procmacro.mjs, a local derive through wasi-cargo and through rustc --crate-type proc-macro plus --extern",
     "0013-rust-1.98-wasi-cwd-from-pwd.patch": "cwd from $PWD: relative sources in the corpus",
     "0014-rust-1.98-wasi-no-permission-bits.patch": "no permission bits on WASI preview1: outputs are written",
-    "0015-rust-1.98-wasi-fatal-exit.patch": "fatal errors exit instead of trapping: the missing-source and E0308 cases return rc 1"
+    "0015-rust-1.98-wasi-fatal-exit.patch": "fatal errors exit instead of trapping: the missing-source and E0308 cases return rc 1",
+    "0016-rust-1.98-wasi-link-returns-lto-diagnostics.patch": "link_binary's cleanup after the in-process LLD call, and the codegen's shared emitter drained in 0015's WASI fatal exit: cert/hygiene.mjs, only hi.rs and hi.wasm are left, and -C lto prints its reason",
+    "0017-rust-1.98-wasi-lto-refused-early.patch": "-C lto=fat and -C lto=thin refused with the reason (LLVM 21 can't read std's LLVM 22 bitcode): cert/hygiene.mjs, rustc -O -C lto=fat/thin exits 1 with that message",
+    "0018-rust-1.98-wasi-lto-rlib-link-error-cleanup.patch": "a failed link is a plain error, so link_binary cleans up, and -C lto on an rlib builds: cert/hygiene.mjs, an undefined extern leaves only link.rs, and a -C lto=fat rlib builds and links into a program that runs",
+    "0019-rust-1.98-wasi-lto-refused-before-metadata.patch": "the -C lto refusal before metadata is written: cert/hygiene.mjs, rlib,cdylib -C lto=fat, rlib,staticlib -C lto=thin and rlib,cdylib -C lto=fat --emit=metadata,link leave only lib.rs"
   },
+  "negatives": [
+    {
+      "version": "1.98.1-9",
+      "specs": [
+        "hygiene.mjs"
+      ],
+      "expect": "/#1543 a refused -C lto build with an rlib among its crate types leaves only lib\\.rs: \\{\"--crate-type rlib,cdylib -C lto=fat\":\\[\"lib\\.rs\",\"rmeta\\w+\"\\],\"--crate-type rlib,staticlib -C lto=thin\":\\[\"lib\\.rs\",\"rmeta\\w+\"\\],\"--crate-type rlib,cdylib -C lto=fat --emit=metadata,link\":\\[\"lib\\.rs\",\"liblt\\.rmeta\"\\]\\}/",
+      "why": "homescoop#1074 comment 7, #1543: before 0019 the refusal came after the rlib's metadata was written, so all three refused mixed crate-type builds leave rmetaXXXXXX or liblt.rmeta"
+    },
+    {
+      "version": "1.98.1-8",
+      "specs": [
+        "hygiene.mjs"
+      ],
+      "expect": "/#1439 a failed link leaves only its input: link\\.\\S+\\.rcgu\\.o link\\.\\S+\\.rcgu\\.o link\\.rs rustc\\w+/",
+      "why": "homescoop#1074 comments 2 and 3, #1439: before 0018 a failed link was fatal, and 0015's WASI fatal exit skipped link_binary's cleanup"
+    },
+    {
+      "version": "1.98.1-6",
+      "specs": [
+        "hygiene.mjs"
+      ],
+      "expect": "/#1237 -C lto=fat fails with 0017's reason on stderr: rc=\\d+\\n--- stdout\\nrc=1\\n[\\s\\S]*?\\n--- stderr\\n(?:\\n|$)/",
+      "why": "homescoop#1074 comment 1, #1237: before 0016 and 0017, rustc -O -C lto=fat exits 1 with nothing on stderr"
+    },
+    {
+      "version": "1.98.1-7",
+      "specs": [
+        "heap.mjs"
+      ],
+      "expect": "/1000 functions, rustc \\(debug\\)(?: grows its heap past the 192 MiB initial heap \\(0 MiB\\)|: no wasm trap: rc=0 traps=[1-9])/",
+      "why": "homescoop#1074 comment 5, #1287: 1.98.1-7 has neither the wrapped malloc (scripts/wasm-refresh-malloc.c) nor its HOMESCOOP_WASM_PEAK, so the 1000-function compile shows no growth past the initial heap (or traps)"
+    },
+    {
+      "version": "1.98.1-4",
+      "specs": [
+        "procmacro.mjs",
+        "threads.mjs"
+      ],
+      "expect": "/(?:cargo test --no-run: rc=101|a program naming std::thread links: rc=1)\\n[\\s\\S]*?rust-lld: error: [^\\n]*libstd-\\w+\\.rlib[^\\n]*: undefined symbol: pthread_(?:join|attr_init)/",
+      "why": "homescoop#1074, #1043: 1.98.1-4's wasm32-wasip1 std references pthread_join and pthread_attr_init, which its libc lacks, so cargo test and any program naming std::thread fail to link"
+    },
+    {
+      "version": "1.98.1-0",
+      "specs": [
+        "procmacro.mjs"
+      ],
+      "expect": "/cargo build with a local proc-macro: rc=101\\n[\\s\\S]*?cannot produce proc-macro for `hello v0\\.1\\.0/",
+      "why": "homescoop#1074, patch 0012: 1.98.1-0 is the only published 1.98.1 without 0012 (its rustc.wasm imports nothing from wasix_32v1), so wasm32-wasip1 refuses the proc-macro crate type and cargo can't build the derive; predicted, not run before CI"
+    }
+  ],
   "ci": [
     "node packages/wasi-rustc/test/imports.mjs --tarball .homescoop-out/package.tgz",
     "node packages/wasi-rustc/test/notices.mjs --tarball .homescoop-out/package.tgz"

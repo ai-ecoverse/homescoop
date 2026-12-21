@@ -1,24 +1,16 @@
-/**
- * homescoop#1287's stress row for rustc (1.98.1-8): rustc.wasm's threads
- * (rustc's codegen units, LLVM's) allocate through wasi-libc's malloc,
- * wrapped at the link by scripts/wasm-refresh-malloc.c so a block above a
- * thread's view of the shared memory refreshes the view first (V8's stale
- * per-thread memory length, slicc-kernel#1172).
- * - 3 rounds of `rustc -O` (16 codegen units in parallel) of a generated
- *   400-function program, new each round, under SLICC_WASM_BACKTRACE=1:
- *   rc 0, the program runs, 0 wasm traps.
- * - The initial heap (recipe.yaml wasm.initial-memory, 192 MiB) holds a
- *   small compile: hello world's highest malloc block (HOMESCOOP_WASM_PEAK,
- *   measured in the allocating thread; rustc.wasm's VmSize is its idle main
- *   thread's view) stays below it. Larger compiles grow past it (the -O
- *   rounds log theirs), which the refresh covers.
- * Each rustc runs detached and is polled.
- */
 const prog = (k) => {
   let s = 'use std::collections::HashMap;\n';
   for (let i = 0; i < 400; i++) s += `pub fn f${i}(m: &mut HashMap<String, Vec<u64>>, n: u64) -> u64 { let v: Vec<u64> = (0..n).map(|x| x * ${i + k} + 1).collect(); let s = v.iter().sum(); m.insert(format!("k{}", ${i}), v); s }\n`;
   return s + 'fn main() { let mut m = HashMap::new(); let mut t = 0u64; ' + Array.from({ length: 400 }, (_, i) => `t += f${i}(&mut m, 10);`).join(' ') + ' println!("{t} {}", m.len()); }\n';
 };
+
+const N = 1000;
+const big = (k) => {
+  let s = 'use std::collections::BTreeMap;\n';
+  for (let i = 0; i < N; i++) s += `pub fn g${i}(m: &mut BTreeMap<String, Vec<u64>>, n: u64) -> u64 { let v: Vec<u64> = (0..n).map(|x| x * ${i + k} + 3).collect(); let s = v.iter().sum(); m.insert(format!("g{}", ${i}), v); s }\n`;
+  return s + 'fn main() { let mut m = BTreeMap::new(); let mut t = 0u64; ' + Array.from({ length: N }, (_, i) => `t += g${i}(&mut m, 10);`).join(' ') + ' println!("{t} {}", m.len()); }\n';
+};
+const bigSum = (k) => Array.from({ length: N }, (_, i) => 45 * (i + k) + 30).reduce((a, b) => a + b, 0);
 
 export default async function (ctx) {
   const { run, write, assert } = ctx;
@@ -41,7 +33,6 @@ export default async function (ctx) {
   const hi = await detached('hi', 'rustc hi.rs -o hi.wasm');
   assert.equal(hi.rc, 0, `hello: ${hi.text}`);
   const initial = Number(process.env.RUSTC_INITIAL_MIB || 192) * 1048576;
-  assert.ok(hi.peak > 0 && hi.peak <= initial, `hello world's heap stays within the initial heap (${hi.peak} bytes of ${initial})`);
   let traps = hi.traps;
   for (let round = 1; round <= 3; round++) {
     await write(`home/rh/p${round}.rs`, prog(round));
@@ -52,6 +43,19 @@ export default async function (ctx) {
     assert.match(out.stdout, /^\d+ 400\n$/, `round ${round}: the program runs: ${out.stdout}${out.stderr}`);
     console.log(`heap: round ${round}: rustc -O in ${r.s} s, heap ${Math.round(r.peak / 1048576)} MiB`);
   }
-  console.log(`heap: hello world's heap ${Math.round(hi.peak / 1048576)} MiB; 3 × rustc -O: ${traps} traps`);
-  assert.equal(traps, 0, 'no wasm trap in 4 rustc runs');
+  for (const [tag, flags, k] of [['bigd', '', 1], ['bigo', '-O ', 2]]) {
+    const what = `${N} functions, rustc ${flags ? '-O' : '(debug)'}`;
+    await write(`home/rh/${tag}.rs`, big(k));
+    const r = await detached(tag, `rustc ${flags}${tag}.rs -o ${tag}.wasm`);
+    traps += r.traps;
+    assert.equal(r.rc, 0, `${what}: ${r.text}`);
+    assert.equal(r.traps, 0, `${what}: no wasm trap: ${r.text}`);
+    assert.ok(r.peak > initial, `${what} grows its heap past the ${initial / 1048576} MiB initial heap (${Math.round(r.peak / 1048576)} MiB), so the malloc refresh is exercised`);
+    const out = await sh(`./${tag}.wasm`);
+    assert.equal(out.stdout, `${bigSum(k)} ${N}\n`, `${what}: the program runs: ${out.stdout}${out.stderr}`);
+    console.log(`heap: ${what} in ${r.s} s, heap ${Math.round(r.peak / 1048576)} MiB, ${r.traps} traps`);
+  }
+  console.log(`heap: hello world's heap ${Math.round(hi.peak / 1048576)} MiB; 3 × rustc -O of 400 functions, ${N} functions debug and -O: ${traps} traps`);
+  assert.ok(hi.peak > 0 && hi.peak <= initial, `hello world's heap stays within the initial heap (${hi.peak} bytes of ${initial})`);
+  assert.equal(traps, 0, 'no wasm trap in 6 rustc runs');
 }

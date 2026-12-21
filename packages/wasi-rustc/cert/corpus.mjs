@@ -46,6 +46,17 @@ const FILES = {
     '',
   ].join('\n'),
   'panic/main.rs': 'fn main() { let v: Vec<u8> = Vec::new(); let i = std::env::args().count() + 2; println!("{}", v[i]); }\n',
+  'dbg/main.rs': [
+    '#[derive(Debug)]',
+    'struct Point { x: i64, y: i64 }',
+    'fn walk(n: i64) -> Vec<Point> { (0..n).map(|i| Point { x: i, y: i * i }).collect() }',
+    'fn main() {',
+    '    let v = walk(5);',
+    '    println!("{:?}", v.last());',
+    '    println!("sum={}", v.iter().map(|p| p.x + p.y).sum::<i64>());',
+    '}',
+    '',
+  ].join('\n'),
 };
 
 export default async function (ctx) {
@@ -70,6 +81,7 @@ export default async function (ctx) {
     const bad = WebAssembly.Module.imports(mod).filter((i) => i.module !== 'wasi_snapshot_preview1' || !PREVIEW1.has(i.name));
     assert.deepEqual(bad, [], `${name} imports only wasi_snapshot_preview1: ${list.join(', ')}`);
     assert.ok(WebAssembly.Module.exports(mod).some((e) => e.name === '_start'), `${name} exports _start`);
+    return mod;
   };
 
   const v = await run(['rustc', '--version'], { cwd: R });
@@ -97,6 +109,13 @@ export default async function (ctx) {
   assert.equal(r.status, 0, out(r));
   assert.equal(r.stdout, 'hello, slicc!\nfib(25)=75025\n');
   await inspect('dep', `${R}/dep/app/app.wasm`);
+
+  await rustc(['-g', '-C', 'opt-level=2', 'main.rs', '-o', 'dbg.wasm'], `${R}/dbg`);
+  r = await run([`${R}/dbg/dbg.wasm`], { cwd: `${R}/dbg` });
+  assert.equal(r.status, 0, `rustc -g -C opt-level=2: the program runs: ${out(r)}`);
+  assert.equal(r.stdout, 'Some(Point { x: 4, y: 16 })\nsum=40\n', out(r));
+  const dbg = await inspect('dbg', `${R}/dbg/dbg.wasm`);
+  assert.ok(WebAssembly.Module.customSections(dbg, '.debug_info').length > 0, 'rustc -g writes DWARF (.debug_info) into the program');
 
   await rustc(['main.rs', '-o', 'panic.wasm'], `${R}/panic`);
   r = await run([`${R}/panic/panic.wasm`], { cwd: `${R}/panic` });
