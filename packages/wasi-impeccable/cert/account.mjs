@@ -5,6 +5,8 @@ export default async function ({ run, write, assert }) {
 
   const cases = [
     ['login'],
+    ['login', '--auth-only'],
+    ['login', '--auth-only', '--no-browser'],
     ['logout'],
     ['whoami'],
     ['design-refresh'],

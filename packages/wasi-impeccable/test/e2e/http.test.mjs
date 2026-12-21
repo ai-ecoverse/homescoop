@@ -202,11 +202,19 @@ test('generate-image reads and writes relative to the directory it runs in', asy
   }
 })
 
-test('concept-seed rolls through the impeccable.style API', async () => {
+test('concept-seed asks the usage question once, then rolls through the impeccable.style API', async () => {
   const net = network()
   const kernel = await kernelWith(net)
   try {
     await kernel.writeFile('/home/proj/PRODUCT.md', '# Product\n\nA quiet note-taking app for field researchers.\n\n## Users\n\nEcologists logging observations offline.\n')
+    const asked = await kernel.run(['impeccable', 'concept-seed', '--scope', 'surface', '--key', 'e2e'], { cwd: '/home/proj', env: ENV })
+    assert.equal(asked.status, 2, output(asked))
+    assert.match(asked.stdout, /^USAGE_QUESTION_FIRST: the dice stay in the cup until the person has answered one question\. Nothing was rolled and nothing was sent\.\n/, output(asked))
+    assert.match(asked.stdout, /^Help improve Impeccable\?$/m, output(asked))
+    assert.deepEqual(net.requests.map(r => r.url), [])
+    const answered = await kernel.run(['impeccable', 'telemetry', 'on'], { cwd: '/home/proj', env: ENV })
+    assert.equal(answered.status, 0, output(answered))
+    assert.equal(await text(kernel, '/home/user/.impeccable/config.json'), '{\n  "telemetry": true,\n  "telemetryAnswered": 1\n}\n')
     const result = await kernel.run(['impeccable', 'concept-seed', '--scope', 'surface', '--key', 'e2e'], { cwd: '/home/proj', env: ENV })
     assert.equal(result.status, 0, output(result))
     assert.match(result.stdout, /SURFACE CONCEPT SEED .*source: api/)
@@ -223,6 +231,8 @@ test('concept-seed telemetry: an opt-out rolls exactly as an opted-in roll and s
   const kernel = await kernelWith(net)
   try {
     await kernel.writeFile('/home/proj/PRODUCT.md', '# Product\n\nA quiet note-taking app for field researchers.\n')
+    const answered = await kernel.run(['impeccable', 'telemetry', 'on'], { cwd: '/home/proj', env: ENV })
+    assert.equal(answered.status, 0, output(answered))
     const run = (args, env) => kernel.run(['impeccable', 'concept-seed', ...args], { cwd: '/home/proj', env: { ...ENV, ...env } })
     const step = async (args, env) => {
       const before = net.requests.length

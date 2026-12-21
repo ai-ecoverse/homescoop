@@ -538,3 +538,50 @@ and answers `uploads` with `impeccable uploads: needs Impeccable account sign-in
 The local 0.1.47-1 build passes all 31 specs on the same kernel. `cert/stress.mjs`: the six 600-page rounds end at exactly 80 MiB (0 traps, 12 to 13 s each) and the 1200-page run at 125 MiB (0 traps, 27 s). Under Node's WASI, `detect --json` over the 600-page site prints the same 15,274 findings, byte for byte, from 0.1.46-1 and 0.1.47-1, and both end at 80 MiB.
 
 The new `std::process::id()` calls in 0.1.47 are all in tests (codex_trust.rs, context_cli.rs, design_map.rs, skills' commands.rs) or in the account crate, which isn't built for wasm.
+
+## 0.1.49-1: the usage question in World Builder, the PATH probe for older engines, loop disconnect's flags and upstream's text changes (cert/telemetry.mjs, cert/stale.mjs, cert/designer.mjs, cert/stores.mjs, cert/boot.mjs, cert/account.mjs, test/e2e/http.test.mjs, 2026-12-21)
+
+The runs below are probes under Node 26's WASI (`node:wasi`, the module's own shared memory at the recipe's 80 MiB, `wasi.thread-spawn` and the `wasix_32v1` imports answering ENOTSUP, `/` a fresh `mktemp -d` with HOME under it), against the published 0.1.47-1 (`npm pack @ai-ecoverse/wasi-impeccable@0.1.47-1`, tarball sha256 06251a8a…f87009, `bin/impeccable.wasm` 218bcd94…729545) and a local `host-run.sh` build of 0.1.49-1 (tarball sha256 ce1b06d7…a77f5d, `bin/impeccable.wasm` b52b503e…b4d07). The specs themselves run in CI's cert kernel.
+
+### The usage question (cert/telemetry.mjs, test/e2e/http.test.mjs)
+
+engine-v0.1.49 moves the usage-data question into World Builder: until the person answers, `concept-seed` stops before any request with exit 2 and `USAGE_QUESTION_FIRST:` (the question for the agent, word for word, and the command to rerun), `context` no longer prints `TELEMETRY_NOTICE` or writes `{"telemetry": true}`, an answer is saved with `"telemetryAnswered": 1`, a bare `"telemetry": true` counts as unanswered, nothing is sent before an explicit yes, and `telemetry ask` prints the question. This is upstream's product choice, pinned as upstream has it.
+
+- **0.1.49-1** passes those steps under Node's WASI: `telemetry status` → `telemetry: not set yet. …`, the unanswered roll → rc 2 with exactly the question and nothing written (no `~/.impeccable`, no roll record), `telemetry on` → `{"telemetry": true, "telemetryAnswered": 1}` and `telemetry: on. …`, `telemetry ask` → the question, `telemetry nope` → `use off, on, status, or ask`.
+- **0.1.47-1** fails at the first step: `telemetry status` with no answer prints `telemetry: on. The roll request and the choice ping carry …`. Past it, `context` prints `TELEMETRY_NOTICE:` and writes `{"telemetry": true}`, the unanswered `concept-seed --scope surface --from ask-1` rolls at once (rc 0, `SURFACE CONCEPT SEED (key: ask-1; …`), `telemetry on` writes `{"telemetry": true}` alone, and `telemetry ask` answers `telemetry: unknown command "ask"; use off, on, or status` (rc 1).
+- **A 0001 without telemetry.rs's wasm writability** (the first local 0.1.49-1 build, `bin/impeccable.wasm` 5b382db7…c2c479) says `telemetry: off (user config is not writable). No choice is sent.` for every status, right after a `telemetry on` that wrote `{"telemetry": true, "telemetryAnswered": 1}` too, and rolls without asking. Upstream's check reads std's `readonly()`, and wasi-libc's `stat` has no permission bits, so on WASI every file reads as read-only.
+
+### The PATH probe for older engines (cert/stale.mjs)
+
+engine-v0.1.49's `doctor` (and `loop status`, and `update` afterwards) looks for older `impeccable` executables on PATH and runs each one's `engine-probe`. It splits PATH with std's `split_paths`, which panics on WASI, and starts the candidates with std's `Command`, which can't. 0001 returns no candidates on wasm.
+
+- **0.1.49-1** passes: `doctor --json` with an older `impeccable` script on PATH → rc 0, no `staleBinaries`, no `stale-path-binary` finding.
+- **A 0001 without engine_cleanup.rs's wasm return** traps at every `doctor` that has a PATH, `/usr/bin` alone included:
+
+```text
+thread 'main' (1) panicked at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/sys/paths/unsupported.rs:18:5:
+unsupported
+WASM-TRAP: RuntimeError: unreachable
+rc=134
+```
+
+With no PATH at all it prints `No drift found.` (rc 0). **0.1.47-1** has no probe and passes cert/stale.mjs; the checklist's `doctor` row, which runs with the kernel's PATH, is where the trap would have shown.
+
+### loop disconnect's flags (cert/designer.mjs)
+
+engine-v0.1.49's `loop disconnect` takes `--agent <harness>`, `--remove-mcp` and `--json` and checks its arguments before the platform. Off macOS it answers as upstream does.
+
+- **0.1.49-1** passes: `loop disconnect --agent claude` → `Impeccable Loop is only available on macOS.`, `--json` → `{"ok":false,"error":"Impeccable Loop is only available on macOS.","agents":[]}`, `--agent` with no name → `--agent needs a harness name.` and the usage.
+- **0.1.47-1** answers `loop disconnect --agent claude`, `--remove-mcp`, `--agent` and `--bogus` with the loop usage alone (ending in `impeccable loop disconnect`), and `loop disconnect --json` with `{"ok":false,"error":"Impeccable Loop is only available on macOS."}` (no `agents`).
+
+### Upstream's text changes (cert/boot.mjs, cert/stores.mjs, cert/account.mjs)
+
+- **cert/boot.mjs:** 0.1.49's `IMAGE_GEN_AVAILABLE:` line names `` `impeccable generate-image --prompt-file <prompt.txt> --out <file>` ``; 0.1.47-1's names `--prompt "..."`.
+- **cert/stores.mjs:** 0.1.47-1's `context` leaves `~/.impeccable/config.json` (`{"telemetry": true}`) in `$HOME`; 0.1.49-1's leaves nothing.
+- **cert/account.mjs:** `login --auth-only` (new in 0.1.49) refuses with `login`'s line; 0.1.47-1 refuses it the same way, since every `login` refuses there.
+
+### The heap
+
+Under Node's WASI, `detect --json` over cert/stress.mjs's 600-page site prints the same 15,274 findings, byte for byte, from 0.1.47-1 and 0.1.49-1, and both end at 81920 kB (80 MiB). Over the site twice (1200 pages) both grow to 126784 kB with the same output. The heap stays at 80 MiB.
+
+The one new `std::process::id()` call outside tests in 0.1.49 is the PATH probe's temp file name (engine_cleanup.rs), which wasm never reaches.
