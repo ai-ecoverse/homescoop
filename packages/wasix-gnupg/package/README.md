@@ -24,7 +24,7 @@ git config --global gpg.program gpg && git commit -S -m signed
 
 ## 2.4.9-18
 
-This version requires slicc-kernel 1.196.0 or later; `gpg-agent` now requires `private-keys-v1.d` to be a directory, not a symbolic link.
+With this version, use slicc-kernel 1.196.0 or later and a real directory (not a symbolic link) for `private-keys-v1.d`; if an older installation left that directory owned by root in your own homedir, ask an administrator to restore its ownership to your account.
 
 ## 2.4.9-17
 
