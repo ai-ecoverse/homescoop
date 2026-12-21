@@ -202,6 +202,6 @@ export default async function (ctx) {
     assert.match(out, /^trustdb=0$/m, `${user}: --check-trustdb:\n${out}`);
   }
   const floor = ctx.installed?.[0]?.engines?.['slicc-kernel'];
-  assert.equal(floor, '>=1.117.2', `engines.slicc-kernel is >=1.117.2: slicc.fcntl_lock (1.100.0) and renames atomic for other processes (slicc-kernel#925): ${floor}`);
+  assert.equal(floor, '>=1.196.0', 'the installed manifest declares the tested minimum kernel');
   console.log(`concurrent: gpg waits for an fcntl holder of pubring.kbx.lock; ${KEYS.length} concurrent imports into a fresh homedir (3 rounds as root, 1 as cone), an existing empty keybox (1 round) and a keybox holding ${HELD.length} keys (3 rounds as root, 1 as cone) keep every key with no errors; after an import pubring.kbx has an inode number of its own and no tmp file is left, and ${READERS * 2} reads alongside ${KEYS.length} imports all succeed; ${N} parallel --quick-gen-key as root and cone all succeed`);
 }

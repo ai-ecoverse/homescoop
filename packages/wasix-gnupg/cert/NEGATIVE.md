@@ -1,5 +1,7 @@
 # Negative proof (wasix-gnupg)
 
+2.4.9-17 fails the `private-keys-v1.d` contract in `agent-keydir.mjs`.
+
 **Date:** 2026-10-09
 Patches under `patches/` are build fixes for WASIX (no fork, posix_spawn,
 lock-obj); not in `scripts/ci-certified.json`. Runs on slicc-kernel 1.26.6
