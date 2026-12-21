@@ -633,6 +633,15 @@ jobs:
             --tarball .homescoop-out/package.tgz
       - name: Host cert (cert/meta.json ci commands)
         run: node scripts/gate.mjs cert-leg -- node scripts/browser-cert/cert-leg.mjs ci "${{ matrix.package }}"
+      - name: Cert NEGATIVE rows on older published versions (cert/meta.json negatives)
+        env:
+          BROWSER: ${{ steps.plan.outputs.browser }}
+        run: |
+          node scripts/gate.mjs cert-negatives -- node scripts/cert-negatives.mjs "${{ matrix.package }}" \
+            --browser "$BROWSER" \
+            --manifest "$RUNNER_TEMP/bcert-probe/package/package.json" \
+            --node-modules "$RUNNER_TEMP/homescoop-browser-cert-nm/node_modules" \
+            --out "$RUNNER_TEMP/cert-report/negatives"
       # The reviewers get this run's cert reports next to the tarballs (pipeline artifacts input).
       - uses: actions/upload-artifact@v7
         if: always()

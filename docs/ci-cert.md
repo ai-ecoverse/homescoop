@@ -61,12 +61,79 @@ only smoke `--version` are not enough for patched packages.
      `--cert`, peer `--tarball`s) to `run.mjs`, and it proves the negative
      only when a spec ran and failed: a cert that never got to a spec (no
      harness, no Chrome) proves nothing and exits 1.
+   - **Against an older published version** (the usual NEGATIVE of a new
+     row): list it under `negatives` in `cert/meta.json` (*NEGATIVE rows on
+     older versions* below), and the pull request's `cert` job runs it.
 3. Add the recipe dir name to `scripts/ci-certified.json` and run
    `node scripts/sync-ci-certified-renovate.mjs`.
 4. Majors and brand-new packages stay `automerge: false` + label for human review.
 
 Do **not** add `packages/<name>/cert/` stubs for blocked packages — any path under
 `packages/<name>/` triggers the pull request's host-build for that recipe.
+
+## NEGATIVE rows on older versions: `"negatives"` in `cert/meta.json`
+
+The NEGATIVE of a new cert row is usually an older published version that
+fails it. The `cert` job runs that half too, so it needs no local browser
+(#2705):
+
+```json
+"negatives": [
+  { "version": "4.0.7-6", "specs": ["pidof.mjs"],
+    "expect": "/pidof -S '' separates PIDs with 5c 30 because .*; got (?:3[0-9])+0a$/m",
+    "why": "4.0.7's pidof joins the PIDs with nothing (homescoop#2550)" },
+  { "version": "2.3.2-11", "specs": ["import.mjs"], "expect": "…",
+    "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+    "needsInstall": ["@ai-ecoverse/wasix-python@3.14.2-27"] }
+]
+```
+
+- `version`: an exact published version, older than the pull request's. No
+  range, tag or `v` prefix.
+- `specs`: file names in `cert/`. Only these run.
+- `expect` (required): text that the failing spec's output (its error, the
+  ids and messages of its failed cases, a crash) must contain, or a
+  `/regex/flags` (`i`, `m`, `s`, `u`). It names the row that should fail, so
+  a spec that fails for another reason (a nested python, a missing peer)
+  doesn't count.
+- `kernel` (optional): an exact `@ai-ecoverse/slicc-kernel@<version>` to run
+  on instead of the cert kernel.
+- `needsInstall` (optional): exact pins installed for this entry into a copy
+  of the cert's harness, in place of the cert's pins of the same packages,
+  so an old version runs with the peers it was built for (wasix-python 3.14
+  for a cp314 py-\*). Each must be in `needs`. The cert's own harness is left
+  as it was.
+- `why` (optional): a note, kept in the report.
+
+An unknown key, a malformed entry or a host harness fails the leg.
+`scripts/test/cert-negatives.test.mjs` also checks every list in the repo
+offline.
+
+The `cert` job's step *Cert NEGATIVE rows on older published versions* runs
+`scripts/cert-negatives.mjs <pkg>` (gate `cert-negatives`) after the pull
+request's tarball has passed its browser and host certs. For a package with
+no `negatives`, or whose `cert/` the pull request doesn't change (the merge
+commit's first parent, fetched at depth 1, against `HEAD`), it prints its
+PASS line and runs nothing. Otherwise, for each entry, it:
+
+1. reads the version's `dist.integrity` with `npm view` and fetches it with
+   `npm pack`. npm must answer exactly that name and version, and the
+   tarball's own sha512 must be the registry's;
+2. runs `run.mjs --package <pkg> --tarball <old.tgz> --spec …` on the cert's
+   harness (`HOMESCOOP_CERT_NODE_MODULES`), with `meta.json`'s users and
+   needs, on the cert kernel or the entry's `kernel`;
+3. requires every listed spec to run and fail with `expect`. This is
+   `prove-negative.mjs`'s rule: a run that never got to the spec (no report,
+   a boot failure, another tarball) proves nothing. A spec that passes means
+   the row proves nothing on that version. The run's tarball-notices and
+   glue-by-path results don't count, only the listed specs.
+
+A row that doesn't fail as expected fails the job, for example
+`::error::procps@4.0.7-6 pidof.mjs: PASSED: proves nothing: pidof.mjs passed on 4.0.7-6, …`
+and `cert-negatives: FAIL procps: 1 of 2 negative row(s) proved nothing: 4.0.7-6 pidof.mjs passed`.
+The job summary gets a table of every row (version, kernel, needsInstall,
+spec, result, detail). The `cert-<pkg>-prN` artifact gets `negatives/`, with
+each run's report and `negatives.json`, for the reviewers.
 
 ## Not CI-certified yet (blocked)
 
@@ -352,7 +419,7 @@ for example before a cert-kernel bump in the root `package.json`; its
 
 ## Gate verdict lines
 
-A gate's silence must never read as a pass (#968). Every script that gates a merge, a release or a cert prints `<gate>: PASS <detail>` when it passes (and `<gate>: FAIL <detail>` where it can), and every caller runs it through `node scripts/gate.mjs <gate> -- <command> …`. The wrapper streams the child's stdout and stderr unchanged, so `x=$(node scripts/gate.mjs dev-pin -- node scripts/dev-pin.mjs …)` still captures the value. It exits with the child's code. When the child exits 0 without a `<gate>: PASS` line it exits 3, so an early exit 0, a CLI guard that didn't fire, or empty output fails the job. The gates are check-exact-pins, check-cert-kernel, browser-cert/cert-kernel (`cert-kernel`), dev-pin, browser-cert/compat (`compat plan|shard|report`; a report with 0 rows that ran is a FAIL), cert-review/repack-input, ladder-merge-resolve and npm-publish (`publish`), and (#981's second half) npm-parity, check-package-meta (`package-meta`), refresh-recipe-sha `--verify-repack` (`recipe-sha`), host-smoke.sh (`host-smoke`; PASS with no `smoke.c`), browser-cert/run.mjs (`cert-run`, also glue by path and cert-leg's extra-kernel runs), browser-cert/cert-leg (`cert-leg` plan, browser-extra and ci; plan prints its verdict on stderr, since its stdout is `GITHUB_OUTPUT`), assert-certified-publish (`certified-publish`; exit 10, already on npm, prints FAIL and is passed through as the skip; npm-publish runs it directly and treats an exit 0 without its PASS line as a FAIL). `scripts/test/gate-verdict.test.mjs` checks that each prints its line and that every call in ladder-build.yml, host-run.sh and cert-review/harness.sh goes through gate.mjs. harness.sh may run at a ref that predates gate.mjs, so it uses it only when `scripts/gate.mjs` exists.
+A gate's silence must never read as a pass (#968). Every script that gates a merge, a release or a cert prints `<gate>: PASS <detail>` when it passes (and `<gate>: FAIL <detail>` where it can), and every caller runs it through `node scripts/gate.mjs <gate> -- <command> …`. The wrapper streams the child's stdout and stderr unchanged, so `x=$(node scripts/gate.mjs dev-pin -- node scripts/dev-pin.mjs …)` still captures the value. It exits with the child's code. When the child exits 0 without a `<gate>: PASS` line it exits 3, so an early exit 0, a CLI guard that didn't fire, or empty output fails the job. The gates are check-exact-pins, check-cert-kernel, browser-cert/cert-kernel (`cert-kernel`), dev-pin, browser-cert/compat (`compat plan|shard|report`; a report with 0 rows that ran is a FAIL), cert-review/repack-input, ladder-merge-resolve and npm-publish (`publish`), and (#981's second half) npm-parity, check-package-meta (`package-meta`), refresh-recipe-sha `--verify-repack` (`recipe-sha`), host-smoke.sh (`host-smoke`; PASS with no `smoke.c`), browser-cert/run.mjs (`cert-run`, also glue by path and cert-leg's extra-kernel runs), browser-cert/cert-leg (`cert-leg` plan, browser-extra and ci; plan prints its verdict on stderr, since its stdout is `GITHUB_OUTPUT`), cert-negatives (`cert-negatives`; PASS with no `negatives` or an unchanged `cert/`; `scripts/test/cert-negatives.test.mjs` checks its call), assert-certified-publish (`certified-publish`; exit 10, already on npm, prints FAIL and is passed through as the skip; npm-publish runs it directly and treats an exit 0 without its PASS line as a FAIL). `scripts/test/gate-verdict.test.mjs` checks that each prints its line and that every call in ladder-build.yml, host-run.sh and cert-review/harness.sh goes through gate.mjs. harness.sh may run at a ref that predates gate.mjs, so it uses it only when `scripts/gate.mjs` exists.
 
 ## Artifacts: the publish takes the reviewed one by id and digest
 
