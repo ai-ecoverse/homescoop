@@ -31,3 +31,12 @@ How each row fails:
 - **root's /root/secret and /tmp/rootfile.** With `--users off` and the owner rows left out, cone's xxd reads root's file: `cone: xxd /root/secret: rc=0` (0 !== 2).
 
 The expected bytes are native xxd from vim 9.2.1514's `src/xxd/xxd.c` (the recipe's source, sha256 checked), built with `-DUNIX` and run as a non-root user: `xxd -v` and `--version` print `xxd 2026-06-16 by Juergen Weigert et al.` on stderr, rc 0; the 3000-byte dump has sha256 `92bd1a17…d5df`; a missing file is `xxd: missing: No such file or directory`, rc 2; a file in a mode 000 directory is `xxd: …: Permission denied`, rc 2; and `xxd -r` onto a 0444 file is `xxd: …: Permission denied`, rc 3, leaving the file as it was.
+
+## 9.2.1514-2: rebuilt and compared, and cone's round trip in /tmp (homescoop#519, #808; 2026-12-21)
+
+9.2.1514-2 is a packaging revision: xxd is off `scripts/reproducible-pending.json`, so ladder-build's `rebuild` job builds it again from another directory, WORK and user, and `reproducible` compares the two tarballs. On PR #2703 both builds are `c731800f9d1a812cbe77d8bada8efe0f20ce5a18529f1f0f9e822fb7afa127ec`, with no `same_path:`. `scripts/test/reproducible-optin.test.mjs` lists xxd among the recipes that must be off the pending list and in classify's rebuild set; on main it fails with `xxd is still in scripts/reproducible-pending.json`.
+
+`users.mjs` also runs cone's 3000-byte round trip in root's 1777 `/tmp` (`xxd -r -p - /tmp/cone.bin` from stdin, `xxd /tmp/cone.bin /tmp/cone.hex`, `xxd -r /tmp/cone.hex /tmp/cone.back`), as #519's comment asks. The program is unchanged, so the published 9.2.1514-1 passes the new rows, on the dev pin slicc-kernel 1.205.12 with users enforce. How each new row fails:
+
+- **cone's files in /tmp.** With `--users off` and the home owner row left out, the row fails: `root: stat -c %a %u:%g %n /tmp /tmp/cone.bin /tmp/cone.hex /tmp/cone.back: stdout` (`755 0:0 /tmp`, `644 0:0 /tmp/cone.bin`, …).
+- **the bytes.** Feeding `xxd -r -p` the hex without its last line fails `cone: xxd -r -p into /tmp gives the 3000 bytes`; a dump with `-g 1` fails `cone: xxd /tmp/cone.bin /tmp/cone.hex is native xxd's dump`.
