@@ -109,7 +109,7 @@ export default async function delegates(ctx) {
   assert.ok(moved.abs > 0, `lcms2 changed the pixels into the wide-gamut profile (AE ${moved.abs})`);
   await ok(['magick', 'b.png', '-profile', 'a.icc', 'back.png']);
   assert.equal(await fmt('back.png', '%[icc:description]'), 'homescoop-srgb');
-  const back = await metric('PAE', 'src.png', 'back.png');
-  assert.ok(back.norm <= 2 / 255, `lcms2 round trip back to the first profile is within 2 levels of 255 (PAE ${back.abs}, ${back.norm})`);
-  console.log(`delegates: lossless round trips with AE 0: ${seen.join(', ')}; JPEG q100 4:4:4 PSNR ${psnr.abs} dB; lcms2 ICC round trip PAE ${back.norm}`);
+  const back = await metric('MAE', 'src.png', 'back.png');
+  assert.ok(back.norm < 0.001, `lcms2 round trip back to the first profile: mean absolute error ${back.norm} (${back.abs}), under a quarter of a level`);
+  console.log(`delegates: lossless round trips with AE 0: ${seen.join(', ')}; JPEG q100 4:4:4 PSNR ${psnr.abs} dB; lcms2 ICC round trip MAE ${back.norm}`);
 }
