@@ -20,7 +20,18 @@
     "tput cols / tput lines on a 123x45 pty → 123 / 45",
     "reset on a pty returns 0 and the shell carries on (tput cols afterwards)",
     "6.5.0-5 (homescoop#1009): configure gets --with-terminfo-dirs=/usr/share/terminfo, so no wasm has the build's $WORK/ncurses-utils/wasm-prefix/share/terminfo in its search list; build.sh fails if any shipped wasm names $WORK. The checklist rows (TERMINFO from slicc.env, the compiled-in fallbacks) are unchanged and pass",
-    "cert/users.mjs (users enforce, homescoop#1850, #1490): as cone (kernel.users.add), tput colors, setaf 1, longname and -S, and clear, use the package's database; with TERMINFO=/nonexistent, tput finds an entry in cone's ~/.terminfo (cone's 0644 copy), in TERMINFO_DIRS and in /usr/share/terminfo, and each is rc 3 'tput: unknown terminal' before its copy; root's 0700 terminfo directory works for root's tput, and cone's (as TERMINFO or TERMINFO_DIRS) is rc 3 'unknown terminal'. Native ncurses 6.5 tput gives the same, run as a non-root user. The package has no infocmp"
+    "cert/users.mjs (users enforce, homescoop#1850, #1490): as cone (kernel.users.add), tput colors, setaf 1, longname and -S, and clear, use the package's database; with TERMINFO=/nonexistent, tput finds an entry in cone's ~/.terminfo (cone's 0644 copy), in TERMINFO_DIRS and in /usr/share/terminfo, and each is rc 3 'tput: unknown terminal' before its copy; root's 0700 terminfo directory works for root's tput, and cone's (as TERMINFO or TERMINFO_DIRS) is rc 3 'unknown terminal'. Native ncurses 6.5 tput gives the same, run as a non-root user. The package has no infocmp",
+    "cert/search-list.mjs (homescoop#1850, #1490): TERMINFO=/nonexistent TERM=screen-256color tput colors is rc 3, tput: unknown terminal, for cone and root. With the package's s/screen-256color copied into /usr/share/terminfo (by root), cone's $HOME/.terminfo (by cone) or a directory in TERMINFO_DIRS (alone or as its second entry), cone's tput colors is 256; it is rc 3 again once the copy is gone, with another HOME, and without TERMINFO_DIRS. The same entry in /tmp/homescoop-work/ncurses-utils/wasm-prefix/share/terminfo, the build directory 6.5.0-1 to 6.5.0-4 searched (homescoop#1009), is rc 3"
   ],
-  "needsNote": "TERMINFO=${package}/share/terminfo comes from slicc.env; xterm-256color, xterm, vt100 and dumb are also compiled-in fallbacks (as in wasm-less / wasm-bash, which need no database)."
+  "needsNote": "TERMINFO=${package}/share/terminfo comes from slicc.env; xterm-256color, xterm, vt100 and dumb are also compiled-in fallbacks (as in wasm-less / wasm-bash, which need no database).",
+  "negatives": [
+    {
+      "version": "6.5.0-4",
+      "specs": [
+        "search-list.mjs"
+      ],
+      "expect": "the build directory 6.5.0-4 searched, /tmp/homescoop-work/ncurses-utils/wasm-prefix/share/terminfo (homescoop#1009): cone: TERMINFO=/nonexistent TERM=screen-256color tput colors: stdout",
+      "why": "6.5.0-4 predates homescoop#1009: its terminfo search list has the build's /tmp/homescoop-work/ncurses-utils/wasm-prefix/share/terminfo, so tput finds the entry there and prints 256"
+    }
+  ]
 }
