@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.134.3",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.205.13",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
@@ -8,8 +8,8 @@
     "@ai-ecoverse/wasi-rustc"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-19",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-8",
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19",
     "@ai-ecoverse/wasi-rustc@1.98.1-6"
   ],
   "runTimeoutMs": 600000,
@@ -21,6 +21,37 @@
     "users enforce: alice builds her crate (target/ owned by her); in bob's read-only crate cargo build fails with Permission denied and leaves nothing, and --target-dir elsewhere still fails rc 101 on bob's Cargo.lock",
     "cert/test.mjs (0.99.0-4): cargo new hello && cargo test --offline passes (\"test result: ok. 0 passed\"), and cargo test --lib -p b runs t::f3 ok (homescoop#1043: wasi-rustc 1.98.1-4, the cert's rustc up to -3, failed the link on pthread_join/pthread_detach; the cert now installs wasi-rustc 1.98.1-6); 4 clean cargo builds of a 3-crate workspace under SLICC_WASM_BACKTRACE=1 give 0 wasm traps, a.wasm prints \"6 10\", and cargo's VmSize stays within the 64 MiB initial heap (homescoop#1287: cargo-refresh-alloc.patch and recipe.yaml's wasm.initial-memory)",
     "cert/test.mjs (0.99.0-5, patches/cargo-rustdoc-missing.patch, homescoop#1463): in a cargo new --lib crate with a doc test, cargo test exits 0 after its unit test, with \"doc tests skipped: rustdoc isn't available in slicc\" on stderr; cargo test --doc and cargo doc fail naming rustdoc as unavailable. 0.99.0-4 fails cargo test there with \"could not execute process `rustdoc`\" (os error 44)",
-    "cert/test.mjs (0.99.0-6, patches/cargo-rustdoc-missing.patch, homescoop#1540): in the same cargo new --lib crate, cargo rustdoc --offline exits non-zero with \"cargo rustdoc needs rustdoc: rustdoc isn't available in slicc\" on stderr and no os error 44. 0.99.0-5 fails there with \"could not execute process `rustdoc`\" (os error 44), rc 101"
+    "cert/test.mjs (0.99.0-6, patches/cargo-rustdoc-missing.patch, homescoop#1540): in the same cargo new --lib crate, cargo rustdoc --offline exits non-zero with \"cargo rustdoc needs rustdoc: rustdoc isn't available in slicc\" on stderr and no os error 44. 0.99.0-5 fails there with \"could not execute process `rustdoc`\" (os error 44), rc 101",
+    "cert/registry.mjs (homescoop#1044), users enforce, no live network: ctx.serve is a fake sparse registry (config.json, ti/ny/tinyadd, ba/ds/badsum, dl/<crate>/0.1.0/download), and carol's ~/.cargo/config.toml replaces crates.io with it. carol's cargo new --vcs git app writes .git/HEAD 'ref: refs/heads/master' and .gitignore /target (git2.patch). cargo run --release of app, with tinyadd = \"0.1\" and a path proc-macro = true crate: Updating `certreg` index, Downloaded tinyadd v0.1.0, prints sum=42 answer=42 (cargo.patch's http_async_wasi.rs through the realm proxy). Cargo.lock holds the index cksum. With no CARGO_HOME the .crate is cached under $HOME/.cargo/registry/cache with that sha256, owned by carol (home.patch), and unpacked under registry/src with .cargo-ok (tar.patch). With the registry answering 503, cargo build --offline --release after removing target/ and registry/src unpacks the cached .crate again and prints sum=42 answer=42. A Cargo.lock checksum of zeros fails rc 101 with 'checksum for `tinyadd v0.1.0` changed between lock files'. badsum, whose index cksum doesn't match its bytes, fails rc 101 with 'failed to verify the checksum of `badsum v0.1.0`' and leaves nothing in the cache. CARGO_HOME=~/ch cargo fetch caches tinyadd there. With HOME=~/h2 and no CARGO_HOME, cargo fetch caches it under ~/h2/.cargo (home.patch: the home is $HOME, not the user database)",
+    "cert/rustdoc.mjs (homescoop#1044, patches/cargo-rustdoc-missing.patch), users enforce: dave, in a 2-crate workspace (bin a depends on lib b, which has a unit test and a doc test). cargo test exits 0 with 'doc tests skipped: rustdoc isn't available in slicc', and so does RUSTDOC=/nope/rustdoc cargo test -p b. With t::two failing, cargo test -p b exits 101 with 'test failed, to rerun pass `-p b --lib`' (fail-fast stops before the doc tests), and cargo test --no-fail-fast -p b exits 101 with the skip line. RUSTDOC=/nope/rustdoc cargo doc fails rc 101 with 'cargo doc needs rustdoc'. cargo rustdoc -p b, -p b --lib, -p a --bin a and RUSTDOC=/nope/rustdoc cargo rustdoc -p b each fail rc 101 with 'cargo rustdoc needs rustdoc: rustdoc isn't available in slicc', with no os error 44 and no target/doc. cargo run -p a prints a: two=2 before and after. 0.99.0-5 fails the cargo rustdoc rows (os error 44, and it makes target/wasm32-wasip1/doc); 0.99.0-4 also fails the skip and RUSTDOC rows (NEGATIVE.md)",
+    "cert/grow.mjs (homescoop#1044, the grow path of patches/cargo-refresh-alloc.patch): 2 to 5 clean cargo build --offline runs (until one grows) of a 30-member path workspace (app and m01..m29, each with a build.rs, each member depending on the ones before it) under SLICC_WASM_BACKTRACE=1. Each round has rc 0 and 30 Compiling lines, there are 0 wasm trap lines, app.wasm prints members=30 sum=8555, and cargo's VmSize (/proc/<pid>/status, polled once a second) goes above the 64 MiB initial heap in at least one round (70 MiB in 3 of 3 rounds locally on slicc-kernel 1.205.13; on 1.134.3 it stayed at 64 MiB in all 3, so the cert kernel is 1.205.13)"
+  ],
+  "patches": {
+    "cargo.patch": "cert/registry.mjs: the WASI registry client (util/network/http_async_wasi.rs) through the realm proxy, with the sparse index, crate download and checksum refusal. cert/build.mjs, cert/test.mjs and cert/users.mjs: rustc, build scripts and tests run through wasix-command, with file locks skipped",
+    "cargo-refresh-alloc.patch": "cert/grow.mjs: cargo's memory grows past the 64 MiB initial heap with 0 wasm traps. cert/test.mjs: 4 builds within the initial heap with 0 traps",
+    "cargo-rustdoc-missing.patch": "cert/test.mjs: the skip in a single crate, plus cargo test --doc, cargo doc and cargo rustdoc. cert/rustdoc.mjs: a failing unit test, the configured RUSTDOC path, and cargo rustdoc -p/--lib/--bin in a workspace",
+    "filetime.patch": "cert/build.mjs: a second build is fresh, and changing count.txt reruns build.rs (cargo's fingerprints read file mtimes through filetime)",
+    "git2.patch": "cert/registry.mjs: cargo new --vcs git initialises the repository with libgit2 (.git/HEAD, .git/objects, .git/refs/heads, .git/config)",
+    "home.patch": "cert/registry.mjs: with no CARGO_HOME, cargo's home is $HOME/.cargo (crates are cached there), and HOME=~/h2 moves it to ~/h2/.cargo",
+    "jobserver.patch": "cert/build.mjs, cert/grow.mjs, cert/registry.mjs and cert/test.mjs: every cargo build exits when it's done, instead of hanging on the join of the jobserver helper thread",
+    "tar.patch": "cert/registry.mjs: the downloaded tinyadd .crate is unpacked under registry/src, and with --offline it is unpacked again from the cache"
+  },
+  "negatives": [
+    {
+      "version": "0.99.0-5",
+      "specs": [
+        "rustdoc.mjs"
+      ],
+      "expect": "/cargo rustdoc -p b: rc=101[\\s\\S]*could not execute process `rustdoc --edition=2021[\\s\\S]*os error 44/",
+      "why": "0.99.0-5 runs the missing rustdoc for cargo rustdoc -p b instead of naming it as unavailable (homescoop#1540, #1044)"
+    },
+    {
+      "version": "0.99.0-4",
+      "specs": [
+        "rustdoc.mjs"
+      ],
+      "expect": "/cargo test in the workspace: rc=101[\\s\\S]*error: doctest failed, to rerun pass `-p b --doc`[\\s\\S]*os error 44/",
+      "why": "0.99.0-4 runs the missing rustdoc for the doc tests and cargo test fails, rc 101, instead of skipping them (homescoop#1463, #1044)"
+    }
   ]
 }
