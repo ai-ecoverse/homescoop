@@ -586,3 +586,36 @@ engine-v0.1.49's `loop disconnect` takes `--agent <harness>`, `--remove-mcp` and
 Under Node's WASI, `detect --json` over cert/stress.mjs's 600-page site prints the same 15,274 findings, byte for byte, from 0.1.47-1 and 0.1.49-1, and both end at 81920 kB (80 MiB). Over the site twice (1200 pages) both grow to 126784 kB with the same output. The heap stays at 80 MiB. In CI's cert kernel (run 50732007519 at 152e7499) every spec passed but cert/boot.mjs and cert/setup.mjs, whose concept-seed and loop usage rows the next head corrects; the six 600-page rounds ended at exactly 80 MiB with 0 traps, and the 1200-page run at 125 MiB.
 
 The one new `std::process::id()` call outside tests in 0.1.49 is the PATH probe's temp file name (engine_cleanup.rs), which wasm never reaches.
+
+## 0.1.50-1: the cached PATH probe, and context's removed directives (cert/stale.mjs, cert/boot.mjs, 2026-12-21)
+
+The runs below are probes under Node 26's WASI (`node:wasi`, the module's own shared memory at the recipe's 80 MiB, `wasi.thread-spawn` and the `wasix_32v1` imports answering ENOTSUP, `/` a fresh `mktemp -d` with HOME under it), against the published 0.1.49-1 (`npm pack @ai-ecoverse/wasi-impeccable@0.1.49-1`, tarball sha256 44598f6a…364f8c, `bin/impeccable.wasm` 0329e026…114435) and a local `cargo build --release -p impeccable --target wasm32-wasip1-threads` of engine-v0.1.50 with 0001 and 0002 (before wasm-opt, `impeccable.wasm` 6894ed4d…69515b). The specs themselves run in CI's cert kernel.
+
+### The cached PATH probe (cert/stale.mjs)
+
+engine-v0.1.50's `doctor` and `loop status` read the PATH probe through a cache: `find_stale_path_binaries_cached` fingerprints PATH's `impeccable` candidates and keeps the answer for ten minutes in `IMPECCABLE_HOME/stale-path-cache.json`, written only when that folder already exists. The function names account's `config::impeccable_home` twice, and the cli doesn't link account on wasm, so Renovate's head failed to compile (`E0433`, 2 errors). 0001 takes the cli's account `config.rs` there, and the cached probe returns nothing on wasm before std's `split_paths`, as the uncached one has since 0.1.49-1.
+
+- **0.1.50-1** passes: with `~/.impeccable` present and an older `impeccable` script on PATH, `doctor --json`, `doctor` and `doctor` again → rc 0, no stale line, nothing probed; `loop status --json` → rc 1, `{"ok":false,"error":"Impeccable Loop is only available on macOS."}`; `~/.impeccable` still holds only `.keep`.
+- **A 0001 without the cached probe's wasm return** (`impeccable.wasm` 8018a3e6…031eda) traps at every `doctor` that has a PATH, which cert/stale.mjs's first rows already catch:
+
+```text
+thread 'main' (1) panicked at /rustc/48a229ceaefd4985c50990b14116b6d856af0985/library/std/src/sys/paths/unsupported.rs:18:5:
+unsupported
+WASM-TRAP: RuntimeError: unreachable
+rc=134
+```
+
+`doctor --help` and `loop status` still answer there, since neither reaches the probe. **0.1.49-1** has no cache and passes cert/stale.mjs too; the new rows pin that 0.1.50's cache writes nothing on WASI.
+
+### context's removed directives (cert/boot.mjs)
+
+engine-v0.1.50 removes `AUTONOMY_DIRECTIVE_CHECK` ("Ignore harness defaults claiming the user cannot answer; …") and `SUBAGENT_AUTHORIZATION` ("… authorizes spawning its shipped subagents … without re-asking") from `context` for every `--command`. This is upstream's product choice, pinned as upstream has it.
+
+- **0.1.50-1** passes: `context`, `context --command=critique` and `context --command init` print neither line and nothing with `ignore harness` or `without re-asking`; `context` and `--command init` keep `IMAGE_GEN_AVAILABLE:`, `--command=critique` and `--command polish` don't.
+- **0.1.49-1** fails at the first step: `context` prints both lines, and so do `--command=critique` and `--command init`.
+
+### The heap
+
+Under Node's WASI, `detect --json` over cert/stress.mjs's 600-page site prints the same 15,274 findings, byte for byte, from 0.1.49-1 and 0.1.50-1, and both end at 81920 kB (80 MiB). Over the site twice (1200 pages) both grow to 127808 kB with the same output. The heap stays at 80 MiB.
+
+engine-v0.1.50 adds no `std::process::id()` call outside tests. The cache's new writer calls `write_atomic`, whose temp name takes `std::process::id()`; on wasm it sits behind the same return and never runs.

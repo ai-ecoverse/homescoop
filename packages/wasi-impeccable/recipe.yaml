@@ -498,3 +498,21 @@ about:
     new std::process::id() call outside tests is the PATH probe's. No new
     crates. detect --json over the stress site ends at 80 MiB with the same
     findings as 0.1.47-1, so the heap stays at 80 MiB.
+    0.1.50-1: 0001 rebased onto engine-v0.1.50. Renovate's head failed to
+    compile: doctor and loop status now read the PATH probe through
+    find_stale_path_binaries_cached, which keeps its answer for ten minutes
+    in IMPECCABLE_HOME/stale-path-cache.json, and it and the uncached probe
+    named account's impeccable_home, which the cli doesn't link on wasm
+    (E0433). GNU patch -F0 rejected both engine_cleanup.rs hunks around the
+    probe. Both calls take the cli's account config.rs, and the cached
+    probe returns nothing on wasm before std's split_paths, as the uncached
+    one does, so doctor neither probes nor reads or writes the cache;
+    without that return every doctor with a PATH traps (cert/stale.mjs).
+    loop status refuses off macOS before it probes. context no longer
+    prints AUTONOMY_DIRECTIVE_CHECK or SUBAGENT_AUTHORIZATION for any
+    --command (cert/boot.mjs). account's logout changes stay native, and
+    the instruments' full-bleed band rule builds as is. No new verbs and
+    no new crates; no new std::process::id() call outside tests (the
+    cache's writer reaches write_atomic's only behind the wasm return).
+    Under Node's WASI detect --json over the stress site ends at 80 MiB
+    with the same findings as 0.1.49-1, so the heap stays at 80 MiB.

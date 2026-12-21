@@ -43,8 +43,13 @@ export default async function ({ run, write, read, assert }) {
     buildPath: 'code (.impeccable/config.json)',
   }, show('context', boot));
   assert.ok(has(boot, IMAGE_GEN), show('context', boot));
-  assert.ok(has(boot, 'AUTONOMY_DIRECTIVE_CHECK: '), show('context', boot));
-  assert.ok(has(boot, 'SUBAGENT_AUTHORIZATION: '), show('context', boot));
+  const unasked = (label, r) => {
+    for (const prefix of ['AUTONOMY_DIRECTIVE_CHECK:', 'SUBAGENT_AUTHORIZATION:']) {
+      assert.ok(!has(r, prefix), `${prefix}\n${show(label, r)}`);
+    }
+    assert.doesNotMatch(r.stdout.toLowerCase(), /ignore harness|without re-asking/, show(label, r));
+  };
+  unasked('context', boot);
 
   const polish = await imp('context --command polish', ['context', '--command', 'polish'], KEY);
   for (const prefix of ['IMAGE_GEN_AVAILABLE:', 'AUTONOMY_DIRECTIVE_CHECK:', 'SUBAGENT_AUTHORIZATION:', 'IMAGE_TOOLS:']) {
@@ -52,8 +57,11 @@ export default async function ({ run, write, read, assert }) {
   }
   assert.match(polish.stdout, /^RESOLVED_CONTEXT: /m, show('context --command polish', polish));
   const critique = await imp('context --command=critique', ['context', '--command=critique'], KEY);
-  assert.ok(has(critique, 'AUTONOMY_DIRECTIVE_CHECK: ') && has(critique, 'SUBAGENT_AUTHORIZATION: '), show('context --command=critique', critique));
+  unasked('context --command=critique', critique);
   assert.ok(!has(critique, 'IMAGE_GEN_AVAILABLE:'), show('context --command=critique', critique));
+  const init = await imp('context --command init', ['context', '--command', 'init'], KEY);
+  unasked('context --command init', init);
+  assert.ok(has(init, IMAGE_GEN), show('context --command init', init));
 
   const plain = await imp('context (no PRODUCT.md, no target)', ['context'], {}, bare);
   assert.deepEqual(resolved('context (no PRODUCT.md, no target)', plain), { projectRoot: bare, hasVisualImplementation: false }, show('context (no PRODUCT.md, no target)', plain));
