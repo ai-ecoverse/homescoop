@@ -54,3 +54,47 @@ AssertionError [ERR_ASSERTION]: libraries in libs.txt missing from sysroot/lib/w
 ```
 
 With only the 25 pic libraries that a few probe links had built, the `-sMAIN_MODULE=1` row still failed: `FROZEN_CACHE is set, but cache file is missing: "sysroot/lib/wasm32-emscripten/pic/libnoexit.a"`. So 6.0.9-7 builds all of `libs.txt` with `embuilder build --pic`, which adds 78 MB unpacked and about 25 MB to the tarball. The non-pic libraries are unchanged. 6.0.9-7 passes. With the sysroot read-only and `FROZEN_CACHE`, these link and run: `-sMAIN_MODULE=1` C at -O0 and -O2, `-sMAIN_MODULE=2` C, `-sMAIN_MODULE=1` C++ with wasm and with JS exceptions, and a `-sMAIN_MODULE=1` dlopen of a `-sSIDE_MODULE` (`side 42`). Two local builds in different work dirs gave byte-identical tarballs (`4639dd6b…`).
+
+## 6.0.9-8: source.tree, /tmp build paths, _Exit/_exit, notices by source (homescoop#1869; 2026-12-22)
+
+**source.tree.** recipe.yaml now pins `tree: d3967f072c02d7c0779fc64e7e19e01002de65c3` (and `commit:`), the same pin wasm-emscripten has for this archive. It's commit 4e422385's tree from `gh api repos/emscripten-core/emscripten/git/commits/4e422385… --jq .tree.sha`, checked against the archive that matches the recipe's sha256 `42691173…`. That's the archive every published 6.0.9-N was built from:
+
+```text
+source-tree: PASS archive matches tree d3967f072c02d7c0779fc64e7e19e01002de65c3
+```
+
+`scripts/source-tree-pin.test.mjs` fails if the allowlist line stays.
+
+**Build paths under /tmp.** check.mjs from main passes a copy of 6.0.9-7 whose `libGL.a` has an extra member holding `/tmp/homescoop-work/emscripten-cache-tree/cache/sysroot/include/GL/gl.h` (the #1027 leak): it prints `== no library names a build path` and `PASS`. The new row fails it:
+
+```text
+AssertionError [ERR_ASSERTION]: libraries name a build path in their DWARF (… or a /tmp/ path other than musl's /tmp/tmpfile_XXXXXX and /tmp/tmpnam_XXXXXX templates; …): libGL.a: /tmp/homescoop-work/emscripten-cache-tree/cache/sysroot/include/GL/gl.h
+```
+
+The only `/tmp/` strings in 6.0.9-7's 100 libraries (plain and pic) are the two musl templates, 4 times each. None of them names `/var/folders/`.
+
+**`--expect negative`** (a ci row) runs these rows on broken copies of the PR's own tarball. Each one has to fail:
+
+```text
+negative buildPath, /tmp/homescoop-work and /tmp/homescoop-rebuild-work planted in libGL.a and pic/libc.a: … libGL.a: /tmp/homescoop-work/emscripten-cache-tree/cache/sysroot/include/GL/gl.h | pic/libc.a: /tmp/homescoop-rebuild-work/emscripten-cache-tree/cache/sysroot/include/stdio.h
+negative notices, the ## LLVM llvm-libc section dropped: THIRD-PARTY-NOTICES.md lacks: LLVM llvm-libc (homescoop#1030, #1869)
+negative families, libsockets dropped from the ## musl heading: … musl: lacks libsockets
+negative families, libc in place of libc++ under ## LLVM llvm-libc (6.0.9-7's heading): … LLVM llvm-libc: lacks libc++; names libc, whose archives have none of its sources
+negative exit, _Exit(3) at -O0 -g with libc-debug.a's _Exit.o replaced by one that exits 0: _Exit(3) at -O0 -g (libc-debug.a's _Exit.o/_exit__1.o) exits 3, got 0
+negative exit, _exit(4) at -O0 -g with libc-debug.a's _Exit.o replaced by one that exits 0: _exit(4) at -O0 -g (libc-debug.a's _Exit.o/_exit__1.o) exits 4, got 0
+   -O2 still exits 3 and 4 with only libc-debug.a broken: it links libc.a
+negative exit, _Exit(3) at -O2 with libc.a's _Exit.o replaced by one that exits 0: _Exit(3) at -O2 (libc.a's _Exit.o/_exit__1.o) exits 3, got 0
+negative exit, _exit(4) at -O2 with libc.a's _Exit.o replaced by one that exits 0: _exit(4) at -O2 (libc.a's _Exit.o/_exit__1.o) exits 4, got 0
+PASS negative: the build-path, notices, families and _Exit/_exit rows each fail on their deliberately broken fixture
+```
+
+Main's notices list has no llvm-libc entry, so dropping that section passes there.
+
+**Notices by source.** 6.0.9-7's headings don't follow the sources. libsockets, which is musl's `src/network`, sits under Emscripten. libstandalonewasm (musl's time and exit code plus Emscripten's `standalone/`) and libnoexit aren't named anywhere. llvm-libc says `libc`, but its code reaches only libc++, through the `system/lib/llvm-libc` headers. The families row now reads the `system/lib/…` paths in each archive's DWARF: the compiled files and the private include directories. It requires each heading to name exactly the families built from that component. `--expect old` (a ci row) fails 6.0.9-7:
+
+```text
+negative families: THIRD-PARTY-NOTICES.md headings do not name the archive families compiled from their sources (…): musl: lacks libsockets, libstandalonewasm, libstubs | LLVM libcxx: lacks libc++abi | LLVM libunwind: lacks libc++abi | LLVM llvm-libc: lacks libc++; names libc, whose archives have none of its sources | Emscripten: lacks crt1_reactor, libGL, libal, libc, libclang_rt.builtins, libdlmalloc, libembind, libemmalloc, libhtml5, libnoexit, libstandalonewasm, libstubs; names GL, OpenAL, …
+PASS old: @ai-ecoverse/emscripten-cache@6.0.9-7's THIRD-PARTY-NOTICES.md headings do not name every archive family under the licence its sources carry
+```
+
+6.0.9-8's build.sh changes only the headings and the intro line. Every licence text comes from the same file as before. A copy of 6.0.9-7 with exactly those headings passes all of check.mjs, including the `_Exit(3)`/`_exit(4)` links at -O0 -g and -O2.
