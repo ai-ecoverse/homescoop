@@ -1,5 +1,15 @@
 # Negative proof (py-numpy, cp315 line)
 
+## linalg-errors.mjs, linalg-large.mjs and workflow.mjs: the #1159 rows (cert-only on 2.5.4-6; homescoop#1159, #1177; 2026-12-21)
+
+The values these specs assert are Linux numpy 2.5.4's: PyPI's cp315 manylinux x86_64 wheel (scipy-openblas) in a python 3.15 container gives every LinAlgError message `linalg-errors.mjs` names, NaN without an exception from `qr`, the `workflow.mjs` values as a non-root user, and `addmmodule.c` with sha256 `fcb12884…af65` from `SOURCE_DATE_EPOCH=0 f2py x.f90 -m addm`. The aarch64 wheel gives the same for every asserted row. 2.5.4-6 passes all three specs on wasix-python 3.15.3-6 (slicc-kernel 1.205.12, `--users enforce`).
+
+- `cert/linalg-errors.mjs` on npm 2.3.2-11 (cp314, before numpy-wasm-linalg-errors.patch; wasix-python 3.14.2-29, slicc-kernel 1.205.12, `--users enforce`): FAIL `rc=1`, `lstsq` of the NaN matrix raises `ValueError: On entry to DLASCL parameter number 4 had an illegal value` from its OpenBLAS 0.3.28 LAPACK instead of `LinAlgError('SVD did not converge in Linear Least Squares')`. The cert review in homescoop#1159 recorded 2.3.2-11 returning NaN for `svd` of a NaN matrix, `matrix_power(S, -1)` and `tensorsolve` of a singular operand.
+- `cert/workflow.mjs` on npm 2.5.4-3 (wasix-python 3.15.3-6, slicc-kernel 1.205.12, `--users enforce`): FAIL, 10 of 26 rows: `f2py x.f90 -m addm exits 0: 127`, no `addmmodule.c` or `addm-f2pywrappers.f` in `~`, `numpy-config --pkgconfigdir exits 0: 127`, so no `numpy.pc` (`f2py: command not found`, `numpy-config: command not found`). Its file, memmap, RandomState and residual rows pass.
+- cert-review's probe passed the 120x120 `linalg-large.mjs` rows on 2.5.4-3, and no older cp315 version is known to lack them or `workflow.mjs`'s file, memmap, RandomState and residual rows.
+
+`cert/meta.json` `negatives` runs both in the PR's `cert` job: 2.3.2-11's `linalg-errors.mjs` (on wasix-python 3.14.2-29) and 2.5.4-3's `workflow.mjs`, each with the failure above. No cp315 version fails `linalg-errors.mjs`: 2.5.4-2, with its own OpenBLAS 0.3.28, passed it there, so the DLASCL `ValueError` belongs to 2.3.2-11's cp314 build.
+
 ## no-tests.mjs and py-vs-sdist.mjs: 2.5.4-5 ships numpy's test suites (2.5.4-6; homescoop#2556; 2026-12-17)
 
 npm `@ai-ecoverse/py-numpy@2.5.4-5` has 1,320 files, and 727 of them sit under 13 `tests` directories (`numpy/tests`, `numpy/_core/tests`, `numpy/f2py/tests`, `numpy/typing/tests` and nine more). Its RECORD lists 493 of them.
