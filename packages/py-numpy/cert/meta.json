@@ -22,14 +22,6 @@
       "why": "2.5.4-3 has no slicc.commands, so f2py and numpy-config are not found (rc 127): no addmmodule.c, no numpy.pc (homescoop#1405, #1159)"
     },
     {
-      "version": "2.5.4-2",
-      "specs": [
-        "linalg-errors.mjs"
-      ],
-      "expect": "/lstsq_nan.*ValueError: On entry to DLASCL parameter number 4 had an illegal value/s",
-      "why": "2.5.4-2 links its own OpenBLAS 0.3.28 (wasix-openblas 0.3.34-1 from 2.5.4-3), whose LAPACK makes lstsq of the NaN matrix raise ValueError from DLASCL, not Linux's LinAlgError (homescoop#1159)"
-    },
-    {
       "version": "2.3.2-11",
       "specs": [
         "linalg-errors.mjs"
