@@ -60,3 +60,20 @@ The published 1.98.1-8 against -9's `cert/hygiene.mjs` (slicc-kernel 1.134.3, us
 The published 1.98.1-9 against -10's `cert/hygiene.mjs` (slicc-kernel 1.134.3, users enforce): **FAIL, 1 assertion.** `rustc --crate-type rlib,cdylib -C lto=fat --crate-name lt lib.rs` exits 1 with 0017's refusal (both pass), but `ls -A` shows `lib.rs rmetaKqZb8B`. With an rlib among the crate types, metadata is encoded into an `rmetaXXXXXX` temp dir in the output directory before codegen starts, and 0017's refusal came at the start of codegen; on WASI, 0015's fatal exit skips the temp dir's drop.
 
 0019 moves the refusal (same condition, same message) from `start_async_codegen` to `start_codegen`, before `encode_and_write_metadata`, so a refused build has written nothing. It applies only when codegen runs, as before (`--emit metadata` and `-Z no-codegen` aren't refused).
+
+## Cert coverage gaps (homescoop#1074, 2026-12-21; cert-only, 1.98.1-10 certified as published)
+
+These runs used published tarballs against this PR's specs on slicc-kernel 1.134.3 with users enforce. `run.mjs --soft` counts every assertion. 1.98.1-10 passes all of them.
+
+- **`cert/hygiene.mjs`:**
+  - 1.98.1-6 fails 16 of 31 assertions. `-O -C lto=fat` and `-C lto=thin` exit 1 with nothing on stderr (no 0016 or 0017). Every compile leaves `*.rcgu.o` and `rustcXXXXXX`. The failed link leaves `link.*.rcgu.o` (×2) and `rustcXXXXXX`. Each of the three refused mixed crate-type builds exits 1 without saying why and leaves `rmetaXXXXXX`, or `liblt.rmeta` for `--emit=metadata,link`. `slicc.dependencies` is wasm-clang. The `-C lto=fat` rlib still builds and links into a program that prints `add=42`, but it leaves objects behind.
+  - 1.98.1-8 fails 9 of 31. The failed link leaves `link.*.rcgu.o` (×2) and `rustcXXXXXX`. `-C lto=fat --crate-type rlib` is refused, so no rlib is written and no program links. The three mixed builds leave `rmetaXXXXXX`, `rmetaXXXXXX` and `liblt.rmeta`.
+  - 1.98.1-9 fails 3 of 31. `rlib,cdylib -C lto=fat` leaves `rmetaXXXXXX`, `rlib,staticlib -C lto=thin` leaves `rmetaXXXXXX`, and `rlib,cdylib -C lto=fat --emit=metadata,link` leaves `liblt.rmeta`.
+- **`cert/procmacro.mjs`:** 1.98.1-4 fails 13 of 19.
+  - Undefined `pthread_join` (and `pthread_attr_init` for the std::thread programs) fails the `cargo test --no-run` build, `rustc --test`, the std::thread::spawn link and the Builder::spawn link (homescoop#1043).
+  - The cargo proc-macro build passes on 1.98.1-4.
+  - The run used a draft that found the rustc proc macro's output with `ls`. 1.98.1-4's leftover objects (#953) confused that lookup, which accounts for 3 of the 13 failures. The committed spec names `hello.wasm`, which 1.98.1-4 writes.
+- **`cert/heap.mjs`:** 1.98.1-7 fails 3 of 38. It has no `HOMESCOOP_WASM_PEAK`, so neither hello world's heap nor the 1000-function rounds' growth past the initial heap can be shown. It exits 0 with 0 traps on every round, as 1.98.1-8's row already recorded for the trap.
+- **`test/imports.mjs`** (host only): 1.98.1-7 and 1.98.1-6 fail with `its initial 11.5 MiB is not recipe.yaml wasm.initial-memory 192MiB`. A fixture `rustc.wasm` that imports a shared `env.memory` of 192 MiB with a 2 GiB max fails with `its max 2048 MiB is not 4 GiB`. The same fixture with a 4 GiB max passes.
+- **`cert/corpus.mjs`, `rustc -g -C opt-level=2`:** no published version lacks this. 1.98.1-4 passes all 36 corpus assertions: its dbg.wasm is 300,639 bytes with `.debug_info`, against 120,191 bytes on 1.98.1-10.
+- **0012, the proc macro:** 1.98.1-0 is the only published 1.98.1 without 0012. Its rustc.wasm imports nothing from `wasix_32v1` (no `proc_spawn3`), and it links through wasm-clang. Running the spec on it in the browser is parked: local browser runs are off on the build host, and CI certifies only the PR's own tarball.
