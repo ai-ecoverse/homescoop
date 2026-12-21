@@ -143,8 +143,8 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `CARGO_HOME elsewhere: ${out(r)}`);
   assert.equal(r.stdout, 'tinyadd-0.1.0.crate\n', `the crate lands in CARGO_HOME: ${out(r)}`);
 
-  r = await sh('env -u HOME cargo metadata --offline --format-version 1 >/dev/null', `${H}/app`);
-  assert.equal(r.status, 101, `home.patch: without HOME or CARGO_HOME cargo has no home: ${out(r)}`);
-  assert.match(r.stderr, /couldn't find your home directory/, out(r));
+  r = await sh('mkdir ~/h2 && HOME=$HOME/h2 cargo fetch && ls ~/h2/.cargo/registry/cache/*/', `${H}/app`);
+  assert.equal(r.status, 0, `home.patch: HOME=~/h2 with no CARGO_HOME: ${out(r)}`);
+  assert.equal(r.stdout, 'tinyadd-0.1.0.crate\n', `cargo's home follows $HOME, not the user database: ${out(r)}`);
   console.log(`registry: tinyadd ${TINYADD.length} bytes sha256 ${TINYADD_SUM}, badsum refused, --offline from the cache`);
 }

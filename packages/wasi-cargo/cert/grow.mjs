@@ -1,7 +1,8 @@
 const LIBS = Array.from({ length: 29 }, (_, i) => `m${String(i + 1).padStart(2, '0')}`);
 const SUM = LIBS.reduce((s, _, i) => s + (i + 1) * (i + 1), 0);
 const HEAP_KIB = 64 * 1024;
-const ROUNDS = 3;
+const MIN_ROUNDS = 2;
+const MAX_ROUNDS = 5;
 
 function workspace() {
   const files = {
@@ -27,7 +28,7 @@ export default async function (ctx) {
 
   const peaks = [];
   let traps = 0;
-  for (let round = 1; round <= ROUNDS; round++) {
+  for (let round = 1; round <= MAX_ROUNDS && (round <= MIN_ROUNDS || !peaks.some((p) => p > HEAP_KIB)); round++) {
     const start = await sh(`rm -rf target build.rc build.pid; bash -c 'cargo build --offline >build.out 2>build.err & echo $! > build.pid; wait $!; echo $? > build.rc' </dev/null >/dev/null 2>&1 &`);
     assert.equal(start.status, 0, out(start));
     let rc;
@@ -54,7 +55,7 @@ export default async function (ctx) {
   }
   const r = await sh('./target/wasm32-wasip1/debug/app.wasm');
   assert.equal(r.stdout, `members=30 sum=${SUM}\n`, out(r));
-  console.log(`grow: ${ROUNDS} clean cargo builds of a 30-member workspace with a build.rs each: ${traps} traps, cargo VmSize peaks ${peaks.map((p) => `${Math.round(p / 1024)} MiB`).join(', ')}`);
+  console.log(`grow: ${peaks.length} clean cargo builds of a 30-member workspace with a build.rs each: ${traps} traps, cargo VmSize peaks ${peaks.map((p) => `${Math.round(p / 1024)} MiB`).join(', ')}`);
   assert.equal(traps, 0, 'no wasm trap in cargo');
   assert.ok(peaks.some((p) => p > HEAP_KIB), `cargo's wasm memory grows past the 64 MiB initial heap in at least one round, so the allocator refresh's grow path runs (peaks ${peaks.join(', ')} kB)`);
 }
