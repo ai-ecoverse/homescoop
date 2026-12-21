@@ -40,6 +40,10 @@ export default async function (ctx) {
     out('deep eval, parser errors (0005)', r),
   );
 
+  r = await run(['qjs', '-e', 'try { eval("[".repeat(1000) + "]".repeat(1000)); console.log("returned"); } catch (e) { console.log(String(e)); }'], { cwd: '/home' });
+  assert.equal(r.status, 0, out('eval of 1,000 nested arrays (0005)', r));
+  assert.equal(r.stdout, 'RangeError: Maximum call stack size exceeded\n', out('eval of 1,000 nested arrays (0005)', r));
+
   const works = [
     'const a = eval("[".repeat(100) + "]".repeat(100));',
     'const o = eval("(" + "{a:".repeat(100) + "1" + "}".repeat(100) + ")");',
@@ -54,5 +58,5 @@ export default async function (ctx) {
   r = await run(['qjs', '-e', works], { cwd: '/home' });
   assert.equal(r.status, 0, out('eval nested 100 deep', r));
   assert.equal(r.stdout, '200 601 1 7 true 6 5\n', out('eval nested 100 deep', r));
-  console.log('deep-eval: source nested 100,000 deep in eval throws RangeError (or the parser\'s SyntaxError) instead of ending the process; 100 levels, 40 nested functions, 500 blocks and 1,000 unary operators parse and run');
+  console.log('deep-eval: source nested 100,000 deep in eval throws RangeError (or the parser\'s SyntaxError) instead of ending the process, 1,000 nested arrays throw as upstream; 100 levels, 40 nested functions, 500 blocks and 1,000 unary operators parse and run');
 }

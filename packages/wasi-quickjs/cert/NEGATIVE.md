@@ -1,5 +1,62 @@
 # Negative proof (wasi-quickjs)
 
+## 0.18.0-3
+
+**Date:** 2026-12-21. slicc-kernel 1.205.13 (the root `package.json` pin),
+users `enforce`, with wasm-bash 5.3.0-23, wasm-coreutils 9.12.0-15 and
+slicc-jsh 0.64.0. The real build (`scripts/host-run.sh wasi-quickjs`,
+`qjs.wasm` sha256 `dae209c1…`, 11 pages of initial memory) passes all 17
+runs of `test/node-kernel.mjs` locally; the browser runs in the PR's CI
+cert job.
+
+- **0.18.0-2 from npm** (0001 to 0004, not 0005; `qjs.wasm` sha256
+  `e7b910d3…`, which the PR's base rebuilds byte for byte) with this PR's
+  `deep-*.mjs` specs. In the browser, `cert/meta.json` `negatives` runs
+  each spec in CI and expects its first row to end the process
+  (`deep eval (0005): rc=70`, `deep bound functions (0005): rc=70`,
+  `deep proxies (0005): rc=70`, `deep flat (0005): rc=70`). On Node:
+
+  | spec | `createNodeKernel()` | `{ blocking: 'async' }` |
+  | --- | --- | --- |
+  | `deep-eval.mjs` | FAIL: 1,000 nested arrays `returned` | FAIL: rc=70 |
+  | `deep-bound.mjs` | FAIL: rc=70 (`call` threw, `new f()` trapped) | FAIL: rc=70 |
+  | `deep-proxy.mjs` | pass | FAIL: rc=70 (after `get` and `set` threw) |
+  | `deep-flat.mjs` | pass | FAIL: rc=70 |
+
+  ```text
+  AssertionError [ERR_ASSERTION]: deep eval (0005): rc=70
+  --- stderr
+  RangeError: Maximum call stack size exceeded
+      at wasm://wasm/0041b58a:wasm-function[825]:0xab9bd
+  ```
+
+  The sync host's stack is big enough for 0.18.0-2's limit on proxies and
+  `flat`, so only the browser and the async host show those. At 0.18.0-2's
+  ratios QuickJS's check fires only after 0.75 to 3.3 MB of the engine's
+  stack, and never for `new` through bound functions, which takes almost
+  no linear memory.
+
+- **Margin** (this build, node:wasi in a worker, the smallest
+  `resourceLimits.stackSizeMb` at which each row throws instead of
+  trapping, Liftoff only, TurboFan only and default tiering): the new rows
+  need at most 560 KB (`defineProperty` through proxies; source rows 480
+  to 555, bound functions 450 to 525, `flat` 520 to 545). The rows that already
+  pass in Chromium need as much or more: JS recursion (0003) 580 to 685,
+  `JSON.parse` and `JSON.stringify` (0004) up to 585.
+
+- **Upstream, natively** (QuickJS-NG 0.18.0's own `qjs`, macOS arm64):
+  the same specs pass, with two differences in what a row may print. For
+  nested object literals, function expressions, arrows and declarations
+  the parser reports the overflow as a `SyntaxError` (`invalid property
+  name`, `missing formal parameter`) or a `RangeError`, depending on where
+  the limit falls, which moves with the stack already in use (a native
+  build with this package's patches, none of which touches the parser,
+  prints the other one), so `deep-eval.mjs` accepts either. Through 100,000 proxies,
+  `getOwnPropertyDescriptor`, `defineProperty` and `setPrototypeOf` return
+  natively, because the C compiler turns that forwarding into a loop;
+  wasm32 has no tail calls here, so on WASI they recurse and throw
+  `RangeError` like the other traps.
+
 ## 0.18.0-2
 
 **Date:** 2026-12-20. slicc-kernel 1.205.4 (the root `package.json` pin),
