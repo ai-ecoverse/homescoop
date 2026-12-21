@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-uv",
-  "version": "0.13.15-4",
+  "version": "0.13.15-5",
   "description": "Astral's uv for SLICC, with uvx, to manage Python environments and packages.",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -25,7 +25,7 @@
     "bin"
   ],
   "dependencies": {
-    "@ai-ecoverse/wasix-python": "3.15.3-6"
+    "@ai-ecoverse/wasix-python": "3.15.3-7"
   },
   "publishConfig": {
     "access": "public"

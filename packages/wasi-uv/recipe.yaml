@@ -215,6 +215,15 @@ about:
     index in the kernel by 127.0.0.1, localhost, index.localhost and the
     kernel's hostname; the cert installs @ai-ecoverse/wasm-tls-engine,
     which the kernel's proxy needs to terminate CONNECT.
+    0.13.15-5: @ai-ecoverse/wasix-python 3.15.3-7, npm latest, for
+    3.15.3-6 (an exact pin; the cert's needsInstall and the README's floor
+    sentence move with it). 3.15.3-7 adds only "loopSignals": true to
+    python's command entries (homescoop#1634), so slicc-kernel 1.206.0
+    delivers a signal or Ctrl-C to a python loop that makes no WASI call;
+    its binaries are 3.15.3-6's, and older kernels ignore the field. Its
+    floor is >= 1.195.29, so engines.slicc-kernel and the cert kernel
+    stay. A rebuild, not a repack, as in 0.13.14-2. uv.wasm's source and
+    Cargo.lock are as in 0.13.15-4.
     crates/: hyper-util (dial and resolve via wasix-net), rustls-native-certs,
     cargo-util (compile on WASI), reqsign-core/-google/-http-send-reqwest
     and astral-reqwest-middleware/-retry (mechanical: wasm32 means
