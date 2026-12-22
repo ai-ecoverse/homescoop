@@ -1,16 +1,1 @@
-{
-  "findutils": 808,
-  "gmake": 808,
-  "libheif": 808,
-  "libtiff": 808,
-  "libwebp": 808,
-  "mount": 808,
-  "patch": 808,
-  "py-python-dateutil": 808,
-  "py-pytz": 808,
-  "py-six": 808,
-  "py-tzdata": 808,
-  "rsync": 808,
-  "wasix-websocat": 808,
-  "wasm-go-std-linux-amd64": 808
-}
+{}
