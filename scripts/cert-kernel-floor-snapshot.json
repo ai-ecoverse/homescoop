@@ -545,7 +545,7 @@
       }
     },
     "@ai-ecoverse/wasix-autoconf": {
-      "tags": {"latest":"2.72.0-12"},
+      "tags": {"latest":"2.72.0-13"},
       "versions": {
         "0.0.0-stage": {},
         "2.72.0-1": {},
@@ -559,7 +559,8 @@
         "2.72.0-9": {"dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-2","@ai-ecoverse/wasix-perl":"5.42.0-13"}},
         "2.72.0-10": {"dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-4","@ai-ecoverse/wasix-perl":"5.42.0-18"}},
         "2.72.0-11": {"dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-7","@ai-ecoverse/wasix-perl":"5.42.0-21"}},
-        "2.72.0-12": {"dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-7","@ai-ecoverse/wasix-perl":"5.42.0-22"}}
+        "2.72.0-12": {"dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-7","@ai-ecoverse/wasix-perl":"5.42.0-22"}},
+        "2.72.0-13": {"engines":">=1.120.0","dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-7","@ai-ecoverse/wasix-perl":"5.42.0-24"}}
       }
     },
     "@ai-ecoverse/wasix-automake": {
@@ -845,7 +846,7 @@
       }
     },
     "@ai-ecoverse/wasm-gmake": {
-      "tags": {"latest":"4.4.1-9"},
+      "tags": {"latest":"4.4.1-11"},
       "versions": {
         "0.0.0": {},
         "4.4.1-1": {},
@@ -856,7 +857,9 @@
         "4.4.1-6": {},
         "4.4.1-7": {},
         "4.4.1-8": {},
-        "4.4.1-9": {}
+        "4.4.1-9": {},
+        "4.4.1-10": {},
+        "4.4.1-11": {}
       }
     },
     "@ai-ecoverse/wasm-grep": {
