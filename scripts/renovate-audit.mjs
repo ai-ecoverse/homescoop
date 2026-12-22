@@ -12,20 +12,154 @@ export const PRERELEASE_OK = {
   'vi/websocat': 'websocat 4 has only alphas, and Renovate offers the next alpha and 4.0.0 itself',
 };
 
-export function pins(config, dir = root) {
-  const manager = config.customManagers.find((m) => m.managerFilePatterns.some((p) => p.includes('recipe')));
+export const MISSING_OK = {
+  'danoon2/Boxedwine': 'pinned to a commit from before 26.1.1, its first release on GitHub',
+};
+
+export const NOT_TRACKED = {
+  'boxedwine-fs': 'moves with boxedwine, which boots it',
+  'boxedwine-fs/boxedwine': 'moves with boxedwine',
+  'boxedwine-fs/build.sh': 'a link in its notices, not a download',
+  'emscripten-cache': 'moves with wasm-emscripten',
+  'llvm-emscripten': 'the LLVM commit that wasm-emscripten\'s release names',
+  'slicc-box64': 'Debian 13\'s build, which moves with Debian\'s archive',
+  'slicc-box64/*': 'Debian 13\'s builds, which move with Debian\'s archive',
+  'unkernel-pam-slicc': 'our own module; only Linux-PAM\'s headers are used',
+  'wasi-cargo': 'moves with wasi-rustc: cargo from the same Rust source',
+  'wasi-rustc-names': 'moves with wasi-rustc',
+  'wasi-zig-libc-src': 'moves with wasi-zig',
+  'wasix-f2c': 'CLAPACK 3.2.1, its last release',
+  'wine64-fs': 'Wine stays at 10 until box64 runs Wine 11',
+  zip: 'Info-ZIP\'s last release',
+  'zip/unzip': 'Info-ZIP\'s last release',
+  'aws-cli/*': 'AWS pins these in its own lock file',
+  'imagemagick/gsfonts': 'the fonts\' last release',
+  'imagemagick-heif/gsfonts': 'the fonts\' last release',
+  'poppler/gsfonts': 'the fonts\' last release',
+  'js-v86/*': 'the source and build inputs of the npm release it repackages',
+  'js-vpod/*': 'the source and build inputs of the npm release it repackages',
+  'kido-darwin/*': 'parts of the same image',
+  'libheif/meson': 'a build tool; nothing of it ships',
+  'webrtc-audio-processing/meson': 'a build tool; nothing of it ships',
+  'webrtc-audio-processing/abseil': 'the version webrtc-audio-processing\'s wrap file names',
+  'webrtc-audio-processing/abseil-wrap': 'the version webrtc-audio-processing\'s wrap file names',
+  '*/cpython': 'the headers of the wasix-python it builds against',
+  'py-bcrypt/target_lexicon': 'the version bcrypt\'s Cargo.lock names; build host only',
+  'py-bcrypt/build.sh': 'getrandom, at the version bcrypt\'s Cargo.lock names',
+  'py-cryptography/target_lexicon': 'the version cryptography\'s Cargo.lock names; build host only',
+  'py-cryptography/cffi': 'moves with py-cffi',
+  'py-cryptography/pycparser': 'moves with py-pycparser',
+  'py-cffi/libffi': 'wasix-org\'s fork, which has no releases',
+  'wasix-python/libffi': 'wasix-org\'s fork, which has no releases',
+  'wasix-bind/libuv': 'wasix-org\'s fork, which has no releases',
+  'wasix-f2c/f2c': 'Pyodide\'s fork, which has no releases',
+  'py-contourpy/*': 'the numpy stack moves together, by hand (#211)',
+  'py-kiwisolver/*': 'the numpy stack moves together, by hand (#211)',
+  'py-matplotlib/*': 'the numpy stack moves together, by hand (#211)',
+  'py-numpy/*': 'the numpy stack moves together, by hand (#211)',
+  'py-pandas/*': 'the numpy stack moves together, by hand (#211)',
+  'py-scipy/*': 'the numpy stack moves together, by hand (#211)',
+  'wasix-sysroot/llvm_project': 'the commit behind the wasix-org LLVM release that is tracked',
+  'wasix-websocat/mio': 'the version websocat\'s Cargo.lock names, from wasix-org\'s registry',
+};
+
+const OWN = /^https:\/\/(?:registry\.npmjs\.org\/@ai-ecoverse|(?:raw\.githubusercontent|github)\.com\/ai-ecoverse)\//;
+const LICENCE = /\/(?:licen[cs]e|copying|copyright|mpl-|apache-)[^/]*$/i;
+const ARCHIVE = /https?:\/\/[^\s"'$]*\d[^\s"'$]*\.(?:tar\.\w+|tgz|zip|crate|whl|deb)\b|(?<=\n\s*")[a-z][\w-]* \d[\w.]* [0-9a-f]{64}(?=")/g;
+
+function compile(template, groups) {
+  return template
+    .replace(/\{\{#if (\w+)\}\}(.*?)\{\{else\}\}(.*?)\{\{\/if\}\}/g, (_, key, yes, no) => (groups[key] ? yes : no))
+    .replace(/\{\{\{(\w+)\}\}\}/g, (_, key) => groups[key] ?? '');
+}
+
+function matches(manager, text) {
+  const all = manager.matchStrings.flatMap((source) => [...text.matchAll(new RegExp(source, 'g'))]);
+  if (manager.matchStringsStrategy !== 'combination' || !all.length) return all.map((m) => ({ groups: m.groups, at: m.index, text: m[0] }));
+  const value = all.find((m) => m.groups?.currentValue);
+  return [{ groups: Object.assign({}, ...all.map((m) => Object.fromEntries(Object.entries(m.groups ?? {}).filter(([, v]) => v !== undefined)))), at: value?.index, text: value?.[0] }];
+}
+
+const FIELDS = ['depName', 'packageName', 'currentValue', 'datasource', 'versioning', 'extractVersion', 'registryUrl', 'depType'];
+
+export function pinsIn(config, packageFile, text) {
   const out = [];
-  for (const name of readdirSync(join(dir, 'packages')).sort()) {
-    const packageFile = `packages/${name}/recipe.yaml`;
-    if (!existsSync(join(dir, packageFile))) continue;
-    for (const { groups } of readFileSync(join(dir, packageFile), 'utf8').matchAll(new RegExp(manager.matchStrings[0], 'g'))) {
-      const { registryUrl, ...dep } = Object.fromEntries(Object.entries(groups).filter(([, v]) => v !== undefined));
-      dep.depName ??= dep.datasource;
-      dep.packageName ??= dep.depName;
-      out.push({ ...dep, packageFile, manager: 'custom.regex', ...(registryUrl && { registryUrls: [registryUrl] }) });
+  for (const manager of config.customManagers) {
+    if (!manager.managerFilePatterns.some((p) => new RegExp(p.slice(1, -1)).test(packageFile))) continue;
+    for (const { groups, at, text: matched } of matches(manager, text)) {
+      const dep = {};
+      for (const field of FIELDS) {
+        const value = manager[`${field}Template`] ? compile(manager[`${field}Template`], groups) : groups[field];
+        if (value) dep[field] = value;
+      }
+      if (!dep.depName || !dep.currentValue || !dep.datasource) continue;
+      const { registryUrl, ...rest } = dep;
+      out.push({ ...rest, packageName: dep.packageName ?? dep.depName, packageFile, manager: 'custom.regex', ...(registryUrl && { registryUrls: [registryUrl] }), at, end: at + matched.length });
     }
   }
   return out;
+}
+
+function files(dir) {
+  return readdirSync(join(dir, 'packages')).sort().flatMap((name) => ['recipe.yaml', 'build.sh']
+    .map((file) => ({ name, file, packageFile: `packages/${name}/${file}` }))
+    .filter(({ packageFile }) => existsSync(join(dir, packageFile)))
+    .map((f) => ({ ...f, text: readFileSync(join(dir, f.packageFile), 'utf8') })));
+}
+
+export function pins(config, dir = root) {
+  return files(dir).flatMap(({ packageFile, text }) => pinsIn(config, packageFile, text));
+}
+
+function sourcesOf(text) {
+  const start = /^sources:\n/m.exec(text);
+  if (!start) return [];
+  const from = start.index + start[0].length;
+  const next = /^[^\s#]/m.exec(text.slice(from));
+  const end = next ? from + next.index : text.length;
+  const keys = [...text.slice(from, end).matchAll(/^ {2}([\w-]+):\s*$/gm)];
+  return keys.map((m, i) => ({ key: m[1], at: from + m.index, end: i + 1 < keys.length ? from + keys[i + 1].index : end }));
+}
+
+const urlOf = (block) => /^\s+url: "?([^"\s]+)/m.exec(block)?.[1] ?? '';
+
+export function untracked(config, list = files(root), reasons = NOT_TRACKED) {
+  const missing = [];
+  const used = new Set();
+  const excused = (name, key) => {
+    const entry = [`${name}/${key}`, `${name}/*`, `*/${key}`].find((k) => k in reasons);
+    if (entry) used.add(entry);
+    return Boolean(entry);
+  };
+  const retired = new Set(list.filter((f) => f.file === 'recipe.yaml' && /^builder:\s*["']?retired\b/m.test(f.text)).map((f) => f.name));
+  for (const { name, file, packageFile, text } of list) {
+    if (retired.has(name)) continue;
+    const found = pinsIn(config, packageFile, text);
+    if (file === 'build.sh') {
+      for (const m of text.matchAll(ARCHIVE)) {
+        if (OWN.test(m[0]) || found.some((p) => p.at < m.index + m[0].length && p.end > m.index)) continue;
+        if (!excused(name, file)) missing.push({ name: `${name}/build.sh`, problem: `nothing tracks ${m[0]}` });
+      }
+      continue;
+    }
+    const sources = sourcesOf(text);
+    const inside = (p, s) => p.at >= s.at - 1 && p.at < s.end;
+    const own = /^source:\n(?: {2}#.*\n)* {2}in-tree:/m.test(text) || OWN.test(urlOf(/^source:\n(?:^ .*\n|^\n)*/m.exec(text)?.[0] ?? ''));
+    if (!own && !found.some((p) => !sources.some((s) => inside(p, s)))) {
+      if (name in reasons) used.add(name);
+      else missing.push({ name, problem: 'nothing tracks its version' });
+    }
+    for (const s of sources) {
+      const block = text.slice(s.at, s.end);
+      const url = urlOf(block);
+      const sameRelease = url.includes('{{') && !/^ {4}version:/m.test(block);
+      if (sameRelease || OWN.test(url) || LICENCE.test(url)) continue;
+      if (excused(name, s.key)) continue;
+      if (!found.some((p) => inside(p, s))) missing.push({ name: `${name}/${s.key}`, problem: `nothing tracks ${url}` });
+    }
+  }
+  const stale = Object.keys(reasons).filter((k) => !used.has(k)).map((k) => ({ name: k, problem: 'is in NOT_TRACKED, but no recipe needs it any more' }));
+  return [...missing, ...stale];
 }
 
 export function judge({ depName, currentValue, ignoreUnstable }, { releases, error, archived }, versioning) {
@@ -34,6 +168,7 @@ export function judge({ depName, currentValue, ignoreUnstable }, { releases, err
   if (!found.length) return 'Renovate finds no releases';
   if (archived) return `${archived} is archived, so it gets no new releases`;
   const current = found.find((r) => versioning.equals(r.version, currentValue));
+  if (!current && MISSING_OK[depName]) return null;
   if (!current) return `Renovate finds ${found.length} releases, but not the ${currentValue} we ship`;
   const stable = versioning.isStable(current.version) && current.isStable !== false;
   if (!stable && ignoreUnstable !== false && !PRERELEASE_OK[depName]) return `Renovate reads ${currentValue} as a prerelease, so it offers no newer version`;
@@ -69,16 +204,20 @@ async function bashPatches() {
   return missingPatches(await res.text(), [recipe, ...readdirSync(dir, { recursive: true })].join('\n'), version);
 }
 
-export async function audit(deps, look) {
-  const findings = [];
+export async function audit(deps, look, width = 8) {
+  const problems = new Array(deps.length);
   let checked = 0;
-  for (const dep of deps) {
-    const seen = await look(dep);
-    if (seen.disabled) continue;
-    checked++;
-    const problem = judge({ ...dep, ...seen.config }, seen, seen.versioning);
-    if (problem) findings.push({ name: `${dep.packageFile.split('/')[1]} (${dep.depName})`, problem });
-  }
+  let next = 0;
+  await Promise.all(Array.from({ length: width }, async () => {
+    while (next < deps.length) {
+      const at = next++;
+      const seen = await look(deps[at]);
+      if (seen.disabled) continue;
+      checked++;
+      problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
+    }
+  }));
+  const findings = deps.flatMap((dep, i) => (problems[i] ? [{ name: `${dep.packageFile.split('/')[1]} (${dep.depName})`, problem: problems[i] }] : []));
   if (!checked) findings.push({ name: 'renovate.json', problem: 'no pin was checked' });
   return { checked, findings };
 }
@@ -87,7 +226,7 @@ export function plan(report, open, run) {
   const issue = open.find((i) => i.title === ISSUE_TITLE);
   if (report && !report.findings.length) return issue ? { action: 'close', number: issue.number, body: `Every pin is fine again: ${run}` } : { action: 'none' };
   const body = report
-    ? `Renovate can't follow these pins, so it will never offer their updates, security releases included. It says nothing about them itself (#2800).\n\n${report.findings.map((f) => `- **${f.name}**: ${f.problem}`).join('\n')}\n\nFix the datasource in \`renovate.json\` (docs/renovate.md, "The audit"). This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `Renovate can't follow these, so it will never offer their updates, security releases included. It says nothing about them itself (#2800).\n\n${report.findings.map((f) => `- **${f.name}**: ${f.problem}`).join('\n')}\n\nFix the datasource in \`renovate.json\` (docs/renovate.md, "The audit"). This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -169,6 +308,7 @@ async function main(argv) {
   }
   const { pins: deps, look } = await renovate(dir);
   const report = await audit(deps, look);
+  report.findings.push(...untracked(JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'))));
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);
   const dashboard = option('--dashboard');

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { audit, blocked, ISSUE_TITLE, judge, missingPatches, pins, plan, PRERELEASE_OK } from '../renovate-audit.mjs';
+import { audit, blocked, ISSUE_TITLE, judge, MISSING_OK, missingPatches, NOT_TRACKED, pins, pinsIn, plan, PRERELEASE_OK, untracked } from '../renovate-audit.mjs';
 import { recipePins } from './renovate-pins.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -11,6 +11,8 @@ const json = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
 const renovate = json('renovate.json');
 const mainBeforeAudit = json('scripts/test/fixtures/renovate/main-bedb15d6.json');
 const workflow = readFileSync(join(root, '.github/workflows/renovate-audit.yml'), 'utf8');
+
+const mainBeforeCoverage = json('scripts/test/fixtures/renovate/main-42ceebf0.json');
 
 const versioning = {
   isVersion: (v) => /^\d/.test(v),
@@ -37,6 +39,8 @@ test('judge reports a version Renovate reads as a prerelease, unless prereleases
   assert.match(judge({ ...dep, currentValue: '1.0.0' }, { releases: [{ version: '1.0.0', isStable: false }] }, versioning), /as a prerelease/);
   assert.equal(judge({ ...dep, ignoreUnstable: false }, seen, versioning), null);
   assert.equal(judge({ ...dep, depName: 'vi/websocat' }, seen, versioning), null);
+  assert.equal(judge({ ...dep, depName: 'danoon2/Boxedwine' }, { releases: releases('2.0.0') }, versioning), null);
+  for (const name of Object.keys(MISSING_OK)) assert.ok(pin(name), `no recipe pins ${name}; drop it from MISSING_OK`);
   for (const name of Object.keys(PRERELEASE_OK)) assert.ok(pin(name), `no recipe pins ${name}; drop it from PRERELEASE_OK`);
 });
 
@@ -140,6 +144,49 @@ test('NEGATIVE: main\'s renovate.json before this change reads git and less from
   assert.equal(before('wsakernel/picocom').versioning, undefined);
   assert.equal(new RegExp(before('file/file').extractVersion).exec('FILE5_48').groups.version, '5_48');
   assert.ok(pins(mainBeforeAudit).length > 90);
+});
+
+test('every active recipe and bundled source is tracked, or is in NOT_TRACKED with a reason that still applies (#2800)', () => {
+  assert.deepEqual(untracked(renovate), [], 'add a # renovate: line above version:, a custom manager in renovate.json, or an entry with a reason in scripts/renovate-audit.mjs');
+  for (const [name, reason] of Object.entries(NOT_TRACKED)) assert.ok(reason.length > 10, name);
+});
+
+test('NEGATIVE: main\'s renovate.json before this change tracks neither ruby, openssh and pnpm nor the libraries bundled in python and gnupg', () => {
+  const missing = untracked(mainBeforeCoverage).map((f) => f.name);
+  for (const name of ['wasix-ruby', 'wasix-openssh', 'wasix-gnupg', 'wasi-pnpm', 'wasi-gh', 'screen', 'nano', 'wasix-python/sqlite', 'wasix-python/xz', 'wasix-ruby/libyaml', 'py-pillow/freetype']) assert.ok(missing.includes(name), name);
+});
+
+const recipe = (name, text, file = 'recipe.yaml') => ({ name, file, packageFile: `packages/${name}/${file}`, text });
+const names = (list, reasons = {}) => untracked(renovate, list, reasons).map((f) => f.name);
+
+test('untracked reports a recipe, a bundled source and a download in build.sh that nothing tracks', () => {
+  const bare = 'name: x\nbuilder: host\nversion: "1.0"\nsource:\n  url: "https://example.org/x-{{version}}.tar.gz"\n';
+  assert.deepEqual(names([recipe('x', bare)]), ['x']);
+  assert.deepEqual(names([recipe('x', bare.replace('version:', '# renovate: datasource=github-tags depName=a/x\nversion:'))]), []);
+  assert.deepEqual(names([recipe('x', bare.replace('host', 'retired'))]), []);
+  assert.deepEqual(names([recipe('x', bare)], { x: 'a reason' }), []);
+  const sources = `${bare}sources:\n  libyaml:\n    url: "https://github.com/yaml/libyaml/releases/download/0.2.5/yaml-0.2.5.tar.gz"\n  data:\n    url: "https://example.org/data-{{version}}.tar.gz"\n  ours:\n    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-zlib/-/wasix-zlib-1.3.1-3.tgz"\n  text:\n    url: "https://example.org/v1.2/LICENSE"\n  other:\n    version: "2.0"\n    url: "https://example.org/other-{{version}}.tar.gz"\ndependencies:\n  build: []\n`;
+  assert.deepEqual(names([recipe('x', sources)]), ['x', 'x/other']);
+  assert.deepEqual(names([recipe('x', sources)], { x: 'a reason', 'x/*': 'a reason' }), []);
+  const build = 'homescoop_fetch https://example.org/lib-1.2.tar.gz abc\nhomescoop_fetch https://mirrors.kernel.org/gnu/libiconv/libiconv-1.19.tar.gz abc\nhomescoop_fetch "$SRC_URL" "$SRC_SHA"\n';
+  assert.deepEqual(untracked(renovate, [recipe('x', build, 'build.sh')], {}), [{ name: 'x/build.sh', problem: 'nothing tracks https://example.org/lib-1.2.tar.gz' }]);
+  assert.deepEqual(names([recipe('x', `LIBS=(\n  "libother 1.2 ${'a'.repeat(64)}"\n)\n`, 'build.sh')]), ['x/build.sh']);
+});
+
+test('untracked reports an entry of NOT_TRACKED that nothing needs any more', () => {
+  assert.deepEqual(untracked(renovate, [], { gone: 'a reason' }), [{ name: 'gone', problem: 'is in NOT_TRACKED, but no recipe needs it any more' }]);
+});
+
+test('GnuPG\'s libraries are tracked in build.sh and, once they move there, in recipe.yaml', () => {
+  const build = pinsIn(renovate, 'packages/wasix-gnupg/build.sh', `LIBS=(\n  "libgcrypt 1.12.4 ${'a'.repeat(64)}"\n)\n`);
+  const moved = pinsIn(renovate, 'packages/wasix-gnupg/recipe.yaml', 'sources:\n  libgcrypt:\n    version: "1.12.4"\n    url: "https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-{{version}}.tar.bz2"\n');
+  for (const [dep] of [build, moved]) assert.deepEqual([dep.depName, dep.currentValue, dep.datasource], ['libgcrypt', '1.12.4', 'custom.gnupg']);
+});
+
+test('a version: above a bundled release\'s URL is inside the text Renovate rewrites, so both move', () => {
+  const text = 'sources:\n  libde265:\n    version: "1.1.3"\n    url: "https://github.com/strukturag/libde265/releases/download/v1.1.3/libde265-1.1.3.tar.gz"\n';
+  const [dep] = pinsIn(renovate, 'packages/libheif/recipe.yaml', text);
+  assert.equal(text.slice(dep.at, dep.end).match(/1\.1\.3/g).length, 3);
 });
 
 test('renovate-audit.yml has no secrets and no publish rights, only its report job may write issues, and Renovate runs without install scripts', () => {

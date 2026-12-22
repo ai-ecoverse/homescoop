@@ -412,13 +412,20 @@ const DATED = {
   crate: 'pubtime in the crates.io index, or created_at from its API',
   'golang-version': 'the release\'s Date in golang/website',
   'python-version': 'release_date in python.org\'s downloads API',
+  'ruby-version': 'the release\'s date on ruby-lang.org',
+  'rust-version': 'the date in the release manifest\'s path',
+  'custom.bind': 'the release directory\'s time in ISC\'s listing',
   'custom.binutils': 'the tarball\'s file time in the kernel.org mirror\'s listing',
   'custom.curl': 'published_at of the GitHub release',
   'custom.curl-cacert': 'the day in the file name',
   'custom.file': 'the tarball\'s file time in astron.com\'s listing',
   'custom.freetype': 'created_at of the tag, from the GitLab API',
   'custom.git': 'the tarball\'s file time in kernel.org\'s listing',
+  'custom.gnu': 'the tarball\'s file time in the kernel.org mirror\'s listing',
+  'custom.gnupg': 'the tarball\'s file time in gnupg.org\'s listing',
   'custom.google-cloud-sdk': 'timeCreated of the archive in Google\'s bucket',
+  'custom.openssh': 'the day in the release notes',
+  'custom.sqlite': 'the day in SQLite\'s release history',
   'custom.tzdata': 'the tarball\'s file time in IANA\'s listing',
   'custom.which': 'the tarball\'s file time in the kernel.org mirror\'s listing',
   'custom.zig': 'the release\'s date in ziglang.org\'s index',
@@ -475,6 +482,19 @@ test('DATED and DATED_GIT_TAGS name only what recipes use, and each custom datas
 test('the rule for datasources without dates comes after every overrideDatasource: Renovate applies rules in order, from the recipe\'s own datasource', () => {
   const undatedRule = renovate.packageRules.findIndex((r) => 'minimumReleaseAgeBehaviour' in r);
   assert.ok(undatedRule > renovate.packageRules.findLastIndex((r) => 'overrideDatasource' in r));
+});
+
+test('a pin without a # renovate: line never automerges, and the toolchain\'s own moves wait on the dashboard', () => {
+  const added = recipes.filter((d) => d.depType);
+  assert.ok(added.length > 50, `${added.length} pins from the managers without a # renovate: line`);
+  for (const d of added) for (const updateType of ['patch', 'minor', 'major']) assert.equal(resolve({ ...d, updateType }).automerge, false, `${d.file} ${d.name} ${updateType}`);
+  const approval = (d, updateType) => renovate.packageRules.filter((r) => matches(r, { ...d, updateType })).some((r) => r.dependencyDashboardApproval);
+  for (const d of added) {
+    const always = ['WebAssembly/binaryen', 'wasix-org/wasix-libc', 'wasix-org/llvm-project'].includes(d.name);
+    assert.equal(approval(d, 'minor'), always, d.name);
+    assert.equal(approval(d, 'major'), always || d.name === 'emscripten-core/emscripten', d.name);
+  }
+  assert.equal(renovate.prConcurrentLimit, 0, 'pull requests that wait for a worker must not use up the ten that Renovate opens at once');
 });
 
 test('wasi-zig waits for a worker at any version: it builds on a matching wasi-llvm', () => {
