@@ -25,8 +25,8 @@ const invalid = [
 export default async function (ctx) {
   const { run, assert, kernel } = ctx;
   const cwd = '/tmp';
-  const started = await run(['bash', '-c', `${jobs.map((j) => `${j} & echo $!`).join('; ')}`], { cwd });
-  assert.equal(started.status, 0, `start: ${started.stderr}`);
+  const started = await run(['bash', '-c', `${jobs.map((j) => `${j} & p+=($!)`).join('; ')}; for i in "\${p[@]}"; do n=0; until [[ $(</proc/$i/comm) == sleep ]] || ((n++ == 200)); do sleep 0.05; done; ((n <= 200)) || echo "$i is no sleep after 10 s" >&2; done; printf '%s\\n' "\${p[@]}"`], { cwd });
+  assert.deepEqual([started.status, started.stderr], [0, ''], 'the four background jobs run sleep');
   const pids = started.stdout.trim().split('\n');
   assert.equal(pids.length, jobs.length, `start: ${JSON.stringify(started.stdout)}`);
   const sorted = (text) => text.split('\n').filter(Boolean).sort().map((l) => `${l}\n`).join('');
