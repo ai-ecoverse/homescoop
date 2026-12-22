@@ -72,7 +72,7 @@
       ]
     },
     "curl-cacert": {
-      "description": "curl's dated extracts of Mozilla's CA certificate store (cacert-YYYY-MM-DD.pem), for tls-engine's roots.der and wasix-openssl-cli's etc/ssl. The page links /ca/cacert-YYYY-MM-DD.pem; the transform keeps the file name, which the recipes' extractVersion reads, and dates it by the end of the day in it, so the wait is never short. A bump also needs the sha256 in packages/tls-engine/recipe.yaml and slicc.tls.roots in its package.json, and in packages/wasix-openssl-cli/recipe.yaml and homescoop.roots in its package.json (with its next -N); each build fails closed until they match.",
+      "description": "curl's dated extracts of Mozilla's CA certificate store (cacert-YYYY-MM-DD.pem), for tls-engine's roots.der and wasix-openssl-cli's etc/ssl. The page links /ca/cacert-YYYY-MM-DD.pem; the transform keeps the file name, which the recipes' extractVersion reads, and dates it by the end of the day in it, so the wait is never short. A bump also needs the sha256 in packages/tls-engine/recipe.yaml and slicc.tls.roots in its package.json, and in packages/wasix-openssl-cli/recipe.yaml and homescoop.roots in its package.json, each with its next -N; the refresh writes them all (scripts/refresh-cacert-meta.mjs), and each build fails closed until they match.",
       "defaultRegistryUrlTemplate": "https://curl.se/docs/caextract.html",
       "format": "html",
       "transformTemplates": [

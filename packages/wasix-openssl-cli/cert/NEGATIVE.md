@@ -86,3 +86,31 @@ The steps now come from `cert/lib/terminal.mjs`:
 On this Mac, the 910ef6e5 artifact with the new steps passed both cases in
 both runtimes three times over (`--only 'a pass phrase,s_client on a
 terminal'`).
+
+# Negative: the roots Mozilla removed (homescoop#2828, 3.5.10-2)
+
+`etc/ssl` moves from curl's cacert-2026-09-25.pem to cacert-2026-12-03.pem,
+which leaves out eight roots. The published 3.5.10-1 still trusts them. The
+`cert` job runs `cert/checklist.mjs` on it (`negatives` in `cert/meta.json`),
+and it has to fail with `QuoVadis Root CA 1 G3: quovadis.pem: OK`, where
+3.5.10-2 says `error 19 at 2 depth lookup: self-signed certificate in
+certificate chain`.
+
+`test/kernel.mjs --mode sync --only 'removed roots'` on the npm tarball
+(sha256 8134edeb8b55c6968eec87bfc0cb794e480df1b89cefae2cec797a63b43ca262),
+slicc-kernel 1.208.0's Node entry:
+
+```text
+AssertionError [ERR_ASSERTION]: removed roots in etc/ssl/cert.pem, by SHA-256
++   'Buypass Class 2 Root CA',
++   'Buypass Class 3 Root CA',
++   'QuoVadis Root CA 1 G3',
++   'QuoVadis Root CA 3 G3',
++   'Certigna Root CA',
++   'emSign ECC Root CA - G3',
++   'emSign Root CA - C1',
++   'emSign ECC Root CA - C3'
+```
+
+Both specs also give the removed root with `-CAfile`: the same chain is then
+OK, so it is the missing root that refuses it.
