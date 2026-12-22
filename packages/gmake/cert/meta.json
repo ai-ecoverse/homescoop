@@ -10,7 +10,24 @@
     "@ai-ecoverse/wasm-bash@5.3.0-25",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.17.0",
+      "why": "the last slicc-kernel without an execve of its own (slicc-kernel#99, 1.17.1): make restarts through shims/slicc/slicc_exec.c's spawn and wait. wasm-bash 5.3.0-25 needs 1.130.2, so this runs on the kernel's Node entry with wasm-bash 5.3.0-7 and wasm-coreutils 9.12.0-2, without users",
+      "ci": [
+        "node packages/gmake/test/old-kernel.mjs --tarball .homescoop-out/package.tgz --kernel \"$HOMESCOOP_CERT_KERNEL\""
+      ]
+    }
+  ],
   "negatives": [
+    {
+      "version": "4.4.1-10",
+      "specs": [
+        "restart.mjs"
+      ],
+      "expect": "Exec format error",
+      "why": "make's execvp reaches Emscripten's weak execve stub (ENOEXEC), so make remakes its Makefile and then exits 127 instead of starting again (homescoop#2781)"
+    },
     {
       "version": "4.4.1-9",
       "specs": [
@@ -30,6 +47,9 @@
     "make -n prints the recipe without running it; make -q exits 1 before the build and 0 after",
     "a Makefile with a pattern rule, $< $@ $^, $(wildcard), $(patsubst), $(notdir), an order-only directory prerequisite and a command-line variable builds out/all.txt with the expected content, running cp, echo, cat and mkdir through the shell",
     "a second make does nothing; a new source rebuilds only its own output; an unknown target exits 2 with 'No rule to make target'; make clean removes out/",
-    "cert/jobserver.mjs (homescoop#1844, #924): as maker, make -j2 on a two-target Makefile prints no jobserver warning (no 'jobserver mkfifo: ... Operation not permitted'), puts --jobserver-auth=fifo:/tmp/GMfifo<pid> in MAKEFLAGS, that path is a FIFO while make runs and is gone after it, and both targets build, each waiting until the other has started; a sub-make (make -C sub) joins the same FIFO by its path with no 'jobserver unavailable' and runs its own two targets at once; mkfifo, then a reader (cat fifo) and a writer (printf > fifo) as two -j2 jobs, round-trips a line, and stat shows a fifo 644 that maker owns. On slicc-kernel 1.110.1 (no mkfifo(2) before 1.115.0), 4.4.1-9 warns 'jobserver mkfifo: /tmp/GMfifo<pid>: Operation not permitted' and falls back to --jobserver-auth=3,4 (negatives)"
+    "cert/jobserver.mjs (homescoop#1844, #924): as maker, make -j2 on a two-target Makefile prints no jobserver warning (no 'jobserver mkfifo: ... Operation not permitted'), puts --jobserver-auth=fifo:/tmp/GMfifo<pid> in MAKEFLAGS, that path is a FIFO while make runs and is gone after it, and both targets build, each waiting until the other has started; a sub-make (make -C sub) joins the same FIFO by its path with no 'jobserver unavailable' and runs its own two targets at once; mkfifo, then a reader (cat fifo) and a writer (printf > fifo) as two -j2 jobs, round-trips a line, and stat shows a fifo 644 that maker owns. On slicc-kernel 1.110.1 (no mkfifo(2) before 1.115.0), 4.4.1-9 warns 'jobserver mkfifo: /tmp/GMfifo<pid>: Operation not permitted' and falls back to --jobserver-auth=3,4 (negatives)",
+    "cert/restart.mjs (homescoop#2781), as root and as maker: make remakes its Makefile and starts again with the new rules (4.4.1-10: 'make: /bin/sh: Exec format error', rc 127; negatives). With -include deps.mk and a rule for it, make reads its makefiles twice, MAKE_RESTARTS unset then 1, with the same pid, directory and MAKEFLAGS; -C applies once, the environment and stdin reach the recipe, a recipe that fails after the restart is rc 2, an up-to-date deps.mk needs no restart, and make -f - keeps stdin's makefile in a temporary file and removes it. Under -j4, and in a sub-make with a fifo or a pipe jobserver, two prerequisites of deps.mk run at once before the restart and two targets after it, with no jobserver warning. A rule for Makefile or an included file that fails is make's own error and rc 2; a rule that always runs and changes nothing runs once, also with -B; ^C in a restarted make and make -j4 is rc 130 with 'Interrupt'",
+    "test/old-kernel.mjs (ci, extra_kernels): the same rows on slicc-kernel 1.17.0, which has no execve; there the restarted make has a pid of its own, and the jobserver is a pipe (no mkfifo(2) before 1.115.0)",
+    "check-exec-imports.mjs (build.sh): make.wasm imports env.slicc_execve_js, env.slicc_exec_wait_js and env.slicc_spawn_capture_js, or the build fails"
   ]
 }

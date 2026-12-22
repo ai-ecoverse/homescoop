@@ -31,3 +31,15 @@ The cert kernel moves from slicc-kernel 1.110.1 to 1.206.4, the dev pin, with wa
 The negative is the kernel: `negatives` in `cert/meta.json` runs `jobserver.mjs` with the published 4.4.1-9 on slicc-kernel 1.110.1, with that cert's wasm-bash 5.3.0-19 and wasm-coreutils 9.12.0-9. There make prints `make: jobserver mkfifo: /tmp/GMfifo1000: Operation not permitted`, falls back to a pipe (`--jobserver-auth=3,4`), and the spec fails on its first row: `make -j2 sets up its jobserver without a warning; stderr: make: jobserver mkfifo: /tmp/GMfifo1000: Operation not permitted`. 4.4.1-9 passes `jobserver.mjs` on 1.206.4, so the package isn't what fails it (both checked on the kernel's Node entry, users enforce).
 
 homescoop#2766 took gmake off `scripts/reproducible-pending.json`, and this PR's `reproducible` job is the proof: ladder-build's `rebuild` job builds it a second time from another directory, WORK and user, and `reproducible` compares the two `package.tgz`. No `same_path:` and no `reproducible:` key: the default applies. This is cert-only: the published 4.4.1-10 is certified as is.
+
+## 4.4.1-11: make restarts after it remakes its Makefile (homescoop#2781; 2026-12-22)
+
+After make remakes its own Makefile or a file it includes, it starts itself again with `execvp`. 4.4.1-10 linked the `make` shim archive lazily, and Emscripten's `libstubs.a` has a weak `execve` in a member that make needs anyway, so that stub won and returned ENOEXEC: `remake`, then `make: /bin/sh: Exec format error`, rc 127. `make.wasm` had no `env.slicc_execve_js` import. The `-u` flags of `homescoop_slicc_keep_spawn` alone don't change that (a relink with them has the same imports); 4.4.1-11 links the archive with `--whole-archive`.
+
+The link maps of the two builds differ only in `execve` (now `slicc_exec.o`) and what it calls: `reset_handlers`, `exit_as`, `slicc_spawn_capture`, `getpgrp`. `posix_spawn`, `waitpid`, `pselect` and the signal shims come from the same objects as before, so make starts recipes, `$(shell …)` and `-jN` as it did.
+
+`cert/restart.mjs` is new. `negatives` in `cert/meta.json` runs it with the published 4.4.1-10 on the cert kernel, where it fails on its first row: `root: make remakes its Makefile and starts again: rc 127, stdout: remake, stderr: make: /bin/sh: Exec format error`.
+
+`test/old-kernel.mjs` runs the same rows on slicc-kernel 1.17.0, the last one without an `execve` of its own. 4.4.1-10 fails there with the same message.
+
+`check-exec-imports.mjs` fails on the published 4.4.1-10's `make.wasm`: `exec-imports: FAIL … lacks env.slicc_execve_js, env.slicc_exec_wait_js`.
