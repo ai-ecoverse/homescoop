@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasi-ntfy
 
-The [ntfy](https://ntfy.sh) 2.32.0 client as a WASI preview1 command for
+The [ntfy](https://ntfy.sh) 2.38.4 client as a WASI preview1 command for
 SLICC: `ntfy`, with `ntfy publish` (`pub`) and `ntfy subscribe` (`sub`). It is
 seven's replacement for six's webhooks. A webhook, a phone or another agent
 publishes to a topic, and `ntfy sub <topic> '<command>'` runs the command in
@@ -13,8 +13,8 @@ On `@ai-ecoverse/slicc-kernel` ≥ 1.125.4, `host/ntfy-host.mjs` (loaded through
 `slicc.commands.ntfy.imports`) sends ntfy's HTTP requests through the kernel's
 network (`net-request`, `net-read`) and starts the commands `ntfy sub` runs.
 
-`bin/ntfy.wasm` is built by homescoop from ntfy's source (tag v2.32.0, commit
-`9d0b6d9`). It uses Go 1.27.5 with `GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
+`bin/ntfy.wasm` is built by homescoop from ntfy's source (tag v2.38.4, commit
+`69eb1dc`). It uses Go 1.27.5 with `GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
 -trimpath -tags noserver`, which is upstream's `make cli-client` build: the
 client only, with no server, no SQLite and no web app. Three patches are
 applied (see [Patches](#patches)), so this isn't an upstream ntfy release.
