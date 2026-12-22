@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasix-f2c",
-  "version": "3.2.1-2",
-  "description": "Fortran 77 for slicc WASIX via f2c: static PIC libf2c.a (CLAPACK 3.2.1, Pyodide's patches), f2c.h, the f2c source with bin/build-f2c.sh, and bin/gfortran (gfortran -> f2c -> wasixcc)",
+  "version": "3.2.1-3",
+  "description": "Compiles Fortran 77 to WebAssembly through f2c: a gfortran wrapper, the f2c source and its runtime library from CLAPACK 3.2.1.",
   "license": "SMLNJ AND MPL-2.0",
   "repository": {
     "type": "git",
