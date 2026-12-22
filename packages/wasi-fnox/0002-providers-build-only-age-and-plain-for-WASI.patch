@@ -332,7 +332,7 @@ index bfeca90..3e2cf48 100644
      tenant_id: String,
      client_id: String,
 diff --git a/crates/fnox-core/src/providers/mod.rs b/crates/fnox-core/src/providers/mod.rs
-index 78092da..06c58f6 100644
+index fddc82d..caa8727 100644
 --- a/crates/fnox-core/src/providers/mod.rs
 +++ b/crates/fnox-core/src/providers/mod.rs
 @@ -8,56 +8,86 @@ use std::path::PathBuf;
@@ -453,6 +453,26 @@ index 78092da..06c58f6 100644
      if let ResolvedProviderConfig::Lua { plugin, options } = resolved {
          let plugin = if lua::plugin_is_path(plugin) {
              let source_of = field_sources(config, profile, provider_name);
+@@ -633,6 +679,7 @@ pub(crate) fn get_provider_from_resolved_with_context_and_identity_cycle_guard(
+                 .with_declared_source(declared),
+         ));
+     }
++    #[cfg(not(target_os = "wasi"))]
+     if let ResolvedProviderConfig::HashiCorpVault {
+         address,
+         path,
+diff --git a/crates/fnox-core/src/providers/resolver.rs b/crates/fnox-core/src/providers/resolver.rs
+index 057cbc3..b19ebc8 100644
+--- a/crates/fnox-core/src/providers/resolver.rs
++++ b/crates/fnox-core/src/providers/resolver.rs
+@@ -142,6 +142,7 @@ pub fn resolve_provider_config_with_context<'a>(
+         // provider logs in with `credential_command` and stores the token. A
+         // value that exists but cannot be read stays an error, so a working
+         // token is not replaced because of, say, a missing decryption key.
++        #[cfg(not(target_os = "wasi"))]
+         if let Err(FnoxError::ProviderConfigResolutionFailed {
+             provider,
+             secret,
 diff --git a/src/commands/provider/add.rs b/src/commands/provider/add.rs
 index 07d5730..6f99684 100644
 --- a/src/commands/provider/add.rs

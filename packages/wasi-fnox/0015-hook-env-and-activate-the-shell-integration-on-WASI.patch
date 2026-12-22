@@ -4,10 +4,10 @@ Date: Sat, 7 Nov 2026 02:10:00 +0100
 Subject: [PATCH 15/21] hook-env and activate: the shell integration on WASI
 
 diff --git a/crates/fnox-core/src/temp_file_secrets.rs b/crates/fnox-core/src/temp_file_secrets.rs
-index 0a9eaa0..d0b1510 100644
+index 5b0ecfe..da82c25 100644
 --- a/crates/fnox-core/src/temp_file_secrets.rs
 +++ b/crates/fnox-core/src/temp_file_secrets.rs
-@@ -67,6 +67,11 @@ pub fn create_persistent_secret_file(
+@@ -68,6 +68,11 @@ pub fn create_persistent_secret_file(
      key: &str,
      value: impl AsRef<[u8]>,
  ) -> Result<String> {
@@ -16,9 +16,9 @@ index 0a9eaa0..d0b1510 100644
 +    #[cfg(target_os = "wasi")]
 +    return Err(FnoxError::Seven(crate::sealed::REFUSED_IN_SEVEN.to_string()));
 +
-     // Create a unique filename in the system temp directory
-     let temp_dir = env::temp_dir();
-     let timestamp = SystemTime::now()
+     let name_prefix = format!("{}{}-", prefix, file_name_safe(key));
+     let mut builder = tempfile::Builder::new();
+     builder.prefix(&name_prefix);
 diff --git a/src/commands/activate.rs b/src/commands/activate.rs
 index 7d1390a..a866a56 100644
 --- a/src/commands/activate.rs
