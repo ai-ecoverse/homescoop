@@ -1,5 +1,5 @@
-import { withPrevious } from './lib/previous.mjs';
-import { REGISTRY, forgetRequests, holdTarballs, packageSet, releaseTarballs, report, requests, responder } from './lib/registry.mjs';
+import { canReplacePnpm, withPrevious } from './lib/previous.mjs';
+import { REGISTRY, forgetRequests, holdTarballs, leaveNothing, packageSet, releaseTarballs, report, requests, responder } from './lib/registry.mjs';
 
 const COUNT = 30;
 
@@ -15,6 +15,7 @@ for (const tool of ['tool-one', 'tool-two']) add(tool, '1.0.0', { slicc: { abi: 
 const tarballsOf = (paths) => paths.filter((path) => path.endsWith('.tgz'));
 
 export default async function (ctx) {
+  if (!canReplacePnpm(ctx, 'in-place-update')) return;
   const { run, write, read, assert, addUser, serve } = ctx;
   await serve(responder(packages));
   await addUser({ name: 'bob' });
@@ -90,6 +91,7 @@ export default async function (ctx) {
     await swapIn('new');
     assert.deepEqual(await globals('at the end'), ['tool-one@1.0.0']);
     await ok('/tmp', 'pnpm remove -g tool-one', 'the new pnpm removes the old one\'s global package');
+    await leaveNothing(ctx, before, during);
     console.log(`in-place-update: ${what}: installs before, during and after it, and after a downgrade, share one store, lockfile and global folder`);
   });
 }

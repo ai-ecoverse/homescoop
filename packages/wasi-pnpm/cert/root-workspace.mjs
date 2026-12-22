@@ -1,4 +1,4 @@
-import { REGISTRY, packageSet, report, responder } from './lib/registry.mjs';
+import { REGISTRY, leaveNothing, packageSet, report, responder } from './lib/registry.mjs';
 
 const { packages, add } = packageSet();
 add('dep', '1.0.0', {}, { 'index.js': "module.exports = 'dep';\n" });
@@ -86,5 +86,6 @@ export default async function (ctx) {
   assert.match(await inRoot(['list']), /root@1\.0\.0 \/\n[\s\S]*dep@1\.0\.0/, 'pnpm list in / lists them');
   await run(['rm', '/package.json', '/pnpm-lock.yaml', '/pnpm-workspace.yaml'], { cwd: '/' });
   await unchanged('in /');
+  await leaveNothing(ctx, '/node_modules/base-set-package', '/root/one', '/root/all', '/root/new', '/root/alone', '/home/bob/one', '/home/bob/all', '/home/bob/new', '/home/bob/alone');
   console.log('root-workspace: pnpm takes / for a project or workspace only when it runs in /');
 }

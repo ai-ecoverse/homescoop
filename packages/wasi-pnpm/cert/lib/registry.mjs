@@ -81,3 +81,10 @@ export const releaseTarballs = (ctx) => ctx.page.evaluate(() => {
 });
 
 export const report = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-2500)}`;
+
+const PNPM_FOLDERS = ['/root/.cache/pnpm', '/home/bob/.cache/pnpm', ...['/usr/local/share/pnpm', '/home/bob/.local/share/pnpm'].flatMap((home) => [`${home}/store`, `${home}/global`])];
+
+export async function leaveNothing(ctx, ...folders) {
+  const r = await ctx.run(['rm', '-rf', ...PNPM_FOLDERS, ...folders], { cwd: '/' });
+  ctx.assert.equal(r.status, 0, `rm -rf: ${report(r)}`);
+}

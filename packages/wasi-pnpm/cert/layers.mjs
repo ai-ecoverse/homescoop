@@ -1,5 +1,5 @@
-import { withPrevious } from './lib/previous.mjs';
-import { packageSet, report, responder } from './lib/registry.mjs';
+import { canReplacePnpm, withPrevious } from './lib/previous.mjs';
+import { leaveNothing, packageSet, report, responder } from './lib/registry.mjs';
 
 const { packages, add, integrity } = packageSet();
 for (const version of ['1.0.0', '1.1.0', '1.2.0']) add('@scope/agent', version, { dependencies: { shared: '^1.0.0' }, engines: { node: '>=24' } }, { 'index.js': `module.exports = '${version}';\n` });
@@ -53,6 +53,7 @@ const locked = (lock) => new Map([...lock.matchAll(LOCKED)].map(([, name, versio
 const sums = (...keys) => new Map(keys.map((key) => [key, integrity(key.slice(0, key.lastIndexOf('@')), key.slice(key.lastIndexOf('@') + 1))]));
 
 export default async function (ctx) {
+  if (!canReplacePnpm(ctx, 'layers')) return;
   const { run, write, read, assert, serve } = ctx;
   await serve(responder(packages, 'https://registry.npmjs.org/'));
 
@@ -109,5 +110,6 @@ export default async function (ctx) {
     assert.equal(await installed('/opt/user', 'mine'), undefined, 'pnpm remove deletes one');
     assert.deepEqual(JSON.parse(await read('/opt/user/package.json')).dependencies, { '@me/skill': '1.1.0' });
   });
+  await leaveNothing(ctx, '/opt/agent', '/opt/reference', '/opt/user', '/opt/slicc', '/var/lib/slicc');
   console.log('layers: packages people add in /opt/agent and /opt/user survive a new base lockfile and the pnpm update');
 }

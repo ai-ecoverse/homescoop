@@ -1,5 +1,5 @@
 import { LOCKFILE, PROJECT, integrity, packages } from './lib/lockfile-project.mjs';
-import { packageSet, forgetRequests, report, requests, responder } from './lib/registry.mjs';
+import { packageSet, forgetRequests, leaveNothing, report, requests, responder } from './lib/registry.mjs';
 
 const INSTALL = ['pnpm', 'install', '--frozen-lockfile', '--trust-lockfile', '--registry', 'http://registry.test/'];
 const PROGRAM = [
@@ -56,5 +56,6 @@ export default async function (ctx) {
   assert.deepEqual([ended.status, ended.stdout], [0, 'started with 2.1.0, ends with 2.2.0\n'], `the program that was running goes on: ${report(ended)}`);
 
   assert.deepEqual(await install('a repeat install', SECOND), [], 'a repeat install asks the registry for nothing');
+  await leaveNothing(ctx, '/opt/base');
   console.log('base-set: a frozen, trusted install from native pnpm\'s lockfile, updated in place under a running program');
 }

@@ -1,4 +1,4 @@
-import { packageSet, report, responder } from './lib/registry.mjs';
+import { leaveNothing, packageSet, report, responder } from './lib/registry.mjs';
 
 const HOSTS = { 'http://mine.test/': 'mine', 'http://scoped.test/': 'scoped', 'http://folder.test/': 'folder' };
 const NAMES = ['dep', 'other', '@me/tool'];
@@ -91,5 +91,6 @@ export default async function (ctx) {
     assert.deepEqual(project.asked, ['folder.test'], `${user}: a project install uses the project's settings`);
     await ok('cleanup', 'rm -rf ~/folder ~/plain ~/.npmrc');
   }
+  await leaveNothing(ctx);
   console.log('global-settings: -g commands use the user\'s settings in every folder; a project install uses the project\'s');
 }

@@ -1,4 +1,4 @@
-import { REGISTRY, packageSet, report, responder } from './lib/registry.mjs';
+import { REGISTRY, leaveNothing, packageSet, report, responder } from './lib/registry.mjs';
 
 const { packages, add } = packageSet();
 const greet = { slicc: { abi: 'wasi', commands: { greet: { script: 'greet.sh' } } } };
@@ -51,5 +51,6 @@ export default async function (ctx) {
     assert.deepEqual(await installed(), []);
     assert.equal(await ok(`ls ${pnpmHome}/global/v11 | wc -l`), '0\n', `${user}: nothing is left behind`);
   }
+  await leaveNothing(ctx);
   console.log('global: pnpm add -g, list -g and remove -g in global/v11, as root and as bob');
 }
