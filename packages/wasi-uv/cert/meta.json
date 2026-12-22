@@ -19,6 +19,14 @@
   ],
   "negatives": [
     {
+      "version": "0.13.15-5",
+      "specs": [
+        "root-names.mjs"
+      ],
+      "expect": "root in /uvnames/a/b: uv --config-file /uvn.toml cache dir: got {\"status\":0,\"stdout\":\"/seen/b\"",
+      "why": "0.13.15-5 links the stock wasi-libc (slicc-kernel#2704): uv reads and writes the working directory's file for /name and never finds /pyproject.toml or /uv.toml; 30 of 152 rows are wrong"
+    },
+    {
       "version": "0.13.1-3",
       "specs": [
         "uvx.mjs"
@@ -33,6 +41,16 @@
       ],
       "expect": "bin/uv.wasm imports its memory with a minimum of 1024 pages (64MiB, recipe.yaml's wasm.initial-memory), the initial heap the rounds below run in (homescoop#1287): 82 pages (5.125 MiB)",
       "why": "0.13.1-2's uv.wasm predates the 64 MiB initial heap of 0.13.1-3 (homescoop#1287) and imports its shared memory with a minimum of 82 pages (5.125 MiB); its rounds give 0 traps, so the import check is the row that tells it apart (homescoop#776)"
+    }
+  ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.208.0",
+      "why": "a current kernel beside the 1.195.29 floor: absolute and relative names and the working directory",
+      "specs": [
+        "cwd.mjs",
+        "root-names.mjs"
+      ]
     }
   ],
   "checklist": [
@@ -57,6 +75,7 @@
     "cert/compile.mjs (0.13.2-1, uv 0.13.2's changes): uv pip compile of requests from the find-links pins requests 2.34.2 and idna 3.20; uv pip compile --python-version 3.14.0.1 exits 2 with 'Invalid version request: 3.14.0.1' (astral-sh/uv#22727) and --format pylock.toml -o / exits 2 with 'Expected the output filename to be `pylock.toml` …; found `/`' (astral-sh/uv#22725), neither a panic; uv export --format pylock.toml writes the project's tool.uv.environments (astral-sh/uv#22596) and that pylock.toml installs idna 3.20; uv pip install -r of a pylock.toml for sys_platform == 'linux' exits 2 with 'The target environment is not supported by the lockfile' and installs nothing (astral-sh/uv#22594); uv pip check -q names its 4 incompatibilities (astral-sh/uv#22544). 0.13.1-5 panics on --python-version and -o / (rc 134, a wasm trap), writes no environments, installs the linux pylock.toml and prints nothing for pip check -q (NEGATIVE.md)",
     "cert/export.mjs (0.13.3-1, homescoop#1920): uv export --extra feature --frozen --no-header --no-annotate --no-hashes of upstream's requirements_txt_does_not_activate_extra_through_incompatible_path fixture (removed from astral-sh/uv's tests between 0.13.2 and 0.13.3; the root needs shared 1 on linux and shared 2 elsewhere, its extra feature adds bridge on linux only, and bridge activates shared's extra a) exits 0 with exactly the lines expected at recipe.yaml's version: uv 0.13.3 and 0.13.4 add leaf-c==1.0.0 ; sys_platform != 'linux', an extra with no compatible activation path (astral-sh/uv#22750 reverted astral-sh/uv#22234's fix for an export slowdown), and from 0.13.5 on (astral-sh/uv#22751 restores the fix) the row expects no leaf-c, as 0.13.2 printed. 0.13.2-1 prints no leaf-c and fails the row at 0.13.3 (NEGATIVE.md)",
     "cert/cwd.mjs (0.13.6-3): uv version --offline in /home/uvcwd/proj/sub prints cwdcase 1.2.3 (the project's pyproject.toml one level up) with PWD the cwd, /tmp, /nonexistent, sub, the cwd spelt with .., and /; with the cwd / and PWD naming sub, No `pyproject.toml` found (exit 2)",
+    "cert/root-names.mjs (0.13.15-6, slicc-kernel#2704), as root and as a user, in /uvnames/a/b, /uvnames and /, with a uv.toml of the same name in each: uv --config-file name reads the working directory's and --config-file /name the root's; ../../name from two folders down is the top-level folder's and ../../../name the root's; /tmp/../name, a symlink, a file and a missing folder before .. behave as on Linux; a root 0600 file, one in a root 0700 folder and leaving that folder through .. are Permission denied for the user; pip compile -o, init --bare and venv write /name to / as root and nowhere as the user, and name to the working directory; /pyproject.toml and /uv.toml are found from below, a project's pyproject.toml wins, one the user may not read stops uv, --no-config skips /uv.toml, and a project with a [tool.uv.workspace] table never looks for /pyproject.toml",
     "cert/notices.mjs (0.13.7-2, homescoop#2035): THIRD-PARTY-NOTICES.md has the Rust 1.99.0 standard library section and a ## heading for each of the eight [patch.crates-io] homescoop-crates crates (astral-reqwest-middleware 0.5.1, astral-reqwest-retry 0.9.1, cargo-util 0.2.32, hyper-util 0.1.21, reqsign-core 3.3.2, reqsign-google 3.2.0, reqsign-http-send-reqwest 4.0.7, rustls-native-certs 0.8.5 since 0.13.10-1). The published 0.13.7-1 fails at ## cargo-util 0.2.32, and the published 0.13.9-1, which links rustls-native-certs 0.8.4, fails at ## rustls-native-certs 0.8.5 (NEGATIVE.md). Each astral-codec crate uv links (archive-trait, tar-codec and tar-framing, 0.0.21 since 0.13.14-1; none ships a licence file) has a ## heading whose section carries astral-codec's LICENSE-MIT as scripts/crate-licences.json pins it (at 0e9ec1de, their .cargo_vcs_info.json commit; that file now reads Copyright (c) 2025-2026 Astral Software Inc. and Copyright (c) 2026 OpenAI) and the MIT text; the published 0.13.10-2 names 0.0.16 and fails at ## archive-trait 0.0.18, and the published 0.13.13-2 names 0.0.18 and fails at ## archive-trait 0.0.21 (NEGATIVE.md)",
     "cert/redirect.mjs (0.13.9-1, uv 0.13.9's PEP 832 .venv redirect files): with proj/.venv a regular file naming ../envs/default, uv pip install idna from proj/sub installs into envs/default (rc 0, the preview warning, Using Python <X.Y>.x environment at: …envs/default, + idna==3.20), envs/default/bin/python imports idna 3.20 with that sys.prefix, proj/.venv stays the same regular file and proj/sub gets no .venv, and uv pip list --preview-features venv-redirect-files lists idna 3.20 with no warning; a redirect naming missing exits 2 with Broken virtual environment `…/proj/missing`: missing `pyvenv.cfg` and creates nothing; in a project whose .venv names ../envs/app, uv sync installs idna there (the preview warning, + idna==3.20), uv run python imports it with sys.prefix envs/app, and app/.venv is unchanged. The published 0.13.8-1 skips a .venv that is a file and fails the first row with No virtual environment found (NEGATIVE.md)",
     "cert/python.mjs (0.13.10-2, homescoop#2431): the wasix-python installed beside uv (cert/meta.json needsInstall, 3.15.3-7 since 0.13.15-5, whose standard library is lib/python315.zip and whose pip is site-packages/pip-26.3.zip) is exactly the one the uv package under test pins in its dependencies; uv python find gives /usr/bin/python3 and uv python list --only-installed lists CPython <that X.Y.Z> (cpython-3.15.3-wasi-wasm32-none) and no other python; uv run --no-project python reports that X.Y.Z. The published 0.13.10-1 pins 3.14.2-24 and fails the first row next to 3.15.2-2, the published 0.13.14-1 pins 3.15.3-1 and fails it next to 3.15.3-3, the published 0.13.14-2 pins 3.15.3-3 and fails it next to 3.15.3-4, the published 0.13.14-3 pins 3.15.3-4 and fails it next to 3.15.3-5, the published 0.13.15-1 pins 3.15.3-5 and fails it next to 3.15.3-6, and the published 0.13.15-4 pins 3.15.3-6 and fails it next to 3.15.3-7 (NEGATIVE.md)",
@@ -72,7 +91,8 @@
     "0002-wasi-run-processes-through-wasix-command.patch": "uv python find (interpreter query), uv run, the six sdist build, --compile-bytecode",
     "0003-wasi-the-filesystem-as-unix.patch": "venv bin/python symlink, cache archive links, uv tool install's ~/.local/bin link, uv add (atomic pyproject/uv.lock writes), executable console scripts; locks.mjs (LockedFile as slicc.fcntl_lock record locks: a second uv on one venv or cache waits)",
     "0004-wasi-a-WASI-platform-for-interpreters-and-wheels.patch": "uv python find (wasi-wasm32 key); wheel selection in every install",
-    "0005-wasi-start-uv-in-slicc-s-kernel.patch": "every case run from a non-root cwd; installs (tokio::fs on the blocking pool)",
+    "0005-wasi-start-uv-in-slicc-s-kernel.patch": "installs (tokio::fs on the blocking pool). It no longer changes into the working directory (0.13.15-6)",
+    "scripts/wasi-libc-paths.c": "cert/cwd.mjs: the process's working directory with PWD the cwd, stale, missing, relative, with .. or / (uv.wasm has no code of its own for that since 0.13.15-6); cert/root-names.mjs (the published 0.13.15-5 fails 30 of 152 rows: NEGATIVE.md)",
     "crates/hyper-util-0.1.21.patch": "network.mjs: uv dials every index through wasix-net (the kernel's proxy at 127.0.0.1:3128, and 127.0.0.1, localhost, index.localhost and the kernel's hostname in no_proxy), a refused dial is uv's tcp connect error, and since 0.13.15-4 GaiResolver resolves names with the kernel's resolver (wasix_net::resolve), so a no_proxy host by name installs; 0.13.15-3 fails it with operation not supported on this platform",
     "crates/rustls-native-certs-0.8.5.patch": "build; network.mjs: uv's rustls trusts the kernel proxy's CA from SSL_CERT_FILE (load_certs_from_paths), and a decoy CA, or no SSL_CERT_FILE, is refused with UnknownIssuer",
     "crates/cargo-util-0.2.32.patch": "build",

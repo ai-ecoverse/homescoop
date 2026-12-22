@@ -2,7 +2,6 @@
   "dependencies": {
     "hyper-util": ["wasix-net"],
     "indicatif": ["web-time"],
-    "uv": ["libc"],
     "uv-auth": ["wasix-command"],
     "uv-build-frontend": ["wasix-command"],
     "uv-command-support": ["wasix-command"],

@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasix-gnupg",
-  "version": "2.4.9-18",
-  "description": "GnuPG 2.4: OpenPGP encryption and signing with gpg, gpgv and gpg-agent.",
+  "version": "2.5.25-1",
+  "description": "GnuPG 2.5: OpenPGP encryption and signing with gpg, gpgv and gpg-agent.",
   "engines": {
     "slicc-kernel": ">=1.196.0"
   },
@@ -25,8 +25,7 @@
   },
   "homescoop": {
     "recipe": "wasix-gnupg",
-    "upstream": "2.4.9",
-    "libraries": "libgpg-error 1.61, libgcrypt 1.12.4, libassuan 3.0.2, libksba 1.8.1, npth 1.8 (static)"
+    "upstream": "2.5.25"
   },
   "slicc": {
     "abi": "wasi",

@@ -174,12 +174,12 @@ const hyperUtil = read(readdirSync(new URL('crates/', dir)).filter((f) => f.star
 
 test("lock.json matches the series' manifests, hyper-util's wasix-net and crates/wasix-command", () => {
   checkSpecMatchesSeries(spec, series.map(read), hyperUtil, wasixCommandToml);
-  assert.equal(spec.dependencies.uv.includes('wasix-command'), false, 'crates/uv has no wasix-command dependency');
+  assert.equal(spec.dependencies.uv, undefined, 'the series adds no dependency to crates/uv');
 });
 
 test('NEGATIVE: a lock.json that adds wasix-command to the uv package, or misses a crate, fails', () => {
   const withUv = structuredClone(spec);
-  withUv.dependencies.uv = [...withUv.dependencies.uv, 'wasix-command'];
+  withUv.dependencies.uv = ['wasix-command'];
   assert.throws(() => checkSpecMatchesSeries(withUv, series.map(read), hyperUtil, wasixCommandToml), /exactly the dependencies the series adds/);
   const missing = structuredClone(spec);
   delete missing.dependencies['uv-shell'];
