@@ -6,7 +6,7 @@ builder: host
 # Google's release channel names its version in components-2.json, the
 # manifest `gcloud components update` reads (custom.google-cloud-sdk).
 # renovate: datasource=custom.google-cloud-sdk depName=google-cloud-sdk
-version: "594.0.1"
+version: "595.0.0"
 npm: "@ai-ecoverse/gcloud-cli"
 summary: "The Google Cloud CLI: gcloud and bq, to manage Google Cloud and query BigQuery from slicc."
 source:
@@ -14,7 +14,7 @@ source:
   # tarball with its sha256; build.sh fetches core, gcloud-deps, bq, alpha
   # and beta from it and checks each against it, so this pin covers them.
   url: "https://dl.google.com/dl/cloudsdk/channels/rapid/components-v{{version}}.json"
-  sha256: "242ecc082000906061638ee668fbed68c6f9ca83aa03e73cb1adf15abe2a7b93"
+  sha256: "8944477dc486d7de38ea04550c88832fd5a054f8983ae1fce32db23ec9682bfd"
 dependencies:
   build: []
   host: []
