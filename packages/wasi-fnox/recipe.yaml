@@ -1,5 +1,5 @@
 # fnox (jdx/fnox) for seven's kernel: the secrets tool as a WASI command.
-# Upstream is jdx/fnox v1.52.0; the patches live here (NNNN-*.patch, applied
+# Upstream is jdx/fnox v1.53.0; the patches live here (NNNN-*.patch, applied
 # in filename order by apply.sh) and are only those the WASI build or seven's
 # in-kernel integration needs. Needs slicc-kernel 1.175.0 and later
 # (/dev/sealed, exec tickets and the ask op).
@@ -12,7 +12,7 @@ summary: "fnox 1.53 for slicc WASI preview1 (command fnox; seven's sealed store)
 source:
   url: "https://github.com/jdx/fnox/archive/refs/tags/v{{version}}.tar.gz"
   sha256: "76e734ae2f1b2c2919ed36adfaf2dd6280f7b4d61323837bcdbee63907c8e756"
-  epoch: "1796685972"
+  epoch: "1797318580"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#536).
 reproducible: true
 toolchain:
@@ -26,7 +26,7 @@ about:
   homepage: https://fnox.jdx.dev
   license: MIT
   notes: |
-    Upstream is jdx/fnox v1.52.0; the patches live here, are not
+    Upstream is jdx/fnox v1.53.0; the patches live here, are not
     upstreamed (per Lars), and are kept only when (a) the WASI build
     needs them or (b) seven's in-kernel integration does. Host installs
     use upstream fnox as it is. apply.sh checks and applies the series
@@ -60,7 +60,9 @@ about:
            PASSAGE_IDENTITIES_FILE and FNOX_PASSAGE_IDENTITIES_FILE proxy
            run scrubs, and azure_shared's tenant CLI credential (az, azd);
            from 1.52.0 also provider_layers' lua plugin-path arm, which
-           1.52.0's merge = true uses
+           1.52.0's merge = true uses; from 1.53.0 also the vault
+           provider's saved login (token = { secret = ... } with a
+           credential_command) in resolver.rs and providers/mod.rs
       0003 compile out mcp (including request_secret and the proxy MCP
            relay), local_http, secret_session, tui, daemon, leases,
            prompts on WASI, and from 1.40.0 the plugin command and
@@ -77,6 +79,9 @@ about:
            is read, Commands::serves_connections (only native main calls
            it) and the native create_backend_with_duration (a WASI one
            returns create_backend's refusal for `fnox lease create`);
+           from 1.53.0 also stored_secret (only the vault provider
+           writes a secret back) and child_stdin's async write_all
+           (tokio::process);
            proxy stays as a WASI stub for rules validation (0009)
       0004 the working directory (PWD when it is .'s device and inode,
            else the walk up ..; 1.46.0-2: not a stale PWD), HOME from
@@ -146,7 +151,7 @@ about:
            which 1.52.0 no longer passes through the base64 step
     cargo build --locked --release --bin fnox --target wasm32-wasip1
     with RUSTFLAGS --cfg tokio_unstable and SOURCE_DATE_EPOCH set to the
-    v1.52.0 commit time (source.epoch, 2026-12-07T23:26:12Z), so the
+    v1.53.0 commit time (source.epoch, 2026-12-15T07:09:40Z), so the
     build is byte-reproducible (homescoop#364), then wasm-opt -Oz
     (binaryen 133). No C toolchain. THIRD-PARTY-NOTICES.md from cargo metadata
     plus Rust's std and wasi-libc licences. 1.39.0-1 is certified and
@@ -325,3 +330,21 @@ about:
     as --source age files) are created private (0600) and kept so, as
     upstream does on Unix. The other patches are unchanged, and the
     cert runs with users enforce (homescoop#819).
+    1.53.0-1 rebases the series onto v1.53.0: 0003 stopped at
+    azure_token.rs and lib.rs, and 0015 at temp_file_secrets.rs, where
+    upstream now creates as_file files private with random names; its
+    refusal sits above the new code with the same lines. 0002 and 0003
+    gate the new saved Vault login, stored_secret and child_stdin as
+    above. 0001, 0005, 0006, 0011 and 0018 need new positions or
+    contexts only, and the other patches are unchanged, 0022 included:
+    upstream's new create modes are for Unix and for as_file files,
+    which this build never writes. Security patches 0006, 0007, 0008,
+    0010, 0012, 0013, 0016, 0018, 0019, 0020 and 0021 keep the same
+    added and removed lines. No provider, spawn, network path or way to
+    hand out a secret is new on WASI. The saved Vault login and its
+    write-back, Bitwarden, Bitwarden Secrets Manager and Infisical, the
+    provider CLIs' stdin handling, push targets, the daemon's cache
+    reuse across --if-missing, Azure token leases, Touch ID and the
+    landlock sandbox are native-only and stay compiled out. source.epoch
+    is the v1.53.0 tag's commit time; build.sh's usage-test notice moves
+    to 7.6.0 (the same LICENSE, f68207e9...).

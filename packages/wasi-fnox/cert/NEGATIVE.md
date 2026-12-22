@@ -261,3 +261,15 @@ AssertionError [ERR_ASSERTION]: fnox set --source creates the source file 0600 u
 users.mjs fails on 1.52.0-1 at the mode of cone's age source file in `/srv/cone` (`644 1001:1001 secrets/AGEKEY.age`, expected 600).
 
 The head build passes cert/modes.mjs, cert/users.mjs, cert/shell.mjs and the rest of the cert, with users enforce.
+
+## 1.53.0-1: what 1.53.0 adds stays compiled out
+
+Before the rebase, the series didn't apply to v1.53.0: `git apply` stopped 0003 at `crates/fnox-core/src/lease_backends/azure_token.rs` and `crates/fnox-core/src/lib.rs` (host-build on the Renovate head).
+
+fnox 1.53.0 keeps a Vault `credential_command` login in a secret and renews it (upstream #1379, #1383), creates `as_file` files private with random names and hands Bitwarden and Infisical tokens to their CLIs through the environment (#1380), lets daemon reads use values cached under a stricter `--if-missing` (#1373), fixes Bitwarden collections and Bitwarden Secrets Manager field references (#1376, #1382), and reports a provider CLI's own error when it exits without reading its stdin (#1364). None of that code runs in the WASI build: the providers, push targets and the daemon are compiled out, and an `as_file` secret is refused before a file is made.
+
+So cert/native-only.mjs pins what must not change, and the published 1.52.0-2 passes it (slicc-kernel 1.175.0, Node entry, 2026-12-22). The only new behaviour 1.52.0-2 fails is the version, at the checklist's first assertion; CI's cert job runs it (`negatives` in meta.json):
+
+```text
+AssertionError [ERR_ASSERTION]: --version names the recipe's 1.53.0: fnox 1.52.0
+```

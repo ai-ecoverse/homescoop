@@ -47,10 +47,10 @@ index e99c9a4..c13ab40 100644
      // Plugin Errors
      // ========================================================================
 diff --git a/crates/fnox-core/src/lib.rs b/crates/fnox-core/src/lib.rs
-index 16a6a23..d7e0757 100644
+index 5da1bec..03eeda6 100644
 --- a/crates/fnox-core/src/lib.rs
 +++ b/crates/fnox-core/src/lib.rs
-@@ -31,6 +31,7 @@ pub mod library;
+@@ -32,6 +32,7 @@ pub mod library;
  pub mod plugins;
  pub mod provider_layers;
  pub mod providers;
@@ -59,7 +59,7 @@ index 16a6a23..d7e0757 100644
  pub mod push_targets;
  pub mod read_timeout;
 diff --git a/crates/fnox-core/src/providers/mod.rs b/crates/fnox-core/src/providers/mod.rs
-index 06c58f6..42c0cd1 100644
+index caa8727..73ceb28 100644
 --- a/crates/fnox-core/src/providers/mod.rs
 +++ b/crates/fnox-core/src/providers/mod.rs
 @@ -81,6 +81,7 @@ pub mod proton_pass;
