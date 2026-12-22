@@ -313,6 +313,7 @@ export const MAX_UPLOAD = 64 * 1024 * 1024
 const PROMPT_UNSUPPORTED = 'Interactive prompts are not supported in slicc; for an npm one-time password re-run with --otp <code>'
 const SCRIPTS_UNSUPPORTED = 'Lifecycle scripts cannot run in slicc yet; install with --ignore-scripts'
 const WRITE_METHODS = new Set(['PUT', 'DELETE', 'PATCH'])
+const CONDITIONAL_HEADERS = new Set(['if-none-match', 'if-modified-since'])
 const SYNTHETIC = 0x40000000
 const SYNTHETIC_DIR = '/tmp/.wasi-pnpm'
 const DEFERRED = 0x40000000
@@ -739,6 +740,12 @@ function createHost (ctx) {
     } catch {}
   }
 
+  function sendableHeaders (headers) {
+    const pairs = headerPairs(headers)
+    const unconditional = pairs.filter(([name]) => !CONDITIONAL_HEADERS.has(name.toLowerCase()))
+    return unconditional.length < pairs.length && corsOnly() ? unconditional : pairs
+  }
+
   function networkRequest (request) {
     let url
     try {
@@ -754,7 +761,7 @@ function createHost (ctx) {
       op: 'net-request',
       url: url.href,
       method: request.method ?? 'GET',
-      headers: headerPairs(request.headers),
+      headers: sendableHeaders(request.headers),
       body: request.binary,
       timeoutMs: request.timeoutMs,
       totalTimeoutMs: request.totalTimeoutMs,

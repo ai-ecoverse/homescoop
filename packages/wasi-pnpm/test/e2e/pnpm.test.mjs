@@ -23,6 +23,7 @@ const corsTransport = () => {
   const base = nodeTransport()
   return { traits: { ...base.traits, crossOrigin: 'cors' }, fetch: request => base.fetch(request) }
 }
+const PREFLIGHT_FREE = new Set(['accept', 'user-agent'])
 
 async function stage (kernel, name) {
   const base = PACKAGES[name]
@@ -191,6 +192,41 @@ test('pnpm names the missing piece for git dependencies', async () => {
     }
   }
 })
+
+for (const crossOrigin of ['cors', 'any']) {
+  test(`pnpm installs a version its saved metadata does not know, crossOrigin ${crossOrigin}`, async () => {
+    const registry = await startRegistry()
+    const day = 24 * 3600 * 1000
+    registry.add('tiny-up', '1.0.0', {}, {}, { published: new Date(Date.now() - 3 * day) })
+    const base = nodeTransport()
+    const extra = []
+    const transport = {
+      traits: { ...base.traits, crossOrigin },
+      fetch (request) {
+        const names = request.headers.map(([name]) => name.toLowerCase()).filter(name => !PREFLIGHT_FREE.has(name))
+        extra.push(...names)
+        if (crossOrigin === 'cors' && names.length > 0) throw Object.assign(new Error('not allowed by CORS'), { status: 502 })
+        return base.fetch(request)
+      },
+    }
+    const kernel = await kernelWith(['wasi-pnpm'], { transport })
+    const add = async version => {
+      const result = await kernel.run(['pnpm', 'add', `tiny-up@${version}`, '--registry', registry.base, '--config.fetch-retries=0'], { cwd: '/home/app' })
+      assert.equal(result.status, 0, output(result))
+      assert.equal(JSON.parse(new TextDecoder().decode(await kernel.readFile('/home/app/node_modules/tiny-up/package.json'))).version, version)
+    }
+    try {
+      await writeJson(kernel, '/home/app/package.json', { name: 'app', version: '1.0.0' })
+      await add('1.0.0')
+      registry.add('tiny-up', '1.1.0', {}, {}, { published: new Date(Date.now() - 2 * day) })
+      await add('1.1.0')
+      assert.deepEqual([...new Set(extra)], crossOrigin === 'cors' ? [] : ['if-modified-since'])
+    } finally {
+      kernel.terminate()
+      await registry.close()
+    }
+  })
+}
 
 test('pnpm refuses publish and git on a CORS-only transport', async () => {
   const kernel = await kernelWith(['wasi-pnpm', 'wasm-git', 'wasm-tls-engine'], { transport: corsTransport() })

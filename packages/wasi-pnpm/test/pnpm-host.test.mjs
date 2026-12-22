@@ -528,6 +528,17 @@ test('pnpm_host network.request submits net-request and answers with the head', 
   assert.equal(host.response_read(id, 8192, 100), -2)
 })
 
+test('pnpm_host network.request leaves out conditional headers where only the page\'s fetch carries it', () => {
+  const headers = [['accept', 'application/json'], ['If-Modified-Since', 'Tue, 14 Apr 2026 14:26:12 GMT'], ['if-none-match', '"abc"']]
+  for (const [traits, sent] of [[{ crossOrigin: 'cors' }, headers.slice(0, 1)], [{ crossOrigin: 'any' }, headers], [undefined, headers]]) {
+    const ctx = fakeContext()
+    ctx.traits = traits
+    const { pnpm_host: host } = createImports(ctx)
+    host.operation_start(...put(ctx, 64, JSON.stringify({ operation: 'network.request', url: 'https://registry.npmjs.org/is-odd', method: 'GET', headers })))
+    assert.deepEqual(ctx.submitted[0].request.headers, sent, JSON.stringify(traits))
+  }
+})
+
 test('pnpm_host stream.read, resource.close and transport errors', () => {
   const ctx = fakeContext()
   const { pnpm_host: host } = createImports(ctx)
