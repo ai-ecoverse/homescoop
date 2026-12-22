@@ -59,6 +59,8 @@ test('a needs-hand comment for an older head does not block a new one', () => {
 test('packagesOf, strayPaths and recipeSha', () => {
   assert.deepEqual(packagesOf(['packages/b/recipe.yaml', 'packages/a/recipe.yaml']), ['a', 'b']);
   assert.deepEqual(packagesOf(['packages/a/build.sh']), ['a'], 'some bundled sources are pinned in build.sh');
+  assert.deepEqual(packagesOf(['packages/a/Cargo.lock', 'packages/a/Cargo.toml']), ['a']);
+  assert.equal(packagesOf(['crates/Cargo.lock']), null, 'the shared crates are no package');
   assert.equal(packagesOf([]), null);
   assert.deepEqual(strayPaths(['README.md', 'packages/a/recipe.yaml', 'packages/a/package/package.json', 'packages/a/package/README.md', 'packages/a/build.sh', 'packages/b/recipe.yaml'], ['a']), ['packages/a/build.sh', 'packages/b/recipe.yaml']);
   assert.deepEqual(strayPaths(['packages/a/cert/x.mjs'], ['a']), ['packages/a/cert/x.mjs'], 'a spec is written only by the version refresh');

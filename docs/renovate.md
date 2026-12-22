@@ -59,7 +59,8 @@ Before it, the refresh waited for the coordinator agent, and bumps stalled for
 days when it was down (#2083, #2085 and #2087 in November 2026).
 
 It picks an open PR by Renovate (not a draft, not from a fork, on a
-`renovate/` branch) that changes only `packages/*/recipe.yaml` and `build.sh`, whose commits
+`renovate/` branch) that changes only a package's `recipe.yaml`, `build.sh`,
+`Cargo.toml` and `Cargo.lock`, whose commits
 are all Renovate's and whose `recipe-sha` check failed on that head. For each,
 in a temporary worktree, it rebases onto main (so the branch's own scripts,
 which the `recipe-sha` job runs, are main's), runs the printed command for each
@@ -448,7 +449,10 @@ Follow the projects' own announcements for those.
 repository, so every `path` dependency has to exist there. `build.sh` copies
 `crates/` next to a program only for the build, so the package keeps a link:
 `packages/wasi-dig/homescoop-crates/wasix-net` → `crates/wasix-net`. Without it
-cargo fails, and the update stays on the dashboard with no pull request.
+cargo fails, and the update stays on the dashboard with no pull request. A changed
+`Cargo.lock` changes the program, so the `recipe-sha` check fails while the package
+still has main's version, and the refresh then sets the next `-N`. Renovate follows
+only the crates a `Cargo.toml` names, not the ones they bring in.
 Retired recipes are in `ignorePaths`, because `enabled: false` in a rule doesn't
 stop a security update. `scripts/test/renovate-cargo.test.mjs` checks both.
 
