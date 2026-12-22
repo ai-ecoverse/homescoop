@@ -145,6 +145,7 @@ The `cert` job runs these rows itself (`negatives` in meta.json). The published 
 - **`cert/lockfile.mjs`:** a package that lists the same dependency under `dependencies` and `peerDependencies` has no `peerDependencies` in pnpm-lock.yaml. All other lines of the lockfile are the same.
 - **`cert/pinned-registry.mjs`:** `--registry` doesn't reach the resolution of pnpm's own pin, so the command fails with registry.npmjs.org unreachable.
 - **`cert/update-readers.mjs`:** a package new to node_modules is filled in place, so a reader sees it half there.
+- **`cert/trust-lockfile.mjs`** (12.9.1-23): a plain install after one with `--trust-lockfile` says "Already up to date" and doesn't check the lockfile. A build of 12.29.0-1 without patches/0017 fails the same spec one step earlier: a repeat install with the flag prints `Progress: resolved 1, reused 1` and looks up every file of the packages in the store.
 
 12.9.1-22 passes `base-set.mjs`, `global.mjs`, `layers.mjs` and `in-place-update.mjs`. They pin down what has to stay the same.
 

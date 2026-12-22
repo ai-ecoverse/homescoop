@@ -51,5 +51,6 @@ about:
     parking_lot_core's panicking wasm parker.
     12.29.0-1 drops 0001 (upstream builds parking_lot_core with `nightly`
     now), 0002 (no checkout path in the source any more), 0010 and 0011
-    (upstream replaces a package by renaming) and 0013 (a refused hard link
-    falls back to a copy on every platform).
+    (upstream replaces a package by renaming), 0013 (a refused hard link
+    falls back to a copy on every platform) and 12.9.1-23's 0015 (global
+    commands ignore the current folder's settings since 12.23.0).
