@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-tls-engine",
-  "version": "4.3.0-3",
+  "version": "4.3.0-4",
   "description": "Secure (TLS) network connections for slicc.",
   "license": "Apache-2.0 AND MPL-2.0",
   "type": "module",
@@ -45,9 +45,9 @@
     "tls": {
       "roots": {
         "file": "dist/roots.der",
-        "source": "https://curl.se/ca/cacert-2026-09-25.pem",
-        "date": "2026-09-25",
-        "sha256": "a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505",
+        "source": "https://curl.se/ca/cacert-2026-12-03.pem",
+        "date": "2026-12-03",
+        "sha256": "e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12",
         "license": "MPL-2.0"
       }
     }

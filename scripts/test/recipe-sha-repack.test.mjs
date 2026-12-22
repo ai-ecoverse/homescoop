@@ -7,6 +7,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -19,7 +20,7 @@ function fixture({ pin, repack = true, allow = '', issues = {}, attested = {}, v
   for (const f of ['refresh-recipe-sha.mjs', 'read-recipe.mjs', 'source-tree.mjs']) copyFileSync(join(scripts, f), join(dir, 'scripts', f));
   if (allow) writeFileSync(join(dir, 'scripts/recipe-sha-allowlist.txt'), allow);
   const src = join(dir, 'src-1.0.tar.gz');
-  writeFileSync(src, 'source bytes\n');
+  writeFileSync(src, gzipSync('source bytes\n'));
   mkdirSync(join(dir, 'packages/fx'), { recursive: true });
   const recipe = [
     'name: fx',
@@ -127,7 +128,7 @@ test('a new non-repack (no recipe at the base) with an empty pin is filled in; s
     const r = f.run();
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.match(r.stdout, /url changed against main: \(new\)/);
-    assert.ok(f.read().includes(sha(Buffer.from('source bytes\n'))));
+    assert.ok(f.read().includes(sha(gzipSync('source bytes\n'))));
   } finally {
     rmSync(f.dir, { recursive: true, force: true });
   }

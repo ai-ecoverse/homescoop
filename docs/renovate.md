@@ -64,12 +64,14 @@ are all Renovate's and whose `recipe-sha` check failed on that head. For each,
 in a temporary worktree, it rebases onto main (so the branch's own scripts,
 which the `recipe-sha` job runs, are main's), runs the printed command for each
 touched recipe with `RECIPE_SHA_BASE=origin/main` (and, for an unkernel bump,
-`scripts/refresh-unkernel-meta.mjs`, and for an azure-cli bump,
-`scripts/refresh-azure-cli-lock.mjs`, both below), and commits only
+`scripts/refresh-unkernel-meta.mjs`, for an azure-cli bump,
+`scripts/refresh-azure-cli-lock.mjs`, and for a bump of tls-engine or
+wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, all below), and commits only
 `packages/<pkg>/recipe.yaml`, `package/package.json`, `package/README.md` and
 `README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
 and the images' `package/LICENSE`; for azure-cli also
-`packages/azure-cli/wheels.lock`) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
+`packages/azure-cli/wheels.lock`; for wasix-openssl-cli also
+`package/SOURCES.md`) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
 Renovate keeps rebasing the branch; a Renovate rebase drops the commit and the
 next run writes it again). It pushes with `--force-with-lease` against the head
 it read, so a push that races Renovate or a queued PR is refused and retried
@@ -237,6 +239,19 @@ them would hand, since only azure-cli's refresh may write its files.
 lock.py and a stub uv, and runs the real lock.py against stubbed PyPI, npm and
 uv, with no network.
 
+**A curl-cacert bump releases both packages that ship the roots.** tls-engine
+and wasix-openssl-cli pin the same `sources.roots`, and their builds check the
+date and sha256 in `package.json`, which nothing wrote before #2828. After the
+sha256 refresh, `node scripts/refresh-cacert-meta.mjs` (through `gate.mjs`,
+`cacert-meta: PASS`) writes the new date and sha256 to `slicc.tls.roots`,
+`homescoop.roots`, both READMEs, `SOURCES.md` and the recipe's notes, and gives
+each package its next `-N` (unless its upstream moved in the same PR). It fails
+closed, and writes nothing, when the two recipes' roots differ or a file doesn't
+name the old bundle. When the roots haven't moved it changes nothing. The
+certs' real chains then show whether a root they end in is gone; that stays with
+a person. `scripts/test/cacert-meta-refresh.test.mjs` runs a bump on the
+packages' own files.
+
 The PR run downloads the expanded URL and checks the PR branch's `sha256`
 (see above), and also refreshes sha256 in the host-build checkout. A bump whose patches no
 longer apply fails at `homescoop_apply_patches` with a patch error, not
@@ -277,22 +292,23 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | --- | --- | --- |
 | aws-cli | `aws/aws-cli` | github-tags, `2.x` only (renovate.json: the repo tags v1 too); the recipe pins AWS's source distribution, and build.sh checks the recipe's wheels against its `system-sandbox-lock.txt`, so a bump that moves a dependency fails until the wheel `sources:` follow |
 | azure-cli | PyPI `azure-cli` | `pypi`; the recipe pins upstream's `requirements.py3.Linux.txt` and `trim_sdk.py` at the release tag (the sha256 refresh fills both). A bump also needs `wheels.lock` rewritten by `src/lock.py` (uv and the network): build.sh refuses a lock made for another release, and the refresh runs it (`scripts/refresh-azure-cli-lock.mjs`, #2453, above). The native packages (cryptography, PyNaCl, bcrypt, pyOpenSSL, cffi, pycparser) are the `@ai-ecoverse/py-*` pins in its `package.json`, not PyPI files: the lock names them, so a bump fetches no wheel for them, and moving one of those pins needs `lock.py` again too. `can-launch-browser-wasi.patch` may need a refresh |
-| bash | savannah `bash.git` | tags `bash-X.Y` |
+| bash | savannah `bash.git` | tags `bash-X.Y`; upstream's official patches have no tags, so the audit (below) reports them |
 | cmake | `Kitware/CMake` | github-releases |
 | coreutils | savannah `coreutils.git` | |
 | binutils | `mirrors.kernel.org/gnu/binutils/` | `custom.binutils` (directory listing, with each tarball's date): tags are `binutils-2_47` |
-| curl | `curl/curl` | `custom.curl` (GitHub's releases API): tags are `curl-X_Y_Z` |
+| curl | `curl/curl`; its Mbed TLS is `Mbed-TLS/mbedtls` | `custom.curl` (GitHub's releases API): tags are `curl-X_Y_Z`; Mbed TLS (`sources.mbedtls`) is github-releases, `3.6.x` only (the LTS line), and a bump of it alone needs curl's next `-N` |
 | diffutils | savannah `diffutils.git` | |
+| file | `astron.com/pub/file/` | `custom.file` (directory listing): tags are `FILEX_Y` |
 | freetype | gitlab.freedesktop.org `freetype/freetype` | `custom.freetype` (GitLab's tags API): tags are `VER-X-Y-Z` |
 | gawk | savannah `gawk.git` | |
 | gcloud-cli | `gs://cloud-sdk-release` | `custom.google-cloud-sdk` (Cloud Storage's listing of Google's release archive, with each upload's time); the recipe pins `components-v<version>.json`, and build.sh checks each component tarball against it |
-| git | `git/git` | github-releases |
+| git | `kernel.org/pub/software/scm/git/` | `custom.git` (directory listing): git/git has tags but no releases, and a tag's date can be a week before the release |
 | gmake | savannah `make.git` | |
 | grep | savannah `grep.git` | |
 | gzip | savannah `gzip.git` | |
 | imagemagick | `ImageMagick/ImageMagick` | loose versioning |
 | lcms2 | `mm2/Little-CMS` | tags `lcms2.*` |
-| less | `gwsw/less` | tags `vNNN` |
+| less | `gwsw/less` | github-tags, only `vNNN-rel` (released for general use), 713 or later |
 | libjpeg-turbo | `libjpeg-turbo/libjpeg-turbo` | github-releases |
 | libpng | `pnggroup/libpng` | github-tags; locked to 1.6.x |
 | libtiff | `libsdl-org/libtiff` | github-tags (GitHub mirror) |
@@ -312,6 +328,10 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-newrelic | `newrelic/newrelic-cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
+| wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 21.x only until wasi-zig moves |
+| wasi-typescript | npm `typescript` | microsoft/typescript-go is archived; a bump also moves `source.url` to microsoft/TypeScript |
+| wasi-zig | `ziglang.org/download/index.json` | `custom.zig`: Zig left GitHub after 0.15; no automerge |
+| which | `mirrors.kernel.org/gnu/which/` | `custom.which` (directory listing): savannah has no tags |
 | xxd | `vim/vim` | tags `vX.Y.Z` (vim patch level) |
 | zlib | `madler/zlib` | github-releases |
 
@@ -350,6 +370,24 @@ gitlab.com, whose API gives dates. That rule opens the PR at once
 check the release's age by hand before queueing it.
 `scripts/test/renovate-ranges.test.mjs` fails for a recipe whose datasource is
 in neither group.
+
+**The audit.** Renovate says nothing when it finds no releases for a pin, or
+never a newer one: git 2.55.1, a security release, was missed that way
+(#2800). Every Monday `renovate-audit.yml` runs `scripts/renovate-audit.mjs`,
+which looks every pin up with Renovate's own code and files one issue, or
+updates it, when
+
+- a lookup fails, finds no releases, or doesn't find the version we ship;
+- Renovate reads that version as a prerelease, so it offers no newer one;
+- the GitHub repository a pin reads is archived;
+- a leftover branch blocks an update ("PR Edited (Blocked)" in the dashboard);
+- bash has official patches that `packages/bash` doesn't name.
+
+It closes the issue once everything is fine. It can't see an upstream that moved
+away and left its old, unarchived repository with the version we ship. To run it
+now: `gh workflow run renovate-audit.yml`. To fix a pin without touching its
+recipe, which would make the package publishable, add a rule to `renovate.json`
+that overrides its datasource, as for git.
 
 Intentionally untracked: `ffmpeg` (retired), `zip` (Info-ZIP 3.0 frozen),
 `magick-native` (removed — ABI mismatch with `@imagemagick/magick-wasm`;

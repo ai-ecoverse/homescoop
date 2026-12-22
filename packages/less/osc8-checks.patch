@@ -1,0 +1,130 @@
+--- a/line.c
++++ b/line.c
+@@ -612,6 +612,13 @@
+ 	return pansi;
+ }
+ 
++static lbool osc8_control_char(LWCHAR ch)
++{
++	if (utf_mode && !is_ascii_char(ch))
++		return (ch >= 0x80 && ch <= 0x9F);
++	return control_char(ch);
++}
++
+ /*
+  * Determine whether the next char in an ANSI escape sequence
+  * ends the sequence.
+@@ -634,6 +641,8 @@
+ 			pansi->ostate = OSC8_PARAMS;
+ 		return ANSI_MID;
+ 	case OSC8_PARAMS:
++		if (osc8_control_char(ch))
++			return ANSI_ERR;
+ 		if (ch == ';')
+ 			pansi->ostate = OSC8_URI;
+ 		return ANSI_MID;
+@@ -646,6 +655,8 @@
+ 		}
+ 		if (ch == ESC)
+ 			pansi->ostate = OSC8_ST_ESC;
++		else if (osc8_control_char(ch))
++			return ANSI_ERR;
+ 		return ANSI_MID;
+ 	case OSC8_ST_ESC:
+ 		if (ch != '\\') 
+@@ -662,7 +673,7 @@
+ 	/* Check for SGR sequences */
+ 	if (is_ansi_middle(ch))
+ 		return ANSI_MID;
+-	if (is_ansi_end(ch))
++	if (is_ansi_end(ch) && pansi->oindex < 2)
+ 		return ANSI_END;
+ 	return ANSI_ERR;
+ }
+@@ -802,14 +813,14 @@
+ 
+ 	/* Add the char to the buf, even if we will left-shift it next. */
+ 	inc_end_column(w);
++	if (cshift < hshift && a == AT_ANSI)
++		xbuf_add_data(&shifted_ansi, (constant unsigned char *) rep, replen);
+ 	for (i = 0;  i < replen;  i++)
+ 		add_linebuf(*rep++, a, 0);
+ 
+ 	if (cshift < hshift)
+ 	{
+ 		/* We haven't left-shifted enough yet. */
+-		if (a == AT_ANSI)
+-			xbuf_add_char(&shifted_ansi, (char) ch); /* Save ANSI attributes */
+ 		if (linebuf.end > linebuf.print)
+ 		{
+ 			/* Shift left enough to put last byte of this char at print-1. */
+@@ -1022,6 +1033,22 @@
+ 	return (0);
+ }
+ 
++static void remove_ansi(void)
++{
++	constant char *start = (cshift < hshift) ? xbuf_char_data(&shifted_ansi): linebuf.buf;
++	size_t *end = (cshift < hshift) ? &shifted_ansi.end : &linebuf.end;
++	constant char *p = start + *end;
++	int escs = (ansi_osc8_state(line_ansi) == OSC8_ST_ESC) ? 1 : 0;
++	LWCHAR bch;
++	do {
++		bch = step_charc(&p, -1, start);
++	} while (p > start && (!IS_CSI_START(bch) || escs-- > 0));
++	*end = ptr_diff(p, start);
++	xbuf_reset(&last_ansi);
++	ansi_done(line_ansi);
++	line_ansi = NULL;
++}
++
+ static int store_ansi(LWCHAR ch, constant char *rep, POSITION pos)
+ {
+ 	switch (ansi_step(line_ansi, ch))
+@@ -1034,29 +1061,19 @@
+ 		break;
+ 	case ANSI_END:
+ 		STORE_CHAR(ch, AT_ANSI, rep, pos);
+-		ansi_done(line_ansi);
+-		line_ansi = NULL;
+-		xbuf_add_char(&last_ansi, (char) ch);
+-		xbuf_set(&last_ansis[curr_last_ansi], &last_ansi);
+-		xbuf_reset(&last_ansi);
+-		curr_last_ansi = (curr_last_ansi + 1) % NUM_LAST_ANSIS;
+-		break;
+-	case ANSI_ERR:
++		if (ansi_osc8_state(line_ansi) == OSC8_NOT)
+ 		{
+-			/* Remove whole unrecognized sequence.  */
+-			constant char *start = (cshift < hshift) ? xbuf_char_data(&shifted_ansi): linebuf.buf;
+-			size_t *end = (cshift < hshift) ? &shifted_ansi.end : &linebuf.end;
+-			constant char *p = start + *end;
+-			LWCHAR bch;
+-			do {
+-				bch = step_charc(&p, -1, start);
+-			} while (p > start && !IS_CSI_START(bch));
+-			*end = ptr_diff(p, start);
++			xbuf_add_char(&last_ansi, (char) ch);
++			xbuf_set(&last_ansis[curr_last_ansi], &last_ansi);
++			curr_last_ansi = (curr_last_ansi + 1) % NUM_LAST_ANSIS;
+ 		}
+ 		xbuf_reset(&last_ansi);
+ 		ansi_done(line_ansi);
+ 		line_ansi = NULL;
+ 		break;
++	case ANSI_ERR:
++		remove_ansi();
++		break;
+ 	default:
+ 		break;
+ 	}
+@@ -1222,6 +1239,9 @@
+ 		 */
+ 		(void) do_append(pendc, NULL, pendpos);
+ 
++	if (line_ansi != NULL)
++		remove_ansi();
++
+ 	if (chopped && rscroll_char)
+ 	{
+ 		char rscroll_utf8[MAX_UTF_CHAR_LEN+1];

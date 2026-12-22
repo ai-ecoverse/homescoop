@@ -31,6 +31,44 @@ export function githubArchive(url) {
   return null;
 }
 
+const MAGIC = [
+  ['a gzip archive', 0, '1f8b'],
+  ['an xz archive', 0, 'fd377a585a00'],
+  ['a bzip2 archive', 0, '425a68'],
+  ['a zstd archive', 0, '28b52ffd'],
+  ['a zip archive', 0, '504b0304'],
+  ['a zip archive', 0, '504b0506'],
+  ['a deb archive', 0, '213c617263683e0a'],
+  ['a tar archive', 257, '7573746172'],
+];
+const HTML = /^(?:\u00ef\u00bb\u00bf)?\s*(?:<\?xml[^>]*>\s*)?(?:<!--[^]*?-->\s*)*<(?:!doctype\s+html|html|head|body|title|meta|script|style)\b/i;
+
+export function bodyKind(file) {
+  const { size } = statSync(file);
+  if (!size) return { size, what: 'empty', archive: false, html: false };
+  const buf = Buffer.alloc(Math.min(size, 4096));
+  const fd = openSync(file, 'r');
+  readSync(fd, buf, 0, buf.length, 0);
+  closeSync(fd);
+  for (const [what, at, hex] of MAGIC) {
+    if (buf.subarray(at, at + hex.length / 2).toString('hex') === hex) return { size, what, archive: true, html: false };
+  }
+  if (!buf.includes(0) && HTML.test(buf.toString('latin1'))) return { size, what: 'an HTML page, not an archive', archive: false, html: true };
+  let text = !buf.some((b) => b < 0x20 && !(b >= 0x09 && b <= 0x0d) && b !== 0x1b);
+  try {
+    new TextDecoder('utf-8', { fatal: true }).decode(buf, { stream: size > buf.length });
+  } catch {
+    text = false;
+  }
+  return text ? { size, what: 'text, not an archive', archive: false, html: false } : { size, what: 'unrecognised binary data', archive: null, html: false };
+}
+
+export function isSourceBody(url, body) {
+  const path = String(url).replace(/[?#].*$/, '');
+  if (body.html) return /\.x?html?$/i.test(path);
+  return body.archive !== false || !(/\.(?:tar|tar\.[a-z0-9]+|tgz|txz|tbz2?|zip|whl|crate|deb)$/i.test(path) || githubArchive(url));
+}
+
 const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0' };
 
 /**

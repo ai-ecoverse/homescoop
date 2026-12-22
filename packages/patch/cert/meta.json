@@ -8,7 +8,7 @@
     "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "checklist": [
-    "patch --version: GNU patch 2.8",
+    "patch --version: GNU patch and the package's homescoop.upstream",
     "--dry-run -p1: 'checking file', file unchanged",
     "-p1 apply: 'patching file', new content",
     "--forward on an applied patch: 'Reversed (or previously applied)', hunk ignored, .rej, rc 1",
@@ -16,7 +16,16 @@
     "a failed hunk: 'Hunk #1 FAILED at 1.', .rej (exact) and .orig, rc 1",
     "-b: .orig backup with the original content",
     "missing patch file: 'Can't open patch file', rc 2",
+    "a patch that deletes a file outside the working directory, and which doesn't exist, with -t (2.8.1, CVE-2026-115207): 'Ignoring potentially dangerous file name', rc 1, and nothing is created. 2.8.0-6 assumes -R and creates the file (negatives)",
     "the installed package's LICENSE is the GNU GPL v3, and THIRD-PARTY-NOTICES.md is present",
-    "cert/users.mjs (users enforce, homescoop#1851, #1184): as cone (kernel.users.add), patch -b -p1 and -R in ~, and the patched file and .orig are cone's; on root's 0644 file in root's 0755 directory, cone's patch prints 'File src/f.txt is read-only; trying to patch anyway' and fails, rc 2, with \"patch: **** Can't create temporary file src/f.txt.o… : Permission denied\", and the file is left as it was; root's 0600 patch file is rc 2 \"Can't open patch file ../root.patch : Permission denied\"; as bob, behind cone's 0700 home, patch /home/cone/mine/src/f.txt is rc 2 \"Can't create temporary file … : Permission denied\", -d /home/cone/mine is rc 2 \"Can't change to directory /home/cone/mine : Permission denied\", cone's patch file is rc 2 \"Can't open patch file /home/cone/fix.patch : Permission denied\", and cone's file stays as it was, still cone's; root patches its own file. Native GNU patch 2.8 gives the same bytes, run as a non-root user"
+    "cert/users.mjs (users enforce, homescoop#1851, #1184): as cone (kernel.users.add), patch -b -p1 and -R in ~, and the patched file and .orig are cone's; on root's 0644 file in root's 0755 directory, cone's patch prints 'File src/f.txt is read-only; trying to patch anyway' and fails, rc 2, with \"patch: **** Can't create temporary file src/f.txt.o… : Permission denied\", and the file is left as it was; root's 0600 patch file is rc 2 \"Can't open patch file ../root.patch : Permission denied\"; as bob, behind cone's 0700 home, patch /home/cone/mine/src/f.txt is rc 2 \"Can't create temporary file … : Permission denied\", -d /home/cone/mine is rc 2 \"Can't change to directory /home/cone/mine : Permission denied\", cone's patch file is rc 2 \"Can't open patch file /home/cone/fix.patch : Permission denied\", and cone's file stays as it was, still cone's; root patches its own file. Native GNU patch 2.8.1 gives the same bytes, run as a non-root user"
+  ],
+  "negatives": [
+    {
+      "version": "2.8.0-6",
+      "specs": ["checklist.mjs"],
+      "expect": "patch wrote /home/patch/outside, outside its working directory: rc=0",
+      "why": "GNU patch 2.8 creates files outside its working directory (CVE-2026-115207)"
+    }
   ]
 }

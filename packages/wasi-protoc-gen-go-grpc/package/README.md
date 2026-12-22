@@ -16,7 +16,7 @@ plugins:
 ```
 
 `bin/protoc-gen-go-grpc.wasm` is built by homescoop from grpc-go cmd/protoc-gen-go-grpc v1.6.2 (commit `1c63fa5`)
-with Go 1.26.7 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`), unchanged.
+with Go 1.26.12 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`), unchanged.
 SLICC's wasm realm cannot start plugins, so there buf says it needs
 slicc-kernel; use the remote plugin (`remote: buf.build/grpc/go`) instead.
 

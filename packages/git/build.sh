@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Git 2.55.0 for slicc — local ops + HTTP(S) remotes via homescoop libcurl.
 set -euo pipefail
 ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
@@ -21,13 +20,42 @@ for need in libmbedtls.a libmbedx509.a libmbedcrypto.a libeverest.a libp256m.a w
 done
 test -d "$PREFIX/include/curl" || { echo "missing curl headers in PREFIX" >&2; exit 1; }
 
+CURL_VER="$(sed -n 's/^#define LIBCURL_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/curl/curlver.h")"
+MBED_VER="$(strings "$PREFIX/lib/libmbedcrypto.a" | sed -n 's/^Mbed TLS \([0-9.]*\)$/\1/p' | sort -u)"
+ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
+for v in "$CURL_VER" "$MBED_VER" "$ZLIB_VER"; do
+  [[ "$v" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "git: no single version in PREFIX for curl '$CURL_VER', Mbed TLS '$MBED_VER' or zlib '$ZLIB_VER'" >&2; exit 1; }
+done
+echo "git-deps: PASS curl $CURL_VER, Mbed TLS $MBED_VER, zlib $ZLIB_VER"
+
+eval "$(bash "$ROOT/scripts/emscripten-tree.sh" "$WORK/git-em")"
+patch -d "$EMSCRIPTEN_TREE" -p1 --batch --no-backup-if-mismatch -s < "$ROOT/packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+if find "$EMSCRIPTEN_TREE" -name '*.rej' -o -name '*.orig' | grep -q .; then
+  echo "git: package patch leftovers in $EMSCRIPTEN_TREE" >&2
+  exit 1
+fi
+grep -q 'nlinks <= {{{ cDefs.SYMLOOP_MAX }}}' "$EMSCRIPTEN_TREE/src/lib/libfs.js"
+export EM_CONFIG="$EMSCRIPTEN_TREE_CONFIG"
+unset EM_CACHE
+export PATH="$EMSCRIPTEN_TREE:$PATH"
+[[ "$(command -v emcc)" == "$EMSCRIPTEN_TREE/emcc" && "$(command -v emmake)" == "$EMSCRIPTEN_TREE/emmake" ]] || { echo "git-toolchain: FAIL emcc is $(command -v emcc), not $EMSCRIPTEN_TREE/emcc" >&2; exit 1; }
+EMV="$(emcc -dumpversion)"
+[[ "$EMV" == 6.0.9* ]] || { echo "git-toolchain: FAIL emcc -dumpversion is $EMV, not 6.0.9" >&2; exit 1; }
+echo "git-toolchain: PASS emscripten $EMV on $("$EMSDK_RELEASE_LLVM/clang" --version | head -1)"
+
 SLICC_A="$WORK/libslicc-git.a"
 homescoop_slicc_archive "$SLICC_A" netfork
+emar d "$SLICC_A" slicc_pwd.o
+if emar t "$SLICC_A" | grep -q slicc_pwd; then
+  echo "git: $SLICC_A still has slicc_pwd.o, which clashes with the tree's musl getpwuid" >&2
+  exit 1
+fi
+SLICC_LINK="$(homescoop_slicc_keep_exports) $(homescoop_slicc_keep_spawn) -Wl,--whole-archive $SLICC_A -Wl,--no-whole-archive"
 
-export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain,sliccRunMain,sliccForkChild -sUSE_ZLIB=1 -lnodefs.js $(homescoop_slicc_fork_js_flags)"
+export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain,sliccRunMain,sliccForkChild -lnodefs.js $(homescoop_slicc_fork_js_flags)"
 CLI_LDFLAGS="$(homescoop_em_cli_ldflags)"
 CURL_LDFLAGS="$LIBCURL_A $PREFIX/lib/webcrypto-entropy.o $PREFIX/lib/libmbedtls.a $PREFIX/lib/libmbedx509.a $PREFIX/lib/libmbedcrypto.a $PREFIX/lib/libeverest.a $PREFIX/lib/libp256m.a"
-EXTLIBS="$(homescoop_slicc_link_archive "$SLICC_A") -sUSE_ZLIB=1"
+EXTLIBS="$SLICC_LINK $PREFIX/lib/libz.a"
 
 JOBS="${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 
@@ -64,7 +92,7 @@ GIT_MAKE_VARS=(
   NO_UNIX_SOCKETS=YesPlease NO_MMAP=YesPlease NO_REGEX=NeedsStartEnd
   "CURL_CFLAGS=-I$PREFIX/include"
   "CURL_LDFLAGS=$CURL_LDFLAGS"
-  CFLAGS="-O2 -sUSE_ZLIB=1 -I$PREFIX/include"
+  CFLAGS="-O2 -I$PREFIX/include"
   "LDFLAGS=$CLI_LDFLAGS"
   "EXTLIBS=$EXTLIBS"
 )
@@ -234,13 +262,14 @@ done
 
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "The git wasm modules statically link the following."
-homescoop_notice "curl / libcurl 8.22.0 (@ai-ecoverse/wasm-curl)" \
-  https://raw.githubusercontent.com/curl/curl/curl-8_22_0/COPYING 82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681
-homescoop_notice "Mbed TLS 3.6.5 (via @ai-ecoverse/wasm-curl; with Everest and p256-m)" \
-  https://raw.githubusercontent.com/Mbed-TLS/mbedtls/mbedtls-3.6.5/LICENSE 9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b \
-  https://raw.githubusercontent.com/Mbed-TLS/mbedtls/mbedtls-3.6.5/3rdparty/everest/README.md 96a16739f1453480c84b1c787f0d48ea15c1d307af0a2e9baea4d98b0f1d83f2 \
-  https://raw.githubusercontent.com/Mbed-TLS/mbedtls/mbedtls-3.6.5/3rdparty/p256-m/README.md 9708f7be7a7775254eacf8d7b3b2961e0905d203bda67c8be95e61c471664e39
-homescoop_notice "zlib 1.3.1 (emscripten port via -sUSE_ZLIB; same release as @ai-ecoverse/wasm-zlib)" \
-  https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE 845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243
+homescoop_notice "curl / libcurl $CURL_VER (@ai-ecoverse/wasm-curl)" \
+  "https://raw.githubusercontent.com/curl/curl/curl-${CURL_VER//./_}/COPYING" 82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681
+MBED_RAW="https://raw.githubusercontent.com/Mbed-TLS/mbedtls/mbedtls-$MBED_VER"
+homescoop_notice "Mbed TLS $MBED_VER (via @ai-ecoverse/wasm-curl; with Everest and p256-m)" \
+  "$MBED_RAW/LICENSE" 9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b \
+  "$MBED_RAW/3rdparty/everest/README.md" 96a16739f1453480c84b1c787f0d48ea15c1d307af0a2e9baea4d98b0f1d83f2 \
+  "$MBED_RAW/3rdparty/p256-m/README.md" 9708f7be7a7775254eacf8d7b3b2961e0905d203bda67c8be95e61c471664e39
+homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
+  "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
 homescoop_notice_emscripten
 echo "== git: staged → $HOMESCOOP_PKG/package"

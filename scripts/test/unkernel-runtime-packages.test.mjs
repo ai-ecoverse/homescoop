@@ -8,9 +8,10 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, join, matchesGlob, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { erofsFixtureGate } from './erofs-fixture-gate.mjs';
+import { recipePins } from './renovate-pins.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const recipe = (name) => JSON.parse(execFileSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), name, '--json'], { encoding: 'utf8' }));
@@ -32,10 +33,36 @@ test('wasm-unkernel, slicc-alpine and slicc-debian pin one unkernel release, and
     assert.equal(rootfs.image, `rootfs/${distro}.erofs`);
     assert.match(rootfs.id, new RegExp(`^${distro}-`));
   }
-  assert.doesNotMatch(readFileSync(join(root, 'renovate.json'), 'utf8'), /"unkernel"/, 'no rule splits the shared npm depName');
   for (const name of ['unkernel', 'slicc-alpine', 'slicc-debian']) {
     assert.match(readFileSync(join(root, 'packages', name, 'recipe.yaml'), 'utf8'), /^# renovate: datasource=npm depName=unkernel\nversion:/m, `${name}: one Renovate depName, so one branch bumps all three`);
   }
+});
+
+const RUNTIME = ['unkernel', 'slicc-alpine', 'slicc-debian'];
+const DECIDES_BRANCH = [
+  'groupName', 'groupSlug', 'additionalBranchPrefix', 'branchPrefix', 'branchTopic', 'branchName', 'separateMajorMinor', 'separateMinorPatch',
+  'enabled', 'allowedVersions', 'ignoreUnstable', 'respectLatest', 'minimumReleaseAge', 'minimumReleaseAgeBehaviour', 'schedule',
+];
+
+function splitting(config) {
+  const seen = recipePins(config).filter((p) => RUNTIME.includes(p.dir));
+  assert.deepEqual(seen.map((p) => p.dir).sort(), [...RUNTIME].sort());
+  const source = ({ datasource, depName, packageName, versioning, extractVersion }) => ({ datasource, depName, packageName, versioning, extractVersion });
+  for (const p of seen) assert.deepEqual(source(p), source(seen[0]), `${p.dir} reads another source than ${seen[0].dir}`);
+  return config.packageRules.filter((rule) => {
+    if (!rule.matchFileNames || !DECIDES_BRANCH.some((key) => key in rule)) return false;
+    const matched = seen.filter((p) => rule.matchFileNames.some((glob) => matchesGlob(p.packageFile, glob)));
+    return matched.length > 0 && matched.length < seen.length;
+  });
+}
+
+test('Renovate gives the three packages one source, one branch and one group, so one pull request bumps them all', () => {
+  const renovate = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
+  assert.deepEqual(splitting(renovate), []);
+  const split = { matchFileNames: ['packages/slicc-alpine/recipe.yaml'], groupName: 'alpine' };
+  assert.deepEqual(splitting({ ...renovate, packageRules: [...renovate.packageRules, split] }), [split]);
+  const together = { matchFileNames: ['packages/{unkernel,slicc-alpine,slicc-debian}/recipe.yaml'], groupName: 'unkernel' };
+  assert.deepEqual(splitting({ ...renovate, packageRules: [...renovate.packageRules, together] }), []);
 });
 
 test('the three packages name that release in homescoop.source, LICENSE and README, and wasm-unkernel keeps the recipe\'s npm integrity', () => {

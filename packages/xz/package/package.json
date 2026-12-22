@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-xz",
-  "version": "5.8.4-8",
+  "version": "5.8.5-1",
   "description": "XZ and LZMA compression tools, with xzgrep, xzdiff and xzless.",
   "license": "0BSD AND GPL-2.0-or-later",
   "repository": {
@@ -20,7 +20,7 @@
     "@ai-ecoverse/wasm-diffutils": "*",
     "@ai-ecoverse/wasm-less": "*"
   },
-  "homescoop": { "recipe": "xz", "upstream": "5.8.4" },
+  "homescoop": { "recipe": "xz", "upstream": "5.8.5" },
   "slicc": {
     "abi": "emscripten",
     "commands": {

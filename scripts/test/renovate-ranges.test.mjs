@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { recipePins } from './renovate-pins.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const renovate = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
@@ -411,38 +412,27 @@ const DATED = {
   crate: 'pubtime in the crates.io index, or created_at from its API',
   'golang-version': 'the release\'s Date in golang/website',
   'python-version': 'release_date in python.org\'s downloads API',
-  'perl-version': 'renovate.json reads it as github-tags (overrideDatasource)',
   'custom.binutils': 'the tarball\'s file time in the kernel.org mirror\'s listing',
   'custom.curl': 'published_at of the GitHub release',
   'custom.curl-cacert': 'the day in the file name',
+  'custom.file': 'the tarball\'s file time in astron.com\'s listing',
   'custom.freetype': 'created_at of the tag, from the GitLab API',
+  'custom.git': 'the tarball\'s file time in kernel.org\'s listing',
   'custom.google-cloud-sdk': 'timeCreated of the archive in Google\'s bucket',
   'custom.tzdata': 'the tarball\'s file time in IANA\'s listing',
+  'custom.which': 'the tarball\'s file time in the kernel.org mirror\'s listing',
+  'custom.zig': 'the release\'s date in ziglang.org\'s index',
 };
 const DATED_GIT_TAGS = {
   'https://gitlab.com/': 'Renovate reads a gitlab.com repository\'s tags through the GitLab API, not git ls-remote',
 };
-
-function recipePins() {
-  const manager = renovate.customManagers.find((m) => m.managerFilePatterns.some((p) => p.includes('recipe')));
-  const out = [];
-  for (const dir of readdirSync(join(root, 'packages')).sort()) {
-    const file = `packages/${dir}/recipe.yaml`;
-    if (!existsSync(join(root, file))) continue;
-    for (const { groups } of readFileSync(join(root, file), 'utf8').matchAll(new RegExp(manager.matchStrings[0], 'g'))) {
-      const name = groups.depName ?? groups.datasource;
-      out.push({ manager: 'custom.regex', file, datasource: groups.datasource, name, packageName: groups.packageName ?? name, value: groups.currentValue });
-    }
-  }
-  return out;
-}
 
 function hasDates({ datasource, packageName }) {
   if (datasource === 'git-tags') return Object.keys(DATED_GIT_TAGS).some((host) => packageName.startsWith(host));
   return datasource in DATED;
 }
 
-const recipes = recipePins();
+const recipes = recipePins(renovate).map((d) => ({ ...d, file: d.packageFile, name: d.depName, value: d.currentValue }));
 const dated = recipes.filter(hasDates);
 const undated = recipes.filter((d) => !hasDates(d));
 
@@ -480,8 +470,30 @@ test('DATED and DATED_GIT_TAGS name only what recipes use, and each custom datas
   for (const host of Object.keys(DATED_GIT_TAGS)) {
     assert.ok(recipes.some((d) => d.datasource === 'git-tags' && d.packageName.startsWith(host)), `no git-tags recipe on ${host}; drop it from DATED_GIT_TAGS`);
   }
-  const { overrideDatasource } = renovate.packageRules.find((r) => r.matchDatasources?.includes('perl-version'));
-  assert.ok(overrideDatasource in DATED, overrideDatasource);
+});
+
+test('the rule for datasources without dates comes after every overrideDatasource: Renovate applies rules in order, from the recipe\'s own datasource', () => {
+  const undatedRule = renovate.packageRules.findIndex((r) => 'minimumReleaseAgeBehaviour' in r);
+  assert.ok(undatedRule > renovate.packageRules.findLastIndex((r) => 'overrideDatasource' in r));
+});
+
+test('wasi-zig waits for a worker at any version: it builds on a matching wasi-llvm', () => {
+  const zig = recipes.find((d) => d.name === 'ziglang/zig');
+  for (const updateType of ['patch', 'minor', 'major']) assert.equal(resolve({ ...zig, updateType }).automerge, false, updateType);
+});
+
+test('a wasi-pnpm bump waits for someone to read wasi-pnpm-cargo-test, which ci can\'t see; without its rule it would automerge (#2641)', () => {
+  const file = 'packages/wasi-pnpm/recipe.yaml';
+  const own = (rule) => rule.matchFileNames?.includes(file);
+  const rules = renovate.packageRules.filter(own);
+  assert.equal(rules.length, 1);
+  assert.match(rules[0].description, /read wasi-pnpm-cargo-test before queueing/);
+  const without = { ...renovate, packageRules: renovate.packageRules.filter((rule) => !own(rule)) };
+  for (const datasource of ['github-releases', 'npm']) {
+    const pnpm = { manager: 'regex', file, name: 'pnpm/pnpm', packageName: 'pnpm/pnpm', datasource, value: '12.9.1' };
+    for (const updateType of ['patch', 'minor', 'major']) assert.equal(resolve({ ...pnpm, updateType }).automerge, false, `${datasource} ${updateType}`);
+    for (const updateType of ['patch', 'minor']) assert.equal(resolve({ ...pnpm, updateType }, without).automerge, true, `${datasource} ${updateType} without the rule`);
+  }
 });
 
 test('NEGATIVE: main\'s renovate.json before this change requires a date from datasources that have none, so their updates never got a PR (#2787)', () => {

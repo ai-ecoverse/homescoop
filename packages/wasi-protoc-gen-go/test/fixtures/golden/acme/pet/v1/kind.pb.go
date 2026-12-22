@@ -70,6 +70,61 @@ func (PetKind) EnumDescriptor() ([]byte, []int) {
 	return file_acme_pet_v1_kind_proto_rawDescGZIP(), []int{0}
 }
 
+type AdoptionError int32
+
+const (
+	AdoptionError_PET_NOT_LISTED                                          AdoptionError = 0
+	AdoptionError_OWNER_MUST_PROVIDE_AN_ADDRESS                           AdoptionError = 1
+	AdoptionError_SHELTER_CLOSED                                          AdoptionError = 2
+	AdoptionError_OWNER_MUST_VISIT_THE_PET_ONCE                           AdoptionError = 3
+	AdoptionError_PET_CANNOT_LEAVE_THE_SHELTER_BEFORE_ITS_VACCINATION_DAY AdoptionError = 4
+)
+
+// Enum value maps for AdoptionError.
+var (
+	AdoptionError_name = map[int32]string{
+		0: "PET_NOT_LISTED",
+		1: "OWNER_MUST_PROVIDE_AN_ADDRESS",
+		2: "SHELTER_CLOSED",
+		3: "OWNER_MUST_VISIT_THE_PET_ONCE",
+		4: "PET_CANNOT_LEAVE_THE_SHELTER_BEFORE_ITS_VACCINATION_DAY",
+	}
+	AdoptionError_value = map[string]int32{
+		"PET_NOT_LISTED":                0,
+		"OWNER_MUST_PROVIDE_AN_ADDRESS": 1,
+		"SHELTER_CLOSED":                2,
+		"OWNER_MUST_VISIT_THE_PET_ONCE": 3,
+		"PET_CANNOT_LEAVE_THE_SHELTER_BEFORE_ITS_VACCINATION_DAY": 4,
+	}
+)
+
+func (x AdoptionError) Enum() *AdoptionError {
+	p := new(AdoptionError)
+	*p = x
+	return p
+}
+
+func (x AdoptionError) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (AdoptionError) Descriptor() protoreflect.EnumDescriptor {
+	return file_acme_pet_v1_kind_proto_enumTypes[1].Descriptor()
+}
+
+func (AdoptionError) Type() protoreflect.EnumType {
+	return &file_acme_pet_v1_kind_proto_enumTypes[1]
+}
+
+func (x AdoptionError) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use AdoptionError.Descriptor instead.
+func (AdoptionError) EnumDescriptor() ([]byte, []int) {
+	return file_acme_pet_v1_kind_proto_rawDescGZIP(), []int{1}
+}
+
 var File_acme_pet_v1_kind_proto protoreflect.FileDescriptor
 
 const file_acme_pet_v1_kind_proto_rawDesc = "" +
@@ -78,7 +133,13 @@ const file_acme_pet_v1_kind_proto_rawDesc = "" +
 	"\aPetKind\x12\x18\n" +
 	"\x14PET_KIND_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fPET_KIND_CAT\x10\x01\x12\x10\n" +
-	"\fPET_KIND_DOG\x10\x02B\x1fZ\x1dexample.com/acme/pet/v1;petv1b\x06proto3"
+	"\fPET_KIND_DOG\x10\x02*\xba\x01\n" +
+	"\rAdoptionError\x12\x12\n" +
+	"\x0ePET_NOT_LISTED\x10\x00\x12!\n" +
+	"\x1dOWNER_MUST_PROVIDE_AN_ADDRESS\x10\x01\x12\x12\n" +
+	"\x0eSHELTER_CLOSED\x10\x02\x12!\n" +
+	"\x1dOWNER_MUST_VISIT_THE_PET_ONCE\x10\x03\x12;\n" +
+	"7PET_CANNOT_LEAVE_THE_SHELTER_BEFORE_ITS_VACCINATION_DAY\x10\x04B\x1fZ\x1dexample.com/acme/pet/v1;petv1b\x06proto3"
 
 var (
 	file_acme_pet_v1_kind_proto_rawDescOnce sync.Once
@@ -92,9 +153,10 @@ func file_acme_pet_v1_kind_proto_rawDescGZIP() []byte {
 	return file_acme_pet_v1_kind_proto_rawDescData
 }
 
-var file_acme_pet_v1_kind_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_acme_pet_v1_kind_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_acme_pet_v1_kind_proto_goTypes = []any{
-	(PetKind)(0), // 0: acme.pet.v1.PetKind
+	(PetKind)(0),       // 0: acme.pet.v1.PetKind
+	(AdoptionError)(0), // 1: acme.pet.v1.AdoptionError
 }
 var file_acme_pet_v1_kind_proto_depIdxs = []int32{
 	0, // [0:0] is the sub-list for method output_type
@@ -114,7 +176,7 @@ func file_acme_pet_v1_kind_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_acme_pet_v1_kind_proto_rawDesc), len(file_acme_pet_v1_kind_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   0,
 			NumExtensions: 0,
 			NumServices:   0,

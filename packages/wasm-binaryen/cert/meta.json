@@ -1,18 +1,39 @@
 {
   "harness": "host-node",
   "kernel": "@ai-ecoverse/slicc-kernel@1.110.7",
-  "host": "node packages/wasm-binaryen/cert/node-entry.mjs --tarball <package.tgz> [--kernel <spec>]: the tarball installed at /node_modules/@ai-ecoverse/wasm-binaryen in slicc-kernel's Node entry, users enforce, the glue as shipped; every tool's --version, and wasm-as / wasm-opt -O2 / wasm-opt --asyncify / wasm-dis on a module that imports wasix_32v1.proc_fork, as root and as kernel user cone. ladder-pr runs every ci command after host-build.",
+  "needs": [
+    "@ai-ecoverse/wasm-coreutils"
+  ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19"
+  ],
+  "host": "node packages/wasm-binaryen/cert/node-entry.mjs --tarball <package.tgz> [--kernel <spec>]: the tarball installed at /node_modules/@ai-ecoverse/wasm-binaryen in slicc-kernel's Node entry, users enforce, the glue as shipped; every tool's --version, and wasm-as / wasm-opt -O2 / wasm-opt --asyncify / wasm-dis on a module that imports wasix_32v1.proc_fork, as root and as kernel user cone. node packages/wasm-binaryen/cert/tools.mjs --tarball <package.tgz> [--kernel <spec>] [--expect old]: the same set-up with wasm-coreutils; every tool on real, invalid and symlinked input and under env -i, as root and as a user with uid 1001. The cert job runs every ci command after host-build.",
   "ci": [
     "node packages/wasm-binaryen/cert/node-entry.mjs --tarball .homescoop-out/package.tgz --kernel @ai-ecoverse/slicc-kernel@1.92.0",
-    "node packages/wasm-binaryen/cert/node-entry.mjs --tarball .homescoop-out/package.tgz"
+    "node packages/wasm-binaryen/cert/node-entry.mjs --tarball .homescoop-out/package.tgz",
+    "node packages/wasm-binaryen/cert/tools.mjs --tarball .homescoop-out/package.tgz",
+    "node packages/wasm-binaryen/cert/tools.mjs --tarball @ai-ecoverse/wasm-binaryen@132.0.0-6 --expect old"
+  ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.208.0",
+      "why": "npm latest on 2026-12-22, which users run; the cert kernel is 1.110.7",
+      "ci": [
+        "node packages/wasm-binaryen/cert/tools.mjs --tarball .homescoop-out/package.tgz --kernel \"$HOMESCOOP_CERT_KERNEL\""
+      ]
+    }
   ],
   "checklist": [
     "132.0.0-2 (packaging-only: -1's bytes with glue-node-runner.patch, homescoop#276): every glue of the 8 tools carries the noInitialRun-guarded runner; on slicc-kernel 1.92.0 and 1.100.4 (Node entry, users enforce) wasm-opt, wasm-metadce, wasm-emscripten-finalize, wasm-ctor-eval, wasm-split, wasm2js, wasm-as and wasm-dis --version print 'version 132'; as root and as cone, wasm-as builds a module importing wasix_32v1.proc_fork, wasm-opt -O2 leaves it unasyncified, wasm-opt --asyncify --pass-arg=asyncify-imports@wasix_32v1.proc_fork (as wasm-clang's cc runs it) exports asyncify_start_unwind / asyncify_stop_rewind and keeps the import, and wasm-dis prints both",
     "132.0.0-1 on 1.92.0: the glue check fails; with the glue as shipped every tool exits at once on the Node entry (NEGATIVE.md)",
-    "132.0.0-3 (homescoop#859): built in CI from binaryen d03c25ea (emsdk 6.0.9 release f04ea239's binaryen_revision; version_132 + 49 commits, reports version 132) with emcmake from the patched emscripten 6.0.9 tree on emsdk 6.0.9's prebuilt compilers (scripts/emscripten-tree.sh); each tool relinked against today's shims/slicc with the credential library (homescoop#459): every tool wasm imports slicc_cred_js and exports slicc_cred_euid, and its glue names slicc_cred_js. 132.0.0-2 has neither (NEGATIVE.md)",
+    "132.0.0-3 (homescoop#859): built in CI from binaryen d03c25ea (emsdk 6.0.9 release f04ea239's binaryen_revision; version_132 + 49 commits, reports version 132) with emcmake from the patched emscripten 6.0.9 tree on emsdk 6.0.9's prebuilt compilers (scripts/emscripten-tree.sh); each tool relinked against today's shims/slicc with the credential library (homescoop#459): every tool wasm imports slicc_cred_js and exports slicc_cred_euid, and its glue names slicc_cred_js. 132.0.0-2 has neither. This is a link check: no binaryen tool asks who runs it, so 132.0.0-2 behaves the same (NEGATIVE.md, #1071)",
     "132.0.0-4 (homescoop#960, #973, #947): relinked against shims/slicc with the inherited-ignore seed and the strong flock(): every tool wasm imports slicc_sig_inherited_js (node-entry.mjs). 132.0.0-3 does not (NEGATIVE.md)",
     "132.0.0-5 (homescoop#1038, #844): THIRD-PARTY-NOTICES.md (in files) has the Emscripten 6.0.9 runtime's notices (LICENSE, musl COPYRIGHT, libc++) and FP16's MIT licence (third_party/FP16, included by src/wasm-interpreter.h); node-entry.mjs checks both. 132.0.0-4 ships only LICENSE (NEGATIVE.md)",
     "132.0.0-5: wasm-emscripten-finalize, wasm-metadce and wasm-ctor-eval are helper: true (emcc runs them); a one-sentence description (rules-common)",
-    "132.0.0-7 (homescoop#1530, #1534): every glue links shims/slicc/slicc-env.js (no 'USER': 'web_user' placeholder, slicc-env.js's ENV[x] !== undefined body; build.sh fails the link otherwise), wasm-emscripten's package-patches are applied to the emscripten tree (each glue's libfs lookupPath runs nlinks <= 40), and THIRD-PARTY-NOTICES.md has the homescoop slicc shims section with the Apache-2.0 text (homescoop_notice_slicc_shims; wasm-binaryen is off KNOWN_WITHOUT_SHIM_NOTICE); node-entry.mjs checks all three. 132.0.0-6 has none of them (NEGATIVE.md)"
+    "132.0.0-7 (homescoop#1530, #1534): every glue links shims/slicc/slicc-env.js (no 'USER': 'web_user' placeholder, slicc-env.js's ENV[x] !== undefined body, which tools.mjs checks by what the tools read; build.sh fails the link otherwise), wasm-emscripten's package-patches are applied to the emscripten tree (each glue's libfs lookupPath runs nlinks <= 40; tools.mjs opens 40 links), and THIRD-PARTY-NOTICES.md has the homescoop slicc shims section with the Apache-2.0 text (homescoop_notice_slicc_shims; wasm-binaryen is off KNOWN_WITHOUT_SHIM_NOTICE); node-entry.mjs checks the first and the last. 132.0.0-6 has none of them (NEGATIVE.md)",
+    "132.0.0-8 (homescoop#1877, #1071), cert/tools.mjs, as root and as a user with uid 1001 in its 0700 home: wasm-metadce drops the export its graph doesn't reach; wasm-ctor-eval bakes the global a constructor sets and removes the constructor; wasm2js's module exports add and mul, and both compute; wasm-split moves mul to a second module, which loads on its first call; wasm-emscripten-finalize legalizes an i64 export (env.setTempRet0). The outputs run, they aren't only parsed",
+    "132.0.0-8, cert/tools.mjs: each of the 8 tools rejects an ill-typed or truncated module (exit 1, Fatal, no output file), opens a chain of 40 symlinks with the same output as the file itself, and fails to open one of 41. 132.0.0-6 fails at 40 (ci, --expect old)",
+    "132.0.0-8, cert/tools.mjs: the kernel's environment reaches each of the 8 tools, and what env -i clears doesn't. env -i BINARYEN_PASS_DEBUG=1 makes wasm-opt -O1, wasm-metadce, wasm-emscripten-finalize, wasm-ctor-eval and wasm2js print [PassRunner] lines, and env -i BINARYEN_PRINT_FULL=1 adds types to wasm-dis's and wasm-split -S's text and to wasm-as's validation error. Every tool's output belongs to the user who ran it",
+    "132.0.0-8: every row of cert/tools.mjs also runs on broken input and must fail there with its own message (NEGATIVE.md); source.tree pins binaryen's git tree (recipe-sha: source-tree PASS)"
   ]
 }

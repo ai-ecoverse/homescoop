@@ -117,3 +117,18 @@ dependencies names homescoop command packages, so npm nests its own copy under w
 ## 2.55.0-23: pnpm add -g in the README (homescoop#2432; 2026-12-07)
 
 A packaging-only repack of 2.55.0-22: README.md is the only new file. 2.55.0-22's README says `ipk install @ai-ecoverse/wasm-git` alone doesn't bring bash and sed; `ipk` is SLICC 6's installer. `scripts/test/package-readme-claims.test.mjs` against it: **FAIL**, `git: README says "ipk install @ai-ecoverse/wasm-git": ipk is SLICC 6; SLICC 7 installs with pnpm add -g`. 2.55.0-23's README adds bash and sed with git in one `pnpm add -g`, and the test passes.
+
+## 2.55.1-1: upstream's security release (homescoop#2800; 2026-12-22)
+
+2.55.1 fixes CVE-2026-111760, CVE-2026-113408, CVE-2026-114466, CVE-2026-114467, CVE-2026-114469 and CVE-2026-105437. A full build. The published 2.55.0-23 fails the four new specs, and the `cert` job runs that half (`negatives` in `meta.json`):
+
+| Spec | First row that fails on 2.55.0-23 |
+| --- | --- |
+| `pathlen.mjs` | `git add refuses a path longer than index.maxPathLen` |
+| `refnames.mjs` | `git ls-remote drops names that no ref can have` |
+| `fast-import.mjs` | `git fast-import refuses "option git export-pack-edges=edges.list" in its input` |
+| `limits.mjs` | `git apply refuses a binary patch by the size it names` |
+
+## 2.56.1-1: git 2.56 on the emscripten 6.0.9 tree (homescoop#2800, #2788, #2810; 2026-12-22)
+
+2.56.1 with wasm-curl 8.24.0-1 (Mbed TLS 3.6.8) and wasm-zlib 1.4.0-1. The published 2.55.1-1 fails `new256.mjs` at its first row, `git -h of a command exits 0`: 2.55 exits 129. It also fails `digest.mjs` at `git can't log in where Digest SHA-512-256 is the only offer`: curl 8.22 had its own SHA-512/256. The `cert` job runs both (`negatives` in `meta.json`). `workflow.mjs`, `terminal.mjs` and `gzip.mjs` are coverage for the new toolchain and libraries.

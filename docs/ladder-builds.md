@@ -39,10 +39,12 @@ rebuilds when it changes.
 
 ## CI: one workflow (`ladder-build.yml`)
 
-Everything CI does is in [`.github/workflows/ladder-build.yml`](../.github/workflows/ladder-build.yml).
+Everything CI does is in [`.github/workflows/ladder-build.yml`](../.github/workflows/ladder-build.yml),
+except for two files that publish nothing: `wasi-pnpm-cargo-test.yml` runs the patched pnpm crates' own tests (below),
+and the weekly `renovate-audit.yml` only checks Renovate's pins and files an issue ([renovate.md](renovate.md)).
 npm trusted publishing is bound to that file name (`fledgling.workflow`,
 and the provenance check's `PUBLISH_WORKFLOWS` in
-`scripts/cert-review/repack-input.mjs`), so there is one file and nothing to
+`scripts/cert-review/repack-input.mjs`), so there is one publishing file and nothing to
 re-trust. It runs [slicc-shared-web's pipeline](https://github.com/ai-ecoverse/slicc-shared-web#pipeline)
 as a reusable workflow for lint, tests and the dual review.
 
@@ -173,6 +175,15 @@ runs `agent-loop.mjs` once a day (8 installs) and on a dispatch with
 publishes: `publish`'s `if` refuses it (`merge-queue.test.mjs` checks this).
 `scripts/test/stress-agent-fixture.test.mjs`
 checks the lockfile's importers on every pull request, inside `ci`.
+
+**The patched pnpm crates' own tests** have a workflow file of their own,
+[`wasi-pnpm-cargo-test.yml`](../.github/workflows/wasi-pnpm-cargo-test.yml).
+It runs on a pull request that changes wasi-pnpm's `recipe.yaml` or `patches/`, applies the patches to the
+pinned source and runs the unit tests of every crate they change, with
+cargo-nextest as upstream does (`scripts/wasi-pnpm-cargo-test.sh`). It holds
+no secret and publishes nothing. `ci` doesn't need it, so read its result
+before merging a wasi-pnpm patch or bump. `renovate.json` turns automerge off
+for wasi-pnpm's upstream version for that reason.
 
 **The erofs-layer fixture** (`scripts/test/unkernel-runtime-packages.test.mjs`)
 puts a small layer through `scripts/erofs-layer.sh` under a umask of 077 and
@@ -384,9 +395,16 @@ from the base (Renovate bumps only `version:`) or an empty one is refreshed: a p
 the branch already set fails when its bytes move. So a new package's recipe
 carries either the right sha256 or an empty one (`sha256: ""`), which gets filled in. When the URL is unchanged and the
 bytes differ from the pin, it prints
-`recipe-sha: FAIL <pkg>: <url> changed bytes for an unchanged URL (pinned <old>, got <new>)`,
+`recipe-sha: FAIL <pkg>: <url> changed bytes for an unchanged URL (pinned <old>, got <new>): <size>, <content type>, <kind>`,
 exits non-zero and writes nothing, so the job pushes nothing. A person decides.
 If the base can't be resolved (a shallow checkout), a mismatch fails the same way.
+
+Some hosts answer CI with a challenge or error page and status 200 (zlib.net,
+#2827). A download that doesn't match the pin and is no source (HTML, or text or
+nothing where the URL names an archive) is fetched once more, then looked for on
+the mirrors below. If that doesn't give the pinned bytes, it fails, and it never
+becomes a pin, not even for a new URL. A real archive with other bytes gets no
+second try (`scripts/test/recipe-sha-not-an-archive.test.mjs`).
 
 GitHub's generated archives (`github.com/<o>/<r>/archive/<40-hex>.tar.gz`,
 `codeload.github.com`) aren't byte-stable: an archive's `export-subst` files
@@ -478,7 +496,9 @@ step, and `homescoop_fetch` in every `build.sh`, which finds a pin's mirrors in
 each mirror in order, only when the url's download fails, and keeps a mirror's
 bytes only when they match the pinned sha256. It prints
 `source: <pkg> from mirror <url> (sha256 match)`. A url that answers with
-other bytes still fails as above; the mirrors don't hide it.
+another archive still fails as above; the mirrors don't hide it. When it answers
+with a page instead, `refresh-recipe-sha.mjs` tries the mirrors too;
+`homescoop_fetch` doesn't.
 
 A source whose url is on `https://mirrors.kernel.org/gnu/` also gets
 `https://ftpmirror.gnu.org/gnu/<path>` and then `https://ftp.gnu.org/gnu/<path>`
@@ -689,7 +709,8 @@ scripts/
   ladder-run.jsh   # mamba/npm deps → build.jsh → npm pack
   host-run.sh      # npm deps → build.sh → npm pack
 .github/workflows/
-  ladder-build.yml # the one workflow: selective PR builds, the pipeline, OIDC publish
+  ladder-build.yml # everything but the audit: selective PR builds, the pipeline, OIDC publish
+  renovate-audit.yml # weekly: can Renovate follow every pin?
 ```
 
 ## Higher rungs

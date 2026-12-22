@@ -5,6 +5,7 @@
     "xz -k / xz -d small round trip",
     "corrupt input rejected",
     "xz -T0 and -T2 compress+decompress 4 MiB (mythread_sigmask, upstream since 5.8.4)",
+    "cert/roundtrip.mjs (5.8.5-1): a .lzma with its uncompressed size in the header and an end marker that crosses byte 8192, where xz's first read ends, decodes to the original bytes. 5.8.4-8: 'Compressed data is corrupt', rc 1 (negatives)",
     "cert/licence.mjs (5.8.4-2, homescoop#511): the tarball's SPDX-License-Identifier lines are 0BSD (liblzma headers, ...) and GPL-2.0-or-later (exactly bin/xzgrep, bin/xzdiff, bin/xzless); both are in package.json's license \"0BSD AND GPL-2.0-or-later\", and package/LICENSE holds upstream's COPYING summary, COPYING.0BSD and COPYING.GPLv2. 5.8.4-1: license \"0BSD\" and only the COPYING summary (NEGATIVE.md)",
     "cert/scripts.mjs (5.8.4-5, homescoop#537; xzless 5.8.4-7, homescoop#1487): xzgrep, xzdiff and xzless are slicc.commands (script entries; #!/bin/sh) and run with only the package's declared peerDependencies installed: xzgrep beta / -c / -H and a no-match rc 1; xzdiff of equal files rc 0 with no output, of different ones rc 1 with '< beta' and '> gamma'; xzless a.txt.xz prints 'alpha\\nbeta\\n' through wasm-less 668.0.0-7's LESSOPEN pipe, two files back to back, an empty .xz as nothing, and xzless -F -X on a pty shows the text with no 'may be a binary file'. 5.8.4-4: 'xzgrep: command not found', rc 127; 5.8.4-6: 'xzless: command not found', rc 127 (NEGATIVE.md)",
     "cert/deps.mjs (5.8.4-8, slicc-bios#939; 5.8.4-7, homescoop#1487): package.json's peerDependencies are wasm-bash, wasm-coreutils, wasm-grep, wasm-sed, wasm-diffutils and wasm-less, each \"*\" and none optional, which cover every tool xzgrep, xzdiff and xzless call; package.json has no @ai-ecoverse dependencies, so npm and pnpm install those peers once at the top level (auto-installed when missing) and never nest a second, older copy under wasm-xz; cert/meta.json's needs are exactly the peers and needsInstall pins each one once, so the scripts are certified with the current top-level versions; bash, grep, sed, diff, less, mktemp and expr are on PATH. 5.8.4-7 pins them as exact dependencies (wasm-coreutils 9.12.0-13 nests under wasm-xz next to a top-level 9.12.0-15); 5.8.4-6 declares none (NEGATIVE.md)",
@@ -26,5 +27,13 @@
     "@ai-ecoverse/wasm-sed@4.10.0-6",
     "@ai-ecoverse/wasm-diffutils@3.12.0-4",
     "@ai-ecoverse/wasm-less@668.0.0-7"
+  ],
+  "negatives": [
+    {
+      "version": "5.8.4-8",
+      "specs": ["roundtrip.mjs"],
+      "expect": "an end marker across two 8 KiB reads: rc=1 xz: eopm.lzma: Compressed data is corrupt",
+      "why": "xz 5.8.4 rejects the optional end marker of a .lzma when it is split over two reads"
+    }
   ]
 }
