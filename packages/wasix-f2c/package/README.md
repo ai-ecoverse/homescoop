@@ -30,6 +30,10 @@ fetched by sha256. It follows Pyodide's scipy build.
     for scipy's f2c fixes.
   - **Overrides:** `$F2C_PATH` sets the f2c to run (an f2c on PATH isn't used unless named there), and `$F2C_INCLUDE` the
     directory for f2c.h.
+- **Known limits:** `STOP n` prints n but exits 0, as f2c's library does; use
+  `CALL EXIT(n)` for an exit code. `PAUSE` doesn't link. Passing a REAL
+  intrinsic as an argument, such as `CALL F(SIN)`, gives an invalid module;
+  pass your own function that calls it.
 
 libf2c and f2c are under the AT&T/Lucent/Bellcore notice (SMLNJ), and
 `bin/gfortran` follows pyodide-build (MPL-2.0). See `LICENSE` and
