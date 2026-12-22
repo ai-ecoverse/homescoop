@@ -58,7 +58,7 @@ The published 8.7.1-4 also has 13 occurrence(s) of the CI build directory `/tmp/
 
 Three new specs fail on the published 8.7.1-8, as root in each case; the `cert` job runs them (`negatives` in `meta.json`):
 
-- `history-dir.mjs` (CVE-2026-6842, fixed in 9.0): `root: what nano makes for its history is only for the user`, because `~/.local` is 755.
+- `history-dir.mjs` (CVE-2026-6842, fixed in 9.0): `root: what nano makes for its history is only for the user`.
 - `percent-names.mjs` (CVE-2026-6390 and CVE-2026-6843, fixed in 9.0): `root: nano shows a name with a % in it as it is, at the start and after a switch to that buffer`.
 - `version9.mjs`: `root: M-> scrolls the view to the right`. nano 8 uses `M->` for the next buffer.
 
