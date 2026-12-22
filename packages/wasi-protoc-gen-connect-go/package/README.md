@@ -16,8 +16,11 @@ plugins:
 ```
 
 `bin/protoc-gen-connect-go.wasm` is built by homescoop from connect-go v1.21.0 (commit `41b7f30`)
-with Go 1.26.12 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`), unchanged.
+with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`), unchanged.
 SLICC's wasm realm cannot start plugins, so there buf says it needs
 slicc-kernel; use the remote plugin (`remote: buf.build/connectrpc/go`) instead.
+
+Since 1.21.0-2 it formats comments as upstream's own v1.21.0 binary does, so the
+first `buf generate` after an update can change comment lines in your generated code.
 
 Apache-2.0; see `LICENSE` and `THIRD-PARTY-NOTICES.md`.

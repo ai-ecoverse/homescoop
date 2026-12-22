@@ -20,8 +20,9 @@ golden files before 1.6.2-2 had no code it formats differently, and a Go
 - **Map keys:** not covered, because the plugin writes no map or list whose
   keys come from the `.proto` file.
 
-The golden file is what the published 1.6.2-1 writes. Upstream's own v1.6.2
-release binary (built with Go 1.25.0) writes the same.
+The plugin writes the same code as upstream's own release binary. Upstream's
+v1.6.2 binary (built with Go 1.25.0) and the published 1.6.2-1 both write these
+golden files.
 
 `test/e2e/generate.test.mjs` compares the same files as `cert/generate.mjs`.
 On the Node entry it passes with the published 1.6.2-1 (Go 1.26.7,

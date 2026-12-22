@@ -21,8 +21,9 @@ golden files before 1.36.12-2 had no code it formats differently, and a Go
   after an empty `//` line, and indents the bullets. Go 1.27.5 leaves both as
   they are in the `.proto` file.
 
-The golden files are what the published 1.36.12-1 writes. Upstream's own
-v1.36.12 release binary (built with Go 1.25.0) writes the same.
+The plugin writes the same code as upstream's own release binary. Upstream's
+v1.36.12 binary (built with Go 1.25.0) and the published 1.36.12-1 both write these
+golden files.
 
 `test/e2e/generate.test.mjs` compares the same files as `cert/generate.mjs`.
 On the Node entry it passes with the published 1.36.12-1 (Go 1.26.7,

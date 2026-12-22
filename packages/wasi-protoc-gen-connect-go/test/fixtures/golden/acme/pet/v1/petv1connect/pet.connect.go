@@ -42,14 +42,13 @@ const (
 // PetServiceClient is a client for the acme.pet.v1.PetService service.
 type PetServiceClient interface {
 	// Returns one pet. The errors it can return:
-	//
-	//	NOT_FOUND
-	//	PERMISSION_DENIED
+	//   NOT_FOUND
+	//   PERMISSION_DENIED
 	GetPet(context.Context, *connect.Request[v1.GetPetRequest]) (*connect.Response[v1.GetPetResponse], error)
 	// Streams every pet.
-	//   - The order isn't stable, and a pet that is adopted while
-	//     the stream runs may still be sent.
-	//   - An empty shelter sends nothing.
+	// - The order isn't stable, and a pet that is adopted while
+	//   the stream runs may still be sent.
+	// - An empty shelter sends nothing.
 	ListPets(context.Context, *connect.Request[v1.ListPetsRequest]) (*connect.ServerStreamForClient[v1.ListPetsResponse], error)
 }
 
@@ -98,14 +97,13 @@ func (c *petServiceClient) ListPets(ctx context.Context, req *connect.Request[v1
 // PetServiceHandler is an implementation of the acme.pet.v1.PetService service.
 type PetServiceHandler interface {
 	// Returns one pet. The errors it can return:
-	//
-	//	NOT_FOUND
-	//	PERMISSION_DENIED
+	//   NOT_FOUND
+	//   PERMISSION_DENIED
 	GetPet(context.Context, *connect.Request[v1.GetPetRequest]) (*connect.Response[v1.GetPetResponse], error)
 	// Streams every pet.
-	//   - The order isn't stable, and a pet that is adopted while
-	//     the stream runs may still be sent.
-	//   - An empty shelter sends nothing.
+	// - The order isn't stable, and a pet that is adopted while
+	//   the stream runs may still be sent.
+	// - An empty shelter sends nothing.
 	ListPets(context.Context, *connect.Request[v1.ListPetsRequest], *connect.ServerStream[v1.ListPetsResponse]) error
 }
 

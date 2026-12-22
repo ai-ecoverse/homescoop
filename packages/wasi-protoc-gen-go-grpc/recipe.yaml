@@ -34,5 +34,4 @@ about:
     scripts/build-wasip1-go-command.sh builds protoc-gen-go-grpc from the pinned
     source with the pinned Go (GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
     -trimpath -buildvcs=false -ldflags='-s -w -buildid='), no patches.
-    Go 1.27's go/printer aligns map keys and formats comments differently,
-    so a Go 1.27 build changes the generated files.
+    Go version rule: the plugin writes the same code as upstream's own release binary of this version (v1.6.2, built with Go 1.25.0).
