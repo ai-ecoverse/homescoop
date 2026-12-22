@@ -246,6 +246,17 @@ function refreshBuild(name, check) {
   return text === before ? null : { path, text };
 }
 
+function refuseOldRevision(name) {
+  const [lock, manifest] = ['Cargo.lock', 'package/package.json'].map((f) => {
+    const path = `packages/${name}/${f}`;
+    const base = existsSync(join(root, path)) ? spawnSync('git', ['show', `${resolveBase({ tip: true })}:${path}`], { encoding: 'utf8', cwd: root }) : null;
+    return base?.status === 0 ? [base.stdout, readFileSync(join(root, path), 'utf8')] : null;
+  });
+  if (!lock || !manifest || lock[0] === lock[1]) return;
+  const [was, now] = manifest.map((text) => JSON.parse(text).version);
+  if (was === now) throw new Error(`${name}: Cargo.lock changed, but package.json still has ${now}, which ${baseRef} already has. Run refresh-source-meta.mjs ${name} for the next -N.`);
+}
+
 function refuseOldSource(name, version) {
   const recipe = recipeJson(name);
   if (!recipe.source?.url || recipe.source.tag) return;
@@ -870,6 +881,7 @@ for (const name of names) {
     if (allowlist.has(name)) {
       console.log(`::warning::${name} is in scripts/recipe-sha-allowlist.txt but is not a repack; drop the entry`);
     }
+    if (verifyTree) refuseOldRevision(name);
     if (!recipe.source?.url || recipe.source.url === null) {
       console.log(`skip ${name}: null source`);
       continue;

@@ -1,0 +1,35 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const padded = (v) => [...v.split('.'), '0', '0'].slice(0, 3).join('.');
+
+function wrong(build, recipe) {
+  return [...build.matchAll(/"([^"$\n]*?) (\d[\d.]*) \((@ai-ecoverse\/((?:wasm|wasix)-[a-z0-9-]+))(?=[ ,)])/g)].flatMap(([, label, version, pkg, own]) => {
+    const pinned = new RegExp(`${pkg}@(\\d[\\d.]*)-\\d+`).exec(recipe)?.[1];
+    const library = own.replace(/^\w+-/, '').replace(/^lcms2$/, 'cms');
+    return pinned && label.toLowerCase().includes(library) && padded(version) !== pinned ? [`${label} ${version}, but the recipe links ${pkg} ${pinned}`] : [];
+  });
+}
+
+test('a notice for one of our own libraries names the version the recipe links (#2912)', () => {
+  let seen = 0;
+  for (const name of readdirSync(join(root, 'packages'))) {
+    const [build, recipe] = ['build.sh', 'recipe.yaml'].map((f) => join(root, 'packages', name, f));
+    if (!existsSync(build) || !existsSync(recipe)) continue;
+    const text = readFileSync(build, 'utf8');
+    seen += /"[^"$\n]*? \d[\d.]* \(@ai-ecoverse\//.test(text);
+    assert.deepEqual(wrong(text, readFileSync(recipe, 'utf8')), [], `packages/${name}/build.sh`);
+  }
+  assert.ok(seen > 1);
+});
+
+test('NEGATIVE: #2912 moved the notice to libiconv 1.19.1 while the recipe still linked 1.19.0', () => {
+  const recipe = '    - "@ai-ecoverse/wasm-libiconv@1.19.0-3"\n    - "@ai-ecoverse/wasm-libheif@1.23.6-8"\n';
+  const build = (v) => `homescoop_notice "GNU libiconv ${v} (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL" x -\nhomescoop_notice "dav1d 1.5.4 (@ai-ecoverse/wasm-libheif)" x -\n`;
+  assert.deepEqual(wrong(build('1.19'), recipe), []);
+  assert.deepEqual(wrong(build('1.19.1'), recipe), ['GNU libiconv 1.19.1, but the recipe links @ai-ecoverse/wasm-libiconv 1.19.0']);
+});

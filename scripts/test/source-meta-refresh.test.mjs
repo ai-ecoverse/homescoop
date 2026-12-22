@@ -167,6 +167,31 @@ test('a bundled source in build.sh: the recipe-sha check fails it, and the refre
   assert.equal(r.show(got.sha, 'package/package.json'), moved(GNUPG['package/package.json']).replace('6.68.0-9', '6.68.0-10'));
 });
 
+test('a Cargo.lock change alone: the recipe-sha check fails it, and the refresh gives the package its next -N (#2904)', (t) => {
+  const files = {
+    'recipe.yaml': 'name: dig\nbuilder: host\nversion: "0.1.0"\nnpm: "@x/dig"\nsummary: "dig for tests"\nsource:\n  in-tree: "src Cargo.toml Cargo.lock"\n',
+    'Cargo.lock': '[[package]]\nname = "hickory-proto"\nversion = "0.26.3"\n',
+    'package/package.json': manifest('dig').replace('6.68.0-9', '0.1.0-4').replace('"upstream": "6.68.0"', '"upstream": "0.1.0"'),
+    'package/README.md': '# dig\n',
+  };
+  const r = repo(t, 'dig', files, ['Cargo.lock', '0.26.3', '0.26.4']);
+  git(r.clone, 'checkout', '-q', BRANCH);
+  const check = () => spawnSync(process.execPath, ['scripts/refresh-recipe-sha.mjs', 'dig', '--verify-repack', '--verify-tree'], { cwd: r.clone, encoding: 'utf8', env: { ...env, PATH: r.PATH, RECIPE_SHA_BASE: 'origin/main' } });
+  const ci = check();
+  assert.equal(ci.status, 1, ci.stdout);
+  assert.match(ci.stdout + ci.stderr, /dig: Cargo\.lock changed, but package\.json still has 0\.1\.0-4, which origin\/main already has/);
+  git(r.clone, 'checkout', '-q', 'main');
+  assert.equal(check().status, 0);
+  const got = r.run();
+  assert.equal(got.pushed, true, `${got.hand || got.error}\n${got.log || ''}`);
+  assert.equal(r.show(got.sha, 'package/package.json'), files['package/package.json'].replace('0.1.0-4', '0.1.0-5'));
+  assert.deepEqual(git(r.origin, 'diff', '--name-only', `${got.sha}~1`, got.sha).split('\n').filter((f) => f !== 'README.md'), ['packages/dig/package/package.json']);
+  assert.match(git(r.origin, 'log', '-1', '--format=%B', got.sha), /^source-meta: PASS dig: Cargo\.lock changed$/m);
+  git(r.clone, 'fetch', '-q', 'origin');
+  git(r.clone, 'checkout', '-q', '--detach', got.sha);
+  assert.equal(check().status, 0);
+});
+
 test('a line that does not say whose version it is stops the refresh, which names it and pushes nothing', (t) => {
   const r = repo(t, 'less', LESS, BUMP);
   const got = r.run();
@@ -216,5 +241,5 @@ test('a bundled bump drops a README-only repack, and stops on any other, because
   assert.equal(repackBump('x', at('6.5'), at('6.5')), null);
   const r = repo(t, 'less', { ...LESS, 'recipe.yaml': `${LESS['recipe.yaml']}repack:\n  from: "6.68.0-8"\n` }, BUMP);
   git(r.clone, 'checkout', '-q', BRANCH);
-  assert.throws(() => planSourceMeta(r.clone, 'less', 'origin/main'), /ncurses moved from 6\.5 to 6\.6, but repack: reuses the bytes of 6\.68\.0-8/);
+  assert.throws(() => planSourceMeta(r.clone, 'less', 'origin/main'), /ncurses 6\.5 → 6\.6, but repack: reuses the bytes of 6\.68\.0-8/);
 });
