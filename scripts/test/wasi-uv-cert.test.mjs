@@ -184,6 +184,7 @@ const astralSections = (crates, licence) => crates.map((c) => `## ${c} (MIT OR A
 const noticesOf = (crates, astral = astralSections(ASTRAL_CODEC, ASTRAL_CODEC_LICENCE)) => [
   '# Third-party notices\n',
   '## Rust 1.99.0 standard library (MIT OR Apache-2.0)\n',
+  '## homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)\n',
   ...crates.map(([name, version]) => `## ${name} ${version} (MIT)\n`),
   ...astral,
 ].join('\n');
@@ -191,6 +192,11 @@ const runNotices = (text) => notices({ read: async () => text, assert, npmName: 
 
 test('notices: a THIRD-PARTY-NOTICES.md with a heading for every crates/*.patch crate passes', async () => {
   await runNotices(noticesOf(crateVersions()));
+});
+
+test('NEGATIVE: notices without the path lookup section fail cert/notices.mjs', async () => {
+  const without = noticesOf(crateVersions()).replace(/^## homescoop: wasi-libc path lookup .*$/m, '');
+  await assert.rejects(runNotices(without), /must name the path lookup uv\.wasm links/);
 });
 
 test('NEGATIVE: the published 0.13.9-1 notices, with ## rustls-native-certs 0.8.4, fail cert/notices.mjs', async () => {
