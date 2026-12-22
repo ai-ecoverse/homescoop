@@ -453,7 +453,7 @@
     },
     {
       "customType": "regex",
-      "description": "The Go that builds a program; its standard library ships inside it. depType toolchain is what makes Renovate look Go up in OSV, so a Go security release opens at once. A bump also moves go_sha256_* and the package's -N by hand.",
+      "description": "The Go that builds a program; its standard library ships inside it. depType toolchain is what makes Renovate look Go up in OSV, so a Go security release opens at once. The refresh moves go_sha256_* and the package's -N (scripts/refresh-go-meta.mjs).",
       "managerFilePatterns": [
         "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
       ],

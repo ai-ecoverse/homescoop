@@ -66,8 +66,9 @@ which the `recipe-sha` job runs, are main's), runs the printed command for each
 touched recipe with `RECIPE_SHA_BASE=origin/main`, then
 `scripts/refresh-cert-version.mjs <pkg>` (below) (and, for an unkernel bump,
 `scripts/refresh-unkernel-meta.mjs`, for an azure-cli bump,
-`scripts/refresh-azure-cli-lock.mjs`, and for a bump of tls-engine or
-wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, all below), and commits only
+`scripts/refresh-azure-cli-lock.mjs`, for a bump of tls-engine or
+wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, and for a Go bump,
+`scripts/refresh-go-meta.mjs`, all below), and commits only
 `packages/<pkg>/recipe.yaml`, `package/package.json`, `package/README.md` and
 `README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
 and the images' `package/LICENSE`; for azure-cli also
@@ -277,6 +278,18 @@ them would hand, since only azure-cli's refresh may write its files.
 `scripts/test/azure-cli-lock-refresh.test.mjs` covers the refresh with a stub
 lock.py and a stub uv, and runs the real lock.py against stubbed PyPI, npm and
 uv, with no network.
+
+**A Go bump rebuilds the program with it.** Each Go recipe pins `toolchain.go`
+and the sha256 of two archives. When `toolchain.go` moves against main,
+`refresh-recipe-sha.mjs` takes both sha256 from go.dev's release list, downloads
+the archives, and writes the pins only if they match. `refresh-go-meta.mjs`
+then gives the package its next `-N` (unless its upstream moved in the same PR)
+and moves the Go version in the README, the recipe's notes, `cert/notices.mjs`
+and `cert/meta.json`. `NEGATIVE.md` keeps the versions it recorded. A recipe with
+a README-only `repack:` loses it, because the old bytes keep the old Go; any
+other repack is left to a person. So a Go security release needs no hands:
+Renovate opens it at once, and the refresh finishes it.
+`scripts/test/go-toolchain-refresh.test.mjs` runs a bump end to end.
 
 **A curl-cacert bump releases both packages that ship the roots.** tls-engine
 and wasix-openssl-cli pin the same `sources.roots`, and their builds check the

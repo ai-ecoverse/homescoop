@@ -199,6 +199,46 @@ function baseRecipe(name, opts) {
   }
 }
 
+const GO_DL = 'https://go.dev/dl/';
+const GO_ARCHIVES = { go_sha256_linux_x64: 'linux-amd64', go_sha256_macos_arm64: 'darwin-arm64' };
+
+function goRelease(version) {
+  const blob = fetchBlob(`${GO_DL}?mode=json&include=all`, '');
+  try {
+    const release = JSON.parse(readFileSync(blob.file, 'utf8')).find((r) => r.version === `go${version}`);
+    if (!release) throw new Error(`${GO_DL} lists no go${version}`);
+    return release;
+  } finally {
+    rmSync(blob.dir, { recursive: true, force: true });
+  }
+}
+
+function refreshGo(name, recipe, text) {
+  const { toolchain } = recipe;
+  const keys = Object.keys(GO_ARCHIVES).filter((key) => toolchain?.[key]);
+  if (!toolchain?.go || !keys.length) return text;
+  const base = baseRecipe(name, { tip: true })?.toolchain;
+  if (!base?.go || String(base.go) === String(toolchain.go)) return text;
+  console.log(`== ${name} toolchain.go: ${base.go} → ${toolchain.go}`);
+  const release = goRelease(toolchain.go);
+  for (const key of keys) {
+    const file = `go${toolchain.go}.${GO_ARCHIVES[key]}.tar.gz`;
+    const listed = release.files.find((f) => f.filename === file)?.sha256;
+    if (!/^[0-9a-f]{64}$/.test(listed ?? '')) throw new Error(`${name}: ${GO_DL} lists no sha256 for ${file}. Nothing was written.`);
+    const pin = String(toolchain[key]);
+    if (pin === listed) continue;
+    if (pin !== String(base[key])) throw new Error(`${name}: toolchain.${key} is ${pin}, which this branch set, but ${GO_DL} lists ${listed} for ${file}. Nothing was written.`);
+    const blob = fetchSource(`${GO_DL}${file}`, '');
+    rmSync(blob.dir, { recursive: true, force: true });
+    if (blob.digest !== listed) throw new Error(`${name}: ${GO_DL}${file} hashes to ${blob.digest}, but ${GO_DL} lists ${listed}. Nothing was written.`);
+    const line = `  ${key}: "${pin}"`;
+    if (text.split(line).length !== 2) throw new Error(`${name}: toolchain.${key} isn't on one line of its own in recipe.yaml. Nothing was written.`);
+    text = text.replace(line, `  ${key}: "${listed}"`);
+    console.log(`   ${key}: ${pin} → ${listed}`);
+  }
+  return text;
+}
+
 function refuseOldSource(name, version) {
   const recipe = recipeJson(name);
   if (!recipe.source?.url || recipe.source.tag) return;
@@ -744,6 +784,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
   }
 
   if (check) return;
+  text = refreshGo(name, recipe, text);
   writeFileSync(path, text);
   // A re-pin also names the new commit in package/README.md (repinTag).
   const readme = join(root, 'packages', name, 'package', 'README.md');
@@ -809,6 +850,9 @@ for (const name of names) {
     if (recipe.repack?.from) {
       // Packaging-only repack of a published tarball: nothing fetches the
       // source, so recipe-sha verifies it and never rewrites it (#730).
+      const go = String(recipe.toolchain?.go ?? '');
+      const goWas = go && !verifyRepack ? String(baseRecipe(name, { tip: true })?.toolchain?.go ?? go) : go;
+      if (go !== goWas) throw new Error(`${name}: toolchain.go moved from ${goWas} to ${go}, but repack: reuses the bytes of ${recipe.repack.from}, built with ${goWas}. Drop repack: so it rebuilds. Nothing was written.`);
       if (!verifyRepack) {
         console.log(`skip ${name}: repack of ${recipe.repack.from} (pins verified with --verify-repack)`);
         continue;
