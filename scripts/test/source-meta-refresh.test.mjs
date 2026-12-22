@@ -8,6 +8,9 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { refresh, repackBump } from '../renovate-refresh.mjs';
 import { movedSources, ownerOf, planSourceMeta } from '../refresh-source-meta.mjs';
+import { LOCK, README, planWebpkiRoots } from '../refresh-webpki-roots.mjs';
+import { nextRevision } from '../npm-parity.mjs';
+import { pinsIn } from '../renovate-audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
@@ -19,11 +22,14 @@ out=
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) out=$2; shift 2 ;;
-    --connect-timeout|--retry|--retry-delay|-H|-w) shift 2 ;;
+    --connect-timeout|--retry|--retry-delay|-H|-w|-A) shift 2 ;;
     -*) shift ;;
     *) url=$1; shift ;;
   esac
 done
+case "$url" in
+  https://crates.io/*) printf '{"version":{"num":"%s","checksum":"${'c'.repeat(64)}","created_at":"2099-02-03T04:05:06Z","yanked":false}}' "\${url##*/}"; exit ;;
+esac
 printf '\\037\\213%s' "$url" > "$out"
 `;
 
@@ -190,6 +196,46 @@ test('a Cargo.lock change alone: the recipe-sha check fails it, and the refresh 
   git(r.clone, 'fetch', '-q', 'origin');
   git(r.clone, 'checkout', '-q', '--detach', got.sha);
   assert.equal(check().status, 0);
+});
+
+const WEBSOCAT = Object.fromEntries(['recipe.yaml', 'Cargo.lock', 'package/package.json', 'package/README.md'].map((f) => [f, readFileSync(join(root, 'packages/wasix-websocat', f), 'utf8')]));
+WEBSOCAT['recipe.yaml'] = WEBSOCAT['recipe.yaml'].replaceAll(/(?:version: "([^"]+)"\n)?\s+url: "([^"]+)"\n\s+sha256: "([0-9a-f]{64})"/g, (all, version, url, pin) => all.replace(pin, sha(url.replaceAll('{{version}}', version ?? /^version: "([^"]+)"/m.exec(WEBSOCAT['recipe.yaml'])[1]))));
+
+test('webpki-roots in wasix-websocat: Renovate moves the version, the refresh its checksum, the README\'s date and the next -N (#2942)', (t) => {
+  const config = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
+  const [pin, ...more] = pinsIn(config, LOCK, WEBSOCAT['Cargo.lock']);
+  assert.deepEqual([pin.depName, pin.datasource, pin.versioning, more], ['webpki-roots', 'crate', 'semver', []]);
+  const entry = (version) => `name = "webpki-roots"\nversion = "${version}"`;
+  const r = repo(t, 'wasix-websocat', WEBSOCAT, ['Cargo.lock', entry(pin.currentValue), entry('1.0.99')]);
+  const got = r.run();
+  assert.equal(got.pushed, true, `${got.hand || got.error}\n${got.log || ''}`);
+  const show = (f) => r.show(got.sha, f);
+  assert.match(show('Cargo.lock'), new RegExp(`${entry('1\\.0\\.99')}\nsource = "[^"]+"\nchecksum = "c{64}"\n`));
+  assert.equal(show('Cargo.lock').split('\n').filter((l, i) => l !== WEBSOCAT['Cargo.lock'].split('\n')[i]).length, 2, 'only the version and the checksum');
+  assert.equal(show('package/README.md'), WEBSOCAT['package/README.md'].replace(/as of \d+ \w+ \d{4}/, 'as of 3 February 2099'));
+  const { version } = JSON.parse(WEBSOCAT['package/package.json']);
+  assert.equal(show('package/package.json'), WEBSOCAT['package/package.json'].replace(`"version": "${version}"`, `"version": "${nextRevision(version)}"`));
+  assert.match(git(r.origin, 'log', '-1', '--format=%B', got.sha), /^ {2}node scripts\/refresh-webpki-roots\.mjs$/m);
+});
+
+test('the webpki-roots refresh changes nothing when it is current, and writes nothing for an answer it does not expect', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'webpki-roots-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, dirname(README)), { recursive: true });
+  const write = (lock = WEBSOCAT['Cargo.lock'], readme = WEBSOCAT['package/README.md']) => {
+    writeFileSync(join(dir, LOCK), lock);
+    writeFileSync(join(dir, README), readme);
+  };
+  write();
+  const [, num, checksum] = /\nname = "webpki-roots"\nversion = "([^"]+)"\nsource = "[^"]+"\nchecksum = "([^"]+)"/.exec(WEBSOCAT['Cargo.lock']);
+  const date = /as of (\d+ \w+ \d{4})/.exec(WEBSOCAT['package/README.md'])[1];
+  const answer = { num, checksum, created_at: new Date(`${date} 21:08 UTC`).toISOString(), yanked: false };
+  assert.deepEqual(planWebpkiRoots(dir, () => answer), { version: num, date, changes: new Map() });
+  for (const [bad, why] of [[{ yanked: true }, /is yanked/], [{ num: '0.0.1' }, /crates\.io answers 0\.0\.1/], [{ checksum: 'x' }, /answers/], [{ created_at: 'soon' }, /answers/]]) assert.throws(() => planWebpkiRoots(dir, () => ({ ...answer, ...bad })), why);
+  write(WEBSOCAT['Cargo.lock'].replace(checksum, ''));
+  assert.throws(() => planWebpkiRoots(dir, () => answer), /Cargo\.lock has 0 webpki-roots with a checksum, not 1/);
+  write(undefined, WEBSOCAT['package/README.md'].replace(date, 'today'));
+  assert.throws(() => planWebpkiRoots(dir, () => answer), /README\.md has 0 dates of Mozilla's list, not 1/);
 });
 
 test('a line that does not say whose version it is stops the refresh, which names it and pushes nothing', (t) => {

@@ -147,7 +147,8 @@ function files(dir) {
 
 export function pins(config, dir = root) {
   const scripts = TOOLCHAIN_FILES.filter((packageFile) => existsSync(join(dir, packageFile))).map((packageFile) => ({ packageFile, text: readFileSync(join(dir, packageFile), 'utf8') }));
-  return [...files(dir), ...scripts].flatMap(({ packageFile, text }) => pinsIn(config, packageFile, text));
+  const locks = readdirSync(join(dir, 'packages')).map((name) => `packages/${name}/Cargo.lock`).filter((f) => existsSync(join(dir, f))).map((packageFile) => ({ packageFile, text: readFileSync(join(dir, packageFile), 'utf8') }));
+  return [...files(dir), ...scripts, ...locks].flatMap(({ packageFile, text }) => pinsIn(config, packageFile, text));
 }
 
 function toolchainOf(text) {
