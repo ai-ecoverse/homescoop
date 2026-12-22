@@ -353,33 +353,159 @@ test('pnpm_fs secure_directory creates a private directory once', () => {
   ctx.fs.mkdir = real
 })
 
-test('pnpm_fs grant_directory_mode_beneath adds mode bits to a directory below the template', () => {
-  const ctx = fakeContext()
+function directoryModes ({ kernel = '1.209.1', uid = 0 } = {}) {
+  const error = code => Object.assign(new Error(code), { code })
+  let nextIno = 1
+  const directory = (mode, children = {}, owner = uid) => ({ kind: 'dir', ino: nextIno++, mode, uid: owner, children: new Map(Object.entries(children)) })
+  const link = target => ({ kind: 'symlink', ino: nextIno++, mode: 0o777, uid, target })
+  const root = directory(0o755, {
+    p: directory(0o2775, { a: directory(0o755, { b: directory(0o700) }), link: link('/outside'), file: { kind: 'file', ino: nextIno++, mode: 0o644, uid }, theirs: directory(0o755, {}, 1001) }),
+    outside: directory(0o755, { b: directory(0o755) }),
+  })
+  const find = (path, follow = true) => path.split('/').filter(Boolean).reduce((node, name, index, names) => {
+    const child = node.children?.get(name)
+    if (!child) throw error('ENOENT')
+    return child.kind === 'symlink' && (follow || index < names.length - 1) ? find(child.target) : child
+  }, root)
+  const stat = node => ({ isDirectory: node.kind === 'dir', isFile: node.kind === 'file', isSymbolicLink: node.kind === 'symlink', mode: node.mode, uid: node.uid, ino: node.ino })
+  const handles = new Map()
+  const at = fd => handles.get(fd)?.node ?? assert.fail(`descriptor ${fd} is not open`)
+  const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true })
+  const ctx = {
+    uid,
+    memory: () => memory,
+    fs: {
+      lstat: path => stat(find(path, false)),
+      readFile: path => path === '/proc/version' ? new TextEncoder().encode(`slicc-kernel ${kernel} (wasm32)\n`) : assert.fail(path),
+      chmod: (path, mode) => { find(path).mode = mode },
+    },
+    fds: {
+      open (path, options) {
+        assert.deepEqual(options, { read: true, directory: true, nofollow: true })
+        handles.set(handles.size + 10, { path, node: find(path, false) })
+        return handles.size + 9
+      },
+      fstat: fd => ({ kind: 'dir', ...stat(find(handles.get(fd).path)) }),
+      fchmod: (fd, mode) => { find(handles.get(fd).path).mode = mode },
+      close: fd => { assert.ok(handles.has(fd)); handles.set(fd, undefined) },
+    },
+    syscall ({ op, fd, mode }) {
+      if (op === 'fd-directory-state') return { id: `0:${at(fd).ino}`, stat: stat(at(fd)) }
+      assert.equal(op, 'fd-chmod')
+      at(fd).mode = mode
+    },
+  }
   const { pnpm_fs: fs } = createImports(ctx)
-  const dirs = { '/p': 0o2775, '/p/a': 0o755, '/p/a/b': 0o755 }
-  for (const [path, mode] of Object.entries(dirs)) ctx.entries.set(path, { kind: 'dir', mode })
-  ctx.entries.set('/p/link', { kind: 'symlink', mode: 0o777 })
-  ctx.entries.set('/p/file', { kind: 'file', mode: 0o644 })
-  const grant = (path, extra = 0o2070) => fs.grant_directory_mode_beneath(...put(ctx, 128, path), ...put(ctx, 64, '/p/'), extra)
-  const chmods = []
-  const { chmod, lstat } = ctx.fs
-  ctx.fs.chmod = (path, mode) => { chmods.push([path, mode]); chmod(path, mode) }
-  assert.equal(grant('/p/a/b'), 0)
-  assert.deepEqual(chmods, [['/p/a/b', 0o2775]])
-  assert.equal(grant('/p/a/b'), 0)
-  assert.equal(chmods.length, 1, 'bits that are there already need no chmod')
-  assert.equal(grant('/p/link/x'), errno.ELOOP)
+  const real = find('/p/a/b')
+  const other = find('/outside/b')
+  const swap = () => {
+    const { children } = find('/p')
+    children.set('a.real', children.get('a'))
+    children.set('a', link('/outside'))
+  }
+  const once = (calls, { before, after }) => {
+    let done = false
+    for (const [object, name, on = () => true] of calls) {
+      const call = object[name]
+      object[name] = (...args) => {
+        if (done || !on(...args)) return call(...args)
+        done = true
+        before?.()
+        const result = call(...args)
+        after?.()
+        return result
+      }
+    }
+    return () => done
+  }
+  const changing = [[ctx, 'syscall', ({ op }) => op === 'fd-chmod'], [ctx.fds, 'fchmod'], [ctx.fs, 'chmod']]
+  return {
+    ctx, find, swap, once, changing, error,
+    grant: (path = '/p/a/b', extra = 0o2070) => fs.grant_directory_mode_beneath(...put(ctx, 128, path), ...put(ctx, 64, '/p/'), extra),
+    modes: () => [real.mode.toString(8), other.mode.toString(8)],
+    allClosed: () => [...handles.values()].every(handle => handle === undefined),
+  }
+}
+
+test('pnpm_fs grant_directory_mode_beneath adds the bits through the kernel handle', () => {
+  const { ctx, grant, modes, allClosed } = directoryModes()
+  assert.equal(grant(), 0)
+  assert.deepEqual(modes(), ['2770', '755'])
+  assert.ok(allClosed())
+  ctx.fds.open = () => assert.fail('bits that are there already need no handle')
+  assert.equal(grant(), 0)
+})
+
+test('pnpm_fs grant_directory_mode_beneath refuses what is not an own directory below the template', () => {
+  const { grant, modes } = directoryModes()
+  assert.equal(grant('/p/link/b'), errno.ELOOP)
   assert.equal(grant('/p/file'), errno.ENOTDIR)
   assert.equal(grant('/p/missing'), errno.ENOENT)
-  assert.equal(grant('/q/a'), errno.EINVAL)
-  assert.equal(grant('/p/../etc'), errno.EINVAL)
-  assert.equal(grant('/p/a', 0o10000), errno.EINVAL)
-  assert.equal(chmods.length, 1)
-  ctx.fs.lstat = path => ({ ...lstat(path), uid: 1001 })
-  assert.equal(grant('/p/a'), errno.EACCES, "another user's directory is left alone")
-  let ino = 0
-  ctx.fs.lstat = path => ({ ...lstat(path), uid: 1000, ino: ++ino })
-  assert.equal(grant('/p/a'), errno.ELOOP, 'a directory replaced meanwhile fails the grant')
+  assert.equal(grant('/outside/b'), errno.EINVAL)
+  assert.equal(grant('/p/../outside/b'), errno.EINVAL)
+  assert.equal(grant('/p/a/b', 0o10000), errno.EINVAL)
+  assert.equal(grant('/p/theirs'), errno.EACCES)
+  assert.deepEqual(modes(), ['700', '755'])
+})
+
+for (const [what, hook] of Object.entries({
+  'while the path is walked': (t, swap) => t.once([[t.ctx.fs, 'lstat', path => path === '/p/a/b']], { before: swap }),
+  'before the directory is opened': (t, swap) => t.once([[t.ctx.fds, 'open'], [t.ctx.fs, 'chmod']], { before: swap }),
+  'right after it is opened': (t, swap) => t.once([[t.ctx.fds, 'open'], [t.ctx.fs, 'chmod']], { after: swap }),
+  'right before its mode is changed': (t, swap) => t.once(t.changing, { before: swap }),
+  'right after its mode is changed': (t, swap) => t.once(t.changing, { after: swap }),
+})) {
+  test(`pnpm_fs grant_directory_mode_beneath leaves both directories as they were when a parent is replaced ${what}`, () => {
+    const t = directoryModes()
+    const swapped = hook(t, t.swap)
+    assert.equal(t.grant(), errno.ELOOP)
+    assert.ok(swapped())
+    assert.deepEqual(t.modes(), ['700', '755'])
+    assert.ok(t.allClosed())
+  })
+}
+
+test('pnpm_fs grant_directory_mode_beneath notices a replaced parent when no bits are missing', () => {
+  const t = directoryModes()
+  t.find('/p/a/b').mode = 0o2770
+  t.once([[t.ctx.fs, 'lstat', path => path === '/p/a/b']], { after: t.swap })
+  assert.equal(t.grant(), errno.ELOOP)
+  assert.deepEqual(t.modes(), ['2770', '755'])
+})
+
+test('pnpm_fs grant_directory_mode_beneath answers ENOTSUP, and changes nothing, where the kernel cannot tie the change to the directory', () => {
+  for (const kernel of ['1.132.1', '1.196.0', '1.205.12']) {
+    const t = directoryModes({ kernel })
+    t.ctx.fds.open = () => assert.fail(`${kernel} opens nothing`)
+    assert.equal(t.grant(), errno.ENOTSUP, kernel)
+    assert.deepEqual(t.modes(), ['700', '755'])
+    t.find('/p/a/b').mode = 0o2770
+    assert.equal(t.grant(), 0, `${kernel}: nothing is missing`)
+  }
+  assert.equal(directoryModes({ kernel: '1.205.13' }).grant(), 0)
+  for (const answer of [t => t.error('ESPIPE'), t => t.error('ENOSYS'), t => t.error('EACCES')]) {
+    const t = directoryModes()
+    t.once(t.changing, { before () { throw answer(t) } })
+    assert.equal(t.grant(), errno.ENOTSUP)
+    assert.deepEqual(t.modes(), ['700', '755'])
+    assert.ok(t.allClosed())
+  }
+  const noState = directoryModes()
+  noState.ctx.syscall = ({ op }) => op === 'fd-directory-state' ? { id: `0:${noState.find('/p/a/b').ino}` } : assert.fail(op)
+  assert.equal(noState.grant(), errno.ENOTSUP)
+})
+
+test('pnpm_fs grant_directory_mode_beneath puts the mode back when the change is not what was asked, or cannot be read', () => {
+  const partial = directoryModes()
+  partial.once(partial.changing, { after: () => { partial.find('/p/a/b').mode = 0o770 } })
+  assert.equal(partial.grant(), errno.ENOTSUP)
+  assert.deepEqual(partial.modes(), ['700', '755'])
+  const unread = directoryModes()
+  let states = 0
+  unread.once([[unread.ctx, 'syscall', ({ op }) => op === 'fd-directory-state' && ++states === 2]], { before () { throw unread.error('EROFS') } })
+  assert.equal(unread.grant(), errno.EROFS)
+  assert.deepEqual(unread.modes(), ['700', '755'])
+  assert.ok(unread.allClosed())
 })
 
 test('pnpm_host network.request submits net-request and answers with the head', () => {

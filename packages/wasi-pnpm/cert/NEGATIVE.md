@@ -147,6 +147,8 @@ The `cert` job runs these rows itself (`negatives` in meta.json). The published 
 - **`cert/update-readers.mjs`:** a package new to node_modules is filled in place, so a reader sees it half there.
 - **`cert/trust-lockfile.mjs`** (12.9.1-23): a plain install after one with `--trust-lockfile` says "Already up to date" and doesn't check the lockfile. A build of 12.29.0-1 without patches/0017 fails the same spec one step earlier: a repeat install with the flag prints `Progress: resolved 1, reused 1` and looks up every file of the packages in the store.
 
+`cert/directory-modes.mjs` has no older version to fail on: 12.9.1-23 never changed a directory's mode for pnpm. A `grant_directory_mode_beneath` that uses `ctx.fs.chmod`, or `ctx.fds.fchmod` on the opened directory, fails it on 1.132.1 and 1.209.1. On 1.132.1 `ctx.fds.fchmod` looks the path up again and changes the other directory.
+
 12.9.1-22 passes `base-set.mjs`, `global.mjs`, `layers.mjs` and `in-place-update.mjs`. They pin down what has to stay the same.
 
 The dropped patches 0001, 0002, 0010, 0011 and 0013 have no negative any more: their rows run on upstream's own code. A build of 12.29.0 without any patch (npm's @pnpm/wasm 12.29.0) has no `Parking not supported on this platform` string and passes `base-set.mjs`, `global.mjs`, `lockfile.mjs` and `in-place-update.mjs`. It fails `project-dir.mjs`: without 0008, `pnpm add` in a directory without a package.json acts on `/`, removes the packages in `/node_modules` and exits 1.

@@ -104,6 +104,83 @@ function withType (stat) {
   return mode >= 0o10000 ? mode : (mode | TYPE_BITS[kind]) >>> 0
 }
 
+const BOUND_DIRECTORY_CHMOD = [1, 205, 13]
+
+export function kernelAtLeast (ctx, wanted) {
+  try {
+    const version = /slicc-kernel (\d+)\.(\d+)\.(\d+)/.exec(new TextDecoder().decode(ctx.fs.readFile('/proc/version')))
+    const have = version.slice(1).map(Number)
+    const at = have.findIndex((part, index) => part !== wanted[index])
+    return at === -1 || have[at] > wanted[at]
+  } catch {
+    return false
+  }
+}
+
+function walkBeneath (ctx, template, parts) {
+  let path = template
+  return parts.map(part => {
+    path = `${path}/${part}`
+    const stat = ctx.fs.lstat(path)
+    const kind = kindOf(stat)
+    if (kind === 'symlink') throw fail('ELOOP', `Permission target is below a symlink: ${path}`)
+    if (kind !== 'dir') throw fail('ENOTDIR', `Permission target is not a directory: ${path}`)
+    return { path, stat }
+  })
+}
+
+const nodeId = stat => `${stat.dev ?? 0}:${stat.ino}`
+
+function walkedPathChanged (ctx, walked) {
+  return walked.some(({ path, stat }) => {
+    try {
+      const now = ctx.fs.lstat(path)
+      return kindOf(now) !== 'dir' || nodeId(now) !== nodeId(stat)
+    } catch {
+      return true
+    }
+  })
+}
+
+function grantDirectoryMode (ctx, uid, walked, extra) {
+  const { path, stat } = walked.at(-1)
+  const permissions = stat => withType(stat) & 0o7777
+  if ((stat.uid ?? uid) !== uid) return errno.EACCES
+  if ((permissions(stat) | extra) === permissions(stat)) return walkedPathChanged(ctx, walked) ? errno.ELOOP : 0
+  if (!kernelAtLeast(ctx, BOUND_DIRECTORY_CHMOD)) return errno.ENOTSUP
+  let fd
+  const state = () => ctx.syscall({ op: 'fd-directory-state', fd, full: true })
+  const change = mode => ctx.syscall({ op: 'fd-chmod', fd, mode })
+  try {
+    fd = ctx.fds.open(path, { read: true, directory: true, nofollow: true })
+    const opened = state()
+    if (!opened?.stat) return errno.ENOTSUP
+    if (opened.id !== nodeId(stat) || walkedPathChanged(ctx, walked)) return errno.ELOOP
+    if ((opened.stat.uid ?? uid) !== uid) return errno.EACCES
+    const mode = permissions(opened.stat)
+    const wanted = mode | extra
+    if (wanted === mode) return 0
+    change(wanted)
+    let result
+    try {
+      result = permissions(state().stat) !== wanted ? errno.ENOTSUP : walkedPathChanged(ctx, walked) ? errno.ELOOP : 0
+    } catch (error) {
+      result = errorNumber(error)
+    }
+    if (result !== 0) {
+      try {
+        change(mode)
+      } catch {}
+    }
+    return result
+  } catch (error) {
+    if (error?.code === 'EACCES') return walkedPathChanged(ctx, walked) ? errno.ELOOP : errno.ENOTSUP
+    return ['ESPIPE', 'ENOSYS', 'EINVAL'].includes(error?.code) ? errno.ENOTSUP : errorNumber(error)
+  } finally {
+    if (fd !== undefined) ctx.fds.close(fd)
+  }
+}
+
 function createFilesystem (ctx) {
   // Per process (ctx): read once from the kernel.
   let processUmask
@@ -162,25 +239,7 @@ function createFilesystem (ctx) {
       try {
         const directory = guestPath(pointer, length)
         const template = guestPath(templatePointer, templateLength).replace(/\/+$/, '')
-        const walk = () => {
-          let current = template
-          return components(directory, template).map(part => {
-            current = `${current}/${part}`
-            const stat = ctx.fs.lstat(current)
-            const kind = kindOf(stat)
-            if (kind === 'symlink') throw fail('ELOOP', `Permission target is below a symlink: ${current}`)
-            if (kind !== 'dir') throw fail('ENOTDIR', `Permission target is not a directory: ${current}`)
-            return stat
-          })
-        }
-        const before = walk()
-        const target = before.at(-1)
-        if ((target.uid ?? uid) !== uid) return errno.EACCES
-        const mode = withType(target) & 0o7777
-        if ((mode | extra) === mode) return 0
-        ctx.fs.chmod(directory, mode | extra)
-        const replaced = walk().some((stat, index) => stat.ino !== before[index].ino)
-        return replaced ? errno.ELOOP : 0
+        return grantDirectoryMode(ctx, uid, walkBeneath(ctx, template, components(directory, template)), extra)
       } catch (error) {
         return errorNumber(error)
       }
