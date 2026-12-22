@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
+import { compare } from '../cert-kernel-floor.mjs';
 
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FILES = ['check-package-meta.mjs', 'shim-notice.mjs', 'read-recipe.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json'];
@@ -20,7 +21,18 @@ const AUTOMAKE = {
   'wasix-autoconf': { name: '@ai-ecoverse/wasix-autoconf', version: '2.72.0-12' },
   'wasix-perl': { name: '@ai-ecoverse/wasix-perl', version: '5.42.0-22', engines: { 'slicc-kernel': '>=1.120.0' } },
 };
+const AUTOCONF = {
+  'wasix-autoconf': { name: '@ai-ecoverse/wasix-autoconf', version: '2.72.0-12', dependencies: { '@ai-ecoverse/wasix-perl': '5.42.0-22', '@ai-ecoverse/wasix-m4': '1.4.20-7' } },
+  'wasix-perl': { name: '@ai-ecoverse/wasix-perl', version: '5.42.0-23', engines: { 'slicc-kernel': '>=1.120.0' } },
+  'wasix-m4': { name: '@ai-ecoverse/wasix-m4', version: '1.4.20-7', engines: { 'slicc-kernel': '>=1.44.0' } },
+};
 const automake = (extra) => ({ ...AUTOMAKE, 'wasix-automake': { ...AUTOMAKE['wasix-automake'], ...extra } });
+
+const KNOWN = [
+  ['wasix-autoconf', { version: '2.72.0-12', issue: '#2441', deps: ['@ai-ecoverse/wasix-perl', '@ai-ecoverse/wasix-m4'] }],
+  ['wasix-automake', { version: '1.17.0-15', issue: '#2441', deps: ['@ai-ecoverse/wasix-perl'] }],
+];
+const withKnown = { edit: (source) => source.replace(/const ENGINES_FLOOR_KNOWN = new Map\(\[[^]*?\]\);\n/, `const ENGINES_FLOOR_KNOWN = new Map(${JSON.stringify(KNOWN)});\n`) };
 
 function fixture(t, packages, { edit } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'homescoop-engines-floor-'));
@@ -152,40 +164,65 @@ test('NEGATIVE: the published wasi-uv 0.13.10-2 fails the rule, since ENGINES_FL
   assert.doesNotMatch(r.stdout, /^package-meta: known: wasi-uv/m);
 });
 
-test('this checkout\'s wasi-uv raises engines.slicc-kernel to the floor of the wasix-python it pins and passes with no ENGINES_FLOOR_KNOWN entry', async (t) => {
-  const uv = checkoutManifest('wasi-uv');
-  const checkout = checkoutManifest('wasix-python');
-  const pin = uv.dependencies['@ai-ecoverse/wasix-python'];
-  assert.doesNotMatch(readFileSync(join(scripts, 'check-package-meta.mjs'), 'utf8'), /\['wasi-uv', \{/);
-  let python = checkout;
-  let args = ['--engines-floor', 'wasi-uv'];
-  let env = {};
-  let pass = /^package-meta: PASS 1 packages: .*, 0 known violation\(s\) listed in ENGINES_FLOOR_KNOWN, 0 pin\(s\) not at this checkout's version left to --npm$/m;
-  if (pin !== checkout.version) {
-    const published = JSON.parse(readFileSync(join(scripts, 'cert-kernel-floor-snapshot.json'), 'utf8')).packages['@ai-ecoverse/wasix-python'].versions[pin];
-    assert.ok(published?.engines, `wasi-uv pins wasix-python ${pin}: neither this checkout's ${checkout.version} nor a version with an engines floor in scripts/cert-kernel-floor-snapshot.json`);
-    python = { name: '@ai-ecoverse/wasix-python', version: pin, engines: { 'slicc-kernel': published.engines } };
-    const offline = await run(fixture(t, { 'wasi-uv': uv, 'wasix-python': checkout }), args);
-    assert.equal(offline.status, 0, offline.stdout + offline.stderr);
-    assert.match(offline.stdout, new RegExp(`^package-meta: deferred: wasi-uv: dependencies\\["@ai-ecoverse/wasix-python"\\] = "${pin.replace(/\./g, '\\.')}" is not this checkout's @ai-ecoverse/wasix-python \\(${checkout.version.replace(/\./g, '\\.')}\\)`, 'm'));
-    assert.match(offline.stdout, /, 1 pin\(s\) not at this checkout's version left to --npm$/m);
-    const npm = await registry(t, { [`/@ai-ecoverse%2fwasix-python/${pin}`]: python });
-    args = ['--engines-floor', '--npm', 'wasi-uv'];
-    env = { npm_config_registry: npm.url };
-    pass = /^package-meta: PASS 1 packages: .*, 0 known violation\(s\) listed in ENGINES_FLOOR_KNOWN$/m;
-  }
-  const root = fixture(t, { 'wasi-uv': uv, 'wasix-python': checkout });
-  const r = await run(root, args, env);
-  assert.equal(r.status, 0, r.stdout + r.stderr);
-  assert.doesNotMatch(r.stdout, /^package-meta: (known|deferred):/m);
-  assert.match(r.stdout, pass);
-  for (const engines of ['>=1.104.1', '>=1.195.28', undefined]) {
-    const lower = fixture(t, { 'wasi-uv': { ...uv, engines: engines ? { 'slicc-kernel': engines } : undefined }, 'wasix-python': checkout });
-    const bad = await run(lower, args, env);
-    assert.equal(bad.status, 1, `${engines}: ${bad.stdout}${bad.stderr}`);
-    assert.match(bad.stderr, new RegExp(`is below "${python.engines['slicc-kernel'].replace(/\./g, '\\.')}", the floor of its exact dependencies\\["@ai-ecoverse/wasix-python"\\] = "${pin.replace(/\./g, '\\.')}"`));
-  }
+test('NEGATIVE: the published wasix-autoconf 2.72.0-12 fails the rule for both its exact dependencies, since ENGINES_FLOOR_KNOWN no longer lists wasix-autoconf (homescoop#2441)', async (t) => {
+  const root = fixture(t, { ...AUTOCONF, 'wasix-perl': AUTOMAKE['wasix-perl'] });
+  const r = await run(root, ['--engines-floor', 'wasix-autoconf']);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /package\.json engines\.slicc-kernel \(none\) is below ">=1\.120\.0", the floor of its exact dependencies\["@ai-ecoverse\/wasix-perl"\] = "5\.42\.0-22" \(packages\/wasix-perl\/package\/package\.json\): raise it to ">=1\.120\.0" or later \(homescoop#2440\)/);
+  assert.match(r.stderr, /engines\.slicc-kernel \(none\) is below ">=1\.44\.0", the floor of its exact dependencies\["@ai-ecoverse\/wasix-m4"\] = "1\.4\.20-7"/);
+  assert.doesNotMatch(r.stdout, /^package-meta: known:/m);
 });
+
+for (const [dir, lower] of [
+  ['wasi-uv', ['>=1.104.1', '>=1.195.28', undefined]],
+  ['wasix-autoconf', ['>=1.44.0', '>=1.119.2', undefined]],
+]) {
+  test(`this checkout's ${dir} meets the highest floor of its exact dependencies and passes with no ENGINES_FLOOR_KNOWN entry`, async (t) => {
+    const own = checkoutManifest(dir);
+    assert.doesNotMatch(readFileSync(join(scripts, 'check-package-meta.mjs'), 'utf8'), new RegExp(`\\['${dir}', \\{`));
+    const { packages: published } = JSON.parse(readFileSync(join(scripts, 'cert-kernel-floor-snapshot.json'), 'utf8'));
+    const tree = { [dir]: own };
+    const onNpm = {};
+    const floors = [];
+    for (const [name, pin] of Object.entries(own.dependencies)) {
+      const checkout = checkoutManifest(name.replace('@ai-ecoverse/', ''));
+      tree[name.replace('@ai-ecoverse/', '')] = checkout;
+      let engines = checkout.engines?.['slicc-kernel'];
+      if (pin !== checkout.version) {
+        const known = published[name]?.versions[pin];
+        assert.ok(known, `${dir} pins ${name} ${pin}: neither this checkout's ${checkout.version} nor a version in scripts/cert-kernel-floor-snapshot.json`);
+        engines = known.engines;
+        onNpm[`/${name.replace('/', '%2f')}/${pin}`] = { name, version: pin, ...(engines ? { engines: { 'slicc-kernel': engines } } : {}) };
+      }
+      if (engines) floors.push({ name, pin, engines });
+    }
+    const top = floors.sort((a, b) => compare(a.engines.slice(2), b.engines.slice(2))).at(-1);
+    assert.ok(top, `${dir} pins a dependency with a kernel floor`);
+    let args = ['--engines-floor', dir];
+    let env = {};
+    let pass = /^package-meta: PASS 1 packages: .*, 0 known violation\(s\) listed in ENGINES_FLOOR_KNOWN, 0 pin\(s\) not at this checkout's version left to --npm$/m;
+    const away = Object.keys(onNpm).length;
+    if (away) {
+      const offline = await run(fixture(t, tree), args);
+      assert.equal(offline.status, 0, offline.stdout + offline.stderr);
+      assert.match(offline.stdout, new RegExp(`^package-meta: deferred: ${dir}: dependencies\\[`, 'm'));
+      assert.match(offline.stdout, new RegExp(`, ${away} pin\\(s\\) not at this checkout's version left to --npm$`, 'm'));
+      const npm = await registry(t, onNpm);
+      args = ['--engines-floor', '--npm', dir];
+      env = { npm_config_registry: npm.url };
+      pass = /^package-meta: PASS 1 packages: .*, 0 known violation\(s\) listed in ENGINES_FLOOR_KNOWN$/m;
+    }
+    const r = await run(fixture(t, tree), args, env);
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.doesNotMatch(r.stdout, /^package-meta: (known|deferred):/m);
+    assert.match(r.stdout, pass);
+    for (const engines of lower) {
+      const bad = await run(fixture(t, { ...tree, [dir]: { ...own, engines: engines ? { 'slicc-kernel': engines } : undefined } }), args, env);
+      assert.equal(bad.status, 1, `${engines}: ${bad.stdout}${bad.stderr}`);
+      assert.ok(bad.stderr.includes(`is below "${top.engines}", the floor of its exact dependencies["${top.name}"] = "${top.pin}"`), bad.stderr);
+    }
+  });
+}
 
 test('ENGINES_FLOOR_KNOWN lets main\'s wasix-automake 1.17.0-15 pass with a known line, and only that version and dependency', async (t) => {
   let root = fixture(t, AUTOMAKE);
@@ -219,7 +256,7 @@ test('ENGINES_FLOOR_KNOWN lets main\'s wasix-automake 1.17.0-15 pass with a know
 });
 
 test('--all checks every live recipe and fails an ENGINES_FLOOR_KNOWN entry for a package that is not here', async (t) => {
-  const root = fixture(t, { 'wasix-automake': AUTOMAKE['wasix-automake'], 'wasix-perl': AUTOMAKE['wasix-perl'], 'wasi-uv': checkoutManifest('wasi-uv'), 'wasix-python': checkoutManifest('wasix-python'), tool: tool('>=1.0.0', {}) });
+  const root = fixture(t, { 'wasix-automake': AUTOMAKE['wasix-automake'], 'wasix-perl': AUTOMAKE['wasix-perl'], 'wasi-uv': checkoutManifest('wasi-uv'), 'wasix-python': checkoutManifest('wasix-python'), tool: tool('>=1.0.0', {}) }, withKnown);
   const r = await run(root, ['--engines-floor', '--all']);
   assert.equal(r.status, 1);
   assert.match(r.stdout, /^package-meta: known: wasix-automake 1\.17\.0-15/m);
@@ -236,15 +273,9 @@ test('--all checks every live recipe and fails an ENGINES_FLOOR_KNOWN entry for 
   }
 });
 
-const AUTOCONF = {
-  'wasix-autoconf': { name: '@ai-ecoverse/wasix-autoconf', version: '2.72.0-12', dependencies: { '@ai-ecoverse/wasix-perl': '5.42.0-22', '@ai-ecoverse/wasix-m4': '1.4.20-7' } },
-  'wasix-perl': { name: '@ai-ecoverse/wasix-perl', version: '5.42.0-23', engines: { 'slicc-kernel': '>=1.120.0' } },
-  'wasix-m4': { name: '@ai-ecoverse/wasix-m4', version: '1.4.20-7', engines: { 'slicc-kernel': '>=1.44.0' } },
-};
-
 test('without --npm nothing reads npm: a pin that is not this checkout\'s version is deferred, so an unreachable registry cannot fail a build', async (t) => {
   const npm = await registry(t, { '/@ai-ecoverse%2fwasix-perl/5.42.0-22': { name: '@ai-ecoverse/wasix-perl', version: '5.42.0-22', engines: { 'slicc-kernel': '>=1.120.0' } } });
-  const root = fixture(t, AUTOCONF);
+  const root = fixture(t, AUTOCONF, withKnown);
   const deferred = /^package-meta: deferred: wasix-autoconf: dependencies\["@ai-ecoverse\/wasix-perl"\] = "5\.42\.0-22" is not this checkout's @ai-ecoverse\/wasix-perl \(5\.42\.0-23\), so its engines\.slicc-kernel floor is read from npm in ladder-build's npm-parity job/m;
   for (const env of [{ npm_config_registry: npm.url }, {}]) {
     const r = await run(root, ['--engines-floor', 'wasix-autoconf'], env);
@@ -267,9 +298,9 @@ test('without --npm nothing reads npm: a pin that is not this checkout\'s versio
   assert.match(online.stderr, /engines\.slicc-kernel ">=1\.10\.0" is below ">=1\.120\.0", the floor of its exact dependencies\["@ai-ecoverse\/wasix-perl"\] = "5\.42\.0-22" \(npm\)/);
 });
 
-test('--npm reads the deferred pins: main\'s wasix-autoconf 2.72.0-12 passes with both its known dependencies', async (t) => {
+test('--npm reads the deferred pins: a wasix-autoconf 2.72.0-12 that ENGINES_FLOOR_KNOWN lists passes with both its known dependencies', async (t) => {
   const npm = await registry(t, { '/@ai-ecoverse%2fwasix-perl/5.42.0-22': { name: '@ai-ecoverse/wasix-perl', version: '5.42.0-22', engines: { 'slicc-kernel': '>=1.120.0' } } });
-  const root = fixture(t, AUTOCONF);
+  const root = fixture(t, AUTOCONF, withKnown);
   const r = await run(root, ['--engines-floor', '--npm', 'wasix-autoconf'], { npm_config_registry: npm.url });
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.doesNotMatch(r.stdout, /deferred/);
