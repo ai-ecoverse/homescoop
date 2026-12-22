@@ -274,13 +274,13 @@ function events (frames, everyMs) {
 
 const REVIEW = 'com.github.pull_request.review.submitted.v1'
 
-async function listen (frames, args) {
+async function listen (frames, everyMs, args) {
   const seen = []
   const fetch = async (url, init = {}) => {
     const { pathname } = new URL(url)
     seen.push(`${init.method} ${pathname} ${new Headers(init.headers).get('authorization')}`)
     if (init.method === 'POST') return Response.json({ id: 'sub1', status: 'active' }, { status: 201 })
-    return events(frames, 1000)
+    return events(frames, everyMs)
   }
   const kernel = await kernelWith({ transport: fetchTransport({ fetch, redirect: 'manual' }) })
   try {
@@ -293,16 +293,18 @@ async function listen (frames, args) {
 }
 
 test('gh event listen prints an event while the stream stays open, then exits', async () => {
-  const { result, seen } = await listen([`event: ${REVIEW}\ndata: {"type":"${REVIEW}","data":{"api_url":"https://api.github.com/x"}}\n\n`], [])
+  const { result, seen } = await listen([`event: ${REVIEW}\ndata: {"type":"${REVIEW}","data":{"api_url":"https://api.github.com/x"}}\n\n`], 60000, [])
   assert.equal(result.status, 0, output(result))
   assert.deepEqual(JSON.parse(result.stdout), { type: REVIEW, data: { api_url: 'https://api.github.com/x' } })
   assert.equal(seen.length, 2)
   for (const request of seen) assert.match(request, / token test-token$/)
 })
 
-test('gh event listen --timeout ends with status 8 when only heartbeats arrive', async () => {
-  const { result, ms } = await listen([': heartbeat\n\n'], ['--timeout', '3'])
-  assert.equal(result.status, 8, output(result))
-  assert.match(result.stderr, /Timed out waiting for events\./)
-  assert.ok(ms < 20000, `${ms} ms`)
-})
+for (const [what, everyMs] of [['only heartbeats arrive', 1000], ['nothing arrives', 60000]]) {
+  test(`gh event listen --timeout ends with status 8 when ${what}`, { timeout: 60000 }, async () => {
+    const { result, ms } = await listen([': heartbeat\n\n'], everyMs, ['--timeout', '3'])
+    assert.equal(result.status, 8, output(result))
+    assert.match(result.stderr, /Timed out waiting for events\./)
+    assert.ok(ms >= 3000 && ms < 20000, `${ms} ms`)
+  })
+}

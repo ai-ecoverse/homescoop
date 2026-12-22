@@ -37,7 +37,8 @@
     "patches": [
       "0001-wasip1-slicc-host.patch",
       "0002-wasip1-gh-browser.patch",
-      "0003-wasip1-slim-for-dynamic-workers.patch"
+      "0003-wasip1-slim-for-dynamic-workers.patch",
+      "0004-wasip1-http-timeouts.patch"
     ]
   },
   "slicc": {

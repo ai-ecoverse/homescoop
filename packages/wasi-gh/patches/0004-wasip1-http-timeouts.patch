@@ -1,0 +1,135 @@
+Let HTTP requests time out and be cancelled on wasip1.
+
+Reason: a gh_host call blocks the whole program, and wasip1 Go has one
+thread, so no timer ran while a request waited for its answer and no context
+could end it. Since v2.103.0 gh refreshes a login with a time limit while it
+holds a file lock, and `gh event listen` (v2.105.0) reads a stream that stays
+open: its --timeout, and the check for a stream that delivers nothing, never
+fired. The host now waits at most 250 ms in one call and says that the
+request is still pending, and the transport asks again after letting timers
+run and checking the request's context.
+
+Upstream: not filed (Lars decides).
+removeWhen: wasip1 can dial.
+
+diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/slicchost_wasip1.go
+--- a/internal/slicchost/slicchost_wasip1.go
++++ b/internal/slicchost/slicchost_wasip1.go
+@@ -12,6 +12,7 @@
+ 	"net/http"
+ 	"os"
+ 	"os/exec"
++	"runtime"
+ 	"strings"
+ 	"sync"
+ 	"unsafe"
+@@ -198,6 +199,39 @@
+ 	return call(map[string]any{"op": "chmod", "path": path, "mode": mode}, nil)
+ }
+ 
++// pollMS is how long the host waits for the network in one call. A host call
++// stops every goroutine, so timers and cancellation run only between calls.
++const pollMS = 250
++
++type polled struct {
++	Pending int             `json:"pending"`
++	Value   json.RawMessage `json:"value"`
++}
++
++// poll repeats request until the host has its answer or ctx ends.
++func poll(ctx context.Context, request map[string]any, value any) error {
++	request["wait"] = pollMS
++	for {
++		runtime.Gosched()
++		if err := ctx.Err(); err != nil {
++			if request["pending"] != nil {
++				_ = call(map[string]any{"op": "http.cancel", "pending": request["pending"]}, nil)
++			}
++			return err
++		}
++		var answer polled
++		if err := call(request, &answer); err != nil {
++			return err
++		}
++		if answer.Pending == 0 {
++			return json.Unmarshal(answer.Value, value)
++		}
++		request["pending"] = answer.Pending
++		delete(request, "headers")
++		delete(request, "body")
++	}
++}
++
+ // Transport sends HTTP requests through the host.
+ type Transport struct{}
+ 
+@@ -223,7 +257,7 @@
+ 		Status  int         `json:"status"`
+ 		Headers [][2]string `json:"headers"`
+ 	}
+-	if err := call(map[string]any{
++	if err := poll(request.Context(), map[string]any{
+ 		"op":      "http",
+ 		"method":  request.Method,
+ 		"url":     request.URL.String(),
+@@ -239,7 +273,7 @@
+ 		ProtoMajor:    1,
+ 		ProtoMinor:    1,
+ 		Header:        http.Header{},
+-		Body:          &responseBody{handle: head.Handle},
++		Body:          &responseBody{ctx: request.Context(), handle: head.Handle},
+ 		ContentLength: -1,
+ 		Request:       request,
+ 	}
+@@ -250,10 +284,12 @@
+ }
+ 
+ type responseBody struct {
++	ctx     context.Context
+ 	handle  int
+ 	pending bytes.Buffer
+ 	done    bool
+ 	closed  bool
++	stop    context.CancelFunc
+ }
+ 
+ func (b *responseBody) Read(p []byte) (int, error) {
+@@ -262,7 +298,7 @@
+ 			return 0, io.EOF
+ 		}
+ 		var chunk []byte
+-		if err := call(map[string]any{"op": "http.read", "handle": b.handle}, &chunk); err != nil {
++		if err := b.read(&chunk); err != nil {
+ 			return 0, err
+ 		}
+ 		if len(chunk) == 0 {
+@@ -274,10 +310,29 @@
+ 	return b.pending.Read(p)
+ }
+ 
++// read stops when Close is called from another goroutine, as gh's idle timer
++// does for a stream that delivers nothing.
++func (b *responseBody) read(chunk *[]byte) error {
++	if b.closed {
++		return http.ErrBodyReadAfterClose
++	}
++	ctx, cancel := context.WithCancel(b.ctx)
++	defer cancel()
++	b.stop = cancel
++	err := poll(ctx, map[string]any{"op": "http.read", "handle": b.handle}, chunk)
++	if err != nil && b.closed {
++		return http.ErrBodyReadAfterClose
++	}
++	return err
++}
++
+ func (b *responseBody) Close() error {
+ 	if b.closed {
+ 		return nil
+ 	}
+ 	b.closed = true
++	if b.stop != nil {
++		b.stop()
++	}
+ 	return call(map[string]any{"op": "http.close", "handle": b.handle}, nil)
+ }
