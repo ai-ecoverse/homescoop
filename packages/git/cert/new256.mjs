@@ -15,7 +15,7 @@ export default async function new256(ctx) {
     await ok('git add --resolved', 'cd ~/n/r && git checkout -q -b p && echo p > f1 && git commit -qam p && git checkout -q main && echo q > f1 && git commit -qam q && ! git merge -q p > /dev/null 2>&1 && ! git add --resolved 2> /dev/null && echo both > f1 && echo later > f2 && git add --resolved && git diff --cached --name-only && git diff --name-only && git commit -qm merged && git checkout -q -- f2', 'f1\nf2\n');
     await ok('git branch --delete-merged', 'cd ~/n && git clone -q r t && cd t && git checkout -q -b done origin/main && git checkout -q main && git branch --delete-merged origin > /dev/null && git branch --format="%(refname:short)"', 'main\n');
     await ok('git cat-file remote-object-info asks the remote for a size', 'cd ~/n && git -C r config transfer.advertiseObjectInfo true && cd t && printf "remote-object-info file://$HOME/n/r %s\\n" "$(git rev-parse HEAD:f1)" | git cat-file --batch-command="%(objectsize)"', '5\n');
-    const imap = await sh('printf "From 1 Mon Sep 17 00:00:00 2001\nFrom: N <n@x>\nSubject: m\n\nbody\n" | git -c imap.host=imaps://imap.test -c imap.user=n -c imap.pass=n imap-send --draft -f Drafts; echo rc=$?');
+    const imap = await sh('printf "From 1 Mon Sep 17 00:00:00 2001\nFrom: N <n@x>\nDate: Tue, 22 Dec 2026 10:00:00 +0000\nSubject: m\n\nbody\n" | git -c imap.host=imaps://imap.test -c imap.user=n -c imap.pass=n imap-send --draft -f Drafts; echo rc=$?');
     assert.match(imap.stdout, /^rc=[1-9]\d*$/m, `${user}: git imap-send fails, since this libcurl speaks HTTP only: ${imap.stdout}${imap.stderr}`);
     assert.match(imap.stderr, /curl_easy_perform\(\) failed: Unsupported protocol/, `${user}: ${imap.stderr}`);
   }

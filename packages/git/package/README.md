@@ -3,6 +3,8 @@
 Git 2.56.1 for slicc. Local repos work out of the box; HTTP(S) remotes go
 through `@ai-ecoverse/wasm-curl` (Mbed TLS) and the realm's CONNECT / TLS
 proxy (`http_proxy` / `https_proxy`, CA via `GIT_SSL_CAINFO`).
+HTTP Digest logins work with MD5 and SHA-256; since 2.56.1, git can no longer log
+in to a server that offers only SHA-512-256.
 
 `GIT_EXEC_PATH` is set to `libexec/git-core` (relative → package root).
 
