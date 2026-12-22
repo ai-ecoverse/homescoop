@@ -1,5 +1,5 @@
-import { withPrevious } from './lib/previous.mjs';
-import { REGISTRY, packageSet, report, responder } from './lib/registry.mjs';
+import { canReplacePnpm, withPrevious } from './lib/previous.mjs';
+import { REGISTRY, leaveNothing, packageSet, report, responder } from './lib/registry.mjs';
 
 const { packages, add } = packageSet();
 add('tiny', '1.0.0', {}, { 'index.js': "module.exports = 'tiny';\n" });
@@ -62,7 +62,7 @@ export default async function (ctx) {
     assert.equal(await read(`${dir}/pnpm-lock.yaml`), null, `${name}: no lockfile is written`);
   }
 
-  await withPrevious(ctx, async ({ swapIn, root, what, upstream }) => {
+  if (canReplacePnpm(ctx, 'pins')) await withPrevious(ctx, async ({ swapIn, root, what, upstream }) => {
     const goesOn = (dir, line) => warns(what, dir, upstream.old, line);
     const own = '/home/bob/own';
     await root(`mkdir ${own} && chown bob ${own}`);
@@ -78,5 +78,6 @@ export default async function (ctx) {
     assert.equal(await goesOn(own, 'pnpm bin'), `${own}/node_modules/.bin\n`);
     assert.equal(JSON.parse(await read(`${own}/package.json`)).devEngines.packageManager.version, upstream.old, "pnpm leaves the project's pin alone");
   });
+  await leaveNothing(ctx, '/home/bob/own', ...Array.from({ length: n }, (_, i) => `/home/bob/pin-${i}`));
   console.log('pins: a pin of another pnpm 12 warns and goes on; another major, onFail error and yarn are refused');
 }

@@ -1,5 +1,5 @@
 import { LOCKFILE, OWN_PEER_BLOCK, PROJECT, PROJECT_WITH_OWN_PEER, packages } from './lib/lockfile-project.mjs';
-import { REGISTRY, report, responder } from './lib/registry.mjs';
+import { REGISTRY, leaveNothing, report, responder } from './lib/registry.mjs';
 
 const RESOLVE = `pnpm install --lockfile-only --ignore-scripts --ignore-pnpmfile --registry ${REGISTRY}`;
 
@@ -37,5 +37,6 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `${RESOLVE} with a package that brings its own peer: ${report(r)}`);
   const lock = await read(`${own}/pnpm-lock.yaml`);
   assert.ok(lock.includes(`\n${OWN_PEER_BLOCK}\n`), `a dependency that is also a peer is recorded as a peer: ${lock.slice(lock.indexOf('packages:'), lock.indexOf('snapshots:'))}`);
+  await leaveNothing(ctx, locked, own);
   console.log('lockfile: pnpm-lock.yaml is byte for byte native pnpm 12.9.1 and 12.29.0\'s, and --frozen-lockfile keeps it');
 }

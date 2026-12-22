@@ -105,6 +105,11 @@ fails it. The `cert` job runs that half too, so it needs no local browser
   as it was.
 - `why` (optional): a note, kept in the report.
 
+A spec that a negative runs takes the version it expects from the package
+under test, `ctx.installed[0].homescoop.upstream`. With the version written
+into it, the next bump makes the old release fail on its version, before the
+row the entry is about. `scripts/test/cert-version.test.mjs` checks this.
+
 An unknown key, a malformed entry or a host harness fails the leg.
 `scripts/test/cert-negatives.test.mjs` also checks every list in the repo
 offline.

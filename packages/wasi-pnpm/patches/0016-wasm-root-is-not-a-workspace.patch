@@ -1,0 +1,41 @@
+workspace (wasm): the search for pnpm-workspace.yaml stops below the filesystem root (homescoop)
+
+pnpm looks for pnpm-workspace.yaml in the folder it works on and in every
+folder above it. In slicc a path directly below `/` that isn't an existing
+folder opens in the current folder instead, so the search ended by finding
+the current folder's file as `/pnpm-workspace.yaml`. `pnpm -C ~/new add x`
+from inside a workspace then took `/` for the workspace: as root it
+installed into `/node_modules`, slicc's base set, and removed the packages
+there; as another user it failed with "Permission denied". Native pnpm
+finds no workspace there. On wasm the search stops below the root; a
+command that works on `/` itself still reads `/pnpm-workspace.yaml`, as
+patch 0008 does for the local prefix.
+
+Upstream: not filed (Lars decides).
+removeWhen: slicc opens `/<name>` at the root for a program built with
+wasi-libc.
+
+--- a/pnpm/crates/config/src/workspace_yaml/settings.rs
++++ b/pnpm/crates/config/src/workspace_yaml/settings.rs
+@@ -903,6 +903,9 @@ impl WorkspaceSettings {
+         settings_read: crate::SettingsRead,
+     ) -> Result<Option<(PathBuf, Self)>, LoadWorkspaceYamlError> {
+         for dir in start_dir.ancestors() {
++            if cfg!(target_family = "wasm") && dir != start_dir && dir == Path::new("/") {
++                break;
++            }
+             if let Some(settings) = Self::read_at(dir, settings_read)? {
+                 return Ok(Some((dir.join(WORKSPACE_MANIFEST_FILENAME), settings)));
+             }
+--- a/pnpm/crates/workspace/src/root_finder.rs
++++ b/pnpm/crates/workspace/src/root_finder.rs
+@@ -142,6 +142,9 @@ where
+ 
+ fn find_workspace_dir_by_walk(cwd: &Path) -> Result<Option<PathBuf>, FindWorkspaceDirError> {
+     for dir in cwd.ancestors() {
++        if cfg!(target_family = "wasm") && dir != cwd && dir == Path::new("/") {
++            break;
++        }
+         let correct = dir.join(WORKSPACE_MANIFEST_FILENAME);
+         if correct.is_file() {
+             return Ok(Some(dir.to_path_buf()));

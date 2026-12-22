@@ -7,6 +7,13 @@ const PREVIOUS = {
   upstream: '12.9.1',
 };
 
+export function canReplacePnpm({ kernel }, spec) {
+  const [major, minor] = kernel.version.split('.').map(Number);
+  const can = major > 1 || minor >= 208;
+  if (!can) console.log(`${spec}: not on slicc-kernel ${kernel.version}, which can't replace a package folder in one step; it runs on the newer kernel in extra_kernels`);
+  return can;
+}
+
 export async function withPrevious(ctx, body) {
   const { run, write, read, assert, npmName } = ctx;
   const home = `/node_modules/${npmName}`;

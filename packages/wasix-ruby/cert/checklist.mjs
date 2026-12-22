@@ -16,7 +16,7 @@ export default async function (ctx) {
   };
 
   const v = await run(['ruby', '-v'], { cwd });
-  assert.match(v.stdout, /^ruby 3\.4\.11 .*\[wasm32-wasi\]$/m, v.stdout + v.stderr);
+  assert.match(v.stdout, /^ruby 3\.4\.13 .*\[wasm32-wasi\]$/m, v.stdout + v.stderr);
   assert.equal(await rb('puts RUBY_PLATFORM, [1, 2, 3].sum, 2**64, 7.0 / 2'), 'wasm32-wasi\n6\n18446744073709551616\n3.5\n');
   assert.equal(await rb('puts format("%d|%x|%o|%5.2f|%-4s|%e", 2**62, 2**40, 8, 3.14159, "ab", 12345.678)'),
     '4611686018427387904|10000000000|10| 3.14|ab  |1.234568e+04\n');
@@ -24,7 +24,7 @@ export default async function (ctx) {
 
   // zlib (wasix-zlib), including a gzip file round trip.
   assert.equal(await rb('require "zlib"; d = Zlib::Deflate.deflate("homescoop" * 100); puts Zlib.crc32("123456789").to_s(16), Zlib.adler32("123456789").to_s(16), Zlib::Inflate.inflate(d).size, d.size < 100, Zlib::ZLIB_VERSION'),
-    'cbf43926\n91e01de\n900\ntrue\n1.3.1\n');
+    'cbf43926\n91e01de\n900\ntrue\n1.4\n');
   assert.equal(await rb('require "zlib"; Zlib::GzipWriter.open("t.gz") { |g| g.write("hello gz\\n") }; print Zlib::GzipReader.open("t.gz", &:read), File.binread("t.gz", 2).unpack1("H*"), "\\n"'), 'hello gz\n1f8b\n');
 
   // openssl (wasix-openssl).

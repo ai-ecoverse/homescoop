@@ -43,7 +43,8 @@
       "0008-wasm-root-is-not-a-local-prefix.patch",
       "0009-wasm-alloc-refreshes-memory-view.patch",
       "0012-leftover-stages-warn-and-sweep.patch",
-      "0014-wasm-pin-of-another-pnpm-warns.patch"
+      "0014-wasm-pin-of-another-pnpm-warns.patch",
+      "0016-wasm-root-is-not-a-workspace.patch"
     ]
   },
   "slicc": {
