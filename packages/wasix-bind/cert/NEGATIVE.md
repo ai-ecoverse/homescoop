@@ -107,6 +107,6 @@ npm's `@ai-ecoverse/wasix-bind@9.20.29-3` and `9.20.29-2` against 9.20.29-4's sp
 
 ## 9.20.32-1: BIND 9.20.32's message parser (homescoop#2848; 2026-12-22)
 
-`cert/messages.mjs` on npm's 9.20.29-4 (`negatives` in `cert/meta.json`, run by the `cert` job): FAIL, `a URI record with an empty target is a bad packet`. 9.20.29 accepts the record and prints it in its ANSWER section. Since 9.20.30 the record is a parse error, so dig prints `;; Got bad packet: unexpected end of input`. The version rows of `checklist.mjs` fail on 9.20.29-4 as well (`DiG 9.20.29`).
+`cert/messages.mjs` on npm's 9.20.29-4 (`negatives` in `cert/meta.json`, run by the `cert` job): FAIL, `a URI record with an empty target is malformed`. 9.20.29 accepts the record and prints it in its ANSWER section. Since 9.20.30 the record is a parse error, so dig prints `;; Warning: Message parser reports malformed message packet.` and leaves it out. The version rows of `checklist.mjs` fail on 9.20.29-4 as well (`DiG 9.20.29`).
 
 `patches/bind-9.20.32-wasix.patch` is 9.20.29's patch with the line numbers of 9.20.32; the changed lines are the same.

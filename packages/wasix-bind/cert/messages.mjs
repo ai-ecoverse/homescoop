@@ -36,9 +36,9 @@ export default async function (ctx) {
   const good = await dig('uri.test', 'URI');
   assert.match(good, /^uri\.test\.\t+60\tIN\tURI\t10 1 "https:\/\/example\.test\/"$/m, `a URI record prints: ${good}`);
   const empty = await dig('empty-uri.test', 'URI');
-  assert.match(empty, /^;; Got bad packet: unexpected end of input$/m, `a URI record with an empty target is a bad packet: ${empty}`);
+  assert.match(empty, /^;; Warning: Message parser reports malformed message packet\.$/m, `a URI record with an empty target is malformed: ${empty}`);
   assert.doesNotMatch(empty, /ANSWER SECTION/, empty);
   const ede = await dig('ede.test', 'A');
   assert.match(ede, /^; EDE: 30 \(Invalid Query Type\)$/m, `extended error 30 has its name: ${ede}`);
-  console.log('messages: a URI record prints, one with an empty target is a bad packet, and extended DNS error 30 is named');
+  console.log('messages: a URI record prints, one with an empty target is reported as malformed and left out, and extended DNS error 30 is named');
 }

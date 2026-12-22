@@ -25,7 +25,7 @@
     "+nssearch coverage (9.20.29-4, homescoop#1604), under timeout 10 with +time=1 +tries=1: dig +tcp +nssearch nss4.test (refused + never answers + good) 8 rounds, each rc 0 under 4 s with the good server's SOA line and both 'Connection to ... failed' lines; host -W 1 -C nss2.test 100.100.100.100 8 rounds, each rc 0 under 4 s with 'Nameserver 100.100.100.100:' and 'nss2.test has SOA record ns1.nss2.test. hostmaster.nss2.test. 2026102002 ...'; nss6.test, whose only NS servers refuse and never answer, with and without +tcp, 4 rounds each: rc 9 under 4 s, ';; NS servers could not be reached', both failure lines and no SOA line. 9.20.29-3 passes them; on 9.20.29-2 +tcp nss4.test and host -C hang until timeout kills them (rc 124, NEGATIVE.md)",
     "cert/openssl.mjs (9.20.29-4, homescoop#2461): dig, host and nslookup link OpenSSL 3.5.10. dig -v, host -V and nslookup -version print BIND's version only, so the check is the linked library's version string: each bin/*.wasm holds one OPENSSL_VERSION_TEXT, 'OpenSSL 3.5.10 1 Dec 2026', the version recipe.yaml's wasix-openssl pin names (at least 3.5.10), and package.json homescoop.openssl and THIRD-PARTY-NOTICES.md name wasix-openssl 3.5.10-1. 9.20.29-3 links 'OpenSSL 3.5.9 29 Sep 2026' (NEGATIVE.md)",
     "cert/stress.mjs (9.20.29-4, homescoop#1880, #1287, slicc-kernel#1172): dig, host and nslookup are threaded bulk-memory modules on wasix-sysroot 2025.9.30-46 (-39's allocator refresh, -40's malloc in the initial pages) that link recipe.yaml's wasm.initial-memory 32MiB (measured peak 28MiB). Under SLICC_WASM_BACKTRACE=1, 3 rounds of three concurrent dig -f batches of 120 lookups (+tcp @100.100.100.100, UDP then TCP to it, and the kernel's DNS stub with no server, half host.slicc.internal and half forwarded to the uplink) beside 30 x 2 host runs (@100.100.100.100 and the stub): every run rc 0, every lookup answered in order, 0 wasm traps, and the VmSize of every dig and host (/proc/<pid>/status) stays at 32768 kB, so none calls memory.grow. 9.20.29-3 (wasix-sysroot -39, 8.875 MiB) grows to 28544 kB (NEGATIVE.md); check-threaded-heap: PASS, off scripts/threaded-heap-allowlist.txt",
-    "cert/messages.mjs (9.20.32-1, homescoop#2848): the message parser of 9.20.30 and later in dig, over TCP: a URI record prints; one with an empty target is ';; Got bad packet: unexpected end of input' with no ANSWER SECTION; extended DNS error 30 prints as 'EDE: 30 (Invalid Query Type)'. 9.20.29-4 accepts the empty target (negatives)"
+    "cert/messages.mjs (9.20.32-1, homescoop#2848): the message parser of 9.20.30 and later in dig, over TCP: a URI record prints; one with an empty target gives ';; Warning: Message parser reports malformed message packet.' and no ANSWER SECTION; extended DNS error 30 prints as 'EDE: 30 (Invalid Query Type)'. 9.20.29-4 accepts the empty target (negatives)"
   ],
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-21",
@@ -44,7 +44,7 @@
       "specs": [
         "messages.mjs"
       ],
-      "expect": "a URI record with an empty target is a bad packet",
+      "expect": "a URI record with an empty target is malformed",
       "why": "9.20.29's parser accepts a URI record with an empty target (homescoop#2848)"
     }
   ]
