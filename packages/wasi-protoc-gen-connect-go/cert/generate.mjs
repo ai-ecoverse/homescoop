@@ -24,7 +24,7 @@ export default async function (ctx) {
 
   const v = await run(['protoc-gen-connect-go', '--version'], { cwd: '/home/dev', user: 'dev' });
   assert.equal(v.status, 0, out(v));
-  assert.equal(v.stdout.trim(), '1.21.0');
+  assert.equal(v.stdout.trim(), ctx.installed[0].homescoop.upstream);
 
   for (const path of tree(join(fixtures, 'module'))) await write(`${app}/${path}`, readFileSync(join(fixtures, 'module', path), 'utf8'));
   await write(`${app}/buf.gen.yaml`, 'version: v2\nplugins:\n  - local: protoc-gen-connect-go\n    out: gen\n    opt: paths=source_relative\n');
