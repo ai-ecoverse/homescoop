@@ -13,8 +13,12 @@ source:
   sha256: "2d995b1295949c52e2de7dff7f7f0dc7e2d2300c8cd1457d59deb3b4456a193a"
 toolchain:
   rust: "1.100.1"
+  wasi-sdk: "34.0"
+  wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
+  wasi_sdk_sha256_macos_arm64: "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9"
 inputs:
   - scripts/rust-wasm-refresh-alloc.rs
+  - scripts/wasi-libc-paths.c
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 128MiB
@@ -35,8 +39,7 @@ about:
     memory maximum. Threads, because the crawler, scanner and module graph
     run on std threads and rayon; the kernel runs wasi thread-spawn.
     0001-wasi-cli.patch: no daemon (sockets, child processes) and no
-    `biome upgrade` on WASI; the working directory is the process's
-    (PWD when it is `.`'s device and inode, else the walk up `..`).
+    `biome upgrade` on WASI.
     2.5.15-3 (homescoop#343) ships THIRD-PARTY-NOTICES.md
     (homescoop_notice_rust): every crate biome.wasm links, Rust's standard
     library (rust-toolchain.toml's 1.98.1) and wasi-libc.
@@ -61,3 +64,8 @@ about:
     wasm32-wasip1-threads wasi-libc from wasi-sdk-34 as 1.100.0 does.
     biome_cli's Cargo.toml moves its [features] table to the top, so
     0001's Cargo.toml hunks move down four lines.
+    2.6.11-2: /name and name are different files (slicc-kernel#2704).
+    biome.wasm links a wasi-libc with homescoop's path lookup
+    (scripts/wasi-libc-paths.sh), whose getcwd names the real working
+    directory, so 0001 no longer changes into it. "preopenRoot": true lets
+    biome open files in / by name.
