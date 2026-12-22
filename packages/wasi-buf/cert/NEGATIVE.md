@@ -29,3 +29,10 @@ Without them, buf doesn't compile for wasip1 at all. 0001 is needed for the unix
 ## Empty wasm (spec not vacuous)
 
 `prove-negative.mjs --package wasi-buf`: `cert failed on bad wasi-buf tarball` (`WebAssembly.compile(): BufferSource argument is empty`).
+
+## 1.76.0-1: `inputs.mjs`
+
+**Date:** 2026-12-22. `inputs.mjs` covers three changes of buf 1.74 to 1.76 that
+reach stdin, the plugins or the network. CI runs it on the published 1.73.0-4
+through `cert/meta.json`'s `negatives`. It fails at the first row with
+`unknown flag: --stdin-filepath`.

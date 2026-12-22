@@ -5,17 +5,17 @@ name: wasi-buf
 builder: host
 runner: pool
 reproducible: true
-version: "1.73.0"
+version: "1.76.0"
 npm: "@ai-ecoverse/wasi-buf"
-summary: "buf 1.73 for slicc WASI preview1 (command buf)"
+summary: "buf 1.76 for slicc WASI preview1 (command buf)"
 source:
-  # buf v1.73.0
-  url: "https://github.com/bufbuild/buf/archive/8b7368bb3e0056ff36bf9d78bf5d0b36f885e699.tar.gz"
-  sha256: "6815239905afff714f860c7b738b1e47b1b026107be82f7126e3c4ea63de6719"
-  commit: "8b7368bb3e0056ff36bf9d78bf5d0b36f885e699"
-  tree: "96f9af54d33de7f0a5e30f91d8003fc675980a18"
+  # buf v1.76.0
+  url: "https://github.com/bufbuild/buf/archive/494aebd61a97f37ecc89458445b1a659d9d23633.tar.gz"
+  sha256: "304a367e84c9cd28e8d01c59edf1d8391e4683b7e4dcc9fafbb62deb9c2de7df"
+  commit: "494aebd61a97f37ecc89458445b1a659d9d23633"
+  tree: "b982df4265a0c6702661dd80257ed00b017b54bd"
 toolchain:
-  # buf v1.73.0's go.mod requires go 1.26.7. buf.wasm does not depend on
+  # buf v1.76.0's go.mod requires go 1.26.7. buf.wasm does not depend on
   # wasm-go's Go version.
   go: "1.27.5"
   go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
