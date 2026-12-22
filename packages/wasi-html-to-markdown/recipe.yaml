@@ -13,7 +13,7 @@ source:
   commit: "290df46a279e3d7d9011dbbb199658dfcb5ec272"
   tree: "74e3aec9b7a44225010193bce8056cf46c981114"
 toolchain:
-  go: "1.27.3"
+  go: "1.27.5"
   go_sha256_linux_x64: "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
   go_sha256_macos_arm64: "dd3908cf20959d798c1e06ebe5b72213f0505ce01373b40ce3110975a6cd99c2"
 build:
