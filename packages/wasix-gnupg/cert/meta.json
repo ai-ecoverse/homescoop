@@ -9,14 +9,19 @@
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-13",
     "@ai-ecoverse/wasm-coreutils@9.12.0-5",
-    "@ai-ecoverse/wasix-ruby@3.4.11-16"
+    "@ai-ecoverse/wasix-ruby@3.4.11-28"
   ],
   "checklist": [
+    "cert/upgrade.mjs (2.5.25-1, homescoop#2848): as root and as a user, 2.4.9-18 makes a homedir with eight key types (ed25519, rsa3072, nistp384, nistp521, brainpoolP256r1, ed448, dsa2048 with elg2048, secp256k1; some with a passphrase), a revoked user ID and ownertrust. The package is updated in place while the 2.4.9 agent runs: -K --with-colons and ownertrust are the same, listing and use leave the private key files unchanged, and each key decrypts and verifies the old messages, signs and encrypts. After edits (expiry, user ID, subkey, passphrase, ownertrust, new key), 2.4.9-18 is put back over it and lists, uses and edits the same keys, and then 2.5.25 again. With a Kyber and a v6 key in the homedir, 2.4.9-18 still uses the eight keys. After every step each secret key seen so far is listed as available and has its file",
+    "cert/legacy.mjs (2.5.25-1): messages 2.4.9-18 encrypted to each curve of its expert menu (cv25519, cv448, nistp256/384/521, brainpoolP256r1/P384r1/P512r1, secp256k1) decrypt, and the keys sign and encrypt (patches/libgcrypt-secp256k1.patch: secp256k1); so do messages with 3DES, CAST5, IDEA, Blowfish, Twofish, AES and Camellia, with a passphrase and to a key. Messages without integrity protection need --ignore-mdc-error, as in 2.4.9. A NotDashEscaped clear-text signature verifies only with --compatibility-flags allow-not-dash-escaped, as upstream. A secret-key backup from 2.4.9-18 restores every key",
+    "cert/renew.mjs (2.5.25-1): as root and as a user, the package is updated in place while a 2.4.9 agent holds a passphrase: the next gpg restarts that agent once, says so in one line on stderr, and needs the passphrase again; the new agent then holds it. Four gpg runs at once (three rounds) all decrypt and restart the agent once. gpg waits while another client is connected to the old agent. An agent started with options of the user's own, one behind a forwarded socket (a relay to another homedir's agent) and one that isn't a local process keep running, with upstream's warning about an older server",
+    "cert/output.mjs (2.5.25-1): as a user and as root, gpg -o FILE -d writes a new regular file, replaces a FILE that is a symbolic link, leaves every other file as it is and leaves no temporary file; a wrong passphrase leaves FILE as it was; in a folder without write access it fails and FILE stays",
+    "cert/fixes.mjs (2.5.25-1): upstream's fixes T7071 (an armored signature without a checksum line exits 0), T8196 (a key revoked by a designated revoker whose key only certifies is listed as revoked) and T8277 (in one batch, only the key with a Keyserver line gets it); signatures carry manu=2,<GnuPG>+<libgcrypt>,0,0, and compatibility-flags no-manu turns it off; the agent forgets a passphrase after default-cache-ttl",
     "cert/agent-keydir.mjs (2.4.9-18): a new private-keys-v1.d is 700 and an existing 751 directory becomes 750. Both root and a user connect to their own 700 agent socket and generate a P-384 key using that agent with autostart disabled. A linked private-keys-v1.d is refused without changing the target. cert/links.mjs: gpg in a user-owned homedir and gpgv with a keyring in a 777 directory each report the specific refusal once, with Operation not permitted.",
     "cert/concurrent.mjs (2.4.9-9, homescoop#712; 2.4.9-10 on slicc-kernel 1.120.2): a ruby process holding an fcntl write lock on pubring.kbx.lock makes gpg --quick-gen-key log 'waiting for lock …pubring.kbx.lock' and finish only after the release (both keys kept); six concurrent gpg --import of distinct keys into a fresh homedir, three rounds as root and one as cone (slicc-bios#496), then into an existing keybox: empty (gpg -k ran once) for one round, and holding six other keys for three rounds as root and one as cone (homescoop#956): every run exits 0 with no error line and every key, imported and held, is kept; four parallel --quick-gen-key in one homedir, as root and cone: every run exits 0 and keeps its key, no lock or keybox errors (no invalid packet / keydb_search tolerance, renames atomic since slicc-kernel 1.117.2), --check-trustdb clean; the installed manifest now requires slicc-kernel >=1.196.0. 2.4.9-8: imports fail with 'invalid packet (ctb=00)' and lose keys; 2.4.9-7: gpg doesn't wait (NEGATIVE.md)",
     "cert/concurrent.mjs part 2b (2.4.9-10, homescoop#966): after an import into a keybox, pubring.kbx's st_ino differs from that of a new pubring.kbx.tmp and no pubring.kbx.tmp* file is left (each update has a tmp name of its own; slicc-kernel#954 gives a file created under a just-renamed-away name the renamed file's st_ino); four readers (gpg -k and gpg --list-keys --with-colons) alongside six imports into a keybox holding six keys, three rounds (2.4.9-11, homescoop#1072; slicc-kernel >= 1.124.1 fixes slicc-kernel#980): every read exits 0, logs no error and lists at least the six held keys, and all twelve keys are kept. 2.4.9-9: same st_ino, and readers fail with 'keydb_search_next failed: Provided object is too short' (NEGATIVE.md)",
     "cert/locks.mjs (2.4.9-10, users enforce): cone lists an empty keyring in root's 755 /srv/ro with rc 0, no 'Permission denied' and no lock file there (homescoop#955); after root runs gpg -k and gpg-connect-agent on cone's homedir (no lock files yet, as from 2.4.9-7), pubring.kbx.lock, trustdb.gpg.lock and gnupg_spawn_agent_sentinel.lock are cone's, and cone's --quick-gen-key, --clearsign and --update-trustdb exit 0 with no lock errors; a pubring.kbx.lock/trustdb.gpg.lock that cone symlinks to root's /srv/t/f leaves that file root 644 after root's gpg -k (root gives away only lock files it creates with O_EXCL, regular and with one link); an unlocked root-owned 644 pubring.kbx.lock is replaced by cone's gpg, and all three keys are kept (homescoop#888); after root's gpg imports a key into cone's keybox, pubring.kbx and pubring.kbx~ are cone's, and cone's --quick-gen-key and --clearsign exit 0 with no 'no writable public keyring'; in cone's empty homedir, the pubring.kbx, pubring.kbx~, trustdb.gpg and private-keys-v1.d root's gpg creates are cone's and cone's --quick-gen-key exits 0 (2.4.9-11, homescoop#1031); gpgconf --lock and --unlock say '--lock … not supported on WASI' and fail, never 'invalid size of lockfile' (homescoop#881). 2.4.9-9 fails each part (NEGATIVE.md)",
-    "gpg --version: GnuPG 2.4.9, libgcrypt 1.12.4, EDDSA",
+    "gpg --version: recipe.yaml's GnuPG and libgcrypt versions, EDDSA",
     "fresh 700 homedir: keybox created, no 'unsafe' ownership warning (st_uid == getuid(), wasix-sysroot 2025.9.30-15)",
     "--quick-gen-key default default never (spawns gpg-agent): ed25519 primary, cv25519 subkey, uid",
     "public-key encrypt (PKESK packet 0x84) and decrypt round trip",
@@ -40,16 +45,58 @@
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.196.0",
-      "why": "Exercise agent startup and use as root and user, and the existing link and ownership contracts, at the minimum supported kernel as well as on the development pin.",
+      "why": "The minimum supported kernel: the in-place update from 2.4.9-18, the agent restart, and the existing agent, link, lock and ownership contracts, as root and as a user.",
       "specs": [
         "agent-keydir.mjs",
+        "agent-signals.mjs",
+        "checklist.mjs",
+        "fixes.mjs",
+        "legacy.mjs",
         "links.mjs",
-        "locks.mjs"
+        "locks.mjs",
+        "modes.mjs",
+        "output.mjs",
+        "renew.mjs",
+        "upgrade.mjs",
+        "users.mjs"
       ],
       "users": "enforce",
       "env": {
         "GNUPG_NOFOLLOW": "1"
       }
     }
-  ]
+  ],
+  "negatives": [
+    {
+      "version": "2.4.9-18",
+      "specs": [
+        "fixes.mjs"
+      ],
+      "expect": "a good armored signature without a checksum line exits 0 (T7071",
+      "why": "2.4.9 has T7071: the signature is good, but gpg exits 2"
+    },
+    {
+      "version": "2.4.9-18",
+      "specs": [
+        "output.mjs"
+      ],
+      "expect": "-o link writes a regular file",
+      "why": "2.4.9 writes the decrypted text through the link"
+    },
+    {
+      "version": "2.4.9-18",
+      "specs": [
+        "renew.mjs"
+      ],
+      "expect": "restarts the 2.4.9 agent, says so once and needs the passphrase again",
+      "why": "2.4.9-18 has no newer version to restart the agent for"
+    }
+  ],
+  "patches": {
+    "gnupg-wasi.patch": "posix_spawn, fcntl locks, file and socket creation, the agent restart and the main loop's timeout: checklist, agent-signals, agent-keydir, concurrent, locks, links, output, renew, upgrade, heap",
+    "libgpg-error-wasi.patch": "gpgrt_process_spawn through posix_spawn: every spec that starts gpg-agent (checklist, users, renew)",
+    "libassuan-wasi.patch": "a connection attempt that ended with EOF can be repeated on the same context: renew.mjs, four gpg runs at once",
+    "libgcrypt-wasi.patch": "the random seed file and secure memory without mlock: checklist, heap",
+    "libgcrypt-secp256k1.patch": "legacy.mjs and upgrade.mjs, secp256k1"
+  }
 }

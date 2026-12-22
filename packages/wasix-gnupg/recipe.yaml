@@ -1,14 +1,38 @@
-# GnuPG 2.4 for slicc WASIX (wasixcc): gpg, gpgv, gpg-agent, gpgconf,
-# gpg-connect-agent. Static libgpg-error / libgcrypt / libassuan / libksba /
-# npth are built from their own tarballs in build.sh (versions + sha256 there).
 name: wasix-gnupg
 builder: host
-version: "2.4.9"
+# renovate: datasource=github-tags depName=gpg/gnupg extractVersion=^gnupg-(?<version>\d+\.\d+\.\d+)$
+version: "2.5.25"
 npm: "@ai-ecoverse/wasix-gnupg"
-summary: "GnuPG 2.4 for slicc WASIX (gpg, gpg-agent, gpgconf)"
+summary: "GnuPG 2.5 for slicc WASIX (gpg, gpg-agent, gpgconf)"
 source:
   url: "https://gnupg.org/ftp/gcrypt/gnupg/gnupg-{{version}}.tar.bz2"
-  sha256: "dd17ab2e9a04fd79d39d853f599cbc852062ddb9ab52a4ddeb4176fd8b302964"
+  sha256: "cb92f9dd4815d2206682a0eb93e9dec884cf9bcead374ae6a7ca91df9f250091"
+sources:
+  libgpg_error:
+    # renovate: datasource=github-tags depName=gpg/libgpg-error extractVersion=^libgpg-error-(?<version>\d+\.\d+(?:\.\d+)?)$
+    version: "1.62"
+    url: "https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-{{version}}.tar.bz2"
+    sha256: "d83366a8b18ed79fcd8225bf5711bf7091edde40728b6a490b8ad0a7c012efd7"
+  npth:
+    # renovate: datasource=github-tags depName=gpg/npth extractVersion=^npth-(?<version>\d+\.\d+(?:\.\d+)?)$
+    version: "1.8"
+    url: "https://gnupg.org/ftp/gcrypt/npth/npth-{{version}}.tar.bz2"
+    sha256: "8bd24b4f23a3065d6e5b26e98aba9ce783ea4fd781069c1b35d149694e90ca3e"
+  libgcrypt:
+    # renovate: datasource=github-tags depName=gpg/libgcrypt extractVersion=^libgcrypt-(?<version>\d+\.\d+(?:\.\d+)?)$
+    version: "1.12.5"
+    url: "https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-{{version}}.tar.bz2"
+    sha256: "e44f3071bd66b6b06b7982af42bef28001984f7ea240f9fa74b575202686cbdd"
+  libassuan:
+    # renovate: datasource=github-tags depName=gpg/libassuan extractVersion=^libassuan-(?<version>\d+\.\d+(?:\.\d+)?)$
+    version: "3.0.2"
+    url: "https://gnupg.org/ftp/gcrypt/libassuan/libassuan-{{version}}.tar.bz2"
+    sha256: "d2931cdad266e633510f9970e1a2f346055e351bb19f9b78912475b8074c36f6"
+  libksba:
+    # renovate: datasource=github-tags depName=gpg/libksba extractVersion=^libksba-(?<version>\d+\.\d+(?:\.\d+)?)$
+    version: "1.9.2"
+    url: "https://gnupg.org/ftp/gcrypt/libksba/libksba-{{version}}.tar.bz2"
+    sha256: "c7e7cf0fa8c556bcd80758bf2dc842bc023fd07461ea684789029db4252c1122"
 toolchain:
   wasix_sysroot: "2025.9.30-43"
   wasix_sysroot_sha256: "e5ecaf322715916aa0f2fc5cc873ead73e9258b13b22aac9ffc9660c9a1e3668"
@@ -16,8 +40,8 @@ inputs:
   - scripts/install-wasixcc.sh
 wasm:
   initial-memory: 64MiB
-  measured-peak: 49MiB
-  measured-by: "cert/heap.mjs on a measurement link of 2.4.9-17 (wasix-sysroot 2025.9.30-43, the malloc family wrapped by scripts/wasm-refresh-malloc.c, the unsized 8.3 MiB initial memory), slicc-kernel 1.124.1 in Chromium, users enforce, 2 rounds: gpg-agent serving 5 concurrent clients (an ed25519 and an rsa3072 --quick-gen-key, a secret-key --import, a --detach-sign and a --decrypt of 4 MiB) beside 2 --verify, a gpgv and 2 --encrypt of the same file peaked at 48.5 MiB (malloc's highest block end, HOMESCOOP_WASM_PEAK, in the allocating thread; VmSize 48.6 MiB); each gpg process 9.2 MiB VmSize, and its malloc never passed the 12 MiB mark. The agent's own part is 8.3 MiB plus 8 MiB of thread stack per concurrent connection: 13 concurrent clients took it to 112.6 MiB, which grows past the initial heap under the allocator refresh"
+  measured-peak: 52MiB
+  measured-by: "cert/heap.mjs on a measurement link of 2.5.25-1 (wasix-sysroot 2025.9.30-43, the malloc family wrapped by scripts/wasm-refresh-malloc.c, a 9 MiB initial memory), slicc-kernel 1.208.0 on Node, users enforce, 2 rounds: gpg-agent serving 5 concurrent clients (an ed25519 and an rsa3072 --quick-gen-key, a secret-key --import, a --detach-sign and a --decrypt of 4 MiB) beside 2 --verify, a gpgv and 2 --encrypt of the same file peaked at 51.2 MiB (malloc's highest block end, HOMESCOOP_WASM_PEAK, in the allocating thread; VmSize agrees); each gpg process 9.1 MiB VmSize. The agent has 2 monitor threads with 1 MiB of stack each, and 8 MiB of stack per concurrent connection: 13 concurrent clients took it to 115.3 MiB, which grows past the initial heap under the allocator refresh"
 dependencies:
   build: []
   host: []
@@ -29,3 +53,9 @@ about:
     WASIX (real threads for npth). No fork: spawns are posix_spawn and
     gpg-agent --daemon detaches by running itself again (patches/).
     Passphrases: pinentry-mode loopback by default (no pinentry program).
+    gpg-agent always gives its main loop's npth_pselect a timeout, because
+    wasix-sysroot up to -47 loses signals in a masked pselect without one
+    (homescoop#2866). That hunk can go once this builds on a sysroot with the fix.
+    patches/libgcrypt-secp256k1.patch: libgcrypt 1.12.5's KEM functions don't
+    name secp256k1, so gpg 2.5 can't decrypt for such a key. It can go once
+    libgcrypt has the fix; cert/legacy.mjs covers it.

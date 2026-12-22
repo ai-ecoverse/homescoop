@@ -143,3 +143,15 @@ The published 2.4.9-16 (npm tarball, wasix-sysroot -34) against 2.4.9-17's `cert
 - **`links.mjs`'s kernel rows with `GNUPG_NOFOLLOW=1`** (ruby's `O_NOFOLLOW` open of a dangling link, a link to cone's file and a link to root's 600 keybox in cone's 700 `~/nf`, absolute and relative, as root and as cone: all ELOOP) pass on 1.144.1, 1.146.5 and 1.146.6 alike: those kernels differ only when the name changes during the open, which the race row covers. 2.4.9-16 passes them as well, since they check the kernel.
 - **`agent-signals.mjs`:** 2.4.9-16 FAILs: `toolchain record in README.md: -34` (2.4.9-17: -43). **`meta.mjs`:** 2.4.9-16 FAILs: `the tarball is the committed version`.
 - **The sysroot move (-34 to -43), the whole cert:** every 2.4.9-16 row passes unchanged on 2.4.9-17 (agent signals, the checklist, concurrent imports and key generation, modes, users, locks and links). -41 and -43 resolve relative paths through the cwd descriptor, -42 and -43 read `/etc/hostname`, -37 uses Linux's `S_IF*` bits, -35 and -36 change `sa_mask` and `pselect`; gpg's own checks (`S_ISREG`, `S_ISLNK`) are rebuilt with the new bits, and no row's result changed.
+
+## 2.5.25-1: GnuPG's stable line (homescoop#2848; 2026-12-22)
+
+Run on slicc-kernel's Node entry (1.208.0 and 1.196.0, users enforce, in-memory root) with a local build of this branch. CI runs the specs in Chrome, and the first three rows below through `negatives` in `cert/meta.json`.
+
+- **`fixes.mjs` on 2.4.9-18:** FAIL at the first row: `Good signature`, then `no valid OpenPGP data found` and exit 2 (T7071).
+- **`output.mjs` on 2.4.9-18:** FAIL: after `-o` on a symbolic link, the name is still a symbolic link.
+- **`renew.mjs` on 2.4.9-18:** FAIL: the agent isn't restarted, so the passphrase it holds still works.
+- **Four gpg runs at once (the race in `renew.mjs`), six rounds without `libassuan-wasi.patch`:** in five rounds, one run failed with `can't connect to the gpg-agent: End of file`.
+- **`agent-signals.mjs` without the main loop's timeout:** FAIL: the agent ignores SIGHUP and SIGTERM (homescoop#2866).
+- **`upgrade.mjs` without `libgcrypt-secp256k1.patch`:** FAIL: encrypting to a secp256k1 key and decrypting what 2.4.9-18 encrypted to it both give `Unknown algorithm`. Upstream's 2.5.24 on macOS does the same.
+- **`heap.mjs` with the default 8 MiB stack for the agent's two monitor threads:** FAIL: gpg-agent's memory grows to 72.1 MiB in the rounds with 5 clients.

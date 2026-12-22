@@ -1,0 +1,26 @@
+--- a/cipher/kem.c
++++ b/cipher/kem.c
+@@ -164,6 +164,7 @@
+     case GCRY_KEM_RAW_P256R1:
+     case GCRY_KEM_RAW_P384R1:
+     case GCRY_KEM_RAW_P521R1:
++    case GCRY_KEM_RAW_P256K1:
+     case GCRY_KEM_DHKEM25519:
+     case GCRY_KEM_DHKEM448:
+       return _gcry_ecc_raw_keypair (algo, pubkey, pubkey_len,
+@@ -254,6 +255,7 @@
+     case GCRY_KEM_RAW_P256R1:
+     case GCRY_KEM_RAW_P384R1:
+     case GCRY_KEM_RAW_P521R1:
++    case GCRY_KEM_RAW_P256K1:
+       if (optional != NULL || optional_len != 0)
+         return GPG_ERR_INV_ARG;
+       return _gcry_ecc_raw_encap (algo, pubkey, pubkey_len,
+@@ -362,6 +364,7 @@
+     case GCRY_KEM_RAW_P256R1:
+     case GCRY_KEM_RAW_P384R1:
+     case GCRY_KEM_RAW_P521R1:
++    case GCRY_KEM_RAW_P256K1:
+       if (optional != NULL || optional_len != 0)
+         return GPG_ERR_INV_ARG;
+       return _gcry_ecc_raw_decap (algo, seckey, seckey_len,

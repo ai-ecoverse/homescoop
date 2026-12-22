@@ -1,0 +1,61 @@
+import { accounts, secrets, shell, versions } from './lib/versions.mjs';
+
+const CURVES = [
+  ['ed25519', 'cv25519'],
+  ['ed448', 'cv448'],
+  ...['nistp256', 'nistp384', 'nistp521', 'brainpoolP256r1', 'brainpoolP384r1', 'brainpoolP512r1', 'secp256k1'].map((c) => [c, c]),
+];
+const CIPHERS = ['3DES', 'CAST5', 'IDEA', 'BLOWFISH', 'TWOFISH', 'AES', 'CAMELLIA128'];
+const TEXT = 'an old message';
+const gpg = (pw) => `gpg --batch --yes --no-tty --trust-model always --pinentry-mode loopback --passphrase "${pw}"`;
+
+export default async function legacy(ctx) {
+  const { assert } = ctx;
+  const v = await versions(ctx);
+  try {
+    const [, user] = await accounts(ctx, 'legacy');
+    const home = `${user.home}/old`;
+    const { sh, ok } = shell(ctx, user, home);
+    const decrypts = async (file, what, pw = '', extra = '') => assert.equal(await ok(`${gpg(pw)} ${extra} -o - -d ~/m/${file} 2>/dev/null`), TEXT, what);
+
+    await v.old();
+    await ok(`mkdir -m 700 ${home} ~/m; printf '%s' "${TEXT}" > ~/m/t; printf 'line one\\nline two\\n' > ~/m/lines`);
+    for (const [primary, sub] of CURVES) {
+      await ok(`${gpg('')} --quick-gen-key "${primary} <${primary}@example.org>" ${primary} sign,cert never 2>/dev/null`);
+      const fpr = /^fpr:{9}([0-9A-F]+):/m.exec(await ok(`gpg --batch --with-colons -k ${primary}@example.org 2>/dev/null`))?.[1];
+      await ok(`${gpg('')} --quick-add-key ${fpr} ${sub} encr never && ${gpg('')} -r ${fpr} -o ~/m/${primary}.gpg -e ~/m/t && ${gpg('')} -u ${fpr} -o ~/m/${primary}.sig -b ~/m/t`);
+    }
+    for (const c of CIPHERS) {
+      const old = `--allow-old-cipher-algos --cipher-algo ${c}`;
+      await ok(`${gpg('pw')} ${old} -o ~/m/c-${c}.gpg -c ~/m/t && ${gpg('')} ${old} -r nistp384@example.org -o ~/m/k-${c}.gpg -e ~/m/t && ${gpg('pw')} --rfc2440 ${old} -o ~/m/n-${c}.gpg -c ~/m/t`);
+    }
+    await ok(`${gpg('')} --not-dash-escaped -u nistp384@example.org -o ~/m/nde.asc --clearsign ~/m/lines && ${gpg('')} -o ~/m/backup.gpg --export-secret-keys`);
+    const had = secrets(await ok('gpg --batch --with-colons --with-keygrip -K 2>/dev/null'));
+    assert.equal(had.size, 2 * CURVES.length);
+
+    await v.now();
+    for (const [primary, sub] of CURVES) {
+      await decrypts(`${primary}.gpg`, `${v.upstream} decrypts what 2.4.9-18 encrypted to a ${sub} key`);
+      await ok(`gpg --batch --verify ~/m/${primary}.sig ~/m/t 2>/dev/null && ${gpg('')} -u ${primary}@example.org -o ~/m/now.sig -b ~/m/t && gpg --batch --verify ~/m/now.sig ~/m/t 2>/dev/null && ${gpg('')} -r ${primary}@example.org -o ~/m/now.gpg -e ~/m/t`);
+      await decrypts('now.gpg', `${v.upstream} encrypts to a ${sub} key`);
+    }
+    for (const c of CIPHERS) {
+      await decrypts(`c-${c}.gpg`, `${c} with a passphrase`, 'pw');
+      await decrypts(`k-${c}.gpg`, `${c} to a key`);
+      const bare = await sh(`${gpg('pw')} -o /dev/null -d ~/m/n-${c}.gpg`);
+      assert.equal(bare.status, 2, `${c} without integrity protection is refused, as by 2.4.9-18`);
+      await decrypts(`n-${c}.gpg`, `${c} without integrity protection, with --ignore-mdc-error`, 'pw', '--ignore-mdc-error');
+    }
+    const nde = await sh('gpg --batch --verify ~/m/nde.asc');
+    assert.equal(nde.status, 2, `${v.upstream} ignores the NotDashEscaped header by default, as upstream: ${nde.stderr}`);
+    await ok('gpg --batch --compatibility-flags allow-not-dash-escaped --verify ~/m/nde.asc 2>/dev/null');
+    const again = shell(ctx, user, `${user.home}/restored`);
+    await again.ok(`mkdir -m 700 ${user.home}/restored; ${gpg('')} --import ~/m/backup.gpg 2>/dev/null`);
+    assert.deepEqual(secrets(await again.ok('gpg --batch --with-colons --with-keygrip -K 2>/dev/null')), had, `${v.upstream} restores every secret key from a backup made by 2.4.9-18`);
+    await again.ok('gpgconf --kill gpg-agent');
+    await ok('gpgconf --kill gpg-agent; cd; rm -rf old restored m');
+  } finally {
+    await v.now();
+  }
+  console.log(`legacy: ${CURVES.length} curves and ${CIPHERS.length} old ciphers from 2.4.9-18 decrypt with ${v.upstream}, and a secret-key backup restores`);
+}

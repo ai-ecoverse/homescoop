@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasix-gnupg`
 
-GnuPG 2.4 for the slicc wasm realm (WASIX): `gpg` (also `gpg2`), `gpgv`,
+GnuPG 2.5 for the slicc wasm realm (WASIX): `gpg` (also `gpg2`), `gpgv`,
 `gpg-agent`, `gpgconf` and `gpg-connect-agent`. libgpg-error, libgcrypt,
 libassuan, libksba and npth are linked in statically.
 
@@ -21,6 +21,14 @@ git config --global gpg.program gpg && git commit -S -m signed
   `--pinentry-mode loopback` and asks on the terminal (`/dev/tty`), also
   when git runs it with its stdio piped. Without a terminal (the agent's
   `bash` tool), use unprotected keys or `--batch --passphrase-fd`.
+
+## 2.5.25-1
+
+GnuPG ended its 2.4 series on 30 June 2026, so this version moves to 2.5, the stable series. Your keys and settings carry over. Three things are different:
+
+- **Signatures carry a short note**, for example `manu=2,2.5+1.12,0,0`: made by GnuPG 2.5 with libgcrypt 1.12. The last two numbers stand for the CPU and the operating system, and are 0 (unknown) in this package. To leave the note out, put `compatibility-flags no-manu` in `~/.gnupg/gpg.conf`.
+- **Decrypting with `-o FILE`** needs write access to FILE's folder, not just to FILE. If FILE is a symbolic link, the decrypted file replaces the link.
+- **Kyber and v6 keys** are new, and older versions can't use them. With a v6 key in your keyring, `gpg -k` fails in older versions.
 
 ## 2.4.9-18
 
