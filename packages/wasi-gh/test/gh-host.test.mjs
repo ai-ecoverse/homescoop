@@ -187,6 +187,8 @@ test('http and http.read answer pending while the network is silent, and go on f
     assert.ok(ctx.calls.filter(([name]) => name === 'async.wait').every(([, ms]) => ms > 0 && ms <= 1000))
     assert.equal(host({ op: 'http.cancel', pending: 1 }), null)
     assert.deepEqual(ctx.calls.at(-1), ['cancel', 1])
+    assert.equal(host({ op: 'http.close', handle: 9, reading: true }), null)
+    assert.deepEqual(ctx.calls.findLast(([name]) => name === 'submit').slice(0, 2), ['submit', 'net-close'])
   }
 })
 

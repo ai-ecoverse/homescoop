@@ -267,6 +267,7 @@ function events (frames, everyMs) {
     start (controller) {
       for (const frame of frames) controller.enqueue(encoder.encode(frame))
       timer = setInterval(() => controller.enqueue(encoder.encode(': heartbeat\n\n')), everyMs)
+      timer.unref()
     },
     cancel () { clearInterval(timer) },
   }), { headers: { 'content-type': 'text/event-stream' } })
@@ -302,9 +303,10 @@ test('gh event listen prints an event while the stream stays open, then exits', 
 
 for (const [what, everyMs] of [['only heartbeats arrive', 1000], ['nothing arrives', 60000]]) {
   test(`gh event listen --timeout ends with status 8 when ${what}`, { timeout: 60000 }, async () => {
-    const { result, ms } = await listen([': heartbeat\n\n'], everyMs, ['--timeout', '3'])
+    const { result, seen, ms } = await listen([': heartbeat\n\n'], everyMs, ['--timeout', '3'])
     assert.equal(result.status, 8, output(result))
-    assert.match(result.stderr, /Timed out waiting for events\./)
+    assert.match(result.stderr, /Listening for events[\s\S]*Timed out waiting for events\./)
+    assert.equal(seen.length, 2)
     assert.ok(ms >= 3000 && ms < 20000, `${ms} ms`)
   })
 }

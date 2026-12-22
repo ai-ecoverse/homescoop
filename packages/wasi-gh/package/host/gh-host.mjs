@@ -185,8 +185,11 @@ export function * operations (ctx, request) {
     return null
   }
 
-  function * httpClose ({ handle }) {
-    yield call(() => ctx.syscall({ op: 'net-close', handle }))
+  // net-close waits for a read that is still under way. gh closes such a
+  // stream when it gives up on it, so then nothing waits for the close.
+  function * httpClose ({ handle, reading }) {
+    const request = { op: 'net-close', handle }
+    yield call(() => reading ? ctx.async.submit(request) : ctx.syscall(request))
     return null
   }
 

@@ -81,7 +81,7 @@ diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/sliccho
  		ContentLength: -1,
  		Request:       request,
  	}
-@@ -250,10 +284,12 @@
+@@ -250,10 +284,13 @@
  }
  
  type responseBody struct {
@@ -91,10 +91,11 @@ diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/sliccho
  	done    bool
  	closed  bool
 +	stop    context.CancelFunc
++	reading bool
  }
  
  func (b *responseBody) Read(p []byte) (int, error) {
-@@ -262,7 +298,7 @@
+@@ -262,7 +299,7 @@
  			return 0, io.EOF
  		}
  		var chunk []byte
@@ -103,7 +104,7 @@ diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/sliccho
  			return 0, err
  		}
  		if len(chunk) == 0 {
-@@ -274,10 +310,29 @@
+@@ -274,10 +311,32 @@
  	return b.pending.Read(p)
  }
  
@@ -116,8 +117,11 @@ diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/sliccho
 +	ctx, cancel := context.WithCancel(b.ctx)
 +	defer cancel()
 +	b.stop = cancel
++	b.reading = true
 +	err := poll(ctx, map[string]any{"op": "http.read", "handle": b.handle}, chunk)
-+	if err != nil && b.closed {
++	if ctx.Err() == nil {
++		b.reading = false
++	} else if b.closed {
 +		return http.ErrBodyReadAfterClose
 +	}
 +	return err
@@ -128,8 +132,9 @@ diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/sliccho
  		return nil
  	}
  	b.closed = true
+-	return call(map[string]any{"op": "http.close", "handle": b.handle}, nil)
 +	if b.stop != nil {
 +		b.stop()
 +	}
- 	return call(map[string]any{"op": "http.close", "handle": b.handle}, nil)
++	return call(map[string]any{"op": "http.close", "handle": b.handle, "reading": b.reading}, nil)
  }
