@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-gawk",
-  "version": "5.4.1-7",
+  "version": "5.4.2-1",
   "description": "GNU awk 5.4: a pattern scanning and text processing language.",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -27,7 +27,7 @@
   },
   "homescoop": {
     "recipe": "gawk",
-    "upstream": "5.4.1"
+    "upstream": "5.4.2"
   },
   "slicc": {
     "abi": "emscripten",
