@@ -5,9 +5,10 @@ export default async function limits(ctx) {
   const SIG = '-----BEGIN PGP SIGNATURE-----\n Y2VydA==\n -----END PGP SIGNATURE-----';
   const COMMIT = `tree ${TREE}\nauthor L <l@x> 1700000000 +0000\ncommitter L <l@x> 1700000000 +0000\n${[1, 2, 3].map((n) => `x-note ${n}\ngpgsig ${SIG}\n`).join('')}x-note 4\n\nsigned\n`;
   const PATCH = 'diff --git a/file b/file\nnew file mode 100644\nindex 0000000000000000000000000000000000000000..e69de29bb2d1d6434b8b29ae775ad8c2e48c5391\nGIT binary patch\nliteral 1072693248\nAcmZQzfB*mh\n\n';
+  const env = { GIT_AUTHOR_NAME: 'L', GIT_AUTHOR_EMAIL: 'l@x', GIT_COMMITTER_NAME: 'L', GIT_COMMITTER_EMAIL: 'l@x' };
   for (const user of ['root', 'ida']) {
-    const sh = (cmd, stdin) => run(['bash', '-c', cmd], { cwd: '/tmp', stdin, ...(user !== 'root' && { user }) });
-    const made = await sh('git config --global user.email l@x && git config --global user.name L && git init -q -b main ~/lim && cd ~/lim && git commit -q --allow-empty -m base && git hash-object -t tree -w /dev/null');
+    const sh = (cmd, stdin) => run(['bash', '-c', cmd], { cwd: '/tmp', env, stdin, ...(user !== 'root' && { user }) });
+    const made = await sh('git init -q -b main ~/lim && cd ~/lim && git commit -q --allow-empty -m base && git hash-object -t tree -w /dev/null');
     assert.equal(made.status, 0, `${user}: ${made.stdout}${made.stderr}`);
     assert.equal(made.stdout, `${TREE}\n`);
 

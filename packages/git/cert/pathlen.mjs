@@ -2,11 +2,12 @@ export default async function pathlen(ctx) {
   const { run, assert, addUser } = ctx;
   await addUser({ name: 'fay' });
   const NAME = 'a-somewhat-long-path-name';
+  const env = { GIT_AUTHOR_NAME: 'P', GIT_AUTHOR_EMAIL: 'p@x', GIT_COMMITTER_NAME: 'P', GIT_COMMITTER_EMAIL: 'p@x' };
   for (const user of ['root', 'fay']) {
-    const sh = (cmd) => run(['bash', '-c', cmd], { cwd: '/tmp', ...(user !== 'root' && { user }) });
+    const sh = (cmd) => run(['bash', '-c', cmd], { cwd: '/tmp', env, ...(user !== 'root' && { user }) });
     const made = await sh(
       [
-        'mkdir ~/pathlen && cd ~/pathlen && git config --global user.email p@x && git config --global user.name P',
+        'mkdir ~/pathlen && cd ~/pathlen',
         `git init -q -b main src && cd src && echo long > ${NAME} && git add ${NAME} && git commit -qm long && cd ..`,
         'git init -q -b main sup && cd sup && git -c protocol.file.allow=always submodule add -q ~/pathlen/src sub && git commit -qm sub',
       ].join(' && '),
