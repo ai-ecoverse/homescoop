@@ -249,3 +249,15 @@ test('wasix-python: ncurses, pinned on mirrors.kernel.org, has mirrors on other 
     assert.notEqual(new URL(m).host, 'mirrors.kernel.org', m);
   }
 });
+
+test('zlib and wasix-zlib: the GitHub release first, zlib.net only as a mirror, since it answers CI with a challenge page (homescoop#2827)', () => {
+  for (const name of ['zlib', 'wasix-zlib']) {
+    const out = execFileSync(process.execPath, [join(scripts, 'recipe-env.mjs'), name], { encoding: 'utf8', env });
+    const [, version] = /^export VERSION='([^']+)'$/m.exec(out) || [];
+    const [, url] = /^export SRC_URL='([^']+)'$/m.exec(out) || [];
+    const [, pin] = /^export SRC_SHA='([0-9a-f]{64})'$/m.exec(out) || [];
+    assert.equal(url, `https://github.com/madler/zlib/releases/download/v${version}/zlib-${version}.tar.gz`, out);
+    const [, mirrors] = new RegExp(`^export HOMESCOOP_MIRRORS_${pin}='([^']+)'$`, 'm').exec(out) || [];
+    assert.deepEqual(mirrors?.split('\n'), [`https://zlib.net/fossils/zlib-${version}.tar.gz`], out);
+  }
+});

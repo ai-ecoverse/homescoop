@@ -18,9 +18,9 @@ sources:
   # hashed etc/ssl/certs/ (SSL_CERT_DIR). The same pin as tls-engine's roots.
   roots:
 # renovate: datasource=custom.curl-cacert depName=curl-cacert versioning=regex:^(?<major>\d{4})-(?<minor>\d{2})-(?<patch>\d{2})$ extractVersion=^cacert-(?<version>\d{4}-\d{2}-\d{2})\.pem$
-    version: "2026-09-25"
+    version: "2026-12-03"
     url: "https://curl.se/ca/cacert-{{version}}.pem"
-    sha256: "a41b5d356aea97a529fe27e0f7316d2f9d946d75927476cf9cf1b90637d00505"
+    sha256: "e356a5219f234da64b8589947e3a6f1ed9fc0906358c8d354d804bf3c0ff2f12"
   mpl:
     version: "3.27.0"
     url: "https://raw.githubusercontent.com/spdx/license-list-data/v{{version}}/text/MPL-2.0.txt"
@@ -52,6 +52,6 @@ about:
     the recipe's 16 MiB. patches/0001: speed's loops also watch the clock,
     since the kernel delivers SIGALRM only at a system call. The package
     ships upstream's apps/openssl.cnf (OPENSSL_CONF) and Mozilla's roots
-    from curl's cacert-2026-09-25.pem as one bundle (etc/ssl/cert.pem) and a
+    from curl's cacert-2026-12-03.pem as one bundle (etc/ssl/cert.pem) and a
     hashed directory (etc/ssl/certs, SSL_CERT_DIR), so s_client and verify
     trust public CAs as well as the kernel's SSL_CERT_FILE.

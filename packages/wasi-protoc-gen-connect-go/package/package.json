@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasi-protoc-gen-connect-go",
-  "version": "1.21.0-1",
-  "description": "protoc-gen-connect-go 1.21.0 (the Connect code generator for Go) for slicc WASI preview1 (command protoc-gen-connect-go); a local plugin for @ai-ecoverse/wasi-buf in slicc-kernel",
+  "version": "1.21.0-2",
+  "description": "A buf plugin that generates Connect clients and servers in Go from Protocol Buffers files: protoc-gen-connect-go.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",

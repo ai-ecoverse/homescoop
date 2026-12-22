@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasi-protoc-gen-go",
-  "version": "1.36.12-1",
-  "description": "protoc-gen-go 1.36 (Go protobuf plugin) for slicc WASI preview1 (command protoc-gen-go); a local plugin for @ai-ecoverse/wasi-buf in slicc-kernel",
+  "version": "1.36.12-2",
+  "description": "A buf plugin that generates Go code from Protocol Buffers files: protoc-gen-go.",
   "license": "BSD-3-Clause",
   "repository": {
     "type": "git",

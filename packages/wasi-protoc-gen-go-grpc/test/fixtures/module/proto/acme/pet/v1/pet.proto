@@ -20,6 +20,13 @@ message ListPetsResponse {
 }
 
 service PetService {
+  // Returns one pet. The errors it can return:
+  //   NOT_FOUND
+  //   PERMISSION_DENIED
   rpc GetPet(GetPetRequest) returns (GetPetResponse);
+  // Streams every pet.
+  // - The order isn't stable, and a pet that is adopted while
+  //   the stream runs may still be sent.
+  // - An empty shelter sends nothing.
   rpc ListPets(ListPetsRequest) returns (stream ListPetsResponse);
 }

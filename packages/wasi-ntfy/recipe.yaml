@@ -9,10 +9,11 @@ source:
   url: "https://github.com/binwiederhier/ntfy/archive/9d0b6d933d6a6ddc5265bfecadaec1fb1538d89b.tar.gz"
   sha256: "4a343214604579560f4828b3aa7e6f884679e0480ee5a838a10c998c3a06bb48"
   commit: "9d0b6d933d6a6ddc5265bfecadaec1fb1538d89b"
+  tree: "1eca44f6e04af49647b8a49d93ca3c554de6fe14"
 toolchain:
-  go: "1.27.1"
-  go_sha256_linux_x64: "63d339f0da5ab53635a56f2490a7984dfe12dfcff22ad749f63edaf590168445"
-  go_sha256_macos_arm64: "ee215d57e0ec269c60cc9ceca68e6bda321ba9ee5afe24f4b0988703c2d87d12"
+  go: "1.27.5"
+  go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+  go_sha256_macos_arm64: "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
 build:
   version: "2.32.0"
   date: "1792326613"
@@ -26,7 +27,7 @@ about:
   license: Apache-2.0 OR GPL-2.0-only
   notes: |
     ntfy v2.32.0 (tag v2.32.0, commit 9d0b6d9). build.sh fetches the pinned
-    source and Go 1.27.1, applies patches/*.patch and builds the client only
+    source and Go 1.27.5, applies patches/*.patch and builds the client only
     (-tags noserver, upstream's make cli-client: no server, no SQLite, no
     web app) with GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath
     -buildvcs=false, main.version/commit/date fixed from this recipe so the

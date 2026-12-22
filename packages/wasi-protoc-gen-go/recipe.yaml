@@ -15,10 +15,11 @@ source:
   url: "https://github.com/protocolbuffers/protobuf-go/archive/cdd4c5f7406e82462949c7a65defa9f3029c162d.tar.gz"
   sha256: "e1e6a7a3ddb283d197e41b931e54afdaaec29e04b48c219d05134b42b008ec37"
   commit: "cdd4c5f7406e82462949c7a65defa9f3029c162d"
+  tree: "e867352b99a02468136bd1884be4e4da5b2e3cd7"
 toolchain:
-  go: "1.26.7"
-  go_sha256_linux_x64: "ffb5f8de10c62550dfddab66b36b57030721e0a44a3218e9e1181d7b59f121ca"
-  go_sha256_macos_arm64: "020a1e8224811be75163e920bc77e0926a1390a6aeea19bdcf23f74b9d749f6d"
+  go: "1.26.12"
+  go_sha256_linux_x64: "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f"
+  go_sha256_macos_arm64: "8b4ad658d0e26c675a8ea1577dd19720e0abaa71d1b74745fb780e271889674d"
 build:
   module: "."
   package: "./cmd/protoc-gen-go"
@@ -34,3 +35,4 @@ about:
     scripts/build-wasip1-go-command.sh builds cmd/protoc-gen-go from the
     pinned source with the pinned Go (GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
     -trimpath -buildvcs=false -ldflags='-s -w -buildid='), no patches.
+    Go version rule: the plugin writes the same code as upstream's own release binary of this version (v1.36.12, built with Go 1.25.0).

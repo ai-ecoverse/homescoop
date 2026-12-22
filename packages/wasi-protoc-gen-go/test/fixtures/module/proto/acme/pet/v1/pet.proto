@@ -10,8 +10,15 @@ option go_package = "example.com/acme/pet/v1;petv1";
 message Pet {
   string name = 1;
   PetKind kind = 2;
+  // The age in years. It's rounded:
+  //   down for a pet that is older than one year
+  //   up for a younger one
   int32 age = 3;
   google.protobuf.Timestamp adopted = 4;
+  // Words to find the pet by.
+  // - Each tag is one word in lower case, and a pet has
+  //   at most ten of them.
+  // - The order doesn't matter.
   repeated string tags = 5;
   map<string, string> labels = 6;
   oneof owner {

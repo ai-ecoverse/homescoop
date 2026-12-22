@@ -33,7 +33,7 @@ export function tarball (files) {
   return gzipSync(Buffer.concat(parts))
 }
 
-export async function startRegistry ({ token } = {}) {
+export async function startRegistry ({ token, name: hostname = '127.0.0.1' } = {}) {
   const packages = new Map()
   const published = []
   const requests = []
@@ -64,7 +64,7 @@ export async function startRegistry ({ token } = {}) {
     })
   })
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve))
-  const base = `http://127.0.0.1:${server.address().port}/`
+  const base = `http://${hostname}:${server.address().port}/`
   return {
     base,
     published,

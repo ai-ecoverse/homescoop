@@ -7,7 +7,7 @@ command for SLICC: `buf`. Its offline commands run on `@ai-ecoverse/slicc-kernel
 local protoc plugins, git inputs, HTTP inputs and the Buf Schema Registry.
 
 `bin/buf.wasm` is built by homescoop from buf's source (v1.73.0, commit
-`8b7368b`) with Go 1.26.7 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`)
+`8b7368b`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`)
 and four documented patches, so it is not an upstream buf release:
 
 - `0001`: buf's and two modules' Unix-only files also build for wasip1.
