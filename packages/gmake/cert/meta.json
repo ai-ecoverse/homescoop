@@ -1,19 +1,35 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.110.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.206.4",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-19",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-9"
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19"
+  ],
+  "negatives": [
+    {
+      "version": "4.4.1-9",
+      "specs": [
+        "jobserver.mjs"
+      ],
+      "expect": "/make -j2 sets up its jobserver without a warning; stderr: make: jobserver mkfifo: \\/tmp\\/GMfifo\\d+: Operation not permitted/",
+      "kernel": "@ai-ecoverse/slicc-kernel@1.110.1",
+      "needsInstall": [
+        "@ai-ecoverse/wasm-bash@5.3.0-19",
+        "@ai-ecoverse/wasm-coreutils@9.12.0-9"
+      ],
+      "why": "slicc-kernel 1.110.1 has no mkfifo(2) (real FIFOs came in 1.115.0), so make's jobserver mkfifo fails with EPERM and make warns, then falls back to a pipe; 4.4.1-9 passes jobserver.mjs on 1.206.4, so the kernel is what fails it"
+    }
   ],
   "checklist": [
     "make --version is GNU Make 4.4.1 (cert/make.mjs, as a non-root user under users enforce)",
     "make -n prints the recipe without running it; make -q exits 1 before the build and 0 after",
     "a Makefile with a pattern rule, $< $@ $^, $(wildcard), $(patsubst), $(notdir), an order-only directory prerequisite and a command-line variable builds out/all.txt with the expected content, running cp, echo, cat and mkdir through the shell",
-    "a second make does nothing; a new source rebuilds only its own output; an unknown target exits 2 with 'No rule to make target'; make clean removes out/"
+    "a second make does nothing; a new source rebuilds only its own output; an unknown target exits 2 with 'No rule to make target'; make clean removes out/",
+    "cert/jobserver.mjs (homescoop#1844, #924): as maker, make -j2 on a two-target Makefile prints no jobserver warning (no 'jobserver mkfifo: ... Operation not permitted'), puts --jobserver-auth=fifo:/tmp/GMfifo<pid> in MAKEFLAGS, that path is a FIFO while make runs and is gone after it, and both targets build, each waiting until the other has started; a sub-make (make -C sub) joins the same FIFO by its path with no 'jobserver unavailable' and runs its own two targets at once; mkfifo, then a reader (cat fifo) and a writer (printf > fifo) as two -j2 jobs, round-trips a line, and stat shows a fifo 644 that maker owns. On slicc-kernel 1.110.1 (no mkfifo(2) before 1.115.0), 4.4.1-9 warns 'jobserver mkfifo: /tmp/GMfifo<pid>: Operation not permitted' and falls back to --jobserver-auth=3,4 (negatives)"
   ]
 }
