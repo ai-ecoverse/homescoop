@@ -4,7 +4,8 @@ const ENV = { HOME, PATH: `./here:${BIN}:/usr/bin:/bin` };
 const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
 export default async function (ctx) {
-  const { run, assert } = ctx;
+  const { run, assert, addUser } = ctx;
+  await addUser({ name: 'cone' });
   const setup = await run(['bash', '-c', [
     `mkdir -p ${BIN} ${HOME}/here`,
     `for f in ${BIN}/tool ${BIN}/pager ${HOME}/here/tool; do printf '#!/bin/sh\\n' > "$f"; chmod 755 "$f"; done`,
@@ -12,14 +13,14 @@ export default async function (ctx) {
   assert.equal(setup.status, 0, `setup: ${setup.stderr}`);
 
   const which = async (args, stdin, status, stdout, stderr = '') => {
-    const r = await run(['which', ...args], { cwd: HOME, env: ENV, ...(stdin !== undefined && { stdin }) });
+    const r = await run(['which', ...args], { cwd: HOME, env: ENV, user: 'cone', ...(stdin !== undefined && { stdin }) });
     const what = `which ${args.join(' ')}`;
     assert.equal(r.stdout, stdout, `${what}: stdout`);
     assert.equal(r.stderr, stderr, `${what}: stderr`);
     assert.equal(r.status, status, `${what}: rc`);
   };
 
-  const version = await run(['which', '--version'], { cwd: HOME, env: ENV });
+  const version = await run(['which', '--version'], { cwd: HOME, env: ENV, user: 'cone' });
   assert.equal(version.status, 0, `which --version: ${version.stderr}`);
   assert.match(version.stdout, /^GNU which v2\.26, Copyright /, 'which --version');
 
@@ -56,7 +57,7 @@ export default async function (ctx) {
     `for n in {1..100}; do alias "al$n=pager -$n"; eval "fn$n () { pager $n; }"; done`,
     'w () { (alias; declare -f) | command which --tty-only --read-alias --read-functions --show-dot --show-tilde "$@"; }',
     'w al1 al100 fn1 fn100 tool pager',
-  ].join('\n')], { cwd: HOME, env: ENV });
+  ].join('\n')], { cwd: HOME, env: ENV, user: 'cone' });
   assert.equal(shell.stderr, '', "bash's own alias and declare -f: stderr");
   assert.equal(shell.stdout, [
     "alias al1='pager -1'", `\t${BIN}/pager`,
