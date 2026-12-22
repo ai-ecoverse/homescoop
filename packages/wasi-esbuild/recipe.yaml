@@ -13,7 +13,7 @@ source:
   url: "https://github.com/evanw/esbuild/archive/refs/tags/v{{version}}.tar.gz"
   sha256: "300162f899361d9f0263065f8728ef9086dcfc1a3d36bcbc4e0abe5de9c58bf8"
 toolchain:
-  go: "1.26.7"
+  go: "1.26.12"
   go_sha256_linux_x64: "ffb5f8de10c62550dfddab66b36b57030721e0a44a3218e9e1181d7b59f121ca"
   go_sha256_macos_arm64: "020a1e8224811be75163e920bc77e0926a1390a6aeea19bdcf23f74b9d749f6d"
 build:
