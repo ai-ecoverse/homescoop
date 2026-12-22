@@ -6,26 +6,209 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const ISSUE_TITLE = 'renovate-audit: pins Renovate can\'t follow';
+export const ISSUE_TITLE = 'renovate-audit: pins and updates that need someone';
+
+export const TRACKED_SINCE = '2026-12-22';
+const PATIENCE = 30;
+const DAY = 864e5;
+
+const OSV_REPO = {
+  bind9: 'isc-projects/bind9',
+  freetype: 'freetype/freetype',
+  gnupg: 'gpg/gnupg',
+  libgcrypt: 'gpg/libgcrypt',
+  libksba: 'gpg/libksba',
+  openssh: 'openssh/openssh-portable',
+  ruby: 'ruby/ruby',
+  rust: 'rust-lang/rust',
+  'sqlite-amalgamation': 'sqlite/sqlite',
+};
 
 export const PRERELEASE_OK = {
   'vi/websocat': 'websocat 4 has only alphas, and Renovate offers the next alpha and 4.0.0 itself',
 };
 
-export function pins(config, dir = root) {
-  const manager = config.customManagers.find((m) => m.managerFilePatterns.some((p) => p.includes('recipe')));
+export const MISSING_OK = {
+  'danoon2/Boxedwine': 'pinned to a commit from before 26.1.1, its first release on GitHub',
+};
+
+export const NOT_TRACKED = {
+  'boxedwine-fs': 'moves with boxedwine, which boots it',
+  'boxedwine-fs/boxedwine': 'moves with boxedwine',
+  'boxedwine-fs/build.sh': 'a link in its notices, not a download',
+  'emscripten-cache': 'moves with wasm-emscripten',
+  'llvm-emscripten': 'the LLVM commit that wasm-emscripten\'s release names',
+  'slicc-box64': 'Debian 13\'s build, which moves with Debian\'s archive',
+  'slicc-box64/*': 'Debian 13\'s builds, which move with Debian\'s archive',
+  'unkernel-pam-slicc': 'our own module; only Linux-PAM\'s headers are used',
+  'wasi-cargo': 'moves with wasi-rustc: cargo from the same Rust source',
+  'wasi-rustc-names': 'moves with wasi-rustc',
+  'wasi-zig-libc-src': 'moves with wasi-zig',
+  'wasix-f2c': 'CLAPACK 3.2.1, its last release',
+  'wine64-fs': 'Wine stays at 10 until box64 runs Wine 11',
+  zip: 'Info-ZIP\'s last release',
+  'zip/unzip': 'Info-ZIP\'s last release',
+  'aws-cli/*': 'AWS pins these in its own lock file',
+  'imagemagick/gsfonts': 'the fonts\' last release',
+  'imagemagick-heif/gsfonts': 'the fonts\' last release',
+  'poppler/gsfonts': 'the fonts\' last release',
+  'js-v86/*': 'the source and build inputs of the npm release it repackages',
+  'js-vpod/*': 'the source and build inputs of the npm release it repackages',
+  'kido-darwin/*': 'parts of the same image',
+  'libheif/meson': 'a build tool; nothing of it ships',
+  'webrtc-audio-processing/meson': 'a build tool; nothing of it ships',
+  'webrtc-audio-processing/abseil': 'the version webrtc-audio-processing\'s wrap file names',
+  'webrtc-audio-processing/abseil-wrap': 'the version webrtc-audio-processing\'s wrap file names',
+  '*/cpython': 'the headers of the wasix-python it builds against',
+  'py-bcrypt/target_lexicon': 'the version bcrypt\'s Cargo.lock names; build host only',
+  'py-bcrypt/build.sh': 'getrandom, at the version bcrypt\'s Cargo.lock names',
+  'py-cryptography/target_lexicon': 'the version cryptography\'s Cargo.lock names; build host only',
+  'py-cryptography/cffi': 'moves with py-cffi',
+  'py-cryptography/pycparser': 'moves with py-pycparser',
+  'py-cffi/libffi': 'wasix-org\'s fork, which has no releases',
+  'wasix-python/libffi': 'wasix-org\'s fork, which has no releases',
+  'wasix-bind/libuv': 'wasix-org\'s fork, which has no releases',
+  'wasix-f2c/f2c': 'Pyodide\'s fork, which has no releases',
+  'py-contourpy/*': 'the numpy stack moves together, by hand (#211)',
+  'py-kiwisolver/*': 'the numpy stack moves together, by hand (#211)',
+  'py-matplotlib/*': 'the numpy stack moves together, by hand (#211)',
+  'py-numpy/*': 'the numpy stack moves together, by hand (#211)',
+  'py-pandas/*': 'the numpy stack moves together, by hand (#211)',
+  'py-scipy/*': 'the numpy stack moves together, by hand (#211)',
+  'wasix-sysroot/llvm_project': 'the commit behind the wasix-org LLVM release that is tracked',
+  'wasix-websocat/mio': 'the version websocat\'s Cargo.lock names, from wasix-org\'s registry',
+  '*/toolchain.binaryen': 'wasm-opt, a build tool; nothing of it ships',
+  '*/toolchain.wabt': 'a build tool; nothing of it ships',
+  '*/toolchain.minos': 'the macOS version to build for, not a download',
+  '*/toolchain.llvm': 'the version of our own wasi-llvm',
+  '*/toolchain.wasix_sysroot': 'our own package; its builder moves the pin',
+  '*/toolchain.zig': 'the cross-compiler of two small native modules, moved by hand',
+  'boxedwine/toolchain.emsdk_release': 'the hash of the tracked toolchain.emsdk',
+  'kido/toolchain.rust': 'the Rust that built kido-wasm\'s own release',
+  'kido-guest-agent/toolchain.rust': 'only for rust-lld, a build tool',
+  'wasi-biome/toolchain.rust': 'the version biome\'s rust-toolchain.toml names',
+  'wasi-cargo/toolchain.rust': 'moves with wasi-rustc',
+  'wasi-pnpm/toolchain.rust': 'the version pnpm\'s own wasm build requires',
+  'wasi-pnpm/toolchain.wasi_sdk': 'the version pnpm\'s own wasm build requires',
+  'wasi-tsrs/toolchain.rust': 'the version tsrs\'s rust-toolchain.toml names',
+  'wasix-websocat/toolchain.rust': 'moves with toolchain.wasix_rust, which names it',
+};
+
+const TOOLCHAIN_FILES = ['scripts/install-emsdk.sh', 'scripts/install-wasi-sdk.sh'];
+
+const OWN = /^https:\/\/(?:registry\.npmjs\.org\/@ai-ecoverse|(?:raw\.githubusercontent|github)\.com\/ai-ecoverse)\//;
+const BASH_PATCH = /\/gnu\/bash\/bash-[\d.]+-patches\/bash\d+-\d{3}$/;
+const LICENCE = /\/(?:licen[cs]e|copying|copyright|mpl-|apache-)[^/]*$/i;
+const ARCHIVE = /https?:\/\/[^\s"'$]*\d[^\s"'$]*\.(?:tar\.\w+|tgz|zip|crate|whl|deb)\b|(?<=\n\s*")[a-z][\w-]* \d[\w.]* [0-9a-f]{64}(?=")/g;
+
+function compile(template, groups) {
+  return template
+    .replace(/\{\{#if (\w+)\}\}(.*?)\{\{else\}\}(.*?)\{\{\/if\}\}/g, (_, key, yes, no) => (groups[key] ? yes : no))
+    .replace(/\{\{\{(\w+)\}\}\}/g, (_, key) => groups[key] ?? '');
+}
+
+function matches(manager, text) {
+  const all = manager.matchStrings.flatMap((source) => [...text.matchAll(new RegExp(source, 'g'))]);
+  if (manager.matchStringsStrategy !== 'combination' || !all.length) return all.map((m) => ({ groups: m.groups, at: m.index, text: m[0] }));
+  const value = all.find((m) => m.groups?.currentValue);
+  return [{ groups: Object.assign({}, ...all.map((m) => Object.fromEntries(Object.entries(m.groups ?? {}).filter(([, v]) => v !== undefined)))), at: value?.index, text: value?.[0] }];
+}
+
+const FIELDS = ['depName', 'packageName', 'currentValue', 'datasource', 'versioning', 'extractVersion', 'registryUrl', 'depType'];
+
+export function pinsIn(config, packageFile, text) {
   const out = [];
-  for (const name of readdirSync(join(dir, 'packages')).sort()) {
-    const packageFile = `packages/${name}/recipe.yaml`;
-    if (!existsSync(join(dir, packageFile))) continue;
-    for (const { groups } of readFileSync(join(dir, packageFile), 'utf8').matchAll(new RegExp(manager.matchStrings[0], 'g'))) {
-      const { registryUrl, ...dep } = Object.fromEntries(Object.entries(groups).filter(([, v]) => v !== undefined));
-      dep.depName ??= dep.datasource;
-      dep.packageName ??= dep.depName;
-      out.push({ ...dep, packageFile, manager: 'custom.regex', ...(registryUrl && { registryUrls: [registryUrl] }) });
+  for (const manager of config.customManagers) {
+    if (!manager.managerFilePatterns.some((p) => new RegExp(p.slice(1, -1)).test(packageFile))) continue;
+    for (const { groups, at, text: matched } of matches(manager, text)) {
+      const dep = {};
+      for (const field of FIELDS) {
+        const value = manager[`${field}Template`] ? compile(manager[`${field}Template`], groups) : groups[field];
+        if (value) dep[field] = value;
+      }
+      if (!dep.depName || !dep.currentValue || !dep.datasource) continue;
+      const { registryUrl, ...rest } = dep;
+      out.push({ ...rest, packageName: dep.packageName ?? dep.depName, packageFile, manager: 'custom.regex', ...(registryUrl && { registryUrls: [registryUrl] }), at, end: at + matched.length });
     }
   }
   return out;
+}
+
+function files(dir) {
+  return readdirSync(join(dir, 'packages')).sort().flatMap((name) => ['recipe.yaml', 'build.sh']
+    .map((file) => ({ name, file, packageFile: `packages/${name}/${file}` }))
+    .filter(({ packageFile }) => existsSync(join(dir, packageFile)))
+    .map((f) => ({ ...f, text: readFileSync(join(dir, f.packageFile), 'utf8') })));
+}
+
+export function pins(config, dir = root) {
+  const scripts = TOOLCHAIN_FILES.filter((packageFile) => existsSync(join(dir, packageFile))).map((packageFile) => ({ packageFile, text: readFileSync(join(dir, packageFile), 'utf8') }));
+  return [...files(dir), ...scripts].flatMap(({ packageFile, text }) => pinsIn(config, packageFile, text));
+}
+
+function toolchainOf(text) {
+  const start = /^toolchain:\n/m.exec(text);
+  if (!start) return [];
+  const from = start.index + start[0].length;
+  const next = /^[^\s#]/m.exec(text.slice(from));
+  const end = next ? from + next.index : text.length;
+  return [...text.slice(from, end).matchAll(/^ {2}([\w-]+): *(\S.*)$/gm)].filter((m) => !/sha256/.test(m[1])).map((m) => ({ key: m[1], value: m[2], at: from + m.index, end: from + m.index + m[0].length }));
+}
+
+function sourcesOf(text) {
+  const start = /^sources:\n/m.exec(text);
+  if (!start) return [];
+  const from = start.index + start[0].length;
+  const next = /^[^\s#]/m.exec(text.slice(from));
+  const end = next ? from + next.index : text.length;
+  const keys = [...text.slice(from, end).matchAll(/^ {2}([\w-]+):\s*$/gm)];
+  return keys.map((m, i) => ({ key: m[1], at: from + m.index, end: i + 1 < keys.length ? from + keys[i + 1].index : end }));
+}
+
+const urlOf = (block) => /^\s+url: "?([^"\s]+)/m.exec(block)?.[1] ?? '';
+
+export function untracked(config, list = files(root), reasons = NOT_TRACKED) {
+  const missing = [];
+  const used = new Set();
+  const excused = (name, key) => {
+    const entry = [`${name}/${key}`, `${name}/*`, `*/${key}`].find((k) => k in reasons);
+    if (entry) used.add(entry);
+    return Boolean(entry);
+  };
+  const retired = new Set(list.filter((f) => f.file === 'recipe.yaml' && /^builder:\s*["']?retired\b/m.test(f.text)).map((f) => f.name));
+  for (const { name, file, packageFile, text } of list) {
+    if (retired.has(name)) continue;
+    const found = pinsIn(config, packageFile, text);
+    if (file === 'build.sh') {
+      for (const m of text.matchAll(ARCHIVE)) {
+        if (OWN.test(m[0]) || found.some((p) => p.at < m.index + m[0].length && p.end > m.index)) continue;
+        if (!excused(name, file)) missing.push({ name: `${name}/build.sh`, problem: `nothing tracks ${m[0]}` });
+      }
+      continue;
+    }
+    const sources = sourcesOf(text);
+    const toolchain = toolchainOf(text);
+    const inside = (p, s) => p.at >= s.at - 1 && p.at < s.end;
+    const own = /^source:\n(?: {2}#.*\n)* {2}in-tree:/m.test(text) || OWN.test(urlOf(/^source:\n(?:^ .*\n|^\n)*/m.exec(text)?.[0] ?? ''));
+    if (!own && !found.some((p) => ![...sources, ...toolchain].some((s) => inside(p, s)))) {
+      if (name in reasons) used.add(name);
+      else missing.push({ name, problem: 'nothing tracks its version' });
+    }
+    for (const t of toolchain) {
+      if (excused(name, `toolchain.${t.key}`) || found.some((p) => inside(p, t))) continue;
+      missing.push({ name: `${name}/toolchain.${t.key}`, problem: `nothing tracks ${t.value}` });
+    }
+    for (const s of sources) {
+      const block = text.slice(s.at, s.end);
+      const url = urlOf(block);
+      const sameRelease = url.includes('{{') && !/^ {4}version:/m.test(block);
+      if (sameRelease || OWN.test(url) || LICENCE.test(url) || BASH_PATCH.test(url)) continue;
+      if (excused(name, s.key)) continue;
+      if (!found.some((p) => inside(p, s))) missing.push({ name: `${name}/${s.key}`, problem: `nothing tracks ${url}` });
+    }
+  }
+  const stale = Object.keys(reasons).filter((k) => !used.has(k)).map((k) => ({ name: k, problem: 'is in NOT_TRACKED, but no recipe needs it any more' }));
+  return [...missing, ...stale];
 }
 
 export function judge({ depName, currentValue, ignoreUnstable }, { releases, error, archived }, versioning) {
@@ -34,6 +217,7 @@ export function judge({ depName, currentValue, ignoreUnstable }, { releases, err
   if (!found.length) return 'Renovate finds no releases';
   if (archived) return `${archived} is archived, so it gets no new releases`;
   const current = found.find((r) => versioning.equals(r.version, currentValue));
+  if (!current && MISSING_OK[depName]) return null;
   if (!current) return `Renovate finds ${found.length} releases, but not the ${currentValue} we ship`;
   const stable = versioning.isStable(current.version) && current.isStable !== false;
   if (!stable && ignoreUnstable !== false && !PRERELEASE_OK[depName]) return `Renovate reads ${currentValue} as a prerelease, so it offers no newer version`;
@@ -69,25 +253,90 @@ async function bashPatches() {
   return missingPatches(await res.text(), [recipe, ...readdirSync(dir, { recursive: true })].join('\n'), version);
 }
 
-export async function audit(deps, look) {
-  const findings = [];
-  let checked = 0;
-  for (const dep of deps) {
-    const seen = await look(dep);
-    if (seen.disabled) continue;
-    checked++;
-    const problem = judge({ ...dep, ...seen.config }, seen, seen.versioning);
-    if (problem) findings.push({ name: `${dep.packageFile.split('/')[1]} (${dep.depName})`, problem });
-  }
-  if (!checked) findings.push({ name: 'renovate.json', problem: 'no pin was checked' });
-  return { checked, findings };
+export function waits(newer, now, since = Date.parse(TRACKED_SINCE)) {
+  const ready = newer
+    .map(({ version, date, days }) => ({ version, from: Math.max(since, date ? Date.parse(date) + days * DAY : since) }))
+    .filter(({ from }) => from <= now);
+  if (!ready.length) return null;
+  return { version: ready.at(-1).version, days: Math.floor((now - Math.min(...ready.map((r) => r.from))) / DAY) };
 }
 
-export function plan(report, open, run) {
+export function osvQuery({ depName, datasource }, version) {
+  const repo = /^github-/.test(datasource) ? depName : OSV_REPO[depName];
+  if (!repo) return null;
+  const spelled = depName === 'sqlite-amalgamation' ? [version.slice(0, 1), version.slice(1, 3), version.slice(3, 5)].map(Number).join('.') : version;
+  return { version: spelled, package: { name: `https://github.com/${repo}`, ecosystem: 'GIT' } };
+}
+
+async function osv(query) {
+  const res = await fetch('https://api.osv.dev/v1/query', { method: 'POST', body: JSON.stringify(query) });
+  if (!res.ok) throw new Error(`api.osv.dev answered ${res.status}`);
+  return ((await res.json()).vulns ?? []).map((v) => v.id);
+}
+
+export async function held(dep, newer, now, ask = osv) {
+  if (!newer?.length) return {};
+  const next = newer.at(-1).version;
+  const query = osvQuery(dep, dep.currentValue);
+  let security = null;
+  if (query) {
+    const [have, then] = await Promise.all([ask(query), ask(osvQuery(dep, next))]);
+    const fixed = have.filter((id) => !then.includes(id));
+    if (fixed.length) security = `${dep.currentValue} has ${fixed.join(', ')}; ${next} doesn't, and waits for a tick on the dashboard`;
+  }
+  const wait = waits(newer, now);
+  return { security, waiting: wait && wait.days > PATIENCE ? `${wait.version} is ready; an update has waited ${wait.days} days for a tick on the dashboard` : null };
+}
+
+export async function audit(deps, look, { width = 8, now = Date.now(), ask = osv, again = async () => {} } = {}) {
+  const problems = new Array(deps.length);
+  const lines = { security: [], waiting: [] };
+  let checked = 0;
+  let next = 0;
+  const check = async (at) => {
+    const seen = await look(deps[at]);
+    if (seen.disabled) return false;
+    problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
+    if (problems[at]) return true;
+    try {
+      const { security, waiting } = await held({ ...deps[at], ...seen.source }, seen.newer, now, ask);
+      lines.security[at] = security;
+      lines.waiting[at] = waiting;
+    } catch (err) {
+      problems[at] = `couldn't ask OSV about its vulnerabilities: ${err.message}`;
+    }
+    return true;
+  };
+  await Promise.all(Array.from({ length: width }, async () => {
+    while (next < deps.length) if (await check(next++)) checked++;
+  }));
+  const failed = deps.map((_, i) => i).filter((i) => problems[i]);
+  if (failed.length) await again();
+  for (const i of failed) await check(i);
+  const named = (list) => {
+    const seen = new Set();
+    return deps.flatMap((dep, i) => (list[i] ? [{ name: `${dep.packageFile.split('/')[1]} (${dep.depName})`, problem: list[i] }] : [])).filter(({ name, problem }) => !seen.has(name + problem) && seen.add(name + problem));
+  };
+  const findings = named(problems);
+  if (!checked) findings.push({ name: 'renovate.json', problem: 'no pin was checked' });
+  return { checked, findings, security: named(lines.security), waiting: named(lines.waiting) };
+}
+
+const count = ({ findings, security = [], waiting = [] }) => findings.length + security.length + waiting.length;
+
+export function workedOn({ name }, prs) {
+  const [, recipe, dep] = /^(\S+) \((.*)\)$/.exec(name) ?? [];
+  return prs.filter(({ title, author, files }) => files.some((f) => f.path === `packages/${recipe}/recipe.yaml`) && (author.login !== 'app/renovate' || title.includes(` ${dep} `))).map((p) => `#${p.number}`);
+}
+
+export function plan(report, open, run, prs = []) {
   const issue = open.find((i) => i.title === ISSUE_TITLE);
-  if (report && !report.findings.length) return issue ? { action: 'close', number: issue.number, body: `Every pin is fine again: ${run}` } : { action: 'none' };
+  if (report && !count(report)) return issue ? { action: 'close', number: issue.number, body: `Every pin is fine again: ${run}` } : { action: 'none' };
+  const section = (title, list = []) => (list.length ? `## ${title}\n\n${list.map((f) => `- **${f.name}**: ${f.problem}`).join('\n')}\n\n` : '');
+  const idle = (list = []) => list.filter((f) => !workedOn(f, prs).length);
+  const going = new Map([...(report?.security ?? []), ...(report?.waiting ?? [])].map((f) => [f.name, workedOn(f, prs)]).filter(([, by]) => by.length));
   const body = report
-    ? `Renovate can't follow these pins, so it will never offer their updates, security releases included. It says nothing about them itself (#2800).\n\n${report.findings.map((f) => `- **${f.name}**: ${f.problem}`).join('\n')}\n\nFix the datasource in \`renovate.json\` (docs/renovate.md, "The audit"). This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes that wait for a tick', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -95,7 +344,7 @@ export function plan(report, open, run) {
 async function renovate(dir) {
   const dist = join(resolve(dir), 'node_modules/renovate/dist');
   const load = (file) => import(pathToFileURL(join(dist, file)));
-  const [{ GlobalConfig }, { resolveConfigPresets }, { getConfig }, { mergeChildConfig }, { applyPackageRules }, { getPkgReleases }, { getDefaultVersioning }, versionings, memory, hostRules] = await Promise.all([
+  const [{ GlobalConfig }, { resolveConfigPresets }, { getConfig }, { mergeChildConfig }, { applyPackageRules }, { getPkgReleases }, { getDefaultVersioning }, { filterVersions }, versionings, memory, hostRules] = await Promise.all([
     'config/global.js',
     'config/presets/index.js',
     'config/defaults.js',
@@ -103,6 +352,7 @@ async function renovate(dir) {
     'util/package-rules/index.js',
     'modules/datasource/index.js',
     'modules/datasource/common.js',
+    'workers/repository/process/lookup/filter.js',
     'modules/versioning/index.js',
     'util/cache/memory/index.js',
     'util/host-rules.js',
@@ -124,8 +374,25 @@ async function renovate(dir) {
     }
     return archived.get(packageName) ? packageName : null;
   }
+  async function newerThan(depConfig, res, versioning) {
+    const { currentValue } = depConfig;
+    if (!versioning.isVersion(currentValue)) return [];
+    const types = {};
+    for (const updateType of ['minor', 'major']) {
+      const typed = await applyPackageRules(mergeChildConfig({ ...depConfig, updateType }, depConfig[updateType]), 'update-type');
+      types[updateType] = { approval: typed.dependencyDashboardApproval === true, days: Number(/^(\d+) days?$/.exec(typed.minimumReleaseAge ?? '')?.[1] ?? 0) };
+    }
+    return filterVersions(depConfig, currentValue, res.tags?.latest, res.releases, versioning)
+      .sort((a, b) => versioning.sortVersions(a.version, b.version))
+      .map((r) => ({ version: r.version, date: r.releaseTimestamp, ...types[versioning.getMajor(r.version) === versioning.getMajor(currentValue) ? 'minor' : 'major'] }))
+      .filter((r) => r.approval);
+  }
   return {
     pins: pins(repo),
+    async again() {
+      await new Promise((resolve) => setTimeout(resolve, 60000));
+      memory.init();
+    },
     async look(dep) {
       let depConfig = mergeChildConfig(config, dep);
       depConfig.versioning ??= getDefaultVersioning(depConfig.datasource);
@@ -135,7 +402,8 @@ async function renovate(dir) {
       const seen = { config: { ignoreUnstable: depConfig.ignoreUnstable }, versioning };
       try {
         const res = await getPkgReleases(depConfig);
-        return { ...seen, releases: res?.releases, archived: await archivedRepo(depConfig) };
+        const newer = res?.releases?.length ? await newerThan(depConfig, res, versioning) : [];
+        return { ...seen, source: { depName: depConfig.depName, datasource: depConfig.datasource }, newer, releases: res?.releases, archived: await archivedRepo(depConfig) };
       } catch (err) {
         return { ...seen, error: String(err.err?.message ?? err.message).split('\n')[0] };
       }
@@ -149,7 +417,8 @@ function gh(...args) {
 
 function file(report, run) {
   const open = JSON.parse(gh('issue', 'list', '--state', 'open', '--search', `in:title "${ISSUE_TITLE}"`, '--json', 'number,title'));
-  const { action, number, body } = plan(report, open, run);
+  const prs = JSON.parse(gh('pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number,title,author,files'));
+  const { action, number, body } = plan(report, open, run, prs);
   if (action === 'create') gh('issue', 'create', '--title', ISSUE_TITLE, '--body', body);
   if (action === 'edit') gh('issue', 'edit', String(number), '--body', body);
   if (action === 'close') gh('issue', 'close', String(number), '--comment', body);
@@ -167,16 +436,17 @@ async function main(argv) {
     console.error('usage: renovate-audit.mjs --renovate <dir with node_modules/renovate> [--dashboard <file>]\n       REPORT=<json> renovate-audit.mjs --issue <run url>');
     process.exit(2);
   }
-  const { pins: deps, look } = await renovate(dir);
-  const report = await audit(deps, look);
+  const { pins: deps, look, again } = await renovate(dir);
+  const report = await audit(deps, look, { again });
+  report.findings.push(...untracked(JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'))));
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);
   const dashboard = option('--dashboard');
   if (dashboard) report.findings.push(...blocked(readFileSync(dashboard, 'utf8')));
-  for (const f of report.findings) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
+  for (const f of [...report.security, ...report.waiting, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `report=${JSON.stringify(report)}\n`);
-  if (report.findings.length) {
-    console.log(`renovate-audit: FAIL ${report.findings.length} problem(s), ${report.checked} pins checked`);
+  if (count(report)) {
+    console.log(`renovate-audit: FAIL ${count(report)} problem(s), ${report.checked} pins checked`);
     process.exitCode = 1;
   } else console.log(`renovate-audit: PASS ${report.checked} pins`);
 }

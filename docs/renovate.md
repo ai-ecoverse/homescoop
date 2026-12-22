@@ -66,8 +66,9 @@ which the `recipe-sha` job runs, are main's), runs the printed command for each
 touched recipe with `RECIPE_SHA_BASE=origin/main`, then
 `scripts/refresh-cert-version.mjs <pkg>` (below) (and, for an unkernel bump,
 `scripts/refresh-unkernel-meta.mjs`, for an azure-cli bump,
-`scripts/refresh-azure-cli-lock.mjs`, and for a bump of tls-engine or
-wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, all below), and commits only
+`scripts/refresh-azure-cli-lock.mjs`, for a bump of tls-engine or
+wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, and for a Go bump,
+`scripts/refresh-go-meta.mjs`, all below), and commits only
 `packages/<pkg>/recipe.yaml`, `package/package.json`, `package/README.md` and
 `README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
 and the images' `package/LICENSE`; for azure-cli also
@@ -131,6 +132,10 @@ source:
   commit: "f2944b82…"
   tree: "dfe36c54…"
 ```
+
+A recipe without `tag:` whose `version:` moves while `source.url` stays fails
+the refresh, because it would build the old source under the new version
+(#2800).
 
 `refresh-recipe-sha.mjs` fetches that tag (`git:`, or the repo in the URL) and,
 when it names another commit than the one pinned, re-pins first: the commit in
@@ -274,6 +279,18 @@ them would hand, since only azure-cli's refresh may write its files.
 lock.py and a stub uv, and runs the real lock.py against stubbed PyPI, npm and
 uv, with no network.
 
+**A Go bump rebuilds the program with it.** Each Go recipe pins `toolchain.go`
+and the sha256 of two archives. When `toolchain.go` moves against main,
+`refresh-recipe-sha.mjs` takes both sha256 from go.dev's release list, downloads
+the archives, and writes the pins only if they match. `refresh-go-meta.mjs`
+then gives the package its next `-N` (unless its upstream moved in the same PR)
+and moves the Go version in the README, the recipe's notes, `cert/notices.mjs`
+and `cert/meta.json`. `NEGATIVE.md` keeps the versions it recorded. A recipe with
+a README-only `repack:` loses it, because the old bytes keep the old Go; any
+other repack is left to a person. So a Go security release needs no hands:
+Renovate opens it at once, and the refresh finishes it.
+`scripts/test/go-toolchain-refresh.test.mjs` runs a bump end to end.
+
 **A curl-cacert bump releases both packages that ship the roots.** tls-engine
 and wasix-openssl-cli pin the same `sources.roots`, and their builds check the
 date and sha256 in `package.json`, which nothing wrote before #2828. After the
@@ -370,6 +387,43 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | xxd | `vim/vim` | tags `vX.Y.Z` (vim patch level) |
 | zlib | `madler/zlib` | github-releases |
 
+**Recipes without a comment.** Adding a `# renovate:` line changes recipe.yaml
+and so makes a package publishable. 31 older recipes, and the sources bundled
+inside recipes (sqlite in wasix-python, ncurses in bash) or fetched by a
+`build.sh`, are read by custom managers in `renovate.json` instead (`depType`
+`recipe-source` and `bundled-source`). So are the toolchains whose library ends
+up in a program (`depType: toolchain`): Go, Rust, wasi-sdk, and Emscripten in
+`scripts/install-emsdk.sh`. Their pull requests name the package
+("update dependency sqlite-amalgamation … in wasix-python"). They wait on the
+dashboard, under "Pending Approval", until the coordinator ticks them, and don't
+automerge. The coordinator turns both on per package, except for binaryen,
+wasix-libc and emscripten majors. A new recipe gets a `# renovate:` line.
+
+**Don't rely on Renovate for security updates of these sources.**
+`osvVulnerabilityAlerts` opens a fix at once, without a tick or a wait, but only
+where Renovate can look the package up in OSV: PyPI, crates.io, npm and Go
+itself. Of the pins that wait for a tick, that is the eight `py-*` wheels and the
+Go that builds a program. For ruby, openssh, sqlite, Rust, the C libraries and the
+rest it knows nothing. The audit (below) asks OSV about their
+GitHub repositories instead, every day, and that data has gaps too: on
+2026-12-22 it had none of the fixes in bind 9.20.30, libyaml 0.2.6 or xz 5.8.5.
+Follow the projects' own announcements for those.
+
+**Rust crates.** Renovate updates a `Cargo.lock` by running cargo in the
+repository, so every `path` dependency has to exist there. `build.sh` copies
+`crates/` next to a program only for the build, so the package keeps a link:
+`packages/wasi-dig/homescoop-crates/wasix-net` → `crates/wasix-net`. Without it
+cargo fails, and the update stays on the dashboard with no pull request.
+Retired recipes are in `ignorePaths`, because `enabled: false` in a rule doesn't
+stop a security update. `scripts/test/renovate-cargo.test.mjs` checks both.
+
+What can't be tracked, or moves with another package, is in `NOT_TRACKED` in
+`scripts/renovate-audit.mjs`, each with its reason.
+`scripts/test/renovate-audit.test.mjs` fails for a recipe, a bundled source, a
+toolchain or a download in `build.sh` that is neither tracked nor on that list, and for an
+entry nothing needs any more. Our own packages' tarballs aren't checked: the
+builder moves those pins at the next `-N`.
+
 slicc-box64 (Debian 13's `box64` and the amd64 cross libraries, five `.deb`s)
 and wine64-fs (Kron4ek's Wine 10.0 build) have no Renovate pin: box64 moves
 with Debian's archive, and Wine has to stay at 10 until a box64 runs Wine 11
@@ -408,7 +462,7 @@ in neither group.
 
 **The audit.** Renovate says nothing when it finds no releases for a pin, or
 never a newer one: git 2.55.1, a security release, was missed that way
-(#2800). Every Monday `renovate-audit.yml` runs `scripts/renovate-audit.mjs`,
+(#2800). Every morning `renovate-audit.yml` runs `scripts/renovate-audit.mjs`,
 which looks every pin up with Renovate's own code and files one issue, or
 updates it, when
 
@@ -416,7 +470,14 @@ updates it, when
 - Renovate reads that version as a prerelease, so it offers no newer one;
 - the GitHub repository a pin reads is archived;
 - a leftover branch blocks an update ("PR Edited (Blocked)" in the dashboard);
-- bash has official patches that `packages/bash` doesn't name.
+- bash has official patches that `packages/bash` doesn't name;
+- a recipe, bundled source, toolchain or download is neither tracked nor in `NOT_TRACKED`;
+- an update that waits for a tick fixes a vulnerability OSV knows about;
+- an update has waited for a tick for more than 30 days.
+
+While an open pull request changes the package's `recipe.yaml`, the last two are
+listed separately, with its number. The audit doesn't check that the pull request
+carries the fix: if it merges without it, the update is back the next morning.
 
 It closes the issue once everything is fine. It can't see an upstream that moved
 away and left its old, unarchived repository with the version we ship. To run it

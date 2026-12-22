@@ -13,9 +13,9 @@ source:
   commit: "c445872bc57a912fb752f753abb620fd249f8f09"
   tree: "cf7ac0a7b03c06a008ff506e336aee4145686a63"
 toolchain:
-  go: "1.27.3"
-  go_sha256_linux_x64: "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
-  go_sha256_macos_arm64: "dd3908cf20959d798c1e06ebe5b72213f0505ce01373b40ce3110975a6cd99c2"
+  go: "1.27.5"
+  go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+  go_sha256_macos_arm64: "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
 dependencies:
   build: []
   host: []
@@ -25,7 +25,7 @@ about:
   license: MIT
   notes: |
     yq v4.55.1 (tag v4.55.1, commit c445872, Go, MIT). build.sh fetches
-    the pinned source and Go 1.27.3, checks that the tag v<version> still
+    the pinned source and Go 1.27.5, checks that the tag v<version> still
     names the pinned commit (so a version-only bump fails closed), vendors
     the modules (go.sum checked) and builds yq with GOOS=wasip1
     GOARCH=wasm CGO_ENABLED=0 -trimpath -buildvcs=false -mod=vendor and
