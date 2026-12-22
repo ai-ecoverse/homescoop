@@ -24,16 +24,19 @@ test('wasix-gnupg: every library is pinned in recipe.yaml with a sha256, and bui
   }
 });
 
-test('wasix-gnupg: Renovate reads GnuPG and each library from its own release tags', () => {
-  const pins = recipePins(JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8')));
-  for (const [name, version] of [['gnupg', recipe.version], ...Object.entries(recipe.sources).map(([key, s]) => [key.replaceAll('_', '-'), s.version])]) {
-    const pin = pins.find((p) => p.depName === `gpg/${name}`);
-    assert.equal(pin?.datasource, 'github-tags', name);
-    assert.equal(pin.currentValue, version, name);
-    const read = new RegExp(pin.extractVersion);
-    assert.equal(read.exec(`${name}-${version}`)?.groups.version, version, name);
-    for (const tag of [`${name}-2.6-base`, `${name}-${version}-beta1`, `x${name}-${version}`]) assert.equal(read.exec(tag), null, tag);
-  }
+const renovate = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
+
+test('wasix-gnupg: Renovate reads GnuPG and each library from gnupg.org\'s release directory', () => {
+  const found = recipePins(renovate).filter((p) => p.dir === 'wasix-gnupg' && p.datasource === 'custom.gnupg');
+  const want = [['gnupg', recipe.version], ...Object.entries(recipe.sources).map(([key, s]) => [key.replaceAll('_', '-'), s.version])];
+  assert.deepEqual(found.map((p) => [p.depName, p.currentValue]).sort(), want.sort());
+});
+
+test('wasix-gnupg: libgcrypt stays below 1.12.5, which looks for some cv448 secret keys under another name', () => {
+  const below = (v) => v.split('.').map(Number).reduce((a, n) => a * 1000 + n, 0) < 1012005;
+  assert.ok(below(recipe.sources.libgcrypt.version));
+  const [rule, ...more] = renovate.packageRules.filter((r) => r.allowedVersions && r.matchDepNames?.includes('libgcrypt'));
+  assert.deepEqual([rule?.allowedVersions, more], ['<1.12.5', []]);
 });
 
 test('wasix-gnupg: patch names carry no version, so an upstream bump can not leave one out', () => {

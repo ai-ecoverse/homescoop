@@ -1,6 +1,5 @@
 name: wasix-gnupg
 builder: host
-# renovate: datasource=github-tags depName=gpg/gnupg extractVersion=^gnupg-(?<version>\d+\.\d+\.\d+)$
 version: "2.5.25"
 npm: "@ai-ecoverse/wasix-gnupg"
 summary: "GnuPG 2.5 for slicc WASIX (gpg, gpg-agent, gpgconf)"
@@ -9,27 +8,22 @@ source:
   sha256: "cb92f9dd4815d2206682a0eb93e9dec884cf9bcead374ae6a7ca91df9f250091"
 sources:
   libgpg_error:
-    # renovate: datasource=github-tags depName=gpg/libgpg-error extractVersion=^libgpg-error-(?<version>\d+\.\d+(?:\.\d+)?)$
     version: "1.62"
     url: "https://gnupg.org/ftp/gcrypt/libgpg-error/libgpg-error-{{version}}.tar.bz2"
     sha256: "d83366a8b18ed79fcd8225bf5711bf7091edde40728b6a490b8ad0a7c012efd7"
   npth:
-    # renovate: datasource=github-tags depName=gpg/npth extractVersion=^npth-(?<version>\d+\.\d+(?:\.\d+)?)$
     version: "1.8"
     url: "https://gnupg.org/ftp/gcrypt/npth/npth-{{version}}.tar.bz2"
     sha256: "8bd24b4f23a3065d6e5b26e98aba9ce783ea4fd781069c1b35d149694e90ca3e"
   libgcrypt:
-    # renovate: datasource=github-tags depName=gpg/libgcrypt extractVersion=^libgcrypt-(?<version>\d+\.\d+(?:\.\d+)?)$
     version: "1.12.4"
     url: "https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-{{version}}.tar.bz2"
     sha256: "d77f68f48879510e79a2f65977ccc68981781ea0923e5bdffac2a193ea3d660e"
   libassuan:
-    # renovate: datasource=github-tags depName=gpg/libassuan extractVersion=^libassuan-(?<version>\d+\.\d+(?:\.\d+)?)$
     version: "3.0.2"
     url: "https://gnupg.org/ftp/gcrypt/libassuan/libassuan-{{version}}.tar.bz2"
     sha256: "d2931cdad266e633510f9970e1a2f346055e351bb19f9b78912475b8074c36f6"
   libksba:
-    # renovate: datasource=github-tags depName=gpg/libksba extractVersion=^libksba-(?<version>\d+\.\d+(?:\.\d+)?)$
     version: "1.9.2"
     url: "https://gnupg.org/ftp/gcrypt/libksba/libksba-{{version}}.tar.bz2"
     sha256: "c7e7cf0fa8c556bcd80758bf2dc842bc023fd07461ea684789029db4252c1122"
