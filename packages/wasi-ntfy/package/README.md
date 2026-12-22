@@ -14,7 +14,7 @@ On `@ai-ecoverse/slicc-kernel` ≥ 1.125.4, `host/ntfy-host.mjs` (loaded through
 network (`net-request`, `net-read`) and starts the commands `ntfy sub` runs.
 
 `bin/ntfy.wasm` is built by homescoop from ntfy's source (tag v2.32.0, commit
-`9d0b6d9`). It uses Go 1.27.1 with `GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
+`9d0b6d9`). It uses Go 1.27.5 with `GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
 -trimpath -tags noserver`, which is upstream's `make cli-client` build: the
 client only, with no server, no SQLite and no web app. Three patches are
 applied (see [Patches](#patches)), so this isn't an upstream ntfy release.

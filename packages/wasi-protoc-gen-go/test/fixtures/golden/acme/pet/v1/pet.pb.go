@@ -23,13 +23,21 @@ const (
 )
 
 type Pet struct {
-	state   protoimpl.MessageState `protogen:"open.v1"`
-	Name    string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Kind    PetKind                `protobuf:"varint,2,opt,name=kind,proto3,enum=acme.pet.v1.PetKind" json:"kind,omitempty"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Kind  PetKind                `protobuf:"varint,2,opt,name=kind,proto3,enum=acme.pet.v1.PetKind" json:"kind,omitempty"`
+	// The age in years. It's rounded:
+	//
+	//	down for a pet that is older than one year
+	//	up for a younger one
 	Age     int32                  `protobuf:"varint,3,opt,name=age,proto3" json:"age,omitempty"`
 	Adopted *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=adopted,proto3" json:"adopted,omitempty"`
-	Tags    []string               `protobuf:"bytes,5,rep,name=tags,proto3" json:"tags,omitempty"`
-	Labels  map[string]string      `protobuf:"bytes,6,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Words to find the pet by.
+	//   - Each tag is one word in lower case, and a pet has
+	//     at most ten of them.
+	//   - The order doesn't matter.
+	Tags   []string          `protobuf:"bytes,5,rep,name=tags,proto3" json:"tags,omitempty"`
+	Labels map[string]string `protobuf:"bytes,6,rep,name=labels,proto3" json:"labels,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// Types that are valid to be assigned to Owner:
 	//
 	//	*Pet_Person

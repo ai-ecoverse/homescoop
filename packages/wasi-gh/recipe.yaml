@@ -13,11 +13,12 @@ source:
   url: "https://github.com/cli/cli/archive/fc4b137cdef0a6bd28fd461b7cf9c84a5812a8cd.tar.gz"
   sha256: "78542f85b4c271bc641eba52c14257c9f388d793a114ce97d0fac2bd19035773"
   commit: "fc4b137cdef0a6bd28fd461b7cf9c84a5812a8cd"
+  tree: "a83338918c5283e049302d35e04ae8a01585c950"
 toolchain:
   # gh v2.102.0's go.mod requires go 1.27.0 and toolchains to 1.27.1.
-  go: "1.27.1"
-  go_sha256_linux_x64: "63d339f0da5ab53635a56f2490a7984dfe12dfcff22ad749f63edaf590168445"
-  go_sha256_macos_arm64: "ee215d57e0ec269c60cc9ceca68e6bda321ba9ee5afe24f4b0988703c2d87d12"
+  go: "1.27.5"
+  go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+  go_sha256_macos_arm64: "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
 build:
   version: "v2.102.0"
   date: "2026-09-29"

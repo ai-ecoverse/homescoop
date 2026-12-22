@@ -7,7 +7,7 @@ starts the commands it runs. The `gh` command sets `"preopenRoot": true`, so
 the kernel preopens `/` and gh can walk up from a repository to find `.git`.
 
 `bin/gh.wasm` is built by homescoop from gh's source (v2.102.0, commit
-`fc4b137`) with Go 1.27.1 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`),
+`fc4b137`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`),
 `patches/0001-wasip1-slicc-host.patch`,
 `patches/0002-wasip1-gh-browser.patch` and
 `patches/0003-wasip1-slim-for-dynamic-workers.patch`, then `wasm-opt -Oz`,
