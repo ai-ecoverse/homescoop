@@ -10,7 +10,7 @@ const tree = (base) =>
     .sort();
 
 export default async function (ctx) {
-  const { run, write, read, assert } = ctx;
+  const { run, write, read, assert, npmName } = ctx;
   const out = (r) => `rc=${r.status}\n${r.stdout.slice(0, 2000)}\n${r.stderr.slice(0, 2000)}`;
   const json = (r) => {
     try {
@@ -20,9 +20,12 @@ export default async function (ctx) {
     }
   };
 
+  const { version, homescoop } = JSON.parse(await read(`/node_modules/${npmName}/package.json`));
+  const upstream = homescoop.upstream;
+  assert.ok(upstream && version.startsWith(`${upstream}-`), `package.json: version ${version}, homescoop.upstream ${upstream}`);
   let r = await run(['okf', 'version']);
   assert.equal(r.status, 0, out(r));
-  assert.equal(json(r).version, '0.6.0', out(r));
+  assert.equal(json(r).version, upstream, out(r));
 
   r = await run(['okf', 'init', '/home/kb'], { cwd: '/' });
   assert.equal(r.status, 0, out(r));
@@ -85,5 +88,5 @@ export default async function (ctx) {
     assert.match(r.stderr, /no such file or directory/i, out(r));
     assert.doesNotMatch(r.stderr, /Bad file number/, out(r));
   }
-  console.log('checklist: okf 0.6.0 init/validate/lint/list/show/search/backlinks/graph/index on the fixture bundle, exit codes 1/2/4, ENOENT for missing paths');
+  console.log(`checklist: okf ${upstream} init/validate/lint/list/show/search/backlinks/graph/index on the fixture bundle, exit codes 1/2/4, ENOENT for missing paths`);
 }

@@ -12,6 +12,26 @@ okf validate ~/kb
 okf search ~/kb --tag analytics
 ```
 
+To write a new concept, start from a draft and see which types and tags
+your bundle already uses:
+
+```bash
+okf template --type Table    # a draft to fill in (the "markdown" field)
+okf describe ~/kb            # how many concepts per type, tag, status and trust
+okf schema concept           # the fields a concept can have
+okf schema rules             # what validate and lint check, some with a hint
+```
+
+To find what needs attention, and to see what `okf index` would do before
+it replaces an `index.md` you edited by hand:
+
+```bash
+okf search ~/kb --status draft          # or stable, deprecated
+okf search ~/kb --stale                 # past their stale_after date
+okf validate ~/kb --strict-citations    # also warn about footnotes without a source
+okf index ~/kb --dry-run                # lists the files, writes nothing
+```
+
 Exit codes are upstream's: 0 success, 1 validation error (or a warning
 whose rule you name with `validate` or `lint --promote <rule-id>`), 2 I/O
 error, 3 internal error, 4 usage error.

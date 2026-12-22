@@ -1,5 +1,30 @@
 # Negative proof (wasi-okf)
 
+## 0.7.0-1
+
+**Date:** 2026-12-22. The previous published version is
+`@ai-ecoverse/wasi-okf@0.6.0-1` (`bin/okf.wasm` sha256 `769f8af7…`).
+`cert/meta.json` `negatives` runs it in the browser in CI, and each new spec
+fails at the row it is for. The control, the ladder-build tarball of this PR
+(`bin/okf.wasm` sha256 `b2647540…`), passes them all.
+
+- **`cert/backlinks.mjs`** → FAIL. 0.6.0's `graph` has the edges, so the
+  graph row before it passes, but its `backlinks` reads only Markdown links
+  and the `links` field:
+
+  ```text
+  backlinks of tables/users misses notes/source, which names it in sources[].resource
+  ```
+
+- **`cert/authoring.mjs`** → FAIL at its first row:
+  `error[usage]: unknown command: template`.
+- **`cert/index-dry-run.mjs`** → FAIL at its first preview:
+  `error[usage]: unknown index flag: --dry-run`.
+
+`cert/checklist.mjs` passes on 0.6.0-1: it now takes the version it expects
+from the installed `package.json`, so an upstream bump alone no longer fails
+it, and an `okf.wasm` that doesn't match its `package.json` still does.
+
 ## 0.6.0-1
 
 **Date:** 2026-12-20. The previous published version is

@@ -11,10 +11,33 @@
     "@ai-ecoverse/wasm-coreutils@9.12.0-15"
   ],
   "checklist": [
-    "cert/checklist.mjs: okf version → 0.6.0; okf init /home/kb from cwd / creates tables/, datasets/, playbooks/ and index.md; on test/fixtures/valid (upstream's testdata/valid): validate (valid, 0 errors, 4 warnings), lint, list (3 concepts), show, search --tag ga4 (2 hits), backlinks (2), graph (3 edges), index (4 index files); a concept without a type → rc 1, okf/frontmatter/type-required; an unknown command → rc 4; validate of /nonexistent and /home/app/nope → rc 2, no such file or directory, not Bad file number (\"preopenRoot\": true, slicc-kernel#1868)",
+    "cert/authoring.mjs: okf template (default Reference) and --type Table, Playbook, Meeting Note, Attested Computation and an open type → drafts in the JSON markdown field that validate with 0 errors and 0 warnings; describe → counts by type, tag (once per concept), status and trust tier; search --status draft, stable (absent counts as stable) and deprecated, --stale (an instant or a date), and both with other filters; a bad, wrong-case or missing --status → rc 4; validate --strict-citations adds okf/sources/footnote-unmatched with its suggestion, lint with --promote of it → rc 1; schema, schema <command> (flags, side_effects), schema concept (its citation example passes --strict-citations) and schema rules (the same IDs as validate --promote, with severities and suggestions); an unknown schema name or a second one → rc 4",
+    "cert/backlinks.mjs: backlinks lists the concepts that name the target in a Markdown link, links, sources[].resource, computation (from the bundle root without a leading slash), executor.resource or attester.resource, the same ones graph has edges for; not the target itself, a concept nearer to a file of the same name or a URL",
+    "cert/checklist.mjs: okf version → the installed package.json's homescoop.upstream; okf init /home/kb from cwd / creates tables/, datasets/, playbooks/ and index.md; on test/fixtures/valid (upstream's testdata/valid): validate (valid, 0 errors, 4 warnings), lint, list (3 concepts), show, search --tag ga4 (2 hits), backlinks (2), graph (3 edges), index (4 index files); a concept without a type → rc 1, okf/frontmatter/type-required; an unknown command → rc 4; validate of /nonexistent and /home/app/nope → rc 2, no such file or directory, not Bad file number (\"preopenRoot\": true, slicc-kernel#1868)",
+    "cert/index-dry-run.mjs: okf index --dry-run on test/fixtures/valid → create for all 4 index files and none written; after okf index → unchanged; after a hand edit of tables/index.md → overwrite for it; each time every file and directory in the bundle keeps its name, size, mtime and sha256; okf index then replaces the hand edit; an unknown index flag → rc 4; a missing bundle → rc 2",
     "cert/notices.mjs: LICENSE is okf's Apache-2.0; THIRD-PARTY-NOTICES.md has exactly Go go1.27.5 (BSD-3-Clause text), go.yaml.in/yaml/v4 v4.0.0 (Apache-2.0 and its NOTICE naming the libyaml-derived files MIT) and the MIT text for those files from go-yaml v3's LICENSE; no gopkg.in/yaml.v3",
     "cert/promote.mjs: on test/fixtures/valid (4 warnings: 3 okf/legacy/timestamp, 1 okf/legacy/citations), validate --promote okf/legacy/citations and lint --promote okf/legacy/timestamp → rc 1 with the JSON report unchanged (valid, 0 errors, 4 WARN findings) and SARIF levels still warning; repeated --promote adds rules; --promote of rules with no matching warning (okf/lifecycle/stale, okf/links/broken) → rc 0; validate --exit-zero overrides a promoted warning → rc 0; lint --exit-zero, an unknown rule ID (with or without --exit-zero) and a missing rule ID → rc 4; with a concept missing its type, lint --promote okf/frontmatter/type-required → rc 0 (lint drops errors), validate still rc 1; okf schema validate and lint list promote as repeatable with the sorted rule IDs",
     "cert/users.mjs (users enforce): alice indexes her own bundle and the index is hers; bob validates her 0755 bundle, but his index into it and his validate of her 0700 bundle are refused with rc 2, permission denied"
+  ],
+  "negatives": [
+    {
+      "version": "0.6.0-1",
+      "specs": ["backlinks.mjs"],
+      "expect": "backlinks of tables/users misses notes/source, which names it in sources[].resource",
+      "why": "0.6.0's backlinks reads only Markdown links and the links field; its graph already has the edges of sources, computation, executor and attester (homescoop#2783)"
+    },
+    {
+      "version": "0.6.0-1",
+      "specs": ["authoring.mjs"],
+      "expect": "unknown command: template",
+      "why": "0.6.0 has no template or describe, and no schema concept or rules (homescoop#2782)"
+    },
+    {
+      "version": "0.6.0-1",
+      "specs": ["index-dry-run.mjs"],
+      "expect": "unknown index flag: --dry-run",
+      "why": "0.6.0's index has no --dry-run (homescoop#2783)"
+    }
   ],
   "preopenRoot": "The okf command sets \"preopenRoot\": true; slicc-kernel >= 1.30.0 then preopens / and ./ (slicc-kernel#144), so a missing absolute path is ENOENT and a cwd of / works."
 }
