@@ -97,3 +97,15 @@ Local runs with `run.mjs --users enforce --soft --spec envhome.mjs --spec hosts.
 - 8.22.0-9: both pass.
 - 8.22.0-7, `envhome.mjs`: FAIL, 6 of 11 assertions. `env -u HOME curl` sends `X-Rc: web_user` from root's decoy `/home/web_user/.curlrc`. `env -i curl -n` sends `Authorization: Basic dzp3` (w:w, the decoy `.netrc`). `env -i curl` sees `HOME=/home/web_user`. bob's `env -u HOME curl -n` gets rc 0 and sends `Basic dzp3`.
 - 8.22.0-8, `hosts.mjs`: FAIL, 10 of 19 assertions. `alias.review.test.` and `ALIAS.test` give `curl: (6) Could not resolve` and dial nothing, because that build's getaddrinfo doesn't read `/etc/hosts` (#580 came with 8.22.0-9's shims). 8.22.0-7 fails it the same way. 8.22.0-8 passes `envhome.mjs`.
+
+## 8.24.0-1: curl 8.24.0 and Mbed TLS 3.6.8 (homescoop#2788; 2026-12-22)
+
+CI runs these on the published 8.22.0-10 (`negatives` in `meta.json`) and fails if one of them passes:
+
+- `files.mjs`: 8 of 11 rows fail. An existing file, a cookie jar, an HSTS file or an ETag file loses what it held.
+- `credentials.mjs`: 4 of 10 rows fail. curl sends a second CONNECT after a proxy's 401, `-w` prints a `.netrc` password, and two cookies are stored that shouldn't be.
+- `upstream.mjs`: 3 of 6 rows fail. These are upstream's behaviour changes: SHA-512-256 digests, cut-off gzip bodies and `--no-clobber` names.
+
+`ca.mjs` and `test/tls.mjs` pass on 8.22.0-10 as well. They show that certificate verification did not change.
+
+The first build of this release on the emscripten 6.0.9 tree didn't link: `wasm-ld: error: duplicate symbol: setpwent`, from `slicc_pwd.o` and the tree's own musl `getpwent.o`. The build now leaves `slicc_pwd.o` out. `scripts/test/curl-build.test.mjs` checks that, and fails on main, where curl still builds with emsdk 4.0.23.
