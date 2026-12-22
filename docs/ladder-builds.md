@@ -182,7 +182,8 @@ It runs on a pull request that changes wasi-pnpm's `recipe.yaml` or `patches/`, 
 pinned source and runs the unit tests of every crate they change, with
 cargo-nextest as upstream does (`scripts/wasi-pnpm-cargo-test.sh`). It holds
 no secret and publishes nothing. `ci` doesn't need it, so read its result
-before merging a wasi-pnpm patch.
+before merging a wasi-pnpm patch or bump. `renovate.json` turns automerge off
+for wasi-pnpm's upstream version for that reason.
 
 **The erofs-layer fixture** (`scripts/test/unkernel-runtime-packages.test.mjs`)
 puts a small layer through `scripts/erofs-layer.sh` under a umask of 077 and
