@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-file",
-  "version": "5.48.0-1",
+  "version": "5.48.0-2",
   "description": "file, which tells a file's type from its contents, with its magic database.",
   "license": "BSD-2-Clause",
   "repository": {
