@@ -8,11 +8,11 @@ const before = (version, limit) => {
 
 export default async function (ctx) {
   const { run, assert } = ctx;
-  await ctx.write('/rglocked/in.txt', 'marker locked\n');
-  await ctx.write('/rgbeside.txt', 'marker beside\n');
-  await ctx.write('/rgwalk/sub/here.txt', 'marker here\n');
-  await ctx.addUser({ name: 'rgwalker' });
-  const setup = await run(['bash', '-c', 'chmod 700 /rglocked && cat /proc/version'], { cwd: '/' });
+  await ctx.write('/lockdir/in.txt', 'marker locked\n');
+  await ctx.write('/lockbeside.txt', 'marker beside\n');
+  await ctx.write('/lockwalk/sub/here.txt', 'marker here\n');
+  await ctx.addUser({ name: 'lockwalker' });
+  const setup = await run(['bash', '-c', 'chmod 700 /lockdir && cat /proc/version'], { cwd: '/' });
   assert.equal(setup.status, 0, setup.stderr);
   const version = /slicc-kernel (\d+\.\d+\.\d+)/.exec(setup.stdout)?.[1];
   assert.ok(version, `no kernel version in ${setup.stdout}`);
@@ -22,13 +22,13 @@ export default async function (ctx) {
   const denied = (path) => ({ status: 2, stdout: '', stderr: `rg: ${path}: IO error for operation on ${path}: Permission denied (os error 2)\n` });
   let checked = 0;
   let recorded = 0;
-  for (const user of [undefined, 'rgwalker']) {
-    for (const [cwd, up] of [['/rgwalk/sub', '../../'], ['/rgwalk', '../'], ['/', '']]) {
+  for (const user of [undefined, 'lockwalker']) {
+    for (const [cwd, up] of [['/lockwalk/sub', '../../'], ['/lockwalk', '../'], ['/', '']]) {
       for (const root of ['/', up]) {
-        const out = `${root}rglocked/../rgbeside.txt`;
-        const inside = `${root}rglocked/in.txt`;
+        const out = `${root}lockdir/../lockbeside.txt`;
+        const inside = `${root}lockdir/in.txt`;
         for (const [path, want] of [
-          [`${root}rgbeside.txt`, beside],
+          [`${root}lockbeside.txt`, beside],
           [inside, user ? denied(inside) : { ...beside, stdout: 'marker locked\n' }],
           [out, user && !known ? denied(out) : beside],
         ]) {

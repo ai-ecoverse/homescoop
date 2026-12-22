@@ -30,7 +30,7 @@ slicc-kernel 1.34.1 is the oldest kernel that can start this package, not a prom
 
 1.34.1 has no users, so no permission is involved there. In 445 rows on 1.34.1, 1.132.1 and 1.209.2, no name went from Permission denied to readable, and none that 16.0.0-1 got right is wrong now.
 
-`cert/locked-parent.mjs` pins the first row, as root and as a user: Permission denied on 1.209.2. On the cert kernel, 1.132.1, it records the known result and doesn't count it as a passed permission check. Its other rows check that the folder's own files stay closed to the user. 16.0.0-1 fails it at its first row, `/rgbeside.txt` read from `/rgwalk/sub`.
+`cert/locked-parent.mjs` pins the first row, as root and as a user: Permission denied on 1.209.2. On the cert kernel, 1.132.1, it records the known result and doesn't count it as a passed permission check. Its other rows check that the folder's own files stay closed to the user. 16.0.0-1 fails it at its first row, `/lockbeside.txt` read from `/lockwalk/sub`.
 
 ### Inherited descriptors
 
