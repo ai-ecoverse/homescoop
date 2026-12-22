@@ -5,7 +5,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync,
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { admitsBelow, check, loadTable, parseTable, wasmImports, wasmKind } from '../kernel-import-floor.mjs';
+import { admitsBelow, check, legsBelow, loadCert, loadTable, parseTable, wasmImports, wasmKind } from '../kernel-import-floor.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const scripts = join(root, 'scripts');
@@ -187,6 +187,108 @@ test('NEGATIVE: env.slicc_sigaction_js needs slicc-kernel 1.206.2: >=1.206.0 and
       assert.match(r.stdout, /^kernel-import-floor: PASS @ai-ecoverse\/wasix-demo@1\.0\.0-1: of 2 wasm module\(s\), 1 import env\.__syscall_prlimit64 \(floor 1\.206\.0\), 1 import env\.slicc_sigaction_js \(floor 1\.206\.2\); engines\.slicc-kernel ">=1\.206\.2" admits no older kernel$/m);
     }
   }
+});
+
+const WHY = { 'env.__syscall_prlimit64': 'an older kernel answers ENOSYS and each bash keeps its own limits', 'env.slicc_sigaction_js': 'an older kernel answers -52 and reads the disposition at the next kernel call' };
+const leg = (kernel, runs = { specs: true }) => ({ kernel: `@ai-ecoverse/slicc-kernel@${kernel}`, why: 'w', ...runs });
+
+function runBelow(t, { meta, engines = '>=1.130.2', imports = [WRITE, PRLIMIT, SIGACTION], recipe = 'demo' }) {
+  const dir = scratch(t);
+  mkdirSync(join(dir, 'scripts'));
+  for (const f of ['kernel-import-floor.mjs', 'kernel-import-floors.json', 'cert-kernel-floor.mjs', 'npm-tag.mjs']) copyFileSync(join(scripts, f), join(dir, 'scripts', f));
+  if (meta !== undefined) {
+    mkdirSync(join(dir, 'packages', 'demo', 'cert'), { recursive: true });
+    writeFileSync(join(dir, 'packages', 'demo', 'cert', 'meta.json'), typeof meta === 'string' ? meta : JSON.stringify(meta));
+  }
+  const pkg = stage(join(dir, 'x'), { engines: engines ?? undefined, imports });
+  const file = join(pkg, 'package.json');
+  writeFileSync(file, JSON.stringify({ ...JSON.parse(readFileSync(file, 'utf8')), homescoop: { recipe } }));
+  return spawnSync(node, [gate, 'kernel-import-floor', '--', node, join(dir, 'scripts', 'kernel-import-floor.mjs'), pkg], { encoding: 'utf8' });
+}
+
+const failed = (r, count, name) => {
+  assert.equal(r.status, 1, `${name}: ${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, new RegExp(`^kernel-import-floor: FAIL @ai-ecoverse/wasix-demo@1\\.0\\.0-1: ${count} problems?$`, 'm'), `${name}: ${r.stderr}`);
+};
+
+test('a package stays below an import floor when its cert/meta.json belowImportFloor gives the reason and an extra_kernels leg runs on an older kernel its engines admits', (t) => {
+  for (const [legs, on] of [
+    [[leg('1.205.13'), leg('1.130.2'), leg('1.205.13')], '1.205.13, 1.130.2'],
+    [['@ai-ecoverse/slicc-kernel@1.150.0 (by hand)', leg('1.130.1'), leg('1.130.2', { ci: ['node x.mjs'] }), leg('1.206.2')], '1.130.2'],
+  ]) {
+    const r = runBelow(t, { meta: { belowImportFloor: WHY, extra_kernels: legs } });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    for (const [key, floor] of [['env.__syscall_prlimit64', '1.206.0'], ['env.slicc_sigaction_js', '1.206.2']]) {
+      assert.ok(r.stdout.includes(`kernel-import-floor: below the floor: ${key} (${floor}), certified on slicc-kernel ${on}: ${WHY[key]}\n`), r.stdout);
+    }
+    assert.match(r.stdout, /^kernel-import-floor: PASS @ai-ecoverse\/wasix-demo@1\.0\.0-1: .*; engines\.slicc-kernel ">=1\.130\.2" admits older kernels, as cert\/meta\.json belowImportFloor allows for env\.__syscall_prlimit64, env\.slicc_sigaction_js$/m);
+  }
+});
+
+test('NEGATIVE: belowImportFloor fails without a leg on an admitted kernel below the floor: none, a note, a leg at the floor, a leg below engines, a leg that runs nothing', (t) => {
+  for (const [name, extra_kernels] of [
+    ['none', undefined],
+    ['a note', ['@ai-ecoverse/slicc-kernel@1.205.13 (by hand)']],
+    ['at the floor', [leg('1.206.2')]],
+    ['below engines', [leg('1.130.1')]],
+    ['runs nothing', [leg('1.205.13', { specs: [] }), leg('1.205.13', {})]],
+  ]) {
+    const r = runBelow(t, { meta: { belowImportFloor: WHY, extra_kernels } });
+    failed(r, 2, name);
+    assert.match(r.stderr, /bin\/demo imports env\.__syscall_prlimit64, and packages\/demo\/cert\/meta\.json belowImportFloor keeps the package below 1\.206\.0, but no extra_kernels entry runs specs or ci on a kernel below 1\.206\.0 that engines\.slicc-kernel ">=1\.130\.2" admits: add one/, name);
+  }
+  assert.deepEqual(legsBelow({ extra_kernels: [leg('1.206.0')] }, '>= 1.130.2', '1.206.2'), ['1.206.0']);
+  assert.deepEqual(legsBelow({ extra_kernels: [leg('1.206.0')] }, '>= 1.130.2', '1.206.0'), []);
+});
+
+test('NEGATIVE: every package that does not declare an import, with a reason, keeps the rule, and the declaration never replaces engines', (t) => {
+  const extra_kernels = [leg('1.205.13')];
+  const prlimitOnly = { 'env.__syscall_prlimit64': WHY['env.__syscall_prlimit64'] };
+  const declare = /imports env\.slicc_sigaction_js \(.*declare "engines": \{ "slicc-kernel": ">=1\.206\.2" \}/;
+  for (const [name, o, count, why] of [
+    ['no cert/meta.json', {}, 2, declare],
+    ['a leg but no declaration', { meta: { extra_kernels } }, 2, declare],
+    ['only the other import declared', { meta: { belowImportFloor: prlimitOnly, extra_kernels } }, 1, declare],
+    ['an empty reason', { meta: { belowImportFloor: { ...prlimitOnly, 'env.slicc_sigaction_js': ' ' }, extra_kernels } }, 2, /cert\/meta\.json: belowImportFloor lists env\.slicc_sigaction_js without a reason/],
+    ['a list', { meta: { belowImportFloor: Object.keys(WHY), extra_kernels } }, 3, /cert\/meta\.json: belowImportFloor is not an object of/],
+    ['another recipe', { meta: { belowImportFloor: WHY, extra_kernels }, recipe: 'other' }, 2, declare],
+    ['a path as the recipe', { meta: { belowImportFloor: WHY, extra_kernels }, recipe: '../packages/demo' }, 2, declare],
+    ['no engines', { meta: { belowImportFloor: WHY, extra_kernels }, engines: null }, 2, /package\.json has no engines\.slicc-kernel/],
+    ['a range the check cannot read', { meta: { belowImportFloor: WHY, extra_kernels }, engines: 'latest' }, 2, /"latest" is not a range this check reads/],
+  ]) {
+    const r = runBelow(t, o);
+    failed(r, count, name);
+    assert.match(r.stderr, why, name);
+  }
+  for (const [meta, why] of [['{', /cert\/meta\.json is not readable JSON/], ['[]', /cert\/meta\.json is not a JSON object/]]) {
+    const r = runBelow(t, { meta });
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stdout, why);
+  }
+});
+
+test('NEGATIVE: a declaration that is no longer needed fails: engines at the floor, or an import the package or the table does not have', (t) => {
+  const extra_kernels = [leg('1.205.13')];
+  for (const [name, o] of [
+    ['engines at the floor', { engines: '>=1.206.2', meta: { belowImportFloor: { 'env.slicc_sigaction_js': 'w' }, extra_kernels } }],
+    ['not imported', { imports: [WRITE], meta: { belowImportFloor: { 'env.slicc_sigaction_js': 'w' }, extra_kernels } }],
+    ['not in the table', { imports: [WRITE, ['env', 'other']], meta: { belowImportFloor: { 'env.other': 'w' }, extra_kernels } }],
+  ]) {
+    const r = runBelow(t, o);
+    failed(r, 1, name);
+    assert.match(r.stderr, /cert\/meta\.json: belowImportFloor lists env\.\w+, but no wasm module here imports it with a floor in scripts\/kernel-import-floors\.json above engines\.slicc-kernel ">=1\.\d+\.2": drop it/, name);
+  }
+});
+
+test('wasm-bash declares both imports it can run without, and its cert runs it on older kernels its engines admits', () => {
+  const manifest = JSON.parse(readFileSync(join(root, 'packages/bash/package/package.json'), 'utf8'));
+  const imports = [PRLIMIT, SIGACTION].map(([module, name]) => ({ module, name }));
+  const run = (cert) => check({ manifest, modules: [{ file: 'bin/bash.wasm', imports }], table: loadTable(), cert });
+  const cert = loadCert(manifest);
+  assert.equal(cert.file, 'packages/bash/cert/meta.json');
+  assert.deepEqual(run(cert).problems, []);
+  assert.deepEqual(run(cert).needs.map((n) => n.below?.legs), [['1.205.13', '1.130.2'], ['1.205.13', '1.130.2']]);
+  assert.equal(run(null).problems.length, 2);
 });
 
 test('a package with no listed import passes whatever its engines', (t) => {

@@ -8,10 +8,12 @@ pnpm add -g @ai-ecoverse/wasm-bash
 bash -i
 ```
 
-It needs slicc-kernel 1.206.2 or later (`engines`, since 5.3.0-26). `ulimit`
-now sets the kernel's limits, so they also bound the programs a script runs:
-open files and CPU time are enforced, and the other limits are kept and
-inherited but not applied.
+It needs slicc-kernel 1.130.2 or later (`engines`). `ulimit` limits that also
+bound the programs a script runs (open files and CPU time are enforced, the
+others only kept and inherited) and a `trap` that takes effect at once need
+slicc-kernel 1.206.2; on older kernels each bash keeps its own limits, and
+nothing enforces them. On the Cloudflare entry, or a Node kernel created with
+`emscripten: 'kernel'`, bash needs slicc-kernel 1.206.2 or later.
 
 ## Users (5.3.0-13, slicc-kernel ≥ 1.44.0)
 
