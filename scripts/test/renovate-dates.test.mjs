@@ -12,6 +12,11 @@ const renovate = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
 const mainBeforeDates = JSON.parse(readFileSync(join(fixtures, 'main-4009acb4.json'), 'utf8'));
 
 const SAMPLES = {
+  bind: {
+    file: 'bind-listing.html',
+    changed: '<li><a href="9.20.32/">9.20.32/</a></li>',
+    want: { '9.20.29': '2026-09-16T12:18:00.000Z', '9.20.30': '2026-10-21T09:29:00.000Z', '9.20.32': '2026-12-16T08:07:00.000Z', '9.21.29': '2026-12-16T08:09:00.000Z' },
+  },
   binutils: {
     file: 'binutils-listing.html',
     changed: '<li><a href="binutils-2.47.tar.xz">binutils-2.47.tar.xz</a></li>',
@@ -42,10 +47,32 @@ const SAMPLES = {
     changed: '<li><a href="git-2.56.1.tar.xz">git-2.56.1.tar.xz</a></li>',
     want: { '2.55.0': '2026-06-29T16:55:00.000Z', '2.55.1': '2026-11-10T17:49:00.000Z', '2.56.0': '2026-09-28T16:01:00.000Z', '2.56.1': '2026-11-10T17:49:00.000Z', '2.98.0': '2026-12-21T16:52:00.000Z' },
   },
+  gnu: {
+    packageName: 'screen',
+    file: 'gnu-screen-listing.html',
+    changed: '<li><a href="screen-5.0.4.tar.gz">screen-5.0.4.tar.gz</a></li>',
+    want: { '4.9.1': '2023-08-17T13:55:00.000Z', '5.0.0': '2024-08-28T20:05:00.000Z', '5.0.1': '2025-05-15T15:48:00.000Z', '5.0.2': '2026-07-11T20:56:00.000Z', '5.0.3': '2026-11-24T23:09:00.000Z', '5.0.4': '2026-12-21T21:25:00.000Z' },
+  },
+  gnupg: {
+    packageName: 'libgcrypt',
+    file: 'gnupg-libgcrypt-listing.html',
+    changed: '<li><a href="libgcrypt-1.12.5.tar.bz2">libgcrypt-1.12.5.tar.bz2</a></li>',
+    want: { '1.12.4': '2026-09-11T11:24:52.000Z', '1.12.5': '2026-12-07T14:23:40.000Z' },
+  },
   'google-cloud-sdk': {
     file: 'cloud-sdk-release.json',
     changed: '{}',
     want: { '593.0.0': '2026-11-10T14:09:48.746Z', '594.0.0': '2026-11-17T13:33:02.978Z', '594.0.1': '2026-11-22T15:01:00.377Z', '595.0.0': '2026-12-08T14:32:01.242Z', '596.0.0': '2026-12-15T13:18:03.191Z', '596.0.1': '2026-12-18T03:00:16.142Z' },
+  },
+  openssh: {
+    file: 'openssh-releasenotes.html',
+    changed: '<h3>OpenSSH 10.6p2 (2026-11-05)</h3>',
+    want: { '10.6p2': '2026-11-05T23:59:59.000Z', '10.6p1': '2026-10-06T23:59:59.000Z', '10.5p1': '2026-08-11T23:59:59.000Z' },
+  },
+  sqlite: {
+    file: 'sqlite-chronology.html',
+    changed: '<li>2026-12-07 3.55.0</li>',
+    want: { 3550000: '2026-12-07T23:59:59.000Z', 3530700: '2026-12-04T23:59:59.000Z', 3540100: '2026-10-16T23:59:59.000Z', 3540000: '2026-10-09T23:59:59.000Z' },
   },
   tzdata: {
     file: 'tzdata-listing.html',
@@ -67,7 +94,8 @@ const SAMPLES = {
 function pins() {
   return recipePins(renovate)
     .filter((p) => p.datasource.startsWith('custom.'))
-    .map((p) => ({ ...p, name: p.datasource.slice('custom.'.length) }));
+    .map((p) => ({ ...p, name: p.datasource.slice('custom.'.length) }))
+    .filter((p) => !SAMPLES[p.name]?.packageName || SAMPLES[p.name].packageName === p.packageName);
 }
 
 function read(format, text) {
@@ -80,7 +108,7 @@ function read(format, text) {
 async function fetched(name, text, config = renovate) {
   const { format, transformTemplates = [] } = config.customDatasources[name];
   let data = read(format, text);
-  for (const template of transformTemplates) data = await jsonata(template).evaluate(data);
+  for (const template of transformTemplates) data = await jsonata(template.replaceAll('{{packageName}}', SAMPLES[name].packageName)).evaluate(data);
   return JSON.parse(JSON.stringify(data));
 }
 
@@ -126,9 +154,9 @@ test('a source whose layout changed gives exactly { releases: [] }, which Renova
   }
 });
 
-test('no transform has {{, which Renovate would expand as a Handlebars template before running it', () => {
+test('no transform has {{ but {{packageName}}: Renovate expands it as a Handlebars template before running it', () => {
   for (const [name, { transformTemplates }] of Object.entries(renovate.customDatasources)) {
-    for (const template of transformTemplates) assert.ok(!template.includes('{{'), `custom.${name}`);
+    for (const template of transformTemplates) assert.ok(!template.replaceAll('{{packageName}}', '').includes('{{'), `custom.${name}`);
   }
 });
 

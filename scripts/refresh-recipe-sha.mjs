@@ -199,6 +199,30 @@ function baseRecipe(name, opts) {
   }
 }
 
+function refuseOldSource(name, version) {
+  const recipe = recipeJson(name);
+  if (!recipe.source?.url || recipe.source.tag) return;
+  let base;
+  try {
+    base = baseRecipe(name, { tip: true });
+  } catch {
+    return;
+  }
+  const was = String(base?.version || '');
+  if (!base?.source?.url || !was || was === version) return;
+  let urls;
+  try {
+    urls = [expandUrl(base.source, was), expandUrl(recipe.source, version)];
+  } catch {
+    return;
+  }
+  if (urls[0] !== urls[1]) return;
+  throw new Error(
+    `${name}: version: moved from ${was} to ${version}, but source.url is still ${urls[1]}, so this would build ${was} and call it ${version}. ` +
+      'Move source.url (with commit: and tree:) to the new release, or give the source a tag: that follows {{version}}. Nothing was written.'
+  );
+}
+
 function sourceJobs(recipe) {
   const jobs = [];
   if (recipe.source && recipe.source.url) jobs.push({ key: null, src: recipe.source });
@@ -564,6 +588,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
   let text = readFileSync(path, 'utf8');
   const version = String(recipe.version || '');
   const swaps = [];
+  if (!check) refuseOldSource(name, version);
 
   for (const job of sourceJobs(recipe)) {
     let src = job.src;

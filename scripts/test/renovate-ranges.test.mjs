@@ -412,13 +412,20 @@ const DATED = {
   crate: 'pubtime in the crates.io index, or created_at from its API',
   'golang-version': 'the release\'s Date in golang/website',
   'python-version': 'release_date in python.org\'s downloads API',
+  'ruby-version': 'the release\'s date on ruby-lang.org',
+  'rust-version': 'the date in the release manifest\'s path',
+  'custom.bind': 'the release directory\'s time in ISC\'s listing',
   'custom.binutils': 'the tarball\'s file time in the kernel.org mirror\'s listing',
   'custom.curl': 'published_at of the GitHub release',
   'custom.curl-cacert': 'the day in the file name',
   'custom.file': 'the tarball\'s file time in astron.com\'s listing',
   'custom.freetype': 'created_at of the tag, from the GitLab API',
   'custom.git': 'the tarball\'s file time in kernel.org\'s listing',
+  'custom.gnu': 'the tarball\'s file time in the kernel.org mirror\'s listing',
+  'custom.gnupg': 'the tarball\'s file time in gnupg.org\'s listing',
   'custom.google-cloud-sdk': 'timeCreated of the archive in Google\'s bucket',
+  'custom.openssh': 'the day in the release notes',
+  'custom.sqlite': 'the day in SQLite\'s release history',
   'custom.tzdata': 'the tarball\'s file time in IANA\'s listing',
   'custom.which': 'the tarball\'s file time in the kernel.org mirror\'s listing',
   'custom.zig': 'the release\'s date in ziglang.org\'s index',
@@ -475,6 +482,33 @@ test('DATED and DATED_GIT_TAGS name only what recipes use, and each custom datas
 test('the rule for datasources without dates comes after every overrideDatasource: Renovate applies rules in order, from the recipe\'s own datasource', () => {
   const undatedRule = renovate.packageRules.findIndex((r) => 'minimumReleaseAgeBehaviour' in r);
   assert.ok(undatedRule > renovate.packageRules.findLastIndex((r) => 'overrideDatasource' in r));
+});
+
+test('a pin without a # renovate: line waits for a tick on the dashboard and never automerges, and the toolchain waits whatever its package\'s rule says', () => {
+  const added = recipes.filter((d) => d.depType);
+  assert.ok(added.length > 50, `${added.length} pins from the managers without a # renovate: line`);
+  const approval = (d, updateType, config = renovate) => config.packageRules.filter((r) => matches(r, { ...d, updateType }) && 'dependencyDashboardApproval' in r).at(-1)?.dependencyDashboardApproval ?? false;
+  for (const d of added) for (const updateType of ['patch', 'minor', 'major']) {
+    assert.equal(approval(d, updateType), true, `${d.file} ${d.name} ${updateType}`);
+    assert.equal(resolve({ ...d, updateType }).automerge, false, `${d.file} ${d.name} ${updateType}`);
+  }
+  for (const d of recipes.filter((x) => !x.depType)) assert.equal(approval(d, 'minor'), false, `${d.file} ${d.name}`);
+  const own = renovate.packageRules.findIndex((r) => r.matchDepTypes?.includes('bundled-source') && r.additionalBranchPrefix);
+  const on = { ...renovate, packageRules: renovate.packageRules.toSpliced(own + 1, 0, { matchFileNames: ['packages/wasm-*/recipe.yaml', 'packages/wasix-ruby/recipe.yaml'], dependencyDashboardApproval: false }) };
+  const held = (name, updateType) => approval(added.find((d) => d.name === name), updateType, on);
+  assert.deepEqual([held('ruby', 'patch'), held('WebAssembly/binaryen', 'major'), held('emscripten-core/emscripten', 'patch'), held('emscripten-core/emscripten', 'major')], [false, true, false, true]);
+});
+
+test('a fix for a vulnerability Renovate knows about never waits: osvVulnerabilityAlerts is on, and no rule holds it back', () => {
+  assert.equal(renovate.osvVulnerabilityAlerts, true);
+  assert.equal(renovate.vulnerabilityAlerts, undefined, 'the preset takes security updates at once, and Renovate turns the dashboard approval off for them');
+});
+
+test('git patch releases automerge; a minor or major waits for a worker', () => {
+  const git = recipes.find((d) => d.name === 'git/git');
+  const automerge = (config) => ['patch', 'minor', 'major'].map((updateType) => resolve({ ...git, updateType }, config).automerge);
+  assert.deepEqual(automerge(renovate), [true, false, false]);
+  assert.deepEqual(automerge(mainBeforeDates), [true, true, false]);
 });
 
 test('wasi-zig waits for a worker at any version: it builds on a matching wasi-llvm', () => {
