@@ -10,7 +10,3 @@ Do not depend on an uncertified tarball.
 
 - `lib/libiconv.a` (and `libcharset.a` when installed)
 - `include/iconv.h`
-
-## Versioning
-
-npm `1.19.0-1` is packaging rev 1 of upstream 1.19.1.
