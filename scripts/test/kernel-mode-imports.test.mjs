@@ -208,13 +208,27 @@ test('NEGATIVE: programs count one by one: the one that starts may not stop, bes
   assert.match(lost.stdout, /warning: bin\/tput\.wasm, bin\/tset\.wasm: can't start/);
 });
 
-test('NEGATIVE: a program outside slicc.commands that exports main counts, an object file does not, and a command without a readable module fails', (t) => {
+test('NEGATIVE: a program outside slicc.commands counts when its glue is beside it, a module without glue or main does not, and a command without a readable module fails', (t) => {
   const dir = repo(t, { state: { [DEMO]: {} } });
-  const files = { 'libexec/helper.wasm': wasm([NEW], { main: '__main_argc_argv' }), 'lib/shim.o': wasm(['env.sigaction'], { main: null }), 'lib/broken.wasm': wasm([NEW]).subarray(0, 40) };
+  const bare = {
+    'lib/noglue.wasm': wasm(['wasi_snapshot_preview1.fd_tell']),
+    'lib/shim.o': wasm(['env.sigaction'], { main: null }),
+    'lib/library': 'glue',
+    'lib/library.wasm': wasm([NEW], { main: null }),
+    'lib/broken': 'glue',
+    'lib/broken.wasm': wasm([NEW]).subarray(0, 40),
+  };
+  const beside = run(dir, tar(pack(dir, { demo: [WRITE] }, { files: bare })));
+  passed(beside, '1 Emscripten program, 1 with every import');
+  assert.doesNotMatch(beside.all, /warning/);
+  const other = run(dir, pack(dir, { demo: [WRITE] }, { files: { 'libexec/tool.js': 'glue', 'libexec/tool.wasm': wasm([NEW]) } }));
+  failed(other);
+  assert.match(other.stderr, /^ {2}- libexec\/tool\.wasm: starts in kernel mode today/m);
+  const files = { ...bare, 'libexec/helper': 'glue', 'libexec/helper.wasm': wasm([NEW], { main: '__main_argc_argv' }) };
   const helper = run(dir, tar(pack(dir, { demo: [WRITE] }, { files })));
   failed(helper);
   assert.match(helper.stderr, /^ {2}- libexec\/helper\.wasm: starts in kernel mode today.* lacks env\.__syscall_new$/m);
-  assert.doesNotMatch(helper.all, /shim\.o|broken/);
+  assert.doesNotMatch(helper.all, /lib\//);
   for (const [bin, why] of [
     [wasm([WRITE]).subarray(0, 24), /^ {2}- bin\/demo\.wasm: its imports can't be read \(/m],
     [Buffer.from([0, 0x61, 0x73, 0x6d, 0x0d, 0, 1, 0]), /^ {2}- bin\/demo\.wasm: its imports can't be read \(not a core wasm module\)$/m],

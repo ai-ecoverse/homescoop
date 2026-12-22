@@ -112,7 +112,9 @@ export function commandFiles(manifest) {
   return new Set(files.map((f) => posix.normalize(f.replace('${package}/', ''))));
 }
 
-function hasMain(file) {
+function runsByPath(file) {
+  const glue = file.replace(/\.wasm$/, '');
+  if (glue === file || !(existsSync(glue) || existsSync(`${glue}.js`))) return false;
   try {
     return WebAssembly.Module.exports(new WebAssembly.Module(readFileSync(file))).some((e) => MAIN.has(e.name));
   } catch {
@@ -128,7 +130,7 @@ export function programsOf(pkg, manifest) {
   const problems = [...commands].filter((f) => !there.has(f)).map((f) => `slicc.commands names ${f}, but the package has no such wasm module`);
   const programs = [];
   for (const m of modules) {
-    if (m.imports && (commands.has(m.file) || hasMain(join(pkg, m.file)))) programs.push({ file: m.file, imports: m.imports });
+    if (m.imports && (commands.has(m.file) || runsByPath(join(pkg, m.file)))) programs.push({ file: m.file, imports: m.imports });
     else if (!m.imports && commands.has(m.file)) problems.push(`${m.file}: its imports can't be read (${m.error ?? 'not a core wasm module'})`);
   }
   return { programs, problems };
