@@ -19,10 +19,12 @@ const BAD = 'other bytes\n';
 const KERNEL = 'https://mirrors.kernel.org/gnu/';
 const FTPMIRROR = 'https://ftpmirror.gnu.org/gnu/';
 const FTP = 'https://ftp.gnu.org/gnu/';
+const DEADLINE = 20000;
 const COPIED = ['refresh-recipe-sha.mjs', 'read-recipe.mjs', 'source-tree.mjs', 'recipe-env.mjs', 'build-common.sh'];
 
 let server;
 let silent;
+let dialed = 0;
 const held = new Set();
 let home;
 let env;
@@ -36,11 +38,14 @@ before(async () => {
     if (mode === 'dead') req.socket.destroy();
     else if (mode === 'good') res.writeHead(200).end(good(rest.at(-1)));
     else if (mode === 'bad') res.writeHead(200).end(BAD);
+    else if (mode === 'slow') trickle(res, good(rest.at(-1)));
     else res.writeHead(404).end();
   });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   silent = createTcpServer((socket) => {
+    dialed++;
     held.add(socket);
+    socket.on('error', () => {});
     socket.on('close', () => held.delete(socket));
   });
   await new Promise((r) => silent.listen(0, '127.0.0.1', r));
@@ -52,11 +57,12 @@ before(async () => {
     join(bin, 'curl'),
     [
       '#!/usr/bin/env bash',
+      '[[ -z "${CURL_LOG:-}" ]] || echo "$*" >>"$CURL_LOG"',
       'a=()',
       'for x in "$@"; do',
       '  h="$(cut -d/ -f3 <<<"$x")"',
       '  case "$x" in',
-      `    https://*) if [[ " \${CURL_SILENT:-} " == *" $h "* ]]; then a+=("https://127.0.0.1:${silent.address().port}/"); else a+=("http://127.0.0.1:${server.address().port}/\${x#https://}"); fi ;;`,
+      `    https://*) if [[ " \${CURL_SILENT:-} " == *" $h "* ]]; then a+=("https://127.0.0.1:${silent.address().port}/"); elif [[ " \${CURL_STALLED:-} " == *" $h "* ]]; then a+=("http://127.0.0.1:${silent.address().port}/"); else a+=("http://127.0.0.1:${server.address().port}/\${x#https://}"); fi ;;`,
       '    *) a+=("$x") ;;',
       '  esac',
       'done',
@@ -87,6 +93,18 @@ after(() => {
 function serve(map) {
   hosts = map;
   hits = [];
+  dialed = 0;
+}
+
+function trickle(res, text) {
+  res.writeHead(200, { 'content-length': text.length });
+  let at = 0;
+  const timer = setInterval(() => {
+    res.write(text.slice(at, at + 2));
+    at += 2;
+    if (at >= text.length) res.end();
+  }, 200);
+  res.on('close', () => clearInterval(timer));
 }
 
 async function run(cmd, args, opts) {
@@ -138,7 +156,7 @@ function repo(base, head = base) {
     env: (...a) => execFileSync(process.execPath, [join(dir, 'scripts/recipe-env.mjs'), 'fx', ...a], { encoding: 'utf8', env }),
     refresh: (extra = {}) =>
       run(process.execPath, [join(dir, 'scripts/refresh-recipe-sha.mjs'), 'fx', '--base', 'main'], { cwd: dir, env: { ...env, ...extra }, timeout: 90000 }),
-    fetch: (source) => {
+    fetch: (source, extra = {}) => {
       const work = join(dir, 'work');
       mkdirSync(work, { recursive: true });
       const [load, url, pin] = source ? [`fx --source ${source}`, '$EXTRA_URL', '$EXTRA_SHA'] : ['fx', '$SRC_URL', '$SRC_SHA'];
@@ -150,7 +168,7 @@ function repo(base, head = base) {
         `homescoop_fetch "${url}" "${pin}" "$WORK/got.tar.gz"`,
         'cat "$WORK/got.tar.gz"',
       ].join('\n');
-      return run('bash', ['-c', script], { cwd: dir });
+      return run('bash', ['-c', script], { cwd: dir, env: { ...env, ...extra }, timeout: DEADLINE });
     },
     read: () => readFileSync(join(dir, 'packages/fx/recipe.yaml'), 'utf8'),
     cleanup: () => rmSync(dir, { recursive: true, force: true }),
@@ -256,6 +274,83 @@ test('homescoop_fetch: a dead url that is not on mirrors.kernel.org/gnu tries no
     assert.notEqual(r.status, 0, r.stdout);
     assert.match(r.stderr, /homescoop_fetch: download failed/);
     assert.deepEqual(hits, ['example.org']);
+  } finally {
+    f.cleanup();
+  }
+});
+
+for (const [label, how, limits] of [
+  ['never answers the TLS handshake', 'CURL_SILENT', { HOMESCOOP_FETCH_CONNECT_TIMEOUT: '2', HOMESCOOP_FETCH_STALL_TIMEOUT: '600' }],
+  ['accepts the request and then sends nothing', 'CURL_STALLED', { HOMESCOOP_FETCH_CONNECT_TIMEOUT: '600', HOMESCOOP_FETCH_STALL_TIMEOUT: '2' }],
+]) {
+  test(`homescoop_fetch: a url and a mirror whose server ${label} are given up, and the next mirror stands in (homescoop#2687)`, async () => {
+    const f = repo(recipe());
+    try {
+      serve({ 'ftp.gnu.org': 'good' });
+      const start = Date.now();
+      const r = await f.fetch(null, { ...limits, [how]: 'mirrors.kernel.org ftpmirror.gnu.org' });
+      const took = Date.now() - start;
+      assert.equal(r.status, 0, `${took} ms: ${r.stdout}${r.stderr}`);
+      assert.ok(took < DEADLINE, `took ${took} ms`);
+      assert.equal(dialed, 2);
+      assert.ok(r.stderr.includes(`homescoop_fetch: mirror download failed (${FTPMIRROR}fx/fx-1.0.tar.gz, curl exit 28)`), r.stderr);
+      assert.ok(r.stdout.includes(`source: fx from mirror ${FTP}fx/fx-1.0.tar.gz (sha256 match)`), r.stdout);
+      assert.ok(r.stdout.endsWith(good('fx-1.0.tar.gz')), r.stdout);
+      assert.deepEqual(hits, ['ftp.gnu.org']);
+    } finally {
+      f.cleanup();
+    }
+  });
+}
+
+test('homescoop_fetch: a download of 10 bytes a second that outlasts the stall timeout is not cut off (homescoop#2687)', async () => {
+  const f = repo(recipe());
+  try {
+    serve({ 'mirrors.kernel.org': 'slow' });
+    const start = Date.now();
+    const r = await f.fetch(null, { HOMESCOOP_FETCH_STALL_TIMEOUT: '2' });
+    const took = Date.now() - start;
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(took > 3000 && took < DEADLINE, `took ${took} ms`);
+    assert.ok(r.stdout.endsWith(good('fx-1.0.tar.gz')), r.stdout);
+    assert.deepEqual(hits, ['mirrors.kernel.org']);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('homescoop_fetch: by default the url and every mirror get 20 s to connect and 60 s without a byte (homescoop#2687)', async () => {
+  const f = repo(recipe());
+  try {
+    serve({ 'mirrors.kernel.org': 'dead', 'ftpmirror.gnu.org': 'dead', 'ftp.gnu.org': 'good' });
+    const log = join(f.dir, 'curl.log');
+    const r = await f.fetch(null, { CURL_LOG: log, HOMESCOOP_FETCH_CONNECT_TIMEOUT: '', HOMESCOOP_FETCH_STALL_TIMEOUT: '' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    const calls = readFileSync(log, 'utf8').trim().split('\n');
+    assert.equal(calls.length, 3, calls.join('\n'));
+    for (const call of calls) assert.match(call, / --connect-timeout 20 --speed-limit 1 --speed-time 60 /);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('homescoop_fetch: a failed connection or transfer names the network, and an HTTP 404 names source.url (homescoop#2687)', async () => {
+  const f = repo(recipe({ url: 'https://example.org/fx-{{version}}.tar.gz' }));
+  const network = /this is probably the network or the server, not the recipe/;
+  const wrongUrl = /Check that source\.url derives from/;
+  try {
+    for (const [hosted, extra, exit, says, not] of [
+      [{ 'example.org': 'dead' }, {}, '5[26]', network, wrongUrl],
+      [{}, { CURL_STALLED: 'example.org', HOMESCOOP_FETCH_STALL_TIMEOUT: '2' }, '28', network, wrongUrl],
+      [{}, {}, '22', wrongUrl, network],
+    ]) {
+      serve(hosted);
+      const r = await f.fetch(null, extra);
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+      assert.match(r.stderr, new RegExp(`homescoop_fetch: download failed \\(https://example\\.org/fx-1\\.0\\.tar\\.gz, curl exit ${exit}\\)`));
+      assert.match(r.stderr, says);
+      assert.doesNotMatch(r.stderr, not);
+    }
   } finally {
     f.cleanup();
   }
