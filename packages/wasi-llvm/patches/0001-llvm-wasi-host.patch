@@ -22,7 +22,7 @@
  #include <cstdint>
  #include <cstdio>
  #include <cstring>
-@@ -340,7 +343,11 @@
+@@ -339,7 +342,11 @@
  static GenericValue lle_X_abort(FunctionType *FT, ArrayRef<GenericValue> Args) {
    //FIXME: should we report or raise here?
    //report_fatal_error("Interpreted program raised SIGABRT");
@@ -121,7 +121,7 @@
    llvm::sys::unregisterHandlers();
 --- a/llvm/lib/Support/LockFileManager.cpp
 +++ b/llvm/lib/Support/LockFileManager.cpp
-@@ -94,7 +94,7 @@
+@@ -95,7 +95,7 @@
    StringRef UUIDRef(UUIDStr);
    HostID.append(UUIDRef.begin(), UUIDRef.end());
  
@@ -130,7 +130,7 @@
    char HostName[256];
    HostName[255] = 0;
    HostName[0] = 0;
-@@ -111,7 +111,7 @@
+@@ -112,7 +112,7 @@
  }
  
  bool LockFileManager::processStillExecuting(StringRef HostID, int PID) {
@@ -186,7 +186,7 @@
  #include "llvm/Support/FileSystem.h"
  #include "llvm/Support/FileUtilities.h"
  #include "llvm/Support/Format.h"
-@@ -349,7 +350,25 @@
+@@ -353,7 +354,25 @@
  }
  
  // Include the platform-specific parts of this class.
@@ -592,7 +592,7 @@
  std::error_code llvm::sys::ChangeStdinMode(fs::OpenFlags Flags) {
 --- a/llvm/lib/Support/Unix/Unix.h
 +++ b/llvm/lib/Support/Unix/Unix.h
-@@ -30,7 +30,9 @@
+@@ -29,7 +29,9 @@
  #include <cstring>
  #include <string>
  #include <sys/types.h>
