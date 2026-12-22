@@ -1,5 +1,18 @@
 # Negative proof (wasm-emscripten)
 
+## 6.0.9-34: the cache pin moves to emscripten-cache 6.0.9-8 (homescoop#1869; 2026-12-22)
+
+emscripten-cache 6.0.9-8's check.mjs has a families row: every libs.txt archive family has to be named under the THIRD-PARTY-NOTICES.md heading of each licence its sources carry. `test/pinned-cache.mjs` runs that check with `--member-order` on the exact emscripten-cache a tarball pins. The published 6.0.9-33 pins 6.0.9-7, whose headings fail it, so 6.0.9-33's own cert no longer passes:
+
+```text
+FAIL AssertionError [ERR_ASSERTION]: THIRD-PARTY-NOTICES.md headings do not name the archive families compiled from their sources (the system/lib paths in each archive's DWARF; homescoop#1869): musl: lacks libsockets, libstandalonewasm, libstubs | LLVM libcxx: lacks libc++abi | LLVM libunwind: lacks libc++abi | LLVM llvm-libc: lacks libc++; names libc, whose archives have none of its sources | Emscripten: lacks crt1_reactor, libGL, …
+FAIL the pinned emscripten-cache 6.0.9-7 fails its cert against this tree
+```
+
+`pinned-cache.mjs --tarball @ai-ecoverse/wasm-emscripten@6.0.9-33 --expect old` is a `ci` row. It passes only when the pinned cache passes the present, build-path and notices rows and then fails on the families row. With a pin that passes every row (a stand-in pinning 6.0.9-8) it fails with `the pinned emscripten-cache 6.0.9-8 passes emscripten-cache's cert, so the row no longer tests it`. With a pin that fails earlier (a stand-in pinning 6.0.9-6, which has no `pic/`) it fails with `fails before the families row: no pass line from its present, build-path, notices rows`.
+
+6.0.9-34 pins 6.0.9-8, whose archives and headers are byte-identical to 6.0.9-7's, and passes every row.
+
 ## 6.0.9-33: a program's own clock_nanosleep, flock, setgroups, execve and posix_spawn; emcmake -G Ninja; the #1029 rows (homescoop#1743; 2026-12-21)
 
 **The derived set.** `test/host-rows.mjs --expect old` against the published 6.0.9-32 is a `ci` row. It takes the strong globals of the six objects the default link always adds and intersects them with the globals of the pinned emscripten-cache's `libc.a` and `libstubs.a`, leaving out reserved names (`__*`, `_[A-Z]*`):
