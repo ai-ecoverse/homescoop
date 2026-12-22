@@ -29,3 +29,7 @@ This shows that the shim's ENOSYS fallback works inside the real kernel, and tha
 
 npm's 1.0.0-4 fails `cert/eperm.mjs` (1 of 3 assertions) on slicc-kernel 1.132.1 under users enforce. bob's mount over `/etc` says `Operation not permitted (process mounts are disabled here).`, while the same bob has just mounted and unmounted his own `/home/bob/m`. 1.0.0-5 says `(not your mount point, or refused by the kernel's mount policy)` for mount and umount; the kernel's EPERM covers both cases. The local build passes checklist.mjs and eperm.mjs.
 
+
+## Non-root policy and umount's EPERM (homescoop#1849, #1183; 2026-12-22)
+
+`cert/nonroot.mjs` and `cert/umount-eperm.mjs` have their NEGATIVE in `cert/meta.json` `negatives`, which the PR's `cert` job runs on npm's 1.0.0-4. There bob's mount over `/etc` and his umount of root's `/tmp/rt` are still rc 32, but both say `Operation not permitted (process mounts are disabled here).`, so each spec fails at that message. The refusals themselves, and root's files staying as they were, are the kernel's policy under users enforce; every published mount gets them, so no older version fails those rows.
