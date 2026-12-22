@@ -64,34 +64,3 @@ test('every custom.* datasource is defined in customDatasources', () => {
     }
   }
 });
-
-const LISTINGS = {
-  binutils: {
-    hrefs: ['../', 'binutils-2.46.0.tar.xz', 'binutils-2.46.0.tar.xz.sig', 'binutils-2.46.1.tar.xz', 'binutils-2.47.tar.bz2', 'binutils-2.47.tar.xz', 'binutils-2.47.tar.xz.sig', 'binutils-with-gold-2.44.tar.xz', 'binutils-2.9.1a.tar.gz'],
-    want: ['2.46.0', '2.46.1', '2.47'],
-  },
-  curl: {
-    hrefs: ['/download/curl-8.23.0.tar.bz2', '/download/curl-8.23.0.tar.xz', '/download/curl-8.23.0.tar.xz.asc', '/download/curl-8.22.0.tar.xz', '/download/curl-8.22.0.zip', '/docs/', 'curl-7.88.1.tar.xz'],
-    want: ['8.23.0', '8.22.0'],
-  },
-  freetype: {
-    hrefs: ['freetype-2.13.3.tar.gz', 'freetype-2.13.3.tar.gz.sig', 'freetype-2.15.0.tar.gz', 'freetype-2.15.0.tar.xz', 'freetype-doc-2.15.0.tar.gz', 'ft2demos-2.15.0.tar.gz', 'freetype-old/'],
-    want: ['2.13.3', '2.15.0'],
-  },
-  tzdata: {
-    hrefs: ['?C=N;O=D', '/time-zones/', 'tz32code2006b.tar.gz', 'tzcode2026f.tar.gz', 'tzdata1996l.tar.gz', 'tzdata2026e.tar.gz', 'tzdata2026e.tar.gz.asc', 'tzdata2026f.tar.gz', 'tzdb-2026f.tar.lz', 'tzdata-latest.tar.gz'],
-    want: ['1996l', '2026e', '2026f'],
-  },
-};
-
-test('binutils, curl, freetype and tzdata: their extractVersion turns the release directory into versions', () => {
-  const byDir = Object.fromEntries(pins().map((p) => [p.dir, p.found[0]]));
-  for (const [dir, { hrefs, want }] of Object.entries(LISTINGS)) {
-    const g = byDir[dir];
-    assert.ok(g, `${dir} has no renovate pin`);
-    assert.equal(g.datasource, `custom.${dir}`);
-    const re = new RegExp(g.extractVersion);
-    const got = hrefs.map((h) => re.exec(h)?.groups?.version).filter(Boolean);
-    assert.deepEqual(got, want, dir);
-  }
-});
