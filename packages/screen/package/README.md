@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-screen`
 
-GNU screen 5.0.1 for slicc's wasm realm (Emscripten ABI, Asyncify fork), on
+GNU screen 5.0.4 for slicc's wasm realm (Emscripten ABI, Asyncify fork), on
 slicc-kernel's pseudo-terminals.
 
 ```bash
@@ -31,7 +31,7 @@ user's `screen -dmS` then failed silently.
   Detached for its original terminal.
 - A remote `screen -d <session>` does not detach a session that is attached
   in another terminal.
-- `screen -Q windows` on a detached session prints nothing. Upstream 5.0.1
+- `screen -Q windows` on a detached session prints nothing. Upstream 5.0.4
   does the same natively: with no display, `ShowWindows(-1)` has no current
   window to list from (homescoop#662). Pass a format instead:
   `screen -Q windows '%n %t'`.
