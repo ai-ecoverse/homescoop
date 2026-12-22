@@ -59,7 +59,7 @@ Before it, the refresh waited for the coordinator agent, and bumps stalled for
 days when it was down (#2083, #2085 and #2087 in November 2026).
 
 It picks an open PR by Renovate (not a draft, not from a fork, on a
-`renovate/` branch) that changes only `packages/*/recipe.yaml`, whose commits
+`renovate/` branch) that changes only `packages/*/recipe.yaml` and `build.sh`, whose commits
 are all Renovate's and whose `recipe-sha` check failed on that head. For each,
 in a temporary worktree, it rebases onto main (so the branch's own scripts,
 which the `recipe-sha` job runs, are main's), runs the printed command for each
@@ -67,14 +67,16 @@ touched recipe with `RECIPE_SHA_BASE=origin/main`, then
 `scripts/refresh-cert-version.mjs <pkg>` (below) (and, for an unkernel bump,
 `scripts/refresh-unkernel-meta.mjs`, for an azure-cli bump,
 `scripts/refresh-azure-cli-lock.mjs`, for a bump of tls-engine or
-wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, and for a Go bump,
-`scripts/refresh-go-meta.mjs`, all below), and commits only
+wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, for a Go bump,
+`scripts/refresh-go-meta.mjs`, and first of all, for a bundled source,
+`scripts/refresh-source-meta.mjs`, all below), and commits only
 `packages/<pkg>/recipe.yaml`, `package/package.json`, `package/README.md` and
 `README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
 and the images' `package/LICENSE`; for azure-cli also
 `packages/azure-cli/wheels.lock`; for wasix-openssl-cli also
-`package/SOURCES.md`; and the specs, tests and `cert/meta.json` that named the
-old version) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
+`package/SOURCES.md`; for a bundled source also `build.sh`, `package/SOURCES.md`
+and the package's own `README.md`; and the specs, tests and `cert/meta.json` that
+named the old version) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
 Renovate keeps rebasing the branch; a Renovate rebase drops the commit and the
 next run writes it again). It pushes with `--force-with-lease` against the head
 it read, so a push that races Renovate or a queued PR is refused and retried
@@ -98,7 +100,8 @@ against a local origin.
 So before #2469 a bump of such a recipe kept the old upstream's
 `source.sha256` and a `repack.from` that named it, and only the package
 version moved (py-bcrypt 5.0.0 → 5.1.0, #2468). Now, when a touched recipe has
-`repack.from` and its `version:` differs from main's, the refresh first drops
+`repack.from` and its `version:`, its Go or a bundled source differs from
+main's, the refresh first drops
 the `repack:` block, along with the comment lines right above it. The sha256
 refresh and the version sync then run as they do for any other recipe, and the
 PR builds from source. The refresh drops a repack only when it's README-only:
@@ -107,7 +110,7 @@ block with `patches`, `fields`, `inputs_changed` or any other file may carry
 something a rebuild doesn't ship. For those, and for a block that can't be cut
 out of `recipe.yaml` without changing any other field, the refresh writes
 nothing and leaves a needs-a-hand comment that names the keys. A repack recipe
-whose `version:` matches main's is a packaging-only `-N` and is left as it is.
+where all three match main's is a packaging-only `-N` and is left as it is.
 
 Manual publish of a merged recipe whose push published nothing: `gh workflow run ladder-build.yml -f packages=zlib`.
 
@@ -290,6 +293,27 @@ a README-only `repack:` loses it, because the old bytes keep the old Go; any
 other repack is left to a person. So a Go security release needs no hands:
 Renovate opens it at once, and the refresh finishes it.
 `scripts/test/go-toolchain-refresh.test.mjs` runs a bump end to end.
+
+**A bundled source's bump gets the next `-N` too.** When a source that Renovate
+follows in `sources:` or `build.sh` moves against main (ncurses in less, PCRE2 in
+grep, libgcrypt in wasix-gnupg), `refresh-source-meta.mjs` gives the package its
+next `-N`, unless its upstream moved in the same PR. It moves the source's version
+wherever the source's name stands right before it: in `recipe.yaml` (mirrors
+too), `build.sh`, the READMEs, `package/SOURCES.md` and `package/package.json`,
+and in `cert/` and `test/` by the rules of `refresh-cert-version.mjs`.
+`refresh-recipe-sha.mjs` then fills in the sha256, also in `build.sh` and
+`SOURCES.md`.
+
+- **It stops when a line is ambiguous,** names it in the needs-a-hand comment and
+  writes nothing: a version without the source's name, one with a release date
+  after it, or, outside `cert/`, one in a sentence about the past ("since ncurses
+  6.5").
+- **It leaves comments, patch file names and prose in `cert/` alone,** and lists
+  them in the commit message for a person to read.
+
+The CA roots have their own script (below). Rust, wasi-sdk and the year in
+sqlite's URL still move by hand. `scripts/test/source-meta-refresh.test.mjs` runs
+a bump of each form end to end.
 
 **A curl-cacert bump releases both packages that ship the roots.** tls-engine
 and wasix-openssl-cli pin the same `sources.roots`, and their builds check the
