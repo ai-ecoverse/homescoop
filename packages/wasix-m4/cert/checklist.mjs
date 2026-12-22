@@ -8,7 +8,7 @@ export default async function (ctx) {
 
   const ver = await m4(['--version']);
   assert.equal(ver.status, 0, ver.stderr);
-  assert.match(ver.stdout, /^m4 \(GNU M4\) 1\.4\.20\n/);
+  assert.match(ver.stdout, /^m4 \(GNU M4\) 1\.4\.21\n/);
 
   const def = await m4([], { stdin: "define(`x', `y')x\n" });
   assert.deepEqual([def.status, def.stdout], [0, 'y\n'], def.stderr);
@@ -24,5 +24,5 @@ export default async function (ctx) {
     assert.equal(miss.status, 1, JSON.stringify(env));
     assert.equal(miss.stderr, "m4: cannot open `nosuchfile': No such file or directory\n", JSON.stringify(env));
   }
-  console.log('wasix-m4: engines >=1.44.0; --version 1.4.20; define, include -I, eval, ifelse/len, changequote; syscmd/esyscmd; a missing file is rc 1 in C and C.UTF-8');
+  console.log('wasix-m4: engines >=1.44.0; --version 1.4.21; define, include -I, eval, ifelse/len, changequote; syscmd/esyscmd; a missing file is rc 1 in C and C.UTF-8');
 }
