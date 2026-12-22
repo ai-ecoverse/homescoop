@@ -4,6 +4,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe procps
+homescoop_load_recipe procps --source lgpl21
 
 # Dist dir is procps-ng-<ver>/ (recipe name is procps).
 TB="$WORK/procps-ng-$VERSION.tar.xz"
@@ -93,14 +94,18 @@ done
 homescoop_stage_licenses "$SRC"/COPYING
 test -s "$SRC/COPYING.LIB" || { echo "procps-licences: FAIL the source has no COPYING.LIB (homescoop#1878)" >&2; exit 1; }
 cp "$SRC/COPYING.LIB" "$HOMESCOOP_PKG/package/COPYING.LIB"
+homescoop_fetch "$LGPL21_URL" "$LGPL21_SHA" "$WORK/COPYING.LGPL-2.1"
+cp "$WORK/COPYING.LGPL-2.1" "$HOMESCOOP_PKG/package/COPYING.LGPL-2.1"
 grep -q '^ *GNU GENERAL PUBLIC LICENSE$' "$HOMESCOOP_PKG/package/LICENSE" \
   && grep -q '^ *Version 2, June 1991$' "$HOMESCOOP_PKG/package/LICENSE" \
   && grep -q '^ *GNU LIBRARY GENERAL PUBLIC LICENSE$' "$HOMESCOOP_PKG/package/COPYING.LIB" \
   && grep -q '^ *Version 2, June 1991$' "$HOMESCOOP_PKG/package/COPYING.LIB" \
+  && grep -q '^ *GNU LESSER GENERAL PUBLIC LICENSE$' "$HOMESCOOP_PKG/package/COPYING.LGPL-2.1" \
+  && grep -q '^ *Version 2.1, February 1999$' "$HOMESCOOP_PKG/package/COPYING.LGPL-2.1" \
   && grep -q 'GNU Lesser General Public' "$SRC/library/readproc.c" \
   && grep -q 'version 2.1 of the License, or (at your option) any later version' "$SRC/library/readproc.c" \
-  || { echo "procps-licences: FAIL LICENSE is not COPYING (GPL-2.0), COPYING.LIB is not the LGPL text, or libproc2 is no longer LGPL-2.1-or-later (homescoop#1878)" >&2; exit 1; }
-echo "procps-licences: PASS LICENSE (COPYING, GPL-2.0) and COPYING.LIB (libproc2, LGPL)"
+  || { echo "procps-licences: FAIL LICENSE is not COPYING (GPL-2.0), COPYING.LIB is not the LGPL-2.0 text, COPYING.LGPL-2.1 is not the LGPL-2.1 text, or libproc2 is no longer LGPL-2.1-or-later (homescoop#1878, homescoop#1885)" >&2; exit 1; }
+echo "procps-licences: PASS LICENSE (COPYING, GPL-2.0), COPYING.LGPL-2.1 (libproc2, LGPL-2.1) and COPYING.LIB (upstream's LGPL-2.0 text)"
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten
 homescoop_notice "homescoop: wasm-stubs.c and the slicc shims (Apache-2.0)" "$ROOT/LICENSE" -
