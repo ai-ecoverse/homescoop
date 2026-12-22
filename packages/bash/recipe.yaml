@@ -74,6 +74,9 @@ sources:
   bash53-020:
     url: "https://mirrors.kernel.org/gnu/bash/bash-5.3-patches/bash53-020"
     sha256: "df217ed3a9122aa2286d9b67bbe348661b6a9db262b580c29150dae55d532896"
+inputs:
+  - scripts/musl-regcomp.sh
+  - "scripts/musl-patches/**"
 notices:
   not_linked:
     bash53-001: "part of bash itself, under its own GPL-3.0-or-later; the notices list it as a modification"
