@@ -81,10 +81,16 @@ emcc -O2 -c "$ROOT/shims/slicc/webcrypto-entropy.c" -o "$ENTROPY_O"
 
 SLICC_A="$WORK/libslicc-net.a"
 homescoop_slicc_archive "$SLICC_A" net
+emar d "$SLICC_A" slicc_pwd.o
+if emar t "$SLICC_A" | grep -q slicc_pwd; then
+  echo "curl: $SLICC_A still has slicc_pwd.o, which clashes with the tree's musl getpwuid" >&2
+  exit 1
+fi
+SLICC_LINK="$(homescoop_slicc_keep_exports) $(homescoop_slicc_keep_spawn) -Wl,--whole-archive $SLICC_A -Wl,--no-whole-archive"
 
 export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain -lnodefs.js"
 CLI_LDFLAGS="$(homescoop_em_cli_ldflags)"
-LINK_FLAGS="$ENTROPY_O $EVEREST_A $P256M_A $(homescoop_slicc_link_archive "$SLICC_A") $CLI_LDFLAGS"
+LINK_FLAGS="$ENTROPY_O $EVEREST_A $P256M_A $SLICC_LINK $CLI_LDFLAGS"
 
 ZLIB_A="$PREFIX/lib/libz.a"
 test -f "$ZLIB_A" || { echo "missing $ZLIB_A (host-run should unpack wasm-zlib)" >&2; exit 1; }

@@ -7,21 +7,8 @@
  * curl's own Mbed TLS handshake are real; only the server is the spec's.
  */
 import { createHash } from 'node:crypto';
+import { DECOY_CA } from './lib/decoy-ca.mjs';
 import { reportsVersions } from './lib/version.mjs';
-
-// A self-signed CA that signed nothing, so verification against it fails.
-const DECOY_CA = `-----BEGIN CERTIFICATE-----
-MIIBejCCASCgAwIBAgIUVTMLtKUXhLNhIhmQiIQ8WMhSLNwwCgYIKoZIzj0EAwIw
-IjEgMB4GA1UEAwwXaG9tZXNjb29wIGNlcnQgZGVjb3kgQ0EwIBcNMjYxMDA5MTcw
-OTM3WhgPMjEyNjA5MTUxNzA5MzdaMCIxIDAeBgNVBAMMF2hvbWVzY29vcCBjZXJ0
-IGRlY295IENBMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/TMSJELEOITBRPuB
-cmBf4meqXUgzoCELxJOs3hlV1QJHijgmPmrut4eak18G7RdYdY4mFKLGkjVVUrjy
-R5LWaqMyMDAwHQYDVR0OBBYEFP0MmyVlQ8xDflSyX1HrBR56yoZCMA8GA1UdEwEB
-/wQFMAMBAf8wCgYIKoZIzj0EAwIDSAAwRQIhAPgov50uSXyN4V+xve6j+J4Vj0Jm
-2kTV6HVbVm4c1XnCAiA7+Rd3tWEZR14eORFRylER2Q7RXS2nywUx+ePgmISgrg==
------END CERTIFICATE-----
------END CERTIFICATE-----
-`;
 
 const blob = () => {
   const b = new Uint8Array(70000);
