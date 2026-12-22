@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { kernelAtLeast, selfProgram, spawnable, resolveCommand, CA_MISSING, GIT_MISSING, GIT_UNSUPPORTED, TLS_MISSING, MAX_UPLOAD, childEnv, networkRemote, waitStatus, PUBLISH_TOO_LARGE, PUBLISH_UNSUPPORTED, createImports, envelope, errno, errorNumber, headerPairs, responseHeaders, SH_MISSING } from '../package/host/pnpm-host.mjs'
+import { selfProgram, spawnable, resolveCommand, CA_MISSING, GIT_MISSING, GIT_UNSUPPORTED, TLS_MISSING, MAX_UPLOAD, childEnv, networkRemote, waitStatus, PUBLISH_TOO_LARGE, PUBLISH_UNSUPPORTED, createImports, envelope, errno, errorNumber, headerPairs, responseHeaders, SH_MISSING } from '../package/host/pnpm-host.mjs'
 
 function fakeContext () {
   const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true })
@@ -156,7 +156,19 @@ function response (ctx, host, id) {
   const length = host.response_len(id)
   assert.ok(length > 0)
   assert.equal(host.response_read(id, 8192, length), length)
-  return JSON.parse(new TextDecoder().decode(new Uint8Array(ctx.memory().buffer, 8192, length).slice()))
+  const { binaryLength, ...control } = JSON.parse(new TextDecoder().decode(new Uint8Array(ctx.memory().buffer, 8192, length).slice()))
+  if (binaryLength === undefined) return control
+  assert.equal(host.response_binary_read(id, 16384, binaryLength - 1), -2)
+  assert.equal(host.response_binary_read(id, 16384, binaryLength), binaryLength)
+  assert.equal(host.response_binary_read(id, 16384, binaryLength), -2)
+  return { ...control, binary: [...new Uint8Array(ctx.memory().buffer, 16384, binaryLength)] }
+}
+
+function starter (ctx, host) {
+  return (request, binary = []) => {
+    new Uint8Array(ctx.memory().buffer, 32768, binary.length).set(binary)
+    return host.operation_start(...put(ctx, 64, JSON.stringify(request)), binary.length ? 32768 : 0, binary.length)
+  }
 }
 
 test('pnpm_atomic waits report not-equal and timeout', () => {
@@ -212,7 +224,6 @@ test('pnpm_fs open_nofollow, open_lock, try_lock and modes', () => {
   }
   assert.equal(fs.umask(), 0o022)
   assert.equal(fs.uid(), 1000)
-  assert.equal(fs.grant_directory_mode_beneath(), errno.ENOTSUP)
   assert.equal(fs.sqlite_register(pointer, length, 1), 0)
 })
 
@@ -245,24 +256,6 @@ test('pnpm_fs copy_file uses the kernel copy, or answers ENOSYS (12.9.1-14)', ()
   assert.equal(fs.copy_file(sp, sl, ...put(ctx, 1024, '/nm/exists'), 0o644, 1), errno.EEXIST)
   assert.equal(fs.copy_file(sp, sl, ...put(ctx, 1280, '/other/a'), 0o644, 1), errno.EXDEV)
   assert.equal(fs.copy_file(sp, sl, tp, tl, 0o644, 2), errno.EINVAL)
-})
-
-test('pnpm_fs directory_rename_cheap reads the kernel version once (12.9.1-18)', () => {
-  const at = (version) => ({ fs: { readFile: () => new TextEncoder().encode(`Linux version 6.12.0 (slicc-kernel ${version}) #1 SMP\n`) } })
-  assert.equal(kernelAtLeast(at('1.134.3'), [1, 134, 3]), true)
-  assert.equal(kernelAtLeast(at('1.135.0'), [1, 134, 3]), true)
-  assert.equal(kernelAtLeast(at('2.0.0'), [1, 134, 3]), true)
-  assert.equal(kernelAtLeast(at('1.134.2'), [1, 134, 3]), false)
-  assert.equal(kernelAtLeast(at('1.124.2'), [1, 134, 3]), false)
-  assert.equal(kernelAtLeast({ fs: { readFile: () => { throw new Error('ENOENT') } } }, [1, 134, 3]), false)
-  const ctx = fakeContext()
-  let reads = 0
-  const real = ctx.fs.readFile
-  ctx.fs.readFile = (path) => { if (path === '/proc/version') { reads++; return new TextEncoder().encode('slicc-kernel 1.134.3') } return real.call(ctx.fs, path) }
-  const fs = createImports(ctx).pnpm_fs
-  assert.equal(fs.directory_rename_cheap(), 1)
-  assert.equal(fs.directory_rename_cheap(), 1)
-  assert.equal(reads, 1)
 })
 
 function peakContext (env, tid) {
@@ -360,34 +353,40 @@ test('pnpm_fs secure_directory creates a private directory once', () => {
   ctx.fs.mkdir = real
 })
 
-test('pnpm_fs open_directory_nofollow_beneath walks below the template', () => {
+test('pnpm_fs grant_directory_mode_beneath adds mode bits to a directory below the template', () => {
   const ctx = fakeContext()
   const { pnpm_fs: fs } = createImports(ctx)
-  ctx.entries.set('/p', { kind: 'dir', mode: 0o755 })
-  ctx.entries.set('/p/a', { kind: 'dir', mode: 0o755 })
-  ctx.entries.set('/p/a/b', { kind: 'dir', mode: 0o755 })
+  const dirs = { '/p': 0o2775, '/p/a': 0o755, '/p/a/b': 0o755 }
+  for (const [path, mode] of Object.entries(dirs)) ctx.entries.set(path, { kind: 'dir', mode })
   ctx.entries.set('/p/link', { kind: 'symlink', mode: 0o777 })
   ctx.entries.set('/p/file', { kind: 'file', mode: 0o644 })
-  const [template, templateLength] = put(ctx, 64, '/p/')
-  const [inside, insideLength] = put(ctx, 128, '/p/a/b')
-  assert.equal(fs.open_directory_nofollow_beneath(inside, insideLength, template, templateLength, 4096), 0)
-  assert.deepEqual(ctx.opened.at(-1), { path: '/p/a/b', options: { read: true, directory: true, nofollow: true } })
-  const [link, linkLength] = put(ctx, 192, '/p/link/x')
-  assert.equal(fs.open_directory_nofollow_beneath(link, linkLength, template, templateLength, 4096), errno.ELOOP)
-  const [file, fileLength] = put(ctx, 256, '/p/file')
-  assert.equal(fs.open_directory_nofollow_beneath(file, fileLength, template, templateLength, 4096), errno.ENOTDIR)
-  const [outside, outsideLength] = put(ctx, 320, '/q/a')
-  assert.equal(fs.open_directory_nofollow_beneath(outside, outsideLength, template, templateLength, 4096), errno.EINVAL)
-  const [dots, dotsLength] = put(ctx, 384, '/p/../etc')
-  assert.equal(fs.open_directory_nofollow_beneath(dots, dotsLength, template, templateLength, 4096), errno.EINVAL)
+  const grant = (path, extra = 0o2070) => fs.grant_directory_mode_beneath(...put(ctx, 128, path), ...put(ctx, 64, '/p/'), extra)
+  const chmods = []
+  const { chmod, lstat } = ctx.fs
+  ctx.fs.chmod = (path, mode) => { chmods.push([path, mode]); chmod(path, mode) }
+  assert.equal(grant('/p/a/b'), 0)
+  assert.deepEqual(chmods, [['/p/a/b', 0o2775]])
+  assert.equal(grant('/p/a/b'), 0)
+  assert.equal(chmods.length, 1, 'bits that are there already need no chmod')
+  assert.equal(grant('/p/link/x'), errno.ELOOP)
+  assert.equal(grant('/p/file'), errno.ENOTDIR)
+  assert.equal(grant('/p/missing'), errno.ENOENT)
+  assert.equal(grant('/q/a'), errno.EINVAL)
+  assert.equal(grant('/p/../etc'), errno.EINVAL)
+  assert.equal(grant('/p/a', 0o10000), errno.EINVAL)
+  assert.equal(chmods.length, 1)
+  ctx.fs.lstat = path => ({ ...lstat(path), uid: 1001 })
+  assert.equal(grant('/p/a'), errno.EACCES, "another user's directory is left alone")
+  let ino = 0
+  ctx.fs.lstat = path => ({ ...lstat(path), uid: 1000, ino: ++ino })
+  assert.equal(grant('/p/a'), errno.ELOOP, 'a directory replaced meanwhile fails the grant')
 })
 
 test('pnpm_host network.request submits net-request and answers with the head', () => {
   const ctx = fakeContext()
   const { pnpm_host: host } = createImports(ctx)
-  const request = { operation: 'network.request', url: 'https://registry.npmjs.org/is-odd', method: 'GET', headers: { accept: 'application/json' }, body: [1, 2], timeoutMs: 60000 }
-  const [pointer, length] = put(ctx, 64, JSON.stringify(request))
-  const id = host.operation_start(pointer, length)
+  const request = { operation: 'network.request', url: 'https://registry.npmjs.org/is-odd', method: 'GET', headers: { accept: 'application/json' }, timeoutMs: 60000 }
+  const id = starter(ctx, host)(request, [1, 2])
   assert.equal(id, 1)
   const submitted = ctx.submitted[0].request
   assert.equal(submitted.op, 'net-request')
@@ -406,10 +405,14 @@ test('pnpm_host stream.read, resource.close and transport errors', () => {
   const read = host.operation_start(pointer, length)
   assert.deepEqual(ctx.submitted[0].request, { op: 'net-read', handle: 3, max: 65536 })
   ctx.results.set(read, new Uint8Array([104, 105]))
-  assert.deepEqual(response(ctx, host, read), { ok: true, value: { bytes: [104, 105], done: false } })
+  assert.deepEqual(response(ctx, host, read), { ok: true, value: { done: false }, binary: [104, 105] })
+  const end = host.operation_start(pointer, length)
+  ctx.results.set(end, new Uint8Array())
+  assert.deepEqual(response(ctx, host, end), { ok: true, value: { done: true } })
+  assert.equal(host.response_len(end), -1, 'an answer read in full is gone')
   const [closePointer, closeLength] = put(ctx, 64, JSON.stringify({ operation: 'resource.close', handle: 3 }))
   const close = host.operation_start(closePointer, closeLength)
-  assert.deepEqual(ctx.submitted[1].request, { op: 'net-close', handle: 3 })
+  assert.deepEqual(ctx.submitted[2].request, { op: 'net-close', handle: 3 })
   ctx.results.set(close, 'ECONNREFUSED')
   assert.deepEqual(response(ctx, host, close), { ok: false, error: { message: 'ECONNREFUSED', code: 'ECONNREFUSED' } })
   const thrown = host.operation_start(pointer, length)
@@ -420,7 +423,7 @@ test('pnpm_host stream.read, resource.close and transport errors', () => {
 test('pnpm_host answers local and unsupported operations', () => {
   const ctx = fakeContext()
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
+  const start = starter(ctx, host)
   assert.deepEqual(response(ctx, host, start({ operation: 'terminal.status' })), { ok: true, value: { stdin: false, stdout: false, stderr: false } })
   const spawn = response(ctx, host, start({ operation: 'process.spawn', command: 'node' }))
   assert.equal(spawn.ok, false)
@@ -435,6 +438,7 @@ test('pnpm_host answers local and unsupported operations', () => {
   assert.equal(host.response_len(signal), -1)
   assert.equal(host.operation_start(...put(ctx, 64, '{not json')), -2)
   assert.equal(host.operation_start(64, 2 * 1024 * 1024), -2)
+  assert.equal(host.operation_start(...put(ctx, 64, '{}'), 64, 2 * 1024 * 1024), -2)
   assert.equal(host.wait_completion(), 7)
 })
 
@@ -469,23 +473,23 @@ test('helpers: errno mapping, header pairs, envelopes and oversized responses', 
   const ctx = fakeContext()
   const { pnpm_host: host } = createImports(ctx)
   const id = host.operation_start(...put(ctx, 64, JSON.stringify({ operation: 'stream.read', handle: 1 })))
-  ctx.results.set(id, new Uint8Array(300 * 1024).fill(255))
-  const length = host.response_len(id)
-  assert.ok(length < 1024 * 1024)
-  assert.equal(host.response_read(id, 8192, length), length)
-  assert.match(new TextDecoder().decode(new Uint8Array(ctx.memory().buffer, 8192, length).slice()), /transfer limit/)
+  ctx.results.set(id, new Uint8Array(1024 * 1024 + 1))
+  assert.match(response(ctx, host, id).error.message, /transfer limit/)
+  const long = host.operation_start(...put(ctx, 64, JSON.stringify({ operation: 'stream.read', handle: 1 })))
+  ctx.results.set(long, { ok: true, value: 'x'.repeat(1024 * 1024) })
+  assert.match(response(ctx, host, long).error.message, /transfer limit/)
 })
 
 test('pnpm_host refuses publishing on a CORS transport', () => {
   const ctx = fakeContext()
   ctx.traits = { crossOrigin: 'cors' }
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
-  const head = response(ctx, host, start({ operation: 'network.request', url: 'https://registry.npmjs.org/x', method: 'PUT', body: [1] }))
+  const start = starter(ctx, host)
+  const head = response(ctx, host, start({ operation: 'network.request', url: 'https://registry.npmjs.org/x', method: 'PUT' }, [1]))
   assert.equal(head.value.status, 405)
   const body = response(ctx, host, start({ operation: 'stream.read', handle: head.value.handle }))
-  assert.deepEqual(JSON.parse(new TextDecoder().decode(Uint8Array.from(body.value.bytes))), { error: PUBLISH_UNSUPPORTED })
-  assert.deepEqual(response(ctx, host, start({ operation: 'stream.read', handle: head.value.handle })), { ok: true, value: { bytes: [], done: true } })
+  assert.deepEqual(JSON.parse(new TextDecoder().decode(Uint8Array.from(body.binary))), { error: PUBLISH_UNSUPPORTED })
+  assert.deepEqual(response(ctx, host, start({ operation: 'stream.read', handle: head.value.handle })), { ok: true, value: { done: true } })
   assert.deepEqual(response(ctx, host, start({ operation: 'resource.close', handle: head.value.handle })), { ok: true, value: null })
   assert.equal(ctx.sent.length, 0)
   const unread = start({ operation: 'network.request', url: 'https://registry.npmjs.org/y', method: 'DELETE' })
@@ -500,22 +504,22 @@ test('pnpm_host sends an inline publish and explains unreachable registries', ()
   const ctx = fakeContext()
   ctx.traits = { crossOrigin: 'any' }
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
-  const ok = response(ctx, host, start({ operation: 'network.request', url: 'https://registry.example/x', method: 'put', headers: { authorization: 'Bearer SECRET' }, body: [1, 2, 3] }))
+  const start = starter(ctx, host)
+  const ok = response(ctx, host, start({ operation: 'network.request', url: 'https://registry.example/x', method: 'put', headers: { authorization: 'Bearer SECRET' } }, [1, 2, 3]))
   assert.deepEqual(ok, { ok: true, value: { handle: 5, status: 201, headers: [['content-type', 'application/json']], url: 'https://registry.example/x' } })
   assert.deepEqual([...ctx.sent[0].body], [1, 2, 3])
   assert.equal(ctx.sent[0].method, 'PUT')
   assert.deepEqual(ctx.sent[0].headers, [['authorization', 'Bearer SECRET']])
   ctx.reply = Object.assign(new Error('down'), { code: 'ECONNREFUSED' })
   const down = response(ctx, host, start({ operation: 'network.request', url: 'https://registry.example/x', method: 'PUT', headers: { authorization: 'Bearer SECRET' } }))
-  const text = new TextDecoder().decode(Uint8Array.from(response(ctx, host, start({ operation: 'stream.read', handle: down.value.handle })).value.bytes))
+  const text = new TextDecoder().decode(Uint8Array.from(response(ctx, host, start({ operation: 'stream.read', handle: down.value.handle })).binary))
   assert.equal(down.value.status, 502)
   assert.deepEqual(JSON.parse(text), { error: 'could not reach registry.example (ECONNREFUSED)' })
   assert.ok(!text.includes('SECRET'))
   ctx.reply = new Error('no code')
   const odd = response(ctx, host, start({ operation: 'network.request', url: 'https://registry.example/x', method: 'PUT' }))
   assert.equal(odd.value.status, 502)
-  const big = response(ctx, host, start({ operation: 'network.request', url: 'https://registry.example/x', method: 'PUT', body: Array.from({ length: 4 }) }))
+  const big = response(ctx, host, start({ operation: 'network.request', url: 'https://registry.example/x', method: 'PUT' }, [1, 2, 3, 4]))
   assert.equal(big.ok, true)
   for (const name of [...ctx.fs.files.keys()]) assert.ok(!new TextDecoder().decode(ctx.fs.files.get(name)).includes('SECRET'))
 })
@@ -523,10 +527,10 @@ test('pnpm_host sends an inline publish and explains unreachable registries', ()
 test('pnpm_host hints at the CORS-free transport when traits are unknown', () => {
   const ctx = fakeContext()
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
+  const start = starter(ctx, host)
   ctx.reply = Object.assign(new Error('blocked'), { code: 'ECONNREFUSED' })
   const head = response(ctx, host, start({ operation: 'network.request', url: 'https://registry.npmjs.org/x', method: 'PUT' }))
-  const text = new TextDecoder().decode(Uint8Array.from(response(ctx, host, start({ operation: 'stream.read', handle: head.value.handle })).value.bytes))
+  const text = new TextDecoder().decode(Uint8Array.from(response(ctx, host, start({ operation: 'stream.read', handle: head.value.handle })).binary))
   assert.equal(JSON.parse(text).error, `could not reach registry.npmjs.org (ECONNREFUSED); on a plain page, ${PUBLISH_UNSUPPORTED}`)
 })
 
@@ -534,14 +538,14 @@ test('pnpm_host streams an upload and sends it after upload.end, keeping headers
   const ctx = fakeContext()
   ctx.traits = { crossOrigin: 'any' }
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
+  const start = starter(ctx, host)
   const upload = response(ctx, host, start({ operation: 'upload.create' }))
   const id = start({ operation: 'network.request', url: 'https://registry.example/x', method: 'PUT', headers: [['authorization', 'Bearer SECRET']], bodyHandle: upload.value.handle })
   assert.equal(host.response_len(id), -1)
-  assert.deepEqual(response(ctx, host, start({ operation: 'upload.write', handle: upload.value.handle, bytes: [1, 2] })), { ok: true, value: null })
-  assert.deepEqual(response(ctx, host, start({ operation: 'upload.write', handle: upload.value.handle, bytes: [3] })), { ok: true, value: null })
+  assert.deepEqual(response(ctx, host, start({ operation: 'upload.write', handle: upload.value.handle }, [1, 2])), { ok: true, value: null })
+  assert.deepEqual(response(ctx, host, start({ operation: 'upload.write', handle: upload.value.handle }, [3])), { ok: true, value: null })
   for (const name of [...ctx.fs.files.keys()]) assert.ok(!new TextDecoder().decode(ctx.fs.files.get(name)).includes('SECRET'))
-  assert.match(response(ctx, host, start({ operation: 'upload.write', handle: upload.value.handle, bytes: 'nope' })).error.message, /bytes/)
+  assert.match(response(ctx, host, start({ operation: 'upload.write', handle: upload.value.handle })).error.message, /bytes/)
   assert.deepEqual(response(ctx, host, start({ operation: 'upload.end', handle: upload.value.handle })), { ok: true, value: null })
   assert.deepEqual([...ctx.sent[0].body], [1, 2, 3])
   assert.deepEqual(ctx.sent[0].headers, [['authorization', 'Bearer SECRET']])
@@ -556,14 +560,48 @@ test('pnpm_host streams an upload and sends it after upload.end, keeping headers
   assert.deepEqual(response(ctx, host, start({ operation: 'upload.end', handle: second.value.handle })), { ok: true, value: null })
 })
 
+test('pnpm_host looks for a result file only for an upload it deferred (homescoop#2833)', () => {
+  const ctx = fakeContext()
+  ctx.traits = { crossOrigin: 'any' }
+  const { readFile } = ctx.fs
+  const reads = []
+  ctx.fs.readFile = path => {
+    if (path.includes('/result-')) reads.push(path)
+    return readFile(path)
+  }
+  const { pnpm_host: host } = createImports(ctx)
+  const start = starter(ctx, host)
+  const get = start({ operation: 'network.request', url: 'https://registry.example/a' })
+  assert.equal(host.response_len(get), -1)
+  ctx.results.set(get, { handle: 3, status: 200, url: 'https://registry.example/a', headers: [] })
+  response(ctx, host, get)
+  host.operation_cancel(get)
+  const read = start({ operation: 'stream.read', handle: 3 })
+  assert.equal(host.response_len(read), -1)
+  host.operation_cancel(read)
+  assert.deepEqual(reads, [])
+  assert.deepEqual(ctx.cancelled, [get, read])
+
+  const upload = response(ctx, host, start({ operation: 'upload.create' })).value.handle
+  const put = start({ operation: 'network.request', url: 'https://registry.example/x', method: 'PUT', bodyHandle: upload })
+  assert.ok(put > 0 && put < 2 ** 31, 'pnpm reads the id as a positive i32')
+  const { pnpm_host: thread } = createImports(ctx)
+  assert.equal(thread.response_len(put), -1)
+  assert.equal(reads.length, 1)
+  response(ctx, host, start({ operation: 'upload.end', handle: upload }))
+  assert.equal(response(ctx, thread, put).value.status, 201, 'a thread that did not start the upload reads its answer')
+  thread.operation_cancel(put)
+  assert.equal(ctx.cancelled.at(-1), put - 2 ** 30, 'the kernel gets back the id it gave out')
+})
+
 test('pnpm_host caps uploads and reports staging failures', () => {
   const ctx = fakeContext()
   ctx.traits = { crossOrigin: 'any' }
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
+  const start = starter(ctx, host)
   const upload = response(ctx, host, start({ operation: 'upload.create' }))
   ctx.fs.writeFile(`/tmp/.wasi-pnpm/upload-${upload.value.handle}/0`, { length: MAX_UPLOAD })
-  assert.deepEqual(response(ctx, host, start({ operation: 'upload.write', handle: upload.value.handle, bytes: [1] })).error, { message: PUBLISH_TOO_LARGE, code: 'EFBIG' })
+  assert.deepEqual(response(ctx, host, start({ operation: 'upload.write', handle: upload.value.handle }, [1])).error, { message: PUBLISH_TOO_LARGE, code: 'EFBIG' })
   ctx.fs.files.clear()
   const huge = response(ctx, host, start({ operation: 'upload.create' }))
   ctx.instance = () => ({ exports: { malloc: () => 0, free: () => {} } })
@@ -598,7 +636,7 @@ function gitContext () {
 test('pnpm_host runs git through the kernel with the proxy env restored', () => {
   const ctx = gitContext()
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
+  const start = starter(ctx, host)
   const spawned = response(ctx, host, start({ operation: 'process.spawn', program: '/usr/bin/git', args: ['ls-remote', '--', 'https://github.com/a/b'], env: { HOME: '/home', PNPM_SLICC_X: 'y' }, stdin: 'null', stdout: 'pipe', stderr: 'pipe' }))
   assert.equal(spawned.value.pid, 7)
   assert.deepEqual(ctx.spawned[0].argv, ['git', 'ls-remote', '--', 'https://github.com/a/b'])
@@ -606,7 +644,7 @@ test('pnpm_host runs git through the kernel with the proxy env restored', () => 
   assert.deepEqual([ctx.spawned[0].cwd, ctx.spawned[0].stdin, ctx.spawned[0].stdout], ['/home/app', 'null', 'pipe'])
   start({ operation: 'stream.read', handle: spawned.value.stdout, maxBytes: 999999 })
   assert.deepEqual(ctx.submitted.at(-1).request, { op: 'fd-read', fd: 21, max: 65536 })
-  assert.match(response(ctx, host, start({ operation: 'process.write', handle: spawned.value.handle, bytes: [1] })).error.message, /not piped/)
+  assert.match(response(ctx, host, start({ operation: 'process.write', handle: spawned.value.handle }, [1])).error.message, /not piped/)
   assert.deepEqual(response(ctx, host, start({ operation: 'process.end', handle: spawned.value.handle })), { ok: true, value: null })
   const wait = start({ operation: 'process.wait', handle: spawned.value.handle })
   assert.deepEqual(ctx.submitted.at(-1).request, { op: 'proc-wait', pid: 7, nohang: false })
@@ -628,10 +666,10 @@ test('pnpm_host runs git through the kernel with the proxy env restored', () => 
 test('pnpm_host pipes git stdin and cleans up an unread spawn', () => {
   const ctx = gitContext()
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
+  const start = starter(ctx, host)
   const spawned = response(ctx, host, start({ operation: 'process.spawn', program: 'git', args: [], env: [['A', 'b']], stdin: 'pipe', stdout: 'ignore', stderr: 'inherit' }))
   assert.deepEqual([ctx.spawned[0].stdout, ctx.spawned[0].stderr, ctx.spawned[0].env.A], ['null', 'inherit', 'b'])
-  start({ operation: 'process.write', handle: spawned.value.handle, bytes: [1, 2] })
+  start({ operation: 'process.write', handle: spawned.value.handle }, [1, 2])
   assert.equal(ctx.submitted.at(-1).request.op, 'fd-write')
   assert.deepEqual([...ctx.submitted.at(-1).request.body], [1, 2])
   start({ operation: 'process.closeStdin', handle: spawned.value.handle })
@@ -646,7 +684,7 @@ test('pnpm_host pipes git stdin and cleans up an unread spawn', () => {
 test('pnpm_host explains a missing git and a CORS-only transport', () => {
   const ctx = gitContext()
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
+  const start = starter(ctx, host)
   ctx.spawn = () => { throw Object.assign(new Error('nope'), { code: 'ENOENT' }) }
   assert.deepEqual(response(ctx, host, start({ operation: 'process.spawn', program: 'git' })).error, { message: GIT_MISSING, code: 'ENOTSUP' })
   ctx.spawn = () => { throw new Error('boom') }
@@ -666,7 +704,7 @@ test('pnpm_host runs git on a CORS-only page when it names no network remote (gi
   const spawned = []
   ctx.spawn = options => { spawned.push(options.argv); return { pid: 7, stdin: 3, stdout: 4, stderr: 5 } }
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
+  const start = starter(ctx, host)
   const local = { operation: 'process.spawn', program: 'git', args: ['ls-remote', '--', 'file:///home/p/dep.git'] }
   assert.equal(response(ctx, host, start(local)).ok, true)
   assert.deepEqual(spawned, [['git', 'ls-remote', '--', 'file:///home/p/dep.git']])
@@ -689,7 +727,7 @@ test('helpers: wait statuses and child env', () => {
 test('pnpm_host names a missing TLS engine or an unprepared kernel before https git', () => {
   const ctx = gitContext()
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
+  const start = starter(ctx, host)
   const https = { operation: 'process.spawn', program: 'git', args: ['ls-remote', '--', 'https://github.com/a/b'] }
   ctx.entries.delete('/etc/ca.pem')
   assert.deepEqual(response(ctx, host, start(https)).error, { message: CA_MISSING, code: 'ENOTSUP' })
@@ -712,7 +750,7 @@ test('pnpm_host names a missing TLS engine or an unprepared kernel before https 
 test('pnpm_host runs a package script through the kernel sh (pnpm run)', () => {
   const ctx = gitContext()
   const { pnpm_host: host } = createImports(ctx)
-  const start = request => host.operation_start(...put(ctx, 64, JSON.stringify(request)))
+  const start = starter(ctx, host)
   // What pnpm run sends: process.spawn of sh -c '<script>'.
   const spawned = response(ctx, host, start({ operation: 'process.spawn', program: 'sh', script: null, args: ['-c', 'echo built > out.txt'], env: { PATH: '/usr/bin', PNPM_SLICC_X: 'y' }, cwd: '/home/app', stdin: 'inherit', stdout: 'inherit', stderr: 'inherit' }))
   assert.equal(spawned.ok, true)

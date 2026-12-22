@@ -13,6 +13,7 @@ const PACKAGES = {
   'wasi-pnpm': here('../../package/'),
   'wasm-bash': here('../node_modules/@ai-ecoverse/wasm-bash/'),
 }
+const { homescoop: { upstream } } = JSON.parse(await readFile(join(PACKAGES['wasi-pnpm'], 'package.json'), 'utf8'))
 const ENV = { HOME: '/home', PNPM_HOME: '/home/.local/share/pnpm', PATH: '/home/.local/share/pnpm/bin:/usr/bin:/bin' }
 
 async function stage (kernel, name) {
@@ -41,7 +42,7 @@ test('npm -v and npx -v print pnpm\'s version, the note only on stderr', async (
     for (const cmd of ['npm', 'npx']) {
       const r = await run(k, [cmd, '-v'])
       assert.equal(r.status, 0, output(r))
-      assert.equal(r.stdout, '12.9.1\n')
+      assert.equal(r.stdout, `${upstream}\n`)
       assert.match(r.stderr, new RegExp(`^${cmd} → pnpm: `))
     }
   } finally {
@@ -171,6 +172,10 @@ test('release age: unpinned npm i -g says which version to pin; pinned and help'
     const old = await run(k, ['npm', 'i', '-g', 'tiny-old', '--registry', registry.base])
     assert.equal(old.status, 0, output(old))
     assert.doesNotMatch(old.stderr, /not latest/)
+    await k.writeFile('/home/.cache/pnpm/v11/metadata/registry/tiny-old.jsonl', '{"name":"tiny-old","distTags":{"latest":"1.9.0"}}\n')
+    const upgraded = await run(k, ['npm', 'i', '-g', 'tiny-old', '--registry', registry.base])
+    assert.equal(upgraded.status, 0, output(upgraded))
+    assert.doesNotMatch(upgraded.stderr, /not latest/, "an older pnpm's metadata cache is not read")
     // Help texts and npx name the pinning tip.
     for (const argv of [['npm', 'help'], ['npm', 'i', '--help']]) {
       const help = await run(k, argv)

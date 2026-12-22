@@ -127,3 +127,16 @@ The #1187 rows are coverage of what 12.9.1-21 already does. On 12.9.1-21 and sli
 `cert/project-dir.mjs`'s "no new .tmp* file at /" check piped `ls -A /` through `grep`, which the cert doesn't install, so it could never fail (#1187). It now filters the listing in JS. On 12.9.1-13 it fails with the rest of project-dir.mjs, 7 of 11 assertions (it was 6 of 9). On 12.9.1-21 it passes.
 
 The store-dir item of #2570 (#2571) isn't fixed in pnpm. slicc-kernel gives a WASI process these preopens: `.` (the cwd) and one for each top-level directory that exists at spawn, with no `/`. wasi-libc matches an absolute path whose first component has no preopen against `.`. So `pnpm install --store-dir /opt2/.store` in `/root/s` creates `/root/s/opt2/.store/v11-wasm/files/00`…`ff`. The host's `create_new` then opens the real `/opt2/…` and fails with os error 44. A plain Rust std program shows the same (`create_dir("/x")` in cwd `/root/w` makes `/root/w/x`). It is handed to the kernel as ai-ecoverse/slicc-kernel#2704, so no cert row pins it.
+
+## 12.29.0-1: pnpm 12.29 (homescoop#2847, 2026-12-22)
+
+The `cert` job runs these rows itself (`negatives` in meta.json). The published 12.9.1-22 fails each at the line named here:
+
+- **`cert/pins.mjs`:** a project pinned to pnpm@12.8.0 fails with `ERR_PNPM_UNSUPPORTED_RUNTIME`. 12.9.1-22 refuses every pin of another pnpm. Without patches/0014, 12.29.0 does the same to every project that 12.9.1-22's `pnpm init` made, since those are pinned to 12.9.1.
+- **`cert/lockfile.mjs`:** a package that lists the same dependency under `dependencies` and `peerDependencies` has no `peerDependencies` in pnpm-lock.yaml. All other lines of the lockfile are the same.
+- **`cert/pinned-registry.mjs`:** `--registry` doesn't reach the resolution of pnpm's own pin, so the command fails with registry.npmjs.org unreachable.
+- **`cert/update-readers.mjs`:** a package new to node_modules is filled in place, so a reader sees it half there.
+
+12.9.1-22 passes `base-set.mjs`, `global.mjs`, `layers.mjs` and `in-place-update.mjs`. They pin down what has to stay the same.
+
+The dropped patches 0001, 0002, 0010, 0011 and 0013 have no negative any more: their rows run on upstream's own code. A build of 12.29.0 without any patch (npm's @pnpm/wasm 12.29.0) has no `Parking not supported on this platform` string and passes `base-set.mjs`, `global.mjs`, `lockfile.mjs` and `in-place-update.mjs`. It fails `project-dir.mjs`: without 0008, `pnpm add` in a directory without a package.json acts on `/`, removes the packages in `/node_modules` and exits 1.

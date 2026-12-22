@@ -13,7 +13,11 @@ AGE_NOTE="Note: pnpm skips releases less than 24 h old (minimumReleaseAge); pin 
 # The registry's latest version of $1, from the metadata pnpm cached while
 # installing (no extra request); empty if the cache has none.
 cached_latest() {
-  for f in "${XDG_CACHE_HOME:-$HOME/.cache}"/pnpm/v*/metadata/*/"$1".jsonl; do
+  cache=
+  for dir in "${XDG_CACHE_HOME:-$HOME/.cache}"/pnpm/v*/metadata; do
+    if [ -d "$dir" ]; then cache=$dir; fi
+  done
+  for f in "$cache"/*/"$1".jsonl; do
     [ -f "$f" ] || continue
     while IFS= read -r line || [ -n "$line" ]; do
       case $line in

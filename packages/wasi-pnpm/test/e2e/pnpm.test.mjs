@@ -17,6 +17,7 @@ const PACKAGES = {
   'wasm-git': here('../node_modules/@ai-ecoverse/wasm-git/'),
   'wasm-tls-engine': here('../node_modules/@ai-ecoverse/wasm-tls-engine/'),
 }
+const { homescoop: { upstream } } = JSON.parse(await readFile(join(PACKAGES['wasi-pnpm'], 'package.json'), 'utf8'))
 const TOKEN = 'npm_FAKE_E2E_TOKEN_9b1f0c'
 const corsTransport = () => {
   const base = nodeTransport()
@@ -46,7 +47,7 @@ const mentions = (result, message) => flat(output(result)).includes(flat(message
 test('pnpm runs and installs a file: dependency offline', async () => {
   const kernel = await kernelWith(['wasi-pnpm'], undefined)
   try {
-    assert.equal((await kernel.run(['pnpm', '--version'], { cwd: '/home' })).stdout, '12.9.1\n')
+    assert.equal((await kernel.run(['pnpm', '--version'], { cwd: '/home' })).stdout, `${upstream}\n`)
     await writeJson(kernel, '/home/lib-a/package.json', { name: 'lib-a', version: '1.0.0', main: 'index.js' })
     await kernel.writeFile('/home/lib-a/index.js', 'module.exports = 42\n')
     await writeJson(kernel, '/home/app/package.json', { name: 'app', version: '1.0.0', dependencies: { 'lib-a': 'file:../lib-a' } })
@@ -93,7 +94,7 @@ test('pnpm skips its update check, unless the caller turns it back on', async ()
     assert.doesNotMatch(output(quiet), /Update available/)
     const asked = await install('/home/asked', { PNPM_CONFIG_UPDATE_NOTIFIER: 'true' })
     assert.equal(checks(), 1)
-    assert.match(output(asked), /Update available! 12\.9\.1 → 99\.0\.0/)
+    assert.ok(output(asked).includes(`Update available! ${upstream} → 99.0.0`), output(asked))
   } finally {
     kernel.terminate()
     await registry.close()

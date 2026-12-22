@@ -1,0 +1,41 @@
+import { LOCKFILE, OWN_PEER_BLOCK, PROJECT, PROJECT_WITH_OWN_PEER, packages } from './lib/lockfile-project.mjs';
+import { REGISTRY, report, responder } from './lib/registry.mjs';
+
+const RESOLVE = `pnpm install --lockfile-only --ignore-scripts --ignore-pnpmfile --registry ${REGISTRY}`;
+
+export default async function (ctx) {
+  const { run, write, read, assert, addUser, serve } = ctx;
+  await serve(responder(packages));
+  await addUser({ name: 'bob' });
+  const project = async (dir, files) => {
+    for (const [file, text] of Object.entries({ ...files, '.pnpmfile.cjs': 'throw new Error("the pnpmfile was loaded");\n' })) await write(`${dir}/${file}`, text);
+    await run(['chown', '-R', 'bob', dir], { cwd: '/' });
+  };
+  const sh = (dir, line) => run(['bash', '-c', line], { cwd: dir, user: 'bob' });
+
+  const locked = '/home/bob/locked';
+  await project(locked, PROJECT);
+  let r = await sh(locked, RESOLVE);
+  assert.equal(r.status, 0, `${RESOLVE}: ${report(r)}`);
+  assert.equal(await read(`${locked}/pnpm-lock.yaml`), LOCKFILE, 'pnpm-lock.yaml is byte for byte the one native pnpm 12.9.1 and 12.29.0 write');
+  r = await sh(locked, 'ls -d node_modules');
+  assert.notEqual(r.status, 0, '--lockfile-only writes no node_modules');
+
+  r = await sh(locked, `${RESOLVE} --frozen-lockfile`);
+  assert.equal(r.status, 0, `--frozen-lockfile on the lockfile it wrote: ${report(r)}`);
+  assert.equal(await read(`${locked}/pnpm-lock.yaml`), LOCKFILE, '--frozen-lockfile leaves pnpm-lock.yaml alone');
+
+  await project(locked, { 'package.json': PROJECT['package.json'].replace('"dep": "1.2.0"', '"dep": "1.1.0"') });
+  r = await sh(locked, `${RESOLVE} --frozen-lockfile`);
+  assert.equal(r.status, 1, `--frozen-lockfile refuses a changed package.json: ${report(r)}`);
+  assert.match(r.stderr, /ERR_PNPM_OUTDATED_LOCKFILE/, report(r));
+  assert.equal(await read(`${locked}/pnpm-lock.yaml`), LOCKFILE, 'a refused install leaves pnpm-lock.yaml alone');
+
+  const own = '/home/bob/own-peer';
+  await project(own, PROJECT_WITH_OWN_PEER);
+  r = await sh(own, RESOLVE);
+  assert.equal(r.status, 0, `${RESOLVE} with a package that brings its own peer: ${report(r)}`);
+  const lock = await read(`${own}/pnpm-lock.yaml`);
+  assert.ok(lock.includes(`\n${OWN_PEER_BLOCK}\n`), `a dependency that is also a peer is recorded as a peer: ${lock.slice(lock.indexOf('packages:'), lock.indexOf('snapshots:'))}`);
+  console.log('lockfile: pnpm-lock.yaml is byte for byte native pnpm 12.9.1 and 12.29.0\'s, and --frozen-lockfile keeps it');
+}
