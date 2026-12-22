@@ -147,7 +147,8 @@ function grantDirectoryMode (ctx, uid, walked, extra) {
   const permissions = stat => withType(stat) & 0o7777
   if ((stat.uid ?? uid) !== uid) return errno.EACCES
   if ((permissions(stat) | extra) === permissions(stat)) return walkedPathChanged(ctx, walked) ? errno.ELOOP : 0
-  if (!kernelAtLeast(ctx, BOUND_DIRECTORY_CHMOD)) return errno.ENOTSUP
+  const mounted = Boolean(stat.dev)
+  if (mounted || !kernelAtLeast(ctx, BOUND_DIRECTORY_CHMOD)) return errno.ENOTSUP
   let fd
   const state = () => ctx.syscall({ op: 'fd-directory-state', fd, full: true })
   const change = mode => ctx.syscall({ op: 'fd-chmod', fd, mode })
@@ -155,7 +156,7 @@ function grantDirectoryMode (ctx, uid, walked, extra) {
     fd = ctx.fds.open(path, { read: true, directory: true, nofollow: true })
     const opened = state()
     if (!opened?.stat) return errno.ENOTSUP
-    if (opened.id !== nodeId(stat) || walkedPathChanged(ctx, walked)) return errno.ELOOP
+    if (nodeId(opened.stat) !== nodeId(stat) || walkedPathChanged(ctx, walked)) return errno.ELOOP
     if ((opened.stat.uid ?? uid) !== uid) return errno.EACCES
     const mode = permissions(opened.stat)
     const wanted = mode | extra

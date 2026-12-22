@@ -367,7 +367,7 @@ function directoryModes ({ kernel = '1.209.1', uid = 0 } = {}) {
     if (!child) throw error('ENOENT')
     return child.kind === 'symlink' && (follow || index < names.length - 1) ? find(child.target) : child
   }, root)
-  const stat = node => ({ isDirectory: node.kind === 'dir', isFile: node.kind === 'file', isSymbolicLink: node.kind === 'symlink', mode: node.mode, uid: node.uid, ino: node.ino })
+  const stat = node => ({ isDirectory: node.kind === 'dir', isFile: node.kind === 'file', isSymbolicLink: node.kind === 'symlink', mode: node.mode, uid: node.uid, ino: node.ino, ...(node.dev === undefined ? {} : { dev: node.dev }) })
   const handles = new Map()
   const at = fd => handles.get(fd)?.node ?? assert.fail(`descriptor ${fd} is not open`)
   const memory = new WebAssembly.Memory({ initial: 1, maximum: 1, shared: true })
@@ -490,6 +490,10 @@ test('pnpm_fs grant_directory_mode_beneath answers ENOTSUP, and changes nothing,
     assert.deepEqual(t.modes(), ['700', '755'])
     assert.ok(t.allClosed())
   }
+  const mounted = directoryModes()
+  mounted.find('/p/a/b').dev = 258
+  assert.equal(mounted.grant(), errno.ENOTSUP, 'a mounted file system: the kernel changes the mode there by path')
+  assert.deepEqual(mounted.modes(), ['700', '755'])
   const noState = directoryModes()
   noState.ctx.syscall = ({ op }) => op === 'fd-directory-state' ? { id: `0:${noState.find('/p/a/b').ino}` } : assert.fail(op)
   assert.equal(noState.grant(), errno.ENOTSUP)
