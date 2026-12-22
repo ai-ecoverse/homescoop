@@ -11,7 +11,7 @@ const arg = (n) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 const tarball = arg('--tarball');
-const kernelSpec = arg('--kernel') ?? '@ai-ecoverse/slicc-kernel@1.130.2';
+const kernelSpec = arg('--kernel') ?? '@ai-ecoverse/slicc-kernel@1.206.2';
 const rounds = Number(arg('--rounds') ?? 3);
 assert.ok(tarball, 'usage: fork-sigint.mjs --tarball <package.tgz> [--kernel <spec>] [--rounds <n>]');
 const meta = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), '../cert/meta.json'), 'utf8'));

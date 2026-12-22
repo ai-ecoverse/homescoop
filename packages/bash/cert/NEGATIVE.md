@@ -250,6 +250,39 @@ The patch's other two hunks only undid its own side effects:
 
 5.3.0-25 drops the patch. It also drops `slicc_tty_sig_begin`/`slicc_tty_sig_end` from `jobs-parent-terminal.patch`: nothing calls them any more. Every spec passes on 1.136.8 and on 1.205.3. The ^Z, ^\ and ^C rows at the prompt are byte for byte what GNU bash 5.3.15 prints (PS1 `$ `).
 
+## 5.3.0-26: ulimit through the kernel's resource limits (homescoop#655, 2026-12-21)
+
+The published 5.3.0-25 on slicc-kernel 1.206.2 (and before on 1.206.0), run on the kernel's Node entry with users enforce, as root and as cone. The cert job's `cert/meta.json` `negatives` runs the same three specs in the browser.
+
+- `ulimit.mjs` fails on its first row: `ulimit -S -n 64; bash -c 'ulimit -n'` prints 4096. 5.3.0-25's `__syscall_prlimit64` is the shims' table inside each process, so the kernel never sees the limit and a new bash starts at the default again. A fork keeps the table, so `$(ulimit -n)` and `( ulimit -n )` print 64, while a nested bash and `exec bash` print 4096. `-c 0` and `-v 100000` read back in the same shell, and a child bash shows `unlimited` for both.
+- `ulimit-nofile.mjs` fails on its first row: under `ulimit -n 10` all 20 `exec N</dev/null` succeed (`opened 20`), `exec 12</dev/null` gives rc 0, and the `paste` child opens all 20 files.
+- `ulimit-cpu.mjs` fails on its first row: `bash -c 'ulimit -S -t 1; while :; do :; done'` spins until the row's 15 s watchdog, which gives `rc=137` and `took 15 s`. Without the watchdog, `kernel.run` of the same loop never returns.
+- Root's `ulimit -H -c unlimited` after `ulimit -c 100` is `Operation not permitted` on 5.3.0-25. Its hard limits only went down, root's too. 5.3.0-26 lets root raise them, and a user gets EPERM, as on Linux.
+- `k205-13/floor.mjs`: 5.3.0-25's engines are `>=1.130.2`, so its first assertion fails. A local 5.3.0-26 build passes it on 1.205.13: `bash --version`, `bash -c`, `sh -c` and `bin/bash` run by path are refused with rc 126 and `needs slicc-kernel >=1.206.2; this kernel is 1.205.13`. Under `emscripten: 'kernel'`, 1.205.13 would also refuse the module itself, because it doesn't provide `env.__syscall_prlimit64` or `env.slicc_sigaction_js`. Its glue answers the default bodies: ENOSYS, and -52 from the hook.
+
+The override, checked with a small program linked against the `cli` shim archive, on 1.206.0 and 1.205.13:
+
+- with `packages/bash/slicc_prlimit.c`, `-Wl,--wrap=__syscall_prlimit64 -Wl,--wrap=prlimit` and `slicc-prlimit.js`, the module imports `env.__syscall_prlimit64`. A spawned child sees the parent's `setrlimit(RLIMIT_NOFILE, 64)`, and the eighth open under a limit of 10 is EMFILE;
+- without them, as every other package links the shims, the module has no such import, the child sees 4096, and all 20 opens succeed.
+
+## 5.3.0-26: a trap takes effect before bash's next system call (homescoop#2738, 2026-12-21)
+
+`trap-window.mjs` with the published 5.3.0-25 on slicc-kernel 1.206.2, on the Node entry with users enforce. A JS probe spawns `bash -c`, waits for `before` on its stdout, waits 100 ms more and sends SIGTERM. bash is then 1 s into a loop on `$EPOCHREALTIME` that makes no system call, so the kernel hasn't heard about the trap yet:
+
+| row | 5.3.0-25, root and cone | 5.3.0-26 |
+| --- | --- | --- |
+| `echo before; trap "" TERM; <loop>; echo after` | `before`, 143 (SIGTERM) | `before`, `after`, 0 |
+| `echo before; trap "echo caught" TERM; <loop>; echo after` | `before`, 143 (SIGTERM) | `before`, `caught`, `after`, 0 |
+| `trap "" TERM; echo before; trap - TERM; <loop>; echo after` | `before`, `after`, 0 | `before`, 143 (SIGTERM) |
+
+Emscripten's `__sigaction` writes `__sig_actions` in wasm memory. The kernel reads it back through `slicc_sig_mask` only at the program's next kernel call. So it applied the old disposition: the default action in the first two rows, and the ignore from before `echo before` in the third. 5.3.0-26 calls `slicc_sigaction_js(sig)` after each successful sigaction that sets an action, and the kernel reads the new disposition before sigaction returns.
+
+How `packages/bash/slicc_sigaction.c` is linked, checked with a small program run under node, with a stand-in `Module.sliccKernel.sigaction` that counts the calls:
+
+- With only `-Wl,--wrap=__sigaction`, `signal()`, `bsd_signal()` reach the hook, but `sigaction()` and `siginterrupt()` don't. Emscripten's `sigaction` is a weak alias of `__sigaction` in the same object, so a call to it never goes through the wrapped symbol, and bash's `trap` calls `sigaction`.
+- With `-Wl,--wrap=__sigaction -Wl,--wrap=sigaction`, which is what bash links, each of `sigaction`, `signal`, `bsd_signal` and `siginterrupt` calls the hook once. A query (`sa` NULL) and a failing call (signal 99, EINVAL) don't call it. `signal` calls `__sigaction`, so it needs no wrap of its own, and a wrap of it would report twice.
+- Without the file, the hook is never called.
+
 ## environ.patch (homescoop#1157)
 
 `cert/environ.mjs` (`--soft`) on a local build of 5.3.0-24 with only `environ.patch` reverted (slicc-kernel 1.136.8) fails 4 of its 7 assertions. Emscripten calls `main(argc, argv)`, so bash's `env` argument is not the environment, and bash starts with no variables from it:

@@ -13,6 +13,8 @@ const cli = join(scripts, 'kernel-import-floor.mjs');
 const gate = join(scripts, 'gate.mjs');
 const node = process.execPath;
 const SPAWN = ['slicc', 'posix_spawn1'];
+const PRLIMIT = ['env', '__syscall_prlimit64'];
+const SIGACTION = ['env', 'slicc_sigaction_js'];
 const WRITE = ['wasi_snapshot_preview1', 'fd_write'];
 
 const leb = (n) => {
@@ -150,6 +152,40 @@ test('the same command passes with engines >=1.195.29 and >=1.196.0', (t) => {
     const r = run(stage(join(scratch(t), 'x'), { engines, imports: [WRITE, SPAWN] }));
     assert.equal(r.status, 0, `${engines}: ${r.stdout}${r.stderr}`);
     assert.match(r.stdout, new RegExp(`^kernel-import-floor: PASS @ai-ecoverse/wasix-demo@1\\.0\\.0-1: of 2 wasm module\\(s\\), 1 import slicc\\.posix_spawn1 \\(floor 1\\.195\\.29\\); engines\\.slicc-kernel "${engines.replace(/[.]/g, '\\.')}" admits no older kernel$`, 'm'));
+  }
+});
+
+test('NEGATIVE: env.__syscall_prlimit64 needs slicc-kernel 1.206.0: wasm-bash 5.3.0-25\'s >=1.130.2 fails, 5.3.0-26\'s >=1.206.0 passes', (t) => {
+  assert.deepEqual(
+    loadTable().map(({ module, name, kernel }) => ({ module, name, kernel })).find((e) => e.module === 'env' && e.name === '__syscall_prlimit64'),
+    { module: 'env', name: '__syscall_prlimit64', kernel: '1.206.0' },
+  );
+  for (const [engines, status] of [['>=1.130.2', 1], ['>=1.205.13', 1], ['>=1.206.0', 0]]) {
+    const r = run(stage(join(scratch(t), 'x'), { engines, imports: [WRITE, PRLIMIT] }));
+    assert.equal(r.status, status, `${engines}: ${r.stdout}${r.stderr}`);
+    if (status) {
+      assert.match(r.stderr, /bin\/demo imports env\.__syscall_prlimit64 \(wasm-bash 5\.3\.0-26 keeps its resource limits in the kernel/, engines);
+      assert.match(r.stderr, /declare "engines": \{ "slicc-kernel": ">=1\.206\.0" \}/, engines);
+    } else {
+      assert.match(r.stdout, /^kernel-import-floor: PASS @ai-ecoverse\/wasix-demo@1\.0\.0-1: of 2 wasm module\(s\), 1 import env\.__syscall_prlimit64 \(floor 1\.206\.0\); engines\.slicc-kernel ">=1\.206\.0" admits no older kernel$/m);
+    }
+  }
+});
+
+test('NEGATIVE: env.slicc_sigaction_js needs slicc-kernel 1.206.2: >=1.206.0 and 5.3.0-25\'s >=1.130.2 fail, >=1.206.2 passes with both of wasm-bash 5.3.0-26\'s imports', (t) => {
+  assert.deepEqual(
+    loadTable().map(({ module, name, kernel }) => ({ module, name, kernel })).find((e) => e.module === 'env' && e.name === 'slicc_sigaction_js'),
+    { module: 'env', name: 'slicc_sigaction_js', kernel: '1.206.2' },
+  );
+  for (const [engines, status] of [['>=1.130.2', 1], ['>=1.206.0', 1], ['>=1.206.1', 1], ['>=1.206.2', 0]]) {
+    const r = run(stage(join(scratch(t), 'x'), { engines, imports: [WRITE, PRLIMIT, SIGACTION] }));
+    assert.equal(r.status, status, `${engines}: ${r.stdout}${r.stderr}`);
+    if (status) {
+      assert.match(r.stderr, /bin\/demo imports env\.slicc_sigaction_js \(wasm-bash 5\.3\.0-26 reports each sigaction to the kernel/, engines);
+      assert.match(r.stderr, /declare "engines": \{ "slicc-kernel": ">=1\.206\.2" \}/, engines);
+    } else {
+      assert.match(r.stdout, /^kernel-import-floor: PASS @ai-ecoverse\/wasix-demo@1\.0\.0-1: of 2 wasm module\(s\), 1 import env\.__syscall_prlimit64 \(floor 1\.206\.0\), 1 import env\.slicc_sigaction_js \(floor 1\.206\.2\); engines\.slicc-kernel ">=1\.206\.2" admits no older kernel$/m);
+    }
   }
 });
 
