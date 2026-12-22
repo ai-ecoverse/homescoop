@@ -26,7 +26,7 @@ export default async function (ctx) {
 
   const probe = await sh('PATH=/tmp/bare autom4te --version');
   assert.equal(probe.status, 0, `autom4te --version without grep: ${probe.all}`);
-  assert.match(probe.stdout, /^autom4te \(GNU Autoconf\) 2\.72\n/, probe.all);
+  assert.match(probe.stdout, /^autom4te \(GNU Autoconf\) 2\.73\n/, probe.all);
   assert.doesNotMatch(probe.stderr, /need GNU m4|grep/, probe.all);
 
   const gen = await sh('PATH=/tmp/bare; aclocal && autoconf && automake --add-missing && test -s configure && test -s Makefile.in && test -s aclocal.m4 && echo generated');

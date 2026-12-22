@@ -72,7 +72,7 @@ export default async function tools(ctx) {
     await refused('ifnames nope.c', /^ifnames: error: cannot open nope\.c: No such file or directory$/m, { cwd: scan });
     await ok('autoscan', { cwd: scan });
     const scanned = await cat('configure.scan', scan);
-    for (const line of ['AC_PREREQ([2.72])', 'AC_CONFIG_HEADERS([config.h])', 'AC_PROG_CC', 'AC_CHECK_HEADERS([unistd.h])', 'AC_CHECK_FUNCS([strdup])', 'AC_OUTPUT']) {
+    for (const line of ['AC_PREREQ([2.73])', 'AC_CONFIG_HEADERS([config.h])', 'AC_PROG_CC', 'AC_CHECK_HEADERS([unistd.h])', 'AC_CHECK_FUNCS([strdup])', 'AC_OUTPUT']) {
       assert.ok(scanned.split('\n').includes(line), `${user}: autoscan's configure.scan has ${line}: ${scanned}`);
     }
 

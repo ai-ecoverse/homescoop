@@ -50,7 +50,7 @@
     }
   ],
   "checklist": [
-    "cert/checklist.mjs (2.72.0-7, homescoop#470), users enforce, as root, with the wasix-perl and wasix-m4 this package pins, wasm-bash, wasm-coreutils and the published wasix-automake 1.17.0-8 as a peer: on a PATH of links to every realm command but grep, sed and awk (/tmp/bare), autom4te --version prints 'autom4te (GNU Autoconf) 2.72' and aclocal && autoconf && automake --add-missing on a two-line configure.ac / Makefile.am write configure, aclocal.m4 and Makefile.in with no error",
+    "cert/checklist.mjs (2.72.0-7, homescoop#470), users enforce, as root, with the wasix-perl and wasix-m4 this package pins, wasm-bash, wasm-coreutils and the published wasix-automake 1.17.0-8 as a peer: on a PATH of links to every realm command but grep, sed and awk (/tmp/bare), autom4te --version prints 'autom4te (GNU Autoconf) 2.73' and aclocal && autoconf && automake --add-missing on a two-line configure.ac / Makefile.am write configure, aclocal.m4 and Makefile.in with no error",
     "the generated configure needs sed: on that PATH, sh ./configure fails with 'sed: command not found' (the README's 'Running configure')",
     "autom4te's GNU m4 probe, now matched in Perl, still refuses an m4 that isn't GNU m4: M4=/usr/bin/true autoconf fails with 'need GNU m4 1.4 or later: /usr/bin/true'",
     "with wasm-grep, wasm-sed and wasm-gawk on PATH, sh ./configure writes config.status and a Makefile with VERSION = 1.0",
