@@ -66,8 +66,9 @@ which the `recipe-sha` job runs, are main's), runs the printed command for each
 touched recipe with `RECIPE_SHA_BASE=origin/main`, then
 `scripts/refresh-cert-version.mjs <pkg>` (below) (and, for an unkernel bump,
 `scripts/refresh-unkernel-meta.mjs`, for an azure-cli bump,
-`scripts/refresh-azure-cli-lock.mjs`, and for a bump of tls-engine or
-wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, all below), and commits only
+`scripts/refresh-azure-cli-lock.mjs`, for a bump of tls-engine or
+wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, and for a Go bump,
+`scripts/refresh-go-meta.mjs`, all below), and commits only
 `packages/<pkg>/recipe.yaml`, `package/package.json`, `package/README.md` and
 `README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
 and the images' `package/LICENSE`; for azure-cli also
@@ -278,6 +279,18 @@ them would hand, since only azure-cli's refresh may write its files.
 lock.py and a stub uv, and runs the real lock.py against stubbed PyPI, npm and
 uv, with no network.
 
+**A Go bump rebuilds the program with it.** Each Go recipe pins `toolchain.go`
+and the sha256 of two archives. When `toolchain.go` moves against main,
+`refresh-recipe-sha.mjs` takes both sha256 from go.dev's release list, downloads
+the archives, and writes the pins only if they match. `refresh-go-meta.mjs`
+then gives the package its next `-N` (unless its upstream moved in the same PR)
+and moves the Go version in the README, the recipe's notes, `cert/notices.mjs`
+and `cert/meta.json`. `NEGATIVE.md` keeps the versions it recorded. A recipe with
+a README-only `repack:` loses it, because the old bytes keep the old Go; any
+other repack is left to a person. So a Go security release needs no hands:
+Renovate opens it at once, and the refresh finishes it.
+`scripts/test/go-toolchain-refresh.test.mjs` runs a bump end to end.
+
 **A curl-cacert bump releases both packages that ship the roots.** tls-engine
 and wasix-openssl-cli pin the same `sources.roots`, and their builds check the
 date and sha256 in `package.json`, which nothing wrote before #2828. After the
@@ -378,7 +391,9 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 and so makes a package publishable. 31 older recipes, and the sources bundled
 inside recipes (sqlite in wasix-python, ncurses in bash) or fetched by a
 `build.sh`, are read by custom managers in `renovate.json` instead (`depType`
-`recipe-source` and `bundled-source`). Their pull requests name the package
+`recipe-source` and `bundled-source`). So are the toolchains whose library ends
+up in a program (`depType: toolchain`): Go, Rust, wasi-sdk, and Emscripten in
+`scripts/install-emsdk.sh`. Their pull requests name the package
 ("update dependency sqlite-amalgamation … in wasix-python"). They wait on the
 dashboard, under "Pending Approval", until the coordinator ticks them, and don't
 automerge. The coordinator turns both on per package, except for binaryen,
@@ -386,17 +401,18 @@ wasix-libc and emscripten majors. A new recipe gets a `# renovate:` line.
 
 **Don't rely on Renovate for security updates of these sources.**
 `osvVulnerabilityAlerts` opens a fix at once, without a tick or a wait, but only
-where Renovate can look the package up in OSV: PyPI, crates.io and npm. Of the
-pins that wait for a tick, that is the eight `py-*` wheels. For ruby, openssh,
-sqlite and the rest it knows nothing. The audit (below) asks OSV about their
+where Renovate can look the package up in OSV: PyPI, crates.io, npm and Go
+itself. Of the pins that wait for a tick, that is the eight `py-*` wheels and the
+Go that builds a program. For ruby, openssh, sqlite, Rust, the C libraries and the
+rest it knows nothing. The audit (below) asks OSV about their
 GitHub repositories instead, every day, and that data has gaps too: on
 2026-12-22 it had none of the fixes in bind 9.20.30, libyaml 0.2.6 or xz 5.8.5.
 Follow the projects' own announcements for those.
 
 What can't be tracked, or moves with another package, is in `NOT_TRACKED` in
 `scripts/renovate-audit.mjs`, each with its reason.
-`scripts/test/renovate-audit.test.mjs` fails for a recipe, a bundled source or a
-download in `build.sh` that is neither tracked nor on that list, and for an
+`scripts/test/renovate-audit.test.mjs` fails for a recipe, a bundled source, a
+toolchain or a download in `build.sh` that is neither tracked nor on that list, and for an
 entry nothing needs any more. Our own packages' tarballs aren't checked: the
 builder moves those pins at the next `-N`.
 
@@ -447,7 +463,7 @@ updates it, when
 - the GitHub repository a pin reads is archived;
 - a leftover branch blocks an update ("PR Edited (Blocked)" in the dashboard);
 - bash has official patches that `packages/bash` doesn't name;
-- a recipe, bundled source or download is neither tracked nor in `NOT_TRACKED`;
+- a recipe, bundled source, toolchain or download is neither tracked nor in `NOT_TRACKED`;
 - an update that waits for a tick fixes a vulnerability OSV knows about;
 - an update has waited for a tick for more than 30 days.
 
