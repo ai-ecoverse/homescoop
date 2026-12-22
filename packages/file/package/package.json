@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-file",
-  "version": "5.46.0-11",
+  "version": "5.48.0-1",
   "description": "file, which tells a file's type from its contents, with its magic database.",
   "license": "BSD-2-Clause",
   "repository": {
@@ -12,7 +12,7 @@
   "keywords": ["wasm", "emscripten", "slicc", "homescoop", "file", "libmagic"],
   "files": ["README.md", "LICENSE", "THIRD-PARTY-NOTICES.md", "bin", "lib", "include", "share"],
   "publishConfig": { "access": "public" },
-  "homescoop": { "recipe": "file", "upstream": "5.46" },
+  "homescoop": { "recipe": "file", "upstream": "5.48" },
   "slicc": {
     "abi": "emscripten",
     "env": {
