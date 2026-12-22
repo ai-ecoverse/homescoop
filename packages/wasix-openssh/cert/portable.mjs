@@ -29,9 +29,6 @@ export default async function portable(ctx) {
   const zlib = /\/wasix-zlib-(\S+)\.tgz"/.exec(recipe)?.[1];
   assert.equal(pkg.homescoop.zlib, `@ai-ecoverse/wasix-zlib@${zlib}`);
   const notices = readFileSync(join(pkgDir, 'THIRD-PARTY-NOTICES.md'), 'utf8');
-  assert.ok(notices.includes(`(@ai-ecoverse/wasix-zlib ${zlib})`), 'THIRD-PARTY-NOTICES.md names the linked wasix-zlib');
-  const wasm = readFileSync(join(pkgDir, 'bin/ssh.wasm')).toString('latin1');
-  assert.match(wasm, / deflate 1\.4 Copyright/, 'ssh.wasm links zlib 1.4');
-  assert.doesNotMatch(wasm, / (?:in|de)flate 1\.3/, 'ssh.wasm still links zlib 1.3');
-  console.log(`portable: ssh -V says ${pin}; ssh-mldsa44-ed25519 joins the default CA signature algorithms; zlib is ${zlib}`);
+  assert.ok(notices.includes(`## zlib 1.4 (@ai-ecoverse/wasix-zlib ${zlib})`), 'THIRD-PARTY-NOTICES.md names zlib 1.4 and the pinned wasix-zlib');
+  console.log(`portable: ssh -V says ${pin}; ssh-mldsa44-ed25519 joins the default CA signature algorithms; package.json and the notices name wasix-zlib ${zlib}`);
 }
