@@ -276,3 +276,9 @@ The published 0.13.6-2 fails `cert/cwd.mjs` at `PWD=/tmp` (`No pyproject.toml fo
 - **Negative:** 0.13.15-5 fails `cert/root-names.mjs` with 30 of 152 rows wrong (slicc-kernel 1.195.29, users enforced). 18 are reads; `/uvn.toml` in `/uvnames/a/b` gives that folder's `b`, not `root`. 6 are writes: `pip compile -o /name`, `init --bare /name` and `venv /name` write into the working directory and exit 0. The other 6 are `/pyproject.toml` and `/uv.toml`, which it never finds. 0.13.15-6 passes all 152 on 1.195.29 and 1.208.0.
 - **Not a negative:** `cert/cwd.mjs` passes on both versions; it guards the getcwd that replaces 0005's code.
 - **New for users:** uv finds `/pyproject.toml` and `/uv.toml`, as on Linux. One that a user may not read stops uv in that user's projects with `Permission denied`; `--no-config` skips `/uv.toml`, and a `[tool.uv.workspace]` table in the project's pyproject.toml ends the search before `/pyproject.toml`.
+
+## 0.13.15-7: wasix-python 3.15.3-8 (2026-12-22)
+
+- **What was wrong:** the published 0.13.15-6 depends on `@ai-ecoverse/wasix-python` 3.15.3-7, exactly. Now that 3.15.3-8 (#2945: SQLite 3.55.0, xz 5.8.5, zlib 1.4 and wasix-sysroot -48) is npm latest, the catalog's python, npm nests 3.15.3-7 under uv: a second python, with the old SQLite.
+- **The re-pin:** 0.13.15-7 pins 3.15.3-8, and cert/meta.json's needsInstall installs it beside uv, so every row runs on it. It is still CPython 3.15.3 with `engines.slicc-kernel` `>=1.195.29`, so python.mjs's versions, the package's floor and the cert kernel stay. uv's own source is 0.13.15-6's.
+- **Negative:** `scripts/test/wasi-uv-cert.test.mjs` takes 0.13.15-6's manifest (`scripts/test/fixtures/wasi-uv/wasi-uv-0.13.15-6.package.json`) and checks that it differs from the published 0.13.15-4's only in its version and its python. Next to 3.15.3-8, one-python.mjs and python.mjs's first row refuse it, and offline npm has to fetch another python for it (`ENOTCACHED`).
