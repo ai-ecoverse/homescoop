@@ -39,7 +39,7 @@ export default async function (ctx) {
   assert.deepEqual(rec.stdout.split('\n').sort(), ['', 'd/a.txt:1:a x', 'd/sub/b.txt:1:q z'], "egrep -rn 'x|z' d");
   const v = await run(['grep', '-V'], { cwd: '/home/edge' });
   assert.equal(v.status, 0, `grep -V: ${v.stderr}`);
-  assert.equal(v.stdout, [
+  assert.equal(v.stdout.replace(/ \d{4}-\d\d-\d\d\n$/, ' <date>\n'), [
     'grep (GNU grep) 3.12',
     'Copyright (C) 2025 Free Software Foundation, Inc.',
     'License GPLv3+: GNU GPL version 3 or later <https://gnu.org/licenses/gpl.html>.',
@@ -49,8 +49,8 @@ export default async function (ctx) {
     'Written by Mike Haertel and others; see',
     '<https://git.savannah.gnu.org/cgit/grep.git/tree/AUTHORS>.',
     '',
-    'grep -P uses PCRE2 10.49 2026-09-28',
+    'grep -P uses PCRE2 10.50 <date>',
     '',
   ].join('\n'), 'grep -V');
-  console.log("perl-regexp-edge: egrep/fgrep on stdin, with -f and -r; -P on UTF-8 (C.UTF-8 and C), -zP across lines, PCRE2's backtracking limit (rc 2), grep -V names PCRE2 10.49");
+  console.log("perl-regexp-edge: egrep/fgrep on stdin, with -f and -r; -P on UTF-8 (C.UTF-8 and C), -zP across lines, PCRE2's backtracking limit (rc 2), grep -V names PCRE2 10.50");
 }

@@ -239,6 +239,40 @@ function refreshGo(name, recipe, text) {
   return text;
 }
 
+function buildPins(text) {
+  const template = /homescoop_fetch "(https:[^"\s]*\$name[^"\s]*\$ver[^"\s]*)" "\$sha"/.exec(text)?.[1];
+  const listed = template ? [...text.matchAll(/^ {2}"([\w-]+) (\d[\w.]*) ([0-9a-f]{64})"$/gm)].map(([, name, ver, sha]) => ({ url: template.replaceAll('$name', name).replaceAll('$ver', ver), sha })) : [];
+  return [...listed, ...[...text.matchAll(/homescoop_fetch "?(https:[^\s"$]+)"? "?([0-9a-f]{64})\b/g)].map(([, url, sha]) => ({ url, sha }))];
+}
+
+const shippedSha = (wasUrl, was, now) => (text) => (text.includes(wasUrl.split('/').at(-1)) ? text : text.split(was).join(now));
+
+function refreshBuild(name, check) {
+  const path = join(root, 'packages', name, 'build.sh');
+  if (!existsSync(path)) return null;
+  let text = readFileSync(path, 'utf8');
+  const pins = buildPins(text);
+  if (!pins.length) return null;
+  const show = spawnSync('git', ['show', `${resolveBase({ tip: true })}:packages/${name}/build.sh`], { encoding: 'utf8', cwd: root });
+  if (show.status !== 0) return null;
+  const base = buildPins(show.stdout);
+  const swaps = [];
+  for (const { url, sha } of pins) {
+    const was = base.find((b) => b.sha === sha);
+    if (!was || base.some((b) => b.url === url)) continue;
+    console.log(`== ${name} build.sh: ${was.url} → ${url}`);
+    if (check) throw new Error(`${name}: build.sh fetches ${url} with the sha256 of ${was.url}. Run refresh-recipe-sha.mjs ${name}.`);
+    if (text.split(sha).length !== 2) throw new Error(`${name}: build.sh names ${sha} more than once. Nothing was written.`);
+    const blob = fetchSource(url, '');
+    rmSync(blob.dir, { recursive: true, force: true });
+    if (!blob.usable) throw new Error(`${url} is not the source: ${blob.details}. Its sha256 (${blob.digest}) can't become the pin. Nothing was written.`);
+    text = text.replace(sha, blob.digest);
+    swaps.push(shippedSha(was.url, sha, blob.digest));
+    console.log(`   sha256: ${sha} → ${blob.digest}`);
+  }
+  return swaps.length ? { path, text, swaps } : null;
+}
+
 function refuseOldSource(name, version) {
   const recipe = recipeJson(name);
   if (!recipe.source?.url || recipe.source.tag) return;
@@ -628,6 +662,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
   let text = readFileSync(path, 'utf8');
   const version = String(recipe.version || '');
   const swaps = [];
+  const bundled = [];
   if (!check) refuseOldSource(name, version);
 
   for (const job of sourceJobs(recipe)) {
@@ -776,6 +811,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
         newSha: digest,
         urlHint: String(src.url || ''),
       });
+      if (job.key && oldSha && baseUrl) bundled.push(shippedSha(baseUrl, oldSha, digest));
       console.log(`   sha256: ${oldSha || '(none)'} → ${digest}`);
       text = pinIntegrity({ name, label, src, url, file: blob.file, text, check, mismatches, why });
     } finally {
@@ -783,15 +819,19 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
     }
   }
 
+  if (mismatches) return;
+  const build = refreshBuild(name, check || verifyTree);
   if (check) return;
   text = refreshGo(name, recipe, text);
   writeFileSync(path, text);
+  if (build) writeFileSync(build.path, build.text);
   // A re-pin also names the new commit in package/README.md (repinTag).
-  const readme = join(root, 'packages', name, 'package', 'README.md');
-  if (swaps.length && existsSync(readme)) {
-    const was = readFileSync(readme, 'utf8');
-    const now = swaps.reduce((t, swap) => swap(t), was);
-    if (now !== was) writeFileSync(readme, now);
+  for (const [file, list] of [['README.md', swaps], ['SOURCES.md', [...bundled, ...(build?.swaps ?? [])]]]) {
+    const shipped = join(root, 'packages', name, 'package', file);
+    if (!list.length || !existsSync(shipped)) continue;
+    const was = readFileSync(shipped, 'utf8');
+    const now = list.reduce((t, swap) => swap(t), was);
+    if (now !== was) writeFileSync(shipped, now);
   }
 }
 

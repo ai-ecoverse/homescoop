@@ -1,13 +1,13 @@
 # @ai-ecoverse/wasi-buf
 
-[buf](https://buf.build) 1.73, the Protocol Buffers CLI, as a WASI preview1
+[buf](https://buf.build) 1.76, the Protocol Buffers CLI, as a WASI preview1
 command for SLICC: `buf`. Its offline commands run on `@ai-ecoverse/slicc-kernel`
 ≥ 1.30.0, which preopens `/` for it (`"preopenRoot": true`). On slicc-kernel, `host/buf-host.mjs` (loaded through
 `slicc.commands.buf.imports`) also lets it start commands and send HTTP requests:
 local protoc plugins, git inputs, HTTP inputs and the Buf Schema Registry.
 
-`bin/buf.wasm` is built by homescoop from buf's source (v1.73.0, commit
-`8b7368b`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`)
+`bin/buf.wasm` is built by homescoop from buf's source (v1.76.0, commit
+`494aebd`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`)
 and four documented patches, so it is not an upstream buf release:
 
 - `0001`: buf's and two modules' Unix-only files also build for wasip1.
@@ -35,14 +35,17 @@ writes local files:
   `buf ls-files`, `buf config init`
 - `buf lint`, including custom check plugins built as `.wasm` (they run on
   buf's built-in wasm runtime, slowly: tens of seconds for a large plugin)
-- `buf format` (`-d`, `-w`, `--exit-code`)
+- `buf format` (`-d`, `-w`, `--exit-code`, and `--stdin-filepath` to format
+  stdin)
 - `buf breaking --against` an image (`.binpb`, `.json`) or a local directory
 - `buf convert` between binary, JSON and text format
 
 On slicc-kernel, through the host module:
 
 - `buf generate` with local plugins that are commands in the kernel (for
-  example a `protoc-gen-go` built for wasip1), and with remote plugins
+  example a `protoc-gen-go` built for wasip1), and with remote plugins. Since
+  1.76.0, an input's `types` no longer generates the files those types only
+  refer to; set `include_imports: true` on the plugin to get them back
 - inputs and `--against` from HTTP(S) URLs
 - git inputs over HTTP(S): git runs as `@ai-ecoverse/wasm-git`, which must be
   installed; HTTPS remotes also need what wasm-git needs for TLS

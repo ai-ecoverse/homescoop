@@ -127,3 +127,12 @@ The #1187 rows are coverage of what 12.9.1-21 already does. On 12.9.1-21 and sli
 `cert/project-dir.mjs`'s "no new .tmp* file at /" check piped `ls -A /` through `grep`, which the cert doesn't install, so it could never fail (#1187). It now filters the listing in JS. On 12.9.1-13 it fails with the rest of project-dir.mjs, 7 of 11 assertions (it was 6 of 9). On 12.9.1-21 it passes.
 
 The store-dir item of #2570 (#2571) isn't fixed in pnpm. slicc-kernel gives a WASI process these preopens: `.` (the cwd) and one for each top-level directory that exists at spawn, with no `/`. wasi-libc matches an absolute path whose first component has no preopen against `.`. So `pnpm install --store-dir /opt2/.store` in `/root/s` creates `/root/s/opt2/.store/v11-wasm/files/00`…`ff`. The host's `create_new` then opens the real `/opt2/…` and fails with os error 44. A plain Rust std program shows the same (`create_dir("/x")` in cwd `/root/w` makes `/root/w/x`). It is handed to the kernel as ai-ecoverse/slicc-kernel#2704, so no cert row pins it.
+
+## 12.9.1-23: global commands and `/` (patches/0015 and 0016, 2026-12-22)
+
+The `cert` job runs both rows itself (`negatives` in meta.json), each in its own kernel. The published 12.9.1-22 fails them here:
+
+- **`cert/global-settings.mjs`:** `pnpm add -g` reads the current folder's workspace file.
+- **`cert/root-workspace.mjs`:** as root, `pnpm -C /root/new add dep` from inside a workspace takes `/` for the workspace, and a file under `/node_modules` is gone. It exits 0. `install`, `install -r`, `update`, `prune`, `dedupe`, `rebuild`, `clean` and `purge` with `-C` do the same. As another user, or on a kernel with protected paths, they fail without a change under `/node_modules`.
+
+12.9.1-22 passes `global.mjs`, `base-set.mjs`, `layers.mjs` and `in-place-update.mjs`. They pin down what has to stay the same.
