@@ -5,13 +5,14 @@ name: wasi-pnpm
 builder: host
 runner: pool
 reproducible: true
+# renovate: datasource=github-releases depName=pnpm/pnpm extractVersion=^v(?<version>12\.\d+\.\d+)$
 version: "12.29.0"
 npm: "@ai-ecoverse/wasi-pnpm"
 summary: "pnpm 12 for slicc WASI (commands pnpm, pn)"
 source:
-  # pnpm v12.29.0 (the release commit "chore(release): pnpm 12.29.0, pnpr 0.1.0-alpha.23")
   url: "https://github.com/pnpm/pnpm/archive/cff245c75d3edaa1f49a7bf036d6289e9848f7c9.tar.gz"
   sha256: "4c8ce248c4af6dd17bdffe67c421033adfcb7c9e1ba00de1d252c62eae01cb7d"
+  tag: "v{{version}}"
   commit: "cff245c75d3edaa1f49a7bf036d6289e9848f7c9"
   # homescoop#1295: the commit's git tree, the content pin of the GitHub archive.
   tree: "bbb37324e9d606d1edb4d0343a075b042cefc01b"
