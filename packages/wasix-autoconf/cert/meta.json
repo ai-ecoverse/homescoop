@@ -18,7 +18,7 @@
     "@ai-ecoverse/wasix-m4@1.4.20-7",
     "@ai-ecoverse/wasm-bash@5.3.0-19",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19",
-    "@ai-ecoverse/wasix-automake@1.17.0-15",
+    "@ai-ecoverse/wasix-automake@1.17.0-16",
     "@ai-ecoverse/wasm-grep@3.12.0-8",
     "@ai-ecoverse/wasm-sed@4.10.0-7",
     "@ai-ecoverse/wasm-gawk@5.4.1-7"
@@ -32,6 +32,14 @@
     }
   ],
   "negatives": [
+    {
+      "version": "2.72.0-13",
+      "specs": [
+        "upgrade.mjs"
+      ],
+      "expect": "failed rows: c23 cxx kept replaced exclude output echo awk elifdef",
+      "why": "autoconf 2.72 does none of what 2.73 changed, so every row of upgrade.mjs fails on it (NEGATIVE.md has each row's reason)"
+    },
     {
       "version": "2.72.0-12",
       "specs": [
@@ -59,8 +67,9 @@
     "2.72.0-10 (a CI build from the pinned source, the same bytes as -7/-9 but package.json): the same checklist.mjs and licence.mjs with the peers it now pins, wasix-perl 5.42.0-18 and wasix-m4 1.4.20-4, and wasix-automake 1.17.0-11 (cert/meta.json needsInstall, homescoop#964)",
     "2.72.0-11 (a pin bump, the same build as -10 but package.json): the same checklist.mjs and licence.mjs with the peers it now pins, wasix-perl 5.42.0-21 and wasix-m4 1.4.20-7 (homescoop#1557), and wasix-automake 1.17.0-13 (cert/meta.json needsInstall, homescoop#864), on slicc-kernel 1.132.1, the floor wasix-perl 5.42.0-21 needs (engines.slicc-kernel >=1.120.0)",
     "2.72.0-12 (a pin bump, the same build as -10 but package.json): the same checklist.mjs and licence.mjs with the wasix-perl it now pins, 5.42.0-22 (homescoop#1632, wasix-sysroot -42, a sized heap), wasix-m4 1.4.20-7 unchanged, and wasix-automake 1.17.0-14 (cert/meta.json needsInstall, homescoop#864), on slicc-kernel 1.132.1, the kernel wasix-perl 5.42.0-22's own cert uses (engines.slicc-kernel >=1.120.0, unchanged)",
-    "cert/tools.mjs (2.72.0-13, homescoop#2441, #972), users enforce, once as root and once as the user cone, each in its own directory: autoreconf -fi on a configure.ac with AC_CONFIG_HEADERS, AC_ARG_ENABLE, AC_SUBST, AC_DEFINE and AC_CONFIG_FILES has no warning, and sh ./configure --enable-foo writes out.txt 'v=2.1 foo=yes' and config.h '#define HAVE_DEMO 1' (configure --help lists --enable-foo); autoheader alone writes config.h.in with HAVE_DEMO's and the PACKAGE_ templates; ifnames main.c b.c lists FOO_LEVEL, HAVE_DEMO and HAVE_OTHER with their files; autoscan's configure.scan has AC_PREREQ([2.72]), AC_CHECK_HEADERS([unistd.h]) and AC_CHECK_FUNCS([strdup]); autoupdate turns AC_INIT(x.c) / AC_OUTPUT(Makefile) into AC_INIT, AC_CONFIG_SRCDIR([x.c]), AC_CONFIG_FILES([Makefile]) and AC_OUTPUT, and keeps configure.ac~; autom4te --language=m4sh writes a script that prints 'm4sh-ok'; every file written is the user's",
-    "cert/tools.mjs, broken inputs, as both users, each rc 1 with upstream's message: autoheader without HAVE_DEMO's description ('missing template: HAVE_DEMO', no config.h.in), ifnames on a missing file, an undefined macro in m4sh (AS_NOPE) and through autoreconf -fi (AC_NOPE_MACRO); and cone's autoconf in root's /srv/ro is 'cannot create autom4te.cache in /srv/ro: Permission denied', rc 1, with nothing written",
+    "cert/tools.mjs (2.72.0-13, homescoop#2441, #972), users enforce, once as root and once as the user cone, each in its own directory: autoreconf -fi on a configure.ac with AC_CONFIG_HEADERS, AC_ARG_ENABLE, AC_SUBST, AC_DEFINE and AC_CONFIG_FILES has no warning, and sh ./configure --enable-foo writes out.txt 'v=2.1 foo=yes' and config.h '#define HAVE_DEMO 1' (configure --help lists --enable-foo); autoheader alone writes config.h.in with HAVE_DEMO's and the PACKAGE_ templates; ifnames main.c b.c lists FOO_LEVEL, HAVE_DEMO and HAVE_OTHER with their files; autoscan's configure.scan has AC_PREREQ([2.73]), AC_CHECK_HEADERS([unistd.h]) and AC_CHECK_FUNCS([strdup]); autoupdate turns AC_INIT(x.c) / AC_OUTPUT(Makefile) into AC_INIT, AC_CONFIG_SRCDIR([x.c]), AC_CONFIG_FILES([Makefile]) and AC_OUTPUT, and keeps configure.ac~; autom4te --language=m4sh writes a script that prints 'm4sh-ok'; every file written is the user's",
+    "cert/tools.mjs, broken inputs, as both users, each rc 1 with upstream's message: autoheader without HAVE_DEMO's description ('missing template: HAVE_DEMO', no config.h.in), ifnames on a missing file, an undefined macro in m4sh (AS_NOPE) and through autoreconf -fi (AC_NOPE_MACRO), which 2.73 calls 'undefined or overquoted macro' (2.72: 'possibly undefined macro'); and cone's autoconf in root's /srv/ro is 'cannot create autom4te.cache in /srv/ro: Permission denied', rc 1, with nothing written",
+    "cert/upgrade.mjs (2.73.0-1, homescoop#2943), users enforce, as the user cone, one row for each change from 2.72 that a user can run into, with a small sh compiler that takes C23 code only with -std=gnu23: c23 (AC_PROG_CC makes CC 'cc -std=gnu23', also after a -std=gnu17 in CC, and ac_cv_prog_cc_c23=no leaves CC alone); cxx (AC_PROG_CXX adds no -std and sets neither ac_prog_cxx_stdcxx nor ac_cv_prog_cxx_cxx11); kept (autoreconf -fi and autoheader keep a config.h.in that is hand-written or has a very old autoheader's first line, print nothing, and config.h lacks the new AC_DEFINE; autoheader's own config.h.in is rewritten); replaced (autoreconf -fi --replace-handwritten and autoheader -R replace it, and config.h has the define); exclude (autoreconf -fi --exclude=autoheader and -x autoconf leave out that tool, an unknown name is rc 1); output (a fourth AC_OUTPUT argument is rc 1 and writes no configure); echo ($as_echo is empty in a script that configure sources, and still prints, with a warning, in configure.ac); awk (with no awk on PATH, config.status says 'try installing gawk', rc 1); elifdef (ifnames reads #elifdef and #elifndef). 2.72.0-13 fails every row (negatives)",
     "cert/floor.mjs (2.72.0-13, homescoop#2441): the installed manifest's engines.slicc-kernel is the highest floor of its exact dependencies in the realm (wasix-perl 5.42.0-24's >=1.120.0; wasix-m4 1.4.20-7's is >=1.44.0), the realm runs the pinned versions, and autoconf --version runs. The main leg is slicc-kernel 1.207.0; extra_kernels runs every spec on 1.120.0, the floor. 2.72.0-12 declares no floor (negatives)",
     "cert/licence.mjs (2.72.0-9, homescoop#565): package.json says GPL-3.0-or-later; the tarball's files name GPLv3 ('version 3 of the License'), GPLv2 (the Autom4te modules' 'either version 2') and the Autoconf Configure Script Exception, and package/LICENSE carries each text (sections COPYINGv3, COPYING.EXCEPTION, COPYING); the README has a Licence section; autoconf --version says 'License GPLv3+/Autoconf'. 2.72.0-8: LICENSE is GPLv2 only (NEGATIVE.md)"
   ]
