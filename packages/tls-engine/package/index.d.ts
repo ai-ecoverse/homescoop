@@ -18,7 +18,24 @@ export interface TlsEngineModule {
   /** A server session for `host` (a C string) presenting the leaf's chain; 0 on failure. */
   _tls_session_new(leaf: number, host: number): number;
   _tls_leaf_import(chain: number, chainLen: number, key: number, keyLen: number, pass: number, passLen: number): number;
+  /**
+   * A server session for a program's own server; 0 on failure. `flags`: 1 (TLS_SERVER_REQUEST_CERT) or
+   * 2 (TLS_SERVER_REQUIRE_CERT), 4 (TLS_SERVER_SELECT), 8 (TLS_KEYLOG), and 16 (TLS_MAX_1_2) or
+   * 32 (TLS_MIN_1_3), see _tls_version_flags.
+   */
   _tls_server_new(leaf: number, alpn: number, alpnLen: number, clientCa: number, flags: number): number;
+  /**
+   * The flag bits that limit a session's TLS version: 48, for 16 (TLS_MAX_1_2: at most TLS 1.2) and
+   * 32 (TLS_MIN_1_3: at least TLS 1.3). Since 4.3.0-3 (homescoop#2697): test
+   * `typeof m._tls_version_flags === 'function'` before using them. An engine without this export has no
+   * version range and refuses both bits with TLS_BADARG.
+   *
+   * Add one to the flags of _tls_client_new, _tls_client_new_name or _tls_server_new, with any
+   * combination they accept. Without either, a session negotiates TLS 1.2 or 1.3. Both together make no
+   * session: 0, with _tls_last_error -0x10001 (TLS_VERSION_RANGE). They change nothing else, certificate
+   * and host name checks included. A peer without the version fails the handshake: _tls_handshake < 0.
+   */
+  _tls_version_flags(): number;
   _tls_sni(session: number, out: number, max: number): number;
   _tls_server_select(session: number, leaf: number, alpn: number, alpnLen: number): number;
   /**
@@ -77,8 +94,8 @@ export interface TlsEngineModule {
    * (TLS_CLIENT_VERIFY_CHAIN_ONLY): SKIPS THE HOSTNAME CHECK; the caller MUST check the
    * server's identity itself (e.g. Node's checkServerIdentity), and tls_name_mismatch says
    * what the skipped check found. Each of 0, 1, 2, 4, 1|2 and 2|4 may add 8 (TLS_KEYLOG, since
-   * 4.2.0-10) to collect the session's NSS key log lines for _tls_keylog. Every other combination
-   * is refused with TLS_BADARG.
+   * 4.2.0-10) to collect the session's NSS key log lines for _tls_keylog, and 16 (TLS_MAX_1_2) or
+   * 32 (TLS_MIN_1_3), see _tls_version_flags. Every other combination is refused with TLS_BADARG.
    */
   _tls_client_new(ca: number, servername: number, alpn: number, alpnLen: number, flags: number): number;
   /**
