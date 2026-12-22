@@ -9,8 +9,7 @@
 job. It has to fail with `phpinfo's library versions: zlib 1.3.1, SQLite
 3.54.0`, where 8.5.13-3 has zlib 1.4 and SQLite 3.55.0.
 
-`cert/legacy-encodings.mjs` is coverage: 8.5.13-2 passes it, on slicc-kernel
-1.209.0, 1.130.2 and 1.120.0.
+`cert/legacy-encodings.mjs` is new coverage and has no entry in `negatives`.
 
 `test/floor.mjs` and the 1.130.2 run show that `engines.slicc-kernel` can stay
 at >=1.120.0. libc's `posix_spawn` now imports `slicc.posix_spawn1`
