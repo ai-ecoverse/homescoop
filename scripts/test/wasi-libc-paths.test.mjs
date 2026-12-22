@@ -14,8 +14,8 @@ const MEMBERS = { preopens: ['__wasilibc_find_abspath'], getcwd: ['getcwd', '__w
 const lookup = (n) => `int f${n}() {\n  // If we can't find a preopen for it, fail as if we can't find the path.\n  if (dirfd == -1) {\n    errno = ENOENT;\n    return -1;\n  }\n}\n`;
 const posix = (n) => `${Array.from({ length: n }, (_, i) => lookup(i)).join('')}int other() { errno = ENOENT; }\n`;
 
-function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillUsed = '', down = [] } = {}) {
-  const dir = mkdtempSync(join(tmpdir(), 'wasi-libc-paths-'));
+function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillUsed = '', down = [], prefix = 'wasi-libc-paths-' } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), prefix));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, 'bin');
   const sdk = join(dir, 'sdk/bin');
@@ -33,7 +33,7 @@ function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillU
     'curl',
     `url="\${@: -1}"; echo "$url" >> '${dir}/urls'; ${down.map((host) => `[[ "$url" != https://${host}/* ]] || exit 22;`).join(' ')} case "$url" in *.c) cat '${dir}/posix.c';; *) cat '${dir}/archive.tgz';; esac`,
   );
-  tool(bin, 'shasum', `if [[ "$*" == *-c* ]]; then cat >/dev/null; echo OK; else echo "${'0'.repeat(64)}  x"; fi`);
+  tool(bin, 'shasum', `if [[ " $* " == *" -c "* ]]; then cat >/dev/null; echo OK; else echo "${'0'.repeat(64)}  x"; fi`);
   tool(sdk, 'clang', `src= out=; while (($#)); do case "$1" in -c) src="$2";; -o) out="$2";; esac; shift; done; cp "$src" "$out"; cp "$src" '${dir}/'compiled-"$(basename "$src")"`);
   const names = Object.keys(members).map((m) => `${m}.c.obj`);
   tool(sdk, 'llvm-ar', `case "$1" in t) printf '%s\\n' ${names.map((n) => `'${n}'`).join(' ')} memcpy.c.obj;; x) shift 2; touch "$@";; *) echo "$*" >> '${dir}/ar';; esac`);
@@ -66,6 +66,12 @@ test('wasi-libc-paths.sh takes posix.c from the source archive when the first ho
   assert.equal(r.status, 0, r.out);
   assert.match(r.urls, /\nhttps:\/\/codeload\.github\.com\/WebAssembly\/wasi-libc\/tar\.gz\/refs\/tags\/wasi-sdk-33\n$/);
   assert.equal(r.posix.match(/errno = ENOENT/g).length, 1);
+});
+
+test('the fake shasum checks only when -c is an argument, not when a folder name has -c in it', (t) => {
+  const r = patch(t, { prefix: 'wasi-libc-paths-c' });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /^wasi-libc-paths: PASS wasm32-wasip1 wasi-sdk-33 0{64} /m);
 });
 
 test('wasi-libc-paths.sh fails on a libc it does not know, and writes nothing', (t) => {
