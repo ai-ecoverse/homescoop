@@ -3,7 +3,7 @@ const FX = {
   'run.sh': ['#!/bin/sh\necho hi\n', 'POSIX shell script, ASCII text executable', 'text/x-shellscript; charset=us-ascii'],
   'data.json': ['{"a": [1, 2, 3], "b": {"c": "d"}}\n', 'JSON text data', 'application/json; charset=us-ascii'],
   'utf8.txt': ['héllo wörld\n', 'Unicode text, UTF-8 text', 'text/plain; charset=utf-8'],
-  'mod.wasm': [Buffer.from('0061736d01000000', 'hex'), 'WebAssembly (wasm) binary module version 0x1 (MVP)', 'application/wasm; charset=binary'],
+  'mod.wasm': [Buffer.from('0061736d01000000', 'hex'), 'WebAssembly (wasm) binary version 0x1 (MVP module)', 'application/octet-stream; charset=binary'],
   empty: ['', 'empty', 'inode/x-empty; charset=binary'],
 };
 
@@ -45,5 +45,5 @@ export default async function (ctx) {
   await exp(['file', '-E', '/root/secret'], 'cone', 1, "/root/secret: ERROR: cannot stat `/root/secret' (Permission denied)\n", '');
   await exp(['file', '/tmp/rootonly'], 'cone', 0, '/tmp/rootonly: regular file, no read permission\n', '');
   await exp(['file', '/root/secret', '/tmp/rootonly'], undefined, 0, `/root/secret:  ${FX['run.sh'][1]}\n/tmp/rootonly: ${FX['run.sh'][1]}\n`, '');
-  console.log("users: cone's file, file -i, file - and file -E in its 0700 home read root's 0644 MAGIC and match file 5.46; root's /root/secret is 'cannot open … (Permission denied)' (-E: ERROR, rc 1), and root's 0600 /tmp/rootonly is 'regular file, no read permission', where root's file reads both");
+  console.log("users: cone's file, file -i, file - and file -E in its 0700 home read root's 0644 MAGIC and match file 5.48; root's /root/secret is 'cannot open … (Permission denied)' (-E: ERROR, rc 1), and root's 0600 /tmp/rootonly is 'regular file, no read permission', where root's file reads both");
 }
