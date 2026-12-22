@@ -27,7 +27,15 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type PetServiceClient interface {
+	// Returns one pet. The errors it can return:
+	//
+	//	NOT_FOUND
+	//	PERMISSION_DENIED
 	GetPet(ctx context.Context, in *GetPetRequest, opts ...grpc.CallOption) (*GetPetResponse, error)
+	// Streams every pet.
+	//   - The order isn't stable, and a pet that is adopted while
+	//     the stream runs may still be sent.
+	//   - An empty shelter sends nothing.
 	ListPets(ctx context.Context, in *ListPetsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListPetsResponse], error)
 }
 
@@ -72,7 +80,15 @@ type PetService_ListPetsClient = grpc.ServerStreamingClient[ListPetsResponse]
 // All implementations must embed UnimplementedPetServiceServer
 // for forward compatibility.
 type PetServiceServer interface {
+	// Returns one pet. The errors it can return:
+	//
+	//	NOT_FOUND
+	//	PERMISSION_DENIED
 	GetPet(context.Context, *GetPetRequest) (*GetPetResponse, error)
+	// Streams every pet.
+	//   - The order isn't stable, and a pet that is adopted while
+	//     the stream runs may still be sent.
+	//   - An empty shelter sends nothing.
 	ListPets(*ListPetsRequest, grpc.ServerStreamingServer[ListPetsResponse]) error
 	mustEmbedUnimplementedPetServiceServer()
 }
