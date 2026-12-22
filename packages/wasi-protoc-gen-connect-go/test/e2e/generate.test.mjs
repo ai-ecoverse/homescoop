@@ -1,6 +1,6 @@
 // End-to-end: protoc-gen-connect-go.wasm as a slicc-kernel command, run as a local
 // plugin by the published @ai-ecoverse/wasi-buf. Its output must match
-// fixtures/golden, which native protoc-gen-connect-go 1.21.0 produced from the same
+// fixtures/golden, which native protoc-gen-connect-go 1.21.1 produced from the same
 // module.
 import assert from 'node:assert/strict'
 import { readdir, readFile } from 'node:fs/promises'
@@ -42,7 +42,7 @@ test('protoc-gen-connect-go runs as a command', async () => {
   try {
     const result = await kernel.run(['protoc-gen-connect-go', '--version'], { cwd: APP })
     assert.equal(result.status, 0, output(result))
-    assert.equal(result.stdout.trim(), '1.21.0')
+    assert.equal(result.stdout.trim(), '1.21.1')
   } finally {
     kernel.terminate()
   }

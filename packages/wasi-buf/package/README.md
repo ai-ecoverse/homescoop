@@ -1,13 +1,13 @@
 # @ai-ecoverse/wasi-buf
 
-[buf](https://buf.build) 1.73, the Protocol Buffers CLI, as a WASI preview1
+[buf](https://buf.build) 1.76, the Protocol Buffers CLI, as a WASI preview1
 command for SLICC: `buf`. Its offline commands run on `@ai-ecoverse/slicc-kernel`
 ≥ 1.30.0, which preopens `/` for it (`"preopenRoot": true`). On slicc-kernel, `host/buf-host.mjs` (loaded through
 `slicc.commands.buf.imports`) also lets it start commands and send HTTP requests:
 local protoc plugins, git inputs, HTTP inputs and the Buf Schema Registry.
 
-`bin/buf.wasm` is built by homescoop from buf's source (v1.73.0, commit
-`8b7368b`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`)
+`bin/buf.wasm` is built by homescoop from buf's source (v1.76.0, commit
+`494aebd`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`)
 and four documented patches, so it is not an upstream buf release:
 
 - `0001`: buf's and two modules' Unix-only files also build for wasip1.
