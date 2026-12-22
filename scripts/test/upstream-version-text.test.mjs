@@ -114,7 +114,7 @@ test('sync --write repairs a stale homescoop.upstream when the version already m
 
 test('sync --write leaves allowed spellings and padded upstreams alone', () => {
   for (const [name, recipeVersion, upstream, text] of [
-    ['wasix-openssh', '10.6.0', '10.6p1', 'OpenSSH 10.6p1 client'],
+    ['wasix-openssh', '10.6.0', '10.6p2', 'OpenSSH 10.6p2 client'],
     ['zip', '3.0.0', '3.0', 'Info-ZIP zip 3.0'],
   ]) {
     const pkg = `{\n  "name": "@ai-ecoverse/${name}",\n  "version": "${recipeVersion}-1",\n  "description": "${text}",\n  "repository": { "type": "git", "url": "git+https://github.com/ai-ecoverse/homescoop.git", "directory": "packages/${name}/package" },\n  "homescoop": { "recipe": "${name}", "upstream": "${upstream}" }\n}\n`;
