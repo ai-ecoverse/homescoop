@@ -23,12 +23,21 @@ groups = Regexp.new(mule.("()()#\x8E\xDA()()"), Regexp::EXTENDED)
 puts "groups=" + [groups.match("ab").size, groups.match(char).size].inspect
 comment = Regexp.new(mule.("a#\x8E\xDAb\nc"), Regexp::EXTENDED)
 puts "comment=" + [comment.match?("ac"), comment.match?(char + "ac"), comment.match?(char + "ab")].inspect
+points = %w[UTF-16LE UTF-16BE UTF-32LE UTF-32BE].map do |enc|
+  ["\\x{1F600}", "[\\x{1F600}]", "\\x{D801}", "[\\x{D801}]", "a\\x{110000}"].map do |src|
+    Regexp.new(src.encode(enc)).match?("\u{1F600}".encode(enc))
+  rescue RegexpError => e
+    e.class
+  end
+end
+puts "code-points=" + points.uniq.inspect
 `;
 
 const WANT = `index=[4, 4, 4, 3, 2, 2, 3, 2]
 rindex=[0, 0, 2, 0, 3]
 groups=[3, 3]
 comment=[true, true, false]
+code-points=[[true, true, RegexpError, RegexpError, RegexpError]]
 `;
 
 export default async function (ctx) {
@@ -38,7 +47,7 @@ export default async function (ctx) {
   for (const user of ['root', 'cone']) {
     const r = await run(['ruby', '/tmp/regexp-search.rb'], { cwd: '/tmp', ...(user === 'cone' && { user }) });
     assert.equal(r.status, 0, `${user}: rc=${r.status} ${r.stdout}${r.stderr}`);
-    assert.equal(r.stdout, WANT, `${user}: String#index and #rindex find a match that starts with .* after an assertion or a newline, and a # comment in an extended pattern hides the same groups for every encoding: got ${r.stdout}`);
+    assert.equal(r.stdout, WANT, `${user}: String#index and #rindex find a match that starts with .* after an assertion or a newline, and a # comment in an extended pattern hides the same groups for every encoding; UTF-16 and UTF-32 patterns take a code point by number and refuse one that Unicode doesn't have: got ${r.stdout}`);
   }
   console.log(`regexp-search: ${WANT.trim().replace(/\n/g, ' | ')} as root and cone`);
 }

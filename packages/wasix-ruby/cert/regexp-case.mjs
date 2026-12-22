@@ -50,12 +50,6 @@ check("backref to the Kelvin sign and NUL") { "k\0\u212a\0".match?(/(k\0)\1/i) }
     check("#{enc} fold match") { re.match?(("x" * 16 + "W" + tail).encode(enc)) }
     check("#{enc} fold no match", false) { re.match?(other) }
   end
-  check("#{enc} surrogate", RegexpError) { Regexp.new("\\x{D801}".encode(enc)) }
-  check("#{enc} past U+10FFFF", RegexpError) { Regexp.new("a\\x{110000}".encode(enc)) }
-  check("#{enc} surrogate in a class", RegexpError) { Regexp.new("[\\x{D801}]".encode(enc)) }
-  face = "\u{1F600}".encode(enc)
-  check("#{enc} code point") { Regexp.new("\\x{1F600}".encode(enc)).match?(face) }
-  check("#{enc} code point in a class") { Regexp.new("[\\x{1F600}]".encode(enc)).match?(face) }
 end
 {"UTF-16LE" => ['\x00\xD8', '\x00\xD8\x00\xDC'], "UTF-16BE" => ['\xD8\x00', '\xD8\x00\xDC\x00']}.each do |enc, (half, pair)|
   check("#{enc} half a pair", RegexpError) { Regexp.new(half.encode(enc)) }

@@ -4,10 +4,10 @@
 
 `cert/meta.json`'s `negatives` run two of the new specs against the published 3.4.11-28 in CI:
 
-- **`cert/regexp-search.mjs`:** `index=[nil, nil, nil, nil, nil, nil, nil, 2]`, `rindex=[nil, nil, nil, 0, 3]`, `groups=[3, 5]`, `comment=[true, false, false]`, against `[4, 4, 4, 3, 2, 2, 3, 2]`, `[0, 0, 2, 0, 3]`, `[3, 3]` and `[true, true, false]` on 3.4.13.
+- **`cert/regexp-search.mjs`:** `index=[nil, nil, nil, nil, nil, nil, nil, 2]`, `rindex=[nil, nil, nil, 0, 3]`, `groups=[3, 5]`, `comment=[true, false, false]`, `code-points=[[true, true, false, false, false]]`, against `[4, 4, 4, 3, 2, 2, 3, 2]`, `[0, 0, 2, 0, 3]`, `[3, 3]`, `[true, true, false]` and `[[true, true, RegexpError, RegexpError, RegexpError]]` on 3.4.13.
 - **`cert/yaml.mjs`:** `libyaml=0.2.5`, `[ ? ]` is a `Psych::SyntaxError`, and 1,500 nested sequences parse.
 
-`cert/regexp-case.mjs` has no negative: 3.4.11-28 doesn't fail it in a stable way, so it isn't run there.
+`cert/regexp-case.mjs` isn't in `negatives`. 3.4.11-28 fails it too (3 of 3 runs on slicc-kernel 1.195.29's Node entry), but ends before it prints its results, so there is no output to compare.
 
 ## 3.4.11-28: OpenSSL 3.5.10 (homescoop#2461)
 
