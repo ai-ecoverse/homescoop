@@ -1,25 +1,43 @@
 --- a/src/main.zig
 +++ b/src/main.zig
-@@ -4839,6 +4839,18 @@
+@@ -4839,6 +4839,36 @@
      \\
  ;
  
 +fn wasiCwdPath(arena: Allocator, environ_map: *const process.Environ.Map) []const u8 {
 +    const wasi = std.os.wasi;
-+    const pwd = environ_map.get("PWD") orelse return "";
-+    if (!fs.path.isAbsolute(pwd)) return "";
++    const cwd = Io.Dir.cwd().handle;
++    var rest = environ_map.get("PWD") orelse return "";
++    if (!fs.path.isAbsolute(rest)) return "";
++    var path: []const u8 = "/";
++    var links: u32 = 0;
++    while (rest.len > 0) {
++        const name = rest[0 .. mem.indexOfScalar(u8, rest, '/') orelse rest.len];
++        rest = rest[@min(name.len + 1, rest.len)..];
++        const next = fs.path.resolve(arena, &.{ path, name }) catch return "";
++        var target: [fs.max_path_bytes]u8 = undefined;
++        var len: usize = undefined;
++        if (wasi.path_readlink(cwd, next.ptr, next.len, &target, target.len, &len) != .SUCCESS) {
++            path = next;
++            continue;
++        }
++        links += 1;
++        if (links > 40) return "";
++        if (fs.path.isAbsolute(target[0..len])) path = "/";
++        rest = fs.path.join(arena, &.{ target[0..len], rest }) catch return "";
++    }
 +    var here: wasi.filestat_t = undefined;
 +    var there: wasi.filestat_t = undefined;
-+    if (wasi.fd_filestat_get(Io.Dir.cwd().handle, &here) != .SUCCESS) return "";
-+    if (wasi.path_filestat_get(Io.Dir.cwd().handle, .{ .SYMLINK_FOLLOW = true }, pwd.ptr, pwd.len, &there) != .SUCCESS) return "";
++    if (wasi.fd_filestat_get(cwd, &here) != .SUCCESS) return "";
++    if (wasi.path_filestat_get(cwd, .{ .SYMLINK_FOLLOW = true }, path.ptr, path.len, &there) != .SUCCESS) return "";
 +    if (here.dev != there.dev or here.ino != there.ino) return "";
-+    return fs.path.resolve(arena, &.{pwd}) catch "";
++    return path;
 +}
 +
  fn cmdInit(gpa: Allocator, arena: Allocator, io: Io, args: []const []const u8, environ_map: *const process.Environ.Map) !void {
      dev.check(.init_command);
  
-@@ -4862,7 +4874,7 @@
+@@ -4862,7 +4892,7 @@
          }
      }
  

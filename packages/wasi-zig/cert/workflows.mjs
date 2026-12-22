@@ -31,6 +31,53 @@ const FILES = {
   'reactor/sq.c': 'int sq(int x) { return x * x; }\n',
 };
 
+const KIT = {
+  'build.zig': [
+    'const std = @import("std");',
+    'pub fn build(b: *std.Build) void {',
+    '    const target = b.standardTargetOptions(.{});',
+    '    const optimize = b.standardOptimizeOption(.{});',
+    '    const word = b.build_root.handle.readFileAlloc(b.graph.io, "assets/word.txt", b.allocator, .limited(64)) catch @panic("assets/word.txt");',
+    '    const mod = b.createModule(.{ .root_source_file = b.path("src/main.zig"), .target = target, .optimize = optimize });',
+    '    mod.addAnonymousImport("word", .{ .root_source_file = b.path("assets/word.txt") });',
+    '    const exe = b.addExecutable(.{ .name = std.mem.trim(u8, word, "\\n"), .root_module = mod });',
+    '    b.installArtifact(exe);',
+    '    b.installFile("assets/word.txt", "share/word.txt");',
+    '    const run = b.addRunArtifact(exe);',
+    '    run.addFileArg(b.path("assets/word.txt"));',
+    '    if (b.args) |args| run.addArgs(args);',
+    '    b.step("run", "Run in the current directory").dependOn(&run.step);',
+    '    for ([_][]const u8{ ".", "assets" }, [_][]const u8{ "run-root", "run-assets" }) |dir, name| {',
+    '        const there = b.addRunArtifact(exe);',
+    '        there.setCwd(b.path(dir));',
+    '        b.step(name, "Run in a directory of the project").dependOn(&there.step);',
+    '    }',
+    '    const tests = b.addTest(.{ .root_module = mod });',
+    '    b.step("test", "Run the tests").dependOn(&b.addRunArtifact(tests).step);',
+    '}',
+    '',
+  ].join('\n'),
+  'src/main.zig': [
+    'const std = @import("std");',
+    'const word = @embedFile("word");',
+    'pub fn main(init: std.process.Init) !void {',
+    '    const cwd = std.Io.Dir.cwd();',
+    '    const args = try init.minimal.args.toSlice(init.arena.allocator());',
+    '    const places = [_][2][]const u8{ .{ "word.txt", "assets" }, .{ "build.zig", "project" }, .{ "here.txt", "deep" } };',
+    '    const place = for (places) |p| {',
+    '        if (cwd.access(init.io, p[0], .{})) |_| break p[1] else |_| {}',
+    '    } else "elsewhere";',
+    '    std.debug.print("word {s}in {s}\\n", .{ word, place });',
+    '    for (args[1..]) |a| std.debug.print("{s} {s}\\n", .{ if (cwd.access(init.io, a, .{})) |_| "file" else |_| "word", std.fs.path.basename(a) });',
+    '}',
+    'test "word" { try std.testing.expectEqualStrings("kit\\n", word); }',
+    '',
+  ].join('\n'),
+  'src/deep/here.txt': 'here\n',
+  'assets/word.txt': 'kit\n',
+};
+const STUB = 'pub fn build(b: *@import("std").Build) void { _ = b; }\n';
+
 function sections(bytes) {
   const out = [];
   let at = 8;
@@ -55,19 +102,19 @@ function sections(bytes) {
 }
 
 export default async function (ctx) {
-  const { run, write, readBytes, read, assert } = ctx;
+  const { run, write, readBytes, read, assert, addUser } = ctx;
   const R = '/home/zw';
   const LIB = '/node_modules/@ai-ecoverse/wasi-zig/lib';
   for (const [path, text] of Object.entries(FILES)) await write(`home/zw/${path}`, text);
   const named = (zon) => /^\s*\.name = .*$/m.exec(zon)?.[0].trim() ?? `no .name line in: ${zon.slice(0, 300)}`;
   const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-2500)}`;
-  const detached = async (tag, cmd, cwd, limitS = 1500) => {
-    const start = await run(['bash', '-c', `rm -f ${tag}.rc; bash -c '${cmd} >${tag}.out 2>${tag}.err; echo $? > ${tag}.rc' </dev/null >/dev/null 2>&1 &`], { cwd });
+  const detached = async (tag, cmd, cwd, { user, limitS = 1500 } = {}) => {
+    const start = await run(['bash', '-c', `rm -f ${tag}.rc; bash -c '${cmd} >${tag}.out 2>${tag}.err; echo $? > ${tag}.rc' </dev/null >/dev/null 2>&1 &`], { cwd, user });
     assert.equal(start.status, 0, `${tag}: start: ${out(start)}`);
     const t0 = Date.now();
     for (;;) {
       await new Promise((r) => setTimeout(r, 2000));
-      const p = await run(['bash', '-c', `[ -s ${tag}.rc ] && { read -r rc < ${tag}.rc; echo "rc=$rc"; echo ---; cat ${tag}.out; echo ---; cat ${tag}.err; }; exit 0`], { cwd });
+      const p = await run(['bash', '-c', `[ -s ${tag}.rc ] && { read -r rc < ${tag}.rc; echo "rc=$rc"; echo ---; cat ${tag}.out; echo ---; cat ${tag}.err; }; exit 0`], { cwd, user });
       const m = /^rc=(\d+)\n---\n([\s\S]*?)---\n([\s\S]*)$/.exec(p.stdout);
       if (m) {
         console.log(`workflows: ${tag} rc ${m[1]} in ${Math.round((Date.now() - t0) / 1000)} s`);
@@ -118,6 +165,55 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `#2715 control: zig init --minimal with a stale PWD: ${out(r)}`);
   const stale = (await read('home/zw/stale/build.zig.zon')) ?? '';
   assert.match(stale, /\.name = \.foo,/, `#2715 control: a PWD that names another directory than . is not taken, so zig init keeps upstream's fallback name, foo, not hello: ${named(stale)}`);
+
+  const erin = await addUser({ name: 'erin' });
+  for (const { who, uid, H, user } of [{ who: 'root', uid: 0, H: R }, { who: 'erin', uid: erin.uid, H: '/home/erin', user: 'erin' }]) {
+    const K = `${H}/kit`;
+    const D = `${K}/src/deep`;
+    const k = (tag, cmd, cwd) => detached(tag, cmd, cwd, { user });
+    for (const [path, text] of Object.entries(KIT)) await write(`${K}/${path}`, text);
+    for (const path of ['decoy/build.zig', 'fetch-kit.2/build.zig', 'fetch-stale/build.zig']) await write(`${H}/${path}`, STUB);
+    r = await run(['bash', '-c', `mkdir -p ${H}/dep_kit ${H}/fetch-kit.2/src ${H}/nobuild && ln -s ../kit/src/deep ${H}/decoy/deep${user ? ` && chown -hR ${uid}:${erin.gid} ${H} && chmod 755 ${H}` : ''}`], { cwd: '/' });
+    assert.equal(r.status, 0, `#2725 ${who}: setup: ${out(r)}`);
+
+    r = await k('sub', 'zig build --summary all', D);
+    assert.equal(r.status, 0, `#2725 ${who}: zig build in kit/src/deep finds kit/build.zig (0029): ${out(r)}`);
+    r = await run(['bash', '-c', `stat -c '%u %n' .zig-cache zig-out/bin/kit.wasm zig-out/share/word.txt; ls -A src/deep`], { cwd: K, user });
+    assert.equal(r.stdout, `${uid} .zig-cache\n${uid} zig-out/bin/kit.wasm\n${uid} zig-out/share/word.txt\nhere.txt\nsub.err\nsub.out\nsub.rc\n`, `#2725 ${who}: the cache and the output are ${who}'s, in the project, not in src/deep: ${out(r)}`);
+    r = await k('subrun', 'zig build run -- alpha', D);
+    assert.equal(r.status, 0, `#2725 ${who}: zig build run from kit/src/deep: ${out(r)}`);
+    assert.equal(r.stderr, 'word kit\nin deep\nfile word.txt\nword alpha\n', `#2725 ${who}: it runs in the current directory, as on Linux, and b.path's file opens from there: ${out(r)}`);
+    r = await k('subtest', 'zig build test --summary all', D);
+    assert.equal(r.status, 0, `#2725 ${who}: zig build test from kit/src/deep: ${out(r)}`);
+    assert.match(r.stderr, /1\/1 tests passed/, `#2725 ${who}: and the test runs: ${out(r)}`);
+    for (const [step, place] of [['run-root', 'project'], ['run-assets', 'assets']]) {
+      for (const [tag, cwd] of [['sub', D], ['top', K]]) {
+        r = await k(`${tag}${step}`, `zig build ${step}`, cwd);
+        assert.equal(r.status, 0, `#2725 ${who}: zig build ${step} (0030) from ${cwd}: ${out(r)}`);
+        assert.equal(r.stderr, `word kit\nin ${place}\n`, `#2725 ${who}: the run step's setCwd is the program's directory: ${out(r)}`);
+      }
+    }
+    r = await k('link', '(cd decoy/deep && zig build run)', H);
+    assert.equal(r.stderr, 'word kit\nin deep\nfile word.txt\n', `#2725 ${who}: through a symlink, the parents are the real directory's, as on Linux, not decoy/build.zig: ${out(r)}`);
+    r = await k('substale', `env PWD=${D} zig build`, `${H}/nobuild`);
+    assert.equal(r.status, 1, `#2725 ${who} control: a PWD that names another directory than . is not taken: ${out(r)}`);
+    assert.match(r.stderr, /no build\.zig file found, in the current directory or any parent directories/, `#2725 ${who} control: and zig build says so, as before: ${out(r)}`);
+
+    r = await k('dep', 'zig init --minimal', `${H}/dep_kit`);
+    assert.equal(r.status, 0, `#2725 ${who}: a package to fetch: ${out(r)}`);
+    r = await k('fetch', 'zig fetch --save ../dep_kit', `${H}/fetch-kit.2`);
+    assert.equal(r.status, 0, `#2725 ${who}: zig fetch --save without a build.zig.zon: ${out(r)}`);
+    const fetched = (await read(`${H}/fetch-kit.2/build.zig.zon`)) ?? '';
+    assert.match(fetched, /\.name = \.fetch_kit_2,/, `#2725 ${who}: the new build.zig.zon has the directory's name (fetch-kit.2 is fetch_kit_2), not foo: ${named(fetched)}`);
+    assert.match(fetched, /\.dep_kit = \.\{\s*\.url = "\.\.\/dep_kit",/, `#2725 ${who}: with the dependency: ${fetched}`);
+    r = await k('fetchsub', 'zig fetch --save=again ../../dep_kit', `${H}/fetch-kit.2/src`);
+    assert.equal(r.status, 0, `#2725 ${who}: zig fetch --save from a subdirectory: ${out(r)}`);
+    assert.match((await read(`${H}/fetch-kit.2/build.zig.zon`)) ?? '', /\.again = \.\{\s*\.url = "\.\.\/\.\.\/dep_kit",/, `#2725 ${who}: saves into the project's build.zig.zon`);
+    r = await k('fetchstale', `env PWD=${H}/fetch-kit.2 zig fetch --save ../dep_kit`, `${H}/fetch-stale`);
+    assert.equal(r.status, 0, `#2725 ${who} control: zig fetch --save with a stale PWD: ${out(r)}`);
+    const unnamed = (await read(`${H}/fetch-stale/build.zig.zon`)) ?? '';
+    assert.match(unnamed, /\.name = \.foo,/, `#2725 ${who} control: a PWD that names another directory keeps upstream's fallback name, foo: ${named(unnamed)}`);
+  }
 
   r = await hidden(`${LIB}/init`, 'noinit', 'zig init', `${R}/noinit`);
   assert.notEqual(r.status, 0, `0020 control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
@@ -226,5 +322,5 @@ export default async function (ctx) {
     assert.deepEqual(called, [], 'without calling WASI');
   }
 
-  console.log('workflows: zig init + zig build/run/test; zig run and zig test; zig cc two units -lm, -g, -c + zig ar rcs + -L. -lu; a reactor with --export=sq');
+  console.log('workflows: zig init + zig build/run/test, also from a subdirectory, and zig fetch --save (root and erin); zig run and zig test; zig cc two units -lm, -g, -c + zig ar rcs + -L. -lu; a reactor with --export=sq');
 }
