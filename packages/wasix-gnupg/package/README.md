@@ -26,7 +26,7 @@ git config --global gpg.program gpg && git commit -S -m signed
 
 GnuPG ended its 2.4 series on 30 June 2026, so this version moves to 2.5, the stable series. Your keys and settings carry over.
 
-**Before you update**, check whether one of these applies to you. GnuPG 2.5 no longer does them. You can go back to 2.4.9-18 with the same `~/.gnupg`: install that version, then run `gpgconf --kill gpg-agent`, so that the 2.5 agent stops too.
+**Before you update**, check whether one of these applies to you. GnuPG 2.5 no longer does them. You can go back to 2.4.9-18 with the same `~/.gnupg`: install that version as root, then run `gpgconf --kill gpg-agent`, so that the 2.5 agent stops too.
 
 - **secp256k1 keys:** 2.5 can't decrypt messages encrypted to a secp256k1 key, or encrypt to one (`Unknown algorithm`). Signing with such a key works. If you have one, decrypt what you still need with 2.4.9-18 first.
 - **Some RSA secret keys made by other programs:** 2.5 can't import a key whose two primes are in the other order. It says `Bad secret key` and stops, so keys after it in the same file aren't imported either. Import the file with 2.4.9-18 and sign or decrypt something with the key once: from then on it works in 2.5. Backups that contain such a key have to be restored with 2.4.9-18, too.
