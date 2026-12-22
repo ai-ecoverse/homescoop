@@ -200,3 +200,13 @@ The cert now boots its kernel with `"users": "enforce"`. The published 2.6.11-1 
   ```
 
   Native `@biomejs/cli-darwin-arm64` 2.6.10 does the same, and its `check --write` formats all three files (`Fixed 3 files`). Native 2.6.11 gives the spec's output: `Checked 4 files`, `Found 1 error` for check, `Checked 2 files` for format, and `Fixed 1 file` with `excluded/skip.ts` and `src/excluded/deep.ts` left as they were.
+
+## 2.6.11-2: /name and name are different files (slicc-kernel#2704, 2026-12-22)
+
+- **What was wrong:** wasi-libc and Rust's std drop the leading slash, so the published 2.6.11-1 opens the working directory's `x.json` for `/x.json`. `biome format --write /x.json` rewrites the working directory's file and reports `Fixed 1 file`. biome turns `../../x.json` into a full name first, so names that lead to `/` go wrong too.
+- **The change:** biome.wasm links a wasi-libc with homescoop's path lookup (`scripts/wasi-libc-paths.sh`), whose getcwd names the real working directory, 0001 no longer changes into it at start, and the command has `"preopenRoot": true`.
+- **Negative:** 2.6.11-1 fails `cert/root-names.mjs` with 44 of 120 rows wrong (slicc-kernel 1.176.2, users enforced): 36 reads, 4 rewrites of the wrong file, 2 `--config-path=/name` and 2 where `/biome.json` isn't found. 2.6.11-2 passes all 120 on 1.176.2 and 1.208.0.
+- **Not a negative:** `cert/cwd.mjs` passes on both versions; it guards the getcwd that replaces 0001's code.
+- **Names with `..`:** biome shortens them before it opens a file, so `/none/../x.json` is `/x.json` even when `/none` doesn't exist. Native `@biomejs/cli-darwin-arm64` 2.6.11 does the same.
+- **New for users:** biome finds a `/biome.json`, as on Linux. One that a user may not read is passed over, and biome uses the project's or its defaults.
+- **Old kernels (known results, not passes):** the same 89 names as root on 1.30.0 and 1.34.1 give 0 wrong rows. On 1.29.2, which ignores `preopenRoot`, 60 are wrong, 30 of them right with 2.6.11-1: every name in `/` or that leads there fails with os error 76.
