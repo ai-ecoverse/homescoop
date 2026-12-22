@@ -36,7 +36,7 @@
  * attested: { pkg: false } }) stands in for GitHub and npm in tests.
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
-import { bodyKind, checkArchiveTree, describe as describeTree, githubArchive, isSourceBody } from './source-tree.mjs';
+import { bodyKind, buildPins, checkArchiveTree, describe as describeTree, expandUrl, githubArchive, isSourceBody, sourceJobs } from './source-tree.mjs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -73,24 +73,6 @@ function recipeJson(name) {
   );
   if (r.status !== 0) throw new Error(r.stderr || `read-recipe ${name}`);
   return JSON.parse(r.stdout);
-}
-
-function splitVersion(v) {
-  const raw = String(v || '');
-  const m = raw.match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:[.-](.+))?$/);
-  if (!m) return { major: '', minor: '', patch: '', extra: '', amal: '' };
-  const major = m[1] || '0';
-  const minor = m[2] || '0';
-  const patch = m[3] || '0';
-  const amal = `${Number(major)}${String(Number(minor)).padStart(2, '0')}${String(Number(patch)).padStart(2, '0')}00`;
-  return { major, minor, patch, extra: m[4] || '', amal };
-}
-
-function expand(template, vars) {
-  return String(template || '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, k) => {
-    if (!(k in vars)) throw new Error(`unknown {{${k}}}`);
-    return vars[k];
-  });
 }
 
 function sha256File(path) {
@@ -239,14 +221,6 @@ function refreshGo(name, recipe, text) {
   return text;
 }
 
-function buildPins(text) {
-  const template = /homescoop_fetch "(https:[^"\s]*\$name[^"\s]*\$ver[^"\s]*)" "\$sha"/.exec(text)?.[1];
-  const listed = template ? [...text.matchAll(/^ {2}"([\w-]+) (\d[\w.]*) ([0-9a-f]{64})"$/gm)].map(([, name, ver, sha]) => ({ url: template.replaceAll('$name', name).replaceAll('$ver', ver), sha })) : [];
-  return [...listed, ...[...text.matchAll(/homescoop_fetch "?(https:[^\s"$]+)"? "?([0-9a-f]{64})\b/g)].map(([, url, sha]) => ({ url, sha }))];
-}
-
-const shippedSha = (wasUrl, was, now) => (text) => (text.includes(wasUrl.split('/').at(-1)) ? text : text.split(was).join(now));
-
 function refreshBuild(name, check) {
   const path = join(root, 'packages', name, 'build.sh');
   if (!existsSync(path)) return null;
@@ -256,7 +230,7 @@ function refreshBuild(name, check) {
   const show = spawnSync('git', ['show', `${resolveBase({ tip: true })}:packages/${name}/build.sh`], { encoding: 'utf8', cwd: root });
   if (show.status !== 0) return null;
   const base = buildPins(show.stdout);
-  const swaps = [];
+  const before = text;
   for (const { url, sha } of pins) {
     const was = base.find((b) => b.sha === sha);
     if (!was || base.some((b) => b.url === url)) continue;
@@ -267,10 +241,9 @@ function refreshBuild(name, check) {
     rmSync(blob.dir, { recursive: true, force: true });
     if (!blob.usable) throw new Error(`${url} is not the source: ${blob.details}. Its sha256 (${blob.digest}) can't become the pin. Nothing was written.`);
     text = text.replace(sha, blob.digest);
-    swaps.push(shippedSha(was.url, sha, blob.digest));
     console.log(`   sha256: ${sha} → ${blob.digest}`);
   }
-  return swaps.length ? { path, text, swaps } : null;
+  return text === before ? null : { path, text };
 }
 
 function refuseOldSource(name, version) {
@@ -295,29 +268,6 @@ function refuseOldSource(name, version) {
     `${name}: version: moved from ${was} to ${version}, but source.url is still ${urls[1]}, so this would build ${was} and call it ${version}. ` +
       'Move source.url (with commit: and tree:) to the new release, or give the source a tag: that follows {{version}}. Nothing was written.'
   );
-}
-
-function sourceJobs(recipe) {
-  const jobs = [];
-  if (recipe.source && recipe.source.url) jobs.push({ key: null, src: recipe.source });
-  for (const [k, v] of Object.entries(recipe.sources || {})) {
-    if (v && typeof v === 'object' && v.url) jobs.push({ key: k, src: v });
-  }
-  return jobs;
-}
-
-function expandUrl(src, version, template = src.url) {
-  const srcVersion = String(src.version || version);
-  const sp = splitVersion(srcVersion);
-  return expand(String(template || ''), {
-    version: srcVersion,
-    major: sp.major,
-    minor: sp.minor,
-    patch: sp.patch,
-    extra: sp.extra || '',
-    amal: String(src.amal || sp.amal),
-    year: String(src.year || ''),
-  });
 }
 
 /** source.mirrors (or sources.<key>.mirrors), expanded like its url. */
@@ -662,7 +612,6 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
   let text = readFileSync(path, 'utf8');
   const version = String(recipe.version || '');
   const swaps = [];
-  const bundled = [];
   if (!check) refuseOldSource(name, version);
 
   for (const job of sourceJobs(recipe)) {
@@ -811,7 +760,6 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
         newSha: digest,
         urlHint: String(src.url || ''),
       });
-      if (job.key && oldSha && baseUrl) bundled.push(shippedSha(baseUrl, oldSha, digest));
       console.log(`   sha256: ${oldSha || '(none)'} → ${digest}`);
       text = pinIntegrity({ name, label, src, url, file: blob.file, text, check, mismatches, why });
     } finally {
@@ -826,12 +774,11 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
   writeFileSync(path, text);
   if (build) writeFileSync(build.path, build.text);
   // A re-pin also names the new commit in package/README.md (repinTag).
-  for (const [file, list] of [['README.md', swaps], ['SOURCES.md', [...bundled, ...(build?.swaps ?? [])]]]) {
-    const shipped = join(root, 'packages', name, 'package', file);
-    if (!list.length || !existsSync(shipped)) continue;
-    const was = readFileSync(shipped, 'utf8');
-    const now = list.reduce((t, swap) => swap(t), was);
-    if (now !== was) writeFileSync(shipped, now);
+  const readme = join(root, 'packages', name, 'package', 'README.md');
+  if (swaps.length && existsSync(readme)) {
+    const was = readFileSync(readme, 'utf8');
+    const now = swaps.reduce((t, swap) => swap(t), was);
+    if (now !== was) writeFileSync(readme, now);
   }
 }
 
