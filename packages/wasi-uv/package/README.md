@@ -49,6 +49,10 @@ Limits in seven:
   cryptography, PyNaCl or bcrypt from source, also when another package
   pulls them in, and name the `@ai-ecoverse/py-*` package to install
   instead.
+- **Files in `/`:** uv also reads `/pyproject.toml` and `/uv.toml`, as in any
+  parent folder, so one you may not read stops uv with `Permission denied`
+  (`--no-config` skips `/uv.toml`; a `[tool.uv.workspace]` table in your
+  project keeps uv from looking for `/pyproject.toml`).
 - **No git dependencies** (uv spawns git through code that cannot spawn on
   WASI yet), no `uv python install`, no `uv self update`.
 - **File locks are record locks** (since 0.13.1-2, homescoop#706): uv's locks
