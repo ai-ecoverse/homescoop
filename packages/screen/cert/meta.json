@@ -6,13 +6,13 @@
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-27",
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
-      "why": "screen needs nothing newer than 5.0.1-16 did; wasm-bash 5.3.0-27 needs 1.130.2",
+      "why": "screen needs nothing newer than 5.0.1-16 did; wasm-bash 5.3.0-25 needs 1.130.2",
       "specs": [
         "checklist.mjs",
         "reattach.mjs",

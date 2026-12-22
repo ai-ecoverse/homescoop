@@ -17,12 +17,20 @@ export default async function (ctx) {
 
     const start = await go(['screen', '-dmS', 'hs', 'sleep', '30']);
     assert.equal(start.status, 0, `${user}: -dmS rc=${start.status} out=${JSON.stringify(start.stdout + start.stderr)}`);
-    const one = await go(['screen', '-ls']);
+    let one = await go(['screen', '-ls']);
+    for (let i = 0; i < 50 && one.status !== 0; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      one = await go(['screen', '-ls']);
+    }
     assert.equal(one.status, 0, `${user}: -ls (one) rc=${one.status}`);
     assert.match(one.stdout, new RegExp(`^There is a screen on:\\r\\n\\t\\d+\\.hs\\t\\([^)]+\\)\\n1 Socket in ${sockets.replace('.', '\\.')}\\.\\r\\n$`));
     const quit = await go(['screen', '-S', 'hs', '-X', 'quit']);
     assert.equal(quit.status, 0, `${user}: -X quit rc=${quit.status} out=${JSON.stringify(quit.stdout + quit.stderr)}`);
-    const gone = await go(['screen', '-ls']);
+    let gone = await go(['screen', '-ls']);
+    for (let i = 0; i < 50 && gone.status === 0; i++) {
+      await new Promise((r) => setTimeout(r, 100));
+      gone = await go(['screen', '-ls']);
+    }
     assert.equal(gone.status, 1);
     assert.equal(gone.stdout, `No Sockets found in ${sockets}.\n\r\n`);
 

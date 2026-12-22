@@ -31,8 +31,9 @@ export default async function (ctx) {
     assert.equal(await sh('screen -S open -X auth off; echo "rc=$?"'), 'rc=0\n', `${user}: auth off still works`);
     await opens('after auth off', 'open');
 
-    await sh('echo "auth on" > .screenrc; screen -dmS rc bash --norc -i; sleep 0.5; rm .screenrc');
+    await sh('echo "auth on" > .screenrc; screen -dmS rc bash --norc -i; sleep 0.5');
     await opens('with auth on in ~/.screenrc', 'rc');
+    await sh('rm .screenrc');
     assert.equal(await sh('for s in open rc; do screen -S $s -X quit; echo "rc=$?"; done'), 'rc=0\nrc=0\n', `${user}: both sessions are still there and quit`);
   }
   console.log('auth: screen -P, auth on with -X and in the command line are refused with a message, auth on in ~/.screenrc turns nothing on, and every session opens without a password, as root and as cone');
