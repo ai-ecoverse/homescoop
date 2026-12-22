@@ -72,7 +72,7 @@
       ]
     },
     "curl-cacert": {
-      "description": "curl's dated extracts of Mozilla's CA certificate store (cacert-YYYY-MM-DD.pem), for tls-engine's roots.der and wasix-openssl-cli's etc/ssl. The page links /ca/cacert-YYYY-MM-DD.pem; the transform keeps the file name, which the recipes' extractVersion reads, and dates it by the end of the day in it, so the wait is never short. A bump also needs the sha256 in packages/tls-engine/recipe.yaml and slicc.tls.roots in its package.json, and in packages/wasix-openssl-cli/recipe.yaml and homescoop.roots in its package.json, each with its next -N; the refresh writes them all (scripts/refresh-cacert-meta.mjs), and each build fails closed until they match.",
+      "description": "curl's dated extracts of Mozilla's CA certificate store (cacert-YYYY-MM-DD.pem), for tls-engine's roots.der and wasix-openssl-cli's etc/ssl. The page links /ca/cacert-YYYY-MM-DD.pem; the transform keeps the file name, which the recipes' extractVersion reads, and dates it by the end of the day in it, so the wait is never short. A bump also needs the sha256 in packages/tls-engine/recipe.yaml and slicc.tls.roots in its package.json, and in packages/wasix-openssl-cli/recipe.yaml and homescoop.roots in its package.json (with its next -N); each build fails closed until they match.",
       "defaultRegistryUrlTemplate": "https://curl.se/docs/caextract.html",
       "format": "html",
       "transformTemplates": [
@@ -380,13 +380,6 @@
         "slicc-kernel-negative"
       ],
       "enabled": false
-    },
-    {
-      "description": "wasi-pnpm's upstream version never automerges: read wasi-pnpm-cargo-test before queueing. That workflow runs the patched pnpm crates' own tests, and ci, the one required check, can't see it, so a red run would not stop a bump that merges by itself (#2641).",
-      "matchFileNames": [
-        "packages/wasi-pnpm/recipe.yaml"
-      ],
-      "automerge": false
     },
     {
       "description": "Renovate has no perl-version datasource: wasix-perl's pin reads Perl's release tags (stable 5.even.N) instead, without touching the recipe.",

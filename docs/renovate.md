@@ -130,6 +130,10 @@ source:
   tree: "dfe36c54…"
 ```
 
+A recipe without `tag:` whose `version:` moves while `source.url` stays fails
+the refresh, because it would build the old source under the new version
+(#2800).
+
 `refresh-recipe-sha.mjs` fetches that tag (`git:`, or the repo in the URL) and,
 when it names another commit than the one pinned, re-pins first: the commit in
 `url:` and `commit:`, `tree:` (the commit's tree) and the short commit in
@@ -335,6 +339,23 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | xxd | `vim/vim` | tags `vX.Y.Z` (vim patch level) |
 | zlib | `madler/zlib` | github-releases |
 
+**Recipes without a comment.** Adding a `# renovate:` line changes recipe.yaml
+and so makes a package publishable. 31 older recipes, and the sources bundled
+inside recipes (sqlite in wasix-python, ncurses in bash) or fetched by a
+`build.sh`, are read by custom managers in `renovate.json` instead (`depType`
+`recipe-source` and `bundled-source`). Their pull requests name the package
+("update dependency sqlite-amalgamation … in wasix-python") and never automerge
+until the coordinator turns it on. Every binaryen and wasix-libc release and an
+emscripten major wait on the dashboard until someone ticks them. A new recipe
+gets a `# renovate:` line.
+
+What can't be tracked, or moves with another package, is in `NOT_TRACKED` in
+`scripts/renovate-audit.mjs`, each with its reason.
+`scripts/test/renovate-audit.test.mjs` fails for a recipe, a bundled source or a
+download in `build.sh` that is neither tracked nor on that list, and for an
+entry nothing needs any more. Our own packages' tarballs aren't checked: the
+builder moves those pins at the next `-N`.
+
 slicc-box64 (Debian 13's `box64` and the amd64 cross libraries, five `.deb`s)
 and wine64-fs (Kron4ek's Wine 10.0 build) have no Renovate pin: box64 moves
 with Debian's archive, and Wine has to stay at 10 until a box64 runs Wine 11
@@ -381,7 +402,8 @@ updates it, when
 - Renovate reads that version as a prerelease, so it offers no newer one;
 - the GitHub repository a pin reads is archived;
 - a leftover branch blocks an update ("PR Edited (Blocked)" in the dashboard);
-- bash has official patches that `packages/bash` doesn't name.
+- bash has official patches that `packages/bash` doesn't name;
+- a recipe, bundled source or download is neither tracked nor in `NOT_TRACKED`.
 
 It closes the issue once everything is fine. It can't see an upstream that moved
 away and left its old, unarchived repository with the version we ship. To run it
