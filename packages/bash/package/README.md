@@ -1,8 +1,8 @@
 # `@ai-ecoverse/wasm-bash`
 
 GNU bash 5.3 at patch level 20, with readline (history, line editing, tab
-completion) for
-slicc's panel terminal. Fork/job control via Asyncify + slicc shims.
+completion) for slicc's panel terminal. Fork/job control via Asyncify + slicc
+shims.
 
 ```bash
 pnpm add -g @ai-ecoverse/wasm-bash
