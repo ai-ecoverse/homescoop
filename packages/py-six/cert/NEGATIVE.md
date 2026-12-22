@@ -2,9 +2,9 @@
 
 ## 1.17.0-5, rebuilt and compared (homescoop#1855, #808)
 
-py-six is rebuilt and compared from 1.17.0-5, with no release. It is off `scripts/reproducible-pending.json`, so a pull request that touches the recipe makes ladder-build build it twice, the second time from another directory, WORK and user, and `reproducible` requires both `package.tgz` to be byte-identical. `npm-parity` compares the build with npm's 1.17.0-5. `scripts/stage-pure-wheel.sh` extracts six-1.17.0-py2.py3-none-any.whl into `lib/python3/site-packages` with no .pyc and sets every mode (755 for directories, 644 for files), and `npm pack` writes fixed mtimes, so neither the build path nor the build time reaches the tarball, and no `same_path:` is needed.
+py-six is rebuilt and compared from 1.17.0-5, with no release. homescoop#2766 took it off `scripts/reproducible-pending.json`, so a pull request that touches the recipe makes ladder-build build it twice, the second time from another directory, WORK and user, and `reproducible` requires both `package.tgz` to be byte-identical. `npm-parity` compares the build with npm's 1.17.0-5. `scripts/stage-pure-wheel.sh` extracts six-1.17.0-py2.py3-none-any.whl into `lib/python3/site-packages` with no .pyc and sets every mode (755 for directories, 644 for files), and `npm pack` writes fixed mtimes, so neither the build path nor the build time reaches the tarball, and no `same_path:` is needed.
 
-On homescoop#2755's runs, host-build and rebuild both give `package.tgz` sha256 `07b74cc91203c7b34d23adc1051e96808a7b6c508282f62dc876fa4acaaa3622`, which is also the sha256 of npm's 1.17.0-5 tarball, and npm-parity says `same`.
+homescoop#2755's reproducible job is the proof: on its runs, host-build and rebuild both give `package.tgz` sha256 `07b74cc91203c7b34d23adc1051e96808a7b6c508282f62dc876fa4acaaa3622`, which is also the sha256 of npm's 1.17.0-5 tarball, and npm-parity says `same`.
 
 **What fails without it:** while py-six is on `scripts/reproducible-pending.json`, `node scripts/classify-touched-packages.mjs` leaves it out of the `rebuild` set, so ladder-build never builds it a second time and nothing compares the two builds.
 
