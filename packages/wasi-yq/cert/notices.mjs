@@ -14,7 +14,7 @@ export default async function (ctx) {
   assert.match(notices, new RegExp(`^yq\\.wasm is yq ${ver.replaceAll('.', '\\.')} \\(MIT; see LICENSE\\)`, 'm'));
   const headings = notices.match(/^## .*$/gm);
   assert.deepEqual(headings, [
-    '## Go 1.27.3 runtime and standard library (BSD-3-Clause)',
+    '## Go 1.27.5 runtime and standard library (BSD-3-Clause)',
     '## github.com/a8m/envsubst v1.4.3 (MIT)',
     '## github.com/agext/levenshtein v1.2.1 (Apache-2.0)',
     '## github.com/alecthomas/participle/v2 v2.1.4 (MIT)',
