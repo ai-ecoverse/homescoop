@@ -89,3 +89,11 @@ procps-ng 4.0.8's NEWS ("pidof: -S '' uses NUL as separator") and pidof(1) say a
 ```text
 AssertionError [ERR_ASSERTION]: pidof -S '' separates PIDs with 5c 30 because upstream procps-ng 4.0.8's src/pidof.c writes the empty separator with printf("\\0"), the two bytes 5c 30, not a NUL (homescoop#2550); got 31303032313030310a
 ```
+
+## 4.0.8-2: the LGPL-2.1 text for libproc2 (homescoop#1885; 2026-12-22)
+
+**The defect:** `COPYING.LIB`, shipped since 4.0.7-6, is the GNU Library General Public License v2 (LGPL-2.0). libproc2's sources say LGPL-2.1-or-later, and no release through 4.0.8-1 carries that text.
+
+**The fix:** build.sh also ships `COPYING.LGPL-2.1`, fetched from `sources.lgpl21` in recipe.yaml and pinned by sha256. The `procps-licences` gate and `cert/licence.mjs` check it next to `LICENSE` and `COPYING.LIB`.
+
+**cert/licence.mjs against the published 4.0.8-1** is a `negatives` row in `cert/meta.json`, so the pull request's `cert` job runs it. It must fail at `package.json files[] lists COPYING.LGPL-2.1`.

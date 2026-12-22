@@ -4,7 +4,7 @@ Date: Sat, 7 Nov 2026 02:10:00 +0100
 Subject: [PATCH 18/21] files: refuse fnox files and set/get --file on WASI
 
 diff --git a/src/commands/get.rs b/src/commands/get.rs
-index 84785d3..a80f6e8 100644
+index c058565..2205edf 100644
 --- a/src/commands/get.rs
 +++ b/src/commands/get.rs
 @@ -75,12 +75,22 @@ impl GetCommand {
