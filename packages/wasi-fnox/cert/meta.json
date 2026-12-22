@@ -90,7 +90,7 @@
   ],
   "extra_kernels": [
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.207.0",
+      "kernel": "@ai-ecoverse/slicc-kernel@1.208.0",
       "why": "a current kernel beside the 1.175.0 floor: the modes of the files fnox writes, what another user can read, and 1.53.0's rows",
       "specs": [
         "modes.mjs",
