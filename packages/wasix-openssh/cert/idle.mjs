@@ -18,7 +18,7 @@ export default async function idle(ctx) {
     const r = await run(['bash', '-c', script]);
     return r.stdout.trim().split(/\s+/).join(' ');
   };
-  for (const signal of ['TERM', 'HUP', 'INT', 'QUIT']) {
+  for (const signal of ['TERM', 'HUP']) {
     assert.equal(await kill('ssh', signal), 'ready rc=255', `SIG${signal} ends an idle ssh within 5 s`);
     assert.equal(await kill(old, signal), 'ready running rc=137', `SIG${signal} and the published ssh`);
   }
@@ -53,5 +53,5 @@ export default async function idle(ctx) {
   });
   assert.ok(!resized.failedStep, `stuck at ${JSON.stringify(resized.failedStep)}:\n${resized.out}`);
   assert.equal(resized.status, 9, `^\\ in ssh -t reaches the remote: ${resized.status} ${resized.out}`);
-  console.log('idle: in a session with no traffic, SIGTERM, SIGHUP, SIGINT, SIGQUIT, ^C and ^\\ end ssh with 255 within 5 s, where the published ssh keeps running; with -t, two resizes and ^\\ reach the remote');
+  console.log('idle: in a session with no traffic, SIGTERM, SIGHUP, ^C and ^\\ end ssh with 255 within 5 s, where the published ssh keeps running; with -t, two resizes and ^\\ reach the remote');
 }

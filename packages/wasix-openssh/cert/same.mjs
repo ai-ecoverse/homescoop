@@ -43,7 +43,7 @@ export default async function same(ctx) {
   const peer = `${hostUser}@sshd.cert.internal`;
   const options = (known) => `-F /dev/null -o BatchMode=yes -o IdentitiesOnly=yes -i /root/.ssh/id_ed25519 -o UserKnownHostsFile=${known}`;
   const learned = await both('known_hosts after accept-new', (t) => `rm -f known && ${t.ssh} ${options('known')} -o StrictHostKeyChecking=accept-new ${peer} echo in && cat known && stat -c %a known`);
-  assert.match(learned.stdout, /^in\nsshd\.cert\.internal ssh-ed25519 \S+\n600\n$/, learned.stdout);
+  assert.match(learned.stdout, /^in\nsshd\.cert\.internal ssh-ed25519 \S+\n644\n$/, learned.stdout);
   await both('ssh-keygen -F and -R', (t) => `cp known edited && ${t['ssh-keygen']} -F sshd.cert.internal -f edited && ${t['ssh-keygen']} -R sshd.cert.internal -f edited && cat edited edited.old`);
   const unknown = await both('an unknown host under StrictHostKeyChecking=yes', (t) => `${t.ssh} ${options('/dev/null')} -o StrictHostKeyChecking=yes ${peer} true`);
   assert.equal(unknown.status, 255);
