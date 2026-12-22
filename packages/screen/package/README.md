@@ -41,3 +41,5 @@ terminal only once it has been restarted.
   Detached for its original terminal.
 - `screen -Q windows` on a detached session prints nothing, as in upstream
   screen. Pass a format instead: `screen -Q windows '%n %t'`.
+- Password protection (`auth on`, `screen -P`) is refused: there is no password
+  that screen could check here. Your sessions are private to your user anyway.

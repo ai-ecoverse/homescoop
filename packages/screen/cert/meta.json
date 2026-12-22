@@ -34,6 +34,7 @@
     "cert/unicode.mjs (5.0.4-1), as root and as cone: letters with combining accents, a wide character and an emoji in a UTF-8 window reach the terminal as they are",
     "cert/clipboard.mjs (5.0.4-1), as root and as cone: a program in a window can set the terminal's clipboard (OSC 52)",
     "cert/multiuser.mjs (5.0.4-1): cone turns multiuser on and its home and socket directory stay 700; dan's -ls, -X and -x each get 'Must run suid root for multiuser support.', rc 1, and the session goes on; root's -X changes nothing before acladd root and works after it; multiuser off and quit work",
+    "cert/auth.mjs (5.0.4-1, homescoop#2865), as root and as cone: screen -P is refused, rc 1, and starts nothing; -X auth on and auth on in the command line (C-a :) say 'This screen can't check passwords, so authentication stays off.' (-X: rc 1); auth on through -X eval or in ~/.screenrc turns nothing on; after each, screen -r opens the session without a password; auth off is still rc 0",
     "cert/query.mjs (homescoop#662), as root and as cone: screen -Q windows lists the windows of an attached session and, as upstream, nothing on a detached one; -Q windows '%n %t|' and -Q title answer in both cases",
     "cert/stuff-log.mjs (homescoop#1485), as root and as cone: screen -L -Logfile F -dmS L bash --norc; -X stuff 'echo logged-$((6*7))\\n' runs it in the window; -X hardcopy H and the -L log both hold a logged-42 line after -X quit and are 644, owned by the user",
     "users (users enforce, 5.0.1-10): screen links the slicc credentials and keeps each user's sockets in ~/.screen (700; the package no longer sets SCREENDIR=/tmp/screens). scoop-a starts a session first, then cone starts one too (rc 0); each -ls lists only its own; scoop-a gets 'Permission denied' on cone's ~/.screen, and its -X quit, -r and -x of cone's session find nothing, and the same for cone towards scoop-a; each quits its own. 5.0.1-9: whoever starts first owns /tmp/screens (700), and the other user's -dmS fails silently (NEGATIVE.md)",
@@ -66,6 +67,17 @@
       ],
       "expect": "root: a program in a window can set the terminal's clipboard",
       "why": "new in screen 5.0.4"
+    },
+    {
+      "version": "5.0.1-16",
+      "specs": [
+        "auth.mjs"
+      ],
+      "expect": "root: screen -P is refused and starts nothing",
+      "why": "5.0.1-16 turns authentication on, and no password is accepted (homescoop#2865)"
     }
-  ]
+  ],
+  "patches": {
+    "no-auth.patch": "auth.mjs: this build has no PAM, no shadow passwords and no password check in the kernel, so screen refuses to turn authentication on; 5.0.1-16 turns it on and no password is accepted (NEGATIVE.md)"
+  }
 }
