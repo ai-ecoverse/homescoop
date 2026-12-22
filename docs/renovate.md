@@ -63,7 +63,8 @@ It picks an open PR by Renovate (not a draft, not from a fork, on a
 are all Renovate's and whose `recipe-sha` check failed on that head. For each,
 in a temporary worktree, it rebases onto main (so the branch's own scripts,
 which the `recipe-sha` job runs, are main's), runs the printed command for each
-touched recipe with `RECIPE_SHA_BASE=origin/main` (and, for an unkernel bump,
+touched recipe with `RECIPE_SHA_BASE=origin/main`, then
+`scripts/refresh-cert-version.mjs <pkg>` (below) (and, for an unkernel bump,
 `scripts/refresh-unkernel-meta.mjs`, for an azure-cli bump,
 `scripts/refresh-azure-cli-lock.mjs`, and for a bump of tls-engine or
 wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, all below), and commits only
@@ -71,7 +72,8 @@ wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, all below), and commits on
 `README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
 and the images' `package/LICENSE`; for azure-cli also
 `packages/azure-cli/wheels.lock`; for wasix-openssl-cli also
-`package/SOURCES.md`) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
+`package/SOURCES.md`; and the specs, tests and `cert/meta.json` that named the
+old version) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
 Renovate keeps rebasing the branch; a Renovate rebase drops the commit and the
 next run writes it again). It pushes with `--force-with-lease` against the head
 it read, so a push that races Renovate or a queued PR is refused and retried
@@ -156,6 +158,39 @@ version or has no sha256/sha384/sha512 integrity. `--check` and
 without `integrity:`, and any source that isn't an npm registry tarball, is
 left as it was. Before #2409 the refresh rewrote only sha256, so every unkernel
 bump arrived with the old version's integrity and failed in host-build (#2407).
+
+**The version in a package's own tests moves too (#2813).** Many specs name
+their package's upstream version (`/^file-5\.46$/m`), so a bump used to fail
+its cert until someone edited the spec. `node scripts/refresh-cert-version.mjs <pkg>`
+(through `gate.mjs`, `cert-version: PASS`) takes the old version from
+`RECIPE_SHA_BASE` (`origin/main` by default) and the new one from the recipe,
+and writes the new one in `cert/` and `test/` scripts, after the tool's name in
+`test/fixtures/`, and in the `cert/meta.json` checklist lines that say what a
+command prints. The
+cert still proves the version: it passes only if the program prints the one
+the recipe asks for. For a bump by hand, run it after the version sync.
+
+It replaces only the whole version, never part of a longer number, a date, a
+size or a hash. It prints one line for each mention it moved, and one for each
+it left, with the reason: a comment, prose about another build ("as native
+tree 2.3.2 prints"), a place where it isn't sure the number is the version, or
+an entry in `scripts/cert-version-exceptions.json`. When it changes nothing
+although the version is there, its last line says so. `X.Y.Z-N` releases,
+`negatives` and `NEGATIVE.md` are history and stay. `--list` prints every line
+that would move. `scripts/test/cert-version.test.mjs` tries a bump of every
+recipe, and fails for a mention the refresh can't move.
+
+These six need an edit by hand as well, because the same check also has a value
+that isn't the version:
+
+| package | what to edit |
+| --- | --- |
+| js-v86 | `cert/checklist.mjs`, and its line in `cert/meta.json`: the short commit in `copy/v86@…` is the new `sources.upstream.commit` |
+| llvm-emscripten | `test/check.mjs`: `source.commit`, in the `llvm_commit` check and in `clang --version`; the short commit in two `cert/meta.json` lines |
+| screen | `cert/checklist.mjs`, and its line in `cert/meta.json`: the "build on" date is the recipe's `source.epoch` in UTC, the newest file's time in the tarball. screen prints the month where the minutes belong (15:42:28 in May is `15:05:28`) |
+| wasi-gh | `cert/checklist.mjs` and `test/e2e/gh.test.mjs`: the release date is the recipe's `build.date` |
+| wasix-php | `cert/checklist.mjs`, and its line in `cert/meta.json`: "built:" is the time of `main/php_version.h` in the tarball, in UTC, and Zend Engine's version (4.5.13 in PHP 8.5.13); `cert/licence.mjs`: the first eight digits of `source.sha256` |
+| wasix-python | `cert/cpython-3153.mjs`: the version as numbers (`[3, 15, 3]` and `micro`), and the pip and expat versions the release bundles |
 
 **An unkernel bump refreshes the release's metadata too.** wasm-unkernel,
 slicc-alpine and slicc-debian carry values from the unkernel release itself,
