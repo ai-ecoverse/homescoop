@@ -35,12 +35,10 @@ JOBS="${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || 
 ZLIB_PREFIX="$DEPS/wasix-zlib/package"
 OPENSSL_PREFIX="$DEPS/wasix-openssl/package"
 
-# wasix-sysroot -43 (install-wasixcc's default is older): -40's dlmalloc uses
-# the initial memory (recipe.yaml wasm.initial-memory), -41/-43 relative paths
-# through the cwd descriptor. Literal values, so cert-review's input rule can
-# read them; they must match the recipe's toolchain.wasix_sysroot.
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-43
-export HOMESCOOP_WASIX_SYSROOT_SHA=e5ecaf322715916aa0f2fc5cc873ead73e9258b13b22aac9ffc9660c9a1e3668
+# Literal values, so cert-review's input rule can read them; they must match
+# the recipe's toolchain.wasix_sysroot.
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-47
+export HOMESCOOP_WASIX_SYSROOT_SHA=be8533fcbc86066acf4766ab6983eb38973b5629ca2f5447246f80f2d55e9166
 field() { node "$HOMESCOOP_ROOT/scripts/read-recipe.mjs" wasix-php --field "$1"; }
 [[ "$HOMESCOOP_WASIX_SYSROOT_VERSION" == "$(field toolchain.wasix_sysroot)" && "$HOMESCOOP_WASIX_SYSROOT_SHA" == "$(field toolchain.wasix_sysroot_sha256)" ]] \
   || { echo "homescoop wasix-php: build.sh's wasix-sysroot pin isn't recipe.yaml's toolchain.wasix_sysroot" >&2; exit 1; }
