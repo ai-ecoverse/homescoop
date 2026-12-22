@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-m4",
-  "version": "1.4.20-7",
+  "version": "1.4.21-1",
   "description": "GNU m4, the macro processor autoconf runs.",
   "license": "GPL-3.0-or-later",
   "engines": {
@@ -24,7 +24,7 @@
   },
   "homescoop": {
     "recipe": "wasix-m4",
-    "upstream": "1.4.20"
+    "upstream": "1.4.21"
   },
   "slicc": {
     "abi": "wasi",

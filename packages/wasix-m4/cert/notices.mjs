@@ -11,7 +11,7 @@ export default async function (ctx) {
     assert.ok(notices.includes(text), `THIRD-PARTY-NOTICES.md carries ${JSON.stringify(text)}`);
   }
   const sources = await read(`${PKG}/SOURCES.md`);
-  assert.ok(sources && /m4-1\.4\.20\.tar\.xz/.test(sources) && /patches\/getlocalename-wasix\.patch/.test(sources), `SOURCES.md names the tarball and the patch: ${sources}`);
+  assert.ok(sources && /m4-1\.4\.21\.tar\.xz/.test(sources) && /patches\/getlocalename-wasix\.patch/.test(sources), `SOURCES.md names the tarball and the patch: ${sources}`);
   const patch = await read(`${PKG}/patches/getlocalename-wasix.patch`);
   assert.ok(patch && /^(diff |--- )/m.test(patch), 'patches/getlocalename-wasix.patch ships beside SOURCES.md');
   const named = pkg.description.match(/wasix-sysroot (2025\.9\.30-\d+)/)?.[1];

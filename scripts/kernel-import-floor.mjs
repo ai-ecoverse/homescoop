@@ -10,8 +10,10 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const TABLE = 'scripts/kernel-import-floors.json';
 const MAGIC = 0x6d736100;
 const KEYS = 'kernel,module,name,why';
+const KERNEL_MODE = 'kernel';
+const KINDS = ['function', 'table', 'memory', 'global', 'tag'];
 export const EXCEPTION = 'belowImportFloor';
-const RECIPE = /^[a-z0-9][a-z0-9._-]*$/;
+export const RECIPE = /^[a-z0-9][a-z0-9._-]*$/;
 const CERT_KERNEL = /^@ai-ecoverse\/slicc-kernel@(.+)$/;
 
 export function parseTable(text) {
@@ -21,8 +23,10 @@ export function parseTable(text) {
   return list.map((e, i) => {
     const at = `${TABLE}[${i}]`;
     if (!e || typeof e !== 'object' || Array.isArray(e)) throw new Error(`${at} is not an object`);
-    const keys = Object.keys(e).sort().join(',');
+    const { mode, ...rest } = e;
+    const keys = Object.keys(rest).sort().join(',');
     if (keys !== KEYS) throw new Error(`${at} has the keys ${keys}, not ${KEYS}`);
+    if (mode !== undefined && mode !== KERNEL_MODE) throw new Error(`${at}.mode is ${JSON.stringify(mode)}, not ${JSON.stringify(KERNEL_MODE)}`);
     for (const k of ['module', 'name', 'why']) {
       if (typeof e[k] !== 'string' || !e[k].trim()) throw new Error(`${at}.${k} must be a non-empty string`);
     }
@@ -31,7 +35,7 @@ export function parseTable(text) {
     const key = `${e.module}.${e.name}`;
     if (seen.has(key)) throw new Error(`${at}: ${key} is listed twice`);
     seen.add(key);
-    return { module: e.module, name: e.name, kernel: e.kernel, why: e.why };
+    return { module: e.module, name: e.name, kernel: e.kernel, why: e.why, ...(mode ? { mode } : {}) };
   });
 }
 
@@ -106,7 +110,7 @@ export function wasmImports(buf) {
         byte();
         leb();
       } else throw new Error(`import ${module}.${name} has an unknown kind ${kind}`);
-      out.push({ module, name });
+      out.push({ module, name, kind: KINDS[kind] });
     }
     if (p !== end) throw new Error(`the import section is ${size} bytes, its entries ${size - (end - p)}`);
     return out;
@@ -165,7 +169,7 @@ function rangeProblem(range, floor) {
   }
 }
 
-const listed = (files) => (files.length > 3 ? `${files.slice(0, 3).join(', ')} and ${files.length - 3} more` : files.join(', '));
+export const listed = (files) => (files.length > 3 ? `${files.slice(0, 3).join(', ')} and ${files.length - 3} more` : files.join(', '));
 
 export function loadCert(manifest, dir = root) {
   const recipe = manifest?.homescoop?.recipe;
@@ -208,7 +212,7 @@ export function check({ manifest, modules, table, cert = null }) {
   const declared = exceptionsOf(cert);
   problems.push(...declared.problems);
   const needs = [];
-  for (const entry of table) {
+  for (const entry of table.filter((e) => e.mode !== KERNEL_MODE)) {
     const key = `${entry.module}.${entry.name}`;
     const files = read.filter((m) => m.imports.some((i) => i.module === entry.module && i.name === entry.name)).map((m) => m.file);
     if (!files.length) continue;
@@ -285,25 +289,39 @@ export function scan(dir) {
   return modules;
 }
 
+export function openPackage(target) {
+  const pkg = resolve(target);
+  if (lstatSync(pkg).isDirectory()) return { pkg, close: () => {} };
+  const work = mkdtempSync(join(tmpdir(), 'kernel-import-floor-'));
+  const close = () => rmSync(work, { recursive: true, force: true });
+  try {
+    execFileSync('tar', ['-xzf', pkg, '-C', work]);
+    if (!existsSync(join(work, 'package'))) throw new Error(`${target} has no package/ directory`);
+  } catch (err) {
+    close();
+    throw err;
+  }
+  return { pkg: join(work, 'package'), close };
+}
+
+export function readManifest(pkg, target) {
+  const file = join(pkg, 'package.json');
+  if (!existsSync(file)) throw new Error(`${target} has no package.json`);
+  return JSON.parse(readFileSync(file, 'utf8'));
+}
+
 export function main(argv, dir = root) {
   const [target, ...rest] = argv;
   if (!target || rest.length) {
     console.error('usage: kernel-import-floor.mjs <package.tgz | package dir>');
     return 2;
   }
-  let work = null;
+  let opened = null;
   let label = target;
   try {
-    let pkg = resolve(target);
-    if (!lstatSync(pkg).isDirectory()) {
-      work = mkdtempSync(join(tmpdir(), 'kernel-import-floor-'));
-      execFileSync('tar', ['-xzf', pkg, '-C', work]);
-      pkg = join(work, 'package');
-      if (!existsSync(pkg)) throw new Error(`${target} has no package/ directory`);
-    }
-    const pj = join(pkg, 'package.json');
-    if (!existsSync(pj)) throw new Error(`${target} has no package.json`);
-    const manifest = JSON.parse(readFileSync(pj, 'utf8'));
+    opened = openPackage(target);
+    const { pkg } = opened;
+    const manifest = readManifest(pkg, target);
     label = `${manifest.name ?? target}@${manifest.version ?? '?'}`;
     const lines = verdictLines(label, check({ manifest, modules: scan(pkg), table: loadTable(dir), cert: loadCert(manifest, dir) }));
     const ok = lines.at(-1).startsWith('kernel-import-floor: PASS');
@@ -313,7 +331,7 @@ export function main(argv, dir = root) {
     console.log(`kernel-import-floor: FAIL ${label}: ${err.message}`);
     return 1;
   } finally {
-    if (work) rmSync(work, { recursive: true, force: true });
+    opened?.close();
   }
 }
 
