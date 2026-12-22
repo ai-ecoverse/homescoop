@@ -32,12 +32,23 @@ while read -r crate; do
 done < <(node "$CHECK" crates "$PATCHES")
 ((${#packages[@]})) || { echo "wasi-pnpm-cargo-test: FAIL the patches change no crate"; exit 1; }
 
+NEXTEST=0.9.154
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) nextest_arch=x86_64-unknown-linux-gnu nextest_sha=4168dffaa1d41dd9490c7027e4f59fe654d0a139cebcc96bf418d42c7c4b0e31 ;;
+  *) echo "wasi-pnpm-cargo-test: FAIL no cargo-nextest pin for $(uname -sm)"; exit 1 ;;
+esac
+NEXTEST_TGZ="$WORK/cargo-nextest-$NEXTEST-$nextest_arch.tar.gz"
+homescoop_fetch "https://github.com/nextest-rs/nextest/releases/download/cargo-nextest-$NEXTEST/$(basename "$NEXTEST_TGZ")" "$nextest_sha" "$NEXTEST_TGZ"
+mkdir -p "$WORK/bin"
+tar -xzf "$NEXTEST_TGZ" -C "$WORK/bin"
+export PATH="$WORK/bin:$PATH"
+
 export CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
-cargo_test=(cargo "+$RUST" test --locked "${packages[@]}" --lib --bins)
-echo "== ${cargo_test[*]}"
+nextest=(cargo "+$RUST" nextest run --locked "${packages[@]}" --lib --bins)
+echo "== ${nextest[*]}"
 cd "$SRC"
 start=$SECONDS
-"${cargo_test[@]}" --no-run
+"${nextest[@]}" --no-run
 built=$SECONDS
 
 SANDBOX="$WORK/pnpm-cargo-test-home"
@@ -48,6 +59,6 @@ LOG="$WORK/pnpm-cargo-test.log"
 status=0
 env HOME="$SANDBOX" XDG_CONFIG_HOME="$SANDBOX/config" XDG_CACHE_HOME="$SANDBOX/cache" \
   PNPM_CONFIG_CI=false PNPM_CONFIG_NPMRC_AUTH_FILE="$SANDBOX/config/npmrc" PNPM_TEST_NPMRC_AUTH_FILE="$SANDBOX/config/npmrc" \
-  "${cargo_test[@]}" --no-fail-fast 2>&1 | tee "$LOG" || status=$?
+  "${nextest[@]}" --no-fail-fast --status-level pass --final-status-level fail 2>&1 | tee "$LOG" || status=$?
 echo "== built in $((built - start))s, tested in $((SECONDS - built))s"
 node "$CHECK" verdict "$PATCHES" "$LOG" "$status"

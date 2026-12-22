@@ -28,34 +28,28 @@ export function patchTests(patches) {
 
 export function parse(log) {
   const crates = new Map();
-  const passed = new Set();
   const failed = [];
-  let current = null;
   for (const line of log.split('\n')) {
-    const running = /^\s+Running unittests \S+ \(\S*\/deps\/([\w-]+)-[0-9a-f]+\)/.exec(line);
-    if (running) current = running[1];
-    const test = /^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED)$/.exec(line);
-    if (test?.[2] === 'ok') passed.add(test[1].split('::').at(-1));
-    else if (test) failed.push(`${current}: ${test[1]}`);
-    const result = /^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;.* finished in ([\d.]+)s$/.exec(line);
-    if (!result) continue;
-    const [p, f, i, s] = result.slice(1).map(Number);
-    crates.set(current, { passed: p, failed: f, ignored: i, seconds: s });
-    current = null;
+    const m = /^\s+([A-Z][A-Z-]*)\s+\[[^\]]*\]\s+(?:\(\s*\d+\/\d+\)\s+)?(\S+)\s+(\S+)$/.exec(line);
+    if (!m) continue;
+    const [, outcome, crate, test] = m;
+    if (outcome === 'PASS' || outcome === 'LEAK') crates.set(crate, (crates.get(crate) ?? new Set()).add(test));
+    else if (outcome !== 'SLOW') failed.push(`${crate} ${test}: ${outcome}`);
   }
-  return { crates, passed, failed };
+  const summary = /^\s+Summary \[\s*([\d.]+)s\] (\d+) tests? run: (\d+) passed/m.exec(log);
+  return { crates, failed: [...new Set(failed)], summary: summary && { seconds: Number(summary[1]), run: Number(summary[2]), passed: Number(summary[3]) } };
 }
 
 export function judge({ log, status, patches }) {
-  const { crates, passed, failed } = parse(log);
-  const problems = failed.map((name) => `${name} failed`);
-  for (const crate of patchedCrates(patches)) {
-    const row = crates.get(crate.replaceAll('-', '_'));
-    if (!row?.passed) problems.push(`${crate}: no unit test ran`);
-  }
+  const { crates, failed, summary } = parse(log);
+  const problems = [...failed];
+  const passed = new Set([...crates.values()].flatMap((tests) => [...tests].map((name) => name.split('::').at(-1))));
+  for (const crate of patchedCrates(patches)) if (!crates.get(crate)?.size) problems.push(`${crate}: no unit test passed`);
   for (const name of patchTests(patches)) if (!passed.has(name)) problems.push(`${name}: a patch adds this test and it did not pass`);
-  if (status !== 0 && !failed.length) problems.push(`cargo test exited ${status}`);
-  return { crates, problems };
+  if (!summary) problems.push('no test summary');
+  else if (summary.passed !== summary.run) problems.push(`${summary.passed} of ${summary.run} tests passed`);
+  if (status !== 0) problems.push(`cargo nextest exited ${status}`);
+  return { crates, summary, problems };
 }
 
 function readPatches(dir) {
@@ -68,16 +62,15 @@ function main([command, dir, log, status]) {
     return;
   }
   if (command !== 'verdict' || !dir || !log || !/^\d+$/.test(status ?? '')) {
-    console.error('usage: wasi-pnpm-cargo-test.mjs crates <patches> | verdict <patches> <log> <cargo exit status>');
+    console.error('usage: wasi-pnpm-cargo-test.mjs crates <patches> | verdict <patches> <log> <nextest exit status>');
     process.exit(2);
   }
   const patches = readPatches(dir);
-  const { crates, problems } = judge({ log: readFileSync(log, 'utf8'), status: Number(status), patches });
-  const rows = [...crates].map(([name, r]) => `${name}: ${r.passed} passed, ${r.failed} failed, ${r.ignored} ignored in ${r.seconds}s`);
-  const total = [...crates.values()].reduce((sum, r) => sum + r.passed, 0);
+  const { crates, summary, problems } = judge({ log: readFileSync(log, 'utf8'), status: Number(status), patches });
+  const rows = [...crates].map(([name, tests]) => `${name}: ${tests.size} passed`);
   const verdict = problems.length
     ? [...problems.map((p) => `::error::${GATE}: ${p}`), `${GATE}: FAIL ${problems.length} problem(s)`]
-    : [`${GATE}: PASS ${total} tests, the patches' own among them: ${patchTests(patches).join(', ')}`];
+    : [`${GATE}: PASS ${summary.passed} tests in ${summary.seconds}s, the patches' own among them: ${patchTests(patches).join(', ')}`];
   for (const line of [...rows, ...verdict]) console.log(line);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${[...rows, ...verdict].map((l) => `- ${l}`).join('\n')}\n`);
   if (problems.length) process.exitCode = 1;
