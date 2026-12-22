@@ -46,10 +46,25 @@ function splitBundle(bundle) {
   return ders;
 }
 
-const chains = RECORDED.chains.map((c) => {
-  const certs = readFileSync(join(CHAINS, c.file), 'utf8').match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g).map((p) => new X509Certificate(p));
+const readCerts = (file) => readFileSync(join(CHAINS, file), 'utf8').match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g).map((p) => new X509Certificate(p));
+const readChain = (c) => {
+  const certs = readCerts(c.file);
   return { ...c, certs, ders: certs.map((x) => x.raw) };
-});
+};
+const chains = RECORDED.chains.map(readChain);
+const removed = RECORDED.removed.chains.map(readChain);
+const removedRoots = readCerts(RECORDED.removed.roots);
+const label = (c) => `${commonName(c)} (${keyName(c)})`;
+
+function walkServed(chain, trusted) {
+  const walked = [chain.certs[0]];
+  for (let c = chain.certs[0]; !(c.issuer === trusted.subject && c.verify(trusted.publicKey)); ) {
+    c = chain.certs.find((x) => !walked.includes(x) && x.subject === c.issuer && c.verify(x.publicKey));
+    assert.ok(c, `${chain.file}: no served certificate continues the path at ${walked.at(-1).subject}`);
+    walked.push(c);
+  }
+  return walked;
+}
 
 class Engine {
   constructor(m) {
@@ -247,7 +262,7 @@ after(() => {
 
 const rootsWithout = (...sha256s) => rootDers.filter((d) => !sha256s.includes(sha256hex(d)));
 
-async function connect(store, servername, port) {
+async function connect(store, servername, port, time) {
   const m = engine.m;
   const s = engine.with(Buffer.from(servername), (n) => m._tls_client_new(store, n, 0, 0, 0));
   assert.ok(s, `tls_client_new: ${engine.strerror(m._tls_last_error())}`);
@@ -272,7 +287,7 @@ async function connect(store, servername, port) {
   };
   let result;
   for (;;) {
-    result = engine.at(AT, () => m._tls_handshake(s));
+    result = engine.at(time, () => m._tls_handshake(s));
     flush();
     if (result !== 0) break;
     if (!chunks.length && !ended) await new Promise((r) => (wake = r));
@@ -293,9 +308,9 @@ async function connect(store, servername, port) {
   return { result, verify };
 }
 
-async function attempt(chain, version, { store, servername = chain.host, ders = chain.ders }) {
+async function attempt(chain, version, { store, servername = chain.host, ders = chain.ders, time = AT }) {
   const srv = await recordedServer(ders, version, chain.leaf);
-  const got = await connect(store, servername, srv.port);
+  const got = await connect(store, servername, srv.port, time);
   const [seen] = await Promise.all(srv.connections);
   return { ...got, alerts: seen.alerts, hello: seen.hello };
 }
@@ -310,7 +325,7 @@ describe('real public chains against the bundled roots.der, served from a local 
     assert.ok(chains.some((c) => c.leaf.startsWith('rsa') && c.root.key.startsWith('ecdsa')), 'an RSA leaf under an ECDSA root');
     assert.ok(chains.some((c) => c.leaf.startsWith('ecdsa') && c.root.key.startsWith('rsa')), 'an ECDSA leaf under an RSA root');
     assert.ok(chains.filter((c) => c.crossSigned).length >= 2, 'chains whose cross-signed intermediate reaches a second root');
-    for (const c of chains) assert.equal(readFileSync(join(CHAINS, c.file), 'utf8').replace(/-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=\n]+-----END CERTIFICATE-----\n/g, ''), '', `${c.file} holds public certificates only`);
+    for (const c of [...chains, ...removed, { file: RECORDED.removed.roots }]) assert.equal(readFileSync(join(CHAINS, c.file), 'utf8').replace(/-----BEGIN CERTIFICATE-----\n[A-Za-z0-9+/=\n]+-----END CERTIFICATE-----\n/g, ''), '', `${c.file} holds public certificates only`);
   });
 
   test('every root in roots.der loads: tls_ca_add_bundle adds all of them, and tls_ca_add_der takes each one alone', () => {
@@ -340,15 +355,8 @@ describe('real public chains against the bundled roots.der, served from a local 
         assert.equal(trusted.length, 1, `${root.name} (${root.sha256}) is in roots.der`);
         assert.equal(commonName(trusted[0]), root.name);
         assert.equal(keyName(trusted[0]), root.key);
-        const walked = [chain.certs[0]];
-        for (let c = chain.certs[0]; !(c.issuer === trusted[0].subject && c.verify(trusted[0].publicKey)); ) {
-          c = chain.certs.find((x) => !walked.includes(x) && x.subject === c.issuer && c.verify(x.publicKey));
-          assert.ok(c, `${chain.file}: no served certificate continues the path at ${walked.at(-1).subject}`);
-          walked.push(c);
-        }
-        return walked;
+        return walkServed(chain, trusted[0]);
       };
-      const label = (c) => `${commonName(c)} (${keyName(c)})`;
       const walked = walk(chain.root);
       assert.deepEqual(walked.map(label), chain.path);
       assert.equal(keyName(chain.certs[0]), chain.leaf);
@@ -403,7 +411,7 @@ describe('real public chains against the bundled roots.der, served from a local 
         const cross = engine.chainVerify(without, chain.ders, chain.host);
         if (chain.crossSigned) assert.deepEqual(cross, { ret: 0, flags: 0 }, `through the cross-sign to ${chain.crossSigned.root.name}`);
         else assert.deepEqual(cross, { ret: 1, flags: BADCERT.NOT_TRUSTED }, `without ${chain.root.name}`);
-        const onPath = chain.path.slice(1).map((label) => chain.certs.findIndex((c) => `${commonName(c)} (${keyName(c)})` === label));
+        const onPath = chain.path.slice(1).map((want) => chain.certs.findIndex((c) => label(c) === want));
         for (const i of onPath) {
           const r = engine.chainVerify(roots, chain.ders.filter((_, j) => j !== i), chain.host);
           assert.equal(r.ret, 1, `without ${chain.path[onPath.indexOf(i) + 1]}: ${JSON.stringify(r)}`);
@@ -434,4 +442,42 @@ describe('real public chains against the bundled roots.der, served from a local 
       engine.m._tls_ca_free(roots);
     }
   });
+});
+
+describe('real public chains to the roots Mozilla no longer trusts for servers: roots.der leaves the root out, so they are refused (homescoop#2828)', () => {
+  test('the eight removed roots are recorded once each, and none is in roots.der, by SHA-256', () => {
+    assert.equal(removedRoots.length, 8);
+    assert.deepEqual(removedRoots.map((c) => [commonName(c), sha256hex(c.raw)]), removed.map((c) => [c.root.name, c.root.sha256]));
+    const bundled = new Set(rootDers.map(sha256hex));
+    assert.deepEqual(removed.filter((c) => bundled.has(c.root.sha256)).map((c) => c.root.name), [], `removed roots still in ${version}'s roots.der`);
+  });
+
+  for (const chain of removed) {
+    const root = removedRoots.find((c) => sha256hex(c.raw) === chain.root.sha256);
+    const time = Date.parse(chain.verifyAt);
+
+    test(`${chain.host} (a ${chain.leaf} leaf under ${chain.root.name}, ${chain.root.key}; Mozilla bug ${chain.bug}): NOT_TRUSTED from tls_chain_verify and a TLS 1.3 and 1.2 session with roots.der, and verified once the root is added back`, async () => {
+      assert.equal(keyName(root), chain.root.key);
+      const walked = walkServed(chain, root);
+      assert.deepEqual(walked.map(label), chain.path);
+      for (const c of [...walked, root]) assert.ok(Date.parse(c.validFrom) < time && time < Date.parse(c.validTo), `${label(c)} valid at ${chain.verifyAt}`);
+      const roots = engine.store(rootDers);
+      const withRoot = engine.store([...rootDers, root.raw]);
+      try {
+        assert.deepEqual(engine.chainVerify(roots, chain.ders, chain.host, time), { ret: 1, flags: BADCERT.NOT_TRUSTED }, `${version}'s roots.der`);
+        assert.deepEqual(engine.chainVerify(withRoot, chain.ders, chain.host, time), { ret: 0, flags: 0 }, `${version}'s roots.der and ${chain.root.name}`);
+        for (const tls of ['TLSv1.3', 'TLSv1.2']) {
+          const refused = await attempt(chain, tls, { store: roots, time });
+          assert.equal(refused.result, VERIFY_FAILED, `${tls}, roots.der: ${describeResult(refused)}`);
+          assert.equal(refused.verify, BADCERT.NOT_TRUSTED, `${tls}, roots.der: ${describeResult(refused)}`);
+          assert.deepEqual(refused.alerts, [ALERT.unknown_ca], `${tls}, roots.der: ${describeResult(refused)}`);
+          const good = await attempt(chain, tls, { store: withRoot, time });
+          assert.ok(verified(good), `${tls}, roots.der and ${chain.root.name}: ${describeResult(good)}`);
+        }
+      } finally {
+        engine.m._tls_ca_free(roots);
+        engine.m._tls_ca_free(withRoot);
+      }
+    });
+  }
 });

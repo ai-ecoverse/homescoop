@@ -52,6 +52,6 @@ about:
     the recipe's 16 MiB. patches/0001: speed's loops also watch the clock,
     since the kernel delivers SIGALRM only at a system call. The package
     ships upstream's apps/openssl.cnf (OPENSSL_CONF) and Mozilla's roots
-    from curl's cacert-2026-09-25.pem as one bundle (etc/ssl/cert.pem) and a
+    from curl's cacert-2026-12-03.pem as one bundle (etc/ssl/cert.pem) and a
     hashed directory (etc/ssl/certs, SSL_CERT_DIR), so s_client and verify
     trust public CAs as well as the kernel's SSL_CERT_FILE.

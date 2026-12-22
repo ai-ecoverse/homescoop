@@ -11,6 +11,7 @@
 //     [--kernel <spec or dir>] [--mode sync|async] [--only <name prefix>,…]
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { X509Certificate } from 'node:crypto';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
@@ -18,6 +19,7 @@ import { dirname, join, resolve } from 'node:path';
 import { createSecureContext, createServer as createTlsServer } from 'node:tls';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { ptySession } from '../../../scripts/browser-cert/context.mjs';
+import { REMOVED_ROOTS, checkPublicChains, publicChainsScript } from '../cert/lib/public-chains.mjs';
 import { checkVersionA, recipeVersion } from '../cert/lib/release.mjs';
 import { CHAIN, passPhraseSteps, sClientWwwSteps } from '../cert/lib/terminal.mjs';
 
@@ -276,6 +278,16 @@ SSL_CERT_DIR=/nonexistent openssl verify "$first"; echo "rc=$?"`);
       assert.match(r.stdout, /\nROOT: OK\n/, "slicc.env's SSL_CERT_DIR names the package's directory, so a root verifies from it");
       assert.match(r.stderr, /error 18 at 0 depth lookup: self-signed certificate/, 'without the directory the same root is untrusted');
       assert.match(r.stdout, /rc=2\n$/);
+    },
+
+    async 'removed roots: none of the eight Mozilla dropped by 2026-12-03 is in etc/ssl, a public chain to one is refused, and one to a kept root verifies'({ run }) {
+      const etc = join(pkg, 'package/etc/ssl');
+      const shipped = (pem) => pem.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g).map((c) => new X509Certificate(c).fingerprint256.replaceAll(':', '').toLowerCase());
+      const bundle = shipped(readFileSync(join(etc, 'cert.pem'), 'utf8'));
+      const hashed = readdirSync(join(etc, 'certs')).flatMap((f) => shipped(readFileSync(join(etc, 'certs', f), 'utf8')));
+      assert.deepEqual(hashed.toSorted(), bundle.toSorted(), 'etc/ssl/certs holds the certificates of cert.pem');
+      assert.deepEqual(bundle.filter((f) => REMOVED_ROOTS[f]).map((f) => REMOVED_ROOTS[f]), [], 'removed roots in etc/ssl/cert.pem, by SHA-256');
+      checkPublicChains(assert, (await run(publicChainsScript)).stdout);
     },
 
     async 'speed ends on its own (0001: the loops watch the clock)'({ run }) {
