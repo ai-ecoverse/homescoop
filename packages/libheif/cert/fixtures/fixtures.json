@@ -61,5 +61,12 @@
     "what": "17x9 blue with a red 8x4 block at the top left, lossless RGB HEVC, irot 270 (displayed rotated 90 degrees clockwise: 9x17, red block top right)",
     "source": "homescoop: magick -size 17x9 xc:blue -fill red -draw 'rectangle 0,0 7,3' PNG24:o.png && heif-enc -L --rotate-cw 90 o.png -o rot90-17x9.heic",
     "license": "CC0-1.0"
+  },
+  "gradient-61x47.avif": {
+    "file": "gradient-61x47.avif",
+    "sha256": "ed4098e720c0f6fdfd3776fc8ff5272a9ca2a8151128326a0f23e4bd345ceac2",
+    "what": "61x47 yellow-purple gradient with a red 10x10 block at the top left, lossy AV1 (4:2:0, 8 bit); host libheif 1.23.6 (aom 3.15.2) decodes it to pixels with sha256 bc3b8fff05853a08e37001a96625bbfb7f66bc333c10c0dfb02a844f371d1ab5 (nonroot.mjs)",
+    "source": "homescoop: magick -size 61x47 gradient:yellow-purple -fill red -draw 'rectangle 0,0 9,9' PNG24:g.png && heif-enc -A -q 50 g.png -o gradient-61x47.avif (libheif 1.23.6, aom 3.15.2)",
+    "license": "CC0-1.0"
   }
 }

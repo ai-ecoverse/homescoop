@@ -115,3 +115,42 @@ reading the image extent until decoding, so heif-convert reports `Could not
 decode image` with an out-of-bounds extent error and exits 1, while heif-info
 exits 0. Published 1.23.6-8 instead fails while reading the file and exits 1
 from both tools, failing both updated assertions.
+
+## nonroot.mjs: decoding as a user (homescoop#1170, #1846; 2026-12-22)
+
+The row is old behaviour: the published 1.23.6-5, 1.23.6-8 and 1.23.7-1 pass
+it. These runs used slicc-kernel 1.110.1's Node entry (`createNodeKernel`,
+users enforce, the tarball's files written into its root as the cert page
+writes them into OPFS, modes stamped with `kernel.chmod`); the `cert` job runs
+the first one in the browser from `negatives` in cert/meta.json.
+
+- The published 1.23.6-4 (and 1.23.6-1), without heif-dec-write-errors.patch:
+  hana's decodes pass, then ivo's refused write into her home exits 0:
+
+  ```
+  ivo's heif-dec into hana's 0700 home must fail: rc 0 File contains 1 image
+  Can't open /home/hana/ivo-heif-dec.png: Permission denied
+  could not write image
+  ```
+
+- Users off (no enforcement), 1.23.7-1: ivo reads hana's file. The spec also
+  requires `ctx.users` to be `enforce`.
+
+  ```
+  ivo's heif-dec can't read hana's rainbow-451x461.heic in her 0700 home: rc 0 File contains 1 image
+  ```
+
+- A broken fixture, 1.23.7-1: hana's copy of rainbow-451x461.heic replaced by
+  badmdat.heic (the same boxes, damaged HEVC data), root's copy left alone:
+
+  ```
+  hana's heif-dec rainbow-451x461.heic into /home/hana/heif-dec-rainbow-451x461.png: the same pixels as root's run
+  +   sha256: '6d97de9dc25785338b1b46fa479916d825d59e67346e99625fc3e43ea9e8243d',
+  -   sha256: 'e2856ed8a6aa99c7a53bc08a82156535286f0a8a827f5f8e4c9a7a294534e453',
+  ```
+
+- Root's run is compared with host libheif 1.23.6 too (references.json for the
+  HEIC files; for gradient-61x47.avif the hash fixtures.json records). A build without
+  emscripten-decode.patch gets 64,815 samples of rainbow-451x461.heic wrong
+  (above), so it fails at `root's heif-dec rainbow-451x461.heic: pixels equal
+  host libheif 1.23.6's`.
