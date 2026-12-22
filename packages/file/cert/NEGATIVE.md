@@ -90,3 +90,15 @@ The published 5.46.0-11 fails `checklist.mjs` and `users.mjs` at `file --version
 | `cat arch.zip \| file -b -` | `data` | `Zip archive data, …` |
 
 The MIME type and extension of a module are upstream's bug, shipped as it is: in `magic/Magdir/webassembly`, `!:mime` and `!:ext` belong to the line above them, which is now the component's. The rows for them fail once upstream fixes it.
+
+## 5.48.0-2: musl's current regcomp, liblzma 5.8.5 (2026-12-22)
+
+5.48.0-2 uses musl's current regcomp, and the published 5.48.0-1 the one from Emscripten 4.0.23's libc. The build tells them apart in file.wasm. `scripts/musl-regcomp.sh check` on the published 5.48.0-1 fails:
+
+```text
+musl-regcomp: FAIL file.wasm: musl current regcomp 0 time(s), want 1; Emscripten libc regcomp 1 time(s), want 0
+```
+
+`cert/regex.mjs` passes on both. It guards regex tests that must not change, so it has no `negatives` row.
+
+`cert/compressed.mjs` against 5.48.0-1 is a `negatives` row in `cert/meta.json`. The `file -z` rows pass there, and the last one fails: THIRD-PARTY-NOTICES.md names liblzma 5.8.4, not 5.8.5. wasm-bzip2 1.0.8-7 has the same `libbz2.a` as 1.0.8-4, byte for byte.

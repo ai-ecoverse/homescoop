@@ -21,6 +21,18 @@
     "a wasm module is 'version 0x1 (MVP module)' and a component 'version 0x1000d (component)'; as in upstream's 5.48, only the component has the MIME type application/wasm and the extension wasm, and a module is application/octet-stream and ???",
     "missing file: 'cannot open' on stdout, rc 0; -E: ERROR and rc 1; mixed with a good file",
     "5.46.0-8 (homescoop#819): the cert runs with users enforce (cert/meta.json \"users\"); every spec passes as a non-root user and as root under the kernel's credentials",
-    "cert/users.mjs (users enforce, homescoop#1842, #1169): as cone (kernel.users.add), in its 0700 home, file, file -i, file - and file -b - on cone's own files read the package's root-owned 0644 MAGIC and give file 5.48's bytes; file missing is 'cannot open', rc 0, and file -E missing is rc 1 'ERROR: cannot stat' and goes on to the next file; root's /root/secret (in its 0700 /root) is \"cannot open `/root/secret' (Permission denied)\", rc 0, and with -E \"ERROR: cannot stat `/root/secret' (Permission denied)\", rc 1; root's 0600 /tmp/rootonly is 'regular file, no read permission'; native file 5.48 gives the same bytes as a non-root user, and root's file reads both"
+    "cert/users.mjs (users enforce, homescoop#1842, #1169): as cone (kernel.users.add), in its 0700 home, file, file -i, file - and file -b - on cone's own files read the package's root-owned 0644 MAGIC and give file 5.48's bytes; file missing is 'cannot open', rc 0, and file -E missing is rc 1 'ERROR: cannot stat' and goes on to the next file; root's /root/secret (in its 0700 /root) is \"cannot open `/root/secret' (Permission denied)\", rc 0, and with -E \"ERROR: cannot stat `/root/secret' (Permission denied)\", rc 1; root's 0600 /tmp/rootonly is 'regular file, no read permission'; native file 5.48 gives the same bytes as a non-root user, and root's file reads both",
+    "cert/regex.mjs (5.48.0-2, which uses musl's current regcomp from scripts/musl-regcomp.sh): file -m with a magic file of one's own: 12 regex tests (groups, {n}, line starts and ends, alternation, classes, /c, /1l, UTF-8) and four invalid patterns with their messages, rc 1. The expected output is 5.48.0-1's. A pattern in a magic file has at most 127 characters, so no row can tell the two versions apart: the build runs musl-regcomp.sh check on file.wasm, which wants the current code once and Emscripten's own copy not at all; 5.48.0-1's file.wasm fails that check (NEGATIVE.md)",
+    "cert/compressed.mjs (5.48.0-2): file -z on a .lzma, on two .xz or two .bz2 in a row, and on .xz and .bz2 files that end early or have a changed byte gives 5.48.0-1's output, and THIRD-PARTY-NOTICES.md names zlib 1.4, libbzip2 1.0.8 and liblzma 5.8.5; 5.48.0-1 names liblzma 5.8.4 (NEGATIVE.md)"
+  ],
+  "negatives": [
+    {
+      "version": "5.48.0-1",
+      "specs": [
+        "compressed.mjs"
+      ],
+      "expect": "the decompression libraries in THIRD-PARTY-NOTICES.md: ## zlib 1.4 (@ai-ecoverse/wasm-zlib) | ## bzip2 / libbzip2 1.0.8 (@ai-ecoverse/wasm-bzip2) | ## XZ Utils / liblzma 5.8.4",
+      "why": "5.48.0-1 links liblzma 5.8.4; its file -z rows pass"
+    }
   ]
 }
