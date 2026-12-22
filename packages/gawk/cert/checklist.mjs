@@ -23,4 +23,11 @@ export default async function (ctx) {
   );
   assert.equal(printPipe.status, 0, `print|cmd stderr=${printPipe.stderr}`);
   assert.equal(printPipe.stdout, 'print-pipe-ok\n');
+
+  const indirect = await run(
+    ['gawk', 'BEGIN { f = "awk::strtonum"; print @f(n); print @f(n) }'],
+    { cwd: '/home' },
+  );
+  assert.equal(indirect.status, 0, `an unset variable passed twice through an indirect call: rc=${indirect.status} ${indirect.stderr}`);
+  assert.equal(indirect.stdout, '0\n0\n');
 }
