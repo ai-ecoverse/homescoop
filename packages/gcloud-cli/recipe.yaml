@@ -6,7 +6,7 @@ builder: host
 # Google's release channel names its version in components-2.json, the
 # manifest `gcloud components update` reads (custom.google-cloud-sdk).
 # renovate: datasource=custom.google-cloud-sdk depName=google-cloud-sdk
-version: "593.0.0"
+version: "594.0.1"
 npm: "@ai-ecoverse/gcloud-cli"
 summary: "The Google Cloud CLI: gcloud and bq, to manage Google Cloud and query BigQuery from slicc."
 source:
