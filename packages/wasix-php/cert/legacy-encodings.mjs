@@ -1,6 +1,7 @@
 import { phpOk } from './lib/php.mjs';
 
 const ENCODINGS = [
+  { name: 'ISO-8859-1', text: 'Füße à côté', hex: '46fcdf6520e02063f474e9', encodes: true },
   { name: 'Shift_JIS', text: '日本語テスト', hex: '93fa967b8cea836583588367', invalid: 'fd40', replaced: 'ab?@', cut: '93', encodes: true },
   { name: 'KOI8-R', text: 'Привет, мир', hex: 'f0d2c9d7c5d42c20cdc9d2', encodes: true },
   { name: 'Big5', text: '漢字測試', hex: 'ba7ea672b4fab8d5', invalid: 'a420', replaced: 'ab?', cut: 'a4', encodes: false },
@@ -8,12 +9,14 @@ const ENCODINGS = [
 
 const HEAD = `<?php
 set_error_handler(function ($no, $msg) { $GLOBALS["msg"] = $msg; return true; });
+$e = json_decode($argv[1], true); $name = $e["name"]; $out = [];
+if (isset($e["locale"])) setlocale(LC_ALL, $e["locale"]);
+$out["locale"] = setlocale(LC_CTYPE, 0);
 function said(callable $f) { $GLOBALS["msg"] = ""; $r = $f(); return [$r, $GLOBALS["msg"]]; }
 `;
 
 const CONVERT = `${HEAD}
-$e = json_decode($argv[1], true); $name = $e["name"]; $text = $e["text"]; $bytes = hex2bin($e["hex"]);
-$out = [];
+$text = $e["text"]; $bytes = hex2bin($e["hex"]);
 $out["mb to"] = bin2hex(mb_convert_encoding($text, $name, "UTF-8"));
 $out["mb from"] = mb_convert_encoding($bytes, "UTF-8", $name);
 $out["iconv from"] = iconv($name, "UTF-8", $bytes);
@@ -44,7 +47,6 @@ echo json_encode($out, JSON_UNESCAPED_UNICODE);
 `;
 
 const INVALID = `${HEAD}
-$e = json_decode($argv[1], true); $name = $e["name"]; $out = [];
 $ok = $name === "UTF-8" ? "ok" : iconv($name, "UTF-8", "ok");
 foreach (["invalid", "cut"] as $k) {
   $bad = hex2bin($e[$k]);
@@ -70,31 +72,39 @@ export default async function (ctx) {
     ['root', { dir: '/tmp/php-enc' }],
     ['cone', { user: 'cone', cwd: '/home/cone', dir: '/tmp/php-enc-cone' }],
   ];
+  const locales = [
+    ['', 'C.UTF-8', {}],
+    [' after setlocale(LC_ALL, "C")', 'C', { locale: 'C' }],
+  ];
   for (const [who, opts] of users) {
-    const run = async (code, e) => JSON.parse(await phpOk(ctx, code, { ...opts, args: [JSON.stringify(e)] }));
-    for (const e of ENCODINGS) {
-      assert.deepEqual(await run(CONVERT, e), {
-        'mb to': e.hex,
-        'mb from': e.text,
-        'iconv from': e.text,
-        'iconv to': e.encodes ? e.hex : `iconv(): Wrong encoding, conversion from "UTF-8" to "${e.name}" is not allowed`,
-        'long from': [true, true],
-        'long to': [e.encodes ? true : null, true],
-        'stream filter': true,
-        lengths: [],
-        xml: [true, e.text, e.text, e.text, e.text],
-        'xml saved': e.encodes ? true : null,
-        'xml long': true,
-      }, `legacy encodings: ${e.name} as ${who}`);
-    }
-    for (const e of [{ name: 'UTF-8', invalid: 'f5', replaced: 'ab?', cut: 'e697' }, ...ENCODINGS.filter((x) => x.invalid)]) {
-      const got = await run(INVALID, e);
-      const refused = (message, replaced) => [message, message, false, replaced, false];
-      assert.deepEqual(got, {
-        invalid: refused(ILLEGAL, e.replaced),
-        cut: refused(INCOMPLETE, 'ab?'),
-        after: 'ok',
-      }, `legacy encodings: invalid ${e.name} as ${who}`);
+    for (const [when, locale, set] of locales) {
+      const run = async (code, e) => JSON.parse(await phpOk(ctx, code, { ...opts, args: [JSON.stringify({ ...e, ...set })] }));
+      for (const e of ENCODINGS) {
+        assert.deepEqual(await run(CONVERT, e), {
+          locale,
+          'mb to': e.hex,
+          'mb from': e.text,
+          'iconv from': e.text,
+          'iconv to': e.encodes ? e.hex : `iconv(): Wrong encoding, conversion from "UTF-8" to "${e.name}" is not allowed`,
+          'long from': [true, true],
+          'long to': [e.encodes ? true : null, true],
+          'stream filter': true,
+          lengths: [],
+          xml: [true, e.text, e.text, e.text, e.text],
+          'xml saved': e.encodes ? true : null,
+          'xml long': true,
+        }, `legacy encodings: ${e.name} as ${who}${when}`);
+      }
+      for (const e of [{ name: 'UTF-8', invalid: 'f5', replaced: 'ab?', cut: 'e697' }, ...ENCODINGS.filter((x) => x.invalid)]) {
+        const got = await run(INVALID, e);
+        const refused = (message, replaced) => [message, message, false, replaced, false];
+        assert.deepEqual(got, {
+          locale,
+          invalid: refused(ILLEGAL, e.replaced),
+          cut: refused(INCOMPLETE, 'ab?'),
+          after: 'ok',
+        }, `legacy encodings: invalid ${e.name} as ${who}${when}`);
+      }
     }
   }
 }

@@ -2,7 +2,7 @@
 
 PHP 8.5 for slicc WASIX: the `php` command line, with `php -S`, the built-in web server.
 
-- Built on wasix-sysroot 2025.9.30-47 (the asyncify tree, for real fork)
+- Built on wasix-sysroot 2025.9.30-48 (the asyncify tree, for real fork)
 - Cross-built with PHP's own configure and wasixcc, then `wasm-opt --asyncify`
 - Extensions: bcmath, calendar, ctype, date, dom, exif, fileinfo, filter, hash, iconv, json, lexbor, libxml, mbstring, openssl, pcntl, pcre, PDO, pdo_sqlite, Phar, posix, random, Reflection, session, SimpleXML, SPL, sqlite3, standard, tokenizer, uri, xml, xmlreader, xmlwriter, Zend OPcache and zlib, all statically linked
 - `pcntl_fork`, `proc_open`, `exec`, `system` and backticks work (WASIX `proc_fork` and `posix_spawn`), and so do `pcntl_signal` handlers, `pcntl_alarm` and `posix_kill`

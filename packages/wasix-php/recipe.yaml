@@ -31,8 +31,8 @@ sources:
     url: "https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip"
     sha256: "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782"
 toolchain:
-  wasix_sysroot: "2025.9.30-47"
-  wasix_sysroot_sha256: "be8533fcbc86066acf4766ab6983eb38973b5629ca2f5447246f80f2d55e9166"
+  wasix_sysroot: "2025.9.30-48"
+  wasix_sysroot_sha256: "9ca9d944641195acddd1c4bbaee17251db206d36d98faacae513a2edb03761b3"
 inputs:
   - scripts/install-wasixcc.sh
 wasm:

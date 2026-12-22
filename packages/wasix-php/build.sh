@@ -37,8 +37,8 @@ OPENSSL_PREFIX="$DEPS/wasix-openssl/package"
 
 # Literal values, so cert-review's input rule can read them; they must match
 # the recipe's toolchain.wasix_sysroot.
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-47
-export HOMESCOOP_WASIX_SYSROOT_SHA=be8533fcbc86066acf4766ab6983eb38973b5629ca2f5447246f80f2d55e9166
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-48
+export HOMESCOOP_WASIX_SYSROOT_SHA=9ca9d944641195acddd1c4bbaee17251db206d36d98faacae513a2edb03761b3
 field() { node "$HOMESCOOP_ROOT/scripts/read-recipe.mjs" wasix-php --field "$1"; }
 [[ "$HOMESCOOP_WASIX_SYSROOT_VERSION" == "$(field toolchain.wasix_sysroot)" && "$HOMESCOOP_WASIX_SYSROOT_SHA" == "$(field toolchain.wasix_sysroot_sha256)" ]] \
   || { echo "homescoop wasix-php: build.sh's wasix-sysroot pin isn't recipe.yaml's toolchain.wasix_sysroot" >&2; exit 1; }
