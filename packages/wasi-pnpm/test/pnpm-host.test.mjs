@@ -265,6 +265,52 @@ test('pnpm_fs directory_rename_cheap reads the kernel version once (12.9.1-18)',
   assert.equal(reads, 1)
 })
 
+function peakContext (env, tid) {
+  const memory = new WebAssembly.Memory({ initial: 1, maximum: 4, shared: true })
+  const ctx = { ...fakeContext(), env, tid, memory: () => memory }
+  const writes = []
+  ctx.fs.writeFile = (path, bytes) => { writes.push([path, new TextDecoder().decode(bytes)]) }
+  return { ctx, memory, writes }
+}
+
+test('PNPM_SLICC_PEAK_FILE: a thread writes the largest memory it has seen to <path>.<tid>, once per new peak (homescoop#2641)', () => {
+  const { ctx, memory, writes } = peakContext({ PNPM_SLICC_PEAK_FILE: '/tmp/peak' }, 7)
+  const { pnpm_fs: fs, pnpm_host: host } = createImports(ctx)
+  assert.deepEqual(writes, [])
+  assert.equal(fs.uid(), 1000)
+  assert.deepEqual(writes, [['/tmp/peak.7', '65536\n']])
+  assert.equal(fs.open_nofollow(...put(ctx, 16, '/missing'), 4096), errno.ENOENT)
+  assert.equal(writes.length, 1)
+  memory.grow(2)
+  assert.equal(host.wait_completion(), 7)
+  assert.equal(writes.length, 1)
+  assert.equal(fs.umask(), 0o022)
+  assert.equal(fs.umask(), 0o022)
+  assert.deepEqual(writes.slice(1), [['/tmp/peak.7', '196608\n']])
+})
+
+test('PNPM_SLICC_PEAK_FILE: the main thread writes <path>.0, and an unwritable path fails no call (homescoop#2641)', () => {
+  const { ctx } = peakContext({ PNPM_SLICC_PEAK_FILE: '/readonly/peak' })
+  const attempts = []
+  ctx.fs.writeFile = path => {
+    attempts.push(path)
+    throw Object.assign(new Error('EACCES'), { code: 'EACCES' })
+  }
+  const fs = createImports(ctx).pnpm_fs
+  assert.equal(fs.uid(), 1000)
+  assert.equal(fs.create_new(...put(ctx, 16, '/new'), 0o600, 4096), 0)
+  assert.equal(u32(ctx, 4096), 10)
+  assert.deepEqual(attempts, ['/readonly/peak.0'])
+})
+
+test('without PNPM_SLICC_PEAK_FILE the host writes no peak file (homescoop#2641)', () => {
+  for (const env of [undefined, {}, { PNPM_SLICC_PEAK_FILE: '' }]) {
+    const { ctx, writes } = peakContext(env, 1)
+    assert.equal(createImports(ctx).pnpm_fs.uid(), 1000)
+    assert.deepEqual(writes, [])
+  }
+})
+
 test('process.spawn: pnpm itself and project commands run, git/ssh/node keep their rules (12.9.1-19)', () => {
   assert.equal(selfProgram('/node_modules/@ai-ecoverse/wasi-pnpm/bin/pnpm.wasm'), true)
   assert.equal(selfProgram('pnpm.wasm'), true)
