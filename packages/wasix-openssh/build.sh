@@ -14,8 +14,8 @@ homescoop_load_recipe wasix-openssh
 
 PKG="$HOMESCOOP_PKG"
 DEST="$PKG/package"
-# Upstream portable tag is 10.6p1; npm packaging base is recipe 10.6.0.
-UPSTREAM_PORTABLE="${HOMESCOOP_OPENSSH_PORTABLE:-10.6p1}"
+# Upstream portable tag is 10.6p2; npm packaging base is recipe 10.6.0.
+UPSTREAM_PORTABLE="${HOMESCOOP_OPENSSH_PORTABLE:-10.6p2}"
 # The packaging revision is the committed package.json's (ruby/gnupg rule).
 PKG_VER="$(node -p "require('$DEST/package.json').version")"
 [[ "$PKG_VER" == "$VERSION-"* ]] || { echo "homescoop wasix-openssh: package.json version $PKG_VER is not $VERSION-N" >&2; exit 1; }
@@ -31,8 +31,8 @@ ZLIB_PREFIX="${WASIX_ZLIB_PREFIX:-$DEPS/wasix-zlib/package}"
 
 # Isolated toolchain with the pinned certified wasix-sysroot (until 10.6.0-5
 # this pinned -18 here, which is why it stayed behind).
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-45
-export HOMESCOOP_WASIX_SYSROOT_SHA=5837de1938b76012edd58de055beba1ee0da01f056ca49192fd6df7d2d1632bf
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-48
+export HOMESCOOP_WASIX_SYSROOT_SHA=9ca9d944641195acddd1c4bbaee17251db206d36d98faacae513a2edb03761b3
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 SYSROOT_VER="$(sed -n 's/.*sysroot=\([^ ]*\).*/\1/p' "$WASIXCC_PREFIX/.homescoop-toolchain" | head -1)"
 [[ "$SYSROOT_VER" == "$HOMESCOOP_WASIX_SYSROOT_VERSION" ]] || { echo "homescoop wasix-openssh: $WASIXCC_PREFIX/.homescoop-toolchain has sysroot ${SYSROOT_VER:-none}, not $HOMESCOOP_WASIX_SYSROOT_VERSION" >&2; exit 1; }
@@ -84,6 +84,9 @@ for dep in wasix_zlib wasix_openssl; do
 done
 test -f "$OPENSSL_PREFIX/lib/libssl.a" && test -f "$OPENSSL_PREFIX/include/openssl/ssl.h"
 test -f "$ZLIB_PREFIX/lib/libz.a" && test -f "$ZLIB_PREFIX/include/zlib.h"
+ZLIB_PKG_VER="$(node -p "require('$ZLIB_PREFIX/package.json').version")"
+ZLIB_UPSTREAM_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$ZLIB_PREFIX/include/zlib.h")"
+[[ -n "$ZLIB_PKG_VER" && -n "$ZLIB_UPSTREAM_VER" ]] || { echo "homescoop wasix-openssh: no wasix-zlib version" >&2; exit 1; }
 
 # Only the WASIX dev packages' .pc files — never host Homebrew OpenSSL/zlib.
 export PKG_CONFIG_PATH="${OPENSSL_PREFIX}/lib/pkgconfig:${ZLIB_PREFIX}/lib/pkgconfig"
@@ -294,7 +297,7 @@ fi
 
 homescoop_notices_begin "The ssh and ssh-keygen (and optional scp/sftp/ssh-add) wasm modules statically link OpenSSL and zlib from the published WASIX dev packages and the wasix libc."
 homescoop_notice "OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
-homescoop_notice "zlib 1.3.1 (@ai-ecoverse/wasix-zlib 1.3.1-3)" "$ZLIB_PREFIX/LICENSE" -
+homescoop_notice "zlib $ZLIB_UPSTREAM_VER (@ai-ecoverse/wasix-zlib $ZLIB_PKG_VER)" "$ZLIB_PREFIX/LICENSE" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \
@@ -312,7 +315,7 @@ homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files fro
   echo "| --- | --- |"
   echo "| openssh-$UPSTREAM_PORTABLE.tar.gz | \`$SRC_SHA\` |"
   echo "| @ai-ecoverse/wasix-openssl 3.5.10-1 | (recipe sources.wasix_openssl) |"
-  echo "| @ai-ecoverse/wasix-zlib 1.3.1-3 | (recipe sources.wasix_zlib) |"
+  echo "| @ai-ecoverse/wasix-zlib $ZLIB_PKG_VER | (recipe sources.wasix_zlib) |"
   echo
   echo "Build recipe: https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-openssh"
 } >"$DEST/SOURCES.md"
@@ -329,10 +332,10 @@ print(json.dumps(cmds))
 PY
 )
 
-python3 - "$DEST" "$VERSION" "$PKG_VER" "$UPSTREAM_PORTABLE" "$CMDS_JSON" "$SYSROOT_VER" <<'PY'
+python3 - "$DEST" "$VERSION" "$PKG_VER" "$UPSTREAM_PORTABLE" "$CMDS_JSON" "$SYSROOT_VER" "$ZLIB_PKG_VER" <<'PY'
 import json, sys
 from pathlib import Path
-dest, ver, pkg_ver, portable, cmds_json, sysroot = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6]
+dest, ver, pkg_ver, portable, cmds_json, sysroot, zlib = Path(sys.argv[1]), sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6], sys.argv[7]
 engines = json.loads((dest / "package.json").read_text())["engines"]
 cmds = json.loads(cmds_json)
 assert "ssh" in cmds and "ssh-keygen" in cmds
@@ -358,7 +361,7 @@ pkg = {
         "recipe": "wasix-openssh",
         "upstream": portable,
         "openssl": "@ai-ecoverse/wasix-openssl@3.5.10-1",
-        "zlib": "@ai-ecoverse/wasix-zlib@1.3.1-3",
+        "zlib": f"@ai-ecoverse/wasix-zlib@{zlib}",
         "sysroot": f"@ai-ecoverse/wasix-sysroot@{sysroot}",
     },
     "slicc": {"abi": "wasi", "commands": cmds},
