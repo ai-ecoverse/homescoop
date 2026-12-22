@@ -1,4 +1,4 @@
-import { accounts, generateOld, secrets, shell, versions } from './lib/versions.mjs';
+import { accounts, AGENT_VERSION, generateOld, secrets, shell, versions } from './lib/versions.mjs';
 
 const KEYS = [
   { name: 'ed25519', pw: '', primary: 'ed25519', sub: 'cv25519' },
@@ -81,6 +81,7 @@ export default async function upgrade(ctx) {
 
       await v.old();
       assert.match(await ok('gpg --version'), /^gpg \(GnuPG\) 2\.4\.9$/m);
+      assert.equal(await ok(AGENT_VERSION), `D ${v.upstream}\nOK\n`, `${user.name}: the ${v.upstream} agent is still running`);
       assert.equal(await list('back'), byNew, `${user.name}: 2.4.9-18 lists the same keys as ${v.upstream}`);
       assert.deepEqual(await trusted(), trustNow, `${user.name}: ownertrust back on 2.4.9-18`);
       await use('back', ['old', 'edited']);

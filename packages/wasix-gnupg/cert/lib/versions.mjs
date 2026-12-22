@@ -77,6 +77,8 @@ export async function generateOld({ sh, ok }, command, curve) {
   throw new Error(`${command}: no key in 8 tries`);
 }
 
+export const AGENT_VERSION = `gpg-connect-agent --no-autostart 'GETINFO version' /bye`;
+
 export const secrets = (colons) => {
   const keys = new Map();
   let have = false;

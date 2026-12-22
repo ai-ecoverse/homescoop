@@ -1,5 +1,5 @@
 import { secretKey } from './lib/keys.mjs';
-import { accounts, generateOld, secrets, shell, versions } from './lib/versions.mjs';
+import { accounts, AGENT_VERSION, generateOld, secrets, shell, versions } from './lib/versions.mjs';
 
 const CURVES = [
   ['ed25519', 'cv25519'],
@@ -83,8 +83,12 @@ export default async function legacy(ctx) {
     assert.equal(await ok(LIST), listed);
     assert.equal(await ok(`cd ${home}/private-keys-v1.d && sha256sum *.key`), files, `${v.upstream} leaves the private key files as they are`);
     await v.old();
+    assert.equal(await ok(AGENT_VERSION), `D ${v.upstream}\nOK\n`, `the ${v.upstream} agent is still running`);
     assert.equal(await ok(LIST), listed, '2.4.9-18 still finds every secret key');
-    await decrypts('secp256k1.gpg', 'back on 2.4.9-18, the secp256k1 key decrypts');
+    await decrypts('secp256k1.gpg', `back on 2.4.9-18, the secp256k1 key decrypts with the ${v.upstream} agent still running`);
+    await ok('gpgconf --kill gpg-agent');
+    await decrypts('secp256k1.gpg', 'and with an agent of its own');
+    assert.equal(await ok(AGENT_VERSION), 'D 2.4.9\nOK\n');
     await ok('gpgconf --kill gpg-agent; cd; rm -rf old restored ed448 m');
   } finally {
     await v.now();
