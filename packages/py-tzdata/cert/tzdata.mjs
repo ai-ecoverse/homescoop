@@ -28,13 +28,15 @@ export default async function (ctx) {
     'America/Havana': '08:00 CDT -0400',
     'America/Winnipeg': '07:00 EST -0500',
   }, `2026-12-15 12:00 UTC, after Cuba (2026f) and Manitoba (2026e) stopped changing clocks: ${JSON.stringify(changed)}`);
+  const [year, release] = ctx.installed[0].homescoop.upstream.split('.');
+  const iana = `${year}${String.fromCharCode(96 + Number(release))}`;
   assert.deepEqual(out, {
     berlin: ['2:00:00', 'CEST', '1:00:00'],
     kolkata: '15:30 IST',
     fold: ['2:00:00', '1:00:00'],
     tzif: 'TZif',
     available: true,
-    iana: '2026f',
+    iana,
   });
-  console.log('tzdata 2026.6: Cuba on UTC-4 and Manitoba on UTC-5 in December 2026; zoneinfo with no system tzpath reads Europe/Berlin (CEST/CET) and Asia/Kolkata (IST) from the package, the 2026-10-25 fold 0/1 offsets, the TZif data file, available_timezones');
+  console.log('tzdata: Cuba on UTC-4 and Manitoba on UTC-5 in December 2026; zoneinfo with no system tzpath reads Europe/Berlin (CEST/CET) and Asia/Kolkata (IST) from the package, the 2026-10-25 fold 0/1 offsets, the TZif data file, available_timezones');
 }

@@ -38,6 +38,8 @@ export default async function (ctx) {
     'America/Havana': '08:00 CDT -0400',
     'America/Winnipeg': '07:00 EST -0500',
   }, `2026-12-15 12:00 UTC, after Cuba (2026f) and Manitoba (2026e) stopped changing clocks: ${JSON.stringify(changed)}`);
+  const [year, release] = ctx.installed[0].homescoop.upstream.split('.');
+  const iana = `${year}${String.fromCharCode(96 + Number(release))}`;
   assert.deepEqual(out, {
     offsets: ['1:00:00', '2:00:00', 'CET', 'CEST'],
     convert: '2026-07-15 06:00 EDT',
@@ -47,7 +49,7 @@ export default async function (ctx) {
     normalize: '2026-03-29 03:30:00+02:00',
     count: true,
     country: true,
-    olson: '2026f',
+    olson: iana,
   });
-  console.log('pytz 2026.6: Cuba on UTC-4 and Manitoba on UTC-5 in December 2026, Europe/Berlin CET/CEST offsets, conversion to America/New_York (EDT), UTC localize, the 2026-03-29 spring gap (NonExistentTimeError) and 2026-10-25 fall overlap (AmbiguousTimeError), normalize across the gap, all_timezones, country_timezones');
+  console.log('pytz: Cuba on UTC-4 and Manitoba on UTC-5 in December 2026, Europe/Berlin CET/CEST offsets, conversion to America/New_York (EDT), UTC localize, the 2026-03-29 spring gap (NonExistentTimeError) and 2026-10-25 fall overlap (AmbiguousTimeError), normalize across the gap, all_timezones, country_timezones');
 }
