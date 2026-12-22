@@ -1,5 +1,21 @@
 # Negative proof (wasi-ripgrep)
 
+## 16.0.0-2: `/name` and `name` (slicc-kernel#2704, 2026-12-22)
+
+wasi-libc drops the leading slash before it chooses a preopened folder, so `/name` and `name` were the same file. The published 16.0.0-1 fails 30 of `cert/root-names.mjs`'s 72 rows (slicc-kernel 1.132.1, users enforce, run on `createNodeKernel()`; `cert/meta.json` `negatives` runs it in the browser). None of the 30 is with `/` as the working directory. As root and as a user, in `/rgnames/sub`, which has its own `tmp/`:
+
+| Command | 16.0.0-1 | Expected |
+| --- | --- | --- |
+| `rg marker tmp/rgt.txt` | `/tmp/rgt.txt`'s text | the working directory's |
+| `rg marker /rgboth.txt` | the working directory's text | the root's |
+| `rg marker /rghere.txt` (not in `/`) | the working directory's text, rc 0 | No such file or directory, rc 2 |
+| `rg marker /rgroot.txt` (only in `/`) | No such file or directory, rc 2 | its text |
+| `rg marker /rgsecret.txt` (root's, 0600), as a user | the working directory's text | Permission denied, rc 2 |
+| `rg marker` | also the files that `/rgnames/.ignore` and `/.ignore` name, and `/tmp`'s text as `tmp/rgt.txt` | neither |
+| `rg --files --max-depth=1 /` | the working directory's files | the root's |
+
+`"preopenRoot": true` is needed too. With it taken out of 16.0.0-2's manifest, `test/node-kernel.mjs` gets `Capabilities insufficient (os error 76)`, rc 2, for `/rgboth.txt` and `/`, and `/.ignore` doesn't apply.
+
 ## users: enforce and cert/users.mjs (homescoop#819, 2026-12-21)
 
 The cert now boots its kernel with `"users": "enforce"`. The published 16.0.0-1 (tarball sha256 `16a7c697…`) passes the whole cert that way on the cert kernel, slicc-kernel 1.132.1 (`scripts/browser-cert/run.mjs`, headless Chromium): `checklist.mjs`, `notices.mjs` and `users.mjs`. `users.mjs` passes on the dev pin, 1.205.9, too, and on the published 15.2.0-5. It adds coverage, so the published version passes it. How it fails:

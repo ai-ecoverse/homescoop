@@ -10,6 +10,35 @@
     "@ai-ecoverse/wasm-bash@5.3.0-25",
     "@ai-ecoverse/wasm-coreutils"
   ],
+  "ci": [
+    "node packages/wasi-ripgrep/test/node-kernel.mjs --tarball .homescoop-out/package.tgz"
+  ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.209.2",
+      "why": "a current kernel beside the 1.132.1 cert kernel: absolute and relative names, as root and as a user",
+      "specs": [
+        "root-names.mjs"
+      ]
+    },
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.34.1",
+      "why": "the engines floor, below wasm-bash's: root-names.mjs as root on createNodeKernel(), and /name without preopenRoot",
+      "ci": [
+        "node packages/wasi-ripgrep/test/node-kernel.mjs --tarball .homescoop-out/package.tgz"
+      ]
+    }
+  ],
+  "negatives": [
+    {
+      "version": "16.0.0-1",
+      "specs": [
+        "root-names.mjs"
+      ],
+      "expect": "root in /rgnames/sub: rg marker tmp/rgt.txt: got {\"status\":0,\"stdout\":\"marker root tmp\\n\"",
+      "why": "16.0.0-1 links the stock wasi-libc (slicc-kernel#2704): tmp/rgt.txt is /tmp's, /name is the working directory's, and no parent folder's .ignore applies; 30 of 72 rows are wrong"
+    }
+  ],
   "checklist": [
     "rg --version names the recipe version (read from recipe.yaml)",
     "printf | rg b → b, rc 0; | rg -c; no match rc 1",
@@ -24,10 +53,13 @@
     "16.0.0 RIPGREP_THREADS: -j4, --threads=2, RIPGREP_THREADS=4 and RIPGREP_THREADS=0 print what the default prints, rc 0, nothing on stderr; -j1 wins over RIPGREP_THREADS=bogus; --files -j2 and RIPGREP_THREADS=2 --files list what --files lists; RIPGREP_THREADS=8 with two paths; RIPGREP_THREADS=bogus rc 2 with upstream's error",
     "16.0.0 --max-bytes: 8 bytes of f.txt hold no beta (rc 1), 11 do",
     "cert/notices.mjs (15.2.0-5, homescoop#472): THIRD-PARTY-NOTICES.md is installed, has the Rust 1.98.1 standard library section, and exactly one wasi-libc section, headed wasi-sdk-33 (what Rust 1.98.1's dist-various-2 builds wasm32-wasip1 from). 15.2.0-4 says wasi-sdk-31 (NEGATIVE.md)",
-    "cert/users.mjs (users enforce, homescoop#819): as cone (kernel.users.add, home 0700), rg -n --sort=path, -c, --files and a no-match in ~ give ripgrep 16.0.0's output (native, -j1 as this build always runs); rc 2 with upstream's error and nothing on stdout for ctwo's rg on cone's 0600 file in its 0700 home and on that home ('IO error for operation on … Permission denied'), and cone's rg on ctwo's and root's 0600 files ('Permission denied') and /root/r.txt; rg -n --sort=path in root's /srv/rg prints the readable match and both errors, rc 2, where root's finds all three, rc 0. WASI's EACCES is os error 2 (13 natively)"
+    "cert/users.mjs (users enforce, homescoop#819): as cone (kernel.users.add, home 0700), rg -n --sort=path, -c, --files and a no-match in ~ give ripgrep 16.0.0's output (native, -j1 as this build always runs); rc 2 with upstream's error and nothing on stdout for ctwo's rg on cone's 0600 file in its 0700 home and on that home ('IO error for operation on … Permission denied'), and cone's rg on ctwo's and root's 0600 files ('Permission denied') and /root/r.txt; rg -n --sort=path in root's /srv/rg prints the readable match and both errors, rc 2, where root's finds all three, rc 0. WASI's EACCES is os error 2 (13 natively)",
+    "cert/root-names.mjs (16.0.0-2, slicc-kernel#2704), as root and as a user, in /rgnames/sub, /rgnames and /, with files of the same name in each: rg marker name reads the working directory's and /name the root's, tmp/name the working directory's tmp and /tmp/name /tmp's; /name that only the working directory has is No such file or directory, rc 2; a root 0600 file is Permission denied for the user while the working directory's of that name is read; .ignore in the parent folder and in / apply; rg --files --max-depth=1 / lists the root",
+    "test/node-kernel.mjs (ci; on the dev pin and on 1.34.1, the engines floor): root-names.mjs as root on createNodeKernel(); with preopenRoot taken out of the manifest, /name and / are 'Capabilities insufficient', rc 2, never the working directory's file, and a search still runs, without /.ignore"
   ],
   "patches": {
     "patches/grep-cli-wasi-stdin.patch": "pipe / redirect cases in cert/checklist.mjs (the published -2 fails them)",
-    "patches/ripgrep-wasi-threads.patch": "the -j, --threads and RIPGREP_THREADS rows of cert/checklist.mjs (16.0.0 without it, and the published 15.2.0-5, fail them: NEGATIVE.md)"
+    "patches/ripgrep-wasi-threads.patch": "the -j, --threads and RIPGREP_THREADS rows of cert/checklist.mjs (16.0.0 without it, and the published 15.2.0-5, fail them: NEGATIVE.md)",
+    "scripts/wasi-libc-paths.c": "cert/root-names.mjs and test/node-kernel.mjs (the published 16.0.0-1, on the stock wasi-libc, fails 30 of root-names.mjs's 72 rows: NEGATIVE.md)"
   }
 }
