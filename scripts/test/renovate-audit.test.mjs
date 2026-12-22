@@ -55,15 +55,17 @@ test('audit skips disabled pins, passes the resolved ignoreUnstable on, and neve
   assert.deepEqual((await audit([], look)).findings, [{ name: 'renovate.json', problem: 'no pin was checked' }]);
 });
 
-test('audit looks a failing pin up a second time, so one dropped connection files nothing', async () => {
-  const deps = [{ depName: 'a', packageFile: 'packages/a/recipe.yaml', currentValue: '1.0' }];
+test('audit looks failing pins up again, one by one after all the others, so one dropped connection files nothing', async () => {
+  const deps = ['a', 'b', 'c'].map((name) => ({ depName: name, packageFile: `packages/${name}/recipe.yaml`, currentValue: '1.0' }));
   const calls = [];
-  const look = async (dep, again) => {
-    calls.push(Boolean(again));
-    return { versioning, releases: again ? releases('1.0') : [] };
+  let second = false;
+  const look = async ({ depName }) => {
+    calls.push(depName);
+    return { versioning, releases: depName === 'b' || second ? releases('1.0') : [] };
   };
-  assert.deepEqual((await audit(deps, look)).findings, []);
-  assert.deepEqual(calls, [false, true]);
+  const report = await audit(deps, look, { again: async () => { calls.push('again'); second = true; } });
+  assert.deepEqual([report.checked, report.findings], [3, []]);
+  assert.deepEqual(calls, ['a', 'b', 'c', 'again', 'a', 'c']);
 });
 
 const DAY = 864e5;
@@ -226,6 +228,8 @@ test('untracked reports a recipe, a bundled source and a download in build.sh th
   const sources = `${bare}sources:\n  libyaml:\n    url: "https://github.com/yaml/libyaml/releases/download/0.2.5/yaml-0.2.5.tar.gz"\n  data:\n    url: "https://example.org/data-{{version}}.tar.gz"\n  ours:\n    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-zlib/-/wasix-zlib-1.3.1-3.tgz"\n  text:\n    url: "https://example.org/v1.2/LICENSE"\n  other:\n    version: "2.0"\n    url: "https://example.org/other-{{version}}.tar.gz"\ndependencies:\n  build: []\n`;
   assert.deepEqual(names([recipe('x', sources)]), ['x', 'x/other']);
   assert.deepEqual(names([recipe('x', sources)], { x: 'a reason', 'x/*': 'a reason' }), []);
+  const patch = `${bare}sources:\n  bash53-001:\n    url: "https://mirrors.kernel.org/gnu/bash/bash-5.3-patches/bash53-001"\n`;
+  assert.deepEqual(names([recipe('x', patch)], { x: 'a reason' }), [], 'missingPatches follows these');
   const build = 'homescoop_fetch https://example.org/lib-1.2.tar.gz abc\nhomescoop_fetch https://mirrors.kernel.org/gnu/libiconv/libiconv-1.19.tar.gz abc\nhomescoop_fetch "$SRC_URL" "$SRC_SHA"\n';
   assert.deepEqual(untracked(renovate, [recipe('x', build, 'build.sh')], {}), [{ name: 'x/build.sh', problem: 'nothing tracks https://example.org/lib-1.2.tar.gz' }]);
   assert.deepEqual(names([recipe('x', `LIBS=(\n  "libother 1.2 ${'a'.repeat(64)}"\n)\n`, 'build.sh')]), ['x/build.sh']);
