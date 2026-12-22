@@ -50,6 +50,7 @@
     "12.29.0-1, cert/layers.mjs as root, as slicc-bios runs it: /opt/agent with a base lockfile and packages the user added (pnpm install --no-frozen-lockfile), installed by 12.9.1-23 and then updated to a new base lockfile by this version, ends with the lockfile 12.9.1-23 writes for the same input, the base's versions and the user's packages; a user's pin of a base package wins; /opt/user keeps its lockfile over an install, and pnpm add, a lost node_modules and pnpm remove work there",
     "12.29.0-1, cert/directory-modes.mjs as root, with a second process that replaces a parent directory by a symlink: pnpm_fs.grant_directory_mode_beneath (pnpm's store below a shared directory) adds the bits to the directory it opened, and when the parent is replaced after the open or after the change it answers ELOOP and leaves the store's own directory and the other one at their old mode; before slicc-kernel 1.205.13, and on a mounted file system, it answers ENOTSUP and changes nothing. test/pnpm-host.test.mjs replaces the parent at five points",
     "12.29.0-1 (patches/0017), cert/trust-lockfile.mjs as bob, with a lockfile that pins a release of today: pnpm install --frozen-lockfile --trust-lockfile installs it, and a repeat asks the registry for nothing and reads no package (no \"Progress:\" line); an install without the flag, or with --no-trust-lockfile, refuses the lockfile before and after that (minimumReleaseAge)",
+    "12.29.0-1, cert/release-age.mjs as carol, whose ~/.config/pnpm/config.yaml sets minimumReleaseAge as slicc-kernel's users.add does, and as root: npm i -g fresh takes the older version, and the command npm then prints, run as printed, installs the release of today; so do the ones npx and npm help print with the version filled in, and npm i and npm ci work in that project afterwards; for carol, pinning alone fails with ERR_PNPM_NO_MATURE_MATCHING_VERSION. After the README's pnpm config set command, an @ai-ecoverse package's release of today installs unpinned, and npm prints nothing about it",
     "12.29.0-1, cert/refused.mjs as bob: pnpm self-update, pnpm setup, a Rust toolchain, and crate: and pypi: dependencies fail with their reason, change nothing in the project or in $PNPM_HOME/bin, and download nothing"
   ],
   "patches": {
@@ -132,6 +133,14 @@
       ],
       "expect": "a plain install after one with --trust-lockfile checks the lockfile",
       "why": "pnpm 12.9.1 calls a folder up to date after an install with --trust-lockfile, without checking its lockfile"
+    },
+    {
+      "version": "12.9.1-23",
+      "specs": [
+        "release-age.mjs"
+      ],
+      "expect": "carol: a command to install a fresh release",
+      "why": "12.9.1-23 only says to pin the version, which pnpm refuses for users whose config file sets minimumReleaseAge"
     }
   ]
 }

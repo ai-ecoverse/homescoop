@@ -162,7 +162,7 @@ test('release age: unpinned npm i -g says which version to pin; pinned and help'
     const fresh = await run(k, ['npm', 'i', '-g', 'tiny-age', '--registry', registry.base])
     assert.equal(fresh.status, 0, output(fresh))
     assert.match(await installed(), /tiny-age@1\.0\.0/)
-    assert.match(fresh.stderr, /installed tiny-age 1\.0\.0, not latest 1\.1\.0 .*pin tiny-age@1\.1\.0/)
+    assert.match(fresh.stderr, /installed tiny-age 1\.0\.0, not latest 1\.1\.0 .*; to install it: npm i -g tiny-age@1\.1\.0 --config\.minimum-release-age-strict=false\n/)
     // Pinned: installs it, no hint.
     const pinned = await run(k, ['npm', 'i', '-g', 'tiny-age@1.1.0', '--registry', registry.base])
     assert.equal(pinned.status, 0, output(pinned))
@@ -180,16 +180,16 @@ test('release age: unpinned npm i -g says which version to pin; pinned and help'
     for (const argv of [['npm', 'help'], ['npm', 'i', '--help']]) {
       const help = await run(k, argv)
       assert.equal(help.status, 0, `${argv.join(' ')}: ${output(help)}`)
-      assert.match(help.stdout, /less than 24 h old.*pin pkg@x\.y\.z-n/)
+      assert.match(help.stdout, /less than 24 h old.*; to install one: npm i pkg@x\.y\.z --config\.minimum-release-age-strict=false\n/)
     }
     const npx = await run(k, ['npx', 'hs90-not-installed'])
     assert.equal(npx.status, 127)
-    assert.match(npx.stderr, /less than 24 h old; pin hs90-not-installed@x\.y\.z-n/)
+    assert.match(npx.stderr, /less than 24 h old; to install one: npm i -g hs90-not-installed@x\.y\.z --config\.minimum-release-age-strict=false\n/)
     // A scoped name keeps its scope in the advice (never the bare name).
     for (const spec of ['@scope/x-missing', '@scope/x-missing@1.2.3']) {
       const scoped = await run(k, ['npx', spec])
       assert.equal(scoped.status, 127, `npx ${spec}: ${output(scoped)}`)
-      assert.match(scoped.stderr, /pin @scope\/x-missing@x\.y\.z-n/, `npx ${spec}: ${scoped.stderr}`)
+      assert.match(scoped.stderr, /npm i -g @scope\/x-missing@x\.y\.z --config/, `npx ${spec}: ${scoped.stderr}`)
     }
   } finally {
     k.terminate()
