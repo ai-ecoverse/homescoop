@@ -12,7 +12,7 @@ export default async function (ctx) {
   assert.match(notices, /^html2markdown\.wasm is html-to-markdown 2\.5\.2 \(MIT; see LICENSE\)/m);
   const headings = notices.match(/^## .*$/gm);
   assert.deepEqual(headings, [
-    '## Go 1.27.3 runtime and standard library (BSD-3-Clause)',
+    '## Go 1.27.5 runtime and standard library (BSD-3-Clause)',
     '## github.com/JohannesKaufmann/dom v0.3.1 (MIT)',
     '## github.com/agnivade/levenshtein v1.2.1 (MIT)',
     '## github.com/andybalholm/cascadia v1.3.4 (BSD-2-Clause)',

@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-protoc-gen-connect-go",
-  "version": "1.21.0-2",
+  "version": "1.21.1-1",
   "description": "A buf plugin that generates Connect clients and servers in Go from Protocol Buffers files: protoc-gen-connect-go.",
   "license": "Apache-2.0",
   "repository": {
@@ -30,8 +30,8 @@
   },
   "homescoop": {
     "recipe": "wasi-protoc-gen-connect-go",
-    "upstream": "1.21.0",
-    "source": "connectrpc/connect-go@41b7f302f0d0100d715eb9e44873ee69c06afa8b"
+    "upstream": "1.21.1",
+    "source": "connectrpc/connect-go@c4ad2c43b27f9614d1ec130bad99ac8cc35f6130"
   },
   "slicc": {
     "abi": "wasi",

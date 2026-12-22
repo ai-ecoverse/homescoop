@@ -58,3 +58,21 @@ GNU patch 2.8.1's NEWS: "Prevent creation of out-of-tree files (CVE-2026-115207)
 - **2.8.1** prints `Ignoring potentially dangerous file name /home/patch/outside`, skips the patch with rc 1 and creates nothing. Native GNU patch 2.8.1, built from the recipe's tarball, gives the same bytes. It also gives the bytes `cert/users.mjs` expects, as 2.8 did.
 
 The version row now takes `patch --version` from the installed package's `homescoop.upstream`, so a version bump doesn't fail it.
+
+## patch -o - writes to a pipe, from slicc-kernel 1.209.2 (homescoop#2841; 2026-12-22)
+
+**On slicc-kernel before 1.209.2, `patch -o -` can't write to a pipe or a FIFO.** It prints `patch: **** write error : Invalid seek`, exits with 2, and the output is lost. A file or a terminal works, so `patch -o - f d > out` and `patch -o out f d` are ways around it. The package has no `engines.slicc-kernel` and gains none for this.
+
+patch opens its `-o -` output for append. Before 1.209.2, an Emscripten program's `O_APPEND` write to a pipe or FIFO failed with ESPIPE (slicc-kernel#2770). patch is unchanged, so this is cert-only: the published 2.8.1-1 is certified as is.
+
+The cert kernel moves from 1.205.7 to 1.209.2, and `cert/stdout.mjs` is new. `checklist.mjs` and `users.mjs` also still run on 1.205.7 (`extra_kernels`), because seven updates packages under tabs that still run an older kernel.
+
+The negative is the kernel: `negatives` in `cert/meta.json` runs `stdout.mjs` with the published 2.8.0-6 on slicc-kernel 1.208.0, where it fails on its first row, `patch -o - f d | cat`, as root. It names 2.8.0-6 because a negative has to be older than the pull request's own version, which stays 2.8.1-1. Checked on the kernel's Node entry, users enforce:
+
+| wasm-patch | slicc-kernel | `stdout.mjs` |
+| --- | --- | --- |
+| 2.8.0-6 and 2.8.1-1 | 1.208.0 | fails with that text |
+| 2.8.1-1 | 1.205.7 and 1.209.1 | fails with that text |
+| 2.8.0-6 and 2.8.1-1 | 1.209.2 | passes |
+
+With 2.8.1-1 on 1.208.0, only the pipe and FIFO rows fail, for root and cone alike; the file and terminal rows pass. The spec also passes on native GNU patch 2.8.1, as one ordinary user.

@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-newrelic",
-  "version": "0.117.9-1",
+  "version": "0.117.9-2",
   "description": "The New Relic CLI 0.117.9 (newrelic) for slicc: NerdGraph, NRQL, entities, APM, synthetics and profiles through slicc's network.",
   "license": "Apache-2.0",
   "repository": {

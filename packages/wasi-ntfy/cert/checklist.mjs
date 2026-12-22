@@ -6,7 +6,7 @@ export default async function (ctx) {
 
   const version = await ntfy(['ntfy', '--version'])
   assert.equal(version.status, 0, output(version))
-  assert.match(version.stdout, /^ntfy version 2\.32\.0\b/)
+  assert.match(version.stdout, /^ntfy version 2\.38\.4\b/)
 
   await stub(ctx, [published('p1', 'disk full')])
   const pub = await ntfy(['ntfy', 'pub', '--token', 'tk_certhome0publishonly00000000', '--title', 'Backups', `${HOST}/alerts`, 'disk', 'full'])

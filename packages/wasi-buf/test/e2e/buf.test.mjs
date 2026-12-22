@@ -86,7 +86,7 @@ test('buf runs and reports its version', async () => {
   try {
     const result = await buf(kernel, ['--version'])
     assert.equal(result.status, 0, output(result))
-    assert.equal(result.stdout.trim(), '1.73.0')
+    assert.equal(result.stdout.trim(), '1.76.0')
   } finally {
     kernel.terminate()
   }

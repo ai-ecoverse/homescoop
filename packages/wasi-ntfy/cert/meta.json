@@ -11,7 +11,7 @@
     "@ai-ecoverse/wasm-coreutils@9.12.0-10"
   ],
   "checklist": [
-    "as cone (addUser, users enforce): ntfy --version → ntfy version 2.32.0 (checklist.mjs)",
+    "as cone (addUser, users enforce): ntfy --version → ntfy version 2.38.4 (checklist.mjs)",
     "streaming ntfy sub runs under coreutils timeout 90, so a build that never exits fails its assertions instead of hanging the boot",
     "ntfy pub --token tk_… --title sends POST /<topic> with Authorization: Bearer and X-Title, and prints the server's message (checklist.mjs)",
     "~/.config/ntfy/client.yml default-host and default-token apply to ntfy pub and ntfy sub (checklist.mjs)",
