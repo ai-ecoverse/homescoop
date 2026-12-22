@@ -14,6 +14,17 @@ export function renameGo(text, was, now) {
   return text.replace(new RegExp(`(\\bgo ?)${was.replaceAll('.', '\\.')}(?![\\d]|\\.\\d)`, 'gi'), `$1${now}`);
 }
 
+export function nextManifest(name, recipe, before, read, atBase) {
+  if (field(recipe, 'version') !== field(before, 'version')) return null;
+  const manifest = `packages/${name}/package/package.json`;
+  const text = read(manifest);
+  const { version } = JSON.parse(text);
+  if (version !== JSON.parse(atBase(manifest) ?? '{}').version) return null;
+  const next = nextRevision(version);
+  if (!next) throw new Error(`${manifest} is ${version}, not X.Y.Z-N`);
+  return [manifest, text.replace(`"version": "${version}"`, `"version": "${next}"`)];
+}
+
 export function planGoMeta(root, names, base = process.env.RECIPE_SHA_BASE || 'origin/main') {
   const atBase = (path) => {
     const r = spawnSync('git', ['show', `${base}:${path}`], { cwd: root, encoding: 'utf8', maxBuffer: 1 << 24 });
@@ -33,14 +44,8 @@ export function planGoMeta(root, names, base = process.env.RECIPE_SHA_BASE || 'o
       const next = renameGo(text, was, now);
       if (next !== text) changes.set(file, next);
     }
-    if (field(recipe, 'version') !== field(before, 'version')) continue;
-    const manifest = `${dir}/package/package.json`;
-    const text = readFileSync(join(root, manifest), 'utf8');
-    const { version } = JSON.parse(text);
-    if (version !== JSON.parse(atBase(manifest) ?? '{}').version) continue;
-    const next = nextRevision(version);
-    if (!next) throw new Error(`${manifest} is ${version}, not X.Y.Z-N`);
-    changes.set(manifest, text.replace(`"version": "${version}"`, `"version": "${next}"`));
+    const manifest = nextManifest(name, recipe, before, (path) => readFileSync(join(root, path), 'utf8'), atBase);
+    if (manifest) changes.set(...manifest);
   }
   return { moved, changes };
 }
