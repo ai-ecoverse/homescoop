@@ -3,7 +3,7 @@ name: xz
 builder: host
 runner: pool
 # renovate: datasource=github-releases depName=tukaani-project/xz extractVersion=^v(?<version>.*)$
-version: "5.8.4"
+version: "5.8.5"
 npm: "@ai-ecoverse/wasm-xz"
 summary: "xz / lzma tools and liblzma for slicc"
 source:
