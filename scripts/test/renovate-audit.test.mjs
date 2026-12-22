@@ -183,10 +183,12 @@ test('auditCrates names each vulnerable crate once, with the version that fixes 
     vuln('RUSTSEC-3', 'mio', [{ introduced: '0.0.0-0' }]),
     vuln('RUSTSEC-4', 'old', [{ introduced: '0.0.0-0' }], { informational: 'unmaintained' }),
   ]);
-  const got = await auditCrates([{ name: 'a', file: 'packages/a/Cargo.lock', text: LOCK(['url', '2.5.8'], ['mio', '1.0.3+wasix.1', ''], ['old', '1.0.0'], ['fine', '1.0.0']) }], api);
+  const got = await auditCrates([{ name: 'a', file: 'packages/a/Cargo.lock', text: LOCK(['url', '2.5.8'], ['mio', '1.0.3+wasix.1', ''], ['old', '1.0.0'], ['fine', '1.0.0']) }], api, []);
   assert.deepEqual(got, {
     checked: 4,
+    accepted: 0,
     crates: [{ name: 'a (url)', problem: '2.5.8 has RUSTSEC-1, RUSTSEC-2; fixed in 2.10.0' }, { name: 'a (mio)', problem: '1.0.3 has RUSTSEC-3; no fixed version for RUSTSEC-3 yet' }],
+    stale: [],
     unchecked: [],
   });
 });
@@ -204,12 +206,50 @@ test('a lockfile OSV did not answer for is reported as not checked, never as cle
     [[{ ...one[0], text: '' }], fine, 'no crate found in it'],
     [[{ ...one[0], text: LOCK(['fork', '1.0.0', 'git+https://example.org/fork']) }], fine, 'fork 1.0.0 not from crates.io'],
   ]) {
-    const got = await auditCrates([...locks, { name: 'b', file: 'packages/b/Cargo.lock', text: LOCK(['x', '1.0.0']) }], api === down || api === noDetails ? async (path, body) => (body?.queries[0].package.name === 'x' ? { results: [{}] } : api(path, body)) : fine === api ? fine : async (path, body) => (body.queries[0].package.name === 'x' ? { results: [{}] } : api(path, body)));
+    const got = await auditCrates([...locks, { name: 'b', file: 'packages/b/Cargo.lock', text: LOCK(['x', '1.0.0']) }], api === down || api === noDetails ? async (path, body) => (body?.queries[0].package.name === 'x' ? { results: [{}] } : api(path, body)) : fine === api ? fine : async (path, body) => (body.queries[0].package.name === 'x' ? { results: [{}] } : api(path, body)), [{ lockfile: 'packages/a/Cargo.lock', crate: 'url', version: '2.5.8', advisories: ['RUSTSEC-9'], reason: 'r' }]);
     assert.deepEqual(got.unchecked, [{ name: 'packages/a/Cargo.lock', problem: `not checked: ${why}` }], why);
-    assert.deepEqual(got.crates, []);
+    assert.deepEqual([got.crates, got.stale], [[], []]);
     const { action, body } = plan({ checked: 1, findings: [], ...got }, [{ number: 7, title: ISSUE_TITLE }], 'RUN');
     assert.equal(action, 'edit');
     assert.match(body, /^## Not checked, so not known to be safe\n\n- \*\*packages\/a\/Cargo\.lock\*\*: not checked: /);
+  }
+});
+
+test('an accepted advisory counts only for its lockfile, crate, version and id, and is reported once it matches nothing', async () => {
+  const everything = [{ introduced: '0.0.0-0' }, { fixed: '3.0.0' }];
+  const api = osvOf([vuln('RUSTSEC-1', 'url', everything), vuln('RUSTSEC-2', 'url', everything), vuln('RUSTSEC-3', 'mio', everything)]);
+  const file = 'packages/a/Cargo.lock';
+  const locks = [{ name: 'a', file, text: LOCK(['url', '2.5.8'], ['mio', '1.0.3+wasix.1']) }];
+  const url = { lockfile: file, crate: 'url', version: '2.5.8', advisories: ['RUSTSEC-1'], reason: 'r' };
+  const mio = { lockfile: file, crate: 'mio', version: '1.0.3+wasix.1', advisories: ['RUSTSEC-3'], reason: 'r' };
+  const run = async (...accepted) => auditCrates(locks, api, accepted);
+
+  const good = await run({ ...url, advisories: ['RUSTSEC-1', 'RUSTSEC-2'] }, mio);
+  assert.deepEqual(good, { checked: 2, accepted: 3, crates: [], stale: [], unchecked: [] });
+  assert.deepEqual(plan({ checked: 1, findings: [], ...good }, [], 'RUN'), { action: 'none' });
+  assert.deepEqual((await run(url, mio)).crates, [{ name: 'a (url)', problem: '2.5.8 has RUSTSEC-2; fixed in 3.0.0' }], 'a new advisory shows up');
+
+  for (const other of [{ version: '1.0.3' }, { version: '1.0.2+wasix.1' }, { crate: 'url' }, { lockfile: 'packages/b/Cargo.lock' }, { advisories: ['RUSTSEC-2'] }]) {
+    const entry = { ...mio, ...other };
+    const got = await run({ ...url, advisories: ['RUSTSEC-1', 'RUSTSEC-2'] }, entry);
+    assert.deepEqual(got.crates.map((c) => c.name), ['a (mio)'], JSON.stringify(other));
+    assert.deepEqual(got.stale, [{ name: `${entry.lockfile} (${entry.crate} ${entry.version})`, problem: `${entry.advisories[0]} no longer applies; remove it from scripts/accepted-advisories.json` }]);
+  }
+
+  const stale = await run({ ...url, advisories: ['RUSTSEC-1', 'RUSTSEC-2', 'RUSTSEC-9'] }, mio);
+  const { action, body } = plan({ checked: 1, findings: [], ...stale }, [{ number: 7, title: ISSUE_TITLE }], 'RUN');
+  assert.equal(action, 'edit');
+  assert.match(body, /^## Accepted advisories that match nothing any more\n\n- \*\*packages\/a\/Cargo\.lock \(url 2\.5\.8\)\*\*: RUSTSEC-9 no longer applies/);
+});
+
+test('each accepted advisory names a lockfile the audit reads, a crate, a version and a reason', () => {
+  const list = JSON.parse(readFileSync(join(root, 'scripts/accepted-advisories.json'), 'utf8'));
+  const read = lockfiles().map((l) => l.file);
+  for (const a of list) {
+    assert.deepEqual(Object.keys(a), ['lockfile', 'crate', 'version', 'advisories', 'reason']);
+    assert.ok(read.includes(a.lockfile), a.lockfile);
+    assert.ok(a.crate && /^\d/.test(a.version) && a.reason.length > 20, a.crate);
+    assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:RUSTSEC|GHSA|CVE)-/.test(id)), a.crate);
   }
 });
 

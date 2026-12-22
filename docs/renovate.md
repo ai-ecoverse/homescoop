@@ -523,10 +523,16 @@ updates it, when
 - a crate in one of our own `Cargo.lock` files (`crates/`, and each recipe's that
   isn't retired) has a vulnerability OSV knows, also one that another crate brings
   in, which Renovate doesn't follow. Lockfiles inside upstream tarballs aren't
-  read. If OSV doesn't answer, the lockfile is listed as not checked.
+  read. If OSV doesn't answer, the lockfile is listed as not checked;
+- an entry in `scripts/accepted-advisories.json` matches nothing any more.
 
-While an open pull request changes the package's `recipe.yaml` or `Cargo.lock`, the
-last three are listed separately, with its number. The audit doesn't check that the pull request
+An advisory that our build can't reach goes into that file, with the lockfile,
+the crate, its version as the lockfile has it, the ids and the reason. It is
+accepted only for exactly these, so another version or a new advisory shows up
+again.
+
+While an open pull request changes the package's `recipe.yaml` or `Cargo.lock`, its
+waiting updates and vulnerable crates are listed separately, with its number. The audit doesn't check that the pull request
 carries the fix: if it merges without it, the update is back the next morning.
 
 It closes the issue once everything is fine. It can't see an upstream that moved

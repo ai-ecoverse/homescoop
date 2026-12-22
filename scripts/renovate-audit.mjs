@@ -298,8 +298,13 @@ function fixOf(vuln, { name, version }) {
   return fixes.sort(compareVersions)[0] ?? null;
 }
 
-export async function auditCrates(locks, api = osvApi) {
+const acceptedAdvisories = () => JSON.parse(readFileSync(join(root, 'scripts/accepted-advisories.json'), 'utf8'));
+
+export async function auditCrates(locks, api = osvApi, accepted = acceptedAdvisories()) {
   const [crates, unchecked] = [[], []];
+  const found = new Set();
+  const key = (...parts) => JSON.stringify(parts);
+  const listed = new Set(accepted.flatMap((a) => a.advisories.map((id) => key(a.lockfile, a.crate, a.version, id))));
   let checked = 0;
   for (const { name: owner, file, text } of locks) {
     try {
@@ -307,12 +312,15 @@ export async function auditCrates(locks, api = osvApi) {
       if (!list.length) throw new Error('no crate found in it');
       const foreign = list.filter((c) => c.source && c.source !== CRATES_IO);
       if (foreign.length) unchecked.push({ name: file, problem: `not checked: ${foreign.map((c) => `${c.name} ${c.version}`).join(', ')} not from crates.io` });
-      const asked = list.filter((c) => !foreign.includes(c)).map((c) => ({ ...c, version: c.version.split('+')[0] }));
+      const asked = list.filter((c) => !foreign.includes(c)).map((c) => ({ ...c, locked: c.version, version: c.version.split('+')[0] }));
       const { results } = await api('querybatch', { queries: asked.map(({ name, version }) => ({ package: { name, ecosystem: 'crates.io' }, version })) });
       if (results?.length !== asked.length || results.some((r) => r.next_page_token)) throw new Error('OSV answered only a part of the crates');
       for (const [i, { vulns = [] }] of results.entries()) {
         const all = (await Promise.all(vulns.map((v) => api(`vulns/${v.id}`)))).filter((v) => !v.affected.every((a) => /^(?:unmaintained|notice)$/.test(a.database_specific?.informational ?? ''))).sort((a, b) => Number(b.id.startsWith('RUSTSEC')) - Number(a.id.startsWith('RUSTSEC')));
-        const kept = all.filter((v, k) => !all.slice(0, k).some((o) => o.id === v.id || (o.aliases ?? []).includes(v.id) || (v.aliases ?? []).includes(o.id)));
+        const known = all.filter((v, k) => !all.slice(0, k).some((o) => o.id === v.id || (o.aliases ?? []).includes(v.id) || (v.aliases ?? []).includes(o.id)));
+        const keyOf = (v) => key(file, asked[i].name, asked[i].locked, v.id);
+        for (const v of known) found.add(keyOf(v));
+        const kept = known.filter((v) => !listed.has(keyOf(v)));
         if (!kept.length) continue;
         const fixes = kept.map((v) => fixOf(v, asked[i]));
         const fix = fixes.includes(null) ? `no fixed version for ${kept.filter((_, k) => !fixes[k]).map((v) => v.id).join(', ')} yet` : `fixed in ${fixes.sort(compareVersions).at(-1)}`;
@@ -323,7 +331,12 @@ export async function auditCrates(locks, api = osvApi) {
       unchecked.push({ name: file, problem: `not checked: ${err.message}` });
     }
   }
-  return { checked, crates, unchecked };
+  const failed = new Set(unchecked.map((u) => u.name));
+  const stale = accepted
+    .map((a) => ({ ...a, gone: failed.has(a.lockfile) ? [] : a.advisories.filter((id) => !found.has(key(a.lockfile, a.crate, a.version, id))) }))
+    .filter((a) => a.gone.length)
+    .map((a) => ({ name: `${a.lockfile} (${a.crate} ${a.version})`, problem: `${a.gone.join(', ')} no longer applies; remove it from scripts/accepted-advisories.json` }));
+  return { checked, accepted: [...found].filter((k) => listed.has(k)).length, crates, stale, unchecked };
 }
 
 export async function held(dep, newer, now, ask = osv) {
@@ -374,7 +387,7 @@ export async function audit(deps, look, { width = 8, now = Date.now(), ask = osv
   return { checked, findings, security: named(lines.security), waiting: named(lines.waiting) };
 }
 
-const count = ({ findings, security = [], waiting = [], crates = [], unchecked = [] }) => findings.length + security.length + waiting.length + crates.length + unchecked.length;
+const count = ({ findings, security = [], waiting = [], crates = [], stale = [], unchecked = [] }) => findings.length + security.length + waiting.length + crates.length + stale.length + unchecked.length;
 
 export function workedOn({ name }, prs) {
   const [, recipe, dep] = /^(\S+) \((.*)\)$/.exec(name) ?? [];
@@ -388,7 +401,7 @@ export function plan(report, open, run, prs = []) {
   const idle = (list = []) => list.filter((f) => !workedOn(f, prs).length);
   const going = new Map([...(report?.security ?? []), ...(report?.waiting ?? []), ...(report?.crates ?? [])].map((f) => [f.name, workedOn(f, prs)]).filter(([, by]) => by.length));
   const body = report
-    ? `${section('Security fixes that wait for a tick', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes that wait for a tick', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -490,19 +503,19 @@ async function main(argv) {
   }
   const { pins: deps, look, again } = await renovate(dir);
   const report = await audit(deps, look, { again });
-  const { checked: locked, ...rust } = await auditCrates(lockfiles());
+  const { checked: locked, accepted, ...rust } = await auditCrates(lockfiles());
   Object.assign(report, rust);
   report.findings.push(...untracked(JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'))));
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);
   const dashboard = option('--dashboard');
   if (dashboard) report.findings.push(...blocked(readFileSync(dashboard, 'utf8')));
-  for (const f of [...report.security, ...report.waiting, ...report.crates, ...report.unchecked, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
+  for (const f of [...report.security, ...report.waiting, ...report.crates, ...report.stale, ...report.unchecked, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `report=${JSON.stringify(report)}\n`);
   if (count(report)) {
-    console.log(`renovate-audit: FAIL ${count(report)} problem(s), ${report.checked} pins and ${locked} crates checked`);
+    console.log(`renovate-audit: FAIL ${count(report)} problem(s), ${report.checked} pins and ${locked} crates checked, ${accepted} advisories accepted`);
     process.exitCode = 1;
-  } else console.log(`renovate-audit: PASS ${report.checked} pins and ${locked} crates`);
+  } else console.log(`renovate-audit: PASS ${report.checked} pins and ${locked} crates, ${accepted} advisories accepted`);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) await main(process.argv.slice(2));
