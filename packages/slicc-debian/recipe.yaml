@@ -13,14 +13,14 @@ emsdk: false
 # renovate: datasource=npm depName=unkernel
 version: "0.3.0-261211-8c60aa6"
 npm: "@ai-ecoverse/slicc-debian"
-summary: "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261128-df6d726's debian.erofs."
+summary: "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's debian.erofs."
 source:
   url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/debian.erofs"
-  sha256: "220c005af53267f26ab23afe540ca1ae8416463012f9ed1b7de2d19f0e055ab9"
+  sha256: "15c80aff5089bf6cbcd82964bcecafa1bea5086aa526170bcbd4974b947cdf78"
 sources:
   distros:
     url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/distros.json"
-    sha256: "0fb080f99d7703149977393d5e275f1421e6c1d1b146a9dfa1fd87a24fa31e9e"
+    sha256: "dfc6d8fa14157817715307b45925764fd30ccd0a7bacc7ececda778d1adf2d01"
 dependencies:
   build: []
   host: []
