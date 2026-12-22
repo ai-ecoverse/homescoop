@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-bat",
-  "version": "0.27.0-1",
+  "version": "0.27.0-2",
   "description": "bat, a cat clone with syntax highlighting and line numbers, for SLICC.",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -36,7 +36,8 @@
     "abi": "wasi",
     "commands": {
       "bat": {
-        "wasm": "bin/bat.wasm"
+        "wasm": "bin/bat.wasm",
+        "preopenRoot": true
       }
     }
   }
