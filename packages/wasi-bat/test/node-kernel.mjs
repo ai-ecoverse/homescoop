@@ -19,14 +19,12 @@ try {
   execFileSync('npm', ['install', '--prefix', nm, '--no-fund', '--no-audit', '--silent', kernelSpec], { stdio: ['ignore', 'pipe', 'inherit'] });
   const kernelDir = join(nm, 'node_modules/@ai-ecoverse/slicc-kernel');
   const version = JSON.parse(readFileSync(join(kernelDir, 'package.json'), 'utf8')).version;
-  const [major, minor] = version.split('.').map(Number);
-  const knowsFlag = major > 1 || minor >= 30;
   const { createNodeKernel } = await import(pathToFileURL(join(kernelDir, 'dist/node.js')));
-  const boot = async (asShipped) => {
+  const boot = async (granted) => {
     const kernel = await createNodeKernel({ users: 'enforce' });
     const manifest = JSON.parse(readFileSync(join(work, 'package/package.json'), 'utf8'));
     assert.equal(manifest.slicc.commands.bat.preopenRoot, true, 'the bat command asks for /');
-    if (!asShipped) delete manifest.slicc.commands.bat.preopenRoot;
+    if (!granted) delete manifest.slicc.commands.bat.preopenRoot;
     const copy = async (from, to) => {
       for (const entry of readdirSync(from)) {
         const path = join(from, entry);
@@ -38,16 +36,12 @@ try {
     await kernel.writeFile('/tmp/.keep', '');
     return kernel;
   };
-  const did = [];
 
-  if (knowsFlag) {
-    const kernel = await boot(true);
-    await rootNames({ assert, run: (argv, o = {}) => kernel.run(argv, o), write: (path, text) => kernel.writeFile(path, text) });
-    await kernel.terminate();
-    did.push('root-names.mjs as root');
-  }
+  const kernel = await boot(true);
+  await rootNames({ assert, run: (argv, o = {}) => kernel.run(argv, o), write: (path, text) => kernel.writeFile(path, text) });
+  await kernel.terminate();
 
-  const closed = await boot(!knowsFlag);
+  const closed = await boot(false);
   await closed.writeFile('/bnboth', 'root\n');
   await closed.writeFile('/tmp/bnboth', 'tmp\n');
   for (const [name, text] of [['bnboth', 'two'], ['bnhere', 'two here'], ['tmp/bnboth', 'two tmp']]) await closed.writeFile(`/bnames/sub/${name}`, `${text}\n`);
@@ -70,8 +64,7 @@ try {
     if (want === null) assert.match(r.stderr, new RegExp(`'${path.replaceAll('.', '\\.')}': Capabilities insufficient \\(os error 76\\)`), what);
   }
   await closed.terminate();
-  did.push(knowsFlag ? 'without preopenRoot /name fails closed' : 'preopenRoot is unknown here: /name fails closed, relative names and existing top-level folders work');
-  console.log(`wasi-bat node-kernel: PASS slicc-kernel ${version}: ${did.join('; ')}`);
+  console.log(`wasi-bat node-kernel: PASS slicc-kernel ${version}: root-names.mjs as root; without preopenRoot /name fails closed`);
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

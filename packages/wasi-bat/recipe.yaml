@@ -67,5 +67,5 @@ about:
     bat.wasm links a copy of Rust's wasi-libc with homescoop's path lookup
     (scripts/wasi-libc-paths.sh), as wasi-ripgrep 16.0.0-2 does, and the
     command sets "preopenRoot": true for files in / and new top-level
-    folders. Kernels before 1.30.0 ignore the flag: there bat /file fails
-    with "Capabilities insufficient".
+    folders. The package's first kernel floor is 1.34.1: before 1.30.0 the
+    kernel ignores the flag, and names that worked would fail.

@@ -16,18 +16,19 @@ wasi-libc drops the leading slash before it chooses a preopened folder, so `/nam
 
 ### Old kernels
 
-This package declares no oldest kernel. That is not a promise that an old kernel follows today's path or user rules: slicc-kernel 1.195.3 is the earliest one that passes all controls. On older ones, compared with 0.27.0-1, with and without `"preopenRoot": true` (which changes nothing for 0.27.0-1 in any row):
+slicc-kernel 1.34.1 is the oldest kernel that can start this package, not a promise that it follows today's path or user rules. 1.195.3 is the earliest one that passes all controls. The controls on 0.27.0-1 (with and without `"preopenRoot": true`, which changes no row there) and on 0.27.0-2:
 
 | slicc-kernel | Rows | 0.27.0-1 wrong | 0.27.0-2 wrong | Right in 0.27.0-1, wrong in 0.27.0-2 |
 | --- | --- | --- | --- | --- |
-| 1.29.0 (before `preopenRoot`) | 91 | 33 | 51 | **21** |
-| 1.34.1 | 91 | 33 | 21 | 0 |
-| 1.167.1 | 180 | 36 | 6 | 0 |
+| 1.29.0 to 1.29.2 (below the floor) | 91 | 33 | 51 | **21** |
+| 1.30.0 to 1.34.1 | 91 | 33 | 21 | 0 |
+| 1.167.1, 1.195.2 | 180 | 36 | 6 | 0 |
 | 1.195.3, 1.208.0 | 180 | 30 | 0 | 0 |
 
-- **Before 1.30.0** the kernel ignores `"preopenRoot"`, so an absolute name works only in a top-level folder that existed when bat started. The 21 rows that stop working are `bat /name` run from `/` itself, and absolute names that leave a top-level folder through `..`, such as `/tmp/../name`. They fail with `Capabilities insufficient (os error 76)`; bat never reads or writes another file instead.
-- **On 1.34.1** the kernel drops `x/..` before it looks at `x`, so 21 rows through a symlink, a file or a missing folder read the wrong file. 0.27.0-1 gets them wrong too. Five change from one wrong file to another: `/file/../name` and `/missing/../name`, each in a nested and in a top-level folder (the root's now, the working directory's before), and `link/../name` in a nested folder (the working directory's now, the root's before). 1.34.1 has no users.
-- **Before 1.195.3** a user may leave a folder it may not search through `..`, as in `/locked/../name` (slicc-kernel#1975): 6 rows on 1.167.1, the same in 0.27.0-1. This is a known result of those kernels, not a passed permission check.
+- **Why there is a floor:** kernels before 1.30.0 ignore `"preopenRoot"`. `bat /name` run from `/`, and names that leave a top-level folder through `..`, worked there in 0.27.0-1 and would fail with `Capabilities insufficient (os error 76)`.
+- **Known result on 1.34.1, not a pass:** the kernel drops `x/..` before it looks at `x`, so 21 rows through a symlink, a file or a missing folder read the wrong file. 0.27.0-1 gets them wrong too. **Five change from one wrong file to another:** `/file/../name` and `/missing/../name`, each in a nested and in a top-level folder (the root's now, the working directory's before), and `link/../name` in a nested folder (the working directory's now, the root's before). 1.34.1 has no users.
+- **Known result before 1.195.3, not a passed permission check:** a user may leave a folder it may not search through `..`, as in `/locked/../name` (slicc-kernel#1975): 6 rows on 1.167.1 and 1.195.2, the same in 0.27.0-1.
+- **Intended:** as root, a config or cache named `/name` is now written to `/`. For a user it is refused, and nothing is written elsewhere.
 
 In no row does a name go from Permission denied to readable.
 
