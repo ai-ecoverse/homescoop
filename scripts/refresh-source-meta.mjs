@@ -9,7 +9,7 @@ import { pinsIn } from './renovate-audit.mjs';
 
 const GATE = 'source-meta';
 const PINNED = ['recipe.yaml', 'build.sh'];
-const TEXTS = [...PINNED, 'README.md', 'package/README.md', 'package/SOURCES.md', 'package/package.json'];
+const TEXTS = [...PINNED, 'README.md', 'package/README.md', 'package/package.json'];
 const ELSEWHERE = new Set(['curl-cacert']);
 const ALIASES = {
   freetype: ['freetype2'],

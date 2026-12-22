@@ -69,13 +69,13 @@ touched recipe with `RECIPE_SHA_BASE=origin/main`, then
 `scripts/refresh-azure-cli-lock.mjs`, for a bump of tls-engine or
 wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, for a Go bump,
 `scripts/refresh-go-meta.mjs`, and first of all, for a bundled source,
-`scripts/refresh-source-meta.mjs`, all below), and commits only
+`scripts/refresh-source-meta.mjs`, all below), then for a package with a
+`package/SOURCES.md`, `scripts/refresh-sources-md.mjs` (below), and commits only
 `packages/<pkg>/recipe.yaml`, `package/package.json`, `package/README.md` and
 `README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
 and the images' `package/LICENSE`; for azure-cli also
-`packages/azure-cli/wheels.lock`; for wasix-openssl-cli also
-`package/SOURCES.md`; for a bundled source also `build.sh`, `package/SOURCES.md`
-and the package's own `README.md`; and the specs, tests and `cert/meta.json` that
+`packages/azure-cli/wheels.lock`; where there is one, `package/SOURCES.md`; for a
+bundled source also `build.sh` and the package's own `README.md`; and the specs, tests and `cert/meta.json` that
 named the old version) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
 Renovate keeps rebasing the branch; a Renovate rebase drops the commit and the
 next run writes it again). It pushes with `--force-with-lease` against the head
@@ -299,10 +299,9 @@ follows in `sources:` or `build.sh` moves against main (ncurses in less, PCRE2 i
 grep, libgcrypt in wasix-gnupg), `refresh-source-meta.mjs` gives the package its
 next `-N`, unless its upstream moved in the same PR. It moves the source's version
 wherever the source's name stands right before it: in `recipe.yaml` (mirrors
-too), `build.sh`, the READMEs, `package/SOURCES.md` and `package/package.json`,
+too), `build.sh`, the READMEs and `package/package.json`,
 and in `cert/` and `test/` by the rules of `refresh-cert-version.mjs`.
-`refresh-recipe-sha.mjs` then fills in the sha256, also in `build.sh` and
-`SOURCES.md`.
+`refresh-recipe-sha.mjs` then fills in the sha256, also in `build.sh`.
 
 - **It stops when a line is ambiguous,** names it in the needs-a-hand comment and
   writes nothing: a version without the source's name, one with a release date
@@ -314,6 +313,18 @@ and in `cert/` and `test/` by the rules of `refresh-cert-version.mjs`.
 The CA roots have their own script (below). Rust, wasi-sdk and the year in
 sqlite's URL still move by hand. `scripts/test/source-meta-refresh.test.mjs` runs
 a bump of each form end to end.
+
+**`package/SOURCES.md` says what a GPL program was built from, so it has to
+match the recipe.** Seven packages ship one. For five of them `build.sh` writes the
+published file from the recipe; wasix-m4 and boxedwine-fs publish the committed
+one, and m4 1.4.21 was about to ship with 1.4.20's (#2880). On every bump,
+`refresh-sources-md.mjs` moves the version, URL, sha256 and commit there, for the
+main source, `sources:` and the pins in `build.sh`. It stops, and names the line, if
+an old version has no name next to it, or if the result still disagrees with the
+recipe. boxedwine-fs always stops: its table of parts changes with the zip.
+`scripts/test/sources-md.test.mjs` fails while a `SOURCES.md` disagrees with its
+recipe: a source that isn't listed, a sha256, URL, version or commit the recipe
+doesn't have, or a version `build.sh` writes there by hand.
 
 **A curl-cacert bump releases both packages that ship the roots.** tls-engine
 and wasix-openssl-cli pin the same `sources.roots`, and their builds check the

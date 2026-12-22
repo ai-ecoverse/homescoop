@@ -71,7 +71,7 @@ export function allowedPaths(pkgs) {
   return out;
 }
 
-export const movedIn = (notes) => new Set(notes.map((l) => (/^cert-version: moved (.+?):\d+: /.exec(l) ?? /^go-meta: moved (packages\/[^/]+\/cert\/(?:notices\.mjs|meta\.json))$/.exec(l) ?? /^source-meta: moved (packages\/[^/]+\/(?:README\.md|build\.sh|package\/SOURCES\.md|(?:cert|test)\/.+))$/.exec(l))?.[1]).filter(Boolean));
+export const movedIn = (notes) => new Set(notes.map((l) => (/^cert-version: moved (.+?):\d+: /.exec(l) ?? /^go-meta: moved (packages\/[^/]+\/cert\/(?:notices\.mjs|meta\.json))$/.exec(l) ?? /^source-meta: moved (packages\/[^/]+\/(?:README\.md|build\.sh|(?:cert|test)\/.+))$/.exec(l) ?? /^sources-md: moved (packages\/[^/]+\/package\/SOURCES\.md)$/.exec(l))?.[1]).filter(Boolean));
 
 export const touchesUnkernel = (pkgs) => pkgs.some((p) => UNKERNEL_RECIPES.includes(p));
 
@@ -279,6 +279,12 @@ export function refresh(root, pr, { dryRun }) {
       if (!step(process.execPath, ['scripts/gate.mjs', 'cert-version', '--', process.execPath, 'scripts/refresh-cert-version.mjs', p], { env })) return { hand: `refresh-cert-version.mjs ${p} failed`, log: logs.join('\n') };
       notes.push(...logs.at(-1).split('\n').filter((l) => l.startsWith('cert-version: ')));
     }
+    if (!step(process.execPath, ['scripts/gate.mjs', 'sources-md', '--', process.execPath, 'scripts/refresh-sources-md.mjs', ...pkgs], { env })) {
+      const why = /^sources-md: FAIL (.*)$/m.exec(logs.at(-1))?.[1];
+      return { hand: `refresh-sources-md.mjs failed${why ? `: ${why}` : ''}`, log: logs.join('\n') };
+    }
+    const sourcesMoved = logs.at(-1).split('\n').filter((l) => l.startsWith('sources-md: moved '));
+    notes.push(...sourcesMoved);
     if (!step(process.execPath, ['scripts/readme-table.mjs', '--write'])) return { hand: 'readme-table.mjs --write failed', log: logs.join('\n') };
     const changed = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: wt, encoding: 'utf8' })
       .split('\n')
@@ -301,6 +307,7 @@ export function refresh(root, pr, { dryRun }) {
       ...(cacert ? ['  node scripts/refresh-cacert-meta.mjs'] : []),
       ...(goMoved.length ? [`  node scripts/refresh-go-meta.mjs ${pkgs.join(' ')}`] : []),
       ...pkgs.map((p) => `  node scripts/refresh-cert-version.mjs ${p}`),
+      ...(sourcesMoved.length ? [`  node scripts/refresh-sources-md.mjs ${pkgs.join(' ')}`] : []),
       '  node scripts/readme-table.mjs --write',
       '',
       ...notes.filter((l) => /^(?:cert-version|source-meta): PASS /.test(l)),

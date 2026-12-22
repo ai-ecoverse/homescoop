@@ -55,7 +55,7 @@ about:
   'build.sh': '# ncurses 6.5 needs a native tic\nwrite_pc tinfo 6.5 -ltinfo\n',
   'package/package.json': manifest('less', { libraries: { ncurses: '6.5' } }),
   'package/README.md': '# less\n\nless 6.68.0 with ncurses 6.5, and terminfo.\n',
-  'package/SOURCES.md': `| ncurses-6.5.tar.gz | \`${sha(NCURSES('6.5'))}\` |\n`,
+  'package/SOURCES.md': `| less-6.68.0.tar.gz | \`${sha('https://example.org/less-6.68.0.tar.gz')}\` |\n| ncurses-6.5.tar.gz | \`${sha(NCURSES('6.5'))}\` |\n`,
   'cert/version.mjs': "assert.match(out, /ncurses 6\\.5\\b/);\nassert.equal(v, '6.5');\n",
   'cert/meta.json': `${JSON.stringify({ checklist: ['the published build has ncurses 6.5 and its terminfo'] }, null, 2)}\n`,
   'cert/NEGATIVE.md': 'ncurses 6.5\n',
@@ -81,7 +81,7 @@ build_lib npth 1.8 true
 `,
   'package/package.json': manifest('wasix-gnupg', { libraries: 'libgpg-error 1.61, npth 1.8 (static)' }),
   'package/README.md': '# gnupg\n',
-  'package/SOURCES.md': `| libgpg-error-1.61.tar.bz2 | \`${sha(GPGERR('1.61'))}\` |\n| npth-1.8.tar.bz2 | \`${'b'.repeat(64)}\` |\n`,
+  'package/SOURCES.md': `| gnupg-6.68.0.tar.gz | \`${sha('https://example.org/gnupg-6.68.0.tar.gz')}\` |\n| libgpg-error-1.61.tar.bz2 | \`${sha(GPGERR('1.61'))}\` |\n| npth-1.8.tar.bz2 | \`${'b'.repeat(64)}\` |\n`,
 };
 
 function repo(t, name, files, change) {
@@ -148,6 +148,7 @@ test('a bundled source in recipe.yaml: one push with its sha256, the next -N and
   assert.equal(show('cert/NEGATIVE.md'), files['cert/NEGATIVE.md']);
   const message = git(r.origin, 'log', '-1', '--format=%B', got.sha);
   assert.match(message, /^ {2}node scripts\/refresh-source-meta\.mjs less$/m);
+  assert.match(message, /^ {2}node scripts\/refresh-sources-md\.mjs less$/m);
   assert.match(message, /^source-meta: PASS less: ncurses 6\.5 → 6\.6; left for a person to read: recipe\.yaml:\d+, build\.sh:1, cert\/meta\.json:\d+$/m);
 });
 
