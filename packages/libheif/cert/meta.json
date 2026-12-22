@@ -18,7 +18,18 @@
     "corrupt input: truncated input gives heif-convert rc 1 with an out-of-bounds extent error while heif-info can list metadata with rc 0; garbage after ftyp and empty files give rc 1 and a missing file rc 10 from both tools; no trap and no output file; damaged HEVC data in a valid file does not trap",
     "relinkable (LGPL): ladder-pr runs share/libheif/relink/relink.sh from the tarball, links heif-dec and heif-info again from lib/*.a and the shipped application objects, and the relinked heif-dec decodes rainbow-451x461.heic to the host pixels; every --js-library that the kit's ldflags.txt names is in the kit's js/ (homescoop#398: a 1.23.6-1 build.sh on main shipped only slicc-writev.js, while the flags also name slicc-linkat.js and slicc-uname.js)",
     "write errors (homescoop#923, heif-dec-write-errors.patch): heif-convert and heif-dec into a missing directory or onto a directory, PNG and JPEG, exit non-zero with 'could not write image', no trap, no 'Written to' and nothing created; under users enforce a non-root user's write into /etc fails the same way; a good write still exits 0 with 'Written to'. 1.23.6-4 exits 0 (NEGATIVE.md)",
-    "1.23.6-7 (homescoop#819): the cert runs with users enforce (cert/meta.json \"users\"); every spec passes as a non-root user and as root under the kernel's credentials"
+    "1.23.6-7 (homescoop#819): the cert runs with users enforce (cert/meta.json \"users\"); every spec passes as a non-root user and as root under the kernel's credentials",
+    "nonroot.mjs (homescoop#1170, #1846): under users enforce, as hana (ctx.addUser), heif-dec and heif-convert decode rainbow-451x461.heic (HEIC, 8 bit), odd-1023x769.heic (HEIC, 16 bit) and gradient-61x47.avif (AVIF, dav1d) from her 0700 home into it and into /tmp: rc 0, 'Written to', no trap, and each PNG has the shape and pixel hash of root's run of the same tool, which equals host libheif 1.23.6's. Another user, ivo, gets rc 10 'Input file does not exist.' for a file in her home, and rc 1 'could not write image' writing into her home or over her PNG in /tmp, which is left as it was; hana can still write over it. 1.23.6-4 exits 0 on ivo's refused write (NEGATIVE.md)"
+  ],
+  "negatives": [
+    {
+      "version": "1.23.6-4",
+      "specs": [
+        "nonroot.mjs"
+      ],
+      "expect": "ivo's heif-dec into hana's 0700 home must fail: rc 0 File contains 1 image",
+      "why": "1.23.6-4 has no heif-dec-write-errors.patch: ivo's write into hana's 0700 home is refused, heif-dec prints 'could not write image' and still exits 0 (homescoop#923)"
+    }
   ],
   "ci": [
     "node packages/libheif/cert/lib/relink-check.mjs"
