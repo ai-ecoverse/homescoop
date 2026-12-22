@@ -75,7 +75,7 @@
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.209.1",
-      "why": "npm latest: r48 and r48text in default and ehpic, and r48 with the published -47 as the negative control (homescoop#2866).",
+      "why": "The current slicc-kernel line: r48 and r48text in default and ehpic, and r48 with the published -47 as the negative control (homescoop#2866).",
       "ci": [
         "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; for p in r48 r48text; do for v in default ehpic; do node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/$p --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball .homescoop-out/package.tgz --variant \"$v\" || exit 1; done; done",
         "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; R48_BASELINE=1 node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r48 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball @ai-ecoverse/wasix-sysroot@2025.9.30-47"
