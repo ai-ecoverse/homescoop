@@ -49,3 +49,12 @@ How each row fails:
 The expected bytes are from native GNU patch 2.8, built from the recipe's tarball and run as a non-root user. In a directory the user can't write, with a read-only file, it gives `File src/f.txt is read-only; trying to patch anyway` on stdout and `patch: **** Can't create temporary file src/f.txt.o<random> : Permission denied` on stderr, with rc 2, and the file is left as it was. A patch file the user can't read (mode 000) gives `patch: **** Can't open patch file ../locked.patch : Permission denied`, rc 2.
 
 For bob, native GNU patch 2.8 behind a directory the user can't search (mode 000) gives, with an empty stdout and rc 2, `patch: **** Can't create temporary file <dir>/mine/src/f.txt.o<random> : Permission denied` for `patch <dir>/mine/src/f.txt fix.patch`, `patch: **** Can't change to directory <dir>/mine : Permission denied` for `-d`, and `patch: **** Can't open patch file <dir>/fix.patch : Permission denied` for `-i`; the file is left as it was. The bob rows pass on 2.8.0-6 and 2.8.0-5 (the kernel's Node entry, 1.205.7), as patch's own code is unchanged.
+
+## 2.8.1-1: no files outside the working directory (2026-12-22)
+
+GNU patch 2.8.1's NEWS: "Prevent creation of out-of-tree files (CVE-2026-115207)." `cert/checklist.mjs` runs `patch -p0 -t` in `/home/patch/work` on a patch that deletes `/home/patch/outside`, which doesn't exist.
+
+- **2.8.0-6 from npm** fails: patch assumes `-R` and creates `/home/patch/outside`, rc 0. The `cert` job runs this row (`negatives` in `cert/meta.json`).
+- **2.8.1** prints `Ignoring potentially dangerous file name /home/patch/outside`, skips the patch with rc 1 and creates nothing. Native GNU patch 2.8.1, built from the recipe's tarball, gives the same bytes. It also gives the bytes `cert/users.mjs` expects, as 2.8 did.
+
+The version row now takes `patch --version` from the installed package's `homescoop.upstream`, so a version bump doesn't fail it.

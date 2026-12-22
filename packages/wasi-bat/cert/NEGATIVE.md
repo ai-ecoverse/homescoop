@@ -136,12 +136,3 @@ header and grid at a given width, `-r`, `-H`, `-A`, and the output and
 exit status around a missing file. `cert/syntax.mjs` compares 196 files
 with upstream's own expected output. A build with a wrong regex engine, a
 missing syntax, a theme change or a wrong width fails them.
-
-## Harness note
-
-On slicc-kernel 1.167.1, a file the spec writes with `ctx.write` after a
-process has looked it up and found it missing stays missing for later
-processes: `ls` lists it and `ctx.read` reads it, but `cat` (and bat) get
-`ENOENT`. A name never looked up before is fine. So the spec writes bat's
-config and syntax files through the kernel (`bash -c 'cat > file'`), which
-later processes see at once.

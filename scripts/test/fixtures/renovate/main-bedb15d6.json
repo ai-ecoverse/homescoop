@@ -1,0 +1,384 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "github>ai-ecoverse/slicc-shared-web"
+  ],
+  "description": [
+    "Homescoope recipes pin upstream library versions in packages/*/recipe.yaml.",
+    "A custom regex manager reads `# renovate: …` comments above `version:` and opens one PR per package when upstream cuts a release.",
+    "Recipe automerge only for packages listed in scripts/ci-certified.json (full cert/*.mjs checklist + negative proof); the merge queue requires ci, which needs both reviewers' approval, and every publish is the reviewed PR artifact. Majors and new packages stay manual.",
+    "Extends the shared SLICC preset, which turns automerge on globally. Here, any merged change under packages/** can publish, so the rules below turn automerge off for packages/** majors and the publish-path workflows, and turn off @ai-ecoverse re-pins in shipped manifests entirely (they ride each package's next -N)."
+  ],
+  "semanticCommits": "enabled",
+  "platformAutomerge": true,
+  "gitIgnoredAuthors": [
+    "renovate-refresh@homescoop.invalid"
+  ],
+  "dependencyDashboard": {
+    "enabled": true
+  },
+  "prHourlyLimit": 4,
+  "ignorePaths": [
+    "**/node_modules/**",
+    "**/bower_components/**",
+    "**/vendor/**",
+    "**/examples/**",
+    "**/__tests__/**",
+    "**/test/**",
+    "**/tests/**",
+    "**/__fixtures__/**",
+    "**/fixtures/**",
+    "crates/wasix-net/**"
+  ],
+  "customDatasources": {
+    "binutils": {
+      "description": "GNU binutils release tarballs (git tags are binutils-2_47, which no versioning reads as 2.47). plain reads the directory listing line by line; the file time (UTC) on a tarball's line is its release date.",
+      "defaultRegistryUrlTemplate": "https://mirrors.kernel.org/gnu/binutils/",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /href=\"(binutils-\\d+\\.\\d+(?:\\.\\d+)?\\.tar\\.xz)\">[^<]*<\\/a>\\s+(\\d\\d-[A-Z][a-z][a-z]-\\d{4} \\d\\d:\\d\\d)/).{\"version\": groups[0], \"releaseTimestamp\": $fromMillis($toMillis(groups[1], \"[D01]-[MNn,3-3]-[Y0001] [H01]:[m01]\"))}]}"
+      ]
+    },
+    "curl": {
+      "description": "curl's GitHub releases, without prereleases, dated by their publication. The tag curl-8_22_0 becomes /download/curl-8.22.0.tar.xz, the tarball's path on curl.se, which the recipe's extractVersion reads. Renovate sends its GitHub token to api.github.com for custom datasources too, so the anonymous rate limit doesn't apply.",
+      "defaultRegistryUrlTemplate": "https://api.github.com/repos/curl/curl/releases?per_page=30",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [$[prerelease = false and draft = false and $contains(tag_name, /^curl-\\d+_\\d+_\\d+$/)].{\"version\": \"/download/curl-\" & $replace($substringAfter(tag_name, \"curl-\"), \"_\", \".\") & \".tar.xz\", \"releaseTimestamp\": published_at}]}"
+      ]
+    },
+    "freetype": {
+      "description": "FreeType's release tags on gitlab.freedesktop.org, dated by the tag. The tag VER-2-13-3 becomes freetype-2.13.3.tar.gz, the tarball's name, which the recipe's extractVersion reads.",
+      "defaultRegistryUrlTemplate": "https://gitlab.freedesktop.org/api/v4/projects/freetype%2Ffreetype/repository/tags?per_page=100",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [$[$contains(name, /^VER-\\d+-\\d+-\\d+$/)].{\"version\": \"freetype-\" & $replace($substringAfter(name, \"VER-\"), \"-\", \".\") & \".tar.gz\", \"releaseTimestamp\": created_at}]}"
+      ]
+    },
+    "tzdata": {
+      "description": "IANA time zone database releases (tzdata2026f.tar.gz). IANA's release directory is the source of truth; the tz repo's tags carry no release files. plain reads the directory listing line by line; the file time (UTC) on a tarball's line is its release date. versioning=loose orders 2026e < 2026f < 2027a. A bump also needs the tzdata and tzcode sha256 in packages/tzdata/recipe.yaml (scripts/refresh-recipe-sha.mjs fills both for the new URLs).",
+      "defaultRegistryUrlTemplate": "https://data.iana.org/time-zones/releases/",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /href=\"(tzdata\\d{4}[a-z]+\\.tar\\.gz)\">[^<]*<\\/a><\\/td><td[^>]*>\\s*(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d)/).{\"version\": groups[0], \"releaseTimestamp\": $replace(groups[1], \" \", \"T\") & \"Z\"}]}"
+      ]
+    },
+    "google-cloud-sdk": {
+      "description": "The Google Cloud CLI releases in Google's public archive bucket, gs://cloud-sdk-release, dated by Cloud Storage's own timeCreated, minutes after each release reaches the rapid channel. The channel's manifest, components-2.json, can't be used: it names only the current release, which the next weekly one replaces before a major's 14 days are over, and its revision is the build time, up to four days before the release. The recipe pins components-v<version>.json, Google's manifest for that release, whose sha256 scripts/refresh-recipe-sha.mjs refreshes for the new URL; build.sh checks every component tarball against the sha256 that manifest gives it, so a bump needs no other edit.",
+      "defaultRegistryUrlTemplate": "https://storage.googleapis.com/storage/v1/b/cloud-sdk-release/o?matchGlob=google-cloud-cli-*-linux-x86_64.tar.gz&fields=items(name,timeCreated)",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [items[$contains(name, /^google-cloud-cli-\\d+\\.\\d+\\.\\d+-linux-x86_64\\.tar\\.gz$/)].{\"version\": $substringBefore($substringAfter(name, \"google-cloud-cli-\"), \"-linux-\"), \"releaseTimestamp\": timeCreated}]}"
+      ]
+    },
+    "curl-cacert": {
+      "description": "curl's dated extracts of Mozilla's CA certificate store (cacert-YYYY-MM-DD.pem), for tls-engine's roots.der and wasix-openssl-cli's etc/ssl. The page links /ca/cacert-YYYY-MM-DD.pem; the transform keeps the file name, which the recipes' extractVersion reads, and dates it by the end of the day in it, so the wait is never short. A bump also needs the sha256 in packages/tls-engine/recipe.yaml and slicc.tls.roots in its package.json, and in packages/wasix-openssl-cli/recipe.yaml and homescoop.roots in its package.json (with its next -N); each build fails closed until they match.",
+      "defaultRegistryUrlTemplate": "https://curl.se/docs/caextract.html",
+      "format": "html",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /(?:^|\\/)(cacert-(\\d{4}-\\d\\d-\\d\\d)\\.pem)$/).{\"version\": groups[0], \"releaseTimestamp\": groups[1] & \"T23:59:59Z\"}]}"
+      ]
+    }
+  },
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Homebrew-shaped recipe.yaml upstream pins (see # renovate comments). depName is optional: a pin without one (perl-version, python-version, golang-version) is named after its datasource.",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z.-]+?)(?: depName=(?<depName>\\S+?))?(?: packageName=(?<packageName>\\S+?))?(?: versioning=(?<versioning>\\S+?))?(?: extractVersion=(?<extractVersion>\\S+?))?(?: registryUrl=(?<registryUrl>\\S+?))?\\s+version:\\s*[\"']?(?<currentValue>[^\"'\\s]+)[\"']?"
+      ],
+      "depNameTemplate": "{{#if depName}}{{{depName}}}{{else}}{{{datasource}}}{{/if}}"
+    },
+    {
+      "customType": "regex",
+      "description": "wasi-sdk pin in scripts/install-wasi-sdk.sh (# renovate comment above WASI_SDK_MAJOR). A bump also needs the two sha256 pins in that file; the install fails closed until they are updated.",
+      "managerFilePatterns": [
+        "/(^|/)scripts/install-wasi-sdk\\.sh$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>\\S+?)(?: extractVersion=(?<extractVersion>\\S+?))?\\s+WASI_SDK_MAJOR=\"(?<currentValue>[^\"]+)\""
+      ]
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "Anything under packages/** can publish once merged, so it may only merge through the merge queue, which requires ci on the PR head (every build job and both reviewers' approval), and every publish is that PR's reviewed artifact (#1085). So recipe bumps automerge like everything else (platformAutomerge); majors stay human (rules below).",
+      "matchFileNames": [
+        "packages/**"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "Recipe bumps automerge (non-major): the queue's required ci includes the dual review, and an unapproved head can't merge.",
+      "matchFileNames": [
+        "packages/**/recipe.yaml"
+      ],
+      "automerge": true,
+      "addLabels": [
+        "homescoop-recipe"
+      ]
+    },
+    {
+      "description": "Semver majors on recipes don't automerge: the homescoop coordinator's lane owns them. A worker checks the breaking changes, then merges on green ci (which includes the dual review). The weekly sweep picks up any major left waiting.",
+      "matchFileNames": [
+        "packages/**/recipe.yaml"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false,
+      "addLabels": [
+        "homescoop-recipe",
+        "homescoop-major"
+      ]
+    },
+    {
+      "description": "CI-certified packages (see scripts/ci-certified.json) — non-major only; automerge scope, not a publish gate. Synced by scripts/sync-ci-certified-renovate.mjs.",
+      "matchFileNames": [
+        "packages/coreutils/recipe.yaml",
+        "packages/gawk/recipe.yaml",
+        "packages/git/recipe.yaml",
+        "packages/grep/recipe.yaml",
+        "packages/gzip/recipe.yaml",
+        "packages/jq/recipe.yaml",
+        "packages/pkgconf/recipe.yaml",
+        "packages/procps/recipe.yaml",
+        "packages/sed/recipe.yaml",
+        "packages/which/recipe.yaml",
+        "packages/xxd/recipe.yaml",
+        "packages/xz/recipe.yaml"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest",
+        "bump"
+      ],
+      "automerge": true,
+      "platformAutomerge": true,
+      "addLabels": [
+        "homescoop-recipe",
+        "homescoop-ci-certified"
+      ]
+    },
+    {
+      "description": "@ai-ecoverse dependencies in a shipped manifest (packages/*/package/package.json) are never updated by Renovate. Until #1698 the root workspaces made them internal workspace packages, which Renovate skips. A re-pin changes a shipped manifest without a new packaging revision, so npm-parity fails it (the package is on npm with different contents: #1702, #1703, #1707, #1708, #1709). Re-pins ride each package's next -N, made by its builder. This also covers every >=X.Y.Z-N <X.Y.Z+1 range, which Renovate's npm versioning rewrites wrongly. scripts/test/renovate-ranges.test.mjs checks it.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "packages/*/package/package.json"
+      ],
+      "matchPackageNames": [
+        "@ai-ecoverse/**"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Shipped manifests (packages/*/package/package.json) keep the ranges of their other dependencies, such as wasm-emscripten's acorn ^8.18.0 (disabled today, rule below): consumers resolve within them, and the shared preset's pin would turn every bump into a -N release (#1700). replace leaves a range alone while the new version is inside it and bumps an exact pin to the new version. scripts/test/renovate-ranges.test.mjs checks it.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "packages/*/package/package.json"
+      ],
+      "rangeStrategy": "replace"
+    },
+    {
+      "description": "libpng 1.7 is a parallel beta line; stay on the 1.6.x stable series.",
+      "matchDepNames": [
+        "pnggroup/libpng"
+      ],
+      "allowedVersions": "/^1\\.6\\./"
+    },
+    {
+      "description": "aws/aws-cli tags both lines in one repo: 2.x is the AWS CLI v2 that packages/aws-cli builds, 1.x the v1 CLI in maintenance. Stay on 2.x.",
+      "matchDepNames": [
+        "aws/aws-cli"
+      ],
+      "allowedVersions": "/^2\\./"
+    },
+    {
+      "description": "vim tags move fast; xxd tracks a pinned patch — ignore majors.",
+      "matchDepNames": [
+        "vim/vim"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Workflow action pins get their own branches (renovate/actions-…). Renovate names a branch after the sanitized dependency name, so the action ai-ecoverse/slicc-shared-web and the npm devDependency @ai-ecoverse/slicc-shared-web both landed on renovate/ai-ecoverse-slicc-shared-web-1.x, one PR (#1270). A branch automerges only if every update in it does, so the ladder-build.yml action bump (manual, publish path) kept the root devDependency bump from automerging. scripts/test/renovate-branches.test.mjs checks no two managers share a branch by accident; the slicc-shared-web group (rule below) puts the pipeline.yml pin back beside the devDependency on purpose, in a branch that stays manual.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "additionalBranchPrefix": "actions-"
+    },
+    {
+      "description": "Workflow action pins below a major.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "minimumReleaseAge": "3 days",
+      "automerge": true
+    },
+    {
+      "description": "Our own workflow pins (ai-ecoverse/**: the slicc-shared-web pipeline.yml pin and memory-peak steps) wait 1 hour, as in the shared preset, not the 3 days above. The preset takes our own releases at once (1 hour for slicc-shared-web's tag cache); the 3-day rule overrode it here, and with internalChecksFilter strict every slicc-shared-web release younger than 3 days was filtered out. slicc-shared-web releases several times a day, so the pipeline pin trailed the root devDependency by days (v3.3.2 while the devDependency was 3.5.3, so drafts were still reviewed: #2349). The pipeline pin stays manual (ladder-* rule below). scripts/test/renovate-ranges.test.mjs checks it.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchPackageNames": [
+        "ai-ecoverse/**"
+      ],
+      "minimumReleaseAge": "1 hour"
+    },
+    {
+      "description": "The publish path (ladder-build.yml, the one workflow, including its slicc-shared-web pipeline pin): action and pin bumps there are reviewed by hand, never automerged.",
+      "matchFileNames": [
+        ".github/workflows/ladder-*.yml"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "The memory-peak step action in ladder-build.yml (ai-ecoverse/slicc-shared-web/.github/actions/memory-peak) automerges its minors and patches: every step is if: always() + continue-on-error: true and only prints the memory peak, so it can't change a build or a publish (#1715, #1734, #1742, #1745, #1753 were armed by hand). Renovate names it after the repo, like the pipeline.yml pin; depType action (a step) vs workflow (the reusable pipeline) tells them apart, so the pipeline pin and every other action there stay manual, and a slicc-shared-web branch that also moves the pipeline pin stays manual. scripts/test/renovate-ranges.test.mjs checks it.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchFileNames": [
+        ".github/workflows/ladder-build.yml"
+      ],
+      "matchPackageNames": [
+        "ai-ecoverse/slicc-shared-web"
+      ],
+      "matchDepTypes": [
+        "action"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "slicc-shared-web moves as one: the pipeline.yml pin in ladder-build.yml and the root package.json devDependency @ai-ecoverse/slicc-shared-web share one branch, renovate/slicc-shared-web (the shared preset's group slicc-shared-web). The actions- prefix above had put the pin on renovate/actions-slicc-shared-web, a PR of its own, so it was built before the tooling PR merged and scripts/test/pipeline-v3.test.mjs, which needs the tooling at the pin's version or later, failed it until a rebase (#2350/#2362, #2372, #2376, #2398). The branch stays manual, because the pin is on the publish path (rule above) and a branch automerges only if every update in it does. depType workflow is the pin only: the memory-peak steps (depType action) keep renovate/actions-slicc-shared-web and their automerge, and matchDepNames leaves out the slicc-shared-web-cert alias (npm:@ai-ecoverse/slicc-shared-web@1.x, its own line). scripts/test/renovate-ranges.test.mjs checks it.",
+      "matchFileNames": [
+        "package.json",
+        ".github/workflows/ladder-build.yml"
+      ],
+      "matchDepNames": [
+        "@ai-ecoverse/slicc-shared-web",
+        "ai-ecoverse/slicc-shared-web"
+      ],
+      "matchDepTypes": [
+        "devDependencies",
+        "workflow"
+      ],
+      "groupName": "slicc-shared-web",
+      "additionalBranchPrefix": ""
+    },
+    {
+      "description": "github-script major bumps can break the workflow; review by hand.",
+      "matchPackageNames": [
+        "actions/github-script"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "py-* C++ side modules (numpy, pandas, scipy, matplotlib, contourpy, kiwisolver): upstream bumps need a wasix side-module rebuild on the current sysroot runtimes and move the whole numpy C-API stack together; they ride homescoop#211 (py-* C++ stack v2), not single-package Renovate PRs (#31, #32, #38). Re-pins onto a new wasix-python are packaging-only repacks.",
+      "matchFileNames": [
+        "packages/py-numpy/recipe.yaml",
+        "packages/py-pandas/recipe.yaml",
+        "packages/py-scipy/recipe.yaml",
+        "packages/py-matplotlib/recipe.yaml",
+        "packages/py-contourpy/recipe.yaml",
+        "packages/py-kiwisolver/recipe.yaml"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "wasm-emscripten's third-party npm dependencies (typescript, esbuild-wasm, acorn, …) mirror upstream emscripten's own package.json at the pinned emscripten release, so they move with the emscripten version, never alone (#325: typescript 7 broke host-build). @ai-ecoverse pins are bumped by the builder.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "packages/wasm-emscripten/package/package.json"
+      ],
+      "matchPackageNames": [
+        "!@ai-ecoverse/**"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Semver majors of anything (recipes, workflow actions, npm, Cargo) don't automerge: the homescoop coordinator's lane reviews the breaking changes and merges on green plus certified, and the weekly sweep keeps them owned.",
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "crates/** (the shared Rust crates): a crates-only PR runs the crates checks but builds no dependent package, so CI would not test what a bump affects. Never automerge.",
+      "matchFileNames": [
+        "crates/**"
+      ],
+      "automerge": false
+    },
+    {
+      "description": "Root package.json devDependencies are our own test pins (cert kernel, shared harness, playwright). They automerge like the rest (Lars, 10-19): the queue requires ci (with the dual review) on the bump, and the kernel and shared-web are certified at latest. Majors stay human; slicc-kernel-negative stays disabled (rule below).",
+      "matchFileNames": [
+        "package.json"
+      ],
+      "automerge": true
+    },
+    {
+      "description": "slicc-kernel-negative is the pinned old kernel (npm alias) the negative proofs must fail on (#393); a bump would break the proof.",
+      "matchDepNames": [
+        "slicc-kernel-negative"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Renovate has no perl-version datasource: wasix-perl's pin reads Perl's release tags (stable 5.even.N) instead, without touching the recipe.",
+      "matchDatasources": [
+        "perl-version"
+      ],
+      "overrideDatasource": "github-tags",
+      "overrideDepName": "Perl/perl5",
+      "overridePackageName": "Perl/perl5",
+      "extractVersion": "^v(?<version>5\\.\\d*[02468]\\.\\d+)$"
+    },
+    {
+      "description": "Datasources without a release date: git-tags reads git ls-remote, which has none. Since Renovate 42 an update without a date never passes minimumReleaseAge (minimumReleaseAgeBehaviour is timestamp-required by default), so these sat under Pending Status Checks for good (#2787). timestamp-optional opens their PR without the wait, so automerge is off: the homescoop coordinator checks the release's age (7 days, 14 for a major) before queueing it. Repositories on gitlab.com (procps) are left out: Renovate reads their tags through GitLab's API, with dates, so they keep the wait and automerge. Keep this rule after every rule that turns automerge on. scripts/test/renovate-ranges.test.mjs checks that every datasource in packages/*/recipe.yaml has dates or is covered here.",
+      "matchDatasources": [
+        "git-tags"
+      ],
+      "matchPackageNames": [
+        "!https://gitlab.com/**"
+      ],
+      "minimumReleaseAgeBehaviour": "timestamp-optional",
+      "automerge": false
+    },
+    {
+      "description": "Retired recipes (builder: retired): no Renovate PRs for any file in their package directory (recipe pins, Cargo.toml, go.mod). They are built, if at all, by their own workflows from pinned sources (e.g. wasi-rustc-stable.yml), so a recipe bump builds nothing. Synced by scripts/sync-ci-certified-renovate.mjs.",
+      "matchFileNames": [
+        "packages/ffmpeg/**",
+        "packages/uv-shim/**",
+        "packages/wasi-hf/**",
+        "packages/wasi-rustc/**"
+      ],
+      "enabled": false
+    }
+  ]
+}

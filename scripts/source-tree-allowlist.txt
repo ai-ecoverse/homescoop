@@ -5,4 +5,3 @@ wasi-ntfy #1267 GitHub archive pinned by sha256 only
 wasi-protoc-gen-connect-go #1267 GitHub archive pinned by sha256 only
 wasi-protoc-gen-go #1267 GitHub archive pinned by sha256 only
 wasi-protoc-gen-go-grpc #1267 GitHub archive pinned by sha256 only
-wasm-binaryen #1267 GitHub archive pinned by sha256 only

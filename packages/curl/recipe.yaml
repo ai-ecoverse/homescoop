@@ -2,19 +2,22 @@
 name: curl
 builder: host
 # renovate: datasource=custom.curl depName=curl extractVersion=^/download/curl-(?<version>\d+\.\d+\.\d+)\.tar\.xz$
-version: "8.22.0"
+version: "8.24.0"
 npm: "@ai-ecoverse/wasm-curl"
-summary: "curl 8.22 + libcurl (Mbed TLS, zlib, HTTP/1.1) for slicc"
+summary: "curl 8.24 + libcurl (Mbed TLS, zlib, HTTP/1.1) for slicc"
 source:
   url: "https://curl.se/download/curl-{{version}}.tar.xz"
-  sha256: "f7ef3ae8a22e521f289803fe93543eb64c329b58aa73a9e224dfd915a2a5f4f7"
+  sha256: "fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174"
 sources:
   mbedtls:
-    version: "3.6.5"
+    # renovate: datasource=github-releases depName=Mbed-TLS/mbedtls extractVersion=^mbedtls-(?<version>3\.6\.\d+)$
+    version: "3.6.8"
     url: "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-{{version}}/mbedtls-{{version}}.tar.bz2"
-    sha256: "4a11f1777bb95bf4ad96721cac945a26e04bf19f57d905f241fe77ebeddf46d8"
+    sha256: "bc54b818e87f49c0b3281dd85d24adaede0e63b4e822e3fbd49c005a38b9595b"
 inputs:
   - shims/slicc/slicc-env.js
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
 dependencies:
   build: []
   host:
@@ -24,6 +27,10 @@ about:
   homepage: https://github.com/ai-ecoverse/homescoop/tree/main/packages/curl
   license: curl
   notes: |
-    Mbed TLS 3.6.5 backend; honors SSL_CERT_FILE / CURL_CA_BUNDLE and proxy env.
+    Mbed TLS backend (3.6 LTS line, sources.mbedtls); honors SSL_CERT_FILE /
+    CURL_CA_BUNDLE and proxy env.
     HTTP/1.1 only (no nghttp2). Links slicc net profile (socket+select+spawn+gaps).
     Ships curl CLI, static libcurl.a + mbedtls libs, headers, and curl.pc.
+    curl and Mbed TLS are built with the patched emscripten 6.0.9 tree on emsdk
+    6.0.9's prebuilt compilers (scripts/emscripten-tree.sh, plus wasm-emscripten's
+    package patch 0014-libfs-symloop), as qpdf and cmake are (homescoop#1887).
