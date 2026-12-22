@@ -13,6 +13,6 @@
     "wasi-protoc-gen-*": ["Go "]
   },
   "spellings": {
-    "wasix-openssh": { "10.6.0": "10.6p2" }
+    "wasix-openssh": { "10.6.0": "10.6p1" }
   }
 }

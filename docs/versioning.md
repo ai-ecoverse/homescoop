@@ -92,7 +92,7 @@ When the upstream moves, `sync-package-version.mjs <pkg> --write` sets
 - each replacement and each kept match is logged to stderr.
 
 A stale `homescoop.upstream` is repaired even when `version` already
-matches the recipe. An allowed spelling (`10.6p2` for 10.6.0) or padding
+matches the recipe. An allowed spelling (`10.6p1` for 10.6.0) or padding
 (`3.0` for 3.0.0) is not a move: sync leaves it and the text alone.
 
 `package.json` is edited in place (one line per field) rather than
@@ -118,7 +118,7 @@ The allow-list is `scripts/package-meta-versions.json`:
 {
   "historical": ["since", "before", "until"],
   "leads": { "*": ["slicc-kernel ≥ "], "libheif": ["libde265 ", "dav1d "] },
-  "spellings": { "wasix-openssh": { "10.6.0": "10.6p2" } }
+  "spellings": { "wasix-openssh": { "10.6.0": "10.6p1" } }
 }
 ```
 

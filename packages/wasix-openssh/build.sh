@@ -14,8 +14,8 @@ homescoop_load_recipe wasix-openssh
 
 PKG="$HOMESCOOP_PKG"
 DEST="$PKG/package"
-# Upstream portable tag is 10.6p2; npm packaging base is recipe 10.6.0.
-UPSTREAM_PORTABLE="${HOMESCOOP_OPENSSH_PORTABLE:-10.6p2}"
+# Upstream portable tag is 10.6p1; npm packaging base is recipe 10.6.0.
+UPSTREAM_PORTABLE="${HOMESCOOP_OPENSSH_PORTABLE:-10.6p1}"
 # The packaging revision is the committed package.json's (ruby/gnupg rule).
 PKG_VER="$(node -p "require('$DEST/package.json').version")"
 [[ "$PKG_VER" == "$VERSION-"* ]] || { echo "homescoop wasix-openssh: package.json version $PKG_VER is not $VERSION-N" >&2; exit 1; }

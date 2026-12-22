@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasix-openssh`
 
-[OpenSSH](https://www.openssh.com/) portable **10.6p2** client tools for the
+[OpenSSH](https://www.openssh.com/) portable **10.6p1** client tools for the
 [slicc](https://github.com/ai-ecoverse/slicc) WASIX realm: `ssh`, `ssh-keygen`,
 `scp`, `sftp`, and `ssh-add`.
 
@@ -20,7 +20,7 @@ GIT_SSH_COMMAND=ssh git clone ssh://user@host/repo.git
 - **Ctrl-C, Ctrl-\, SIGTERM and SIGHUP end an idle session.** Before, an
   `ssh host command` that was waiting for the server ignored them until the
   next data arrived. With `ssh -t`, Ctrl-C still goes to the remote.
-- **OpenSSH 10.6p2.** By default, `ssh` also accepts host certificates that an
+- **OpenSSH 10.6p1.** By default, `ssh` also accepts host certificates that an
   `ssh-mldsa44-ed25519` CA signed. Ctrl-C at a passphrase prompt works even
   when the calling program ignores it.
 - Links **zlib 1.4**.
