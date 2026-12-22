@@ -39,7 +39,7 @@ if [[ "$need_build" -eq 1 ]]; then
         --build=x86_64-pc-linux-gnu --host=wasm32-unknown-emscripten \
         --disable-nls \
         --disable-dependency-tracking \
-        CFLAGS="-O2"
+        CFLAGS="-O2 -std=gnu17"
     homescoop_fix_darwin_ar Makefile
     jobs="${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
     # shellcheck disable=SC2086
