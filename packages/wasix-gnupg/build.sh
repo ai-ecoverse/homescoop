@@ -181,7 +181,12 @@ cp "$PKG"/patches/* "$DEST/patches/"
 # The libraries' licences are in licenses/ (above). The wasix libc is linked
 # in too; its licence files are pinned by tag (the sysroot is a 2025-09-30
 # snapshot of wasix-libc, so this is the nearest earlier tag).
-homescoop_notices_begin "The gpg, gpgv, gpg-agent, gpgconf and gpg-connect-agent wasm modules statically link libgpg-error $LIBGPG_ERROR_VER, libgcrypt $LIBGCRYPT_VER, libassuan $LIBASSUAN_VER, libksba $LIBKSBA_VER and npth $NPTH_VER (licences in licenses/, sources in SOURCES.md) and the following."
+homescoop_notices_begin "The gpg, gpgv, gpg-agent, gpgconf and gpg-connect-agent wasm modules statically link the following (sources in SOURCES.md; the licences are in licenses/ too)."
+homescoop_notice "libgpg-error $LIBGPG_ERROR_VER (LGPL-2.1-or-later)" "$DEST/licenses/libgpg-error-COPYING.LIB" -
+homescoop_notice "libgcrypt $LIBGCRYPT_VER (LGPL-2.1-or-later)" "$DEST/licenses/libgcrypt-COPYING.LIB" - "$DEST/licenses/libgcrypt-LICENSES" -
+homescoop_notice "libassuan $LIBASSUAN_VER (LGPL-2.1-or-later)" "$DEST/licenses/libassuan-COPYING.LIB" -
+homescoop_notice "libksba $LIBKSBA_VER (LGPL-3.0-or-later OR GPL-2.0-or-later)" "$DEST/licenses/libksba-COPYING.LGPLv3" - "$DEST/licenses/libksba-COPYING.GPLv2" -
+homescoop_notice "npth $NPTH_VER (LGPL-2.1-or-later)" "$DEST/licenses/npth-COPYING.LIB" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \

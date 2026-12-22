@@ -8,7 +8,7 @@ const KEYS = [
   { name: 'brainpool', pw: 'pw one', primary: 'brainpoolP256r1', sub: 'brainpoolP256r1' },
   { name: 'ed448', pw: 'pw one', primary: 'ed448', sub: 'cv448' },
   { name: 'dsa2048', pw: '', primary: 'dsa2048', sub: 'elg2048' },
-  { name: 'secp256k1', pw: '', primary: 'secp256k1', sub: 'secp256k1' },
+  { name: 'nistp256', pw: '', primary: 'nistp256', sub: 'nistp256' },
 ];
 const TEXT = 'secret text';
 const LIST = 'gpg --batch --with-colons --with-keygrip -K 2>/dev/null';
