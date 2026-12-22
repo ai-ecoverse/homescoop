@@ -19,6 +19,28 @@
     "tsrs -p /home/nothere → exit 1, error TS5058",
     "users enforce: alice checking bob's project with a 0600 file gets TS2307 for it (rc 2, no secret printed), emitting into his project fails TS5033 Permission denied and writes nothing; bob is refused alice's 0700 home (TS5058); each user's output is theirs; root checks everything",
     "cert/notices.mjs: THIRD-PARTY-NOTICES.md is installed, has the Rust 1.99.1 standard library section and exactly one wasi-libc section, headed wasi-sdk-33",
-    "cert/depth.mjs (0.18.0-2, homescoop#1498, documented in the README): a 500-term + chain and 400 nested parentheses type-check (rc 0), and a 3000-term chain ends with RangeError: Maximum call stack size exceeded (rc 70): tsrs recurses on the worker's native stack (~1 MB in V8), not its 80 MiB wasm stack; the limit (~815 terms, ~571 parentheses) barely moves with the optimization level"
+    "cert/depth.mjs (0.18.0-2, homescoop#1498, documented in the README): a 500-term + chain and 400 nested parentheses type-check (rc 0), and a 3000-term chain ends with RangeError: Maximum call stack size exceeded (rc 70): tsrs recurses on the worker's native stack (~1 MB in V8), not its 80 MiB wasm stack; the limit (~815 terms, ~571 parentheses) barely moves with the optimization level",
+    "cert/root-names.mjs (0.25.0-2, slicc-kernel#2704), as root and as a user, in /tsnames/a/b, /tsnames and /, with a source file of the same name in each: tsrs --noEmit name reads the working directory's and /name the root's; ../../name from two folders down is the top-level folder's and ../../../name the root's; /tmp/../name and a name through a symlink; the working directory's file with PWD another folder, /, missing or empty; the output of tsrs /name.ts and --outDir /name lands in / as root and nowhere as the user (TS5033), and of --outDir name in the working directory; /tsconfig.json is found from below, a project's tsconfig.json wins over it, and one the user may not read is TS5083 only where there is no other",
+    "cert/unreadable.mjs (0.25.0-2, upstream behaviour documented in the README): as a user, a root 0600 source file named on the command line or matched by include is left out with exit 0 and no message, and --outDir writes only the readable file's output; imported, it is TS2307, rc 2. Native tsrs 0.25.0 does the same (NEGATIVE.md)"
+  ],
+  "negatives": [
+    {
+      "version": "0.25.0-1",
+      "specs": [
+        "root-names.mjs"
+      ],
+      "expect": "root in /tsnames/a/b: tsrs --noEmit /tsn.ts: got b, want root",
+      "why": "0.25.0-1 links the stock wasi-libc (slicc-kernel#2704) and takes PWD unchecked: tsrs reads and writes the working directory's file for /name, never finds /tsconfig.json, and works in the folder a stale PWD names; 37 of 104 rows are wrong"
+    }
+  ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.208.0",
+      "why": "a current kernel beside 1.132.1: absolute and relative names, and files the user may not read",
+      "specs": [
+        "root-names.mjs",
+        "unreadable.mjs"
+      ]
+    }
   ]
 }

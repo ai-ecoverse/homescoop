@@ -58,3 +58,14 @@ The recursion is upstream tsrs's (parser and checker), not homescoop's command c
 On 2026-11-02, ladder-build run 41450698783 at ad986fc32bbcbc0a0f4109b4b2ee0524ae1a148a failed both host-build and rebuild with E0425: `sys::osSys` does not exist. Upstream tag v0.20.0 (d197eeea709616d61930c2bd5eac048471e404b8) exports `sys::OsSys`; its native CLI uses that type for the leaked system reference too. The command crate now follows that API.
 
 The version assertion in `cert/checklist.mjs` reads the upstream version from the recipe and requires it in the compiler's version line. The previous published `@ai-ecoverse/wasi-tsrs@0.18.0-2` was downloaded from npm and its actual `tsrs.wasm --version` output was captured through Node WASI. It exited 0 and reported `tsrs 0.18.0-ts7.1.0-dev.20260929`; feeding that result to the committed checklist failed its version assertion (`ERR_ASSERTION`, operator `match`) against this recipe. NEGATIVE: PASS. The remaining project, emit, diagnostic and permission checks still run in CI.
+
+## 0.25.0-2: /name and name are different files (slicc-kernel#2704, 2026-12-22)
+
+- **What was wrong:** wasi-libc and Rust's std drop the leading slash, so the published 0.25.0-1 compiles the working directory's `x.ts` for `tsrs /x.ts` and writes the result beside it. `--outDir /out` lands in the working directory too. The command crate also took `PWD` unchecked, so a stale one made tsrs work in the folder it names.
+- **The change:** tsrs.wasm links a wasi-libc with homescoop's path lookup (`scripts/wasi-libc-paths.sh`), whose getcwd names the real working directory, `main()` no longer changes to `PWD`, and the command has `"preopenRoot": true`.
+- **Negative:** 0.25.0-1 fails `cert/root-names.mjs` with 37 of 104 rows wrong (slicc-kernel 1.132.1, users enforced): 28 reads, 2 with a stale `PWD`, 4 writes and 3 where `/tsconfig.json` isn't found. 0.25.0-2 passes all 104 on 1.132.1 and 1.208.0.
+- **Old kernels (known results, not passes):** the same 89 names as root on 1.30.0 and 1.34.1 give 0 wrong rows. On 1.29.2, which ignores `preopenRoot`, 46 are wrong, 18 of them right with 0.25.0-1: names in `/` are not found.
+
+## Upstream: an unreadable source file is left out without a message
+
+`cert/unreadable.mjs` pins what tsrs does today, and passes on 0.25.0-1 as well. Native tsrs (`@tsrs/darwin-arm64` 0.25.0-ts7.1.0-beta), run on macOS with the file at mode 000, does the same: exit 0 and no output when the file is named or matched by `include`, no `.js` for it with `--outDir`, and TS2307 when it is imported. TypeScript 6.0.3's `tsc` exits 2 with TS6053 for the first two. homescoop doesn't patch it; the README says so.

@@ -24,6 +24,10 @@ Certified: project type checking with cross-file errors, emit (JS and
 declarations), `--version`, and file permissions under slicc-kernel users.
 `--watch`, `--build`, `--lsp` and `--api` are not certified.
 
+**Files you may not read:** `tsrs` says nothing about a source file that you
+name or that `include` matches but that you may not read: it leaves the file
+out and still exits with 0, as upstream's tsrs does.
+
 **Deeply nested expressions** (homescoop#1498): tsrs's parser and checker
 recurse once per level of a nested expression. In a browser, that recursion
 runs on the worker's native call stack (about 1 MB in V8), not on tsrs's
