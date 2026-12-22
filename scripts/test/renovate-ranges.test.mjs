@@ -482,6 +482,20 @@ test('wasi-zig waits for a worker at any version: it builds on a matching wasi-l
   for (const updateType of ['patch', 'minor', 'major']) assert.equal(resolve({ ...zig, updateType }).automerge, false, updateType);
 });
 
+test('a wasi-pnpm bump waits for someone to read wasi-pnpm-cargo-test, which ci can\'t see; without its rule it would automerge (#2641)', () => {
+  const file = 'packages/wasi-pnpm/recipe.yaml';
+  const own = (rule) => rule.matchFileNames?.includes(file);
+  const rules = renovate.packageRules.filter(own);
+  assert.equal(rules.length, 1);
+  assert.match(rules[0].description, /read wasi-pnpm-cargo-test before queueing/);
+  const without = { ...renovate, packageRules: renovate.packageRules.filter((rule) => !own(rule)) };
+  for (const datasource of ['github-releases', 'npm']) {
+    const pnpm = { manager: 'regex', file, name: 'pnpm/pnpm', packageName: 'pnpm/pnpm', datasource, value: '12.9.1' };
+    for (const updateType of ['patch', 'minor', 'major']) assert.equal(resolve({ ...pnpm, updateType }).automerge, false, `${datasource} ${updateType}`);
+    for (const updateType of ['patch', 'minor']) assert.equal(resolve({ ...pnpm, updateType }, without).automerge, true, `${datasource} ${updateType} without the rule`);
+  }
+});
+
 test('NEGATIVE: main\'s renovate.json before this change requires a date from datasources that have none, so their updates never got a PR (#2787)', () => {
   for (const d of undated) {
     for (const updateType of ['patch', 'minor']) {

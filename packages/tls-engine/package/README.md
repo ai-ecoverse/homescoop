@@ -93,7 +93,7 @@ For a CA per TLS context (slicc-kernel#1537): Node checks a client certificate a
 ## `roots.der`
 
 The default trust store a caller may load is `dist/roots.der`, also exported as `@ai-ecoverse/wasm-tls-engine/roots.der`.
-- It's Mozilla's root store from curl's **cacert-2026-09-25.pem**, sha256-pinned in the recipe, as concatenated DER in the bundle's order.
+- It's Mozilla's root store from curl's **cacert-2026-12-03.pem**, sha256-pinned in the recipe, as concatenated DER in the bundle's order.
 - `package.json` records its date, source and hash under `slicc.tls.roots`, so a consumer can tell how old it is.
 - It is MPL-2.0 data. `THIRD-PARTY-NOTICES.md` names it with that licence's text.
 

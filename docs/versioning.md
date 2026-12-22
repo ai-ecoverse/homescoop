@@ -191,6 +191,23 @@ py-python-dateutil's `"@ai-ecoverse/py-six": ">=1.17.0-3 <1.17.1"`
 (#625, with the #211 wave for the rest), so a newer release of a dependency
 doesn't nest an old copy under each dependent.
 
+**Time zone data: py-tzdata's series** ([#2848](https://github.com/ai-ecoverse/homescoop/issues/2848)).
+A patch-line range would hold every user of a py-\* on old time zones until
+that py-\* is released again: py-pandas took py-tzdata as
+`>=2026.4.0-5 <2026.4.1`, so 2026.6.0-1 reached none of them. A py-\* may
+take `@ai-ecoverse/py-tzdata`, in `dependencies`, as
+`tzdataSeries("2026.6.0-1")` in `scripts/check-exact-pins.mjs`: the floor's
+release, then every later one of its year and all of the next year, up to
+15 a year (`TZDATA_PER_YEAR`; the most IANA made in a year since 2010).
+
+```
+>=2026.6.0-1 <2026.6.1 || >=2026.7.0-1 <2026.7.1 || … || >=2027.15.0-1 <2027.15.1
+```
+
+Only a union takes them, for the reason above: `>=2026.6.0-1 <2028`,
+`^2026.6.0-1` and `~2026` all refuse 2026.7.0-1. py-tzdata is data and a
+one-line module, so a new release needs no new build or cert of its users.
+
 **The one peer: `"*"`** ([bios#939](https://github.com/ai-ecoverse/slicc-bios/pull/939)).
 A package that runs other `@ai-ecoverse` command packages at runtime (wasm-xz,
 wasm-git) may list them in `peerDependencies` as exactly `"*"`. An exact
