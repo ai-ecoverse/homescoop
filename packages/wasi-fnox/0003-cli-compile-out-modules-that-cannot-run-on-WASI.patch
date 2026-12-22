@@ -35,6 +35,23 @@ index 865ae7c..2af6ca7 100644
      if !user_confirmed {
          return Ok(false);
      }
+diff --git a/crates/fnox-core/src/child_stdin.rs b/crates/fnox-core/src/child_stdin.rs
+index 30c15b5..0bdc97e 100644
+--- a/crates/fnox-core/src/child_stdin.rs
++++ b/crates/fnox-core/src/child_stdin.rs
+@@ -9,10 +9,12 @@
+ //! stderr, which say what went wrong.
+ 
+ use std::io::{ErrorKind, Write};
++#[cfg(not(target_os = "wasi"))]
+ use tokio::io::AsyncWriteExt;
+ 
+ /// Write `input` to `pipe` and close it, carrying on if the child has already
+ /// closed its end
++#[cfg(not(target_os = "wasi"))]
+ pub async fn write_all(mut pipe: tokio::process::ChildStdin, input: &[u8]) -> std::io::Result<()> {
+     let written = {
+         #[cfg(unix)]
 diff --git a/crates/fnox-core/src/config.rs b/crates/fnox-core/src/config.rs
 index 1582bea..224597d 100644
 --- a/crates/fnox-core/src/config.rs
@@ -194,7 +211,7 @@ index c6a810d..81206c9 100644
      let sanitized: String = name
          .chars()
 diff --git a/crates/fnox-core/src/lease_backends/azure_token.rs b/crates/fnox-core/src/lease_backends/azure_token.rs
-index d3cba91..e924893 100644
+index 247c239..af48a8b 100644
 --- a/crates/fnox-core/src/lease_backends/azure_token.rs
 +++ b/crates/fnox-core/src/lease_backends/azure_token.rs
 @@ -7,9 +7,11 @@ use crate::lease_backends::{Lease, LeaseBackend};
@@ -225,7 +242,7 @@ index d3cba91..e924893 100644
  }
  
  /// The default mode needs an env credential (service principal or workload
-@@ -66,12 +69,14 @@ pub fn required_env_vars(auth: Option<&str>) -> Vec<(&'static str, &'static str)
+@@ -66,6 +69,7 @@ pub fn required_env_vars(auth: Option<&str>) -> Vec<(&'static str, &'static str)
      ]
  }
  
@@ -233,14 +250,15 @@ index d3cba91..e924893 100644
  pub struct AzureTokenBackend {
      scope: String,
      env_var: String,
-     auth: AzureAuth,
+@@ -74,6 +78,7 @@ pub struct AzureTokenBackend {
+     explicit_duration: bool,
  }
  
 +#[cfg(not(target_os = "wasi"))]
  impl AzureTokenBackend {
      pub fn new(
          scope: String,
-@@ -114,6 +119,7 @@ impl AzureTokenBackend {
+@@ -124,6 +129,7 @@ impl AzureTokenBackend {
  }
  
  #[cfg(feature = "azure")]
@@ -537,7 +555,7 @@ index d533fd9..3c8c88b 100644
  impl LeaseBackend for KubernetesBackend {
      async fn create_lease(&self, duration: Duration, _label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lease_backends/mod.rs b/crates/fnox-core/src/lease_backends/mod.rs
-index f322e8e..8df4311 100644
+index ca77c97..7d3e7dd 100644
 --- a/crates/fnox-core/src/lease_backends/mod.rs
 +++ b/crates/fnox-core/src/lease_backends/mod.rs
 @@ -76,6 +76,7 @@ pub(crate) fn env_credential(name: &str) -> Option<String> {
@@ -684,22 +702,23 @@ index 2c3fe47..3b50913 100644
  impl LeaseBackend for VaultBackend {
      async fn create_lease(&self, duration: Duration, _label: &str) -> Result<Lease> {
 diff --git a/crates/fnox-core/src/lib.rs b/crates/fnox-core/src/lib.rs
-index 96f50fd..16a6a23 100644
+index 1ed0a18..5da1bec 100644
 --- a/crates/fnox-core/src/lib.rs
 +++ b/crates/fnox-core/src/lib.rs
-@@ -10,9 +10,11 @@
+@@ -10,10 +10,12 @@
  
  pub mod audit;
  pub mod auth_prompt;
 +#[cfg(not(target_os = "wasi"))]
  pub mod browser;
+ pub mod child_stdin;
  pub mod config;
  pub mod config_path;
 +#[cfg(not(target_os = "wasi"))]
  pub(crate) mod credential_command;
  pub mod env;
  pub mod error;
-@@ -20,13 +22,16 @@ pub mod expiry;
+@@ -21,13 +23,16 @@ pub mod expiry;
  pub mod files;
  pub mod forward;
  pub mod http;
@@ -716,6 +735,14 @@ index 96f50fd..16a6a23 100644
  pub mod push_targets;
  pub mod read_timeout;
  pub mod secret_file;
+@@ -35,6 +40,7 @@ pub mod secret_resolver;
+ pub mod settings;
+ pub mod source_registry;
+ pub mod spanned;
++#[cfg(not(target_os = "wasi"))]
+ pub(crate) mod stored_secret;
+ pub mod suggest;
+ pub mod temp_file_secrets;
 diff --git a/src/commands/activate.rs b/src/commands/activate.rs
 index e711ff9..7d1390a 100644
 --- a/src/commands/activate.rs
@@ -1011,10 +1038,10 @@ index 266aed5..a803ed3 100644
          &self,
          config: &Config,
 diff --git a/src/daemon.rs b/src/daemon.rs
-index 39d4797..2d770ee 100644
+index b428426..e8ff4fc 100644
 --- a/src/daemon.rs
 +++ b/src/daemon.rs
-@@ -958,6 +958,15 @@ pub async fn start_background(cli: &Cli, config: Option<&Config>) -> Result<bool
+@@ -1122,6 +1122,15 @@ pub async fn start_background(cli: &Cli, config: Option<&Config>) -> Result<bool
      start_background_for_context(&ResolveContext::from_cli(cli), config).await
  }
  

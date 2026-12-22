@@ -8,6 +8,16 @@ summary: "procps-ng (ps, pgrep, pkill, free, uptime, …) for slicc"
 source:
   url: "https://downloads.sourceforge.net/project/procps-ng/Production/procps-ng-{{version}}.tar.xz"
   sha256: "a809a371a568a35d7d827ab585061e0cea344b2967c3af864cfd3d3ba3c2d0b3"
+sources:
+  lgpl21:
+    version: "2.42.4"
+    url: "https://raw.githubusercontent.com/util-linux/util-linux/v{{version}}/Documentation/licenses/COPYING.LGPL-2.1-or-later"
+    sha256: "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
+    mirrors:
+      - "https://raw.githubusercontent.com/systemd/systemd/v258/LICENSE.LGPL2.1"
+notices:
+  not_linked:
+    lgpl21: "the LGPL-2.1 text itself, which ships as COPYING.LGPL-2.1"
 dependencies:
   build: []
   host: []

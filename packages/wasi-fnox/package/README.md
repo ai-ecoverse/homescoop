@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasi-fnox
 
-[fnox](https://fnox.jdx.dev) 1.52 for [slicc](https://github.com/ai-ecoverse/slicc)'s kernel: a WASI preview1 command, `fnox`, built from upstream jdx/fnox v1.52.0 with [homescoop's patch series](https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasi-fnox) (`NNNN-*.patch`, listed in `recipe.yaml`). The patches are carried by homescoop, not upstreamed.
+[fnox](https://fnox.jdx.dev) 1.53 for [slicc](https://github.com/ai-ecoverse/slicc)'s kernel: a WASI preview1 command, `fnox`, built from upstream jdx/fnox v1.53.0 with [homescoop's patch series](https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasi-fnox) (`NNNN-*.patch`, listed in `recipe.yaml`). The patches are carried by homescoop, not upstreamed.
 
 ## In seven
 
@@ -11,6 +11,7 @@ Seven's vault holds the secret values, and fnox keeps only placeholders. The vau
   - with the value on a pipe, it seals the value and stores the placeholder;
   - on a terminal, it opens the vault's dialog in seven's approvals instead of prompting: one `ask` to `/dev/sealed` with `replace: true`, then one blocking read until you answer. Over a name the vault already has, the dialog takes a new value, which keeps its placeholder. `--description` is shown as the dialog's prompt (up to 200 characters). Ctrl-C exits 130, and the kernel withdraws the dialog. A denied or expired dialog exits 1 and stores nothing;
   - it refuses a value given as an argument.
+  - run one `fnox set` at a time: as upstream, fnox doesn't lock `fnox.toml`, so two at once can lose an entry.
 - **`fnox set NAME --ask`:** opens the same dialog when stdin isn't a terminal, for example from the agent's bash. It never reads stdin. It prints only the placeholder on stdout, so `PH=$(fnox set NAME --ask)` works, and prints its status on stderr. It can't be combined with a value, `--from-file` or `--generate`.
 - **`fnox set` with an `age` or `plain` provider:** with no value on a pipe (on a terminal, or with `--ask`), it asks the dialog with `reveal: true`. fnox gets the value you type and stores what it normally stores: the age ciphertext, or the plaintext for `plain` (and for a secret with no provider). The vault keeps its own sealed copy, so the value is still scrubbed from what the agent sees. A policy that refuses reveals to the agent (`[reveal] agent = false`) refuses `--ask` from the agent's bash for these providers. Other providers are refused before any dialog opens.
 - **`fnox get`, `export`, `env`, `hook-env`:** print placeholders.
@@ -37,7 +38,7 @@ Without `/dev/sealed`, every sealed operation fails with `not running in seven: 
 
 fnox is MIT (see `LICENSE`). `THIRD-PARTY-NOTICES.md` lists the crates, Rust's standard library and wasi-libc that `bin/fnox.wasm` links.
 
-## WASI support for fnox 1.52
+## WASI support for fnox 1.53
 
 `fnox exec --only` and `--except` retain upstream filtering: excluded providers are not resolved, dependencies are resolved without being exported, and excluded configured values are not injected. Inherited environment variables retain their original values unless the child plan replaces or removes them; these flags do not clear the environment. The WASI child starts from the environment captured before resolution, so a resolved interpolation dependency cannot enter it through process-environment mutation. Sealed selections still use the kernel ticket path.
 

@@ -62,3 +62,7 @@ about:
     0.16.0-23: 0028: zig init names the project after the working
     directory, taken from PWD when PWD is the same directory as `.` (device
     and inode); otherwise upstream's WASI fallback, foo (#2715).
+    0.16.0-24 (#2725): 0028's path is the real one (symlinks resolved), as
+    getcwd's is. 0029: zig build searches PWD's parents for build.zig, and
+    zig fetch --save names a new build.zig.zon after the directory. 0030: a
+    run step's setCwd is the program's directory.
