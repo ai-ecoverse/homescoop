@@ -382,6 +382,13 @@
       "enabled": false
     },
     {
+      "description": "wasi-pnpm's upstream version never automerges: read wasi-pnpm-cargo-test before queueing. That workflow runs the patched pnpm crates' own tests, and ci, the one required check, can't see it, so a red run would not stop a bump that merges by itself (#2641).",
+      "matchFileNames": [
+        "packages/wasi-pnpm/recipe.yaml"
+      ],
+      "automerge": false
+    },
+    {
       "description": "Renovate has no perl-version datasource: wasix-perl's pin reads Perl's release tags (stable 5.even.N) instead, without touching the recipe.",
       "matchDatasources": [
         "perl-version"
