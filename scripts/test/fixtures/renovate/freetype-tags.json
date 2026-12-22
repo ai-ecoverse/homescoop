@@ -1,0 +1,56 @@
+[
+  {
+    "name": "VER-2-15-0",
+    "target": "631ee12ce7693c9ba9ea33f0235da99218045420",
+    "created_at": "2026-10-11T20:46:32.000Z",
+    "commit": {
+      "id": "37515cf56ba3349656049edbed89ffc6f6466f2d",
+      "created_at": "2026-10-11T22:46:16.000+02:00"
+    }
+  },
+  {
+    "name": "VER-2-14-3",
+    "target": "c740f0fda4274d6ffd2e5b64a25b06ef69803a07",
+    "created_at": "2026-03-22T15:09:33.000Z",
+    "commit": {
+      "id": "0a0221a1347e2f1e07c395263540026e9a0aa7c7",
+      "created_at": "2026-03-22T16:07:10.000+01:00"
+    }
+  },
+  {
+    "name": "VER-2-13-3",
+    "target": "534ad3456055ee1f65ecde3bcf22a656a31514d1",
+    "created_at": "2024-08-12T10:59:39.000Z",
+    "commit": {
+      "id": "42608f77f20749dd6ddc9e0536788eaad70ea4b5",
+      "created_at": "2024-08-12T12:50:14.000+02:00"
+    }
+  },
+  {
+    "name": "VER-2-9",
+    "target": "840f64e7510e451f0f26438b1d3a515cd8d9e4e1",
+    "created_at": "2018-01-08T11:31:45.000Z",
+    "commit": {
+      "id": "67a42aa8879697c2bd190d213f873f0e9712589f",
+      "created_at": "2018-01-08T12:30:04.000+01:00"
+    }
+  },
+  {
+    "name": "VER-2-5-0-1",
+    "target": "455d3b837248e18854f177ba8a6035247d5d0b67",
+    "created_at": "2013-06-19T21:28:13.000Z",
+    "commit": {
+      "id": "fe4f571f998e8c5f94d8fb48a3ba7721e8629adc",
+      "created_at": "2013-06-19T23:27:47.000+02:00"
+    }
+  },
+  {
+    "name": "VER-2-3-0-RC2",
+    "target": "da074b23fdb44170bc72917af1463e590a6f9d14",
+    "created_at": "2007-01-13T00:19:18.000Z",
+    "commit": {
+      "id": "e3654532eaa012eb913377807d90c2c0cf8b4bfd",
+      "created_at": "2007-01-13T00:19:18.000+00:00"
+    }
+  }
+]
