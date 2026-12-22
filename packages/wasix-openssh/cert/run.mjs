@@ -166,6 +166,9 @@ async function main() {
     ].join('\n'),
   );
   const sshdBin = sh('bash', ['-lc', 'command -v sshd || echo /usr/sbin/sshd']).trim();
+  const plain = readFileSync(sshdConfig, 'utf8');
+  writeFileSync(sshdConfig, `${plain}PerSourcePenalties no\n`);
+  if (spawnSync(sshdBin, ['-t', '-f', sshdConfig]).status !== 0) writeFileSync(sshdConfig, plain);
   // High port + privsep off: unprivileged sshd on CI runners (no sudo).
   const sshd = spawn(sshdBin, ['-f', sshdConfig, '-D', '-e'], {
     stdio: ['ignore', 'pipe', 'pipe'],
