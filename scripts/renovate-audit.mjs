@@ -77,7 +77,24 @@ export const NOT_TRACKED = {
   'py-scipy/*': 'the numpy stack moves together, by hand (#211)',
   'wasix-sysroot/llvm_project': 'the commit behind the wasix-org LLVM release that is tracked',
   'wasix-websocat/mio': 'the version websocat\'s Cargo.lock names, from wasix-org\'s registry',
+  '*/toolchain.binaryen': 'wasm-opt, a build tool; nothing of it ships',
+  '*/toolchain.wabt': 'a build tool; nothing of it ships',
+  '*/toolchain.minos': 'the macOS version to build for, not a download',
+  '*/toolchain.llvm': 'the version of our own wasi-llvm',
+  '*/toolchain.wasix_sysroot': 'our own package; its builder moves the pin',
+  '*/toolchain.zig': 'the cross-compiler of two small native modules, moved by hand',
+  'boxedwine/toolchain.emsdk_release': 'the hash of the tracked toolchain.emsdk',
+  'kido/toolchain.rust': 'the Rust that built kido-wasm\'s own release',
+  'kido-guest-agent/toolchain.rust': 'only for rust-lld, a build tool',
+  'wasi-biome/toolchain.rust': 'the version biome\'s rust-toolchain.toml names',
+  'wasi-cargo/toolchain.rust': 'moves with wasi-rustc',
+  'wasi-pnpm/toolchain.rust': 'the version pnpm\'s own wasm build requires',
+  'wasi-pnpm/toolchain.wasi_sdk': 'the version pnpm\'s own wasm build requires',
+  'wasi-tsrs/toolchain.rust': 'the version tsrs\'s rust-toolchain.toml names',
+  'wasix-websocat/toolchain.rust': 'moves with toolchain.wasix_rust, which names it',
 };
+
+const TOOLCHAIN_FILES = ['scripts/install-emsdk.sh', 'scripts/install-wasi-sdk.sh'];
 
 const OWN = /^https:\/\/(?:registry\.npmjs\.org\/@ai-ecoverse|(?:raw\.githubusercontent|github)\.com\/ai-ecoverse)\//;
 const BASH_PATCH = /\/gnu\/bash\/bash-[\d.]+-patches\/bash\d+-\d{3}$/;
@@ -125,7 +142,17 @@ function files(dir) {
 }
 
 export function pins(config, dir = root) {
-  return files(dir).flatMap(({ packageFile, text }) => pinsIn(config, packageFile, text));
+  const scripts = TOOLCHAIN_FILES.filter((packageFile) => existsSync(join(dir, packageFile))).map((packageFile) => ({ packageFile, text: readFileSync(join(dir, packageFile), 'utf8') }));
+  return [...files(dir), ...scripts].flatMap(({ packageFile, text }) => pinsIn(config, packageFile, text));
+}
+
+function toolchainOf(text) {
+  const start = /^toolchain:\n/m.exec(text);
+  if (!start) return [];
+  const from = start.index + start[0].length;
+  const next = /^[^\s#]/m.exec(text.slice(from));
+  const end = next ? from + next.index : text.length;
+  return [...text.slice(from, end).matchAll(/^ {2}([\w-]+): *(\S.*)$/gm)].filter((m) => !/sha256/.test(m[1])).map((m) => ({ key: m[1], value: m[2], at: from + m.index, end: from + m.index + m[0].length }));
 }
 
 function sourcesOf(text) {
@@ -160,11 +187,16 @@ export function untracked(config, list = files(root), reasons = NOT_TRACKED) {
       continue;
     }
     const sources = sourcesOf(text);
+    const toolchain = toolchainOf(text);
     const inside = (p, s) => p.at >= s.at - 1 && p.at < s.end;
     const own = /^source:\n(?: {2}#.*\n)* {2}in-tree:/m.test(text) || OWN.test(urlOf(/^source:\n(?:^ .*\n|^\n)*/m.exec(text)?.[0] ?? ''));
-    if (!own && !found.some((p) => !sources.some((s) => inside(p, s)))) {
+    if (!own && !found.some((p) => ![...sources, ...toolchain].some((s) => inside(p, s)))) {
       if (name in reasons) used.add(name);
       else missing.push({ name, problem: 'nothing tracks its version' });
+    }
+    for (const t of toolchain) {
+      if (excused(name, `toolchain.${t.key}`) || found.some((p) => inside(p, t))) continue;
+      missing.push({ name: `${name}/toolchain.${t.key}`, problem: `nothing tracks ${t.value}` });
     }
     for (const s of sources) {
       const block = text.slice(s.at, s.end);
@@ -292,12 +324,19 @@ export async function audit(deps, look, { width = 8, now = Date.now(), ask = osv
 
 const count = ({ findings, security = [], waiting = [] }) => findings.length + security.length + waiting.length;
 
-export function plan(report, open, run) {
+export function workedOn({ name }, prs) {
+  const [, recipe, dep] = /^(\S+) \((.*)\)$/.exec(name) ?? [];
+  return prs.filter(({ title, author, files }) => files.some((f) => f.path === `packages/${recipe}/recipe.yaml`) && (author.login !== 'app/renovate' || title.includes(` ${dep} `))).map((p) => `#${p.number}`);
+}
+
+export function plan(report, open, run, prs = []) {
   const issue = open.find((i) => i.title === ISSUE_TITLE);
   if (report && !count(report)) return issue ? { action: 'close', number: issue.number, body: `Every pin is fine again: ${run}` } : { action: 'none' };
   const section = (title, list = []) => (list.length ? `## ${title}\n\n${list.map((f) => `- **${f.name}**: ${f.problem}`).join('\n')}\n\n` : '');
+  const idle = (list = []) => list.filter((f) => !workedOn(f, prs).length);
+  const going = new Map([...(report?.security ?? []), ...(report?.waiting ?? [])].map((f) => [f.name, workedOn(f, prs)]).filter(([, by]) => by.length));
   const body = report
-    ? `${section('Security fixes that wait for a tick', report.security)}${section('Updates that have waited for a tick for more than 30 days', report.waiting)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes that wait for a tick', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -378,7 +417,8 @@ function gh(...args) {
 
 function file(report, run) {
   const open = JSON.parse(gh('issue', 'list', '--state', 'open', '--search', `in:title "${ISSUE_TITLE}"`, '--json', 'number,title'));
-  const { action, number, body } = plan(report, open, run);
+  const prs = JSON.parse(gh('pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number,title,author,files'));
+  const { action, number, body } = plan(report, open, run, prs);
   if (action === 'create') gh('issue', 'create', '--title', ISSUE_TITLE, '--body', body);
   if (action === 'edit') gh('issue', 'edit', String(number), '--body', body);
   if (action === 'close') gh('issue', 'close', String(number), '--comment', body);

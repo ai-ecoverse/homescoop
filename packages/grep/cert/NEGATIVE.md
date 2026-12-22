@@ -64,3 +64,9 @@ On npm's 3.12.0-6 every row fails (each row was run with its assertions logged i
 - **grep -V.** It has no `grep -P uses PCRE2 10.49 2026-09-28` line.
 
 The `LC_ALL=C.UTF-8` and `LC_ALL=C` rows run the same pattern and expect different output (`wör` and 3, then `wor` and 2). A grep that ignored the locale would fail one of each pair.
+
+## 3.12.0-9: PCRE2 10.50 (2026-12-22)
+
+3.12.0-9 links PCRE2 10.50 instead of 10.49; grep itself stays 3.12. On the published 3.12.0-8, `cert/perl-regexp-edge.mjs` fails in its last row, because `grep -V` ends with `grep -P uses PCRE2 10.49 2026-09-28`. Its other rows, and the other specs, pass on both: no -P result they check changed.
+
+The row takes any date after the version, so a PCRE2 bump has to change the version only.

@@ -41,6 +41,8 @@ Since 2025.9.30-18:
     `sleep` early with the seconds left.
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
+Since **2025.9.30-48**, `pselect` and `ppoll` called with a signal mask and no timeout return `EINTR` when a signal arrives that the mask unblocks. Before, only calls with a timeout did, and the others kept waiting for a descriptor. `iconv` now converts to and from UTF-8 in a program that never calls `setlocale`, as musl's does. A prelinked command gets both when it is relinked against -48.
+
 Since **2025.9.30-47**, `getaddrinfo` returns `EAI_AGAIN` ("Try again") and `gethostbyname` sets `h_errno` to `TRY_AGAIN` when the resolver fails or times out, for example on a SERVFAIL, as musl does. Before -47 both said the name does not exist (`EAI_NONAME`, `HOST_NOT_FOUND`), so programs that retry on `EAI_AGAIN` gave up at once. A name that does not exist (NXDOMAIN) is still `EAI_NONAME`. A prelinked command that resolves names gets this when it is relinked against -47.
 
 Since **2025.9.30-46**, `system()` passes the caller's environment to the shell, as musl does: the variables the program started with, as changed by `setenv`, `unsetenv`, `putenv` or `environ`. Before -46 the shell started with an empty environment, so it had no `PATH`, `HOME` or `LANG` and none of the caller's variables. After `clearenv()` the shell's environment is empty. The return status and signal handling are unchanged, and nothing new is imported: the floor stays slicc-kernel >=1.195.29. A prelinked command that calls `system()` gets the fix when it is relinked against -46.

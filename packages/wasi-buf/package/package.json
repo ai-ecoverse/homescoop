@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-buf",
-  "version": "1.73.0-4",
+  "version": "1.76.0-1",
   "description": "The buf CLI for Protocol Buffers: buf, to lint, format, build and generate code from .proto files.",
   "license": "Apache-2.0",
   "repository": {
@@ -32,8 +32,8 @@
   },
   "homescoop": {
     "recipe": "wasi-buf",
-    "upstream": "1.73.0",
-    "source": "bufbuild/buf@8b7368bb3e0056ff36bf9d78bf5d0b36f885e699",
+    "upstream": "1.76.0",
+    "source": "bufbuild/buf@494aebd61a97f37ecc89458445b1a659d9d23633",
     "patches": [
       "0001-wasip1-unix-build-tags.patch",
       "0002-diff-without-exec-on-wasip1.patch",

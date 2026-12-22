@@ -156,6 +156,15 @@ test('plan keeps one issue: it files, updates and closes it, and an audit that d
   assert.equal(plan(null, open, 'RUN').action, 'edit');
 });
 
+test('a waiting update moves to its own section, without its CVEs, while an open pull request changes that recipe', () => {
+  const report = { checked: 2, findings: [], security: [{ name: 'a (x/y)', problem: '1.0 has CVE-1' }, { name: 'b (x/y)', problem: '1.0 has CVE-1' }], waiting: [{ name: 'a (x/y)', problem: '1.1 is ready' }] };
+  const pr = (number, path, login = 'someone', title = 'a 1.1-1') => ({ number, title, author: { login }, files: [{ path }] });
+  const recipe = 'packages/a/recipe.yaml';
+  const body = plan(report, [], 'RUN', [pr(1, recipe), pr(2, recipe, 'app/renovate', 'update dependency x/y to v1.1 in a'), pr(3, recipe, 'app/renovate', 'update dependency z to v2 in a'), pr(4, 'packages/b/cert/meta.json')]).body;
+  assert.match(body, /^## Security fixes that wait for a tick\n\n- \*\*b \(x\/y\)\*\*: 1\.0 has CVE-1\n\n## Security fixes and old updates whose package has an open pull request\n\n- \*\*a \(x\/y\)\*\*: #1, #2\n\nWhat to do/);
+  assert.match(plan(report, [], 'RUN').body, /- \*\*a \(x\/y\)\*\*: 1\.0 has CVE-1\n/);
+});
+
 test('the pins that found nothing read a source with their releases; the recipes\' own lines are unchanged (#2800)', () => {
   const want = {
     'git/git': 'custom.git',
@@ -237,6 +246,22 @@ test('untracked reports a recipe, a bundled source and a download in build.sh th
 
 test('untracked reports an entry of NOT_TRACKED that nothing needs any more', () => {
   assert.deepEqual(untracked(renovate, [], { gone: 'a reason' }), [{ name: 'gone', problem: 'is in NOT_TRACKED, but no recipe needs it any more' }]);
+});
+
+test('untracked reports a toolchain version that nothing tracks, and leaves its sha256 pins alone', () => {
+  const own = 'name: x\nsource:\n  in-tree: "src"\n';
+  assert.deepEqual(names([recipe('x', `${own}toolchain:\n  go: "1.27.5"\n  go_sha256_linux_x64: "abc"\n`)]), []);
+  assert.deepEqual(names([recipe('x', `${own}toolchain:\n  rust: "1.98.1"\n`)]), ['x/toolchain.rust']);
+  assert.deepEqual(names([recipe('x', `${own}toolchain:\n  rust: "1.98.1"\n`)], { '*/toolchain.rust': 'a reason' }), []);
+});
+
+test('a wasi-sdk bump keeps the recipes\' 34.0 spelling, and Emscripten is read from the installer\'s comment', () => {
+  const text = 'toolchain:\n  wasi-sdk: "34.0"\n';
+  const [sdk] = pinsIn(renovate, 'packages/wasi-uv/recipe.yaml', text);
+  assert.equal(sdk.currentValue, '34');
+  assert.equal(text.replace(text.slice(sdk.at, sdk.end), text.slice(sdk.at, sdk.end).replaceAll('34', '35')), 'toolchain:\n  wasi-sdk: "35.0"\n');
+  const [emsdk] = pins(renovate).filter((p) => p.packageFile === 'scripts/install-emsdk.sh');
+  assert.match(readFileSync(join(root, emsdk.packageFile), 'utf8'), new RegExp(`^# emscripten-releases hash for ${emsdk.currentValue.replaceAll('.', '\\.')} `, 'm'));
 });
 
 test('GnuPG\'s libraries are tracked in build.sh and, once they move there, in recipe.yaml', () => {

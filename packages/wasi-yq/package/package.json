@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-yq",
-  "version": "4.55.1-1",
+  "version": "4.55.1-2",
   "description": "Query and edit YAML, JSON, TOML and XML in SLICC.",
   "license": "MIT",
   "engines": {

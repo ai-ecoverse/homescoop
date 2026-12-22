@@ -45,7 +45,7 @@ This is the real yq, so expressions, flags and output are upstream's.
 ## Build
 
 `yq.wasm` is yq `4.55.1` (tag `v4.55.1`, commit `c445872`), built by
-homescoop with Go 1.27.3, `GOOS=wasip1 GOARCH=wasm`, from vendored modules
+homescoop with Go 1.27.5, `GOOS=wasip1 GOARCH=wasm`, from vendored modules
 (go.sum checked), with upstream's release flags (`-s -w`). No patches: every
 module it links builds for wasip1 as it is. It needs no slicc-kernel imports
 beyond WASI preview1, and the build is reproducible. The wasm is about

@@ -1,5 +1,41 @@
 # Negative proof (wasi-ripgrep)
 
+## 16.0.0-2: `/name` and `name` (slicc-kernel#2704, 2026-12-22)
+
+wasi-libc drops the leading slash before it chooses a preopened folder, so `/name` and `name` were the same file. The published 16.0.0-1 fails 34 of `cert/root-names.mjs`'s 120 rows (slicc-kernel 1.132.1, users enforce, run on `createNodeKernel()`; `cert/meta.json` `negatives` runs it in the browser). None of the 34 is with `/` as the working directory. As root and as a user, in `/rgnames/sub`, which has its own `tmp/`:
+
+| Command | 16.0.0-1 | Expected |
+| --- | --- | --- |
+| `rg marker tmp/rgt.txt` | `/tmp/rgt.txt`'s text | the working directory's |
+| `rg marker /rgboth.txt` | the working directory's text | the root's |
+| `rg marker /rghere.txt` (not in `/`) | the working directory's text, rc 0 | No such file or directory, rc 2 |
+| `rg marker /rgroot.txt` (only in `/`) | No such file or directory, rc 2 | its text |
+| `rg marker /rgsecret.txt` (root's, 0600), as a user | the working directory's text | Permission denied, rc 2 |
+| `rg marker` | also the files that `/rgnames/.ignore` and `/.ignore` name, and `/tmp`'s text as `tmp/rgt.txt` | neither |
+| `rg --files --max-depth=1 /` | the working directory's files | the root's |
+
+`"preopenRoot": true` is needed too. With it taken out of 16.0.0-2's manifest, `test/node-kernel.mjs` gets `Capabilities insufficient (os error 76)`, rc 2, for `/rgboth.txt`, `/` and `/tmp/../rgboth.txt`, and `/.ignore` doesn't apply.
+
+### Old kernels
+
+slicc-kernel 1.34.1 is the oldest kernel that can start this package, not a promise that it follows today's path or user rules. 1.195.3 is the earliest one that passes all controls. Before that, the kernel itself resolves some names with `..` differently, and 16.0.0-1 gets the same names wrong. Five rows on 1.34.1 change from one wrong file to another:
+
+| slicc-kernel | Name | Result | 16.0.0-1 |
+| --- | --- | --- | --- |
+| before 1.195.3 | `/locked/../name`, where the user may not search `/locked` (0700) | reads `/name`, if the user may read that file; should be Permission denied (slicc-kernel#1975) | the same |
+| 1.34.1 | `/tmp/link/../name`, `/link/../name` through a symlink | the file beside the link, not beside its target | the same |
+| 1.34.1 | `/tmp/file/../name`, `/tmp/missing/../name` | `/tmp/name`; should be Not a directory and No such file | the same |
+| 1.34.1 | `/file/../name` and `/missing/../name`, each run in a nested and in a top-level folder: **4 changed rows** | the root's `name`; should be Not a directory and No such file | the working directory's `name`, wrong too |
+| 1.34.1 | `link/../name`, `link` a symlink in a nested working directory: **1 changed row** | the working directory's `name`; should be the one beside the link's target | the root's `name`, wrong too |
+
+1.34.1 has no users, so no permission is involved there. In 445 rows on 1.34.1, 1.132.1 and 1.209.2, no name went from Permission denied to readable, and none that 16.0.0-1 got right is wrong now.
+
+`cert/locked-parent.mjs` pins the first row, as root and as a user: Permission denied on 1.209.2. On the cert kernel, 1.132.1, it records the known result and doesn't count it as a passed permission check. Its other rows check that the folder's own files stay closed to the user. 16.0.0-1 fails it at its first row, `/lockbeside.txt` read from `/lockwalk/sub`.
+
+### Inherited descriptors
+
+The kernel gives a WASI program's folders the descriptors from 3 up, so `rg x /dev/fd/3 3<file` finds a folder there, in 16.0.0-1 too. `"preopenRoot": true` takes the next two numbers as well: with 13 folders, `rg x /dev/fd/16 16<file` and `17<file` worked in 16.0.0-1 and find a folder now. Higher numbers, `<(command)` (63), `-f -` and `< file` work as before (checked by hand on 1.132.1 and 1.209.2).
+
 ## users: enforce and cert/users.mjs (homescoop#819, 2026-12-21)
 
 The cert now boots its kernel with `"users": "enforce"`. The published 16.0.0-1 (tarball sha256 `16a7c697…`) passes the whole cert that way on the cert kernel, slicc-kernel 1.132.1 (`scripts/browser-cert/run.mjs`, headless Chromium): `checklist.mjs`, `notices.mjs` and `users.mjs`. `users.mjs` passes on the dev pin, 1.205.9, too, and on the published 15.2.0-5. It adds coverage, so the published version passes it. How it fails:

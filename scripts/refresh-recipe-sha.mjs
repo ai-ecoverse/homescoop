@@ -199,6 +199,80 @@ function baseRecipe(name, opts) {
   }
 }
 
+const GO_DL = 'https://go.dev/dl/';
+const GO_ARCHIVES = { go_sha256_linux_x64: 'linux-amd64', go_sha256_macos_arm64: 'darwin-arm64' };
+
+function goRelease(version) {
+  const blob = fetchBlob(`${GO_DL}?mode=json&include=all`, '');
+  try {
+    const release = JSON.parse(readFileSync(blob.file, 'utf8')).find((r) => r.version === `go${version}`);
+    if (!release) throw new Error(`${GO_DL} lists no go${version}`);
+    return release;
+  } finally {
+    rmSync(blob.dir, { recursive: true, force: true });
+  }
+}
+
+function refreshGo(name, recipe, text) {
+  const { toolchain } = recipe;
+  const keys = Object.keys(GO_ARCHIVES).filter((key) => toolchain?.[key]);
+  if (!toolchain?.go || !keys.length) return text;
+  const base = baseRecipe(name, { tip: true })?.toolchain;
+  if (!base?.go || String(base.go) === String(toolchain.go)) return text;
+  console.log(`== ${name} toolchain.go: ${base.go} → ${toolchain.go}`);
+  const release = goRelease(toolchain.go);
+  for (const key of keys) {
+    const file = `go${toolchain.go}.${GO_ARCHIVES[key]}.tar.gz`;
+    const listed = release.files.find((f) => f.filename === file)?.sha256;
+    if (!/^[0-9a-f]{64}$/.test(listed ?? '')) throw new Error(`${name}: ${GO_DL} lists no sha256 for ${file}. Nothing was written.`);
+    const pin = String(toolchain[key]);
+    if (pin === listed) continue;
+    if (pin !== String(base[key])) throw new Error(`${name}: toolchain.${key} is ${pin}, which this branch set, but ${GO_DL} lists ${listed} for ${file}. Nothing was written.`);
+    const blob = fetchSource(`${GO_DL}${file}`, '');
+    rmSync(blob.dir, { recursive: true, force: true });
+    if (blob.digest !== listed) throw new Error(`${name}: ${GO_DL}${file} hashes to ${blob.digest}, but ${GO_DL} lists ${listed}. Nothing was written.`);
+    const line = `  ${key}: "${pin}"`;
+    if (text.split(line).length !== 2) throw new Error(`${name}: toolchain.${key} isn't on one line of its own in recipe.yaml. Nothing was written.`);
+    text = text.replace(line, `  ${key}: "${listed}"`);
+    console.log(`   ${key}: ${pin} → ${listed}`);
+  }
+  return text;
+}
+
+function buildPins(text) {
+  const template = /homescoop_fetch "(https:[^"\s]*\$name[^"\s]*\$ver[^"\s]*)" "\$sha"/.exec(text)?.[1];
+  const listed = template ? [...text.matchAll(/^ {2}"([\w-]+) (\d[\w.]*) ([0-9a-f]{64})"$/gm)].map(([, name, ver, sha]) => ({ url: template.replaceAll('$name', name).replaceAll('$ver', ver), sha })) : [];
+  return [...listed, ...[...text.matchAll(/homescoop_fetch "?(https:[^\s"$]+)"? "?([0-9a-f]{64})\b/g)].map(([, url, sha]) => ({ url, sha }))];
+}
+
+const shippedSha = (wasUrl, was, now) => (text) => (text.includes(wasUrl.split('/').at(-1)) ? text : text.split(was).join(now));
+
+function refreshBuild(name, check) {
+  const path = join(root, 'packages', name, 'build.sh');
+  if (!existsSync(path)) return null;
+  let text = readFileSync(path, 'utf8');
+  const pins = buildPins(text);
+  if (!pins.length) return null;
+  const show = spawnSync('git', ['show', `${resolveBase({ tip: true })}:packages/${name}/build.sh`], { encoding: 'utf8', cwd: root });
+  if (show.status !== 0) return null;
+  const base = buildPins(show.stdout);
+  const swaps = [];
+  for (const { url, sha } of pins) {
+    const was = base.find((b) => b.sha === sha);
+    if (!was || base.some((b) => b.url === url)) continue;
+    console.log(`== ${name} build.sh: ${was.url} → ${url}`);
+    if (check) throw new Error(`${name}: build.sh fetches ${url} with the sha256 of ${was.url}. Run refresh-recipe-sha.mjs ${name}.`);
+    if (text.split(sha).length !== 2) throw new Error(`${name}: build.sh names ${sha} more than once. Nothing was written.`);
+    const blob = fetchSource(url, '');
+    rmSync(blob.dir, { recursive: true, force: true });
+    if (!blob.usable) throw new Error(`${url} is not the source: ${blob.details}. Its sha256 (${blob.digest}) can't become the pin. Nothing was written.`);
+    text = text.replace(sha, blob.digest);
+    swaps.push(shippedSha(was.url, sha, blob.digest));
+    console.log(`   sha256: ${sha} → ${blob.digest}`);
+  }
+  return swaps.length ? { path, text, swaps } : null;
+}
+
 function refuseOldSource(name, version) {
   const recipe = recipeJson(name);
   if (!recipe.source?.url || recipe.source.tag) return;
@@ -588,6 +662,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
   let text = readFileSync(path, 'utf8');
   const version = String(recipe.version || '');
   const swaps = [];
+  const bundled = [];
   if (!check) refuseOldSource(name, version);
 
   for (const job of sourceJobs(recipe)) {
@@ -736,6 +811,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
         newSha: digest,
         urlHint: String(src.url || ''),
       });
+      if (job.key && oldSha && baseUrl) bundled.push(shippedSha(baseUrl, oldSha, digest));
       console.log(`   sha256: ${oldSha || '(none)'} → ${digest}`);
       text = pinIntegrity({ name, label, src, url, file: blob.file, text, check, mismatches, why });
     } finally {
@@ -743,14 +819,19 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
     }
   }
 
+  if (mismatches) return;
+  const build = refreshBuild(name, check || verifyTree);
   if (check) return;
+  text = refreshGo(name, recipe, text);
   writeFileSync(path, text);
+  if (build) writeFileSync(build.path, build.text);
   // A re-pin also names the new commit in package/README.md (repinTag).
-  const readme = join(root, 'packages', name, 'package', 'README.md');
-  if (swaps.length && existsSync(readme)) {
-    const was = readFileSync(readme, 'utf8');
-    const now = swaps.reduce((t, swap) => swap(t), was);
-    if (now !== was) writeFileSync(readme, now);
+  for (const [file, list] of [['README.md', swaps], ['SOURCES.md', [...bundled, ...(build?.swaps ?? [])]]]) {
+    const shipped = join(root, 'packages', name, 'package', file);
+    if (!list.length || !existsSync(shipped)) continue;
+    const was = readFileSync(shipped, 'utf8');
+    const now = list.reduce((t, swap) => swap(t), was);
+    if (now !== was) writeFileSync(shipped, now);
   }
 }
 
@@ -809,6 +890,9 @@ for (const name of names) {
     if (recipe.repack?.from) {
       // Packaging-only repack of a published tarball: nothing fetches the
       // source, so recipe-sha verifies it and never rewrites it (#730).
+      const go = String(recipe.toolchain?.go ?? '');
+      const goWas = go && !verifyRepack ? String(baseRecipe(name, { tip: true })?.toolchain?.go ?? go) : go;
+      if (go !== goWas) throw new Error(`${name}: toolchain.go moved from ${goWas} to ${go}, but repack: reuses the bytes of ${recipe.repack.from}, built with ${goWas}. Drop repack: so it rebuilds. Nothing was written.`);
       if (!verifyRepack) {
         console.log(`skip ${name}: repack of ${recipe.repack.from} (pins verified with --verify-repack)`);
         continue;

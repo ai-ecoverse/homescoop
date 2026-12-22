@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-ncurses-utils`
 
-ncurses 6.5's `clear`, `tput`, `tset` and `reset` for
+ncurses 6.6's `clear`, `tput`, `tset` and `reset` for
 [slicc](https://github.com/ai-ecoverse/slicc)'s wasm realm.
 
 ```bash
