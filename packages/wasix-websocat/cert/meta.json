@@ -18,11 +18,39 @@
     "outer ws:// and wss:// through a kernel uplink (test/uplink.mjs, slicc-kernel's Node entry, users enforce, the uplink dials host-side echo servers; echo.test resolves through the uplink): two text messages and a ~3.9 MB binary message echo byte-equal over ws://; wss:// with -k echoes (the TLS handshake and framing, rustls); wss:// without -k refuses the throwaway CA (chain verification against the embedded webpki roots is on; verification of a real chain is slicc-bios's end-to-end); a refused uplink port is rc 14 (needs mio/0003), a name the uplink doesn't know rc 21; the servers see Host and SNI echo.test",
     "cert/stress.mjs (4.0.0-alpha3-6, homescoop#1287): a mirror: server and 6 × websocat -b piping 16 MiB through it under SLICC_WASM_BACKTRACE=1: rc 0 and a byte-equal round trip (sha256) each time, the server still serving, 0 wasm traps in client and server; 0004 (the allocator refresh). The memory is logged, not checked: the package isn't sized (wasix-libc's dlmalloc doesn't use the initial pages)",
     "cert/exit-codes.mjs (4.0.0-alpha3-7, 0005; homescoop#696, #1023, #868) as cone: a second websocat -s on a port a server holds exits 15 with \"Address in use\" on stderr and nothing on stdout; readfile: of a missing file and writefile: into a 555 directory exit 16 with the open error on stderr; a refused connect exits 14 with \"Connection refused\" on stderr and stdout empty; a good round trip exits 0 with only its data on stdout; the first server keeps serving. 4.0.0-alpha3-5 fails 10 of its 14 assertions",
-    "4.0.0-alpha3-8 (0006, homescoop#1421), cert/exit-codes.mjs: RUST_LOG=debug logs DEBUG lines to stderr while stdout stays the data, and RUST_LOG=off prints nothing on a failing readfile: (exit 16 kept); -7 fails both (its log level was fixed at INFO)"
+    "4.0.0-alpha3-8 (0006, homescoop#1421), cert/exit-codes.mjs: RUST_LOG=debug logs DEBUG lines to stderr while stdout stays the data, and RUST_LOG=off prints nothing on a failing readfile: (exit 16 kept); -7 fails both (its log level was fixed at INFO)",
+    "cert/alloc-refresh.mjs (homescoop#1359, 0004), read on the host from the installed bin/websocat.wasm: it imports a shared memory and has bulk-memory memory.fill and memory.copy, and its code section has at least 32 sites of `i32.const 0; memory.grow 0; drop` (the allocator refresh's memory.grow(0), inlined where Rust allocates), each in a function that also reads memory.size (4.0.0-alpha3-6: 58 in 14 functions, -7: 68, -8: 67 in 17). The published 4.0.0-alpha3-5, without 0004, has 0 and fails it",
+    "cert/rust-log.mjs (homescoop#1359, #1421, 0006) as cone, against a mirror: server, on a readfile: of a missing file (exit 16, stdout empty each time): RUST_LOG=warn logs the WARN line and RUST_LOG=error only the ERROR line; RUST_LOG=websocat::scenario_executor::file=warn,off logs only that target's WARN line, and file=off,warn only the other target's ERROR line; an unparsable RUST_LOG=websocat=loud prints a single line on stderr, Ignoring `RUST_LOG=…` with the parse error, and no log line. 1 MiB of binary data with every byte value comes back byte-equal through -b under RUST_LOG=debug and under RUST_LOG=trace, with DEBUG and TRACE lines on stderr. The published 4.0.0-alpha3-7 fails all five rows (its level is fixed at INFO), and -6 fails the two -b rows (its log lines go into stdout, before 0005)"
   ],
   "users": "enforce",
   "ci": [
     "node packages/wasix-websocat/test/uplink.mjs --tarball .homescoop-out/package.tgz",
     "node packages/wasix-websocat/test/uplink.mjs --tarball .homescoop-out/package.tgz --kernel \"$(node scripts/dev-pin.mjs @ai-ecoverse/slicc-kernel)\""
+  ],
+  "negatives": [
+    {
+      "version": "4.0.0-alpha3-7",
+      "specs": [
+        "rust-log.mjs"
+      ],
+      "expect": "/rust-log: failed rows: error-level, per-target, unparsable, binary-debug, binary-trace$/m",
+      "why": "4.0.0-alpha3-7 ignores RUST_LOG: 0005's stderr writer dropped fmt::init()'s RUST_LOG filter, so its level is fixed at INFO (homescoop#1421)"
+    },
+    {
+      "version": "4.0.0-alpha3-6",
+      "specs": [
+        "rust-log.mjs"
+      ],
+      "expect": "/binary-debug: -b with RUST_LOG=debug: stdout is the 1048576 bytes sent, byte for byte: got \\d+ bytes, [1-9]\\d* log lines among them[\\s\\S]*binary-trace: -b with RUST_LOG=trace: stdout is the 1048576 bytes sent, byte for byte: got \\d+ bytes, [1-9]\\d* log lines among them/",
+      "why": "4.0.0-alpha3-6 logs to stdout (before 0005, homescoop#868), so RUST_LOG=debug and trace put their lines into the -b data"
+    },
+    {
+      "version": "4.0.0-alpha3-5",
+      "specs": [
+        "alloc-refresh.mjs"
+      ],
+      "expect": "0004's allocator refresh is linked: 0 sites of i32.const 0; memory.grow 0; drop",
+      "why": "4.0.0-alpha3-5 has no 0004, so no memory.grow(0) anywhere in websocat.wasm (homescoop#1359, #1287)"
+    }
   ]
 }

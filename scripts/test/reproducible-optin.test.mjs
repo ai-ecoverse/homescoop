@@ -61,11 +61,11 @@ test('wasi-uv (#675) and py-kiwisolver (#569) opt in', () => {
   for (const p of ['wasi-uv', 'py-kiwisolver']) assert.ok(optedIn(recipes.get(p).reproducible), p);
 });
 
-test('qpdf (homescoop#1354), procps (homescoop#1852), wasm-go-std-wasip1 (homescoop#1862) and xxd (homescoop#519) are off the pending list and ladder-build rebuilds and compares them (#808)', () => {
+test('every built recipe that was on the pending list is off it, and ladder-build rebuilds and compares it (#808)', () => {
   const r = spawnSync(process.execPath, [join(root, 'scripts/classify-touched-packages.mjs'), '--all'], { cwd: root, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
   const { rebuild } = JSON.parse(r.stdout);
-  for (const p of ['qpdf', 'procps', 'wasm-go-std-wasip1', 'xxd']) {
+  for (const p of ['qpdf', 'procps', 'wasm-go-std-wasip1', 'xxd', 'which', 'tree', 'file', 'findutils', 'gmake', 'lcms2', 'libheif', 'libtiff', 'libwebp', 'mount', 'ncurses-utils', 'patch', 'py-python-dateutil', 'py-pytz', 'py-six', 'py-tzdata', 'rsync', 'wasix-websocat', 'wasm-go-std-linux-amd64']) {
     assert.ok(!Object.hasOwn(pending, p), `${p} is still in scripts/reproducible-pending.json`);
     assert.ok(rebuild.includes(p), `classify leaves ${p} out of rebuild`);
   }

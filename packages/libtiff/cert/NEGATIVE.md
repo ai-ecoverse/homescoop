@@ -23,3 +23,11 @@ fatal error: 'zlib.h' file not found
 The published 4.7.2-3 also has 38 occurrence(s) of the CI build directory `/tmp/homescoop-work` in lib/libtiff.a (`__FILE__` strings and DWARF), so the bytes depend on where it was built.
 
 4.7.2-4 is built with `-ffile-prefix-map` (the checkout as `/src`, WORK as `/build`, PREFIX as `/prefix`), and host-run strips every wasm module, archive and object with `llvm-objcopy --strip-debug`. The name section stays, and check-no-debug asserts that no other section is lost. The package code is unchanged, so its specs pass on 4.7.2-3 too; the negative is the #908 check.
+
+## Rebuilt and compared (homescoop#1847, homescoop#808; 2026-12-21)
+
+homescoop#2766 took libtiff off `scripts/reproducible-pending.json`, and `scripts/test/reproducible-optin.test.mjs` names it among the recipes that must stay off that list. So ladder-build's `rebuild` job builds libtiff a second time from another checkout path, WORK and user, and the `reproducible` job fails unless both tarballs are byte-identical. The recipe and the build don't change.
+
+On this PR both builds gave `package.tgz` sha256 `6d0cbc1c31ebe8e973a288b8a7227494c40beb91431a4759a302d7e245fdb574`, and `npm-parity: PASS same @ai-ecoverse/wasm-libtiff@4.7.2-4`: CI's build is the published 4.7.2-4, which is certified as is.
+
+The negative is the `reproducible` job itself: it fails as soon as the two builds' tarballs differ, and with libtiff back on the pending list, `reproducible-optin.test.mjs` fails with `libtiff is still in scripts/reproducible-pending.json`.

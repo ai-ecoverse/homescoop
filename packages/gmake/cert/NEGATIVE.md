@@ -21,3 +21,13 @@ The published 4.4.1-6 also has 2 occurrence(s) of the CI build directory `/tmp/h
 ## 4.4.1-10: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 4.4.1-10 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 4.4.1-9 in `bin/make.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## Jobserver FIFO on the current cert kernel; rebuilt and compared (homescoop#1844, #924, #808; 2026-12-22)
+
+The cert kernel moves from slicc-kernel 1.110.1 to 1.206.4, the dev pin, with wasm-bash 5.3.0-25 and wasm-coreutils 9.12.0-19. Real FIFOs (mkfifo(2), opens that wait for the other side) came in 1.115.0. `cert/make.mjs` passes on 1.206.4 unchanged.
+
+`cert/jobserver.mjs` is new. On 1.206.4, `make -j2` makes its jobserver a FIFO, `/tmp/GMfifo<pid>`, and names it in MAKEFLAGS (`--jobserver-auth=fifo:`). The spec's two targets each wait until the other has started, so the second has to get its token from the FIFO. A sub-make joins the same FIFO by its path, and a reader and a writer run as two jobs pass a line through a FIFO from coreutils mkfifo.
+
+The negative is the kernel: `negatives` in `cert/meta.json` runs `jobserver.mjs` with the published 4.4.1-9 on slicc-kernel 1.110.1, with that cert's wasm-bash 5.3.0-19 and wasm-coreutils 9.12.0-9. There make prints `make: jobserver mkfifo: /tmp/GMfifo1000: Operation not permitted`, falls back to a pipe (`--jobserver-auth=3,4`), and the spec fails on its first row: `make -j2 sets up its jobserver without a warning; stderr: make: jobserver mkfifo: /tmp/GMfifo1000: Operation not permitted`. 4.4.1-9 passes `jobserver.mjs` on 1.206.4, so the package isn't what fails it (both checked on the kernel's Node entry, users enforce).
+
+homescoop#2766 took gmake off `scripts/reproducible-pending.json`, and this PR's `reproducible` job is the proof: ladder-build's `rebuild` job builds it a second time from another directory, WORK and user, and `reproducible` compares the two `package.tgz`. No `same_path:` and no `reproducible:` key: the default applies. This is cert-only: the published 4.4.1-10 is certified as is.

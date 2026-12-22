@@ -8,10 +8,12 @@ pnpm add -g @ai-ecoverse/wasm-bash
 bash -i
 ```
 
-It needs slicc-kernel 1.130.2 or later (`engines`, since 5.3.0-21). On older
-kernels a ^C that arrives while an interactive bash forks a job can end bash
-with exit 130 instead of returning it to its prompt (homescoop#1230,
-slicc-kernel#1146).
+It needs slicc-kernel 1.130.2 or later (`engines`). `ulimit` limits that also
+bound the programs a script runs (open files and CPU time are enforced, the
+others only kept and inherited) and a `trap` that takes effect at once need
+slicc-kernel 1.206.2; on older kernels each bash keeps its own limits, and
+nothing enforces them. On the Cloudflare entry, or a Node kernel created with
+`emscripten: 'kernel'`, bash needs slicc-kernel 1.206.2 or later.
 
 ## Users (5.3.0-13, slicc-kernel ≥ 1.44.0)
 

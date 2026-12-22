@@ -5,6 +5,10 @@
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils"
+  ],
   "host": "node scripts/wasix-lib-cert.mjs wasix-f2c --tarball <package.tgz>: compiles test/fprobe.f with the package's own bin/gfortran (bin/build-f2c.sh builds f2c from share/f2c/src with the host cc, f2c -R translates, the pinned wasixcc compiles) as a PIC dynamic-main program, links it with libf2c.a and pkg-config f2c's flags under -Wl,--fatal-warnings, then runs cert/probe.mjs on the kernel's Node entry. A build input has no commands of its own.",
   "probes": [
     {

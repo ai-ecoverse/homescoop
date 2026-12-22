@@ -23,3 +23,16 @@ How each row fails:
 - **~/.terminfo, TERMINFO_DIRS and /usr/share/terminfo.** Each row first checks that the entry isn't found (rc 3, `tput: unknown terminal "…"`), and then that it is found after the copy. A tput that didn't search that place would give the first result twice and fail the second check.
 
 The expected bytes are from native ncurses 6.5 `tput`, built from the recipe's tarball with the package's letter-directory layout and run as a non-root user. An unreadable (mode 000) directory as `TERMINFO` or in `TERMINFO_DIRS` gives `tput: unknown terminal "tmux-256color"` with rc 3. `~/.terminfo` and `TERMINFO_DIRS` are searched after a `TERMINFO` that doesn't exist. The package ships `clear`, `tput`, `tset` and `reset`, not `infocmp`.
+
+## cert/search-list.mjs: the terminfo search list at run time (homescoop#1850, #1490; 2026-12-22)
+
+This is cert-only coverage, so the published 6.5.0-6 is certified as it is. `TERMINFO=/nonexistent TERM=screen-256color tput colors` is rc 3 with `tput: unknown terminal "screen-256color"`, and 256 once the package's `s/screen-256color` is in `/usr/share/terminfo`, in cone's `$HOME/.terminfo` or in a directory in `TERMINFO_DIRS`. The same entry in `/tmp/homescoop-work/ncurses-utils/wasm-prefix/share/terminfo` stays rc 3.
+
+How each row fails:
+
+- **The build directory (homescoop#1009).** `cert/meta.json` `negatives` runs `search-list.mjs` on npm's 6.5.0-4, which fails with `the build directory 6.5.0-4 searched, /tmp/homescoop-work/ncurses-utils/wasm-prefix/share/terminfo (homescoop#1009): cone: TERMINFO=/nonexistent TERM=screen-256color tput colors: stdout`: it finds the entry there and prints `256`. `strings bin/tput.wasm` of 6.5.0-1 to 6.5.0-4 lists that directory before `/usr/share/terminfo`; 6.5.0-5 and 6.5.0-6 list only `/usr/share/terminfo` and `%s/.terminfo`.
+- **/usr/share/terminfo, $HOME/.terminfo and TERMINFO_DIRS.** Every published version searches all three, so no older version fails these rows. Each place is checked three ways: rc 3 before its copy, 256 with it, and rc 3 again once the copy is removed (`$HOME/.terminfo` also with `HOME=/tmp`, `TERMINFO_DIRS` also unset). A tput that didn't search the place fails the 256 check; one that found the entry somewhere else fails an rc 3 check. `TERMINFO_DIRS=/nonexistent:/home/cone/ti` checks that the list's second entry is searched.
+
+## Rebuilt and compared (homescoop#1850, #808; 2026-12-22)
+
+ncurses-utils is off `scripts/reproducible-pending.json`, so ladder-build's `rebuild` job builds it a second time from another directory, WORK and user, and `reproducible` compares the two `package.tgz`. There is no `same_path:` and no `reproducible:` key. On PR #2751 both builds are `a5a484253fadd4d27b857471c386156e9db49e8b1049f88644a31b6b60f2aa0d`, the same bytes as npm's 6.5.0-6 (npm-parity `same`). `scripts/test/reproducible-optin.test.mjs` requires classify's rebuild set to hold every built recipe that isn't on the pending list, so it fails if ncurses-utils leaves the rebuild set without being re-listed.

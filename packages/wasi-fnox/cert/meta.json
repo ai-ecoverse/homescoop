@@ -6,6 +6,10 @@
     "@ai-ecoverse/wasm-coreutils",
     "@ai-ecoverse/wasm-bash"
   ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-coreutils",
+    "@ai-ecoverse/wasm-bash@5.3.0-25"
+  ],
   "source": "jdx/fnox v1.52.0 + packages/wasi-fnox/NNNN-*.patch (apply.sh); each patch maps to cert cases below",
   "checklist": [
     "fnox --version → the recipe's version; --help lists exec/get/set/proxy and no daemon, tui, mcp, plugin; provider add --help offers sealed",

@@ -92,3 +92,10 @@ The published 4.0.0-alpha3-5 against -7's `cert/exit-codes.mjs` (slicc-kernel 1.
 
 The published 4.0.0-alpha3-7 against -8's `cert/exit-codes.mjs` (slicc-kernel 1.134.3, users enforce): **FAIL, 2 of 19 assertions.** `RUST_LOG=debug` logs no DEBUG line, and `RUST_LOG=off` still prints the WARN and ERROR lines of a failing `readfile:`. 0005's `fmt().with_writer(stderr).init()` dropped the RUST_LOG `Targets` filter that `fmt::init()` sets up without the env-filter feature. 0006 restores it beside the stderr writer.
 
+
+## The allocator-refresh guard and RUST_LOG rows (homescoop#1359, #1859, 2026-12-22)
+
+Cert only: the published 4.0.0-alpha3-8 is certified as is. The older versions below fail the new specs in the `cert` job (`negatives` in `meta.json`), and were checked by hand first.
+
+- **`alloc-refresh.mjs`** reads the installed `bin/websocat.wasm` on the host. Run against the npm tarballs' wasm with a stub context: 4.0.0-alpha3-4 and -5 have 0 sites of `i32.const 0; memory.grow 0; drop` and fail (`0004's allocator refresh is linked: 0 sites …, at least 32`). -6 has 58 in 14 functions, -7 68 and -8 67, in 17 functions, and they pass. binaryen's `wasm-dis` agrees: -8 has 68 `memory.grow`, 67 of them `(i32.const 0)`, and -5 one, which isn't. Every site is followed by `drop`, and every function with one also reads `memory.size`.
+- **`rust-log.mjs`** on slicc-kernel 1.134.3's Node entry, users enforce, with the cert's wasm-bash and wasm-coreutils pins: -8 passes all five rows. -7 fails all five (`rust-log: failed rows: error-level, per-target, unparsable, binary-debug, binary-trace`): its level is fixed at INFO, so `RUST_LOG=error` and both per-target directives still print the WARN and ERROR lines, `RUST_LOG=websocat=loud` prints them too instead of the `Ignoring` line, and `-b` under debug or trace logs nothing on stderr. -6 fails them too. Its failing `readfile:` exits 0, and its log lines go to stdout. Under `-b`, the 1 MiB sent comes back as 1,071,011 bytes with 79 log lines with `RUST_LOG=debug`, and as 1,246,423 bytes with 1,114 lines with `RUST_LOG=trace`.
