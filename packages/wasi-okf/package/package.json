@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-okf",
-  "version": "0.6.0-1",
+  "version": "0.7.0-1",
   "description": "Create, validate, lint, index, search and graph Open Knowledge Format (OKF) bundles in SLICC.",
   "license": "Apache-2.0",
   "engines": {
@@ -32,8 +32,8 @@
   },
   "homescoop": {
     "recipe": "wasi-okf",
-    "upstream": "0.6.0",
-    "source": "okfcli/okf@9df2f767be1ed6a2649f70160ea9d4496e14d687"
+    "upstream": "0.7.0",
+    "source": "okfcli/okf@ee8524d95622a15b8348ee27b4d20c63559b7160"
   },
   "slicc": {
     "abi": "wasi",

@@ -7,13 +7,13 @@ inputs:
 # renovate: datasource=github-tags depName=okfcli/okf extractVersion=^v(?<version>.*)$
 version: "0.7.0"
 npm: "@ai-ecoverse/wasi-okf"
-summary: "okf 0.6 for slicc WASI preview1 (command okf)"
+summary: "okf 0.7 for slicc WASI preview1 (command okf)"
 source:
-  url: "https://github.com/okfcli/okf/archive/9df2f767be1ed6a2649f70160ea9d4496e14d687.tar.gz"
-  sha256: "efa552750f75f78d8e6253b591929b61da923b163026f1d0a219b4acee29a6c4"
+  url: "https://github.com/okfcli/okf/archive/ee8524d95622a15b8348ee27b4d20c63559b7160.tar.gz"
+  sha256: "b243ca33f6804835afe05f89f4315dc4d7395da47e229072b30865001575cd59"
   tag: "v{{version}}"
-  commit: "9df2f767be1ed6a2649f70160ea9d4496e14d687"
-  tree: "08e25003d90a2d8294ede710656f4965d87b278e"
+  commit: "ee8524d95622a15b8348ee27b4d20c63559b7160"
+  tree: "6d67ac24cb47e352a53f26d57e06d58878e4151d"
 toolchain:
   go: "1.27.5"
   go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
