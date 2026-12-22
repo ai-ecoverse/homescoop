@@ -19,9 +19,14 @@ esac
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 \
-  "https://raw.githubusercontent.com/WebAssembly/wasi-libc/$LIBC/libc-bottom-half/sources/posix.c" -o "$TMP/posix.c"
-echo "$POSIX_SHA  $TMP/posix.c" | shasum -a 256 -c - >&2
+FILE=libc-bottom-half/sources/posix.c
+fetch () { curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 "$1"; }
+pinned () { echo "$POSIX_SHA  $TMP/posix.c" | shasum -a 256 -c - >&2; }
+if ! { fetch "https://raw.githubusercontent.com/WebAssembly/wasi-libc/$LIBC/$FILE" > "$TMP/posix.c" && pinned; }; then
+  echo "== wasi-libc-paths: posix.c from $LIBC's source archive" >&2
+  { fetch "https://codeload.github.com/WebAssembly/wasi-libc/tar.gz/refs/tags/$LIBC" | tar -xzOf - "wasi-libc-$LIBC/$FILE" > "$TMP/posix.c" && pinned; } \
+    || fail "no posix.c for $LIBC with sha256 $POSIX_SHA"
+fi
 perl -0777 -i -pe '
   $n = s/(find a preopen for it[;,] fail as if we can.t find the path\.\n(?:[^\n]*\{\n)?) *errno = ENOENT;\n/$1/g;
   END { $n == 24 or die "wasi-libc-paths: FAIL posix.c turns a missing preopen into ENOENT in ".($n || 0)." places, not 24\n" }' "$TMP/posix.c"

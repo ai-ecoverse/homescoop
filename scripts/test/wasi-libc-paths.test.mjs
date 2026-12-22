@@ -14,7 +14,7 @@ const MEMBERS = { preopens: ['__wasilibc_find_abspath'], getcwd: ['getcwd', '__w
 const lookup = (n) => `int f${n}() {\n  // If we can't find a preopen for it, fail as if we can't find the path.\n  if (dirfd == -1) {\n    errno = ENOENT;\n    return -1;\n  }\n}\n`;
 const posix = (n) => `${Array.from({ length: n }, (_, i) => lookup(i)).join('')}int other() { errno = ENOENT; }\n`;
 
-function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillUsed = '' } = {}) {
+function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillUsed = '', down = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'wasi-libc-paths-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, 'bin');
@@ -24,7 +24,15 @@ function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillU
   const tool = (at, name, body) => writeFileSync(join(at, name), `#!/usr/bin/env bash\nset -euo pipefail\n${body}\n`, { mode: 0o755 });
   writeFileSync(join(dir, 'posix.c'), posix(places));
   writeFileSync(join(dir, 'libc.a'), 'archive');
-  tool(bin, 'curl', `echo "$*" > '${dir}/url'; while [[ "$1" != -o ]]; do shift; done; cp '${dir}/posix.c' "$2"`);
+  const source = join(dir, `wasi-libc-${libc}/libc-bottom-half/sources`);
+  mkdirSync(source, { recursive: true });
+  writeFileSync(join(source, 'posix.c'), posix(places));
+  spawnSync('tar', ['-czf', join(dir, 'archive.tgz'), '-C', dir, `wasi-libc-${libc}`]);
+  tool(
+    bin,
+    'curl',
+    `url="\${@: -1}"; echo "$url" >> '${dir}/urls'; ${down.map((host) => `[[ "$url" != https://${host}/* ]] || exit 22;`).join(' ')} case "$url" in *.c) cat '${dir}/posix.c';; *) cat '${dir}/archive.tgz';; esac`,
+  );
   tool(bin, 'shasum', `if [[ "$*" == *-c* ]]; then cat >/dev/null; echo OK; else echo "${'0'.repeat(64)}  x"; fi`);
   tool(sdk, 'clang', `src= out=; while (($#)); do case "$1" in -c) src="$2";; -o) out="$2";; esac; shift; done; cp "$src" "$out"; cp "$src" '${dir}/'compiled-"$(basename "$src")"`);
   const names = Object.keys(members).map((m) => `${m}.c.obj`);
@@ -40,22 +48,30 @@ function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillU
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
   });
   const read = (f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
-  return { status: r.status, out: r.stdout + r.stderr, url: read('url'), posix: read('compiled-posix.c'), ar: read('ar'), libc: read('out/libc.a') };
+  return { status: r.status, out: r.stdout + r.stderr, urls: read('urls'), posix: read('compiled-posix.c'), ar: read('ar'), libc: read('out/libc.a') };
 }
 
 test('wasi-libc-paths.sh replaces the four path objects and keeps the lookup error in posix.c', (t) => {
   const r = patch(t);
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /^wasi-libc-paths: PASS wasm32-wasip1 wasi-sdk-33 0{64} /m);
-  assert.match(r.url, /wasi-libc\/wasi-sdk-33\/libc-bottom-half\/sources\/posix\.c/);
+  assert.equal(r.urls, 'https://raw.githubusercontent.com/WebAssembly/wasi-libc/wasi-sdk-33/libc-bottom-half/sources/posix.c\n');
   assert.equal(r.posix.match(/errno = ENOENT/g).length, 1, 'only the assignment that is not about a preopen stays');
   assert.match(r.ar, /^dD \S+ preopens\.c\.obj getcwd\.c\.obj chdir\.c\.obj posix\.c\.obj$/m);
   assert.equal(r.libc, 'archive');
 });
 
+test('wasi-libc-paths.sh takes posix.c from the source archive when the first host fails', (t) => {
+  const r = patch(t, { down: ['raw.githubusercontent.com'] });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.urls, /\nhttps:\/\/codeload\.github\.com\/WebAssembly\/wasi-libc\/tar\.gz\/refs\/tags\/wasi-sdk-33\n$/);
+  assert.equal(r.posix.match(/errno = ENOENT/g).length, 1);
+});
+
 test('wasi-libc-paths.sh fails on a libc it does not know, and writes nothing', (t) => {
   for (const [options, why] of [
     [{ libc: 'wasi-sdk-99' }, /FAIL no sha256 pin for wasi-sdk-99's/],
+    [{ down: ['raw.githubusercontent.com', 'codeload.github.com'] }, /FAIL no posix\.c for wasi-sdk-33 with sha256 [0-9a-f]{64}/],
     [{ places: 23 }, /FAIL posix\.c turns a missing preopen into ENOENT in 23 places, not 24/],
     [{ members: { ...MEMBERS, posix: ['open', 'stat', 'newcall'] } }, /FAIL \S+ also defines newcall/],
     [{ members: { preopens: [], getcwd: [], posix: [] } }, /FAIL \S+ has not exactly one chdir member: none/],
