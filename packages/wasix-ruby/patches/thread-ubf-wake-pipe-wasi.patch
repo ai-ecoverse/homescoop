@@ -15,7 +15,7 @@
      thread_io_setup_wfd(th, fd, &waiting_fd);
      {
          EC_PUSH_TAG(ec);
-@@ -4435,8 +4443,32 @@
+@@ -4445,8 +4453,32 @@
      volatile int result = 0;
  
      *lerrno = 0;
@@ -50,7 +50,7 @@
          }
 --- thread_pthread.c
 +++ thread_pthread.c
-@@ -309,6 +309,56 @@
+@@ -313,6 +313,56 @@
  #  define USE_UBF_LIST 1
  #endif
  
@@ -107,7 +107,7 @@
  static void threadptr_trap_interrupt(rb_thread_t *);
  
  #ifdef HAVE_SCHED_YIELD
-@@ -1794,6 +1844,9 @@
+@@ -1798,6 +1848,9 @@
          }
  
          RB_ALTSTACK_FREE(nt->altstack);
@@ -117,7 +117,7 @@
          ruby_xfree(nt->nt_context);
          ruby_xfree(nt);
      }
-@@ -2414,6 +2467,34 @@
+@@ -2418,6 +2471,34 @@
  static int
  native_fd_select(int n, rb_fdset_t *readfds, rb_fdset_t *writefds, rb_fdset_t *exceptfds, struct timeval *timeout, rb_thread_t *th)
  {
@@ -152,7 +152,7 @@
      return rb_fd_select(n, readfds, writefds, exceptfds, timeout);
  }
  
-@@ -2548,7 +2629,13 @@
+@@ -2552,7 +2633,13 @@
  {
      RUBY_DEBUG_LOG("th:%u thread_id:%p", rb_th_serial(th), (void *)th->nt->thread_id);
  
