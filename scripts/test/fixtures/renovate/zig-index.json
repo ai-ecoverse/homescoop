@@ -1,0 +1,47 @@
+{
+  "master": {
+    "version": "0.18.0-dev.1936+475c4cee8",
+    "date": "2026-12-21",
+    "src": {
+      "tarball": "https://ziglang.org/builds/zig-0.18.0-dev.1936+475c4cee8.tar.xz",
+      "shasum": "395036e538807e8a120927147b30dcc4dd2b7ef51c2946fb4e9154f0b215e3be",
+      "size": "22632224"
+    }
+  },
+  "0.17.1": {
+    "version": "0.17.1",
+    "date": "2026-11-02",
+    "src": {
+      "tarball": "https://ziglang.org/download/0.17.1/zig-0.17.1.tar.xz",
+      "shasum": "1e89bf06610b769a8c77676c6c8d54b093a0db60f4891f2f91014829012f0e24",
+      "size": "23183076"
+    }
+  },
+  "0.17.0": {
+    "version": "0.17.0",
+    "date": "2026-10-01",
+    "src": {
+      "tarball": "https://ziglang.org/download/0.17.0/zig-0.17.0.tar.xz",
+      "shasum": "b6c7f1728f043700d6529bac980800792f824256a9d2f1839b3d62beed0b8abd",
+      "size": "23049960"
+    }
+  },
+  "0.16.0": {
+    "version": "0.16.0",
+    "date": "2026-04-13",
+    "src": {
+      "tarball": "https://ziglang.org/download/0.16.0/zig-0.16.0.tar.xz",
+      "shasum": "43186959edc87d5c7a1be7b7d2a25efffd22ce5807c7af99067f86f99641bfdf",
+      "size": "22503260"
+    }
+  },
+  "0.15.2": {
+    "version": "0.15.2",
+    "date": "2025-10-11",
+    "src": {
+      "tarball": "https://ziglang.org/download/0.15.2/zig-0.15.2.tar.xz",
+      "shasum": "d9b30c7aa983fcff5eed2084d54ae83eaafe7ff3a84d8fb754d854165a6e521c",
+      "size": "21366268"
+    }
+  }
+}
