@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-autoconf",
-  "version": "2.72.0-12",
+  "version": "2.72.0-13",
   "description": "GNU Autoconf, which writes the configure scripts that build software.",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -87,8 +87,11 @@
       }
     }
   },
+  "engines": {
+    "slicc-kernel": ">=1.120.0"
+  },
   "dependencies": {
-    "@ai-ecoverse/wasix-perl": "5.42.0-22",
+    "@ai-ecoverse/wasix-perl": "5.42.0-24",
     "@ai-ecoverse/wasix-m4": "1.4.20-7"
   }
 }
