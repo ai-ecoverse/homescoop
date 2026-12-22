@@ -81,3 +81,12 @@ How each row fails:
 - **An extension the tarball doesn't ship.** Each of the 12 `@load` rows expects upstream's bytes. gawk 5.4.1 built natively with `--disable-extensions --disable-mpfr` gives ``gawk: cmd. line:1: error: cannot open shared library `<name>' for reading: No such file or directory`` with rc 1 for an `@load` in the program text. For `-l`, it gives `gawk: fatal: …` with rc 2. A gawk that loaded the extension would print `loaded`, and the row fails on stdout.
 
 The working `@load` cases (filefuncs `stat()`, ordchr, readdir, time and `-i inplace`) give the expected output with gawk 5.4.1 built natively with its extensions installed.
+
+## 5.4.2-1: an unset variable in an indirect call (2026-12-22)
+
+gawk 5.4.2's ChangeLog: "Fix problems with indirect calls." `cert/checklist.mjs` runs `BEGIN { f = "awk::strtonum"; print @f(n); print @f(n) }`, upstream's `indirectbuiltin10` test with a `print`.
+
+- **5.4.1-7 from npm** fails: the first call prints 0, the second aborts with `Assertion failed: r->valref > 0`, rc 70. The `cert` job runs this row (`negatives` in `cert/meta.json`).
+- **5.4.2** prints `0` twice.
+
+`emscripten-no-fork-popen.patch` has 5.4.2's line numbers now and applies with no offset and `-F0`. The patched source is the same as with the old line numbers.

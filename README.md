@@ -121,7 +121,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasm-bzip2`](https://www.npmjs.com/package/@ai-ecoverse/wasm-bzip2) | [recipe](packages/bzip2) | bzip2, bunzip2, bzcat and bzip2recover, with libbz2. |
 | [`@ai-ecoverse/wasm-cmake`](https://www.npmjs.com/package/@ai-ecoverse/wasm-cmake) | [recipe](packages/cmake) | CMake, the build system generator, to configure and build C and C++ projects. |
 | [`@ai-ecoverse/wasm-coreutils`](https://www.npmjs.com/package/@ai-ecoverse/wasm-coreutils) | [recipe](packages/coreutils) | GNU coreutils 9.12: ls, cp, mv, cat, date, sort and the other core commands. |
-| [`@ai-ecoverse/wasm-curl`](https://www.npmjs.com/package/@ai-ecoverse/wasm-curl) | [recipe](packages/curl) | curl 8.22, the command-line URL transfer tool, with libcurl. |
+| [`@ai-ecoverse/wasm-curl`](https://www.npmjs.com/package/@ai-ecoverse/wasm-curl) | [recipe](packages/curl) | curl 8.24, the command-line URL transfer tool, with libcurl. |
 | [`@ai-ecoverse/wasm-diffutils`](https://www.npmjs.com/package/@ai-ecoverse/wasm-diffutils) | [recipe](packages/diffutils) | GNU diffutils: diff, cmp, diff3 and sdiff, to compare files. |
 | [`@ai-ecoverse/emscripten-cache`](https://www.npmjs.com/package/@ai-ecoverse/emscripten-cache) | [recipe](packages/emscripten-cache) | Prebuilt system libraries for Emscripten 6.0.9, so emcc in slicc can compile without building them first. |
 | [`@ai-ecoverse/wasm-file`](https://www.npmjs.com/package/@ai-ecoverse/wasm-file) | [recipe](packages/file) | file, which tells a file's type from its contents, with its magic database. |
@@ -146,7 +146,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasm-lcms2`](https://www.npmjs.com/package/@ai-ecoverse/wasm-lcms2) | [recipe](packages/lcms2) | Little CMS 2 color management (WASM / emscripten, SLICC homescoop ladder) |
 | [`@ai-ecoverse/wasm-less`](https://www.npmjs.com/package/@ai-ecoverse/wasm-less) | [recipe](packages/less) | less, a pager that shows text one screen at a time. |
 | [`@ai-ecoverse/wasm-libheif`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libheif) | [recipe](packages/libheif) | libheif 1.23.7 HEIF/HEIC/AVIF decoder with heif-convert and heif-info for slicc (WASM / emscripten). Optional: contains an HEVC decoder (libde265), and HEVC is patent-encumbered. Static libs and headers included for LGPL relinking. |
-| [`@ai-ecoverse/wasm-libiconv`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libiconv) | [recipe](packages/libiconv) | GNU libiconv 1.19 static library for WebAssembly / emscripten (SLICC homescoop) |
+| [`@ai-ecoverse/wasm-libiconv`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libiconv) | [recipe](packages/libiconv) | GNU libiconv 1.19.1 static library for WebAssembly / emscripten (SLICC homescoop) |
 | [`@ai-ecoverse/wasm-libjpeg-turbo`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libjpeg-turbo) | [recipe](packages/libjpeg-turbo) | JPEG image encoding and decoding with libjpeg-turbo. |
 | [`@ai-ecoverse/wasm-libpng`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libpng) | [recipe](packages/libpng) | libpng PNG library (WASM / emscripten, SLICC homescoop ladder) |
 | [`@ai-ecoverse/wasm-libtiff`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libtiff) | [recipe](packages/libtiff) | TIFF library (WASM / emscripten, SLICC homescoop ladder) |

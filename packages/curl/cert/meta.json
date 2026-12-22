@@ -13,7 +13,7 @@
   ],
   "network": "ctx.serve() responder behind the kernel's realm proxy (scripts/browser-cert/page/page.js); wasm-tls-engine lets the proxy terminate CONNECT with the kernel CA",
   "checklist": [
-    "curl --version: 8.22.0, mbedTLS/3.6.5, zlib/1.3.1, https in Protocols",
+    "curl --version: recipe.yaml's curl, Mbed TLS and zlib versions and no other library; the protocols are file, http, https, ipfs, ipns, ws and wss, and the features are alt-svc, HSTS, HTTPS-proxy, Largefile, libz, SSL, threadsafe and UnixSockets",
     "http (absolute-form through the proxy) and https (CONNECT + TLS against the kernel CA) GET",
     "-o and -O: text file, and a 70000-byte binary compared by sha256",
     "-I (HEAD: status line, headers, no body) over http and https; -i shows 302 + Location",
@@ -29,7 +29,37 @@
     "users (users enforce, #723): alice (1000) and bob (1001), 0700 homes, bob's s.txt 0600: alice's curl file:///home/bob/s.txt → rc 37 'Could not open file', -d @/home/bob/s.txt → rc 26 'Failed to open', -K /home/bob/s.txt → rc 26, -o /home/bob/x.txt → rc 23 and no file; her -o got.txt and -O in /tmp are 1000:1000 644; root reads bob's file (file://, -d @) and alice's output",
     "cert/netrc.mjs (8.22.0-8, homescoop#724): as alice under users enforce, with ~/.netrc 'machine example.test login u password p', curl -n sends Authorization 'Basic dTpw' with HOME set and with env -u HOME (getpwuid_r's home, since slicc-env.js keeps Emscripten's HOME=/home/web_user placeholder out), and --netrc-file works. 8.22.0-7: env -u HOME curl -n gives rc 26 '.netrc error: no such file' (NEGATIVE.md)",
     "cert/envhome.mjs (8.22.0-10, homescoop#1625, homescoop#1434): curl links shims/slicc/slicc-env.js through homescoop_em_cli_ldflags, no package-local copy. As alice under users enforce, with root's decoy /home/web_user/.curlrc and .netrc: env -u HOME curl sends her ~/.curlrc header (X-Rc: alice, the passwd home) and nothing from /home/web_user; env -i curl -n sends her ~/.netrc (Basic dTpw, not w:w); env -i curl --variable %HOME=unset … --expand-header sees HOME, USER, LOGNAME, PATH, PWD and LANG all unset (no web_user, PATH=/ or PWD=/); bob's env -u HOME curl -n is rc 26 with no Authorization. 8.22.0-7 fails 6 of 11 assertions: it reads /home/web_user's .curlrc and .netrc and sends bob w:w (NEGATIVE.md); build.sh fails a glue with Emscripten's USER:\"web_user\" table",
-    "cert/hosts.mjs (8.22.0-10, homescoop#1434, #580): root appends to /etc/hosts a commented line, a ::1-only line, '100.64.1.2 Alias.Review.TEST alias.test' and a last line with no trailing newline; curl --noproxy '*' reaches the uplink peer 100.64.1.2:8080 as alias.review.test. (final dot), ALIAS.test and last.test without the uplink being asked for those names; commented.test and v6only.test give rc 6 'Could not resolve' and dial nothing; alice can't append to /etc/hosts. 8.22.0-8 fails 10 of 19 assertions, rc 6 for every hosts name (NEGATIVE.md)"
+    "cert/hosts.mjs (8.22.0-10, homescoop#1434, #580): root appends to /etc/hosts a commented line, a ::1-only line, '100.64.1.2 Alias.Review.TEST alias.test' and a last line with no trailing newline; curl --noproxy '*' reaches the uplink peer 100.64.1.2:8080 as alias.review.test. (final dot), ALIAS.test and last.test without the uplink being asked for those names; commented.test and v6only.test give rc 6 'Could not resolve' and dial nothing; alice can't append to /etc/hosts. 8.22.0-8 fails 10 of 19 assertions, rc 6 for every hosts name (NEGATIVE.md)",
+    "cert/files.mjs (homescoop#2788): files curl keeps. -OJ never overwrites an existing file (rc 23): with a plain response, and with -i after a 103 response, after a Content-Disposition without a name, and with --etag-save when ETag comes first; with no such file, the file has the headers in order and the body. --etag-save writes the ETag of a complete download and keeps the old one when the download is cut off (rc 18). A cookie jar with a 4000-byte cookie on a 1200-byte path is read back whole on the next runs. An HSTS file keeps its entries, stores a very long max-age as two years, and keeps a subdomain that outlives its parent. 8.22.0-10 fails 8 of 11 rows",
+    "cert/credentials.mjs (homescoop#2788): -u, --oauth2-bearer, -H Authorization and -H Cookie follow a redirect on the same origin and are dropped on another host, port or scheme; a second transfer on a reused TLS connection sends none of the first one's; --proxy-user goes to the proxy and -u to the origin; a proxy's 401 to CONNECT ends the transfer (rc 7) after one CONNECT; %{url_effective} and %{redirect_url} have no .netrc password; a secure cookie is not taken over plain http to localhost through a proxy, nor any cookie from a 103 response. 8.22.0-10 fails 4 of 10 rows",
+    "cert/ca.mjs (homescoop#2788): CURL_CA_BUNDLE ahead of SSL_CERT_FILE, SSL_CERT_DIR, --cacert and --capath ahead of all three; no CA named trusts nothing (60); a missing CA file is 77 (2 for --cacert); -k; TLS 1.2 and 1.3; --pinnedpubkey with the right and a wrong key (90). 8.22.0-10 passes every row too: verification did not change",
+    "test/tls.mjs (ci, the kernel's Node entry on the cert kernel and the newest one): curl's Mbed TLS against Node's TLS servers on the host. Accepted: P-256, P-384 behind an intermediate and RSA on TLS 1.2 and 1.3, RSA-PSS and PKCS #1 signatures, a wildcard name, an IP address, a 1 MiB body by sha256. Refused (60) and taken with -k: another host name, a deeper wildcard name, another IP address, expired, not yet valid, untrusted, self-signed, a missing intermediate. A client-only certificate on a server is 35. Client certificates with a plain and an encrypted key, a second connection, --tls-max 1.2 and --tlsv1.3. 8.22.0-10 passes all 24 rows too",
+    "cert/upstream.mjs (homescoop#2788): what curl 8.23 and 8.24 changed for users. --digest answers MD5 and SHA-256 (checked against node:crypto) and leaves SHA-512-256 unanswered, since curl dropped its own copy and Mbed TLS has none; --compressed fails (61) on a gzip body that is cut off; --no-clobber writes page-1.txt, not page.txt.1. 8.22.0-10 fails 3 of 6 rows",
+    "toolchain (homescoop#1887, scripts/test/curl-build.test.mjs, build.sh): curl and Mbed TLS are compiled and linked with the patched emscripten 6.0.9 tree (scripts/emscripten-tree.sh); build.sh prints curl-toolchain: PASS only when emcc is the tree's and reports 6.0.9. getpwuid comes from the tree's musl, which reads /etc/passwd, so slicc_pwd.c is left out of the shim archive (cert/netrc.mjs and envhome.mjs check it)"
+  ],
+  "ci": [
+    "node packages/curl/test/tls.mjs --tarball .homescoop-out/package.tgz",
+    "node packages/curl/test/tls.mjs --tarball .homescoop-out/package.tgz --kernel \"$(node scripts/dev-pin.mjs @ai-ecoverse/slicc-kernel)\""
+  ],
+  "negatives": [
+    {
+      "version": "8.22.0-10",
+      "specs": ["files.mjs"],
+      "expect": "/8 of 11 rows failed.*after a 103 response \\|.*has no name \\|.*when ETag comes first \\|.*cut off \\|.*a long cookie keeps its other cookies \\|.*as two years \\|.*outlives its parent \\|/s",
+      "why": "8.22.0 opens the output, jar, HSTS or ETag file too early or can't read back what it wrote (fixed in 8.23.0 and 8.24.0)"
+    },
+    {
+      "version": "8.22.0-10",
+      "specs": ["credentials.mjs"],
+      "expect": "/4 of 10 rows failed.*sent 2 CONNECT requests.*no \\.netrc password \\|.*through a proxy \\|.*in a 103 response is not taken \\|/s",
+      "why": "8.22.0 takes a proxy's 401 for the origin's, prints .netrc credentials with -w, and takes cookies it shouldn't (fixed in 8.23.0 and 8.24.0)"
+    },
+    {
+      "version": "8.22.0-10",
+      "specs": ["upstream.mjs"],
+      "expect": "/3 of 6 rows failed.*SHA-512-256.*cut off \\|.*before its extension \\|/s",
+      "why": "8.22.0 has its own SHA-512/256, keeps the part of a cut-off gzip body it got, and numbers page.txt.1"
+    }
   ],
   "uplink": true,
   "users": "enforce"

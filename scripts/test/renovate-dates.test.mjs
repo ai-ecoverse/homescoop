@@ -1,15 +1,15 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import jsonata from 'jsonata';
+import { recipePins } from './renovate-pins.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const fixtures = join(root, 'scripts/test/fixtures/renovate');
 const renovate = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
 const mainBeforeDates = JSON.parse(readFileSync(join(fixtures, 'main-4009acb4.json'), 'utf8'));
-const manager = renovate.customManagers.find((m) => m.managerFilePatterns.some((p) => p.includes('recipe')));
 
 const SAMPLES = {
   binutils: {
@@ -27,10 +27,20 @@ const SAMPLES = {
     changed: '<a href="/ca/roots-2026-12-03.pem">2026-12-03</a>',
     want: { '2026-12-03': '2026-12-03T23:59:59.000Z', '2026-11-05': '2026-11-05T23:59:59.000Z', '2026-10-20': '2026-10-20T23:59:59.000Z', '2026-09-25': '2026-09-25T23:59:59.000Z' },
   },
+  file: {
+    file: 'file-listing.html',
+    changed: '<li><a href="file-5.48.tar.gz">file-5.48.tar.gz</a></li>',
+    want: { 4.26: '2008-08-30T11:07:00.000Z', 5.45: '2023-07-27T21:11:00.000Z', 5.46: '2024-11-27T15:43:00.000Z', 5.47: '2026-02-26T16:37:00.000Z', 5.48: '2026-06-08T00:49:00.000Z' },
+  },
   freetype: {
     file: 'freetype-tags.json',
     changed: '[]',
     want: { '2.15.0': '2026-10-11T20:46:32.000Z', '2.14.3': '2026-03-22T15:09:33.000Z', '2.13.3': '2024-08-12T10:59:39.000Z' },
+  },
+  git: {
+    file: 'git-listing.html',
+    changed: '<li><a href="git-2.56.1.tar.xz">git-2.56.1.tar.xz</a></li>',
+    want: { '2.55.0': '2026-06-29T16:55:00.000Z', '2.55.1': '2026-11-10T17:49:00.000Z', '2.56.0': '2026-09-28T16:01:00.000Z', '2.56.1': '2026-11-10T17:49:00.000Z', '2.98.0': '2026-12-21T16:52:00.000Z' },
   },
   'google-cloud-sdk': {
     file: 'cloud-sdk-release.json',
@@ -42,18 +52,22 @@ const SAMPLES = {
     changed: '<li><a href="tzdata2026f.tar.gz">tzdata2026f.tar.gz</a></li>',
     want: { '1996l': '2013-01-04T22:02:00.000Z', '2026e': '2026-09-30T01:06:00.000Z', '2026f': '2026-10-28T07:16:00.000Z' },
   },
+  which: {
+    file: 'which-listing.html',
+    changed: '<li><a href="which-2.26.tar.gz">which-2.26.tar.gz</a></li>',
+    want: { 2.16: '2007-10-10T17:42:00.000Z', 2.17: '2007-10-10T16:44:00.000Z', 2.19: '2008-01-18T18:38:00.000Z', '2.20': '2008-08-06T15:21:00.000Z', 2.21: '2015-03-20T16:38:00.000Z', 2.22: '2025-01-24T19:51:00.000Z', 2.23: '2025-02-01T18:58:00.000Z', 2.25: '2026-05-21T16:10:00.000Z', 2.26: '2026-11-29T01:57:00.000Z' },
+  },
+  zig: {
+    file: 'zig-index.json',
+    changed: '{"0.17.1": "2026-11-02", "master": {"date": "2026-12-21"}}',
+    want: { '0.17.1': '2026-11-02T23:59:59.000Z', '0.17.0': '2026-10-01T23:59:59.000Z', '0.16.0': '2026-04-13T23:59:59.000Z', '0.15.2': '2025-10-11T23:59:59.000Z' },
+  },
 };
 
 function pins() {
-  const out = [];
-  for (const dir of readdirSync(join(root, 'packages')).sort()) {
-    const file = join(root, 'packages', dir, 'recipe.yaml');
-    if (!existsSync(file)) continue;
-    for (const { groups } of readFileSync(file, 'utf8').matchAll(new RegExp(manager.matchStrings[0], 'g'))) {
-      if (groups.datasource.startsWith('custom.')) out.push({ dir, name: groups.datasource.slice('custom.'.length), extractVersion: groups.extractVersion });
-    }
-  }
-  return out;
+  return recipePins(renovate)
+    .filter((p) => p.datasource.startsWith('custom.'))
+    .map((p) => ({ ...p, name: p.datasource.slice('custom.'.length) }));
 }
 
 function read(format, text) {
@@ -86,7 +100,7 @@ test('every custom datasource has a recorded sample here and a recipe that uses 
   assert.deepEqual([...new Set(pins().map((p) => p.name))].sort(), names);
 });
 
-test('each transform and the recipe\'s unchanged extractVersion turn the sample into versions with their release dates', async () => {
+test('each transform and the pin\'s extractVersion turn the sample into versions with their release dates', async () => {
   for (const { dir, name, extractVersion } of pins()) {
     const got = versions(await fetched(name, sample(name)), extractVersion);
     assert.deepEqual(
@@ -94,7 +108,7 @@ test('each transform and the recipe\'s unchanged extractVersion turn the sample 
       SAMPLES[name].want,
       `${dir}: custom.${name}`,
     );
-    for (const [version, date] of got) assert.match(date, /Z$/, `${dir}: ${version} is dated ${date}, not in UTC`);
+    for (const [version, date] of got) assert.match(date, /T.*(Z|[+-]\d\d:\d\d)$/, `${dir}: ${version} is dated ${date}, without a zone`);
   }
 });
 

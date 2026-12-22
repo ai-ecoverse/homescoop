@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
+
 /** xz checklist: round trip + threaded flags that exercise mythread_sigmask. */
 export default async function (ctx) {
-  const { run, write, assert } = ctx;
+  const { run, write, readBytes, assert } = ctx;
 
   // Small round trip (argv0 / basic encode path).
   await write('home/plain.txt', 'homescoop-xz-cert\n');
@@ -33,4 +35,20 @@ export default async function (ctx) {
     assert.equal(cd.stdout.length, big.length, `xz -T${threads} length`);
     assert.equal(cd.stdout, big, `xz -T${threads} bytes`);
   }
+
+  const noise = Buffer.concat(Array.from({ length: 256 }, (_, i) => createHash('sha256').update(`${i}`).digest()));
+  const lzma = async (n) => {
+    await write('home/eopm', noise.subarray(0, n));
+    const r = await run(['xz', '--format=lzma', '-kf', 'eopm'], { cwd: '/home' });
+    assert.equal(r.status, 0, `xz --format=lzma: ${r.stderr}`);
+    return readBytes('home/eopm.lzma');
+  };
+  const n = 8000 + 8195 - (await lzma(8000)).length;
+  const sized = await lzma(n);
+  assert.ok(sized.length >= 8194 && sized.length <= 8197, `the end marker is across byte 8192: ${sized.length} bytes`);
+  sized.writeBigUInt64LE(BigInt(n), 5);
+  await write('home/eopm.lzma', sized);
+  const eopm = await run(['xz', '-dkf', 'eopm.lzma'], { cwd: '/home' });
+  assert.equal(eopm.status, 0, `xz -d of a .lzma with its size in the header and an end marker across two 8 KiB reads: rc=${eopm.status} ${eopm.stderr}`);
+  assert.ok((await readBytes('home/eopm')).equals(noise.subarray(0, n)), 'the .lzma with a size and an end marker decodes to the original bytes');
 }

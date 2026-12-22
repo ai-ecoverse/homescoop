@@ -173,9 +173,17 @@ test('NEGATIVE: the published wasix-autoconf 2.72.0-12 fails the rule for both i
   assert.doesNotMatch(r.stdout, /^package-meta: known:/m);
 });
 
+test('NEGATIVE: the published wasix-automake 1.17.0-15 fails the rule, since ENGINES_FLOOR_KNOWN no longer lists wasix-automake (homescoop#2441)', async (t) => {
+  const r = await run(fixture(t, AUTOMAKE), ['--engines-floor', 'wasix-automake']);
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /package\.json engines\.slicc-kernel \(none\) is below ">=1\.120\.0", the floor of its exact dependencies\["@ai-ecoverse\/wasix-perl"\] = "5\.42\.0-22" \(packages\/wasix-perl\/package\/package\.json\): raise it to ">=1\.120\.0" or later \(homescoop#2440\)/);
+  assert.doesNotMatch(r.stdout, /^package-meta: known:/m);
+});
+
 for (const [dir, lower] of [
   ['wasi-uv', ['>=1.104.1', '>=1.195.28', undefined]],
   ['wasix-autoconf', ['>=1.44.0', '>=1.119.2', undefined]],
+  ['wasix-automake', ['>=1.44.0', '>=1.119.2', undefined]],
 ]) {
   test(`this checkout's ${dir} meets the highest floor of its exact dependencies and passes with no ENGINES_FLOOR_KNOWN entry`, async (t) => {
     const own = checkoutManifest(dir);
@@ -224,32 +232,32 @@ for (const [dir, lower] of [
   });
 }
 
-test('ENGINES_FLOOR_KNOWN lets main\'s wasix-automake 1.17.0-15 pass with a known line, and only that version and dependency', async (t) => {
-  let root = fixture(t, AUTOMAKE);
+test('ENGINES_FLOOR_KNOWN lets a listed wasix-automake 1.17.0-15 pass with a known line, and only that version and dependency', async (t) => {
+  let root = fixture(t, AUTOMAKE, withKnown);
   let r = await run(root, ['--engines-floor', 'wasix-automake']);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.match(r.stdout, /^package-meta: known: wasix-automake 1\.17\.0-15 \(homescoop#2441\): package\.json engines\.slicc-kernel \(none\) is below ">=1\.120\.0"/m);
   assert.match(r.stdout, /^package-meta: PASS 1 packages: .*, 1 known violation\(s\) listed in ENGINES_FLOOR_KNOWN, 0 pin\(s\) not at this checkout's version left to --npm$/m);
 
-  root = fixture(t, { ...automake({ dependencies: { ...AUTOMAKE['wasix-automake'].dependencies, '@ai-ecoverse/lib': '2.0.0-1' } }), lib: lib('2.0.0-1', '>=1.110.0') });
+  root = fixture(t, { ...automake({ dependencies: { ...AUTOMAKE['wasix-automake'].dependencies, '@ai-ecoverse/lib': '2.0.0-1' } }), lib: lib('2.0.0-1', '>=1.110.0') }, withKnown);
   r = await run(root, ['--engines-floor', 'wasix-automake']);
   assert.equal(r.status, 1, 'a dependency the entry does not name still fails');
   assert.match(r.stderr, /below ">=1\.110\.0", the floor of its exact dependencies\["@ai-ecoverse\/lib"\]/);
   assert.doesNotMatch(r.stderr, /wasix-perl/);
 
-  root = fixture(t, automake({ version: '1.17.0-16' }));
+  root = fixture(t, automake({ version: '1.17.0-16' }), withKnown);
   r = await run(root, ['--engines-floor', 'wasix-automake']);
   assert.equal(r.status, 1, 'the next -N is not exempt');
   assert.match(r.stderr, /is below ">=1\.120\.0"/);
   assert.match(r.stderr, /ENGINES_FLOOR_KNOWN in scripts\/check-package-meta\.mjs lists wasix-automake 1\.17\.0-15 \(homescoop#2441\), but package\.json is 1\.17\.0-16: a new version meets the rule, so drop the entry/);
 
-  root = fixture(t, automake({ version: '1.17.0-16', engines: { 'slicc-kernel': '>=1.120.0' } }));
+  root = fixture(t, automake({ version: '1.17.0-16', engines: { 'slicc-kernel': '>=1.120.0' } }), withKnown);
   r = await run(root, ['--engines-floor', 'wasix-automake']);
   assert.equal(r.status, 1);
   assert.doesNotMatch(r.stderr, /is below/);
   assert.match(r.stderr, /but package\.json is 1\.17\.0-16: a new version meets the rule, so drop the entry/);
 
-  root = fixture(t, automake({ engines: { 'slicc-kernel': '>=1.120.0' } }));
+  root = fixture(t, automake({ engines: { 'slicc-kernel': '>=1.120.0' } }), withKnown);
   r = await run(root, ['--engines-floor', 'wasix-automake']);
   assert.equal(r.status, 1, 'an entry that no longer matches a violation fails');
   assert.match(r.stderr, /lists wasix-automake 1\.17\.0-15 \(homescoop#2441\) for @ai-ecoverse\/wasix-perl, which is no longer a violation: drop it from the entry/);
@@ -321,7 +329,7 @@ test('--manifest checks the built package.json in place of the checkout\'s', asy
   r = await run(root, ['--engines-floor', '--npm', 'wasi-uv', '--manifest', built]);
   assert.equal(r.status, 0, r.stdout + r.stderr);
   assert.doesNotMatch(r.stderr, /is below/);
-  root = fixture(t, automake({}));
+  root = fixture(t, automake({}), withKnown);
   writeFileSync(built, JSON.stringify({ ...AUTOMAKE['wasix-automake'], version: '1.17.0-16' }));
   r = await run(root, ['--engines-floor', '--npm', 'wasix-automake', '--manifest', built]);
   assert.equal(r.status, 1, r.stdout + r.stderr);

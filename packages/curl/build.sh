@@ -26,6 +26,21 @@ fi
 homescoop_extract "$CURL_TB" "$CURL_SRC"
 homescoop_extract "$MBED_TB" "$MBED_SRC"
 
+eval "$(bash "$ROOT/scripts/emscripten-tree.sh" "$WORK/curl-em")"
+patch -d "$EMSCRIPTEN_TREE" -p1 --batch --no-backup-if-mismatch -s < "$ROOT/packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+if find "$EMSCRIPTEN_TREE" -name '*.rej' -o -name '*.orig' | grep -q .; then
+  echo "curl: package patch leftovers in $EMSCRIPTEN_TREE" >&2
+  exit 1
+fi
+grep -q 'nlinks <= {{{ cDefs.SYMLOOP_MAX }}}' "$EMSCRIPTEN_TREE/src/lib/libfs.js"
+export EM_CONFIG="$EMSCRIPTEN_TREE_CONFIG"
+unset EM_CACHE
+export PATH="$EMSCRIPTEN_TREE:$PATH"
+[[ "$(command -v emcc)" == "$EMSCRIPTEN_TREE/emcc" && "$(command -v emcmake)" == "$EMSCRIPTEN_TREE/emcmake" ]] || { echo "curl-toolchain: FAIL emcc is $(command -v emcc), not $EMSCRIPTEN_TREE/emcc" >&2; exit 1; }
+EMV="$(emcc -dumpversion)"
+[[ "$EMV" == 6.0.9* ]] || { echo "curl-toolchain: FAIL emcc -dumpversion is $EMV, not 6.0.9 (homescoop#1887)" >&2; exit 1; }
+echo "curl-toolchain: PASS emscripten $EMV on $("$EMSDK_RELEASE_LLVM/clang" --version | head -1)"
+
 # --- Mbed TLS (static, hardware entropy via webcrypto-entropy.c) ---
 if [[ ! -f "$MBED_PREFIX/lib/libmbedtls.a" || -n "${FORCE:-}" ]]; then
   echo "== curl: build Mbed TLS ${MBED_VER}"
@@ -66,13 +81,21 @@ emcc -O2 -c "$ROOT/shims/slicc/webcrypto-entropy.c" -o "$ENTROPY_O"
 
 SLICC_A="$WORK/libslicc-net.a"
 homescoop_slicc_archive "$SLICC_A" net
+emar d "$SLICC_A" slicc_pwd.o
+if emar t "$SLICC_A" | grep -q slicc_pwd; then
+  echo "curl: $SLICC_A still has slicc_pwd.o, which clashes with the tree's musl getpwuid" >&2
+  exit 1
+fi
+SLICC_LINK="$(homescoop_slicc_keep_exports) $(homescoop_slicc_keep_spawn) -Wl,--whole-archive $SLICC_A -Wl,--no-whole-archive"
 
 export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain -lnodefs.js"
 CLI_LDFLAGS="$(homescoop_em_cli_ldflags)"
-LINK_FLAGS="$ENTROPY_O $EVEREST_A $P256M_A $(homescoop_slicc_link_archive "$SLICC_A") $CLI_LDFLAGS"
+LINK_FLAGS="$ENTROPY_O $EVEREST_A $P256M_A $SLICC_LINK $CLI_LDFLAGS"
 
 ZLIB_A="$PREFIX/lib/libz.a"
 test -f "$ZLIB_A" || { echo "missing $ZLIB_A (host-run should unpack wasm-zlib)" >&2; exit 1; }
+ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
+: "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
 
 configure_args=(
   -DCMAKE_BUILD_TYPE=Release
@@ -116,7 +139,6 @@ configure_args=(
   -DCURL_DISABLE_DICT=ON
   -DCURL_DISABLE_GOPHER=ON
   -DCURL_DISABLE_MQTT=ON
-  -DCURL_DISABLE_SMB=ON
   -DMBEDTLS_USE_STATIC_LIBS=ON
   -DMBEDTLS_INCLUDE_DIR="$MBED_PREFIX/include"
   -DMBEDTLS_LIBRARY="$MBED_PREFIX/lib/libmbedtls.a"
@@ -191,7 +213,7 @@ homescoop_notice "Mbed TLS ${MBED_VER} (lib/libmbed*.a, libeverest.a, libp256m.a
   "$MBED_SRC"/LICENSE - \
   "$MBED_SRC"/3rdparty/everest/README.md - \
   "$MBED_SRC"/3rdparty/p256-m/README.md -
-homescoop_notice "zlib 1.3.1 (@ai-ecoverse/wasm-zlib)" \
-  https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE 845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243
+homescoop_notice "zlib ${ZLIB_VER} (@ai-ecoverse/wasm-zlib)" \
+  "https://raw.githubusercontent.com/madler/zlib/v${ZLIB_VER}/LICENSE" 845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243
 homescoop_notice_emscripten
 echo "== curl: staged → $HOMESCOOP_PKG/package"

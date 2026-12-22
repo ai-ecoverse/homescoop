@@ -78,6 +78,38 @@
       "transformTemplates": [
         "{\"releases\": [releases.$match(version, /(?:^|\\/)(cacert-(\\d{4}-\\d\\d-\\d\\d)\\.pem)$/).{\"version\": groups[0], \"releaseTimestamp\": groups[1] & \"T23:59:59Z\"}]}"
       ]
+    },
+    "file": {
+      "description": "file(1) release tarballs (tags are FILE5_48, which github-tags reads as 5_48, never 5.48). plain reads astron.com's directory listing line by line. Its times are US Eastern without a zone; read as UTC-5 they are never early.",
+      "defaultRegistryUrlTemplate": "https://astron.com/pub/file/",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /href=\"file-(\\d+\\.\\d+)\\.tar\\.gz\">[^<]*<\\/a>\\s+(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d)/).{\"version\": \"FILE\" & groups[0], \"releaseTimestamp\": $replace(groups[1], \" \", \"T\") & \"-05:00\"}]}"
+      ]
+    },
+    "git": {
+      "description": "Git release tarballs on kernel.org, where the recipe downloads them; git/git on GitHub has tags but no releases. The file time (UTC) is the day a release went public. The tag's date isn't: 2.55.1, a security release, was tagged a week before it was published, so by its tag the 7-day wait would have been over on release day (#2800).",
+      "defaultRegistryUrlTemplate": "https://www.kernel.org/pub/software/scm/git/",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /href=\"git-(\\d+\\.\\d+\\.\\d+)\\.tar\\.xz\">[^<]*<\\/a>\\s+(\\d\\d-[A-Z][a-z][a-z]-\\d{4} \\d\\d:\\d\\d)/).{\"version\": \"v\" & groups[0], \"releaseTimestamp\": $fromMillis($toMillis(groups[1], \"[D01]-[MNn,3-3]-[Y0001] [H01]:[m01]\"))}]}"
+      ]
+    },
+    "which": {
+      "description": "GNU which release tarballs; its Savannah repository has no tags. plain reads the directory listing line by line; the file time (UTC) on a tarball's line is its release date.",
+      "defaultRegistryUrlTemplate": "https://mirrors.kernel.org/gnu/which/",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /href=\"which-(\\d+\\.\\d+)\\.tar\\.gz\">[^<]*<\\/a>\\s+(\\d\\d-[A-Z][a-z][a-z]-\\d{4} \\d\\d:\\d\\d)/).{\"version\": groups[0], \"releaseTimestamp\": $fromMillis($toMillis(groups[1], \"[D01]-[MNn,3-3]-[Y0001] [H01]:[m01]\"))}]}"
+      ]
+    },
+    "zig": {
+      "description": "Zig's own release index, which names the tarball the recipe downloads. Zig moved to Codeberg after 0.15, so GitHub has no newer release. The index gives a day; its end is the release date, so the wait is never short.",
+      "defaultRegistryUrlTemplate": "https://ziglang.org/download/index.json",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [$each($, function($release, $version) { $exists($release.date) and $contains($version, /^\\d+\\.\\d+\\.\\d+$/) ? {\"version\": $version, \"releaseTimestamp\": $release.date & \"T23:59:59Z\"} })]}"
+      ]
     }
   },
   "customManagers": [
@@ -358,6 +390,91 @@
       "overrideDepName": "Perl/perl5",
       "overridePackageName": "Perl/perl5",
       "extractVersion": "^v(?<version>5\\.\\d*[02468]\\.\\d+)$"
+    },
+    {
+      "description": "git/git on GitHub has tags but no releases, so the recipe's github-releases never found a version, and 2.55.1, a security release, was missed (#2800). Read kernel.org's tarballs instead (customDatasources.git).",
+      "matchDepNames": [
+        "git/git"
+      ],
+      "overrideDatasource": "custom.git"
+    },
+    {
+      "description": "GNU which has no tags on Savannah, so the recipe's git-tags found no version. Read its release directory instead.",
+      "matchDepNames": [
+        "https://git.savannah.gnu.org/git/which.git"
+      ],
+      "overrideDatasource": "custom.which"
+    },
+    {
+      "description": "file's tags are FILE5_48, which github-tags can't read as 5.48. Read astron.com's tarballs instead.",
+      "matchDepNames": [
+        "file/file"
+      ],
+      "overrideDatasource": "custom.file"
+    },
+    {
+      "description": "Zig moved to Codeberg; its GitHub releases stop at 0.15.1. Read Zig's own release index instead. No automerge: wasi-zig builds on a matching wasi-llvm, so a worker takes each bump.",
+      "matchDepNames": [
+        "ziglang/zig"
+      ],
+      "overrideDatasource": "custom.zig",
+      "automerge": false
+    },
+    {
+      "description": "gwsw/less on GitHub has tags but no releases, so the recipe's github-releases never found a version. Its author tags what he releases for general use as v710-rel; the other tags are betas. Skip everything before 713: CVE-2026-145754 (less -R lets unsafe escape sequences through) is fixed there, and 710 has it.",
+      "matchDepNames": [
+        "gwsw/less"
+      ],
+      "overrideDatasource": "github-tags",
+      "extractVersion": "^v(?<version>\\d+)-rel$",
+      "allowedVersions": ">=713"
+    },
+    {
+      "description": "LLVM's tags are llvmorg-21.1.8, which reads as a prerelease without extractVersion, so no update was ever offered. Stay on 21.x until wasi-zig moves: wasi-llvm is the LLVM that wasi-zig and wasi-rustc link, and Zig 0.16 needs LLVM 21.",
+      "matchDepNames": [
+        "llvm/llvm-project"
+      ],
+      "extractVersion": "^llvmorg-(?<version>\\d+\\.\\d+\\.\\d+)$",
+      "allowedVersions": "/^21\\./"
+    },
+    {
+      "description": "microsoft/typescript-go is archived: TypeScript 7.1 and later are developed in microsoft/TypeScript and published as typescript on npm, as 7.0.2 was. A bump also has to move the recipe's source.url to that repository, so its refresh fails until a person does.",
+      "matchDepNames": [
+        "microsoft/typescript-go"
+      ],
+      "overrideDatasource": "npm",
+      "overridePackageName": "typescript",
+      "extractVersion": "^(?<version>.+)$"
+    },
+    {
+      "description": "Every unkernel version looks like a prerelease (0.3.0-261211-8c60aa6), and Renovate offers a prerelease only within the same x.y.z, so 0.3.0 was never offered to 0.2.0. Take them all, up to npm's latest tag (respectLatest).",
+      "matchDatasources": [
+        "npm"
+      ],
+      "matchPackageNames": [
+        "unkernel"
+      ],
+      "ignoreUnstable": false,
+      "respectLatest": true
+    },
+    {
+      "description": "picocom's versions are months (2024-07), which the default versioning reads as a prerelease and never moves off.",
+      "matchDepNames": [
+        "wsakernel/picocom"
+      ],
+      "versioning": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})$"
+    },
+    {
+      "description": "The Renovate that renovate-audit.yml runs to check our pins moves once a month: Renovate releases several times a day, and each bump would take a turn in the merge queue.",
+      "matchFileNames": [
+        ".github/workflows/renovate-audit.yml"
+      ],
+      "matchDepNames": [
+        "renovate"
+      ],
+      "schedule": [
+        "* * 1 * *"
+      ]
     },
     {
       "description": "Datasources without a release date: git-tags reads git ls-remote, which has none. Since Renovate 42 an update without a date never passes minimumReleaseAge (minimumReleaseAgeBehaviour is timestamp-required by default), so these sat under Pending Status Checks for good (#2787). timestamp-optional opens their PR without the wait, so automerge is off: the homescoop coordinator checks the release's age (7 days, 14 for a major) before queueing it. Repositories on gitlab.com (procps) are left out: Renovate reads their tags through GitLab's API, with dates, so they keep the wait and automerge. Keep this rule after every rule that turns automerge on. scripts/test/renovate-ranges.test.mjs checks that every datasource in packages/*/recipe.yaml has dates or is covered here.",

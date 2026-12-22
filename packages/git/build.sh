@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Git 2.55.0 for slicc — local ops + HTTP(S) remotes via homescoop libcurl.
 set -euo pipefail
 ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
