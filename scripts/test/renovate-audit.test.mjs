@@ -239,6 +239,22 @@ test('untracked reports an entry of NOT_TRACKED that nothing needs any more', ()
   assert.deepEqual(untracked(renovate, [], { gone: 'a reason' }), [{ name: 'gone', problem: 'is in NOT_TRACKED, but no recipe needs it any more' }]);
 });
 
+test('untracked reports a toolchain version that nothing tracks, and leaves its sha256 pins alone', () => {
+  const own = 'name: x\nsource:\n  in-tree: "src"\n';
+  assert.deepEqual(names([recipe('x', `${own}toolchain:\n  go: "1.27.5"\n  go_sha256_linux_x64: "abc"\n`)]), []);
+  assert.deepEqual(names([recipe('x', `${own}toolchain:\n  rust: "1.98.1"\n`)]), ['x/toolchain.rust']);
+  assert.deepEqual(names([recipe('x', `${own}toolchain:\n  rust: "1.98.1"\n`)], { '*/toolchain.rust': 'a reason' }), []);
+});
+
+test('a wasi-sdk bump keeps the recipes\' 34.0 spelling, and Emscripten is read from the installer\'s comment', () => {
+  const text = 'toolchain:\n  wasi-sdk: "34.0"\n';
+  const [sdk] = pinsIn(renovate, 'packages/wasi-uv/recipe.yaml', text);
+  assert.equal(sdk.currentValue, '34');
+  assert.equal(text.replace(text.slice(sdk.at, sdk.end), text.slice(sdk.at, sdk.end).replaceAll('34', '35')), 'toolchain:\n  wasi-sdk: "35.0"\n');
+  const [emsdk] = pins(renovate).filter((p) => p.packageFile === 'scripts/install-emsdk.sh');
+  assert.match(readFileSync(join(root, emsdk.packageFile), 'utf8'), new RegExp(`^# emscripten-releases hash for ${emsdk.currentValue.replaceAll('.', '\\.')} `, 'm'));
+});
+
 test('GnuPG\'s libraries are tracked in build.sh and, once they move there, in recipe.yaml', () => {
   const build = pinsIn(renovate, 'packages/wasix-gnupg/build.sh', `LIBS=(\n  "libgcrypt 1.12.4 ${'a'.repeat(64)}"\n)\n`);
   const moved = pinsIn(renovate, 'packages/wasix-gnupg/recipe.yaml', 'sources:\n  libgcrypt:\n    version: "1.12.4"\n    url: "https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-{{version}}.tar.bz2"\n');

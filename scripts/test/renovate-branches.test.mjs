@@ -110,7 +110,7 @@ test('a pin without a # renovate: line shares no branch with another package: it
   assert.equal(rule.additionalBranchPrefix, '{{{parentDir}}}-');
   const branches = (prefixed) => {
     const byBranch = new Map();
-    for (const { dir, depName, depType } of recipePins(renovate)) {
+    for (const { dir, depName, depType } of recipePins(renovate).filter((p) => p.packageFile.startsWith('packages/'))) {
       const branch = `${prefixed && rule.matchDepTypes.includes(depType) ? `${dir}-` : ''}${sanitize(depName)}`;
       byBranch.set(branch, [...(byBranch.get(branch) ?? []), { dir, depType }]);
     }
