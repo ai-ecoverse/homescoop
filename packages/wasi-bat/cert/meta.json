@@ -6,6 +6,43 @@
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
+  "ci": [
+    "node packages/wasi-bat/test/node-kernel.mjs --tarball .homescoop-out/package.tgz"
+  ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.34.1",
+      "why": "before users and before the kernel followed .. itself: root-names.mjs as root on createNodeKernel(), and /name without preopenRoot",
+      "ci": [
+        "node packages/wasi-bat/test/node-kernel.mjs --tarball .homescoop-out/package.tgz"
+      ]
+    },
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.29.0",
+      "why": "the last kernel without preopenRoot, which the package may still meet (it declares no floor): /name is refused, relative names and top-level folders work",
+      "ci": [
+        "node packages/wasi-bat/test/node-kernel.mjs --tarball .homescoop-out/package.tgz"
+      ]
+    }
+  ],
+  "negatives": [
+    {
+      "version": "0.27.0-1",
+      "specs": [
+        "root-names.mjs"
+      ],
+      "expect": "root in /bnames/sub: bat /bnboth: got {\"status\":0,\"stdout\":\"two\\n\"",
+      "why": "0.27.0-1 links the stock wasi-libc (slicc-kernel#2704): /name is the working directory's and tmp/name /tmp's; 24 of 132 rows are wrong"
+    },
+    {
+      "version": "0.27.0-1",
+      "specs": [
+        "root-writes.mjs"
+      ],
+      "expect": "root: --generate-config-file, BAT_CONFIG_PATH=/name: rc 0, there: /bwork-root/sub/bwconf-root",
+      "why": "0.27.0-1 writes a config or cache named /name into the working directory, and one named tmp/name into /tmp; 6 of 8 rows are wrong"
+    }
+  ],
   "checklist": [
     "bat --version → bat and the version recipe.yaml names (no git hash from the build checkout)",
     "not a terminal: bat t.rs and bat | bat print the file byte for byte (cat mode)",
@@ -22,9 +59,13 @@
     "patches/console-wasi-winsize.patch: on a 60- and a 100-column pty, decorations and truecolour are on and the grid is the terminal's width, from the first line (no pager warning before it); a long line wraps at 50 columns on a 50-column pty",
     "cert/syntax.mjs: all 207 files of bat 0.27.0's tests/syntax-tests (the recipe's .crate, sha256-checked) highlight byte for byte as upstream's tests/syntax-tests/highlighted",
     "cert/users.mjs (users enforce): alice can't read bob's 0600 file (Permission denied, nothing printed) while his 0644 file prints; each user's config and cache are under their own $HOME, and without $HOME alice still gets hers from her passwd entry (homescoop#1895); bob can't build into or clear alice's cache; root reads everything; the IO circle check as a user",
+    "cert/root-names.mjs (0.27.0-2, slicc-kernel#2704), as root and as a user, in /bnames/sub, /bnames and /, with files of the same name in each: bat name reads the working directory's and /name the root's, tmp/name the working directory's tmp and /tmp/name /tmp's; /name that only the working directory has is No such file or directory; a root 0600 file and a file in a root 0700 folder are Permission denied for the user, and so is leaving that folder through ..; /tmp/../name and /tmp/../../name are the root's, ../name the parent folder's, through a symlink .. is the parent of its target, /file/../name is Not a directory and /missing/../name No such file or directory",
+    "cert/root-writes.mjs (0.27.0-2), as root and as a user: --generate-config-file and cache --build write to BAT_CONFIG_PATH=/name and BAT_CACHE_PATH=/name in / as root, and fail for the user with nothing written anywhere; BAT_CACHE_PATH=tmp/name is the working directory's tmp; cache --clear with BAT_CACHE_PATH=/name removes the root's cache and not the working directory's of that name, and removes neither as the user",
+    "test/node-kernel.mjs (ci; on the dev pin and on 1.34.1): root-names.mjs as root on createNodeKernel(), without its symlink, file and permission rows; with preopenRoot taken out of the manifest, and as shipped on 1.29.0, which ignores it: /name, /tmp/../name and, in /, /name are 'Capabilities insufficient', rc 1, never the working directory's file, while relative names, ../../name and names in existing top-level folders work",
     "cert/notices.mjs: THIRD-PARTY-NOTICES.md has the Rust 1.99.1 standard library section, exactly one wasi-libc section (wasi-sdk-33), Oniguruma's BSD-2-Clause licence, the patched crates, no git2/gix/minus/crossterm, and bat --acknowledgements verbatim; LICENSE and NOTICE are bat's"
   ],
   "patches": {
+    "scripts/wasi-libc-paths.c": "cert/root-names.mjs, cert/root-writes.mjs and test/node-kernel.mjs (the published 0.27.0-1, on the stock wasi-libc, fails 24 of 132 and 6 of 8 rows: NEGATIVE.md)",
     "patches/bat-wasi-no-builtin-pager.patch": "the paging and pty rows of cert/checklist.mjs; without it the build fails (crossterm has no WASI backend), and without its spawn-failure hunk every pty run starts with bat 0.27.0's pager warning (NEGATIVE.md)",
     "patches/clircle-wasi.patch": "the IO circle rows of cert/checklist.mjs and cert/users.mjs; without it the build fails (clircle's compile_error, NEGATIVE.md)",
     "patches/console-wasi-winsize.patch": "the pty rows of cert/checklist.mjs (an 80-column grid on a 60-column pty without it, NEGATIVE.md)",

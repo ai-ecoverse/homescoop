@@ -1,5 +1,36 @@
 # Negative proof (wasi-bat)
 
+## 0.27.0-2: `/name` and `name` (slicc-kernel#2704, 2026-12-22)
+
+wasi-libc drops the leading slash before it chooses a preopened folder, so `/name` and `name` were the same file. The published 0.27.0-1 fails 24 of `cert/root-names.mjs`'s 132 rows and 6 of `cert/root-writes.mjs`'s 8 (slicc-kernel 1.208.0, users enforce, run on `createNodeKernel()`; `cert/meta.json` `negatives` runs them in the browser). From a folder below `/`:
+
+| Command | 0.27.0-1 | Expected |
+| --- | --- | --- |
+| `bat /name` | the working directory's text | the root's |
+| `bat /name`, only in the working directory | its text, rc 0 | No such file or directory, rc 1 |
+| `bat /name`, only in `/` | No such file or directory | its text |
+| `bat /name` (root's, 0600), as a user | the working directory's text | Permission denied |
+| `bat tmp/name` | `/tmp/name`'s text | the working directory's |
+| `BAT_CONFIG_PATH=/name bat --generate-config-file`, `BAT_CACHE_PATH=/name bat cache --build` | written into the working directory, reported as `/name` | written to `/`; for a user, an error and no file |
+| `BAT_CACHE_PATH=tmp/name bat cache --build` | written into `/tmp` | written into the working directory's `tmp` |
+
+### Old kernels
+
+This package declares no oldest kernel. That is not a promise that an old kernel follows today's path or user rules: slicc-kernel 1.195.3 is the earliest one that passes all controls. On older ones, compared with 0.27.0-1, with and without `"preopenRoot": true` (which changes nothing for 0.27.0-1 in any row):
+
+| slicc-kernel | Rows | 0.27.0-1 wrong | 0.27.0-2 wrong | Right in 0.27.0-1, wrong in 0.27.0-2 |
+| --- | --- | --- | --- | --- |
+| 1.29.0 (before `preopenRoot`) | 91 | 33 | 51 | **21** |
+| 1.34.1 | 91 | 33 | 21 | 0 |
+| 1.167.1 | 180 | 36 | 6 | 0 |
+| 1.195.3, 1.208.0 | 180 | 30 | 0 | 0 |
+
+- **Before 1.30.0** the kernel ignores `"preopenRoot"`, so an absolute name works only in a top-level folder that existed when bat started. The 21 rows that stop working are `bat /name` run from `/` itself, and absolute names that leave a top-level folder through `..`, such as `/tmp/../name`. They fail with `Capabilities insufficient (os error 76)`; bat never reads or writes another file instead.
+- **On 1.34.1** the kernel drops `x/..` before it looks at `x`, so 21 rows through a symlink, a file or a missing folder read the wrong file. 0.27.0-1 gets them wrong too. Five change from one wrong file to another: `/file/../name` and `/missing/../name`, each in a nested and in a top-level folder (the root's now, the working directory's before), and `link/../name` in a nested folder (the working directory's now, the root's before). 1.34.1 has no users.
+- **Before 1.195.3** a user may leave a folder it may not search through `..`, as in `/locked/../name` (slicc-kernel#1975): 6 rows on 1.167.1, the same in 0.27.0-1. This is a known result of those kernels, not a passed permission check.
+
+In no row does a name go from Permission denied to readable.
+
 ## 0.27.0-1
 
 **Date:** 2026-12-05. slicc-kernel 1.167.1 (the browser harness,
