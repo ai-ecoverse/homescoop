@@ -4,6 +4,8 @@ Zig 0.16.0 for slicc, built for wasm32-wasi with LLVM 21.1.8, clang and lld.
 
 - `zig build-exe` / `run` / `test` / `build`, `-ofmt=c`, all optimize modes,
   with LLVM's optimizer for ReleaseFast / ReleaseSmall / ReleaseSafe.
+- `zig init` names the project after the directory you run it in. If it can't
+  tell which directory that is, the name is `foo`.
 - `zig cc` / `zig c++` for wasm32-wasi. wasi-libc, libc++ and Zig's runtimes
   (compiler_rt, ubsan_rt, zigc) ship prebuilt for the baseline CPU; another
   CPU or mode (e.g. `-mcpu=generic+simd128`) builds wasi-libc from its C
