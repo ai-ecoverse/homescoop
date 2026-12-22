@@ -1,8 +1,24 @@
-# Negative proof (wasix-php 8.5.13-2)
+# Negative proof (wasix-php 8.5.13-3)
 
-**Date:** 2026-12-19
+**Date:** 2026-12-22
+
+## 8.5.13-3: the current base libraries (#2848, #2810)
+
+`cert/meta.json`'s `negatives` runs the published
+`@ai-ecoverse/wasix-php@8.5.13-2` against `cert/libraries.mjs` in the `cert`
+job. It has to fail with `phpinfo's library versions: zlib 1.3.1, SQLite
+3.54.0`, where 8.5.13-3 has zlib 1.4 and SQLite 3.55.0.
+
+`cert/legacy-encodings.mjs` is new coverage and has no entry in `negatives`.
+
+`test/floor.mjs` and the 1.130.2 run show that `engines.slicc-kernel` can stay
+at >=1.120.0. libc's `posix_spawn` now imports `slicc.posix_spawn1`
+(slicc-kernel 1.195.29) for spawns with attributes, and PHP has none:
+`php.wasm` contains no `posix_spawnattr_*` function and no `system()`.
 
 ## 8.5.13-2: OpenSSL 3.5.10 (#2461) and cert/workflow.mjs (#1691)
+
+(Recorded for 8.5.13-2 on 2026-12-19.)
 
 `recipe.yaml`'s `wasix_openssl` moves from 3.5.9-4 to 3.5.10-1. That tarball
 has the same 186 files as 3.5.9-4, with a byte-identical `LICENSE` and
