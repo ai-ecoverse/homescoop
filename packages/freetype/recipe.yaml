@@ -3,7 +3,7 @@ name: freetype
 builder: host
 runner: pool
 # renovate: datasource=custom.freetype depName=freetype extractVersion=^freetype-(?<version>\d+\.\d+\.\d+)\.tar\.gz$
-version: "2.13.3"
+version: "2.15.0"
 npm: "@ai-ecoverse/wasm-freetype"
 summary: "FreeType font engine"
 source:
