@@ -133,7 +133,7 @@ try {
   await exchange(now, old, { writer: LIBRARIES, reader: PREVIOUS.libraries });
 
   const release = recipe('version');
-  const source = fetched(recipe('source.url'), recipe('source.sha256'), 'cpython.tgz');
+  const source = fetched(recipe('source.url').replaceAll('{{version}}', release), recipe('source.sha256'), 'cpython.tgz');
   const tests = unpacked(source, 'cpython', `Python-${release}/Lib/test`);
   await copy(now.kernel, join(tests, 'Lib/test'), '/tmp/cpython/test');
   for (const fork of ['', 'true']) {

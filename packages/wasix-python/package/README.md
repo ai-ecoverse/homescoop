@@ -4,7 +4,7 @@ CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
 ## Since 3.15.3-8
 
-**Security updates for three built-in libraries:** `sqlite3` (3.55.0), `lzma` (xz 5.8.5), and `zlib` and `gzip` (zlib 1.4). Databases and compressed files from earlier releases work as before, and the other way round. The compressed bytes can differ from an earlier release's, so compare the data, not the compressed files.
+**Security updates for three built-in libraries:** `sqlite3` (3.55.0), `lzma` (xz 5.8.5), and `zlib` and `gzip` (zlib 1.4). Databases and compressed files from earlier releases work as before, and the other way round.
 
 ## Since 3.15.3-7
 
