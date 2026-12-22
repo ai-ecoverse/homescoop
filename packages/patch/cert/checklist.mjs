@@ -16,7 +16,7 @@ const PATCH = `--- a/src/f.txt
 `;
 
 export default async function (ctx) {
-  const { run, assert, npmName } = ctx;
+  const { run, read, assert, npmName } = ctx;
   const cwd = '/home/patch';
   const sh = (script) => run(['bash', '-c', script], { cwd });
   const mk = await run(['mkdir', '-p', `${cwd}/work/src`], { cwd: '/home' });
@@ -33,7 +33,8 @@ export default async function (ctx) {
   const NEW = 'one\nTWO\nthree\nfour\n';
   const reset = 'cd work && rm -f src/f.txt.rej src/f.txt.orig && printf "one\\ntwo\\nthree\\n" > src/f.txt';
 
-  await exp('patch --version | head -1', 0, 'GNU patch 2.8\n');
+  const { upstream } = JSON.parse(await read(`/node_modules/${npmName}/package.json`)).homescoop;
+  await exp('patch --version | head -1', 0, `GNU patch ${upstream}\n`);
   await exp(`${reset} && patch -p1 --dry-run < ../fix.patch && cat src/f.txt`, 0, `checking file src/f.txt\n${ORIG}`);
   await exp(`${reset} && patch -p1 < ../fix.patch && cat src/f.txt`, 0, `patching file src/f.txt\n${NEW}`);
   await exp('cd work && patch -p1 --forward < ../fix.patch', 1,
@@ -43,6 +44,15 @@ export default async function (ctx) {
     `patching file src/f.txt\nHunk #1 FAILED at 1.\n1 out of 1 hunk FAILED -- saving rejects to file src/f.txt.rej\nf.txt\nf.txt.orig\nf.txt.rej\n${PATCH.replace('--- a/src/f.txt\n+++ b/src/f.txt', '--- src/f.txt\n+++ src/f.txt')}`);
   await exp(`${reset} && patch -b -p1 < ../fix.patch && ls src && cat src/f.txt.orig`, 0, `patching file src/f.txt\nf.txt\nf.txt.orig\n${ORIG}`);
   await exp('cd work && patch -p1 -i nope.patch', 2, '', "patch: **** Can't open patch file nope.patch : No such file or directory\n");
+
+  const outside = `${cwd}/outside`;
+  const head = `--- ${outside}\n+++ ${outside}\n`;
+  const o = await run(['bash', '-c', 'cat > outside.patch'], { cwd, stdin: `${head}@@ -1 +0,0 @@\n-data\n` });
+  assert.equal(o.status, 0);
+  const refused = await sh('cd work && patch -p0 -t < ../outside.patch');
+  assert.equal(await read(outside), null, `patch wrote ${outside}, outside its working directory: rc=${refused.status}`);
+  assert.equal(refused.stdout, `Ignoring potentially dangerous file name ${outside}\ncan't find file to patch at input line 3\nPerhaps you used the wrong -p or --strip option?\nThe text leading up to this was:\n--------------------------\n${head.replace(/^/gm, '|').slice(0, -1)}--------------------------\nNo file to patch.  Skipping patch.\n1 out of 1 hunk ignored\n`);
+  assert.equal(refused.status, 1, 'patch of a file outside its working directory: rc');
 
   // The package's own licence files.
   const pkg = `/node_modules/${npmName}`;

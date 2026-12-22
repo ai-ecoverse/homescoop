@@ -7,6 +7,7 @@ summary: "Binaryen 132 wasm tools for slicc (wasm-opt and friends)"
 source:
   url: "https://github.com/WebAssembly/binaryen/archive/d03c25ea43d8f147fc222f9b88ff3bf641abe8da.tar.gz"
   sha256: "f16d9e97dc1b7ce3397f0cf10336f015d7aee9ef54f0d6dd98632436388be81a"
+  tree: "7ad25640f0299adc234206a881e8149f85a2b72f"
 inputs:
   - "packages/wasm-emscripten/patches/**"
   - "packages/wasm-emscripten/package-patches/**"

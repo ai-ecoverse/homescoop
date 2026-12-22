@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-automake",
-  "version": "1.17.0-15",
+  "version": "1.17.0-16",
   "description": "GNU Automake, which writes the Makefile.in templates that build software.",
   "license": "GPL-2.0-or-later",
   "repository": {
@@ -58,8 +58,11 @@
       }
     }
   },
+  "engines": {
+    "slicc-kernel": ">=1.120.0"
+  },
   "dependencies": {
-    "@ai-ecoverse/wasix-autoconf": "2.72.0-12",
-    "@ai-ecoverse/wasix-perl": "5.42.0-22"
+    "@ai-ecoverse/wasix-autoconf": "2.72.0-13",
+    "@ai-ecoverse/wasix-perl": "5.42.0-24"
   }
 }
