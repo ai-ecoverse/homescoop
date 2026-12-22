@@ -62,4 +62,4 @@ env HOME="$SANDBOX" XDG_CONFIG_HOME="$SANDBOX/config" XDG_CACHE_HOME="$SANDBOX/c
   PNPM_CONFIG_CI=false PNPM_CONFIG_NPMRC_AUTH_FILE="$SANDBOX/config/npmrc" PNPM_TEST_NPMRC_AUTH_FILE="$SANDBOX/config/npmrc" \
   "${nextest[@]}" --no-fail-fast --status-level pass --final-status-level fail 2>&1 | tee "$LOG" || status=$?
 echo "== built in $((built - start))s, tested in $((SECONDS - built))s"
-node "$CHECK" verdict "$PATCHES" "$LOG" "$status"
+node "$CHECK" verdict "$PATCHES" "$LOG" "$status" "$SRC"

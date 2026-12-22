@@ -36,7 +36,18 @@ diff --git a/pnpm/crates/deps-restorer/src/import_indexed_dir/tests/runtimes.rs 
 index e84d96c30..0d95938f2 100644
 --- a/pnpm/crates/deps-restorer/src/import_indexed_dir/tests/runtimes.rs
 +++ b/pnpm/crates/deps-restorer/src/import_indexed_dir/tests/runtimes.rs
-@@ -221,6 +221,8 @@ fn undeletable_stale_subtree_does_not_block_the_forced_replacement() {
+@@ -199,7 +199,9 @@ fn undeletable_stale_subtree_does_not_block_the_forced_replacement() {
+         .filter(|path| {
+             path.file_name()
+                 .and_then(|name| name.to_str())
+-                .is_some_and(|name| name.contains("pacquet-stage"))
++                .is_some_and(|name| {
++                    name.contains("pacquet-stage") && name != crate::leftover_stages::RECORD
++                })
+         })
+         .collect();
+     // Restore perms so the tempdir teardown can succeed.
+@@ -221,6 +223,8 @@ fn undeletable_stale_subtree_does_not_block_the_forced_replacement() {
      let warnings = WARNINGS.lock().unwrap();
      assert_eq!(warnings.len(), 1, "{warnings:?}");
      assert!(warnings[0].contains(&displaced[0].to_string_lossy().into_owned()), "{}", warnings[0]);
