@@ -11,6 +11,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { recipePins } from './renovate-pins.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const renovate = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
@@ -55,7 +56,7 @@ function deps() {
       out.push({ manager: 'github-actions', depName: `${owner}/${repo}`, file });
     }
   }
-  for (const m of renovate.customManagers || []) {
+  for (const m of (renovate.customManagers || []).filter((x) => !x.depTypeTemplate)) {
     const patterns = m.managerFilePatterns.map((p) => new RegExp(p.slice(1, -1)));
     for (const file of files.filter((f) => patterns.some((p) => p.test(f)) && !ignored(f))) {
       const text = readFileSync(join(root, file), 'utf8');
@@ -102,6 +103,21 @@ test('no two Renovate managers share a branch (one PR, one automerge decision)',
   const found = collisions(renovate.packageRules || []);
   console.log(found.length ? `renovate-branches: FAIL ${found.length} shared branch(es)` : 'renovate-branches: PASS no shared branches');
   assert.deepEqual(found, [], `updates from different managers would share a branch:\n${found.join('\n')}`);
+});
+
+test('a pin without a # renovate: line shares no branch with another package: its prefix names the package (py-tzdata and tzdata are both tzdata)', () => {
+  const rule = renovate.packageRules.find((r) => r.matchDepTypes?.includes('bundled-source') && 'additionalBranchPrefix' in r);
+  assert.equal(rule.additionalBranchPrefix, '{{{parentDir}}}-');
+  const branches = (prefixed) => {
+    const byBranch = new Map();
+    for (const { dir, depName, depType } of recipePins(renovate).filter((p) => p.packageFile.startsWith('packages/'))) {
+      const branch = `${prefixed && rule.matchDepTypes.includes(depType) ? `${dir}-` : ''}${sanitize(depName)}`;
+      byBranch.set(branch, [...(byBranch.get(branch) ?? []), { dir, depType }]);
+    }
+    return [...byBranch].filter(([, pins]) => pins.some((p) => p.depType) && new Set(pins.map((p) => p.dir)).size > 1).map(([branch]) => branch);
+  };
+  assert.deepEqual(branches(true), []);
+  assert.ok(branches(false).includes('tzdata'));
 });
 
 test('without the actions- prefix, the slicc-shared-web action and devDependency share a branch (#1270)', () => {

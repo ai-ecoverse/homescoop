@@ -71,6 +71,8 @@ export function allowedPaths(pkgs) {
   return out;
 }
 
+export const movedIn = (notes) => new Set(notes.map((l) => (/^cert-version: moved (.+?):\d+: /.exec(l) ?? /^go-meta: moved (packages\/[^/]+\/cert\/(?:notices\.mjs|meta\.json))$/.exec(l))?.[1]).filter(Boolean));
+
 export const touchesUnkernel = (pkgs) => pkgs.some((p) => UNKERNEL_RECIPES.includes(p));
 
 export function azureLockNeeded(wt, pkgs) {
@@ -89,9 +91,10 @@ const README_ONLY = new Set(['from', 'files']);
 export function repackBump(name, recipe, base) {
   const repack = recipe?.repack;
   if (!repack?.from || !base) return null;
-  const was = String(base.version ?? '');
-  const now = String(recipe.version ?? '');
-  if (was === now) return null;
+  const [was, now] = [base, recipe].map((r) => String(r.version ?? ''));
+  const go = [base, recipe].map((r) => String(r.toolchain?.go ?? ''));
+  if (was === now && go[0] === go[1]) return null;
+  if (was === now) return repackBump(name, { ...recipe, version: `Go ${go[1]}`, toolchain: null }, { ...base, version: `Go ${go[0]}`, toolchain: null });
   const files = repack.files ?? [];
   const carried = [
     ...Object.keys(repack).filter((k) => !README_ONLY.has(k)).map((k) => `repack.${k}`),
@@ -223,6 +226,7 @@ export function refresh(root, pr, { dryRun }) {
     logs.push(r.log);
     return r.ok;
   };
+  const notes = [];
   try {
     const f = run('git', ['fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main', `+refs/heads/${pr.headRefName}:refs/remotes/origin/${pr.headRefName}`], { cwd: root });
     if (!f.ok) return { hand: null, log: f.log, error: 'fetch failed' };
@@ -258,13 +262,21 @@ export function refresh(root, pr, { dryRun }) {
     if (cacert && !step(process.execPath, ['scripts/gate.mjs', 'cacert-meta', '--', process.execPath, 'scripts/refresh-cacert-meta.mjs'], { env })) {
       return { hand: 'refresh-cacert-meta.mjs failed', log: logs.join('\n') };
     }
+    if (!step(process.execPath, ['scripts/gate.mjs', 'go-meta', '--', process.execPath, 'scripts/refresh-go-meta.mjs', ...pkgs], { env })) return { hand: 'refresh-go-meta.mjs failed', log: logs.join('\n') };
+    const goMoved = logs.at(-1).split('\n').filter((l) => l.startsWith('go-meta: moved '));
+    notes.push(...goMoved);
+    for (const p of pkgs) {
+      if (!step(process.execPath, ['scripts/gate.mjs', 'cert-version', '--', process.execPath, 'scripts/refresh-cert-version.mjs', p], { env })) return { hand: `refresh-cert-version.mjs ${p} failed`, log: logs.join('\n') };
+      notes.push(...logs.at(-1).split('\n').filter((l) => l.startsWith('cert-version: ')));
+    }
     if (!step(process.execPath, ['scripts/readme-table.mjs', '--write'])) return { hand: 'readme-table.mjs --write failed', log: logs.join('\n') };
     const changed = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: wt, encoding: 'utf8' })
       .split('\n')
       .filter(Boolean)
       .map((l) => l.slice(3));
     if (!changed.length) return { hand: 'the refresh changed nothing, so recipe-sha failed for another reason', log: logs.join('\n') };
-    const stray = strayPaths(changed, pkgs);
+    const moved = movedIn(notes);
+    const stray = strayPaths(changed.filter((p) => !moved.has(p)), pkgs);
     if (stray.length) return { hand: `the refresh wrote files outside the recipe's metadata (${stray.join(', ')})`, log: logs.join('\n') };
     if (!step('git', ['add', '--', ...changed])) return { hand: null, error: 'git add failed', log: logs.join('\n') };
     const msg = [
@@ -276,16 +288,20 @@ export function refresh(root, pr, { dryRun }) {
       ...(unkernel ? ['  node scripts/refresh-unkernel-meta.mjs'] : []),
       ...(lock ? ['  node scripts/refresh-azure-cli-lock.mjs'] : []),
       ...(cacert ? ['  node scripts/refresh-cacert-meta.mjs'] : []),
+      ...(goMoved.length ? [`  node scripts/refresh-go-meta.mjs ${pkgs.join(' ')}`] : []),
+      ...pkgs.map((p) => `  node scripts/refresh-cert-version.mjs ${p}`),
       '  node scripts/readme-table.mjs --write',
+      '',
+      ...notes.filter((l) => l.startsWith('cert-version: PASS ')),
       '',
       `Signed-off-by: ${AUTHOR.name} <${AUTHOR.email}>`,
     ].join('\n');
     if (!step('git', [...GIT_ID, 'commit', '-q', '-m', msg], { env: ID_ENV })) return { hand: null, error: 'git commit failed', log: logs.join('\n') };
     const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: wt, encoding: 'utf8' }).trim();
-    if (dryRun) return { pushed: false, sha, log: logs.join('\n') };
+    if (dryRun) return { pushed: false, sha, notes, log: logs.join('\n') };
     const p = run('git', ['push', '-q', `--force-with-lease=refs/heads/${pr.headRefName}:${head}`, 'origin', `HEAD:refs/heads/${pr.headRefName}`], { cwd: wt });
     if (!p.ok) return { hand: null, error: 'push refused (queued, or the head moved)', log: p.log };
-    return { pushed: true, sha };
+    return { pushed: true, sha, notes };
   } finally {
     spawnSync('git', ['worktree', 'remove', '--force', wt], { cwd: root, stdio: 'ignore' });
     rmSync(dir, { recursive: true, force: true });
@@ -314,7 +330,7 @@ async function main() {
     }
     done++;
     const r = refresh(root, pr, o);
-    if (r.pushed) console.log(`renovate-refresh: PASS #${pr.number} pushed ${r.sha.slice(0, 8)} (${packagesOf(pr.files).join(', ')})`);
+    if (r.pushed) console.log(`renovate-refresh: PASS #${pr.number} pushed ${r.sha.slice(0, 8)} (${packagesOf(pr.files).join(', ')})\n${r.notes.join('\n')}`);
     else if (r.sha) console.log(`renovate-refresh: PASS #${pr.number} would push ${r.sha.slice(0, 8)} (--dry-run)\n${r.log}`);
     else if (r.hand) {
       console.log(`renovate-refresh: HAND #${pr.number}: ${r.hand}`);

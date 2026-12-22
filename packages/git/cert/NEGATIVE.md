@@ -128,3 +128,7 @@ A packaging-only repack of 2.55.0-22: README.md is the only new file. 2.55.0-22'
 | `refnames.mjs` | `git ls-remote drops names that no ref can have` |
 | `fast-import.mjs` | `git fast-import refuses "option git export-pack-edges=edges.list" in its input` |
 | `limits.mjs` | `git apply refuses a binary patch by the size it names` |
+
+## 2.56.1-1: git 2.56 on the emscripten 6.0.9 tree (homescoop#2800, #2788, #2810; 2026-12-22)
+
+2.56.1 with wasm-curl 8.24.0-1 (Mbed TLS 3.6.8) and wasm-zlib 1.4.0-1. The published 2.55.1-1 fails `new256.mjs` at its first row, `git -h of a command exits 0`: 2.55 exits 129. It also fails `digest.mjs` at `git can't log in where Digest SHA-512-256 is the only offer`: curl 8.22 had its own SHA-512/256. The `cert` job runs both (`negatives` in `meta.json`). `workflow.mjs`, `terminal.mjs` and `gzip.mjs` are coverage for the new toolchain and libraries.

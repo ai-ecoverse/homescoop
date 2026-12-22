@@ -2,7 +2,7 @@
 
 The Google Cloud CLI: gcloud and bq, to manage Google Cloud and query BigQuery from slicc.
 
-This is Google's own Cloud SDK, release 593.0.0, not a reimplementation. It
+This is Google's own Cloud SDK, release 594.0.1, not a reimplementation. It
 runs on `@ai-ecoverse/wasix-python`, which it installs. Upstream syntax
 works as documented: `gcloud projects list`, `gcloud compute instances list`,
 `gcloud run services list`, `bq query --use_legacy_sql=false 'SELECT 1'`,

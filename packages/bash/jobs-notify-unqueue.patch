@@ -1,6 +1,6 @@
 --- a/jobs.c
 +++ b/jobs.c
-@@ -4559,6 +4559,9 @@
+@@ -4546,6 +4546,9 @@
    char *dir;
    sigset_t set, oset;
    WAIT s;
@@ -10,7 +10,7 @@
  
    if (jobs == 0 || js.j_jobslots == 0)
      return;
-@@ -4723,7 +4726,16 @@
+@@ -4710,7 +4713,16 @@
    if (old_ttou != 0)
      sigprocmask (SIG_SETMASK, &oset, (sigset_t *)NULL);
    else
