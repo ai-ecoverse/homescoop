@@ -14,16 +14,7 @@
  /*
   * Determine whether the next char in an ANSI escape sequence
   * ends the sequence.
-@@ -626,6 +633,8 @@
- 		if (ch != (LWCHAR) osc8_prefix[pansi->oindex] &&
- 		    !(pansi->oindex == 0 && IS_CSI_START(ch)))
- 		{
-+			if (pansi->oindex >= 2)
-+				return ANSI_ERR;
- 			pansi->ostate = OSC8_NOT; /* not an OSC8 sequence */
- 			break;
- 		}
-@@ -634,6 +643,8 @@
+@@ -634,6 +641,8 @@
  			pansi->ostate = OSC8_PARAMS;
  		return ANSI_MID;
  	case OSC8_PARAMS:
@@ -32,7 +23,7 @@
  		if (ch == ';')
  			pansi->ostate = OSC8_URI;
  		return ANSI_MID;
-@@ -646,6 +657,8 @@
+@@ -646,6 +655,8 @@
  		}
  		if (ch == ESC)
  			pansi->ostate = OSC8_ST_ESC;
@@ -41,7 +32,16 @@
  		return ANSI_MID;
  	case OSC8_ST_ESC:
  		if (ch != '\\') 
-@@ -802,14 +815,14 @@
+@@ -662,7 +673,7 @@
+ 	/* Check for SGR sequences */
+ 	if (is_ansi_middle(ch))
+ 		return ANSI_MID;
+-	if (is_ansi_end(ch))
++	if (is_ansi_end(ch) && pansi->oindex < 2)
+ 		return ANSI_END;
+ 	return ANSI_ERR;
+ }
+@@ -802,14 +813,14 @@
  
  	/* Add the char to the buf, even if we will left-shift it next. */
  	inc_end_column(w);
@@ -58,7 +58,7 @@
  		if (linebuf.end > linebuf.print)
  		{
  			/* Shift left enough to put last byte of this char at print-1. */
-@@ -1022,6 +1035,22 @@
+@@ -1022,6 +1033,22 @@
  	return (0);
  }
  
@@ -81,7 +81,7 @@
  static int store_ansi(LWCHAR ch, constant char *rep, POSITION pos)
  {
  	switch (ansi_step(line_ansi, ch))
-@@ -1034,29 +1063,19 @@
+@@ -1034,29 +1061,19 @@
  		break;
  	case ANSI_END:
  		STORE_CHAR(ch, AT_ANSI, rep, pos);
@@ -118,7 +118,7 @@
  	default:
  		break;
  	}
-@@ -1222,6 +1241,9 @@
+@@ -1222,6 +1239,9 @@
  		 */
  		(void) do_append(pendc, NULL, pendpos);
  

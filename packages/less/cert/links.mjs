@@ -80,7 +80,13 @@ export default async function (ctx) {
       { raw: 'the next line', shown: 'the next line' },
       { raw: `see ${ESC}]8;id=1`, shown: 'see ' },
       { raw: 'the next line', shown: 'the next line' },
+      { raw: `see ${ESC}]8`, shown: 'see ' },
+      { raw: 'the next line', shown: 'the next line' },
+      { raw: `see ${ESC}]8m part`, shown: 'see  part' },
     ]);
+    await save('prompt.txt', `${ESC}]133;A${ST}prompt$ ${ESC}]133;B${ST}ls\n`);
+    const prompt = await show('shell prompt marks', 'prompt.txt', 1);
+    assert.equal(visible(prompt), visible(screen([{ raw: '', shown: 'prompt$ ls' }])), `${user}: shell prompt marks leave no text`);
 
     const wide = `see ${link('needle', { url: `${URL}/\u015b/\u4e2d` })} ${ESC}[31mred needle red${ESC}[0m end`;
     await save('wide.txt', `${wide}\n`);
