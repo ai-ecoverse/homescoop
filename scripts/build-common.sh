@@ -161,21 +161,30 @@ homescoop_fetch() {
   # An OCI registry URL (ghcr.io/v2/…/blobs/sha256:…) gets an anonymous pull
   # token first (scripts/registry-auth.mjs).
   local url="$1" sha="$2" tarball="$3"
-  local -a auth=()
+  local rc=0 mrc
+  local -a auth=() opts=(
+    -fsSL
+    --connect-timeout "${HOMESCOOP_FETCH_CONNECT_TIMEOUT:-20}"
+    --speed-limit 1 --speed-time "${HOMESCOOP_FETCH_STALL_TIMEOUT:-60}"
+    --retry "${HOMESCOOP_FETCH_RETRY:-5}" --retry-all-errors --retry-delay 2
+  )
   if [[ ! -f "$tarball" ]]; then
     echo "== fetch $url"
     if [[ "$url" == https://ghcr.io/v2/* ]]; then
       mapfile -t auth < <(node "$HOMESCOOP_ROOT/scripts/registry-auth.mjs" "$url")
     fi
-    if ! curl -fsSL --retry "${HOMESCOOP_FETCH_RETRY:-5}" --retry-all-errors --retry-delay 2 ${auth[@]+"${auth[@]}"} "$url" -o "$tarball"; then
+    curl "${opts[@]}" ${auth[@]+"${auth[@]}"} "$url" -o "$tarball" || rc=$?
+    if ((rc)); then
       rm -f "$tarball"
       local mvar="HOMESCOOP_MIRRORS_$(printf '%s' "$sha" | tr 'A-F' 'a-f')" mirror got
       if [[ "$sha" =~ ^[0-9a-fA-F]{64}$ && -n "${!mvar:-}" ]]; then
         while IFS= read -r mirror; do
           [[ -n "$mirror" ]] || continue
           echo "== fetch $mirror (mirror)"
-          if ! curl -fsSL --retry "${HOMESCOOP_FETCH_RETRY:-5}" --retry-all-errors --retry-delay 2 "$mirror" -o "$tarball.part"; then
-            echo "homescoop_fetch: mirror download failed ($mirror)" >&2
+          mrc=0
+          curl "${opts[@]}" "$mirror" -o "$tarball.part" || mrc=$?
+          if ((mrc)); then
+            echo "homescoop_fetch: mirror download failed ($mirror, curl exit $mrc)" >&2
             rm -f "$tarball.part"
             continue
           fi
@@ -190,8 +199,15 @@ homescoop_fetch() {
         done <<<"${!mvar}"
       fi
       if [[ ! -f "$tarball" ]]; then
-        echo "homescoop_fetch: download failed ($url)" >&2
-        echo "Check that source.url derives from {{version}} / {{major}}.{{minor}} and that the file exists." >&2
+        echo "homescoop_fetch: download failed ($url, curl exit $rc)" >&2
+        case "$rc" in
+          6 | 7 | 16 | 18 | 28 | 35 | 52 | 55 | 56 | 92)
+            echo "The connection failed or stalled, so this is probably the network or the server, not the recipe. Retry later, or list a copy under source.mirrors." >&2
+            ;;
+          *)
+            echo "Check that source.url derives from {{version}} / {{major}}.{{minor}} and that the file exists." >&2
+            ;;
+        esac
         return 1
       fi
     fi
