@@ -7,6 +7,14 @@
     "@ai-ecoverse/wasm-bash@5.3.0-25",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.205.7",
+      "why": "an older kernel stays covered, because seven updates packages under tabs that still run one: checklist.mjs and users.mjs. stdout.mjs needs 1.209.2 (slicc-kernel#2770)",
+      "specs": ["checklist.mjs", "users.mjs"],
+      "users": "enforce"
+    }
+  ],
   "checklist": [
     "patch --version: GNU patch and the package's homescoop.upstream",
     "--dry-run -p1: 'checking file', file unchanged",

@@ -65,7 +65,7 @@ The version row now takes `patch --version` from the installed package's `homesc
 
 patch opens its `-o -` output for append. Before 1.209.2, an Emscripten program's `O_APPEND` write to a pipe or FIFO failed with ESPIPE (slicc-kernel#2770). patch is unchanged, so this is cert-only: the published 2.8.1-1 is certified as is.
 
-The cert kernel moves from 1.205.7 to 1.209.2, and `cert/stdout.mjs` is new.
+The cert kernel moves from 1.205.7 to 1.209.2, and `cert/stdout.mjs` is new. `checklist.mjs` and `users.mjs` also still run on 1.205.7 (`extra_kernels`), because seven updates packages under tabs that still run an older kernel.
 
 The negative is the kernel: `negatives` in `cert/meta.json` runs `stdout.mjs` with the published 2.8.0-6 on slicc-kernel 1.208.0, where it fails on its first row, `patch -o - f d | cat`, as root. It names 2.8.0-6 because a negative has to be older than the pull request's own version, which stays 2.8.1-1. Checked on the kernel's Node entry, users enforce:
 
