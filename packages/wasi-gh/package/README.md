@@ -1,18 +1,18 @@
 # @ai-ecoverse/wasi-gh
 
-[GitHub CLI](https://cli.github.com) 2.102.0 as a WASI preview1 command for
+[GitHub CLI](https://cli.github.com) 2.108.0 as a WASI preview1 command for
 SLICC: `gh`. On `@ai-ecoverse/slicc-kernel` ≥ 1.30.0, `host/gh-host.mjs`
 (loaded through `slicc.commands.gh.imports`) sends its HTTP requests and
 starts the commands it runs. The `gh` command sets `"preopenRoot": true`, so
 the kernel preopens `/` and gh can walk up from a repository to find `.git`.
 
-`bin/gh.wasm` is built by homescoop from gh's source (v2.102.0, commit
-`fc4b137`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`),
+`bin/gh.wasm` is built by homescoop from gh's source (v2.108.0, commit
+`2f28d66`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`),
 `patches/0001-wasip1-slicc-host.patch`,
 `patches/0002-wasip1-gh-browser.patch` and
 `patches/0003-wasip1-slim-for-dynamic-workers.patch`, then `wasm-opt -Oz`,
-so it is not an upstream gh release. The patches stub terminals and file
-locks for wasip1, copy text through `pbcopy` or `xclip` when one of those is
+so it is not an upstream gh release. The patches stub terminals
+for wasip1, take file locks through slicc-kernel, copy text through `pbcopy` or `xclip` when one of those is
 on `PATH`, route `http.DefaultTransport` (what go-gh uses) and commands
 started through gh's `internal/run` helper to the host module, and leave out
 the commands listed below.

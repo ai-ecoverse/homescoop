@@ -112,6 +112,27 @@ test('run inherits process stdin instead of writing the pipe', () => {
   assert.deepEqual(ctx.pipes.get('received') ?? [], [])
 })
 
+test('lock and unlock use the kernel file locks', async () => {
+  const ctx = fakeCtx()
+  const held = new Set()
+  ctx.fds = {
+    tryLock: (fd, exclusive) => {
+      ctx.calls.push(['lock', fd, exclusive])
+      if (held.has(fd)) return 6
+      held.add(fd)
+      return 0
+    },
+    unlock: fd => { held.delete(fd) },
+  }
+  const host = createHost(ctx)
+  assert.equal(host({ op: 'lock', fd: 7 }), true)
+  assert.equal(host({ op: 'lock', fd: 7 }), false)
+  assert.equal(host({ op: 'unlock', fd: 7 }), null)
+  const asyncHost = createAsyncHost(ctx)
+  assert.equal(await asyncHost({ op: 'lock', fd: 7 }), true)
+  assert.deepEqual(ctx.calls, [['lock', 7, true], ['lock', 7, true], ['lock', 7, true]])
+})
+
 test('chmod sets the mode on the kernel file', () => {
   const modes = []
   const ctx = fakeCtx()

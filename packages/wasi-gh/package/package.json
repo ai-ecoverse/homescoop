@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-gh",
-  "version": "2.102.0-4",
+  "version": "2.108.0-1",
   "description": "The GitHub CLI: gh, to work with GitHub repositories, issues and pull requests.",
   "license": "MIT",
   "repository": {
@@ -32,8 +32,8 @@
   },
   "homescoop": {
     "recipe": "wasi-gh",
-    "upstream": "2.102.0",
-    "source": "cli/cli@fc4b137cdef0a6bd28fd461b7cf9c84a5812a8cd",
+    "upstream": "2.108.0",
+    "source": "cli/cli@2f28d66fec4786d7e0fe6e549407932b73435b81",
     "patches": [
       "0001-wasip1-slicc-host.patch",
       "0002-wasip1-gh-browser.patch",

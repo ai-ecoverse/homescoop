@@ -176,7 +176,16 @@ export function * operations (ctx, request) {
     return null
   }
 
-  const ops = { which, run, http, 'http.read': httpRead, 'http.close': httpClose, chmod }
+  function * lock ({ fd }) {
+    return (yield call(() => ctx.fds.tryLock(fd, true))) === 0
+  }
+
+  function * unlock ({ fd }) {
+    yield call(() => ctx.fds.unlock(fd))
+    return null
+  }
+
+  const ops = { which, run, http, 'http.read': httpRead, 'http.close': httpClose, chmod, lock, unlock }
   const op = ops[request?.op]
   if (!op) throw new Error(`unknown gh_host operation ${request?.op}`)
   return yield * op(request)

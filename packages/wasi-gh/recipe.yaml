@@ -5,23 +5,23 @@ name: wasi-gh
 builder: host
 runner: pool
 reproducible: true
-version: "2.102.0"
+version: "2.108.0"
 npm: "@ai-ecoverse/wasi-gh"
-summary: "gh 2.102.0 for slicc WASI preview1 (command gh)"
+summary: "gh 2.108.0 for slicc WASI preview1 (command gh)"
 source:
-  # gh v2.102.0
-  url: "https://github.com/cli/cli/archive/fc4b137cdef0a6bd28fd461b7cf9c84a5812a8cd.tar.gz"
-  sha256: "78542f85b4c271bc641eba52c14257c9f388d793a114ce97d0fac2bd19035773"
-  commit: "fc4b137cdef0a6bd28fd461b7cf9c84a5812a8cd"
-  tree: "a83338918c5283e049302d35e04ae8a01585c950"
+  # gh v2.108.0
+  url: "https://github.com/cli/cli/archive/2f28d66fec4786d7e0fe6e549407932b73435b81.tar.gz"
+  sha256: "9acde209b1dbde4d69fd249c58443906e02f45ac116a405ba61ff53e43774433"
+  commit: "2f28d66fec4786d7e0fe6e549407932b73435b81"
+  tree: "692936cb28dd19f3f51c86d8d7beb5a2b178f085"
 toolchain:
-  # gh v2.102.0's go.mod requires go 1.27.0 and toolchains to 1.27.1.
+  # gh v2.108.0's go.mod requires go 1.27.3 and toolchain go1.27.5.
   go: "1.27.5"
   go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
   go_sha256_macos_arm64: "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
 build:
-  version: "v2.102.0"
-  date: "2026-09-29"
+  version: "v2.108.0"
+  date: "2026-12-16"
 dependencies:
   build: []
   host: []
@@ -33,7 +33,8 @@ about:
     build.sh fetches the pinned gh source and Go toolchain, vendors the
     modules (go.sum checked), applies patches/0001-wasip1-slicc-host.patch
     and builds cmd/gh with GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath.
-    The patch stubs termios, clipboard, flock and tcell for wasip1, and
+    The patch stubs termios, clipboard and tcell for wasip1, takes file
+    locks through the kernel (gh refreshes a rotating token under one), and
     routes HTTP (http.DefaultTransport, which go-gh uses) and commands
     started through internal/run.PrepareCmd through package/host/gh-host.mjs
     (gh_host imports) on slicc-kernel. git is looked up the same way, so
