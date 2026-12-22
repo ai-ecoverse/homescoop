@@ -343,10 +343,9 @@
     },
     {
       "customType": "regex",
-      "description": "Bundled GNU sources: ncurses, readline and libiconv, in recipe.yaml or build.sh (customDatasources.gnu).",
+      "description": "Bundled GNU sources: ncurses and readline (customDatasources.gnu). Not the ones in a build.sh: imagemagick fetches libiconv there only for the licence text of our own wasm-libiconv, at the version its recipe pins (#2912).",
       "managerFilePatterns": [
-        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/",
-        "/(^|/)packages/[^/]+/build\\.sh$/"
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
       ],
       "matchStrings": [
         "\\n  [\\w-]+:\\n    version: \"(?<currentValue>[^\"]+)\"\\n    url: \"https://mirrors\\.kernel\\.org/gnu/(?<depName>[^/\"]+)/",
@@ -371,13 +370,12 @@
     },
     {
       "customType": "regex",
-      "description": "dav1d, in libheif's recipe and imagemagick-heif's build.sh.",
+      "description": "dav1d in libheif. imagemagick-heif's build.sh fetches it only for the licence text of the dav1d in our own wasm-libheif (#2912).",
       "managerFilePatterns": [
-        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/",
-        "/(^|/)packages/[^/]+/build\\.sh$/"
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
       ],
       "matchStrings": [
-        "(?:    version: \"[^\"]+\"\\n)?(?:    url: \"|homescoop_fetch )https://downloads\\.videolan\\.org/pub/videolan/dav1d/(?<currentValue>\\d[\\d.]*)/dav1d-[^\"\\s]+"
+        "(?:    version: \"[^\"]+\"\\n)?    url: \"https://downloads\\.videolan\\.org/pub/videolan/dav1d/(?<currentValue>\\d[\\d.]*)/dav1d-[^\"\\s]+"
       ],
       "depNameTemplate": "videolan/dav1d",
       "datasourceTemplate": "gitlab-tags",

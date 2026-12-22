@@ -44,9 +44,9 @@ export const MARKER = '<!-- homescoop:renovate-refresh -->';
 export const AUTHOR = { name: 'homescoop renovate-refresh', email: 'renovate-refresh@homescoop.invalid' };
 const RENOVATE_LOGIN = /^(app\/)?renovate(\[bot\])?$/;
 const RENOVATE_EMAIL = /^29139614\+renovate\[bot\]@users\.noreply\.github\.com$/;
-const RECIPE = /^packages\/([^/]+)\/(?:recipe\.ya?ml|build\.sh)$/;
+const RECIPE = /^packages\/([^/]+)\/(?:recipe\.ya?ml|build\.sh|Cargo\.(?:toml|lock))$/;
 
-/** The recipes a PR touches, or null when it touches anything but recipe.yaml and build.sh files. */
+/** The recipes a PR touches, or null when it touches anything but recipe.yaml, build.sh and Cargo files. */
 export function packagesOf(files) {
   const pkgs = new Set();
   for (const f of files) {
@@ -159,7 +159,7 @@ export function skipReason(pr) {
   if (pr.isDraft) return 'draft (held by hand)';
   if (pr.isCrossRepository) return 'head in a fork';
   if (!String(pr.headRefName || '').startsWith('renovate/')) return 'not a renovate/ branch';
-  if (!packagesOf(pr.files || [])) return 'touches more than recipe.yaml and build.sh files (hand work)';
+  if (!packagesOf(pr.files || [])) return 'touches more than recipe.yaml, build.sh and Cargo files (hand work)';
   const commits = pr.commits || [];
   if (!commits.length || !commits.every(byRenovate)) return 'a commit not by Renovate (refreshed or hand-edited)';
   const sha = recipeSha(pr.statusCheckRollup);

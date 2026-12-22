@@ -59,7 +59,8 @@ Before it, the refresh waited for the coordinator agent, and bumps stalled for
 days when it was down (#2083, #2085 and #2087 in November 2026).
 
 It picks an open PR by Renovate (not a draft, not from a fork, on a
-`renovate/` branch) that changes only `packages/*/recipe.yaml` and `build.sh`, whose commits
+`renovate/` branch) that changes only a package's `recipe.yaml`, `build.sh`,
+`Cargo.toml` and `Cargo.lock`, whose commits
 are all Renovate's and whose `recipe-sha` check failed on that head. For each,
 in a temporary worktree, it rebases onto main (so the branch's own scripts,
 which the `recipe-sha` job runs, are main's), runs the printed command for each
@@ -448,9 +449,19 @@ Follow the projects' own announcements for those.
 repository, so every `path` dependency has to exist there. `build.sh` copies
 `crates/` next to a program only for the build, so the package keeps a link:
 `packages/wasi-dig/homescoop-crates/wasix-net` → `crates/wasix-net`. Without it
-cargo fails, and the update stays on the dashboard with no pull request.
+cargo fails, and the update stays on the dashboard with no pull request. A changed
+`Cargo.lock` changes the program, so the `recipe-sha` check fails while the package
+still has main's version, and the refresh then sets the next `-N`. Renovate follows
+only the crates a `Cargo.toml` names, not the ones they bring in.
 Retired recipes are in `ignorePaths`, because `enabled: false` in a rule doesn't
 stop a security update. `scripts/test/renovate-cargo.test.mjs` checks both.
+
+**Not every URL is a source.** imagemagick and imagemagick-heif fetch libiconv and
+dav1d only for the licence texts of our own `wasm-libiconv` and `wasm-libheif`,
+which they link. Those versions move when a builder moves the pin in
+`dependencies.build`, never on their own: #2912 would have shipped a notice for a
+libiconv that wasn't in the program. `scripts/test/own-library-notices.test.mjs`
+fails when a notice and the pin disagree.
 
 What can't be tracked, or moves with another package, is in `NOT_TRACKED` in
 `scripts/renovate-audit.mjs`, each with its reason.
@@ -508,10 +519,14 @@ updates it, when
 - bash has official patches that `packages/bash` doesn't name;
 - a recipe, bundled source, toolchain or download is neither tracked nor in `NOT_TRACKED`;
 - an update that waits for a tick fixes a vulnerability OSV knows about;
-- an update has waited for a tick for more than 30 days.
+- an update has waited for a tick for more than 30 days;
+- a crate in one of our own `Cargo.lock` files (`crates/`, and each recipe's that
+  isn't retired) has a vulnerability OSV knows, also one that another crate brings
+  in, which Renovate doesn't follow. Lockfiles inside upstream tarballs aren't
+  read. If OSV doesn't answer, the lockfile is listed as not checked.
 
-While an open pull request changes the package's `recipe.yaml`, the last two are
-listed separately, with its number. The audit doesn't check that the pull request
+While an open pull request changes the package's `recipe.yaml` or `Cargo.lock`, the
+last three are listed separately, with its number. The audit doesn't check that the pull request
 carries the fix: if it merges without it, the update is back the next morning.
 
 It closes the issue once everything is fine. It can't see an upstream that moved
