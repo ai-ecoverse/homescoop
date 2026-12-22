@@ -5,6 +5,7 @@ const ENCODINGS = [
   { name: 'Shift_JIS', text: '日本語テスト', hex: '93fa967b8cea836583588367', invalid: 'fd40', replaced: 'ab?@', cut: '93', encodes: true },
   { name: 'KOI8-R', text: 'Привет, мир', hex: 'f0d2c9d7c5d42c20cdc9d2', encodes: true },
   { name: 'Big5', text: '漢字測試', hex: 'ba7ea672b4fab8d5', invalid: 'a420', replaced: 'ab?', cut: 'a4', encodes: false },
+  { name: 'EUC-KR', text: '한국어 시험 문장', hex: 'c7d1b1b9beee20bdc3c7e820b9aec0e5', invalid: 'c720', replaced: 'ab?', cut: 'c7', encodes: false },
 ];
 
 const HEAD = `<?php

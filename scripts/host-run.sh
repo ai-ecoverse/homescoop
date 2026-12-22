@@ -42,6 +42,8 @@ if [[ -n "$repack_from" ]]; then
   node "$ROOT/scripts/sync-package-version.mjs" --assert-tarball "$OUT/package.tgz"
   echo "== host-run: kernel imports need their engines.slicc-kernel floor (scripts/kernel-import-floors.json)"
   node "$ROOT/scripts/gate.mjs" kernel-import-floor -- node "$ROOT/scripts/kernel-import-floor.mjs" "$OUT/package.tgz"
+  echo "== host-run: Emscripten imports against slicc-kernel's own Emscripten mode (scripts/kernel-mode-imports.json)"
+  node "$ROOT/scripts/gate.mjs" kernel-mode-imports -- node "$ROOT/scripts/kernel-mode-imports.mjs" "$OUT/package.tgz"
   echo "== host-run: $OUT/package.tgz"
   exit 0
 fi
@@ -213,4 +215,6 @@ node "$ROOT/scripts/sync-package-version.mjs" --assert-tarball "$OUT/package.tgz
 node "$ROOT/scripts/command-modes.mjs" --check "$OUT/package.tgz"
 echo "== host-run: kernel imports need their engines.slicc-kernel floor (scripts/kernel-import-floors.json)"
 node "$ROOT/scripts/gate.mjs" kernel-import-floor -- node "$ROOT/scripts/kernel-import-floor.mjs" "$OUT/package.tgz"
+echo "== host-run: Emscripten imports against slicc-kernel's own Emscripten mode (scripts/kernel-mode-imports.json)"
+node "$ROOT/scripts/gate.mjs" kernel-mode-imports -- node "$ROOT/scripts/kernel-mode-imports.mjs" "$OUT/package.tgz"
 echo "== host-run: $OUT/package.tgz"

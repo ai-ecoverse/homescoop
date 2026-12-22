@@ -4,4 +4,6 @@ export default async function ({ read, assert, npmName }) {
   assert.match(text, /^## Rust 1\.98\.1 standard library \(MIT OR Apache-2\.0\)$/m);
   const libc = text.match(/^## wasi-libc .*$/gm) || [];
   assert.deepEqual(libc, ["## wasi-libc (wasi-sdk-33; Rust's self-contained wasm32-wasip1 libc)"]);
+  const ours = text.slice(text.search(/^## homescoop: wasi-libc path lookup \(scripts\/wasi-libc-paths\.c, Apache-2\.0\)$/m));
+  assert.match(ours, /^## homescoop: [^\n]*\n\n```text\n\s*Apache License\s+Version 2\.0/, "homescoop's path lookup, with its licence");
 }

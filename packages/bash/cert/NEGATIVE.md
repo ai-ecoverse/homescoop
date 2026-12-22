@@ -333,6 +333,18 @@ These rows pass on 5.3.0-27 too, so they only guard the patched code:
 - 010 and 012: a native 5.3.0 runs the parent's EXIT trap in 10 of 10 subshells killed as they start. 5.3.0-27 never did: 450 kills in steps of 0.2 ms, and one with the child held for 400 ms at each of ten kernel calls after the fork.
 - 013: the old comparison was undefined behaviour that this compiler didn't exploit.
 
+## 5.3.0-29: musl's current regcomp (2026-12-22)
+
+`regcomp.mjs` with the published 5.3.0-28 on slicc-kernel 1.206.2 (Node entry, users enforce; also a `negatives` row in `cert/meta.json`, in the browser) fails 1 of its 12 rows:
+
+```text
+q=?; for i in {1..18}; do q+=$q; done; re=a$q; [[ a =~ $re ]]; echo $?
+```
+
+5.3.0-28 prints `invalid regular expression` and 2, 5.3.0-29 prints 0. With 17 doublings both print 0. 5.3.0-28 links the regcomp of Emscripten 4.0.23's libc, and 5.3.0-29 uses musl's current regcomp. The other 11 rows pass on both.
+
+The build checks which one bash.wasm holds: `scripts/musl-regcomp.sh check` on 5.3.0-28's bash.wasm fails with `musl current regcomp 0 time(s), want 1; Emscripten libc regcomp 1 time(s), want 0`.
+
 ## environ.patch (homescoop#1157)
 
 `cert/environ.mjs` (`--soft`) on a local build of 5.3.0-24 with only `environ.patch` reverted (slicc-kernel 1.136.8) fails 4 of its 7 assertions. Emscripten calls `main(argc, argv)`, so bash's `env` argument is not the environment, and bash starts with no variables from it:
