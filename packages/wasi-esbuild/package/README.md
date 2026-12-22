@@ -8,7 +8,7 @@ esbuild --bundle src/index.ts --outfile=out.js --format=esm --minify --sourcemap
 echo 'let x: number = 1' | esbuild --loader=ts
 ```
 
-`bin/esbuild.wasm` is built by homescoop from esbuild v0.28.2 with Go 1.26.7
+`bin/esbuild.wasm` is built by homescoop from esbuild v0.28.2 with Go 1.26.12
 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`). npm's `esbuild-wasm` is a
 `GOOS=js` build that needs Go's `wasm_exec.js` and a JavaScript host, which
 slicc-kernel does not run as a command.
