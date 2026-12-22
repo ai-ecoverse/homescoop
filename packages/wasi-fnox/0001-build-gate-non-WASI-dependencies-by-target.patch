@@ -4,7 +4,7 @@ Date: Sat, 7 Nov 2026 02:10:00 +0100
 Subject: [PATCH 1/21] build: gate non-WASI dependencies by target
 
 diff --git a/Cargo.toml b/Cargo.toml
-index efc53bc..796d7ab 100644
+index a9932e2..f2668cf 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -17,7 +17,7 @@ rust-version = "1.95"

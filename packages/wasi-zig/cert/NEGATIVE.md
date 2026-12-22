@@ -125,3 +125,11 @@ A rebuild of zig.wasm with patch 0028. Upstream zig 0.16's `introspect.getResolv
 
 - **The published 0.16.0-22** (tarball sha512 checked against npm's integrity): **FAIL** in 2 s, at the new row. `zig init` in `/home/zw/hello` exits 0 and writes the four files, and build.zig.zon has `.name = .foo,`.
 - **The check itself**, as a stand-in until CI builds 0.16.0-23: a wasm32-wasi program with 0028's function, built with zig 0.16.0, run the same way. In `/home/zw/hello` it gives `/home/zw/hello`; after bash's `cd my-app.2`, `/home/zw/my-app.2`; with `env PWD=/home/zw/hello` in `/home/zw/stale`, `""`; with `PWD=/home/zw/hello/.`, `/home/zw/hello`; with a relative or missing `PWD` path, `""`; in `/`, `/` (basename `""`, so `foo`, as native zig names a project in `/`).
+
+## 0.16.0-24: zig build from a subdirectory, zig fetch --save's name, a run step's directory (homescoop#2725, 2026-12-22)
+
+A rebuild of zig.wasm and lib/std with 0028 extended, and with 0029 and 0030. `cert/workflows.mjs` runs each row as root and as erin. It ran on slicc-kernel's Node entry (users enforce, in-memory root), on 1.134.3 (the cert kernel) and 1.207.0, through a throwaway ctx. CI's cert job runs it on the PR's build in Chrome.
+
+- **The published 0.16.0-23**: **FAIL** at the first new row. `zig build` in `kit/src/deep` exits 1 with `no build.zig file found, in the current directory or any parent directories` (`cert/meta.json`'s `negatives`).
+- **The same version, the later rows by hand**: `zig fetch --save` in `fetch-kit.2` names the new build.zig.zon `_`. A run step with `setCwd(b.path("."))` or `setCwd(b.path("assets"))`, from the project's root, fails with `failed to spawn and capture stdio from ./../.zig-cache/o/…: FileNotFound`, and an `addSystemCommand` with `setCwd` runs in the current directory instead.
+- **A stand-in for 0.16.0-24** (these patches, zig.wasm built without LLVM): the new rows pass on both kernels, up to the spec's first C program, which needs LLVM. The same project built by zig 0.16.0 for macOS gives the same output from the subdirectory.
