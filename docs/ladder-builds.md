@@ -39,7 +39,8 @@ rebuilds when it changes.
 
 ## CI: one workflow (`ladder-build.yml`)
 
-Everything CI does is in [`.github/workflows/ladder-build.yml`](../.github/workflows/ladder-build.yml).
+Everything CI does is in [`.github/workflows/ladder-build.yml`](../.github/workflows/ladder-build.yml);
+the weekly `renovate-audit.yml` only checks Renovate's pins and files an issue ([renovate.md](renovate.md)).
 npm trusted publishing is bound to that file name (`fledgling.workflow`,
 and the provenance check's `PUBLISH_WORKFLOWS` in
 `scripts/cert-review/repack-input.mjs`), so there is one file and nothing to
@@ -689,7 +690,8 @@ scripts/
   ladder-run.jsh   # mamba/npm deps → build.jsh → npm pack
   host-run.sh      # npm deps → build.sh → npm pack
 .github/workflows/
-  ladder-build.yml # the one workflow: selective PR builds, the pipeline, OIDC publish
+  ladder-build.yml # everything but the audit: selective PR builds, the pipeline, OIDC publish
+  renovate-audit.yml # weekly: can Renovate follow every pin?
 ```
 
 ## Higher rungs
