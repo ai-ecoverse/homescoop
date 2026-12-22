@@ -22,7 +22,7 @@ const escaped = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 const spelled = (version) => String(version).split('.').map(escaped).join('\\\\{0,2}\\.');
 
-const versionPattern = (version) => new RegExp(`${LEAD}${spelled(version)}${TRAIL}${NUMBER.test(version) || DECIMAL.test(version) ? `(?!${UNIT})` : ''}`, 'g');
+export const versionPattern = (version) => new RegExp(`${LEAD}${spelled(version)}${TRAIL}${NUMBER.test(version) || DECIMAL.test(version) ? `(?!${UNIT})` : ''}`, 'g');
 
 const loosePattern = (version) => (NUMBER.test(version) ? versionPattern(version) : new RegExp(`(?<![\\d.]|\\d\\\\)${spelled(version)}(?!\\d|\\\\{0,2}\\.\\d|-\\d)`, 'g'));
 
@@ -57,11 +57,11 @@ function keepReason(line, at, text, context) {
   return RELEASE_NOTE.test(line) || !PRINTED.test(before) || QUOTED.test(before) || after.startsWith("'s") ? 'prose' : null;
 }
 
-export function rewriteLine(line, { name, from, to, kind = 'spec', exceptions = [] }) {
+export function rewriteLine(line, { name, from, to, kind = 'spec', exceptions = [], own = () => null }) {
   const spots = [];
   const whole = new Set([...line.matchAll(versionPattern(from))].map((m) => m.index));
   const text = line.replace(loosePattern(from), (m, at) => {
-    const why = keepReason(line, at, m, { name, from, kind, exceptions, whole: whole.has(at) });
+    const why = keepReason(line, at, m, { name, from, kind, exceptions, whole: whole.has(at) }) ?? own(line, at, m);
     spots.push({ at, why, moves: !why });
     if (why) return m;
     return String(to).split('.').join(/\\{0,2}\./.exec(m)?.[0] ?? '.');
@@ -94,13 +94,13 @@ export function loadExceptions(root) {
   return JSON.parse(readFileSync(join(root, 'scripts/cert-version-exceptions.json'), 'utf8'));
 }
 
-export function planCertVersion(root, name, from, to, exceptions = loadExceptions(root)[name] ?? []) {
+export function planCertVersion(root, name, from, to, exceptions = loadExceptions(root)[name] ?? [], { tool = name, own, read = (file) => readFileSync(join(root, file), 'utf8') } = {}) {
   const rows = [];
   const changes = new Map();
   if (String(from) === String(to)) return { rows, changes };
   const named = new RegExp(spelled(from));
   for (const file of ['cert', 'test'].flatMap((d) => filesUnder(root, `packages/${name}/${d}`))) {
-    const source = readFileSync(join(root, file), 'utf8');
+    const source = read(file);
     if (source.includes('\0') || !named.test(source)) continue;
     const kind = kindOf(file);
     const lines = source.split('\n');
@@ -108,7 +108,7 @@ export function planCertVersion(root, name, from, to, exceptions = loadException
     const mine = exceptions.filter((e) => file === `packages/${name}/${e.file}`);
     const out = lines.map((line, i) => {
       if (!wanted(i) || !named.test(line)) return line;
-      const r = rewriteLine(line, { name, from, to, kind, exceptions: mine });
+      const r = rewriteLine(line, { name: tool, from, to, kind, exceptions: mine, own });
       rows.push(...r.spots.map((spot) => ({ name, file, line: i + 1, kind, source: line, ...spot })));
       return r.text;
     });

@@ -36,7 +36,7 @@
  * attested: { pkg: false } }) stands in for GitHub and npm in tests.
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
-import { bodyKind, checkArchiveTree, describe as describeTree, githubArchive, isSourceBody } from './source-tree.mjs';
+import { bodyKind, buildPins, checkArchiveTree, describe as describeTree, expandUrl, githubArchive, isSourceBody, sourceJobs } from './source-tree.mjs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -73,24 +73,6 @@ function recipeJson(name) {
   );
   if (r.status !== 0) throw new Error(r.stderr || `read-recipe ${name}`);
   return JSON.parse(r.stdout);
-}
-
-function splitVersion(v) {
-  const raw = String(v || '');
-  const m = raw.match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:[.-](.+))?$/);
-  if (!m) return { major: '', minor: '', patch: '', extra: '', amal: '' };
-  const major = m[1] || '0';
-  const minor = m[2] || '0';
-  const patch = m[3] || '0';
-  const amal = `${Number(major)}${String(Number(minor)).padStart(2, '0')}${String(Number(patch)).padStart(2, '0')}00`;
-  return { major, minor, patch, extra: m[4] || '', amal };
-}
-
-function expand(template, vars) {
-  return String(template || '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, k) => {
-    if (!(k in vars)) throw new Error(`unknown {{${k}}}`);
-    return vars[k];
-  });
 }
 
 function sha256File(path) {
@@ -239,6 +221,31 @@ function refreshGo(name, recipe, text) {
   return text;
 }
 
+function refreshBuild(name, check) {
+  const path = join(root, 'packages', name, 'build.sh');
+  if (!existsSync(path)) return null;
+  let text = readFileSync(path, 'utf8');
+  const pins = buildPins(text);
+  if (!pins.length) return null;
+  const show = spawnSync('git', ['show', `${resolveBase({ tip: true })}:packages/${name}/build.sh`], { encoding: 'utf8', cwd: root });
+  if (show.status !== 0) return null;
+  const base = buildPins(show.stdout);
+  const before = text;
+  for (const { url, sha } of pins) {
+    const was = base.find((b) => b.sha === sha);
+    if (!was || base.some((b) => b.url === url)) continue;
+    console.log(`== ${name} build.sh: ${was.url} → ${url}`);
+    if (check) throw new Error(`${name}: build.sh fetches ${url} with the sha256 of ${was.url}. Run refresh-recipe-sha.mjs ${name}.`);
+    if (text.split(sha).length !== 2) throw new Error(`${name}: build.sh names ${sha} more than once. Nothing was written.`);
+    const blob = fetchSource(url, '');
+    rmSync(blob.dir, { recursive: true, force: true });
+    if (!blob.usable) throw new Error(`${url} is not the source: ${blob.details}. Its sha256 (${blob.digest}) can't become the pin. Nothing was written.`);
+    text = text.replace(sha, blob.digest);
+    console.log(`   sha256: ${sha} → ${blob.digest}`);
+  }
+  return text === before ? null : { path, text };
+}
+
 function refuseOldSource(name, version) {
   const recipe = recipeJson(name);
   if (!recipe.source?.url || recipe.source.tag) return;
@@ -261,29 +268,6 @@ function refuseOldSource(name, version) {
     `${name}: version: moved from ${was} to ${version}, but source.url is still ${urls[1]}, so this would build ${was} and call it ${version}. ` +
       'Move source.url (with commit: and tree:) to the new release, or give the source a tag: that follows {{version}}. Nothing was written.'
   );
-}
-
-function sourceJobs(recipe) {
-  const jobs = [];
-  if (recipe.source && recipe.source.url) jobs.push({ key: null, src: recipe.source });
-  for (const [k, v] of Object.entries(recipe.sources || {})) {
-    if (v && typeof v === 'object' && v.url) jobs.push({ key: k, src: v });
-  }
-  return jobs;
-}
-
-function expandUrl(src, version, template = src.url) {
-  const srcVersion = String(src.version || version);
-  const sp = splitVersion(srcVersion);
-  return expand(String(template || ''), {
-    version: srcVersion,
-    major: sp.major,
-    minor: sp.minor,
-    patch: sp.patch,
-    extra: sp.extra || '',
-    amal: String(src.amal || sp.amal),
-    year: String(src.year || ''),
-  });
 }
 
 /** source.mirrors (or sources.<key>.mirrors), expanded like its url. */
@@ -783,9 +767,12 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
     }
   }
 
+  if (mismatches) return;
+  const build = refreshBuild(name, check || verifyTree);
   if (check) return;
   text = refreshGo(name, recipe, text);
   writeFileSync(path, text);
+  if (build) writeFileSync(build.path, build.text);
   // A re-pin also names the new commit in package/README.md (repinTag).
   const readme = join(root, 'packages', name, 'package', 'README.md');
   if (swaps.length && existsSync(readme)) {

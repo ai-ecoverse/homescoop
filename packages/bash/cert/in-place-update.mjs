@@ -13,6 +13,10 @@ const OLD = [
     spec: '@ai-ecoverse/wasm-bash@5.3.0-27',
     integrity: 'sha512-CNpO/x8tOaCGgfipfuL7HxkOau8iRIWF/WSvYfeFy21dEWD7N3BCBq8HUoXAjQhJZrn2Lr2Dy9Bv8gO9cGHadA==',
   },
+  {
+    spec: '@ai-ecoverse/wasm-bash@5.3.0-28',
+    integrity: 'sha512-PU96arCnRlPjfyIIxdQzpd580pCnTMriHnTfEt0G4xH4Q6s9JYLyl644e4kRNdGDFBdmYFeZmZ4NjskBnmr4Jw==',
+  },
 ];
 const FILES = ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'bin/bash', 'bin/bash.wasm', 'package.json'];
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -96,19 +100,16 @@ export default async function (ctx) {
     assert.ok(r.ok, `${what}: the shell that was already running, ${label}: no /${want}/ (exited ${r.exited}): ${JSON.stringify(r.out)}`);
   };
 
-  for (const from of OLD) {
-    const old = published(from, assert);
-    const what = `slicc-kernel ${kernel.version}, ${from.spec} updated in place to ${to}`;
-    await install(old);
-    await onDisk(old, `${from.spec} installed`);
+  const replace = async (from, files, spec) => {
+    const what = `slicc-kernel ${kernel.version}, ${from} updated in place to ${spec}`;
     const before = await run(['bash', '-c', 'echo "before=$((6*7))"'], { cwd: '/tmp' });
-    assert.deepEqual([before.status, before.stdout], [0, 'before=42\n'], `${from.spec} on slicc-kernel ${kernel.version}: ${JSON.stringify(before)}`);
+    assert.deepEqual([before.status, before.stdout], [0, 'before=42\n'], `${from} on slicc-kernel ${kernel.version}: ${JSON.stringify(before)}`);
     await page.evaluate(openShell);
     await type(what, null, '[$#] $', 'before the update, its first prompt');
     await type(what, 'n=41; echo "shell=$((n+1))"', 'shell=42\\r\\n[^\\n]*[$#] $', 'before the update');
 
-    await install(updated);
-    await onDisk(updated, `${to} written over ${from.spec}`);
+    await install(files);
+    await onDisk(files, `${spec} written over ${from}`);
 
     for (const name of ['bash', 'sh']) {
       const r = await run([name, '-c', 'echo "new=$((6*7))"; ls -d /tmp'], { cwd: '/tmp' });
@@ -121,5 +122,15 @@ export default async function (ctx) {
     await type(what, `bash --norc -i <<< 'echo "nested=$((6*7))"' 2>/dev/null; echo "rc=$?"`, 'nested=42\\r\\nrc=0\\r\\n[^\\n]*[$#] $', 'starts a nested interactive bash');
     assert.equal(await page.evaluate(closeShell), 7, `${what}: the shell that was already running ends with its own exit status`);
     console.log(`in-place-update: ${what}: a new bash -c and sh -c start with rc 0; the interactive bash started before the update keeps its variables and still starts bash, $(...), a pipeline of seq, tail and tr, and a nested bash`);
+  };
+
+  for (const from of OLD) {
+    const old = published(from, assert);
+    await install(old);
+    await onDisk(old, `${from.spec} installed`);
+    await replace(from.spec, updated, to);
+    await replace(to, old, from.spec);
   }
+  await install(updated);
+  await onDisk(updated, `${to} installed again`);
 }
