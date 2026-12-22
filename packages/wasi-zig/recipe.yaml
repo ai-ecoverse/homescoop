@@ -4,10 +4,10 @@ reproducible: true
 # renovate: datasource=github-releases depName=ziglang/zig
 version: "0.17.1"
 npm: "@ai-ecoverse/wasi-zig"
-summary: "Zig 0.16.0 with LLVM 21 for slicc WASI (command zig; zig cc / c++)"
+summary: "Zig 0.17.1 with LLVM 21 for slicc WASI (command zig; zig cc / c++)"
 source:
   url: "https://ziglang.org/download/{{version}}/zig-{{version}}.tar.xz"
-  sha256: "43186959edc87d5c7a1be7b7d2a25efffd22ce5807c7af99067f86f99641bfdf"
+  sha256: "1e89bf06610b769a8c77676c6c8d54b093a0db60f4891f2f91014829012f0e24"
 sources:
   wasi_llvm:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-21.1.8-2.tgz"

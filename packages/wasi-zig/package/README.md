@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasi-zig (with LLVM 21)
 
-Zig 0.16.0 for slicc, built for wasm32-wasi with LLVM 21.1.8, clang and lld.
+Zig 0.17.1 for slicc, built for wasm32-wasi with LLVM 21.1.8, clang and lld.
 
 - `zig build-exe` / `run` / `test` / `build`, `-ofmt=c`, all optimize modes,
   with LLVM's optimizer for ReleaseFast / ReleaseSmall / ReleaseSafe.
