@@ -8,6 +8,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
+import { gzipSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { githubArchive } from '../source-tree.mjs';
 
@@ -67,7 +68,7 @@ test('an unchanged URL with changed bytes fails and writes nothing', () => {
   const dir = mkdtempSync(join(tmpdir(), 'recipe-sha-src-'));
   try {
     const src = join(dir, 'src-1.0.tar.gz');
-    writeFileSync(src, 'new bytes\n');
+    writeFileSync(src, gzipSync('new bytes\n'));
     const pinned = 'a'.repeat(64);
     const text = recipe({ url: `file://${dir}/src-{{version}}.tar.gz`, pin: pinned });
     const f = repo({ baseRecipe: text, headRecipe: text });
@@ -75,7 +76,7 @@ test('an unchanged URL with changed bytes fails and writes nothing', () => {
       const r = f.run();
       assert.notEqual(r.status, 0, r.stdout);
       assert.ok(
-        r.stdout.includes(`recipe-sha: FAIL fx: file://${dir}/src-1.0.tar.gz changed bytes for an unchanged URL (pinned ${pinned}, got ${sha('new bytes\n')})`),
+        r.stdout.includes(`recipe-sha: FAIL fx: file://${dir}/src-1.0.tar.gz changed bytes for an unchanged URL (pinned ${pinned}, got ${sha(gzipSync('new bytes\n'))})`),
         r.stdout
       );
       assert.equal(f.read(), text);
@@ -90,14 +91,14 @@ test('an unchanged URL with changed bytes fails and writes nothing', () => {
 test('a changed URL (a version bump) refreshes the sha', () => {
   const dir = mkdtempSync(join(tmpdir(), 'recipe-sha-src-'));
   try {
-    writeFileSync(join(dir, 'src-1.1.tar.gz'), 'v1.1\n');
+    writeFileSync(join(dir, 'src-1.1.tar.gz'), gzipSync('v1.1\n'));
     const url = `file://${dir}/src-{{version}}.tar.gz`;
     const f = repo({ baseRecipe: recipe({ url, pin: 'a'.repeat(64) }), headRecipe: recipe({ version: '1.1', url, pin: 'a'.repeat(64) }) });
     try {
       const r = f.run();
       assert.equal(r.status, 0, r.stdout + r.stderr);
       assert.match(r.stdout, /url changed against main/);
-      assert.match(f.read(), new RegExp(`sha256: "${sha('v1.1\n')}"`));
+      assert.match(f.read(), new RegExp(`sha256: "${sha(gzipSync('v1.1\n'))}"`));
     } finally {
       rmSync(f.dir, { recursive: true, force: true });
     }
@@ -109,7 +110,7 @@ test('a changed URL (a version bump) refreshes the sha', () => {
 test('a base the script cannot resolve fails closed on a mismatch', () => {
   const dir = mkdtempSync(join(tmpdir(), 'recipe-sha-src-'));
   try {
-    writeFileSync(join(dir, 'src-1.0.tar.gz'), 'x\n');
+    writeFileSync(join(dir, 'src-1.0.tar.gz'), gzipSync('x\n'));
     const text = recipe({ url: `file://${dir}/src-{{version}}.tar.gz`, pin: 'a'.repeat(64) });
     const f = repo({ baseRecipe: text, headRecipe: text });
     try {
@@ -321,7 +322,7 @@ test('a zip archive with no extension (codeload zip) is checked by its magic byt
 test('a changed URL whose pin this branch already set is not rewritten when its bytes move', () => {
   const dir = mkdtempSync(join(tmpdir(), 'recipe-sha-src-'));
   try {
-    writeFileSync(join(dir, 'src-1.1.tar.gz'), 'moved\n');
+    writeFileSync(join(dir, 'src-1.1.tar.gz'), gzipSync('moved\n'));
     const url = `file://${dir}/src-{{version}}.tar.gz`;
     const branchPin = 'b'.repeat(64);
     const head = recipe({ version: '1.1', url, pin: branchPin });

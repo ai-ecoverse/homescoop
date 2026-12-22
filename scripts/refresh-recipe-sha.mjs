@@ -36,7 +36,7 @@
  * attested: { pkg: false } }) stands in for GitHub and npm in tests.
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdtempSync, mkdirSync, copyFileSync, rmSync } from 'node:fs';
-import { checkArchiveTree, describe as describeTree, githubArchive } from './source-tree.mjs';
+import { bodyKind, checkArchiveTree, describe as describeTree, githubArchive, isSourceBody } from './source-tree.mjs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync, execFileSync } from 'node:child_process';
@@ -111,20 +111,39 @@ function registryAuth(url) {
 }
 
 /** Download url into a temp dir; the caller removes `dir`. */
-function fetchBlob(url) {
+function fetchBlob(url, pin) {
   const dir = mkdtempSync(join(tmpdir(), 'homescoop-sha-'));
   const file = join(dir, `blob${(url.match(/\.(tar\.[a-z0-9]+|tgz|txz|tbz2|zip)$/i) || [''])[0]}`);
+  let type;
   try {
-    execFileSync(
+    type = execFileSync(
       'curl',
-      ['-fsSL', '--connect-timeout', '20', '--retry', CURL_RETRY, '--retry-all-errors', '--retry-delay', '2', ...registryAuth(url), '-o', file, url],
-      { stdio: ['ignore', 'inherit', 'inherit'] }
+      ['-fsSL', '--connect-timeout', '20', '--retry', CURL_RETRY, '--retry-all-errors', '--retry-delay', '2', ...registryAuth(url), '-w', '%{content_type}', '-o', file, url],
+      { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }
     );
   } catch (e) {
     rmSync(dir, { recursive: true, force: true });
     throw e;
   }
-  return { dir, file, digest: sha256File(file) };
+  const body = bodyKind(file);
+  const shownType = type.replace(/[^\x20-\x7e]/g, '?').slice(0, 80);
+  const digest = sha256File(file);
+  return {
+    dir,
+    file,
+    digest,
+    usable: digest === pin || isSourceBody(url, body),
+    details: `${body.size} bytes, ${shownType ? `content type ${shownType}` : 'no content type'}, ${body.what}`,
+  };
+}
+
+function fetchSource(url, pin) {
+  const blob = fetchBlob(url, pin);
+  if (blob.usable) return blob;
+  rmSync(blob.dir, { recursive: true, force: true });
+  console.log(`   not the source: ${blob.details}; trying ${url} again`);
+  if (CURL_RETRY !== '0') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 2000);
+  return fetchBlob(url, pin);
 }
 
 /**
@@ -258,7 +277,7 @@ function fetchFromMirrors({ name, job, label, src, url, version, mirrors, urlErr
   for (const m of mirrors) {
     let blob;
     try {
-      blob = fetchBlob(m);
+      blob = fetchBlob(m, pin);
     } catch (e) {
       tried.push(`${m}: download failed`);
       console.log(`   mirror ${m}: download failed`);
@@ -269,8 +288,8 @@ function fetchFromMirrors({ name, job, label, src, url, version, mirrors, urlErr
       return blob;
     }
     rmSync(blob.dir, { recursive: true, force: true });
-    tried.push(`${m}: sha256 ${blob.digest} != pin ${pin}`);
-    console.log(`   mirror ${m}: sha256 ${blob.digest} does not match the pin ${pin}; rejected`);
+    tried.push(`${m}: sha256 ${blob.digest} != pin ${pin} (${blob.details})`);
+    console.log(`   mirror ${m}: sha256 ${blob.digest} does not match the pin ${pin} (${blob.details}); rejected`);
   }
   throw new Error(`${name}: download failed for ${url} (${urlError}), and no ${label}.mirrors entry matches the pin ${pin}: ${tried.join('; ')}`);
 }
@@ -575,8 +594,8 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
     const mirrors = mirrorsOf(src, version, label);
     let blob;
     try {
-      blob = fetchBlob(url);
-      if (mirrors.length) console.log(`source: ${name}${job.key ? '/' + job.key : ''} from url ${url}`);
+      blob = fetchSource(url, String(src.sha256 || ''));
+      if (mirrors.length && blob.usable) console.log(`source: ${name}${job.key ? '/' + job.key : ''} from url ${url}`);
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e);
       if (!mirrors.length) {
@@ -586,6 +605,15 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
         );
       }
       blob = fetchFromMirrors({ name, job, label, src, url, version, mirrors, urlError: msg.split('\n')[0] });
+    }
+    if (mirrors.length && !blob.usable) {
+      try {
+        const mirrored = fetchFromMirrors({ name, job, label, src, url, version, mirrors, urlError: blob.details });
+        rmSync(blob.dir, { recursive: true, force: true });
+        blob = mirrored;
+      } catch (e) {
+        console.log(`   ${e instanceof Error ? e.message : e}`);
+      }
     }
     try {
       const digest = blob.digest;
@@ -616,7 +644,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
       }
       if (check) {
         throw new Error(
-          `${name}: recipe sha256 ${oldSha || '(empty)'} != downloaded ${digest} for ${url}. ` +
+          `${name}: recipe sha256 ${oldSha || '(empty)'} != downloaded ${digest} for ${url} (${blob.details}). ` +
             (why ||
               'Renovate does not update checksums; wait for the recipe-sha job or run refresh-recipe-sha.mjs.')
         );
@@ -632,10 +660,11 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
         }
       }
       if (baseUrl === url) {
-        const unchanged = `${url} changed bytes for an unchanged URL (pinned ${oldSha || '(empty)'}, got ${digest})`;
+        const unchanged = `${url} changed bytes for an unchanged URL (pinned ${oldSha || '(empty)'}, got ${digest}): ${blob.details}`;
         if (!pinTree) {
           throw new Error(
-            `${unchanged}. The URL is the same as at ${baseRef}, so the upstream bytes moved under the pin. ` +
+            `${unchanged}. The URL is the same as at ${baseRef}, so ` +
+              (blob.usable ? 'the upstream bytes moved under the pin. ' : 'the server sent something other than the source, twice. ') +
               'Nothing was written; find out why before changing the pin.'
           );
         }
@@ -643,6 +672,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
         if (ciReroll && oldSha !== basePin) {
           throw new Error(`${unchanged}, and the pin differs from ${baseRef}'s (${basePin || '(none)'}); --ci-reroll accepts a re-roll only of a pin carried over unchanged. Nothing was written.`);
         }
+        if (!blob.usable) throw new Error(`${unchanged}. The server sent something other than the source, twice. Nothing was written.`);
         const r = treeOk(ciReroll);
         if (!r.ok) {
           throw new Error(`${unchanged}, and it does not match the pinned ${label}.tree ${pinTree}${ciReroll ? ` under --ci-reroll (source.tree_subst ${JSON.stringify(src.tree_subst || [])})` : ''} (${r.problems[0]}). Nothing was written.`);
@@ -661,9 +691,12 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
         const baseSha = baseJob ? String(baseJob.src.sha256 || '') : '';
         if (oldSha && oldSha !== baseSha) {
           throw new Error(
-            `${url} changed bytes under a pin this branch already set (pinned ${oldSha}, got ${digest}; ${baseRef} pins ${baseSha || '(none)'}). ` +
+            `${url} changed bytes under a pin this branch already set (pinned ${oldSha}, got ${digest}; ${baseRef} pins ${baseSha || '(none)'}): ${blob.details}. ` +
               'Only a pin carried over from the base, or an empty one, is refreshed. Nothing was written.'
           );
+        }
+        if (!blob.usable) {
+          throw new Error(`${url} is not the source: ${blob.details}. Its sha256 (${digest}) can't become the pin. Nothing was written.`);
         }
         console.log(`   url changed against ${baseRef}: ${baseUrl || '(new)'} → ${url}`);
         if (pinTree) {
