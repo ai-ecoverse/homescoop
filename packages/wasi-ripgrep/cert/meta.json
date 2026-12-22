@@ -16,9 +16,10 @@
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.209.2",
-      "why": "a current kernel beside the 1.132.1 cert kernel: absolute and relative names, as root and as a user",
+      "why": "a current kernel beside the 1.132.1 cert kernel: absolute and relative names, and a locked folder that .. leaves (enforced from 1.195.3), as root and as a user",
       "specs": [
-        "root-names.mjs"
+        "root-names.mjs",
+        "locked-parent.mjs"
       ]
     },
     {
@@ -55,6 +56,7 @@
     "cert/notices.mjs (15.2.0-5, homescoop#472): THIRD-PARTY-NOTICES.md is installed, has the Rust 1.98.1 standard library section, and exactly one wasi-libc section, headed wasi-sdk-33 (what Rust 1.98.1's dist-various-2 builds wasm32-wasip1 from). 15.2.0-4 says wasi-sdk-31 (NEGATIVE.md)",
     "cert/users.mjs (users enforce, homescoop#819): as cone (kernel.users.add, home 0700), rg -n --sort=path, -c, --files and a no-match in ~ give ripgrep 16.0.0's output (native, -j1 as this build always runs); rc 2 with upstream's error and nothing on stdout for ctwo's rg on cone's 0600 file in its 0700 home and on that home ('IO error for operation on … Permission denied'), and cone's rg on ctwo's and root's 0600 files ('Permission denied') and /root/r.txt; rg -n --sort=path in root's /srv/rg prints the readable match and both errors, rc 2, where root's finds all three, rc 0. WASI's EACCES is os error 2 (13 natively)",
     "cert/root-names.mjs (16.0.0-2, slicc-kernel#2704), as root and as a user, in /rgnames/sub, /rgnames and /, with files of the same name in each: rg marker name reads the working directory's and /name the root's, tmp/name the working directory's tmp and /tmp/name /tmp's; /name that only the working directory has is No such file or directory, rc 2; a root 0600 file is Permission denied for the user while the working directory's of that name is read; .ignore in the parent folder and in / apply; /tmp/../name and /tmp/../../name are the root's, ../name the parent folder's (the root's from a top-level folder and from /), and through a symlink .. is the parent of its target, never a file of that name beside the link; /file/../name is Not a directory and /missing/../name No such file or directory; rg --files --max-depth=1 / lists the root",
+    "cert/locked-parent.mjs, as root and as a user, in /rgwalk/sub, /rgwalk and /: with /rglocked root's and 0700, the user gets Permission denied for a file in it, and for /rglocked/../name and its relative spelling, which root reads; on slicc-kernel before 1.195.3 (the 1.132.1 cert kernel) the /rglocked/../name rows of the user are recorded as a known result and not as passed permission checks: the kernel lets the user read it, in 16.0.0-1 too (slicc-kernel#1975)",
     "test/node-kernel.mjs (ci; on the dev pin and on 1.34.1, the engines floor): root-names.mjs as root on createNodeKernel(); with preopenRoot taken out of the manifest, /name and / are 'Capabilities insufficient', rc 2, never the working directory's file, and so is /tmp/../name, which would leave the preopened /tmp; /folder/sub/../sub/name and a relative ../../name still work, and a search still runs, without /.ignore"
   ],
   "patches": {
