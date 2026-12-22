@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/py-tzdata",
-  "version": "2026.4.0-5",
-  "description": "tzdata for slicc WASIX CPython",
+  "version": "2026.6.0-1",
+  "description": "tzdata, the IANA time zone data that Python's zoneinfo reads.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -28,7 +28,7 @@
   "dependencies": {},
   "homescoop": {
     "recipe": "py-tzdata",
-    "upstream": "2026.4"
+    "upstream": "2026.6"
   },
   "slicc": {
     "python": {
