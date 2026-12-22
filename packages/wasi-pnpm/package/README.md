@@ -210,13 +210,33 @@ through the kernel's `sh` (`host/pnpm-host.mjs` answers pnpm's `shell.spawn`), a
 `pnpm exec` runs the project's commands;
 install-time lifecycle scripts stay off (`ignore-scripts=true`).
 
-pnpm keeps its default `minimumReleaseAge` (one day, `@ai-ecoverse/*`
-included): an unpinned install skips releases less than 24 h old and takes
-the previous version. Pin `pkg@x.y.z-n` to install a fresh one. `npm help`,
-`npm i --help` and npx's not-installed message say so, and after an unpinned
-`npm i -g <pkg>` that did not get the registry's latest, npm prints one stderr
-line naming the version to pin (read from pnpm's own metadata cache, no extra
-request).
+pnpm skips releases less than a day old (`minimumReleaseAge`): an unpinned
+install takes the newest version that is older than that.
+
+- **`@ai-ecoverse/*` packages:** a user that slicc-kernel 1.216.0 or later
+  creates gets a new release right away, unless its home already has a
+  `~/.config/pnpm/config.yaml`. Users who already had that file, and root, wait
+  a day for these packages too. To end that, run this once as that user (it
+  replaces a `minimumReleaseAgeExclude` list that is already set there):
+
+  ```sh
+  pnpm config set --location=global --json minimumReleaseAgeExclude '["@ai-ecoverse/*"]'
+  ```
+
+- **A fresh release of any other package:** pin it, and add an option:
+
+  ```sh
+  npm install pkg@x.y.z --config.minimum-release-age-strict=false
+  ```
+
+  Root doesn't need the option. For other users pnpm refuses the pinned version
+  without it, because slicc-kernel writes `minimumReleaseAge` to their
+  `~/.config/pnpm/config.yaml`, and pnpm is strict about a value that is set.
+
+`npm help`, `npm i --help` and npx's not-installed message show that command.
+After an unpinned `npm i -g <pkg>` that did not get the registry's latest, npm
+prints it on stderr with that version filled in (read from pnpm's own metadata
+cache, no extra request).
 
 `npm -v` and `npx -v` print pnpm's version, with a one-line note on stderr
 that this is pnpm. `npm install --no-save` is refused (pnpm has no
