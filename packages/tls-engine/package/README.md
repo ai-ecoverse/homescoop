@@ -19,7 +19,7 @@ TLS for [SLICC](https://github.com/ai-ecoverse/slicc): Mbed TLS 4.3.0 sessions o
   - The leaf serves any number of sessions. It's refcounted like `tls_leaf_new`'s: `tls_leaf_free` drops the caller's reference, and each session holds its own.
 - **`tls_server_new(leaf, alpn, alpn_len, client_ca, flags)`** is a server session with no requirement on the client's SNI. It works with any leaf whose chain is set: an imported one, or `tls_leaf_new` plus `tls_leaf_add_cert`.
   - **ALPN:** `alpn` is a wire-format list (length-prefixed names) in the server's order of preference; `0, 0` offers none. When the client offers several, the server's first one the client also offers wins. A client that offers ALPN but none of the server's protocols fails the handshake with a `no_application_protocol` alert (RFC 7301, Mbed TLS's behaviour). A client that offers none, or a server with no list, agrees none (`tls_alpn` gives 0). A malformed list is `TLS_BADARG`.
-  - **Client certificates:** with `client_ca` (a `tls_ca_new` store), `TLS_SERVER_REQUEST_CERT` (1) asks for one and lets the handshake finish without one, or with one that doesn't verify; `tls_verify_result` then says what verification found, and the caller decides. `TLS_SERVER_REQUIRE_CERT` (2) fails the handshake without a certificate that verifies against `client_ca` (the chain, validity, and clientAuth when the certificate lists extended key usages). With flags 0 no certificate is asked for, whether `client_ca` is set or not. A flag without `client_ca`, both flags together, or any bit other than these, `TLS_SERVER_SELECT` (4, below) and `TLS_KEYLOG` (8, under Both sides) is `TLS_BADARG`, so a server can't think it requires certificates when it doesn't. The session holds a reference on `client_ca`.
+  - **Client certificates:** with `client_ca` (a `tls_ca_new` store), `TLS_SERVER_REQUEST_CERT` (1) asks for one and lets the handshake finish without one, or with one that doesn't verify; `tls_verify_result` then says what verification found, and the caller decides. `TLS_SERVER_REQUIRE_CERT` (2) fails the handshake without a certificate that verifies against `client_ca` (the chain, validity, and clientAuth when the certificate lists extended key usages). With flags 0 no certificate is asked for, whether `client_ca` is set or not. A flag without `client_ca`, both flags together, or any bit other than these, `TLS_SERVER_SELECT` (4, below), `TLS_KEYLOG` (8) and the version bits (16 and 32, both under Both sides) is `TLS_BADARG`, so a server can't think it requires certificates when it doesn't. The session holds a reference on `client_ca`.
   - TLS 1.2 and 1.3, as `tls_session_new`. The I/O calls, `tls_handshake`, `tls_alpn`, `tls_version`, `tls_ciphersuite`, `tls_peer_count`/`tls_peer_der` (the client's chain) and `tls_verify_result` (the client certificate's flags) work on it. `tls_client_cert` on a server session is `TLS_BADARG`.
 - **`tls_sni(session, out, max)`** gives the server name the client sent, at the start of `out`: its length, 0 when the client sent none (or before the ClientHello), or `TLS_BADARG` when `max` is too small. A server session refuses an SNI of 256 bytes or more (the handshake fails). On a `tls_session_new` session it's the host the SNI had to name.
 
@@ -62,7 +62,7 @@ For a CA per TLS context (slicc-kernel#1537): Node checks a client certificate a
     - `TLS_CLIENT_INSECURE_SKIP_VERIFY` (1) lets the handshake finish whatever the chain says. `tls_verify_result` still reports what verification found.
     - `TLS_CLIENT_NO_SNI` (2) sends no SNI. The name is still checked exactly as with SNI: by Mbed TLS's own check, after the trailing-dot strip, and an IP literal only against an iPAddress SAN.
     - **`TLS_CLIENT_VERIFY_CHAIN_ONLY` (4) skips the hostname check. The caller MUST check the server's identity itself**, for example with Node's `checkServerIdentity` on `tls_peer_der(s, 0)`. Chain, validity and key usage are still required, and SNI is still sent. `tls_name_mismatch` gives the skipped check's result, so a mismatch is reported, not silent.
-    - Only 0, 1, 2, 4, 1|2 and 2|4 are allowed, each optionally with `TLS_KEYLOG` (8, under Both sides). Any other combination, CHAIN_ONLY|INSECURE and unknown bits included, is refused.
+    - Only 0, 1, 2, 4, 1|2 and 2|4 are allowed, each optionally with `TLS_KEYLOG` (8) and one version bit (16 or 32), both under Both sides. Any other combination, CHAIN_ONLY|INSECURE and unknown bits included, is refused.
 - **A client certificate (mTLS):** `tls_client_cert` takes the caller's own chain (concatenated DER, its leaf first) and private key before the first handshake.
   - The key is PEM, with the NUL counted, or DER: PKCS#8, SEC1 or PKCS#1, optionally encrypted with a passphrase (the ciphers: Encrypted private keys, under Both sides).
   - **Key sizes** (4.2.0-7, homescoop#1376): RSA keys up to 8192 bits, and EC keys on the NIST curves. The build raises TF-PSA-Crypto's `PSA_VENDOR_RSA_MAX_KEY_BITS` from 4096 to 8192 (`rsa-max-key-bits-8192.patch`), the most its bignums hold (`MBEDTLS_MPI_MAX_SIZE`, 1024 bytes). A chain certificate with a larger RSA key is refused at `tls_client_cert` with `TLS_RSA_TOO_LARGE` (-0x10000, "tls-engine - RSA key larger than 8192 bits"). The 8192-bit limit is the whole engine's: a server certificate or a trust-store root with a larger RSA key fails to parse, with Mbed TLS's own error.
@@ -76,7 +76,7 @@ For a CA per TLS context (slicc-kernel#1537): Node checks a client certificate a
   - A DNS name is sent as SNI and checked against the leaf's DNS names, as Mbed TLS checks them (subjectAltName, else the CN).
   - An IPv4 or IPv6 literal is not sent as SNI (RFC 6066). It must match an iPAddress subjectAltName of the leaf, never a DNS name or a CN that spells it.
   - One trailing dot (an absolute name such as `example.com.`) is dropped, for SNI and the check alike.
-- **Protocol:** TLS 1.2 minimum and TLS 1.3 maximum. No renegotiation, and no session tickets or resumption: every connection is a full handshake and a full verification.
+- **Protocol:** TLS 1.2 minimum and TLS 1.3 maximum, or only one of them (TLS version, under Both sides). No renegotiation, and no session tickets or resumption: every connection is a full handshake and a full verification.
 - **Handshake:** `tls_handshake` drives it. It returns 1 when the handshake is done, 0 when it needs more ciphertext, and otherwise an error. A refused chain is `MBEDTLS_ERR_X509_CERT_VERIFY_FAILED`.
   - `tls_verify_result` gives Mbed TLS's `MBEDTLS_X509_BADCERT_*` flags (0 = verified, -1 = no certificate yet), and `tls_verify_info` puts them in words.
   - `tls_alpn` gives the agreed protocol, and `tls_version` the version.
@@ -105,8 +105,16 @@ The default trust store a caller may load is `dist/roots.der`, also exported as 
   - `tls_write` takes plaintext in;
   - drain the ciphertext with `tls_out_take`.
 - **Entropy:** `crypto.getRandomValues` is the source of PSA's random generator (TF-PSA-Crypto), which makes every key and handshake. Without it, a call fails (`PSA - Insufficient entropy`) and never throws.
-- `tls_strerror` names the engine's own codes (`TLS_EOF`, `TLS_NOMEM`, `TLS_BADARG`, `TLS_SELECT_PENDING`, `TLS_RSA_TOO_LARGE`, as "tls-engine - …") and TLS, X.509, PK, ASN.1 and PSA errors.
+- `tls_strerror` names the engine's own codes (`TLS_EOF`, `TLS_NOMEM`, `TLS_BADARG`, `TLS_SELECT_PENDING`, `TLS_RSA_TOO_LARGE`, `TLS_VERSION_RANGE`, as "tls-engine - …") and TLS, X.509, PK, ASN.1 and PSA errors.
 - **Pages and workers only** (`-sENVIRONMENT=web,worker`): there's no Node branch, whose `import('module')` would land in a bundler's eager graph. In Node, pass the module's bytes: `createTlsEngine({ wasmBinary })`.
+
+### TLS version (since 4.3.0-3)
+
+A session negotiates TLS 1.2 or 1.3. To allow only one, add a bit to the flags of `tls_client_new`, `tls_client_new_name` or `tls_server_new`:
+- `TLS_MAX_1_2` (16): at most TLS 1.2.
+- `TLS_MIN_1_3` (32): at least TLS 1.3.
+
+Both together are refused with `TLS_VERSION_RANGE` (-0x10001). A peer that doesn't speak the version fails the handshake. An engine that has the bits exports `tls_version_flags`; an older one refuses them with `TLS_BADARG`.
 
 ### Encrypted private keys (Camellia and ARIA since 4.2.0-12, homescoop#1811)
 

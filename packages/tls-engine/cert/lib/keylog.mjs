@@ -465,13 +465,13 @@ describe('TLS_KEYLOG: NSS key log lines per session (homescoop#1774)', () => {
     m._tls_session_free(server);
   });
 
-  test('flags: TLS_KEYLOG (8) combines with every allowed client and server flag; 16 and the refused combinations stay refused', () => {
+  test('flags: TLS_KEYLOG (8) combines with every allowed client and server flag; 64 and the refused combinations stay refused', () => {
     for (const flags of [KEYLOG, KEYLOG | CLIENT.INSECURE, KEYLOG | CLIENT.NO_SNI, KEYLOG | CLIENT.CHAIN_ONLY, KEYLOG | CLIENT.INSECURE | CLIENT.NO_SNI, KEYLOG | CLIENT.NO_SNI | CLIENT.CHAIN_ONLY]) {
       const s = clientSession(flags);
       assert.equal(m._tls_test_keylog_armed(s), 1, `client flags ${flags}`);
       m._tls_session_free(s);
     }
-    for (const flags of [16, KEYLOG | 16, KEYLOG | CLIENT.INSECURE | CLIENT.CHAIN_ONLY]) {
+    for (const flags of [64, KEYLOG | 64, KEYLOG | CLIENT.INSECURE | CLIENT.CHAIN_ONLY]) {
       assert.equal(withBytes(Buffer.from('server.test'), (n) => m._tls_client_new_name(store, n, 11, 0, 0, flags)), 0, `client flags ${flags}`);
       assert.equal(m._tls_last_error(), BADARG);
     }
@@ -480,7 +480,7 @@ describe('TLS_KEYLOG: NSS key log lines per session (homescoop#1774)', () => {
       assert.equal(m._tls_test_keylog_armed(s), 1, `server flags ${flags}`);
       m._tls_session_free(s);
     }
-    for (const [flags, ca] of [[16, 0], [KEYLOG | 16, 0], [KEYLOG | REQUEST_CERT, 0], [KEYLOG | 3, store]]) {
+    for (const [flags, ca] of [[64, 0], [KEYLOG | 64, 0], [KEYLOG | REQUEST_CERT, 0], [KEYLOG | 3, store]]) {
       assert.equal(m._tls_server_new(leaf, 0, 0, ca, flags), 0, `server flags ${flags}`);
       assert.equal(m._tls_last_error(), BADARG);
     }
