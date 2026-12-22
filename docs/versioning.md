@@ -241,7 +241,7 @@ bare `npm deprecate`
 npm ci
 node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash@5.3.0-29        # what it would do
 node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash@5.3.0-29 --yes
-node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash --placeholders --yes
+node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash @ai-ecoverse/wasm-sed --placeholders --yes
 ```
 
 pnpm passes over versions younger than a day and prefers one that isn't
