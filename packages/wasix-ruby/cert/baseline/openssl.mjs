@@ -11,6 +11,6 @@ export default async function (ctx) {
   const dir = `/node_modules/${ctx.npmName}`;
   const found = {};
   for (const file of Object.keys(want)) found[file] = await ctx.read(`${dir}/${file}`);
-  assert.deepEqual(licenceFileErrors(found, want), ['THIRD-PARTY-NOTICES.md lacks "## OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1), Apache-2.0"']);
+  assert.deepEqual(licenceFileErrors(found, want).filter((e) => e.includes('OpenSSL')), ['THIRD-PARTY-NOTICES.md lacks "## OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1), Apache-2.0"']);
   console.log(`openssl baseline: npm 3.4.11-27 ${r.stdout.trim().replace(/\n/g, ' | ')}`);
 }

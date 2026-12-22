@@ -21,7 +21,7 @@
  static void
  assert_close_on_exec(int fd)
  {
-@@ -4397,6 +4407,22 @@
+@@ -4405,6 +4415,22 @@
  #define rb_f_fork rb_f_notimplement
  #endif
  
@@ -44,7 +44,7 @@
  static int
  exit_status_code(VALUE status)
  {
-@@ -4614,10 +4640,161 @@
+@@ -4622,10 +4648,161 @@
  }
  #endif
  
@@ -206,7 +206,7 @@
  #if !defined HAVE_WORKING_FORK || USE_SPAWNV
      VALUE prog;
      struct rb_execarg sarg;
-@@ -4665,6 +4842,7 @@
+@@ -4674,6 +4851,7 @@
  #endif
  
      return pid;
@@ -214,7 +214,7 @@
  }
  
  struct spawn_args {
-@@ -5027,7 +5205,7 @@
+@@ -5036,7 +5214,7 @@
          RB_GC_GUARD(execarg_obj);
          rb_syserr_fail_str(err, fail_str);
      }
