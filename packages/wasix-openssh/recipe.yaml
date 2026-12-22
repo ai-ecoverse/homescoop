@@ -2,14 +2,14 @@
 # ssh-keygen; scp/sftp/agent later if cheap. No sshd in the package.
 name: wasix-openssh
 builder: host
-# Portable tarball is openssh-10.6p1; npm base is 10.6.0 (see docs/versioning.md).
+# Portable tarball is openssh-10.6p2; npm base is 10.6.0 (see docs/versioning.md).
 # Renovate: manual — OpenBSD portable tags are V_X_Y_PZ, not semver.
 version: "10.6.0"
 npm: "@ai-ecoverse/wasix-openssh"
-summary: "OpenSSH 10.6p1 client for slicc WASIX (ssh, ssh-keygen, scp, sftp, ssh-add)"
+summary: "OpenSSH 10.6p2 client for slicc WASIX (ssh, ssh-keygen, scp, sftp, ssh-add)"
 source:
-  url: "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p1.tar.gz"
-  sha256: "a9dc9565dffe8640f64d863cd29a32bc4a3dbdec0566a7fc44c5d6ee767d5f39"
+  url: "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz"
+  sha256: "9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b"
 sources:
   # Build-time WASIX dev packages (static lib/ flavour), pkg-config only.
   wasix_zlib:

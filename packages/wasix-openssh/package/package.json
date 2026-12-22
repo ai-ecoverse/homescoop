@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasix-openssh",
   "version": "10.6.0-16",
-  "description": "OpenSSH 10.6p1: the ssh, scp and sftp clients, with ssh-keygen and ssh-add.",
+  "description": "OpenSSH 10.6p2: the ssh, scp and sftp clients, with ssh-keygen and ssh-add.",
   "license": "SSH-OpenSSH",
   "engines": {
     "slicc-kernel": ">=1.195.29"
@@ -34,7 +34,7 @@
   },
   "homescoop": {
     "recipe": "wasix-openssh",
-    "upstream": "10.6p1",
+    "upstream": "10.6p2",
     "openssl": "@ai-ecoverse/wasix-openssl@3.5.10-1",
     "zlib": "@ai-ecoverse/wasix-zlib@1.4.0-1",
     "sysroot": "@ai-ecoverse/wasix-sysroot@2025.9.30-48"
