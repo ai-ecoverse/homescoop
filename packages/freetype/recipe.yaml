@@ -8,7 +8,7 @@ npm: "@ai-ecoverse/wasm-freetype"
 summary: "FreeType font engine"
 source:
   url: "https://download.savannah.gnu.org/releases/freetype/freetype-{{version}}.tar.gz"
-  sha256: "5c3a8e78f7b24c20b25b54ee575d6daa40007a5f4eea2845861c3409b3021747"
+  sha256: "9186627467a616d9a9e3e574748ac0c45fa77398e6364edef3041a8ba8d92f64"
 dependencies:
   build: []
   host: []

@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-freetype",
-  "version": "2.13.3-4",
+  "version": "2.15.0-1",
   "description": "FreeType font engine (WASM / emscripten, SLICC homescoop ladder)",
   "license": "FTL OR GPL-2.0-only",
   "repository": {
@@ -27,6 +27,6 @@
   },
   "homescoop": {
     "recipe": "freetype",
-    "upstream": "2.13.3"
+    "upstream": "2.15.0"
   }
 }
