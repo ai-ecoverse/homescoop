@@ -2,7 +2,7 @@
 
 npm `@ai-ecoverse/wasix-python@3.15.3-7` (sha256 `6a8f5de2…`) with wasm-bash 5.3.0-10 and wasm-coreutils 9.12.0-4, on slicc-kernel 1.195.29's Node entry (users enforce, as root):
 
-- **`cert/libraries.mjs`:** `python.wasm links SQLite 3.54.0, zlib 1.3.1 (header 1.3.1), xz 5.8.4, bzip2 1.0.8`, where 3.15.3-8 has 3.55.0, 1.4 and 5.8.5. `cert/meta.json` `negatives` runs this row in CI. SQLite 3.55.0 is the release that fixes CVE-2026-156327 to -156330 and CVE-2026-156332 to -156335; no spec feeds python an input for them.
+- **`cert/libraries.mjs`:** `python.wasm links SQLite 3.54.0, zlib 1.3.1 (header 1.3.1), xz 5.8.4, bzip2 1.0.8`, where 3.15.3-8 has 3.55.0, 1.4 and 5.8.5. `cert/meta.json` `negatives` runs this row in CI. SQLite 3.55.0 is the release that fixes CVE-2026-156327 to -156335; no spec feeds python an input for them.
 - **`cert/stdlib.mjs`:** `zlib.ZLIB_RUNTIME_VERSION` is `1.3.1`, not `1.4`.
 - **`cert/sysroot.mjs`:** both binaries' `slicc.libc` section is `wasix-sysroot 2025.9.30-47`, not build.sh's `2025.9.30-48`.
 
