@@ -44,6 +44,7 @@
 #define TLS_BADARG (-3)
 #define TLS_SELECT_PENDING (-4)
 #define TLS_RSA_TOO_LARGE (-0x10000)
+#define TLS_VERSION_RANGE (-0x10001)
 #define TLS_CLIENT_INSECURE_SKIP_VERIFY 1
 #define TLS_CLIENT_NO_SNI 2
 #define TLS_CLIENT_VERIFY_CHAIN_ONLY 4
@@ -53,6 +54,9 @@
 #define TLS_SERVER_SELECT 4
 #define TLS_SELECT 2
 #define TLS_KEYLOG 8
+#define TLS_MAX_1_2 16
+#define TLS_MIN_1_3 32
+#define TLS_VERSION_FLAGS (TLS_MAX_1_2 | TLS_MIN_1_3)
 #define KEYLOG_CAP 4096
 #define SELECT_WAIT 1
 #define SELECT_PAUSED 2
@@ -127,6 +131,7 @@ static const char *crypto_strerror(int code) {
     case TLS_BADARG: return "tls-engine - bad argument (TLS_BADARG)";
     case TLS_SELECT_PENDING: return "tls-engine - the server session waits for tls_server_select (TLS_SELECT_PENDING)";
     case TLS_RSA_TOO_LARGE: return "tls-engine - RSA key larger than 8192 bits (TLS_RSA_TOO_LARGE)";
+    case TLS_VERSION_RANGE: return "tls-engine - no TLS version is both at most 1.2 and at least 1.3 (TLS_VERSION_RANGE)";
     case PSA_ERROR_GENERIC_ERROR: return "PSA - Generic error";
     case PSA_ERROR_NOT_PERMITTED: return "PSA - Not permitted";
     case PSA_ERROR_NOT_SUPPORTED: return "PSA - Not supported";
@@ -480,6 +485,15 @@ EMSCRIPTEN_KEEPALIVE int tls_test_keylog_cap(session *s, size_t cap) {
   return 0;
 }
 
+EMSCRIPTEN_KEEPALIVE int tls_version_flags(void) { return TLS_VERSION_FLAGS; }
+
+static int version_range_empty(int flags) { return (flags & TLS_VERSION_FLAGS) == TLS_VERSION_FLAGS; }
+
+static void conf_version_range(session *s, int flags) {
+  if (flags & TLS_MAX_1_2) mbedtls_ssl_conf_max_tls_version(&s->config, MBEDTLS_SSL_VERSION_TLS1_2);
+  if (flags & TLS_MIN_1_3) mbedtls_ssl_conf_min_tls_version(&s->config, MBEDTLS_SSL_VERSION_TLS1_3);
+}
+
 /* A server session for `host` presenting `l`'s chain; 0 on failure. */
 EMSCRIPTEN_KEEPALIVE session *tls_session_new(leaf *l, const char *host) {
   if (init() != 0) return NULL;
@@ -612,11 +626,15 @@ EMSCRIPTEN_KEEPALIVE session *tls_client_new_name(ca *trust, const unsigned char
   int chain_only = (flags & TLS_CLIENT_VERIFY_CHAIN_ONLY) != 0;
   /* The name is servername_len bytes, not a C string: a NUL inside it is
    * refused, never cut at (homescoop#1042). */
-  if ((flags & ~(TLS_CLIENT_FLAGS | TLS_KEYLOG)) != 0 || (insecure && chain_only) ||
+  if ((flags & ~(TLS_CLIENT_FLAGS | TLS_KEYLOG | TLS_VERSION_FLAGS)) != 0 || (insecure && chain_only) ||
       (servername_len > 0 && !servername) || servername_len >= sizeof(((session *)0)->host) ||
       (servername_len > 0 && memchr(servername, 0, servername_len) != NULL) ||
       (!insecure && (!trust || servername_len == 0))) {
     last_error = TLS_BADARG;
+    return NULL;
+  }
+  if (version_range_empty(flags)) {
+    last_error = TLS_VERSION_RANGE;
     return NULL;
   }
   session *s = calloc(1, sizeof *s);
@@ -643,6 +661,7 @@ EMSCRIPTEN_KEEPALIVE session *tls_client_new_name(ca *trust, const unsigned char
     if (trust) mbedtls_ssl_conf_ca_chain(&s->config, &trust->roots, NULL);
     mbedtls_ssl_conf_min_tls_version(&s->config, MBEDTLS_SSL_VERSION_TLS1_2);
     mbedtls_ssl_conf_max_tls_version(&s->config, MBEDTLS_SSL_VERSION_TLS1_3);
+    conf_version_range(s, flags);
     mbedtls_ssl_conf_renegotiation(&s->config, MBEDTLS_SSL_RENEGOTIATION_DISABLED);
     mbedtls_ssl_conf_session_tickets(&s->config, MBEDTLS_SSL_SESSION_TICKETS_DISABLED);
     mbedtls_ssl_conf_verify(&s->config, on_verify, s);
@@ -832,9 +851,14 @@ EMSCRIPTEN_KEEPALIVE session *tls_server_new(leaf *l, const unsigned char *alpn,
   int select = (flags & TLS_SERVER_SELECT) != 0;
   int auth = flags & (TLS_SERVER_REQUEST_CERT | TLS_SERVER_REQUIRE_CERT);
   if ((!l && !select) || (l && l->certs == 0) || (alpn_len > 0 && (!alpn || select)) ||
-      (flags & ~(TLS_SERVER_REQUEST_CERT | TLS_SERVER_REQUIRE_CERT | TLS_SERVER_SELECT | TLS_KEYLOG)) != 0 ||
+      (flags & ~(TLS_SERVER_REQUEST_CERT | TLS_SERVER_REQUIRE_CERT | TLS_SERVER_SELECT | TLS_KEYLOG |
+                 TLS_VERSION_FLAGS)) != 0 ||
       auth == (TLS_SERVER_REQUEST_CERT | TLS_SERVER_REQUIRE_CERT) || (auth != 0 && !client_ca)) {
     last_error = TLS_BADARG;
+    return NULL;
+  }
+  if (version_range_empty(flags)) {
+    last_error = TLS_VERSION_RANGE;
     return NULL;
   }
   session *s = calloc(1, sizeof *s);
@@ -859,6 +883,7 @@ EMSCRIPTEN_KEEPALIVE session *tls_server_new(leaf *l, const unsigned char *alpn,
     ret = mbedtls_ssl_config_defaults(&s->config, MBEDTLS_SSL_IS_SERVER,
                                       MBEDTLS_SSL_TRANSPORT_STREAM, MBEDTLS_SSL_PRESET_DEFAULT);
   if (ret == 0) {
+    conf_version_range(s, flags);
     if (select) mbedtls_ssl_conf_cert_cb(&s->config, on_selected);
     else mbedtls_ssl_conf_sni(&s->config, on_any_sni, s);
     if (auth != 0) {

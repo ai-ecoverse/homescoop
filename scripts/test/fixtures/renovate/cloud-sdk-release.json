@@ -1,0 +1,28 @@
+{
+  "items": [
+    {
+      "name": "google-cloud-cli-593.0.0-linux-x86_64.tar.gz",
+      "timeCreated": "2026-11-10T14:09:48.746Z"
+    },
+    {
+      "name": "google-cloud-cli-594.0.0-linux-x86_64.tar.gz",
+      "timeCreated": "2026-11-17T13:33:02.978Z"
+    },
+    {
+      "name": "google-cloud-cli-594.0.1-linux-x86_64.tar.gz",
+      "timeCreated": "2026-11-22T15:01:00.377Z"
+    },
+    {
+      "name": "google-cloud-cli-595.0.0-linux-x86_64.tar.gz",
+      "timeCreated": "2026-12-08T14:32:01.242Z"
+    },
+    {
+      "name": "google-cloud-cli-596.0.0-linux-x86_64.tar.gz",
+      "timeCreated": "2026-12-15T13:18:03.191Z"
+    },
+    {
+      "name": "google-cloud-cli-596.0.1-linux-x86_64.tar.gz",
+      "timeCreated": "2026-12-18T03:00:16.142Z"
+    }
+  ]
+}
