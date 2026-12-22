@@ -19,7 +19,7 @@ concurrency:
 jobs:
   cargo-test:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
         with:
