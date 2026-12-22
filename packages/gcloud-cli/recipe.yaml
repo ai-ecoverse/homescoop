@@ -14,7 +14,7 @@ source:
   # tarball with its sha256; build.sh fetches core, gcloud-deps, bq, alpha
   # and beta from it and checks each against it, so this pin covers them.
   url: "https://dl.google.com/dl/cloudsdk/channels/rapid/components-v{{version}}.json"
-  sha256: "0e9b47a0d0fad501ea0ab6a222b5c566aa82484fb290885ceae72d1585574268"
+  sha256: "242ecc082000906061638ee668fbed68c6f9ca83aa03e73cb1adf15abe2a7b93"
 dependencies:
   build: []
   host: []
