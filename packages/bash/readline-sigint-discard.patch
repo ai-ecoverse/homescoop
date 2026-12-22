@@ -1,6 +1,6 @@
 --- a/sig.c
 +++ b/sig.c
-@@ -701,6 +701,20 @@
+@@ -717,6 +717,20 @@
    if (interrupt_state == 0)
      ADDINTERRUPT;
  

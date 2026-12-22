@@ -4,17 +4,20 @@ builder: host
 # ladder-pr builds it twice and compares the package.tgz sha256.
 reproducible: true
 # renovate: datasource=github-releases depName=git/git extractVersion=^v(?<version>\d+\.\d+\.\d+)$
-version: "2.55.1"
+version: "2.56.1"
 npm: "@ai-ecoverse/wasm-git"
-summary: "Git 2.55 with git-remote-http(s) over homescoop libcurl"
+summary: "Git 2.56 with git-remote-http(s) over homescoop libcurl"
 source:
   url: "https://www.kernel.org/pub/software/scm/git/git-{{version}}.tar.xz"
-  sha256: "7bc345dba23c9089fa71bcf4e793d13d204fdc99b96abc118b3a29c18159eb16"
+  sha256: "f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
 dependencies:
   build: []
   host:
-    - "@ai-ecoverse/wasm-curl@8.22.0-9"
-    - "@ai-ecoverse/wasm-zlib@1.3.1-4"
+    - "@ai-ecoverse/wasm-curl@8.24.0-1"
+    - "@ai-ecoverse/wasm-zlib@1.4.0-1"
   run: []
 about:
   homepage: https://github.com/ai-ecoverse/homescoop/tree/main/packages/git
@@ -27,3 +30,5 @@ about:
     local, file:// and ssh transports need it, and git-sh-setup needs sed,
     so package.json lists @ai-ecoverse/wasm-bash and wasm-sed as
     peerDependencies "*" (one copy beside the user's own, bios#939).
+    Built with the patched emscripten 6.0.9 tree on emsdk 6.0.9's prebuilt
+    compilers (scripts/emscripten-tree.sh), as wasm-curl is.
