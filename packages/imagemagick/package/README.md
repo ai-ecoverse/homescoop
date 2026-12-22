@@ -146,7 +146,7 @@ the same.
 ## Licences
 
 `LICENSE` is ImageMagick's. `THIRD-PARTY-NOTICES.md` has the licences of the
-libraries `bin/magick.wasm` links statically, among them GNU libiconv 1.19
+libraries `bin/magick.wasm` links statically, among them GNU libiconv 1.19.1
 (LGPL-2.1-or-later, through libxml2) and Emscripten's runtime.
 
 The default font in `etc/fonts`, URW Nimbus Sans from gsfonts 8.11, is under

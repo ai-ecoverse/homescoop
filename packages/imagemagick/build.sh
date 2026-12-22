@@ -210,10 +210,10 @@ homescoop_notice "FreeType 2.13.3 (@ai-ecoverse/wasm-freetype), used under the F
   https://raw.githubusercontent.com/freetype/freetype/VER-2-13-3/docs/FTL.TXT 08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1
 homescoop_notice "libxml2 2.15.4 (@ai-ecoverse/wasm-libxml2)" \
   https://raw.githubusercontent.com/GNOME/libxml2/v2.15.4/Copyright 5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626
-ICONV_TB="$WORK/libiconv-1.19.tar.gz"
-homescoop_fetch https://mirrors.kernel.org/gnu/libiconv/libiconv-1.19.1.tar.gz 88dd96a8c0464eca144fc791ae60cd31cd8ee78321e67397e25fc095c4a19aa6 "$ICONV_TB"
-tar xzf "$ICONV_TB" -C "$WORK" libiconv-1.19/COPYING.LIB
-homescoop_notice "GNU libiconv 1.19 (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL-2.1-or-later; source and build: homescoop packages/libiconv (recipe.yaml, build.sh), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libiconv" "$WORK/libiconv-1.19/COPYING.LIB" -
+ICONV_TB="$WORK/libiconv-1.19.1.tar.gz"
+homescoop_fetch https://mirrors.kernel.org/gnu/libiconv/libiconv-1.19.1.tar.gz 9a06844846d664d7122161700c10a64480d7c7bcead3091925a785b38c91edab "$ICONV_TB"
+tar xzf "$ICONV_TB" -C "$WORK" libiconv-1.19.1/COPYING.LIB
+homescoop_notice "GNU libiconv 1.19.1 (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL-2.1-or-later; source and build: homescoop packages/libiconv (recipe.yaml, build.sh), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libiconv" "$WORK/libiconv-1.19.1/COPYING.LIB" -
 homescoop_notice_emscripten
 
 # kit_ldflags <kit> <flags>: write <kit>/ldflags.txt with every file the link
