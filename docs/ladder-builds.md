@@ -39,11 +39,12 @@ rebuilds when it changes.
 
 ## CI: one workflow (`ladder-build.yml`)
 
-Everything CI does is in [`.github/workflows/ladder-build.yml`](../.github/workflows/ladder-build.yml);
-the weekly `renovate-audit.yml` only checks Renovate's pins and files an issue ([renovate.md](renovate.md)).
+Everything CI does is in [`.github/workflows/ladder-build.yml`](../.github/workflows/ladder-build.yml),
+except for two files that publish nothing: `wasi-pnpm-cargo-test.yml` runs the patched pnpm crates' own tests (below),
+and the weekly `renovate-audit.yml` only checks Renovate's pins and files an issue ([renovate.md](renovate.md)).
 npm trusted publishing is bound to that file name (`fledgling.workflow`,
 and the provenance check's `PUBLISH_WORKFLOWS` in
-`scripts/cert-review/repack-input.mjs`), so there is one file and nothing to
+`scripts/cert-review/repack-input.mjs`), so there is one publishing file and nothing to
 re-trust. It runs [slicc-shared-web's pipeline](https://github.com/ai-ecoverse/slicc-shared-web#pipeline)
 as a reusable workflow for lint, tests and the dual review.
 
@@ -174,6 +175,15 @@ runs `agent-loop.mjs` once a day (8 installs) and on a dispatch with
 publishes: `publish`'s `if` refuses it (`merge-queue.test.mjs` checks this).
 `scripts/test/stress-agent-fixture.test.mjs`
 checks the lockfile's importers on every pull request, inside `ci`.
+
+**The patched pnpm crates' own tests** have a workflow file of their own,
+[`wasi-pnpm-cargo-test.yml`](../.github/workflows/wasi-pnpm-cargo-test.yml).
+It runs on a pull request that changes wasi-pnpm's `recipe.yaml` or `patches/`, applies the patches to the
+pinned source and runs the unit tests of every crate they change, with
+cargo-nextest as upstream does (`scripts/wasi-pnpm-cargo-test.sh`). It holds
+no secret and publishes nothing. `ci` doesn't need it, so read its result
+before merging a wasi-pnpm patch or bump. `renovate.json` turns automerge off
+for wasi-pnpm's upstream version for that reason.
 
 **The erofs-layer fixture** (`scripts/test/unkernel-runtime-packages.test.mjs`)
 puts a small layer through `scripts/erofs-layer.sh` under a umask of 077 and

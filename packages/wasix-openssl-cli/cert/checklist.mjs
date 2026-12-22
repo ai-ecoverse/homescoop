@@ -1,3 +1,4 @@
+import { checkPublicChains, publicChainsScript } from './lib/public-chains.mjs';
 import { checkVersionA } from './lib/release.mjs';
 import { passPhraseSteps } from './lib/terminal.mjs';
 
@@ -54,6 +55,8 @@ printf 'hello\\n' | openssl base64`);
   assert.equal(roots.status, 0, show(roots));
   assert.match(roots.stdout, /^[0-9a-f]{8}\.0: OK\n\s*1\d\d\n$/, `a Mozilla root verifies from SSL_CERT_DIR: ${show(roots)}`);
 
+  checkPublicChains(assert, (await sh(publicChainsScript)).stdout);
+
   const tls = await sh(`${PKI}
 openssl s_server -accept 4433 -cert leaf.pem -key leaf.key -naccept 1 -rev > srv.out 2> srv.err &
 for i in $(seq 100); do grep -q ACCEPT srv.out 2>/dev/null && break; sleep 0.1; done
@@ -94,5 +97,5 @@ openssl s_client -connect 127.0.0.1:4434 -CAfile other.pem -verify_return_error 
   assert.doesNotMatch(term.out, /sekrit/);
   const opened = await sh('openssl pkey -in typed.key -passin pass:sekrit -noout -text | head -1');
   assert.equal(opened.stdout, 'Private-Key: (384 bit)\n', show(opened));
-  console.log('wasix-openssl-cli checklist: version -a, a CA and leaf with x509 -text and verify, a Mozilla root from SSL_CERT_DIR, s_server/s_client on loopback, a refused chain, ENETUNREACH and an unknown name, speed ends, a typed pass phrase');
+  console.log('wasix-openssl-cli checklist: version -a, a CA and leaf with x509 -text and verify, a Mozilla root from SSL_CERT_DIR, public chains to removed roots refused and to a kept one verified, s_server/s_client on loopback, a refused chain, ENETUNREACH and an unknown name, speed ends, a typed pass phrase');
 }

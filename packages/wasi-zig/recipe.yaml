@@ -66,3 +66,6 @@ about:
     getcwd's is. 0029: zig build searches PWD's parents for build.zig, and
     zig fetch --save names a new build.zig.zon after the directory. 0030: a
     run step's setCwd is the program's directory.
+    0.16.0-25 (#2818): 0031: b.addOptions() and argument files over 30 KB
+    are renamed into the build cache, not hard linked: the root file system
+    has no hard links. Their names are hashes of their contents.

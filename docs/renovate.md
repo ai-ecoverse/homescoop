@@ -64,12 +64,14 @@ are all Renovate's and whose `recipe-sha` check failed on that head. For each,
 in a temporary worktree, it rebases onto main (so the branch's own scripts,
 which the `recipe-sha` job runs, are main's), runs the printed command for each
 touched recipe with `RECIPE_SHA_BASE=origin/main` (and, for an unkernel bump,
-`scripts/refresh-unkernel-meta.mjs`, and for an azure-cli bump,
-`scripts/refresh-azure-cli-lock.mjs`, both below), and commits only
+`scripts/refresh-unkernel-meta.mjs`, for an azure-cli bump,
+`scripts/refresh-azure-cli-lock.mjs`, and for a bump of tls-engine or
+wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, all below), and commits only
 `packages/<pkg>/recipe.yaml`, `package/package.json`, `package/README.md` and
 `README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
 and the images' `package/LICENSE`; for azure-cli also
-`packages/azure-cli/wheels.lock`) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
+`packages/azure-cli/wheels.lock`; for wasix-openssl-cli also
+`package/SOURCES.md`) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
 Renovate keeps rebasing the branch; a Renovate rebase drops the commit and the
 next run writes it again). It pushes with `--force-with-lease` against the head
 it read, so a push that races Renovate or a queued PR is refused and retried
@@ -236,6 +238,19 @@ them would hand, since only azure-cli's refresh may write its files.
 `scripts/test/azure-cli-lock-refresh.test.mjs` covers the refresh with a stub
 lock.py and a stub uv, and runs the real lock.py against stubbed PyPI, npm and
 uv, with no network.
+
+**A curl-cacert bump releases both packages that ship the roots.** tls-engine
+and wasix-openssl-cli pin the same `sources.roots`, and their builds check the
+date and sha256 in `package.json`, which nothing wrote before #2828. After the
+sha256 refresh, `node scripts/refresh-cacert-meta.mjs` (through `gate.mjs`,
+`cacert-meta: PASS`) writes the new date and sha256 to `slicc.tls.roots`,
+`homescoop.roots`, both READMEs, `SOURCES.md` and the recipe's notes, and gives
+each package its next `-N` (unless its upstream moved in the same PR). It fails
+closed, and writes nothing, when the two recipes' roots differ or a file doesn't
+name the old bundle. When the roots haven't moved it changes nothing. The
+certs' real chains then show whether a root they end in is gone; that stays with
+a person. `scripts/test/cacert-meta-refresh.test.mjs` runs a bump on the
+packages' own files.
 
 The PR run downloads the expanded URL and checks the PR branch's `sha256`
 (see above), and also refreshes sha256 in the host-build checkout. A bump whose patches no

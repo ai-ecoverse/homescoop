@@ -133,3 +133,11 @@ A rebuild of zig.wasm and lib/std with 0028 extended, and with 0029 and 0030. `c
 - **The published 0.16.0-23**: **FAIL** at the first new row. `zig build` in `kit/src/deep` exits 1 with `no build.zig file found, in the current directory or any parent directories` (`cert/meta.json`'s `negatives`).
 - **The same version, the later rows by hand**: `zig fetch --save` in `fetch-kit.2` names the new build.zig.zon `_`. A run step with `setCwd(b.path("."))` or `setCwd(b.path("assets"))`, from the project's root, fails with `failed to spawn and capture stdio from ./../.zig-cache/o/…: FileNotFound`, and an `addSystemCommand` with `setCwd` runs in the current directory instead.
 - **A stand-in for 0.16.0-24** (these patches, zig.wasm built without LLVM): the new rows pass on both kernels, up to the spec's first C program, which needs LLVM. The same project built by zig 0.16.0 for macOS gives the same output from the subdirectory.
+
+## 0.16.0-25: b.addOptions() and long argument files on the root file system (homescoop#2818, 2026-12-22)
+
+A rebuild with 0031, which changes only `lib/std`. `cert/options.mjs` runs as root and as gina. It ran on slicc-kernel's Node entry (users enforce, in-memory root), on 1.134.3 (the cert kernel) and 1.207.0, through a throwaway ctx. CI's cert job runs it on the PR's build in Chrome.
+
+- **The published 0.16.0-24**: **FAIL** at the first row, on both kernels, with `failed to link temporary file into '.zig-cache/c/…/options.zig': PermissionDenied` (`cert/meta.json`'s `negatives`).
+- **0031 in `Options.zig` only**: **FAIL** at the long arguments, with `failed linking tmp file .zig-cache/args/…: PermissionDenied`.
+- **The published 0.16.0-24 with 0031's `lib/std`**: PASS on both kernels.

@@ -410,3 +410,23 @@ The base is homescoop origin/main f3b8bcf4, with a `host-run.sh` build (emsdk 4.
 
 - **Without the bits nothing changes.** With `crypto.getRandomValues` and `Date.now` replaced by fixed sequences, an engine client and an engine server were run against each other for every pair of flags from -1 to 15 (289 pairs, 144 of them handshakes, which is every combination released callers can pass). 4.3.0-2 and 4.3.0-3 send the same bytes, return the same results and refuse the same pairs in all 289.
 - **4.3.0-3 as built:** version-range 21/21, and engine-api 19/19, client-api 42/42, server-api 62/62, keylog 19/19, pkcs8 31/31 and public-chains 31/31. The changed rows of client-api, server-api and keylog (64 and 128 as unknown bits) pass on 4.3.0-2 too.
+
+## 4.3.0-4: the roots Mozilla removed (homescoop#2828; 2026-12-22)
+
+Only `dist/roots.der` changes, from curl's cacert-2026-09-25.pem (121 roots) to cacert-2026-12-03.pem (113). `cert/chains/` gains a real chain to each of the eight roots that went, as `openssl s_client -showcerts` got it from the CA's own test site on 2026-12-22, and `removed-roots.pem`, those roots' certificates from the old bundle. Three of the test sites' leaves have expired (Buypass stopped issuing in October 2025, Certigna's ran out in September 2026), so each chain has its own `verifyAt`.
+
+- **The published 4.3.0-3** (`npm pack @ai-ecoverse/wasm-tls-engine@4.3.0-3`, sha256 11aaf5ac04ba47b7abf668b79ca01bb4a91a976834ebc63baba18616f8cf990b) trusts all eight. `node --test packages/tls-engine/cert/lib/public-chains.mjs` fails 9 of 40, and the 31 rows from before pass:
+
+```text
+✖ the eight removed roots are recorded once each, and none is in roots.der, by SHA-256
+  AssertionError [ERR_ASSERTION]: removed roots still in 4.3.0-3's roots.der
+✖ quovadis-root-ca-1-g3.chain-demos.digicert.com (a rsa-2048 leaf under QuoVadis Root CA 1 G3, rsa-4096; Mozilla bug 2088266): …
+  AssertionError [ERR_ASSERTION]: 4.3.0-3's roots.der
+  +   flags: 0,
+  +   ret: 0
+  -   flags: 8,
+  -   ret: 1
+ℹ tests 40  ℹ pass 31  ℹ fail 9
+```
+
+- **The root is what decides:** each row also adds the removed root back to the same store, and the same chain then verifies from `tls_chain_verify` and in a session on both versions. So a row can't pass because its chain is broken or expired.

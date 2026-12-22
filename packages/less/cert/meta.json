@@ -18,6 +18,19 @@
     "pty +/needle: starts at line 42 with the match highlighted, line 41 not shown",
     "pty secure build (--with-secure): '!' gives 'Command not available', q still quits",
     "cert/lessopen.mjs (668.0.0-7, homescoop#1484): LESSOPEN '|cat %s' and '|tr a-z A-Z < %s' feed less through the shims' popen, an empty pipe falls back to the file, a LESSOPEN that prints a file name shows that file, '|xz -dc %s' shows an .xz file's text on a pty through less -F with no 'may be a binary file', LESSCLOSE runs after each ('closed <file> -'), and '!' is still 'Command not available'; in the secure build an OSC 8 link with LESS_OSC8_file/LESS_OSC8_ANY set runs no handler, either by a second mouse click (--mouse) or by ^O^O, both say 'Command not available', and LESSOPEN still works afterwards. 668.0.0-5 and -6 ignore LESSOPEN and LESSCLOSE (NEGATIVE.md)",
-    "cert/metachars.mjs (homescoop#1592): on a pty '|', 'v' and ':e' each give 'Command not available' with no '|mark:' or 'Examine:' prompt; LESSOPEN '|cat %s' with LESSCLOSE shows a file named 'q;touch PWNED' on a pty and as a filter, LESSCLOSE logs the name unchanged, and no PWNED is left; with LESSMETACHARS=x (no quoting) the same command does make PWNED. 668.0.0-6 never runs LESSOPEN, so it fails the LESSCLOSE rows (NEGATIVE.md)"
+    "cert/metachars.mjs (homescoop#1592): on a pty '|', 'v' and ':e' each give 'Command not available' with no '|mark:' or 'Examine:' prompt; LESSOPEN '|cat %s' with LESSCLOSE shows a file named 'q;touch PWNED' on a pty and as a filter, LESSCLOSE logs the name unchanged, and no PWNED is left; with LESSMETACHARS=x (no quoting) the same command does make PWNED. 668.0.0-6 never runs LESSOPEN, so it fails the LESSCLOSE rows (NEGATIVE.md)",
+    "cert/links.mjs (668.0.0-9): the bytes less -R -F -X writes to a pty, as root and as a user (cone). Unchanged: SGR, 256-colour and RGB colours, bold, hyperlinks ended by ESC \\ or BEL, with id= and other parameters, with a 3000-character URL and with non-ASCII characters in the URL, links around coloured text, and what ls --hyperlink=always --color=always writes; overstruck bold and underline still show. A link with a control byte in its parameters or its URL and an unfinished link are shown as text, and a shell's prompt marks leave no text. A search match inside a link and a sideways scroll leave the link as it is. 668.0.0-8 fails the control-byte rows (NEGATIVE.md)"
+  ],
+  "patches": {
+    "osc8-checks.patch": "links.mjs: with -R, less checks hyperlinks the way upstream's newest code does and shows invalid ones as text; 668.0.0-8 fails its rows (NEGATIVE.md)",
+    "secure-lessopen.patch": "lessopen.mjs: LESSOPEN and LESSCLOSE run in the secure build, and no LESS_OSC8_* handler does; 668.0.0-6 fails its rows (NEGATIVE.md). metachars.mjs: LESSOPEN and LESSCLOSE get a quoted file name"
+  },
+  "negatives": [
+    {
+      "version": "668.0.0-8",
+      "specs": ["links.mjs"],
+      "expect": "root: a control byte in the parameters is shown as text: row 1 of 64",
+      "why": "668.0.0-8 checks hyperlinks less strictly"
+    }
   ]
 }
