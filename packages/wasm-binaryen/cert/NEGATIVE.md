@@ -13,7 +13,7 @@ From slicc-kernel 1.93.0 the kernel's Node lockdown hides `process` from the wor
   ```text
   AssertionError: bin/wasm-opt.wasm lacks the slicc credential library (import slicc_cred_js, export slicc_cred_euid; homescoop#459)
   ```
-  `check-slicc-cred.mjs` says the same about all 8 tools: none of them names `slicc_cred_js`. **This is a link check only (#1071).** The library changes what a program sees when it asks who it runs as, and no binaryen tool asks: d03c25ea's `src/` has no `getuid`, `geteuid` or `st_uid`. So 132.0.0-2 behaves the same, and its output files belong to the user who ran the tool, as 132.0.0-3's do. 132.0.0-3 passes on 1.110.7 and on the 1.92.0 row.
+  `check-slicc-cred.mjs` says the same about all 8 tools: none of them names `slicc_cred_js`. **This is a link check only (#1071).** The library changes what a program sees when it asks who it runs as, and no binaryen tool asks: d03c25ea's `src/` has no `getuid`, `geteuid` or `st_uid`, and nothing calls the home-directory lookup in the bundled LLVM, which has one. So 132.0.0-2 behaves the same, and its output files belong to the user who ran the tool, as 132.0.0-3's do. 132.0.0-3 passes on 1.110.7 and on the 1.92.0 row.
 - **Link.** The link is `-O3 -g`. `-g` keeps the wasm import and export names, which `check-slicc-cred` needs; at `-g2` or `-O3` alone emcc minifies them, and `-sASSERTIONS=1` trips "shell environment detected" in the kernel's worker. The DWARF and the name section are then stripped with `llvm-objcopy`, so -3, like -2, has no name section. Sizes: wasm-opt.wasm is 11.1 MB of code (-2: 9.6 MB). The tarball is 19 MB (-2: 17 MB), 82 MB unpacked (-2: 74 MB).
 - **Build paths.** Binaryen keeps its assertions in Release (`BYN_ENABLE_ASSERTIONS`), so `__FILE__` put the absolute work-dir source path into each wasm's data. build.sh passes `-ffile-prefix-map` for the source and build dirs. build.sh and `node-entry.mjs` both fail on any `/home/`, `/Users/`, `/__w/` or `/private/var/` in a tool wasm. Two local builds in different work dirs gave byte-identical tarballs.
 
@@ -97,4 +97,4 @@ On 132.0.0-7 the same command fails with `passed on 132.0.0-7, so the row proves
 **What stays a link check in `node-entry.mjs`:**
 
 - the credential library (see 132.0.0-3 above). `tools.mjs --expect old` on 132.0.0-2 passes the owner row too;
-- slicc-env.js in place of Emscripten's `USER=web_user` placeholders. No binaryen tool reads `USER`, `LOGNAME`, `HOME` or `PATH`.
+- slicc-env.js in place of Emscripten's `USER=web_user` placeholders. No binaryen tool reads `USER`, `LOGNAME`, `HOME` or `PATH` (`HOME` only appears in that same unused lookup).
