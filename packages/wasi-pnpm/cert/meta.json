@@ -39,7 +39,10 @@
     "12.9.1-22 (homescoop#1187), cert/modes.mjs as bob also under umask 000, 002 and 027 (lib/a.js and package.json 666, 664, 640; bin/tool 755, 755, 750/751), and in each of the five projects again after rm -rf node_modules and pnpm install --offline from the store the first install wrote under 022: the same modes, no read or write bit the umask clears",
     "12.9.1-22 (homescoop#1187), cert/sweep.mjs as bob: a leftover big_pacquet-stage_* (an update over a 500-mode entry) and its .pacquet-stage-leftovers record are removed after chmod -R u+w by a downgrade to big@1.0.0 (an install that changes the tree), by pnpm install --force, by the install of a hoisted workspace whose member pkgs/p1 updated big, and after pnpm add big@2.0.0; an unrecorded old_pacquet-stage_1_2_3 survives; a record that names a symlink to ~/precious, or a path through a symlinked directory, deletes neither ~/precious/keep.txt nor ~/precious2/x_pacquet-stage_1_2_3/keep.txt",
     "12.9.1-22 (homescoop#1187), cert/workspace.mjs as bob: a pnpm-workspace.yaml with packages/a and packages/b (a workspace:* dependency on a and a file: dependency on ../../local) installs with --offline (packages/b/node_modules/a links to ../../a, link:../a in the lockfile); pnpm -r run hello runs both members' scripts; npm run in packages/b runs its scripts and reads a through the link; pnpm remove local drops it from b's package.json and node_modules and keeps a; the workspace installs again",
-    "12.9.1-22 (homescoop#1187): swap-edges.mjs, large-package.mjs, update-readers.mjs, sweep.mjs and updates.mjs also run on slicc-kernel 1.132.1 (extra_kernels), below 0010's old 1.134.3 gate, where a directory rename copies the tree"
+    "12.9.1-22 (homescoop#1187): swap-edges.mjs, large-package.mjs, update-readers.mjs, sweep.mjs and updates.mjs also run on slicc-kernel 1.132.1 (extra_kernels), below 0010's old 1.134.3 gate, where a directory rename copies the tree",
+    "12.9.1-23 (patches/0015), cert/global-settings.mjs as root and as bob: in a folder with a pnpm-workspace.yaml of its own, pnpm add, install, update, outdated, list, root, bin, prefix and remove with -g (and npm i -g, npm install -g) use the user's settings (~/.npmrc with a scope and its token, pnpm config set, pnpm_config_*), write nothing into the folder, install none of its configDependencies and don't trip over a broken workspace file or a pnpmfile; a project install in the same folder uses the project's settings",
+    "12.9.1-23 (patches/0016), cert/root-workspace.mjs as root and as bob, started in a workspace: pnpm -C, --dir and --prefix to a folder without a package.json, with add, install, install -r, update, prune, dedupe, rebuild, remove, purge and clean, work in that folder and leave the name and sha256 of every file under /node_modules as they were; so does a plain cd into a folder without a package.json, inside and outside a workspace; pnpm in / still reads /pnpm-workspace.yaml and /package.json. test/e2e/protected-paths.test.mjs: the same with bios's protected paths",
+    "12.9.1-23, cert/in-place-update.mjs, cert/base-set.mjs, cert/global.mjs and cert/layers.mjs: 12.9.1-22 replaced by this version while an install runs, and back: store, lockfile, node_modules and global packages carry over without a new download; bios's own installs (the base set, /opt/agent and /opt/user, global packages) as root and as bob"
   ],
   "patches": {
     "0001-parking-lot-core-nightly.patch": "install.mjs: pnpm.wasm has no 'Parking not supported on this platform' (NEGATIVE.md: the build without 0001 has it and fails there; the installs, 30 and 200 packages three times, didn't make a lock park in the harness either way), and the installs finish without a trap; build.sh refuses the parker too",
@@ -53,7 +56,9 @@
     "0010-gated-hoisted-swap.patch": "update-readers.mjs: the updated package is never seen half there where directory renames are cheap; large-package.mjs: a 1200-file update finishes; deps-restorer's unit tests pass (633), with upstream's RemoveExisting test rewritten for the new order; test/pnpm-host.test.mjs covers the host's version check",
     "0011-hoisted-swap-on-every-kernel.patch": "swap-edges.mjs: an update over an entry pnpm can't unlink leaves node_modules/big a complete 1.0.0 or 2.0.0 on every kernel (12.9.1-19 on slicc-kernel 1.132.1 leaves lib/ deleted); deps-restorer's unit tests pass; swap-edges.mjs, large-package.mjs, update-readers.mjs, sweep.mjs and updates.mjs run on slicc-kernel 1.132.1 too (extra_kernels)",
     "0012-leftover-stages-warn-and-sweep.patch": "swap-edges.mjs: the leftover of an undeletable old tree is named on stderr by the update and by every install that still can't delete it, and the first install after chmod -R u+w removes it and its record, with the default and a custom modulesDir; only recorded entries are deleted (a real package named like a stage, and unrecorded stage-named directories, survive); deps-restorer's unit tests (635) cover the record, the sweep, record lines leaving the modules directory or through a symlink; sweep.mjs: a downgrade, install --force, a hoisted workspace and pnpm add sweep the record, and recorded symlinks never reach what they point at",
-    "0013-wasi-link-permission-error-falls-back.patch": "import-auto.mjs: package-import-method=auto (by flag and by env over slicc.env's copy) falls back to copy when OPFS answers link with EPERM, where 12.9.1-21 failed with os error 63; hardlink still fails, as upstream"
+    "0013-wasi-link-permission-error-falls-back.patch": "import-auto.mjs: package-import-method=auto (by flag and by env over slicc.env's copy) falls back to copy when OPFS answers link with EPERM, where 12.9.1-21 failed with os error 63; hardlink still fails, as upstream",
+    "0015-global-commands-skip-the-folder-workspace.patch": "global-settings.mjs: -g commands use the user's settings in a folder with a workspace file, and a project install there the project's (12.9.1-22 fails, NEGATIVE.md); global.mjs and in-place-update.mjs: global packages of 12.9.1-22 stay",
+    "0016-wasm-root-is-not-a-workspace.patch": "root-workspace.mjs: pnpm -C, --dir and --prefix to a folder without a package.json leave every file under /node_modules alone (12.9.1-22 empties it as root, NEGATIVE.md), and pnpm in / still uses /pnpm-workspace.yaml; test/e2e/protected-paths.test.mjs: the same commands on a kernel with protected paths"
   },
   "extra_kernels": [
     {
@@ -66,6 +71,36 @@
         "sweep.mjs",
         "updates.mjs"
       ]
+    },
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.209.1",
+      "why": "npm's latest slicc-kernel when 12.9.1-23 was built",
+      "specs": [
+        "global-settings.mjs",
+        "root-workspace.mjs",
+        "global.mjs",
+        "base-set.mjs",
+        "layers.mjs",
+        "in-place-update.mjs"
+      ]
+    }
+  ],
+  "negatives": [
+    {
+      "version": "12.9.1-22",
+      "specs": [
+        "global-settings.mjs"
+      ],
+      "expect": "root: pnpm add -g dep@1.0.0 takes the settings from ~/.npmrc",
+      "why": "12.9.1-22 reads the current folder's workspace file for a global command"
+    },
+    {
+      "version": "12.9.1-22",
+      "specs": [
+        "root-workspace.mjs"
+      ],
+      "expect": "root: in /root/one: pnpm -C /root/new add dep: a file under /node_modules is still there",
+      "why": "12.9.1-22 takes / for the workspace and removes the packages in /node_modules"
     }
   ]
 }
