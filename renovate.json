@@ -837,12 +837,12 @@
       "allowedVersions": ">=713"
     },
     {
-      "description": "LLVM's tags are llvmorg-21.1.8, which reads as a prerelease without extractVersion, so no update was ever offered. Stay on 21.x until wasi-zig moves: wasi-llvm is the LLVM that wasi-zig and wasi-rustc link, and Zig 0.16 needs LLVM 21.",
+      "description": "LLVM's tags are llvmorg-21.1.8, which reads as a prerelease without extractVersion, so no update was ever offered. Stay on 22.x until wasi-zig moves: wasi-llvm is the LLVM that wasi-zig links, and Zig 0.17 needs LLVM 22.",
       "matchDepNames": [
         "llvm/llvm-project"
       ],
       "extractVersion": "^llvmorg-(?<version>\\d+\\.\\d+\\.\\d+)$",
-      "allowedVersions": "/^21\\./"
+      "allowedVersions": "/^22\\./"
     },
     {
       "description": "microsoft/typescript-go is archived: TypeScript 7.1 and later are developed in microsoft/TypeScript and published as typescript on npm, as 7.0.2 was. A bump also has to move the recipe's source.url to that repository, so its refresh fails until a person does.",
