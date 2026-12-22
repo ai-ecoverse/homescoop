@@ -646,7 +646,7 @@ engine-v0.1.51 reads a file's settings from the closest `.impeccable/config.json
 
 - **0.1.51-1** passes.
 - **0.1.50-1** fails cert/nearest.mjs at its second row: from the parent folder, `repo-a/src/app.css` also gets `overused-font`, which repo-a's own config ignores.
-- cert/checklist.mjs's relative `detect dirty.html` from `/home/site` now leaves out `overused-font`, which the spec has just ignored in `/home/.impeccable/config.json`. The earlier assertion, that the finding is there, fails with 0.1.51-1.
+- cert/checklist.mjs's relative `detect dirty.html` from `/home/site` now leaves out `overused-font`, which the spec has just ignored in `/home/.impeccable/config.json`. The earlier assertion, that the finding is there, fails with 0.1.51-1. The spec then removes the rule, sees the finding again, and deletes `/home/.impeccable`: CI runs every spec in one kernel, and with that config left behind cert/cwd.mjs's `/home/impcwd/site` loses its `overused-font` too (CI run 50968996636 at aca42c1b).
 
 ### loop connect --mcp-only with several accounts (cert/mcp.mjs)
 
