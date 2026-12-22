@@ -2,7 +2,7 @@ name: wasi-zig
 builder: host
 reproducible: true
 # renovate: datasource=github-releases depName=ziglang/zig
-version: "0.16.0"
+version: "0.17.1"
 npm: "@ai-ecoverse/wasi-zig"
 summary: "Zig 0.16.0 with LLVM 21 for slicc WASI (command zig; zig cc / c++)"
 source:
