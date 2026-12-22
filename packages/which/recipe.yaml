@@ -2,12 +2,12 @@
 name: which
 builder: host
 # renovate: datasource=git-tags depName=https://git.savannah.gnu.org/git/which.git extractVersion=^v?(?<version>.*)$
-version: "2.23"
+version: "2.26"
 npm: "@ai-ecoverse/wasm-which"
 summary: "GNU which for slicc wasm realm"
 source:
   url: "https://mirrors.kernel.org/gnu/which/which-{{version}}.tar.gz"
-  sha256: "a2c558226fc4d9e4ce331bd2fd3c3f17f955115d2c00e447618a4ef9978a2a73"
+  sha256: "758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2"
 dependencies:
   build: []
   host: []

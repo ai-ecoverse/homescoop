@@ -324,12 +324,19 @@ export async function audit(deps, look, { width = 8, now = Date.now(), ask = osv
 
 const count = ({ findings, security = [], waiting = [] }) => findings.length + security.length + waiting.length;
 
-export function plan(report, open, run) {
+export function workedOn({ name }, prs) {
+  const [, recipe, dep] = /^(\S+) \((.*)\)$/.exec(name) ?? [];
+  return prs.filter(({ title, author, files }) => files.some((f) => f.path === `packages/${recipe}/recipe.yaml`) && (author.login !== 'app/renovate' || title.includes(` ${dep} `))).map((p) => `#${p.number}`);
+}
+
+export function plan(report, open, run, prs = []) {
   const issue = open.find((i) => i.title === ISSUE_TITLE);
   if (report && !count(report)) return issue ? { action: 'close', number: issue.number, body: `Every pin is fine again: ${run}` } : { action: 'none' };
   const section = (title, list = []) => (list.length ? `## ${title}\n\n${list.map((f) => `- **${f.name}**: ${f.problem}`).join('\n')}\n\n` : '');
+  const idle = (list = []) => list.filter((f) => !workedOn(f, prs).length);
+  const going = new Map([...(report?.security ?? []), ...(report?.waiting ?? [])].map((f) => [f.name, workedOn(f, prs)]).filter(([, by]) => by.length));
   const body = report
-    ? `${section('Security fixes that wait for a tick', report.security)}${section('Updates that have waited for a tick for more than 30 days', report.waiting)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes that wait for a tick', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -410,7 +417,8 @@ function gh(...args) {
 
 function file(report, run) {
   const open = JSON.parse(gh('issue', 'list', '--state', 'open', '--search', `in:title "${ISSUE_TITLE}"`, '--json', 'number,title'));
-  const { action, number, body } = plan(report, open, run);
+  const prs = JSON.parse(gh('pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number,title,author,files'));
+  const { action, number, body } = plan(report, open, run, prs);
   if (action === 'create') gh('issue', 'create', '--title', ISSUE_TITLE, '--body', body);
   if (action === 'edit') gh('issue', 'edit', String(number), '--body', body);
   if (action === 'close') gh('issue', 'close', String(number), '--comment', body);

@@ -47,7 +47,7 @@ export default async function (ctx) {
 
   let r = await buf(['--version']);
   assert.equal(r.status, 0, out(r));
-  assert.equal(r.stdout.trim(), '1.73.0');
+  assert.equal(r.stdout.trim(), '1.76.0');
   for (const [plugin, version] of [
     ['protoc-gen-go', /^protoc-gen-go v1\.\d+\.\d+$/],
     ['protoc-gen-go-grpc', /^protoc-gen-go-grpc 1\.\d+\.\d+$/],

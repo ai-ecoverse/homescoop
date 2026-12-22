@@ -1,0 +1,56 @@
+--- a/libc-top-half/musl/src/locale/iconv.c
++++ b/libc-top-half/musl/src/locale/iconv.c
+@@ -198,8 +198,51 @@
+ }
+ 
+ /* Adapt as needed */
+-#define mbrtowc_utf8 mbrtowc
+-#define wctomb_utf8 wctomb
++static size_t mbrtowc_utf8(wchar_t *restrict wc, const char *restrict src, size_t n, mbstate_t *restrict st)
++{
++	const unsigned char *s = (const void *)src;
++	unsigned c = *s, k = c<0xe0 ? 2 : c<0xf0 ? 3 : 4, i;
++	(void)st;
++	if (c-0xc2 > 0xf4-0xc2) return -1;
++	if (n < 2) return -2;
++	if (c==0xe0 && s[1]<0xa0 || c==0xed && s[1]>0x9f
++	 || c==0xf0 && s[1]<0x90 || c==0xf4 && s[1]>0x8f) return -1;
++	c &= 0x7f>>k;
++	for (i=1; i<k; i++) {
++		if (i == n) return -2;
++		if (s[i]-0x80U >= 0x40) return -1;
++		c = c<<6 | s[i]-0x80;
++	}
++	*wc = c;
++	return k;
++}
++
++static size_t wctomb_utf8(char *s, unsigned c)
++{
++	if (c < 0x80) {
++		*s = c;
++		return 1;
++	}
++	if (c < 0x800) {
++		*s++ = 0xc0 | c>>6;
++		*s = 0x80 | c&0x3f;
++		return 2;
++	}
++	if (c < 0xd800 || c-0xe000 < 0x2000) {
++		*s++ = 0xe0 | c>>12;
++		*s++ = 0x80 | c>>6&0x3f;
++		*s = 0x80 | c&0x3f;
++		return 3;
++	}
++	if (c-0x10000 < 0x100000) {
++		*s++ = 0xf0 | c>>18;
++		*s++ = 0x80 | c>>12&0x3f;
++		*s++ = 0x80 | c>>6&0x3f;
++		*s = 0x80 | c&0x3f;
++		return 4;
++	}
++	return -1;
++}
+ 
+ static unsigned legacy_map(const unsigned char *map, unsigned c)
+ {
