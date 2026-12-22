@@ -6,9 +6,9 @@ fetched by sha256. It follows Pyodide's scipy build.
 
 - `lib/libf2c.a`: static and **PIC** (the ehpic tree's legacy wasm exceptions,
   as scipy's side modules), built from CLAPACK 3.2.1's `F2CLIBS/libf2c` with
-  Pyodide's patches 0001–0007 on wasix-sysroot 2025.9.30-38. 0005 leaves
-  `c_abs`/`z_abs` to OpenBLAS (`@ai-ecoverse/wasix-openblas`), so the two
-  link together. `lib/pkgconfig/f2c.pc` has a relocatable prefix.
+  Pyodide's patches on wasix-sysroot 2025.9.30-38. It leaves `c_abs`/`z_abs`
+  to OpenBLAS (`@ai-ecoverse/wasix-openblas`), so the two link together.
+  `lib/pkgconfig/f2c.pc` has a relocatable prefix.
 - `include/f2c.h`: the header f2c output is compiled against (hoodmane/f2c's).
 - `share/f2c/src`: the f2c translator's source (hoodmane/f2c `caa9abc`, f2c
   20240504). It's a **host tool**, so `bin/build-f2c.sh [<out-dir>]` builds it

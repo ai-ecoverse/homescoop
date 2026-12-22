@@ -1,0 +1,86 @@
+--- a/F2CLIBS/libf2c/exit_.c
++++ b/F2CLIBS/libf2c/exit_.c
+@@ -23,7 +23,7 @@
+ extern void f_exit(void);
+ #endif
+ 
+- void
++ int
+ #ifdef KR_headers
+ exit_(rc) integer *rc;
+ #else
+@@ -34,6 +34,7 @@
+ 	f_exit();
+ #endif
+ 	exit(*rc);
++	return 0;
+ 	}
+ #ifdef __cplusplus
+ }
+--- a/F2CLIBS/libf2c/f77_aloc.c
++++ b/F2CLIBS/libf2c/f77_aloc.c
+@@ -8,7 +8,7 @@
+ 
+ #ifdef KR_headers
+ extern char *malloc();
+-extern void exit_();
++extern int exit_();
+ 
+  char *
+ F77_aloc(Len, whence) integer Len; char *whence;
+@@ -20,7 +20,7 @@
+ #ifdef __cplusplus
+ extern "C" {
+ #endif
+-extern void exit_(integer*);
++extern int exit_(integer*);
+ #ifdef __cplusplus
+ 	}
+ #endif
+--- a/F2CLIBS/libf2c/getarg_.c
++++ b/F2CLIBS/libf2c/getarg_.c
+@@ -10,11 +10,11 @@
+ */
+ 
+ #ifdef KR_headers
+-VOID getarg_(n, s, ls) ftnint *n; char *s; ftnlen ls;
++int getarg_(n, s, ls) ftnint *n; char *s; ftnlen ls;
+ #define Const /*nothing*/
+ #else
+ #define Const const
+-void getarg_(ftnint *n, char *s, ftnlen ls)
++int getarg_(ftnint *n, char *s, ftnlen ls)
+ #endif
+ {
+ 	extern int xargc;
+@@ -30,6 +30,7 @@
+ 		*s++ = *t++;
+ 	for( ; i<ls ; ++i)
+ 		*s++ = ' ';
++	return 0;
+ 	}
+ #ifdef __cplusplus
+ }
+--- a/F2CLIBS/libf2c/getenv_.c
++++ b/F2CLIBS/libf2c/getenv_.c
+@@ -24,10 +24,10 @@
+  */
+ 
+ #ifdef KR_headers
+- VOID
++ int
+ getenv_(fname, value, flen, vlen) char *value, *fname; ftnlen vlen, flen;
+ #else
+- void
++ int
+ getenv_(char *fname, char *value, ftnlen flen, ftnlen vlen)
+ #endif
+ {
+@@ -56,6 +56,7 @@
+  add_blanks:
+ 	while(vlen-- > 0)
+ 		*value++ = ' ';
++	return 0;
+ 	}
+ #ifdef __cplusplus
+ }

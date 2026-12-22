@@ -35,7 +35,7 @@ unset CCC_OVERRIDE_OPTIONS WASIXCC_MODULE_KIND WASIXCC_INCLUDE_CPP_SYMBOLS || tr
 # PIC objects for scipy's side modules (the ehpic tree; C, so no EH code).
 export WASIXCC_RUN_WASM_OPT=no WASIXCC_PIC=yes WASIXCC_WASM_EXCEPTIONS=legacy
 
-echo "== wasix-f2c: libf2c patches (Pyodide's, via py-scipy)"
+echo "== wasix-f2c: libf2c patches"
 for p in "$HOMESCOOP_PKG"/patches/libf2c/000*.patch; do
   echo "   $(basename "$p")"
   patch -d "$CLAPACK" -p1 --batch --no-backup-if-mismatch -s <"$p"
@@ -64,7 +64,7 @@ cp "$LIBF2C/sysdep1.h0" "$LIBF2C/sysdep1.h"
 MAP="-ffile-prefix-map=$CLAPACK=/clapack"
 JOBS="${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 echo "== wasix-f2c: libf2c.a"
-make -C "$LIBF2C" -j"$JOBS" CC=wasixcc CFLAGS="-O2 -fPIC -I. -DNO_BLAS_WRAP -DSkip_f2c_Undefs $MAP" \
+make -C "$LIBF2C" -j"$JOBS" CC=wasixcc CFLAGS="-O2 -fPIC -I. -DNO_BLAS_WRAP -DSkip_f2c_Undefs -DREAL=float $MAP" \
   AR=wasixar ARCH=wasixar ARCHFLAGS=cr RANLIB=wasixranlib libf2c.a >"$B/libf2c.log" 2>&1 || { tail -40 "$B/libf2c.log" >&2; exit 1; }
 
 DEST="$HOMESCOOP_PKG/package"

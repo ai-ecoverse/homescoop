@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { probeContext } from '../wasix-lib-cert-context.mjs';
 import { probeLdflags, probeLink } from '../wasix-lib-cert-link.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -91,4 +92,24 @@ test("every wasix-lib-cert package's probes have valid ldflags, and wasix-openbl
   const ob = Object.fromEntries(metas)['wasix-openblas'].probes;
   assert.deepEqual(ob.find((x) => x.name === 'obprobe').ldflags, WHOLE);
   assert.equal(ob.find((x) => x.name === 'obblock').ldflags, undefined, 'obblock links as a consumer would: pkg-config flags only');
+});
+
+test('a spec runs a command as root or as a user it adds (#1876)', async () => {
+  const calls = [];
+  const kernel = {
+    run: async (argv, o) => (calls.push([argv, o]), { status: 0, stdout: '', stderr: '' }),
+    users: { add: async (user) => ({ uid: 1000, gid: 1000, home: `/home/${user.name}`, ...user }) },
+  };
+  const ctx = probeContext(kernel);
+  assert.equal(ctx.assert, assert);
+  assert.deepEqual(await ctx.addUser({ name: 'fio' }), { uid: 1000, gid: 1000, home: '/home/fio', name: 'fio' });
+  assert.deepEqual(await ctx.run(['p']), { status: 0, stdout: '', stderr: '' });
+  await ctx.run(['p', 'x'], { cwd: '/home/fio', env: { A: '1' }, stdin: 'in', user: 'fio' });
+  await ctx.run(['p'], { user: 0 });
+  assert.deepEqual(calls, [
+    [['p'], { cwd: '/home', env: {}, stdin: undefined }],
+    [['p', 'x'], { cwd: '/home/fio', env: { A: '1' }, stdin: 'in', user: 'fio' }],
+    [['p'], { cwd: '/home', env: {}, stdin: undefined, user: 0 }],
+  ]);
+  assert.match(harness, /const ctx = probeContext\(kernel\);/);
 });

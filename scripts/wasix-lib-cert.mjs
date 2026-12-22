@@ -14,12 +14,12 @@
 // --fatal-warnings, so an ABI mismatch (wasm-ld's "function signature
 // mismatch", which links a trapping stub) fails the cert. --kernel-dir uses a
 // local slicc-kernel build.
-import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { probeContext } from './wasix-lib-cert-context.mjs';
 import { probeLdflags, probeLink } from './wasix-lib-cert-link.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -105,7 +105,7 @@ try {
   };
   for (const need of meta.needs) await copyTree(join(nm, 'node_modules', need), `/node_modules/${need}`);
   await copyTree(probes, `/node_modules/${name}-probes`);
-  const ctx = { assert, run: (argv, o = {}) => kernel.run(argv, { cwd: o.cwd || '/home', env: o.env || {}, stdin: o.stdin }) };
+  const ctx = probeContext(kernel);
   for (const spec of readdirSync(join(pkgDir, 'cert')).filter((f) => f.endsWith('.mjs')).sort()) {
     try {
       await (await import(pathToFileURL(join(pkgDir, 'cert', spec)).href)).default(ctx);
