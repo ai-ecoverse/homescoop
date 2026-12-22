@@ -1,0 +1,162 @@
+global: a global command reads a workspace file only in pnpm's home folder (homescoop)
+
+`pnpm add -g`, `remove -g`, `update -g`, `outdated -g`, `list -g`,
+`root -g`, `bin -g` and `prefix -g` act on the user's global packages, not
+on the folder they run in. Their settings come from the command line, the
+environment, the user's .npmrc and config.yaml, and a pnpm-workspace.yaml in
+pnpm's home folder (PNPM_HOME). They no longer read the current folder's
+pnpm-workspace.yaml, install its configDependencies or run its pnpmfile.
+The settings a global package's build scripts need come from the global
+packages folder.
+
+Upstream: the -g part of pnpm 12.23.0's "global commands no longer load
+configuration from the current directory", written for 12.9.1.
+removeWhen: pnpm >= 12.23.0.
+
+--- a/pnpm/crates/cli/src/cli_args/dispatch.rs
++++ b/pnpm/crates/cli/src/cli_args/dispatch.rs
+@@ -2,7 +2,7 @@ pub(crate) use context::{
+     CommandFuture, CommandLoaders, CommandLocations, RunCtx, WorkspaceInvocation,
+ };
+ 
+-pub(super) use configuration::{apply_update_config, seed_config};
++pub(super) use configuration::{apply_global_update_config, apply_update_config, seed_config};
+ 
+ use super::{
+     cli_command::{CliArgs, CliCommand},
+@@ -22,7 +22,7 @@ use crate::{
+ use configuration::{
+     ConfigTarget, ProjectSelectors, RunAnchors, RunSetup, StoreUse, apply_color_override,
+     apply_location_overrides, apply_project_selectors, apply_run_output_config,
+-    warn_fast_path_config,
++    pnpm_home_has_no_workspace_file, warn_fast_path_config,
+ };
+ use miette::{Context, IntoDiagnostic};
+ use pnpm_config::{ColorMode, Config, Host, default_pnpm_home_dir};
+@@ -280,7 +280,7 @@ impl CliArgs {
+     ) -> miette::Result<&'static mut Config> {
+         let ConfigTarget { anchor, is_global, store_use } = *target;
+         let cfg = store_use.load(|place_store| {
+-            self.load_config_at(anchor, place_store, config_overrides)
++            self.load_config_at(anchor, is_global, place_store, config_overrides)
+         })?;
+         let config =
+             self.finalize_run_config(cfg, anchor, is_global, config_overrides, setup, anchors)?;
+@@ -295,12 +295,13 @@ impl CliArgs {
+     fn load_config_at(
+         &self,
+         anchor: &Path,
++        is_global: bool,
+         place_store: bool,
+         config_overrides: &ConfigOverrides,
+     ) -> miette::Result<Config> {
+         let mut seed = seed_config(
+             self.paths.npmrc_auth_file.as_deref(),
+-            self.paths.ignore_workspace,
++            self.paths.ignore_workspace || (is_global && pnpm_home_has_no_workspace_file()),
+             config_overrides,
+         );
+         seed.skip_store_dir_resolution = !place_store;
+--- a/pnpm/crates/cli/src/cli_args/dispatch/configuration.rs
++++ b/pnpm/crates/cli/src/cli_args/dispatch/configuration.rs
+@@ -348,6 +348,20 @@ pub(in super::super) async fn apply_update_config(
+     prepare_config::<CliReporter>(config, dir).await
+ }
+ 
++pub(in super::super) async fn apply_global_update_config(
++    config: &mut Config,
++) -> miette::Result<()> {
++    if let Some(global_pkg_dir) = config.global_pkg_dir.clone() {
++        crate::config_deps::run_update_config_hooks::<CliReporter>(config, &global_pkg_dir).await?;
++    }
++    Ok(())
++}
++
++pub(super) fn pnpm_home_has_no_workspace_file() -> bool {
++    default_pnpm_home_dir::<Host>()
++        .is_none_or(|home| !home.join(pnpm_workspace::WORKSPACE_MANIFEST_FILENAME).is_file())
++}
++
+ pub(super) fn warn_fast_path_config(config_overrides: &ConfigOverrides, config: &Config) {
+     warn_shared_workspace_lockfile_outside_workspace(
+         config_overrides.shared_workspace_lockfile(),
+--- a/pnpm/crates/cli/src/cli_args/dispatch_query.rs
++++ b/pnpm/crates/cli/src/cli_args/dispatch_query.rs
+@@ -20,7 +20,7 @@ use super::{
+     clean::CleanArgs,
+     config::{ConfigArgs, ConfigGetAliasArgs, ConfigSetAliasArgs, ConfigSubcommand},
+     deprecate::DeprecateArgs,
+-    dispatch::{CommandFuture, RunCtx, apply_update_config},
++    dispatch::{CommandFuture, RunCtx, apply_global_update_config, apply_update_config},
+     dist_tag::DistTagArgs,
+     docs::DocsArgs,
+     doctor::{DoctorArgs, DoctorOutcome},
+@@ -134,6 +134,14 @@ pub(super) fn audit<'a>(ctx: &RunCtx<'a>, args: AuditArgs) -> miette::Result<Com
+ }
+ 
+ pub(super) fn list<'a>(ctx: &RunCtx<'a>, args: ListArgs) -> miette::Result<CommandFuture<'a>> {
++    if args.global {
++        let config = (ctx.loaders.global_config)()?;
++        let dir = ctx.locations.dir;
++        return Ok(Box::pin(async move {
++            apply_global_update_config(config).await?;
++            args.run(config, dir, false).await
++        }));
++    }
+     let config = (ctx.loaders.config)()?;
+     let dir = ctx.locations.dir;
+     let recursive = ctx.workspace.recursive;
+--- a/pnpm/crates/cli/src/cli_args/dispatch_query/maintenance.rs
++++ b/pnpm/crates/cli/src/cli_args/dispatch_query/maintenance.rs
+@@ -35,7 +35,8 @@ pub(in super::super) fn bin<'a>(
+     ctx: &RunCtx<'a>,
+     args: BinArgs,
+ ) -> miette::Result<CommandFuture<'a>> {
+-    args.run(ctx.locations.dir, (ctx.loaders.config)()?)?;
++    let config = if args.global { (ctx.loaders.global_config)()? } else { (ctx.loaders.config)()? };
++    args.run(ctx.locations.dir, config)?;
+     Ok(Box::pin(std::future::ready(Ok(()))))
+ }
+ 
+@@ -56,7 +57,8 @@ pub(in super::super) fn root<'a>(
+     ctx: &RunCtx<'a>,
+     args: RootArgs,
+ ) -> miette::Result<CommandFuture<'a>> {
+-    args.run(ctx.locations.dir, (ctx.loaders.config)()?)?;
++    let config = if args.global { (ctx.loaders.global_config)()? } else { (ctx.loaders.config)()? };
++    args.run(ctx.locations.dir, config)?;
+     Ok(Box::pin(std::future::ready(Ok(()))))
+ }
+ 
+@@ -64,7 +66,8 @@ pub(in super::super) fn prefix<'a>(
+     ctx: &RunCtx<'a>,
+     args: PrefixArgs,
+ ) -> miette::Result<CommandFuture<'a>> {
+-    args.run(ctx.locations.dir, (ctx.loaders.config)()?)?;
++    let config = if args.global { (ctx.loaders.global_config)()? } else { (ctx.loaders.config)()? };
++    args.run(ctx.locations.dir, config)?;
+     Ok(Box::pin(std::future::ready(Ok(()))))
+ }
+ 
+--- a/pnpm/crates/cli/src/cli_args/global/install.rs
++++ b/pnpm/crates/cli/src/cli_args/global/install.rs
+@@ -244,7 +244,7 @@ pub(super) fn global_group_config(
+     // decisions) instead.
+     cfg.dangerously_allow_all_builds = false;
+     cfg.allow_builds.clear();
+-    if let Some((_, settings)) = WorkspaceSettings::find_and_load(global_pkg_dir)
++    if let Some(settings) = WorkspaceSettings::load_at(global_pkg_dir)
+         .map_err(miette::Report::new)
+         .wrap_err("load global allowBuilds")?
+     {
+--- a/pnpm/crates/cli/src/cli_args/pre_command/input.rs
++++ b/pnpm/crates/cli/src/cli_args/pre_command/input.rs
+@@ -305,7 +305,7 @@ impl SwitchInput {
+             color: args.output.presentation.color.or_else(|| {
+                 args.output.presentation.no_color.then_some(ColorMode::Never)
+             }),
+-            ignore_workspace: args.paths.ignore_workspace,
++            ignore_workspace: args.paths.ignore_workspace || is_global(&args.command),
+         }
+     }
+ 
