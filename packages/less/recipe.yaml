@@ -19,6 +19,9 @@ sources:
     version: "6.5"
     url: "https://mirrors.kernel.org/gnu/ncurses/ncurses-{{version}}.tar.gz"
     sha256: "136d91bc269a9a5785e5f9e980bc76ab57428f604ce3e5a5a90cebc767971cc6"
+inputs:
+  - scripts/musl-regcomp.sh
+  - "scripts/musl-patches/**"
 dependencies:
   build: []
   host: []
@@ -36,3 +39,4 @@ about:
     and secure-lessopen.patch, so LESSOPEN and LESSCLOSE run (homescoop#1484).
     Packaging -9: osc8-checks.patch, so -R checks hyperlinks the way
     upstream's newest code does and shows invalid ones as text.
+    Packaging -10: uses musl's current regcomp (scripts/musl-regcomp.sh).
