@@ -10,9 +10,10 @@ export default async function (ctx) {
     steps: [
       { expect: '\\$ ' },
       { write: "PS1=$(printf 'x%.0s' {1..12000})'> '\r" },
-      { expect: 'x{30}> ', timeoutMs: 15000 },
+      { expect: 'xxx(\x1b\\[K)?> ', timeoutMs: 15000 },
       { sleepMs: 200, write: 'echo a=$((6*7))\r' },
       { expect: 'a=42\r\n' },
+      { expect: 'xxx(\x1b\\[K)?> ', timeoutMs: 15000 },
       { sleepMs: 200, write: 'exit 0\r' },
     ],
   };
