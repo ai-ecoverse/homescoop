@@ -619,3 +619,39 @@ engine-v0.1.50 removes `AUTONOMY_DIRECTIVE_CHECK` ("Ignore harness defaults clai
 Under Node's WASI, `detect --json` over cert/stress.mjs's 600-page site prints the same 15,274 findings, byte for byte, from 0.1.49-1 and 0.1.50-1, and both end at 81920 kB (80 MiB). Over the site twice (1200 pages) both grow to 127808 kB with the same output. The heap stays at 80 MiB.
 
 engine-v0.1.50 adds no `std::process::id()` call outside tests. The cache's new writer calls `write_atomic`, whose temp name takes `std::process::id()`; on wasm it sits behind the same return and never runs.
+
+## 0.1.51-1: loop listen refuses, Vue component previews, the closest config (cert/listen.mjs, cert/vue.mjs, cert/nearest.mjs, cert/mcp.mjs, cert/checklist.mjs, test/e2e/vue.test.mjs, 2026-12-22)
+
+The runs below are the specs themselves on the kernel's Node entry (`createNodeKernel`, users enforce, wasm-coreutils and wasm-bash installed): slicc-kernel 1.134.3, the cert kernel, for cert/, and 1.207.0 with slicc-jsh 0.64.0's `node` for test/e2e/vue.test.mjs. They compare the published 0.1.50-1 (`npm pack @ai-ecoverse/wasi-impeccable@0.1.50-1`, tarball sha256 9108b5f1…2dc057, `bin/impeccable.wasm` 1840bc3a…df28bb8) with a local `host-run.sh` build of 0.1.51-1 (tarball sha256 b9e1f637…5b8a61f, `bin/impeccable.wasm` a996f988…ad9a38). In CI the cert specs run in Chrome.
+
+### loop listen (cert/listen.mjs)
+
+- **0.1.51-1** passes.
+- **0.1.50-1** fails at the first row: `loop listen` prints loop's usage (rc 1), which names no `listen`.
+- **A 0001 without the gate** doesn't compile for wasm: loop_listen.rs uses account's session (`impeccable_account`), base64, `ureq::rustls` and the native `tls_config`, none of which the cli has there (11 errors).
+
+### Vue component previews (cert/vue.mjs, test/e2e/vue.test.mjs)
+
+- **0.1.51-1** passes both, on the cert kernel without node and on 1.207.0 with it.
+- **0.1.50-1** fails cert/vue.mjs at the fallback row (no `previewFallback`: it ignores `IMPECCABLE_LIVE_VUE_COMPONENT`) and every test of vue.test.mjs.
+- **A 0001 without vue_component.rs's hunk** (std's `Command`, `impeccable.wasm` b72d48ea…b24906) passes cert/vue.mjs, where there is no node either way, and fails every test of vue.test.mjs. With node and the compiler both there, `live-wrap` still answers:
+
+```text
+"previewFallback":{"from":"vue-component","error":"unsupported_vue_component_preview","reason":"Vue compiler unavailable: operation not supported on this platform. Install @vue/compiler-sfc in the app."}
+```
+
+### The closest config (cert/nearest.mjs, cert/checklist.mjs)
+
+engine-v0.1.51 reads a file's settings from the closest `.impeccable/config.json` at or above it, short of `$HOME` and of the enclosing `.git`, and falls back to the working directory's. This is upstream's behaviour, pinned as upstream has it.
+
+- **0.1.51-1** passes.
+- **0.1.50-1** fails cert/nearest.mjs at its second row: from the parent folder, `repo-a/src/app.css` also gets `overused-font`, which repo-a's own config ignores.
+- cert/checklist.mjs's relative `detect dirty.html` from `/home/site` now leaves out `overused-font`, which the spec has just ignored in `/home/.impeccable/config.json`. The earlier assertion, that the finding is there, fails with 0.1.51-1.
+
+### loop connect --mcp-only with several accounts (cert/mcp.mjs)
+
+The new rows guard 0001 and pass with 0.1.50-1 too: three Claude Code accounts in `$HOME`, Loop in both Applications folders and `CLAUDE_CONFIG_DIR`. 0.1.51's connect writes the MCP entry into each of those accounts and registers Chrome's relay; on WASI it refuses before any of that.
+
+### The heap
+
+cert/stress.mjs passes with 0.1.51-1: six rounds over the 600-page site end at exactly 80 MiB with 0 traps (8 to 17 s each), and the 1200-page run at 122 MiB with 0 traps.

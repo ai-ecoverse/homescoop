@@ -100,7 +100,8 @@ body { font-family: Inter, Arial, sans-serif; color: #000; background: #fff; }
   assert.equal(relDetect.status, 2, `relative detect from /home/site should exit 2; stderr=${relDetect.stderr}`);
   const relFindings = JSON.parse(relDetect.stdout);
   const relIds = new Set(relFindings.map((f) => f.antipattern));
-  assert.ok(relIds.has('overused-font'), `relative detect findings=${[...relIds].join(',')}`);
+  assert.ok(relIds.has('low-contrast') && relIds.has('ai-color-palette'), `relative detect findings=${[...relIds].join(',')}`);
+  assert.ok(!relIds.has('overused-font'), `the ignore in /home/.impeccable/config.json covers /home/site: ${[...relIds].join(',')}`);
   // 0.1.12-4 reported these as /dirty.html.
   const relFiles = [...new Set(relFindings.map((f) => f.file))];
   assert.deepEqual(relFiles, ['/home/site/dirty.html'], `relative detect files=${relFiles.join(',')}`);

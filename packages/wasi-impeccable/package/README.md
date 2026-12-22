@@ -41,6 +41,9 @@ opens on (`line 1: …`, `line` in `--json`, a SARIF `region`).
 Since 0.1.35 `detect --json` prints nothing when a target could not be
 scanned (a missing file, a URL, `--cdp`), so its output never reads as zero
 findings; a partial scan still prints the findings it has.
+Since 0.1.51 `detect` and the edit hook take a file's settings from the
+closest `.impeccable/config.json` above it, so a scan from a parent folder
+follows each project's own.
 **Fixes** (`detect --fix`, since 0.1.38): the mechanical findings `detect`
 itself reports (gradient text, dark glows, radial halos and spotlights,
 extreme negative tracking, the grid background) are rewritten through the
@@ -144,7 +147,10 @@ server detached on the kernel's loopback; the engine is built for
 `live-poll`, reach it. A page in slicc cannot reach it yet: that needs
 slicc-kernel's `dial` (slicc-kernel#103) and slicc-bios routing
 `localhost:<port>` to it (slicc-bios#92). Svelte live sessions need node and
-refuse.
+refuse. Since 0.1.51 `IMPECCABLE_LIVE_VUE_COMPONENT=1` previews and accepts a
+Vue component with the app's own `@vue/compiler-sfc`. That needs `node`
+(`@ai-ecoverse/slicc-jsh`); without either one, the selection gets the
+ordinary preview in its source file.
 Since 0.1.35 Apply (the staged copy edits a page sends) goes only to the
 chat agent running live mode and never starts an agent CLI: with no chat
 session polling it answers `Apply needs your chat agent: start live mode in
@@ -196,7 +202,9 @@ and so do `loop connect` and `loop disconnect` since 0.1.23,
 `loop status` since 0.1.24 and `loop connect --upgrade` / `--check`
 since 0.1.41. Since 0.1.37 upstream adds a line after that
 error naming `loop connect --mcp-only`; this build's `--mcp-only` refuses,
-so it prints the error alone. `designer` (since 0.1.37: the person's own
+so it prints the error alone. `loop listen` (since 0.1.51), which wakes an
+agent when a Loop card is answered, needs the sign-in and refuses.
+`designer` (since 0.1.37: the person's own
 coding agent as Loop's designer for Live) refuses as upstream does off
 macOS: `impeccable designer works with Impeccable Loop, which runs on
 macOS.`, and so does `designer --wait` (since 0.1.41). Use

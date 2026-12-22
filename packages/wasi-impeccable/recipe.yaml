@@ -516,3 +516,23 @@ about:
     cache's writer reaches write_atomic's only behind the wasm return).
     Under Node's WASI detect --json over the stress site ends at 80 MiB
     with the same findings as 0.1.49-1, so the heap stays at 80 MiB.
+    0.1.51-1: 0001 rebased onto engine-v0.1.51 by a three-way merge. GNU
+    patch -F0 rejected hunks of the cli's Cargo.toml (its new ureq is loop
+    listen's, native only), lib.rs (the new loop_listen module),
+    loop_connect.rs (loop_account finds Loop in either Applications folder)
+    and the context crate's http.rs (tls_config is public now). New and
+    gated: loop listen, which holds a WebSocket open under the account's
+    stored session, with rustls over a CONNECT tunnel, so it refuses with
+    "needs Impeccable account sign-in" before it reads its arguments
+    (cert/listen.mjs); and loop connect's Chrome relay registration, the
+    mcp crate's, reached only past the --mcp-only and macOS refusals
+    (cert/mcp.mjs adds several Claude Code accounts). New and working:
+    Vue component previews (IMPECCABLE_LIVE_VUE_COMPONENT=1), whose compiler
+    helper runs node through wasix-command, with slicc-jsh's node and the
+    app's @vue/compiler-sfc (test/e2e/vue.test.mjs), else upstream's fallback
+    to the source preview (cert/vue.mjs). detect and the hook read each
+    file's closest .impeccable/config.json (cert/nearest.mjs). Studio
+    artifacts, the site-approval cards, journeys' answers and the Pro
+    engine fallback are mcp and account code, native. No new crates for
+    wasm; the new std::process::id() calls are in tests or native code. The
+    heap stays at 80 MiB (cert/stress.mjs).

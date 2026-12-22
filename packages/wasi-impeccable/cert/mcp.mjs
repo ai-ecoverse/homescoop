@@ -72,4 +72,29 @@ export default async function ({ run, write, read, assert }) {
     assert.equal(r.stdout, '', show(verb, r));
   }
   assert.deepEqual(await ls(H), ['.claude.json', '.codex', '.copilot', '.gemini', '.keep', 'bin', 'tools', 'xdg']);
+
+  const M = '/home/impmcpmany';
+  const APP = 'Impeccable Loop.app/Contents';
+  const plist = '<?xml version="1.0"?>\n<plist version="1.0"><dict><key>CFBundleShortVersionString</key><string>0.3.0</string><key>ImpeccableServer</key><string>https://api.impeccable-staging.style</string></dict></plist>\n';
+  const kept = {
+    [`${M}/.claude.json`]: claudeJson,
+    [`${M}/.claude/settings.json`]: '{}\n',
+    [`${M}/.claude-work/.claude.json`]: claudeJson,
+    [`${M}/.claude-work/settings.json`]: '{"theme":"dark"}\n',
+    [`${M}/.claude-home/settings.json`]: '{}\n',
+    [`${M}/Applications/${APP}/Info.plist`]: plist,
+    [`${M}/Applications/${APP}/MacOS/loop-hook`]: '#!/bin/sh\n',
+    [`/Applications/${APP}/Info.plist`]: plist,
+    [`/Applications/${APP}/MacOS/loop-hook`]: '#!/bin/sh\n',
+    [`${M}/bin/claude`]: '#!/bin/sh\n',
+  };
+  for (const [path, text] of Object.entries(kept)) await write(path.slice(1), text);
+  const accounts = { HOME: M, PATH: `${M}/bin:/usr/bin:/bin` };
+  await refuses('loop connect --mcp-only (three Claude Code accounts, Loop in both Applications folders)', [], accounts);
+  await refuses('loop connect --mcp-only --agent claude (three accounts)', ['--agent', 'claude'], accounts);
+  await refuses('loop connect --mcp-only --agent claude (CLAUDE_CONFIG_DIR)', ['--agent', 'claude'], { ...accounts, CLAUDE_CONFIG_DIR: `${M}/.claude-work` });
+  for (const [path, text] of Object.entries(kept)) assert.equal(await read(path), text, `${path} is unchanged`);
+  assert.deepEqual(await ls(M), ['.claude', '.claude-home', '.claude-work', '.claude.json', 'Applications', 'bin'], 'no ~/.impeccable, no browser host manifest');
+  assert.deepEqual(await ls(`${M}/.claude-home`), ['settings.json']);
+  assert.deepEqual(await ls(`${M}/.claude-work`), ['.claude.json', 'settings.json']);
 }
