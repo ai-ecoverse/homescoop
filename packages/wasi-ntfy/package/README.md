@@ -25,12 +25,13 @@ The build is reproducible.
 On seven, `slicc ntfy setup` gives `ntfy` its token for the gateway
 (`@ai-ecoverse/wasi-slicc` 1.96.0 or later; slicc-cli's
 [Webhooks with ntfy](https://github.com/ai-ecoverse/slicc-cli#webhooks-with-ntfy)).
-SLICC gets the calling kernel user its own `tk_` token (`subscribe`,
-`publish` and `hooks`), and `slicc` writes `default-host`
-(`https://ntfy.sliccy.ai`) and `default-token` into
-`~/.config/ntfy/client.yml` (`$XDG_CONFIG_HOME/ntfy/client.yml` when that
-is set) with mode 0600. The file's other settings stay as they are. It never
-prints the token, and `--rotate` replaces it; hooks keep working.
+SLICC gets the calling kernel user its own gateway token (`subscribe`,
+`publish` and `hooks`) and seals it in seven's vault. `slicc` writes
+`default-host` (`https://ntfy.sliccy.ai`) and a sealed `fnox_proxy_…`
+placeholder as `default-token` into `~/.config/ntfy/client.yml`
+(`$XDG_CONFIG_HOME/ntfy/client.yml` when that is set) with mode 0600. The
+file's other settings stay as they are. It never prints the token, and
+`--rotate` replaces it; hooks keep working.
 `slicc ntfy hook add <name>` makes a webhook URL and prints only the URL.
 The hook's messages arrive on the topic `<name>` (or `--topic`). With
 `--secret` or `--secret-file`, the gateway checks the sender's GitHub,
@@ -44,10 +45,9 @@ slicc ntfy setup
 echo "$secret" | slicc ntfy hook add github --secret-file -   # give the URL to GitHub
 ```
 
-Don't keep a token for `ntfy.sliccy.ai` in seven's vault. The gateway is a
-protected origin in slicc-browsers' catalog, so the vault doesn't fill a
-placeholder sent there, and a vault token passed as `NTFY_TOKEN` or
-`--token` doesn't work. Use the `client.yml` token from `slicc ntfy setup`.
+Root adds the vault policy that `slicc ntfy setup` prints. While the vault
+is locked or that policy is missing, `ntfy`'s requests are refused and
+`ntfy sub` keeps retrying.
 
 After setup, `ntfy` needs no URL or token. Subscribe, and turn every message
 into a `webhook` lick for the cone (the lick needs
@@ -78,7 +78,7 @@ To keep a subscriber running across reloads, add its topic and command to
 
 ```yaml
 default-host: https://ntfy.sliccy.ai
-default-token: tk_…
+default-token: fnox_proxy_…
 subscribe:
   - topic: github
     command: 'agent send cone --lick=webhook --source github "$NTFY_RAW"'
