@@ -36,7 +36,7 @@ What else is different:
 
 - **Signatures carry a short note**, for example `manu=2,2.5+1.12,0,0`: made by GnuPG 2.5 with libgcrypt 1.12. The last two numbers stand for the CPU and the operating system, and are 0 (unknown) in this package. To leave the note out, put `compatibility-flags no-manu` in `~/.gnupg/gpg.conf`.
 - **Decrypting with `-o FILE`** needs write access to FILE's folder, not just to FILE. If FILE is a symbolic link, the decrypted file replaces the link.
-- **Kyber and v6 keys** are new, and older versions can't use them. With a v6 key in your keyring, `gpg -k` fails in older versions.
+- **Kyber and v6 keys** are new, and older versions can't use them. With a v6 key in your keyring, `gpg -k` fails in older versions. They also don't find about 1 in 85 of the Ed448 signing keys made with 2.5; the key is still there and works again in 2.5.
 
 ## 2.4.9-18
 

@@ -937,7 +937,7 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "wasix-gnupg stays below libgcrypt 1.12.5, which names the key files of some Curve448 encryption keys differently: gpg then lists such a key, made with an earlier version, as missing. A newer libgcrypt needs a step that finds the old names first (homescoop#2893).",
+      "description": "wasix-gnupg stays below libgcrypt 1.12.5, which names the key files of some Curve448 keys (cv448 and ed448) differently: gpg then lists such a key, made with an earlier libgcrypt, as missing. A newer libgcrypt needs a step that finds the old names first (homescoop#2893).",
       "matchDepNames": [
         "libgcrypt"
       ],

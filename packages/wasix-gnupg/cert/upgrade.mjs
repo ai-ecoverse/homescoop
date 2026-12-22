@@ -1,4 +1,4 @@
-import { accounts, secrets, shell, versions } from './lib/versions.mjs';
+import { accounts, generateOld, secrets, shell, versions } from './lib/versions.mjs';
 
 const KEYS = [
   { name: 'ed25519', pw: '', primary: 'ed25519', sub: 'cv25519' },
@@ -52,7 +52,7 @@ export default async function upgrade(ctx) {
       await v.old();
       await ok(`rm -rf ${home} ~/m; mkdir -m 700 ${home} ~/m; printf '%s' "${TEXT}" > ~/m/t; printf 'personal-digest-preferences SHA512 SHA384\\ncert-digest-algo SHA512\\nkeyid-format 0xlong\\n' > ${home}/gpg.conf; printf 'default-cache-ttl 600\\n' > ${home}/gpg-agent.conf`);
       for (const k of KEYS) {
-        await ok(`${gpg(k.pw)} --quick-gen-key "${k.name} <${k.name}@example.org>" ${k.primary} sign,cert never 2>/dev/null`);
+        await generateOld({ sh, ok }, `${gpg(k.pw)} --quick-gen-key "${k.name} <${k.name}@example.org>" ${k.primary} sign,cert never`, k.primary);
         fpr[k.name] = /^fpr:{9}([0-9A-F]+):/m.exec(await ok(`gpg --batch --with-colons -k ${k.name}@example.org 2>/dev/null`))?.[1];
         await ok(`${gpg(k.pw)} --quick-add-key ${fpr[k.name]} ${k.sub} encr never`);
       }

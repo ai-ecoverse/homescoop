@@ -1,5 +1,5 @@
 import { secretKey } from './lib/keys.mjs';
-import { accounts, secrets, shell, versions } from './lib/versions.mjs';
+import { accounts, generateOld, secrets, shell, versions } from './lib/versions.mjs';
 
 const CURVES = [
   ['ed25519', 'cv25519'],
@@ -8,6 +8,7 @@ const CURVES = [
 ];
 const CIPHERS = ['3DES', 'CAST5', 'IDEA', 'BLOWFISH', 'TWOFISH', 'AES', 'CAMELLIA128'];
 const CV448 = [2, 3].map((first) => [`cv448-0${first}`, first]);
+const ED448 = [2, 3, 0x40];
 const TEXT = 'an old message';
 const LIST = 'gpg --batch --with-colons --with-keygrip -K 2>/dev/null';
 const gpg = (pw) => `gpg --batch --yes --no-tty --trust-model always --pinentry-mode loopback --passphrase "${pw}"`;
@@ -24,12 +25,12 @@ export default async function legacy(ctx) {
     await v.old();
     await ok(`mkdir -m 700 ${home} ~/m; printf '%s' "${TEXT}" > ~/m/t; printf 'line one\\nline two\\n' > ~/m/lines`);
     for (const [primary, sub] of [...CURVES, ['secp256k1', 'secp256k1']]) {
-      await ok(`${gpg('')} --quick-gen-key "${primary} <${primary}@example.org>" ${primary} sign,cert never 2>/dev/null`);
+      await generateOld({ sh, ok }, `${gpg('')} --quick-gen-key "${primary} <${primary}@example.org>" ${primary} sign,cert never`, primary);
       const fpr = /^fpr:{9}([0-9A-F]+):/m.exec(await ok(`gpg --batch --with-colons -k ${primary}@example.org 2>/dev/null`))?.[1];
       await ok(`${gpg('')} --quick-add-key ${fpr} ${sub} encr never && ${gpg('')} -r ${fpr} -o ~/m/${primary}.gpg -e ~/m/t && ${gpg('')} -u ${fpr} -o ~/m/${primary}.sig -b ~/m/t`);
     }
     for (const [name, first] of CV448) {
-      await ctx.write(`${user.home}/m/${name}.key`, secretKey(`${name} <${name}@example.org>`, { cv448StartsWith: first }));
+      await ctx.write(`${user.home}/m/${name}.key`, secretKey(`${name} <${name}@example.org>`, { sub: 'cv448', first }));
       await ok(`${gpg('')} --import ~/m/${name}.key 2>/dev/null && ${gpg('')} -r ${name}@example.org -o ~/m/${name}.gpg -e ~/m/t`);
     }
     for (const c of CIPHERS) {
@@ -41,9 +42,18 @@ export default async function legacy(ctx) {
     const had = secrets(listed);
     assert.deepEqual([...had.values()], Array(2 * (CURVES.length + 1 + CV448.length)).fill(true));
     const files = await ok(`cd ${home}/private-keys-v1.d && sha256sum *.key`);
+    const ed = shell(ctx, user, `${user.home}/ed448`);
+    await ed.ok(`mkdir -m 700 ${user.home}/ed448`);
+    for (const first of ED448) {
+      await ctx.write(`${user.home}/m/ed448.key`, secretKey(`ed448-${first} <ed448-${first}@example.org>`, { sub: 'ed448', first }));
+      await ed.ok(`${gpg('')} --import ~/m/ed448.key 2>/dev/null`);
+    }
+    await ed.ok('gpgconf --kill gpg-agent');
 
     await v.now();
     assert.equal(await ok(LIST), listed, `${v.upstream} finds every secret key 2.4.9-18 stored, also cv448 keys whose public key starts with 02 or 03 (libgcrypt from 1.12.5 looks for those under another name)`);
+    assert.deepEqual([...secrets(await ed.ok(LIST)).values()], Array(2 * ED448.length).fill(true), `${v.upstream} finds ed448 keys whose public key starts with 02, 03 or 40`);
+    await ed.ok('gpgconf --kill gpg-agent');
     for (const [name] of CV448) await decrypts(`${name}.gpg`, `${v.upstream} decrypts with ${name}, imported by 2.4.9-18`);
     for (const [primary, sub] of CURVES) {
       await decrypts(`${primary}.gpg`, `${v.upstream} decrypts what 2.4.9-18 encrypted to a ${sub} key`);
@@ -75,7 +85,7 @@ export default async function legacy(ctx) {
     await v.old();
     assert.equal(await ok(LIST), listed, '2.4.9-18 still finds every secret key');
     await decrypts('secp256k1.gpg', 'back on 2.4.9-18, the secp256k1 key decrypts');
-    await ok('gpgconf --kill gpg-agent; cd; rm -rf old restored m');
+    await ok('gpgconf --kill gpg-agent; cd; rm -rf old restored ed448 m');
   } finally {
     await v.now();
   }

@@ -153,5 +153,5 @@ Run on slicc-kernel's Node entry (1.208.0 and 1.196.0, users enforce, in-memory 
 - **`renew.mjs` on 2.4.9-18:** FAIL: the agent isn't restarted, so the passphrase it holds still works.
 - **Four gpg runs at once (the race in `renew.mjs`), six rounds without `libassuan-wasi.patch`:** in five rounds, one run failed with `can't connect to the gpg-agent: End of file`.
 - **`agent-signals.mjs` without the main loop's timeout:** FAIL: the agent ignores SIGHUP and SIGTERM (homescoop#2866).
-- **`legacy.mjs` on a build with libgcrypt 1.12.5:** FAIL: the two cv448 keys whose public keys start with 02 and 03 are listed as missing (`#`) under another keygrip. Their files are still there. With 1.12.4 nothing is missing.
+- **`legacy.mjs` on a build with libgcrypt 1.12.5:** FAIL: the two cv448 keys whose public keys start with 02 and 03 are listed as missing (`#`) under another keygrip. Their files are still there. With 1.12.4 nothing is missing. The same goes for ed448 keys: that build misses 11 of 800 ed448 keys made by 2.5.25 with libgcrypt 1.12.4 (homescoop#2893).
 - **`heap.mjs` with the default 8 MiB stack for the agent's two monitor threads:** FAIL: gpg-agent's memory grows to 72.1 MiB in the rounds with 5 clients.

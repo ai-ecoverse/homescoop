@@ -32,7 +32,7 @@ test('wasix-gnupg: Renovate reads GnuPG and each library from gnupg.org\'s relea
   assert.deepEqual(found.map((p) => [p.depName, p.currentValue]).sort(), want.sort());
 });
 
-test('wasix-gnupg: libgcrypt stays below 1.12.5, which looks for some cv448 secret keys under another name', () => {
+test('wasix-gnupg: libgcrypt stays below 1.12.5, which looks for some Curve448 secret keys under another name', () => {
   const below = (v) => v.split('.').map(Number).reduce((a, n) => a * 1000 + n, 0) < 1012005;
   assert.ok(below(recipe.sources.libgcrypt.version));
   const [rule, ...more] = renovate.packageRules.filter((r) => r.allowedVersions && r.matchDepNames?.includes('libgcrypt'));

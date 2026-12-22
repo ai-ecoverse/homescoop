@@ -67,6 +67,16 @@ export const shell = ({ run, assert }, user, home) => {
   return { sh, ok };
 };
 
+export async function generateOld({ sh, ok }, command, curve) {
+  if (curve !== 'ed448') return ok(command);
+  for (let i = 0; i < 8; i++) {
+    const r = await sh(command);
+    if (r.status === 0) return r.stdout;
+    if (!/No secret key/.test(r.stderr)) throw new Error(`${command}: rc ${r.status}\n${r.stderr}`);
+  }
+  throw new Error(`${command}: no key in 8 tries`);
+}
+
 export const secrets = (colons) => {
   const keys = new Map();
   let have = false;

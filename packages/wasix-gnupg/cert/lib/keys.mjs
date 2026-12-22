@@ -22,15 +22,20 @@ const inverse = (a, m) => {
   return ((s0 % m) + m) % m;
 };
 
-function cv448(first) {
+const CURVE448 = {
+  cv448: { type: 'x448', algorithm: 18, oid: [3, 0x2b, 0x65, 0x6f], kdf: [3, 1, 10, 9], usage: 0x0c },
+  ed448: { type: 'ed448', algorithm: 22, oid: [3, 0x2b, 0x65, 0x71], kdf: [], usage: 0x20 },
+};
+
+function startingWith(first, type) {
   for (;;) {
-    const jwk = generateKeyPairSync('x448').privateKey.export({ format: 'jwk' });
+    const jwk = generateKeyPairSync(type).privateKey.export({ format: 'jwk' });
     const [q, d] = [jwk.x, jwk.d].map((x) => Buffer.from(x, 'base64url'));
     if (q[0] === first && d[0]) return { q: number(jwk.x), d: number(jwk.d) };
   }
 }
 
-export function secretKey(uid, { largerPrimeFirst = false, cv448StartsWith } = {}) {
+export function secretKey(uid, { largerPrimeFirst = false, sub, first } = {}) {
   const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048 });
   const jwk = privateKey.export({ format: 'jwk' });
   const [n, e, d] = [jwk.n, jwk.e, jwk.d].map(number);
@@ -46,11 +51,12 @@ export function secretKey(uid, { largerPrimeFirst = false, cv448StartsWith } = {
     return packet(2, head, Buffer.from([0, 10, 9, 16]), id, createHash('sha256').update(data).digest().subarray(0, 2), mpi(number(sig)));
   };
   const name = Buffer.from(uid);
-  const out = [packet(5, ...secret(pub, mpi(d), mpi(p), mpi(q), mpi(inverse(p, q)))), packet(13, name), signature(0x13, cv448StartsWith ? 0x03 : 0x0f, Buffer.concat([Buffer.from([0xb4]), u32(name.length), name]))];
-  if (cv448StartsWith) {
-    const key = cv448(cv448StartsWith);
-    const sub = Buffer.concat([Buffer.from([4]), u32(made), Buffer.from([18, 3, 0x2b, 0x65, 0x6f]), mpi(key.q), Buffer.from([3, 1, 10, 9])]);
-    out.push(packet(7, ...secret(sub, mpi(key.d))), signature(0x18, 0x0c, hashedKey(sub)));
+  const out = [packet(5, ...secret(pub, mpi(d), mpi(p), mpi(q), mpi(inverse(p, q)))), packet(13, name), signature(0x13, sub ? 0x03 : 0x0f, Buffer.concat([Buffer.from([0xb4]), u32(name.length), name]))];
+  if (sub) {
+    const { type, algorithm, oid, kdf, usage } = CURVE448[sub];
+    const key = startingWith(first, type);
+    const body = Buffer.concat([Buffer.from([4]), u32(made), Buffer.from([algorithm, ...oid]), mpi(key.q), Buffer.from(kdf)]);
+    out.push(packet(7, ...secret(body, mpi(key.d))), signature(0x18, usage, hashedKey(body)));
   }
   return Buffer.concat(out);
 }
