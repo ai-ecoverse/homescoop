@@ -298,6 +298,21 @@ The PR cert job doesn't run it. An object entry is run by the cert leg (#663):
 - `kernel` is an exact version and `why` is required; an entry that runs
   nothing, an unknown key, or `specs` on a host harness fails the leg.
 
+### Below an import's kernel floor: `"belowImportFloor"` in `cert/meta.json`
+
+`scripts/kernel-import-floors.json` lists wasm imports that need a kernel
+release, and `host-run.sh` fails a package that imports one while its
+`engines.slicc-kernel` admits an older kernel. A package that works without
+the import can say so:
+
+```json
+"belowImportFloor": { "env.__syscall_prlimit64": "falls back to per-process limits on ENOSYS" }
+```
+
+Each import needs a reason, and an `extra_kernels` object that runs `specs` or
+`ci` on a kernel below the import's floor that `engines` admits. A
+declaration that is no longer needed fails.
+
 ### Peers: `"peers"` in `cert/meta.json`
 
 `"peers": ["imagemagick", "imagemagick-heif"]` names other recipes whose
