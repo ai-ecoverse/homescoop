@@ -3,7 +3,7 @@ name: wasix-autoconf
 builder: host
 # ladder-pr builds it twice and compares the package.tgz sha256.
 reproducible: true
-version: "2.72"
+version: "2.73"
 npm: "@ai-ecoverse/wasix-autoconf"
 summary: "GNU Autoconf scripts for slicc (needs wasix-perl + wasix-m4)"
 source:
