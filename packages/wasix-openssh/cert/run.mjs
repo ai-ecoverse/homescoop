@@ -77,6 +77,8 @@ function tcpProxy(host, port) {
   };
 }
 
+const PUBLISHED = '10.6.0-15';
+
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
 const args = process.argv.slice(2);
@@ -97,6 +99,17 @@ function sh(cmd, argv, o = {}) {
     throw new Error(`${cmd} ${argv.join(' ')} failed: ${r.stderr || r.stdout}`);
   }
   return r.stdout;
+}
+
+function freePort() {
+  return new Promise((res, rej) => {
+    const probe = net.createServer();
+    probe.on('error', rej);
+    probe.listen(0, '127.0.0.1', () => {
+      const { port } = probe.address();
+      probe.close(() => res(port));
+    });
+  });
 }
 
 function cleanup() {
@@ -133,15 +146,7 @@ async function main() {
   writeFileSync(authKeys, readFileSync(`${userKey}.pub`));
   chmodSync(authKeys, 0o600);
   const sshdConfig = join(sshdDir, 'sshd_config');
-  // Port 0 is not always honoured by sshd; bind a free port ourselves.
-  const probe = await import('node:net').then((m) => m.createServer());
-  const sshdPort = await new Promise((res, rej) => {
-    probe.listen(0, '127.0.0.1', () => {
-      const p = probe.address().port;
-      probe.close(() => res(p));
-    });
-    probe.on('error', rej);
-  });
+  const sshdPort = await freePort();
   const pidFile = join(sshdDir, 'sshd.pid');
   writeFileSync(
     sshdConfig,
@@ -232,15 +237,18 @@ async function main() {
   // Published package ships dist/ only; exports map "./testing" → dist/testing.js.
   const { fakeUplink } = await import(pathToFileURL(join(kernelRoot, 'dist/testing.js')).href);
 
+  const second = { port: 0 };
   const uplink = fakeUplink({
     names: {
       'sshd.cert.internal': ['100.64.1.10'],
       'none.cert.internal': ['100.64.1.11'],
+      'ca.cert.internal': ['100.64.1.12'],
     },
     routes: { prefixes: ['100.64.0.0/10'] },
     peers: {
       '100.64.1.10:22': tcpProxy('127.0.0.1', sshdPort),
       '100.64.1.11:22': tcpProxy('127.0.0.1', nonePort),
+      '100.64.1.12:22': (conn) => tcpProxy('127.0.0.1', second.port)(conn),
     },
   });
 
@@ -301,6 +309,21 @@ async function main() {
   // Root's home from the kernel's passwd (wasix-sysroot -20+: OpenSSH's ~ is
   // getpwuid()'s pw_dir, and HOME agrees); before -20 the cert faked /root.
   const guestEnv = {};
+  let publishedDir;
+  const published = async (name) => {
+    if (!publishedDir) {
+      const dir = join(work, 'published');
+      mkdirSync(dir, { recursive: true });
+      const tgz = sh('npm', ['pack', '--silent', '--pack-destination', dir, `@ai-ecoverse/wasix-openssh@${PUBLISHED}`]).trim().split('\n').pop();
+      sh('tar', ['xzf', join(dir, tgz), '-C', dir]);
+      const version = JSON.parse(readFileSync(join(dir, 'package/package.json'), 'utf8')).version;
+      if (version !== PUBLISHED) throw new Error(`the published control is ${version}, not ${PUBLISHED}`);
+      for (const f of readdirSync(join(dir, 'package/bin')))
+        await kernel.writeFile(`/tmp/published/${f.replace(/\.wasm$/, '')}`, readFileSync(join(dir, 'package/bin', f)), { mode: 0o755 });
+      publishedDir = '/tmp/published';
+    }
+    return `${publishedDir}/${name}`;
+  };
   const ctx = {
     assert,
     work,
@@ -312,6 +335,24 @@ async function main() {
     // ssh://user@host/abs/path → absolute path on the sshd host.
     gitUrl: `ssh://${hostUser}@sshd.cert.internal${bareDir}`,
     hostKeyPub: readFileSync(`${hostKey}.pub`, 'utf8').trim(),
+    published,
+    startSecondSshd: async (certificate) => {
+      const config = join(sshdDir, 'second_config');
+      const file = join(sshdDir, 'host_ed25519-cert.pub');
+      writeFileSync(file, certificate);
+      second.port = await freePort();
+      writeFileSync(
+        config,
+        readFileSync(sshdConfig, 'utf8')
+          .replace(/^Port .*$/m, `Port ${second.port}`)
+          .replace(/^PidFile .*$/m, `PidFile ${join(sshdDir, 'second.pid')}\nHostCertificate ${file}`),
+      );
+      const child = spawn(sshdBin, ['-f', config, '-D', '-e'], { stdio: ['ignore', 'pipe', 'pipe'] });
+      children.push(child);
+      child.stderr.on('data', (c) => process.stderr.write(c));
+      await new Promise((r) => setTimeout(r, 1000));
+      if (child.exitCode !== null) throw new Error(`the second sshd exited early with ${child.exitCode}`);
+    },
     run: (argv, o = {}) =>
       kernel.run(argv, {
         cwd: o.cwd || '/root',

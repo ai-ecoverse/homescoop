@@ -14,8 +14,8 @@ homescoop_load_recipe wasix-openssh
 
 PKG="$HOMESCOOP_PKG"
 DEST="$PKG/package"
-# Upstream portable tag is 10.6p1; npm packaging base is recipe 10.6.0.
-UPSTREAM_PORTABLE="${HOMESCOOP_OPENSSH_PORTABLE:-10.6p1}"
+# Upstream portable tag is 10.6p2; npm packaging base is recipe 10.6.0.
+UPSTREAM_PORTABLE="${HOMESCOOP_OPENSSH_PORTABLE:-10.6p2}"
 # The packaging revision is the committed package.json's (ruby/gnupg rule).
 PKG_VER="$(node -p "require('$DEST/package.json').version")"
 [[ "$PKG_VER" == "$VERSION-"* ]] || { echo "homescoop wasix-openssh: package.json version $PKG_VER is not $VERSION-N" >&2; exit 1; }
@@ -31,7 +31,7 @@ ZLIB_PREFIX="${WASIX_ZLIB_PREFIX:-$DEPS/wasix-zlib/package}"
 
 # Isolated toolchain with the pinned certified wasix-sysroot (until 10.6.0-5
 # this pinned -18 here, which is why it stayed behind).
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-45
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-48
 export HOMESCOOP_WASIX_SYSROOT_SHA=5837de1938b76012edd58de055beba1ee0da01f056ca49192fd6df7d2d1632bf
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 SYSROOT_VER="$(sed -n 's/.*sysroot=\([^ ]*\).*/\1/p' "$WASIXCC_PREFIX/.homescoop-toolchain" | head -1)"
@@ -294,7 +294,7 @@ fi
 
 homescoop_notices_begin "The ssh and ssh-keygen (and optional scp/sftp/ssh-add) wasm modules statically link OpenSSL and zlib from the published WASIX dev packages and the wasix libc."
 homescoop_notice "OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
-homescoop_notice "zlib 1.3.1 (@ai-ecoverse/wasix-zlib 1.3.1-3)" "$ZLIB_PREFIX/LICENSE" -
+homescoop_notice "zlib 1.4 (@ai-ecoverse/wasix-zlib 1.4.0-1)" "$ZLIB_PREFIX/LICENSE" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \
@@ -312,7 +312,7 @@ homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files fro
   echo "| --- | --- |"
   echo "| openssh-$UPSTREAM_PORTABLE.tar.gz | \`$SRC_SHA\` |"
   echo "| @ai-ecoverse/wasix-openssl 3.5.10-1 | (recipe sources.wasix_openssl) |"
-  echo "| @ai-ecoverse/wasix-zlib 1.3.1-3 | (recipe sources.wasix_zlib) |"
+  echo "| @ai-ecoverse/wasix-zlib 1.4.0-1 | (recipe sources.wasix_zlib) |"
   echo
   echo "Build recipe: https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-openssh"
 } >"$DEST/SOURCES.md"
@@ -358,7 +358,7 @@ pkg = {
         "recipe": "wasix-openssh",
         "upstream": portable,
         "openssl": "@ai-ecoverse/wasix-openssl@3.5.10-1",
-        "zlib": "@ai-ecoverse/wasix-zlib@1.3.1-3",
+        "zlib": "@ai-ecoverse/wasix-zlib@1.4.0-1",
         "sysroot": f"@ai-ecoverse/wasix-sysroot@{sysroot}",
     },
     "slicc": {"abi": "wasi", "commands": cmds},
