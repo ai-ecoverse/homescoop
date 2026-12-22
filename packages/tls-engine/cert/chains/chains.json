@@ -129,5 +129,140 @@
         }
       }
     }
-  ]
+  ],
+  "removed": {
+    "captured": "2026-12-22",
+    "roots": "removed-roots.pem",
+    "chains": [
+      {
+        "file": "valid.business.ca22.ssl.buypass.no.pem",
+        "host": "valid.business.ca22.ssl.buypass.no",
+        "leaf": "rsa-2048",
+        "verifyAt": "2026-10-15T00:00:00Z",
+        "path": [
+          "valid.business.ca22.ssl.buypass.no (rsa-2048)",
+          "Buypass Class 2 CA 2 (rsa-2048)"
+        ],
+        "root": {
+          "name": "Buypass Class 2 Root CA",
+          "key": "rsa-4096",
+          "sha256": "9a114025197c5bb95d94e63d55cd43790847b646b23cdf11ada4a00eff15fb48"
+        },
+        "bug": 2085917
+      },
+      {
+        "file": "valid.evident.ca23.ssl.buypass.no.pem",
+        "host": "valid.evident.ca23.ssl.buypass.no",
+        "leaf": "rsa-2048",
+        "verifyAt": "2026-10-15T00:00:00Z",
+        "path": [
+          "valid.evident.ca23.ssl.buypass.no (rsa-2048)",
+          "Buypass Class 3 CA 2 (rsa-2048)"
+        ],
+        "root": {
+          "name": "Buypass Class 3 Root CA",
+          "key": "rsa-4096",
+          "sha256": "edf7ebbca27a2a384d387b7d4010c666e2edb4843e4c29b4ae1d5b9332e6b24d"
+        },
+        "bug": 2085917
+      },
+      {
+        "file": "valid.servicesca.dhimyotis.com.pem",
+        "host": "valid.servicesca.dhimyotis.com",
+        "leaf": "rsa-3072",
+        "verifyAt": "2026-08-15T00:00:00Z",
+        "path": [
+          "valid.servicesca.dhimyotis.com (rsa-3072)",
+          "Certigna Services CA (rsa-4096)"
+        ],
+        "root": {
+          "name": "Certigna Root CA",
+          "key": "rsa-4096",
+          "sha256": "d48d3d23eedb50a459e55197601c27774b9d7b18c94d5a059511a10250b93168"
+        },
+        "bug": 2085928
+      },
+      {
+        "file": "quovadis-root-ca-1-g3.chain-demos.digicert.com.pem",
+        "host": "quovadis-root-ca-1-g3.chain-demos.digicert.com",
+        "leaf": "rsa-2048",
+        "verifyAt": "2026-12-23T00:00:00Z",
+        "path": [
+          "quovadis-root-ca-1-g3.chain-demos.digicert.com (rsa-2048)",
+          "DigiCert QuoVadis TLS ICA QV Root CA 1 G3 (rsa-2048)"
+        ],
+        "root": {
+          "name": "QuoVadis Root CA 1 G3",
+          "key": "rsa-4096",
+          "sha256": "8a866fd1b276b57e578e921c65828a2bed58e9f2f288054134b7f1f4bfc9cc74"
+        },
+        "bug": 2088266
+      },
+      {
+        "file": "quovadis-root-ca-3-g3.chain-demos.digicert.com.pem",
+        "host": "quovadis-root-ca-3-g3.chain-demos.digicert.com",
+        "leaf": "rsa-2048",
+        "verifyAt": "2026-12-23T00:00:00Z",
+        "path": [
+          "quovadis-root-ca-3-g3.chain-demos.digicert.com (rsa-2048)",
+          "DigiCert QuoVadis TLS ICA QV Root CA 3 G3 (rsa-2048)"
+        ],
+        "root": {
+          "name": "QuoVadis Root CA 3 G3",
+          "key": "rsa-4096",
+          "sha256": "88ef81de202eb018452e43f864725cea5fbd1fc2d9d205730709c5d8b8690f46"
+        },
+        "bug": 2088266
+      },
+      {
+        "file": "testovc3.emsign.com.pem",
+        "host": "testovc3.emsign.com",
+        "leaf": "ecdsa-p384",
+        "verifyAt": "2026-12-23T00:00:00Z",
+        "path": [
+          "testovc3.emsign.com (ecdsa-p384)",
+          "emSign ECC SSL CA - C3 (ecdsa-p384)"
+        ],
+        "root": {
+          "name": "emSign ECC Root CA - C3",
+          "key": "ecdsa-p384",
+          "sha256": "bc4d809b15189d78db3e1d8cf4f9726a795da1643ca5f1358e1ddb0edc0d7eb3"
+        },
+        "bug": 2083709
+      },
+      {
+        "file": "testovg3.emsign.com.pem",
+        "host": "testovg3.emsign.com",
+        "leaf": "ecdsa-p384",
+        "verifyAt": "2026-12-23T00:00:00Z",
+        "path": [
+          "testovg3.emsign.com (ecdsa-p384)",
+          "EM OV TLS CA - G3A-1 (ecdsa-p384)",
+          "emSign Root TLS CA - G3 (ecdsa-p384)"
+        ],
+        "root": {
+          "name": "emSign ECC Root CA - G3",
+          "key": "ecdsa-p384",
+          "sha256": "86a1ecba089c4a8d3bbe2734c612ba341d813e043cf9e8a862cd5c57a36bbe6b"
+        },
+        "bug": 2084101
+      },
+      {
+        "file": "testovc1.emsign.com.pem",
+        "host": "testovc1.emsign.com",
+        "leaf": "rsa-2048",
+        "verifyAt": "2026-12-23T00:00:00Z",
+        "path": [
+          "testovc1.emsign.com (rsa-2048)",
+          "emSign SSL CA - C1 (rsa-2048)"
+        ],
+        "root": {
+          "name": "emSign Root CA - C1",
+          "key": "rsa-2048",
+          "sha256": "125609aa301da0a249b97a8239cb6a34216f44dcac9f3954b14292f2e8c8608f"
+        },
+        "bug": 2083709
+      }
+    ]
+  }
 }

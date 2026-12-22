@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { audit, blocked, ISSUE_TITLE, judge, missingPatches, pins, plan, PRERELEASE_OK } from '../renovate-audit.mjs';
+import { audit, blocked, held, ISSUE_TITLE, judge, MISSING_OK, missingPatches, NOT_TRACKED, osvQuery, pins, pinsIn, plan, PRERELEASE_OK, TRACKED_SINCE, untracked, waits } from '../renovate-audit.mjs';
 import { recipePins } from './renovate-pins.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -11,6 +11,8 @@ const json = (file) => JSON.parse(readFileSync(join(root, file), 'utf8'));
 const renovate = json('renovate.json');
 const mainBeforeAudit = json('scripts/test/fixtures/renovate/main-bedb15d6.json');
 const workflow = readFileSync(join(root, '.github/workflows/renovate-audit.yml'), 'utf8');
+
+const mainBeforeCoverage = json('scripts/test/fixtures/renovate/main-42ceebf0.json');
 
 const versioning = {
   isVersion: (v) => /^\d/.test(v),
@@ -37,6 +39,8 @@ test('judge reports a version Renovate reads as a prerelease, unless prereleases
   assert.match(judge({ ...dep, currentValue: '1.0.0' }, { releases: [{ version: '1.0.0', isStable: false }] }, versioning), /as a prerelease/);
   assert.equal(judge({ ...dep, ignoreUnstable: false }, seen, versioning), null);
   assert.equal(judge({ ...dep, depName: 'vi/websocat' }, seen, versioning), null);
+  assert.equal(judge({ ...dep, depName: 'danoon2/Boxedwine' }, { releases: releases('2.0.0') }, versioning), null);
+  for (const name of Object.keys(MISSING_OK)) assert.ok(pin(name), `no recipe pins ${name}; drop it from MISSING_OK`);
   for (const name of Object.keys(PRERELEASE_OK)) assert.ok(pin(name), `no recipe pins ${name}; drop it from PRERELEASE_OK`);
 });
 
@@ -47,8 +51,64 @@ test('audit skips disabled pins, passes the resolved ignoreUnstable on, and neve
     less: { disabled: true },
     jq: { versioning, releases: releases('1.0-1'), config: { ignoreUnstable: false } },
   })[depName];
-  assert.deepEqual(await audit(deps, look), { checked: 2, findings: [{ name: 'git (git)', problem: 'Renovate finds no releases' }] });
+  assert.deepEqual(await audit(deps, look), { checked: 2, findings: [{ name: 'git (git)', problem: 'Renovate finds no releases' }], security: [], waiting: [] });
   assert.deepEqual((await audit([], look)).findings, [{ name: 'renovate.json', problem: 'no pin was checked' }]);
+});
+
+test('audit looks failing pins up again, one by one after all the others, so one dropped connection files nothing', async () => {
+  const deps = ['a', 'b', 'c'].map((name) => ({ depName: name, packageFile: `packages/${name}/recipe.yaml`, currentValue: '1.0' }));
+  const calls = [];
+  let second = false;
+  const look = async ({ depName }) => {
+    calls.push(depName);
+    return { versioning, releases: depName === 'b' || second ? releases('1.0') : [] };
+  };
+  const report = await audit(deps, look, { again: async () => { calls.push('again'); second = true; } });
+  assert.deepEqual([report.checked, report.findings], [3, []]);
+  assert.deepEqual(calls, ['a', 'b', 'c', 'again', 'a', 'c']);
+});
+
+const DAY = 864e5;
+const start = Date.parse(TRACKED_SINCE);
+
+test('waits counts from the day the oldest waiting release was old enough, and never from before pins were tracked', () => {
+  const old = { version: '1.1', date: '2025-01-01T00:00:00Z', days: 7 };
+  const recent = { version: '1.2', date: new Date(start + 20 * DAY).toISOString(), days: 7 };
+  assert.deepEqual(waits([old, recent], start + 31 * DAY), { version: '1.2', days: 31 });
+  assert.deepEqual(waits([old, recent], start + 21 * DAY), { version: '1.1', days: 21 });
+  assert.deepEqual(waits([recent], start + 31 * DAY), { version: '1.2', days: 4 });
+  assert.deepEqual(waits([{ version: '1.3' }], start + 5 * DAY), { version: '1.3', days: 5 });
+  assert.equal(waits([recent], start + 21 * DAY), null);
+  assert.equal(waits([], start), null);
+});
+
+test('held reports a wait of more than 30 days, and a vulnerability the waiting version fixes at once, at any age', async () => {
+  const dep = { depName: 'yaml/libyaml', datasource: 'github-releases', currentValue: '0.2.5' };
+  const newer = [{ version: '0.2.7', date: '2026-11-24T00:00:00Z', days: 7 }];
+  const none = async () => [];
+  assert.deepEqual(await held(dep, newer, start + 30 * DAY, none), { security: null, waiting: null });
+  assert.match((await held(dep, newer, start + 31 * DAY, none)).waiting, /^0\.2\.7 is ready; an update has waited 31 days/);
+  const ask = async ({ version }) => (version === '0.2.5' ? ['CVE-1', 'CVE-2'] : ['CVE-2']);
+  assert.match((await held(dep, newer, start, ask)).security, /^0\.2\.5 has CVE-1; 0\.2\.7 doesn't/);
+  assert.deepEqual(await held(dep, [], start, ask), {});
+  assert.equal((await held({ ...dep, datasource: 'custom.gnu' }, newer, start, ask)).security, null);
+});
+
+test('osvQuery names the GitHub repository and spells the version as its tags do', () => {
+  assert.deepEqual(osvQuery({ depName: 'cli/cli', datasource: 'github-releases' }, '2.102.0'), { version: '2.102.0', package: { name: 'https://github.com/cli/cli', ecosystem: 'GIT' } });
+  assert.deepEqual(osvQuery({ depName: 'sqlite-amalgamation', datasource: 'custom.sqlite' }, '3530700'), { version: '3.53.7', package: { name: 'https://github.com/sqlite/sqlite', ecosystem: 'GIT' } });
+  assert.equal(osvQuery({ depName: 'ncurses', datasource: 'custom.gnu' }, '6.5'), null);
+});
+
+test('audit lists what waits for a tick, one line per package and version', async () => {
+  const deps = ['a', 'a'].map((name) => ({ depName: 'x/y', datasource: 'github-releases', packageFile: `packages/${name}/recipe.yaml`, currentValue: '1.0' }));
+  const look = async () => ({ versioning, releases: releases('1.0'), newer: [{ version: '1.1', date: '2026-01-01T00:00:00Z', days: 7 }] });
+  const report = await audit(deps, look, { now: start + 40 * DAY, ask: async ({ version }) => (version === '1.0' ? ['CVE-1'] : []) });
+  assert.deepEqual(report.findings, []);
+  assert.deepEqual(report.security.map((f) => f.name), ['a (x/y)']);
+  assert.deepEqual(report.waiting.map((f) => f.name), ['a (x/y)']);
+  const down = await audit(deps.slice(1), look, { now: start, ask: async () => { throw new Error('503'); } });
+  assert.match(down.findings[0].problem, /couldn't ask OSV about its vulnerabilities: 503/);
 });
 
 const DASHBOARD = `## PR Edited (Blocked)
@@ -88,6 +148,10 @@ test('plan keeps one issue: it files, updates and closes it, and an audit that d
   assert.deepEqual([plan(bad, open, 'RUN').action, plan(bad, open, 'RUN').number], ['edit', 7]);
   assert.deepEqual(plan(good, open, 'RUN'), { action: 'close', number: 7, body: 'Every pin is fine again: RUN' });
   assert.deepEqual(plan(good, [], 'RUN'), { action: 'none' });
+  const line = [{ name: 'a (x/y)', problem: '1.1 is ready' }];
+  assert.match(plan({ ...good, waiting: line }, [], 'RUN').body, /^## Updates that have waited for a tick for more than 30 days\n\n- \*\*a \(x\/y\)\*\*: 1\.1 is ready\n/);
+  assert.match(plan({ ...bad, security: line }, [], 'RUN').body, /^## Security fixes that wait for a tick\n[\s\S]*## Pins Renovate can't follow\n/);
+  assert.equal(plan({ ...good, security: line }, open, 'RUN').action, 'edit');
   assert.match(plan(null, [], 'RUN').body, /didn't finish.*RUN$/);
   assert.equal(plan(null, open, 'RUN').action, 'edit');
 });
@@ -140,6 +204,51 @@ test('NEGATIVE: main\'s renovate.json before this change reads git and less from
   assert.equal(before('wsakernel/picocom').versioning, undefined);
   assert.equal(new RegExp(before('file/file').extractVersion).exec('FILE5_48').groups.version, '5_48');
   assert.ok(pins(mainBeforeAudit).length > 90);
+});
+
+test('every active recipe and bundled source is tracked, or is in NOT_TRACKED with a reason that still applies (#2800)', () => {
+  assert.deepEqual(untracked(renovate), [], 'add a # renovate: line above version:, a custom manager in renovate.json, or an entry with a reason in scripts/renovate-audit.mjs');
+  for (const [name, reason] of Object.entries(NOT_TRACKED)) assert.ok(reason.length > 10, name);
+});
+
+test('NEGATIVE: main\'s renovate.json before this change tracks neither ruby, openssh and pnpm nor the libraries bundled in python and gnupg', () => {
+  const missing = untracked(mainBeforeCoverage).map((f) => f.name);
+  for (const name of ['wasix-ruby', 'wasix-openssh', 'wasix-gnupg', 'wasi-pnpm', 'wasi-gh', 'screen', 'nano', 'wasix-python/sqlite', 'wasix-python/xz', 'wasix-ruby/libyaml', 'py-pillow/freetype']) assert.ok(missing.includes(name), name);
+});
+
+const recipe = (name, text, file = 'recipe.yaml') => ({ name, file, packageFile: `packages/${name}/${file}`, text });
+const names = (list, reasons = {}) => untracked(renovate, list, reasons).map((f) => f.name);
+
+test('untracked reports a recipe, a bundled source and a download in build.sh that nothing tracks', () => {
+  const bare = 'name: x\nbuilder: host\nversion: "1.0"\nsource:\n  url: "https://example.org/x-{{version}}.tar.gz"\n';
+  assert.deepEqual(names([recipe('x', bare)]), ['x']);
+  assert.deepEqual(names([recipe('x', bare.replace('version:', '# renovate: datasource=github-tags depName=a/x\nversion:'))]), []);
+  assert.deepEqual(names([recipe('x', bare.replace('host', 'retired'))]), []);
+  assert.deepEqual(names([recipe('x', bare)], { x: 'a reason' }), []);
+  const sources = `${bare}sources:\n  libyaml:\n    url: "https://github.com/yaml/libyaml/releases/download/0.2.5/yaml-0.2.5.tar.gz"\n  data:\n    url: "https://example.org/data-{{version}}.tar.gz"\n  ours:\n    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-zlib/-/wasix-zlib-1.3.1-3.tgz"\n  text:\n    url: "https://example.org/v1.2/LICENSE"\n  other:\n    version: "2.0"\n    url: "https://example.org/other-{{version}}.tar.gz"\ndependencies:\n  build: []\n`;
+  assert.deepEqual(names([recipe('x', sources)]), ['x', 'x/other']);
+  assert.deepEqual(names([recipe('x', sources)], { x: 'a reason', 'x/*': 'a reason' }), []);
+  const patch = `${bare}sources:\n  bash53-001:\n    url: "https://mirrors.kernel.org/gnu/bash/bash-5.3-patches/bash53-001"\n`;
+  assert.deepEqual(names([recipe('x', patch)], { x: 'a reason' }), [], 'missingPatches follows these');
+  const build = 'homescoop_fetch https://example.org/lib-1.2.tar.gz abc\nhomescoop_fetch https://mirrors.kernel.org/gnu/libiconv/libiconv-1.19.tar.gz abc\nhomescoop_fetch "$SRC_URL" "$SRC_SHA"\n';
+  assert.deepEqual(untracked(renovate, [recipe('x', build, 'build.sh')], {}), [{ name: 'x/build.sh', problem: 'nothing tracks https://example.org/lib-1.2.tar.gz' }]);
+  assert.deepEqual(names([recipe('x', `LIBS=(\n  "libother 1.2 ${'a'.repeat(64)}"\n)\n`, 'build.sh')]), ['x/build.sh']);
+});
+
+test('untracked reports an entry of NOT_TRACKED that nothing needs any more', () => {
+  assert.deepEqual(untracked(renovate, [], { gone: 'a reason' }), [{ name: 'gone', problem: 'is in NOT_TRACKED, but no recipe needs it any more' }]);
+});
+
+test('GnuPG\'s libraries are tracked in build.sh and, once they move there, in recipe.yaml', () => {
+  const build = pinsIn(renovate, 'packages/wasix-gnupg/build.sh', `LIBS=(\n  "libgcrypt 1.12.4 ${'a'.repeat(64)}"\n)\n`);
+  const moved = pinsIn(renovate, 'packages/wasix-gnupg/recipe.yaml', 'sources:\n  libgcrypt:\n    version: "1.12.4"\n    url: "https://gnupg.org/ftp/gcrypt/libgcrypt/libgcrypt-{{version}}.tar.bz2"\n');
+  for (const [dep] of [build, moved]) assert.deepEqual([dep.depName, dep.currentValue, dep.datasource], ['libgcrypt', '1.12.4', 'custom.gnupg']);
+});
+
+test('a version: above a bundled release\'s URL is inside the text Renovate rewrites, so both move', () => {
+  const text = 'sources:\n  libde265:\n    version: "1.1.3"\n    url: "https://github.com/strukturag/libde265/releases/download/v1.1.3/libde265-1.1.3.tar.gz"\n';
+  const [dep] = pinsIn(renovate, 'packages/libheif/recipe.yaml', text);
+  assert.equal(text.slice(dep.at, dep.end).match(/1\.1\.3/g).length, 3);
 });
 
 test('renovate-audit.yml has no secrets and no publish rights, only its report job may write issues, and Renovate runs without install scripts', () => {

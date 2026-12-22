@@ -57,7 +57,7 @@ Cloudflare Durable Object runs.
   - `OPENSSL_CONF` names `etc/ssl/openssl.cnf`, upstream's sample config,
     for `req` and `ca`.
   - `SSL_CERT_DIR` names `etc/ssl/certs`: Mozilla's roots (curl's
-    cacert-2026-09-25.pem), one file per certificate named by subject hash.
+    cacert-2026-12-03.pem), one file per certificate named by subject hash.
     So `s_client` and `verify` trust public CAs, and the kernel's own CA in
     `SSL_CERT_FILE` too. The same roots as one bundle are `etc/ssl/cert.pem`
     in the package, for `-CAfile`.
@@ -83,7 +83,7 @@ Cloudflare Durable Object runs.
 
 - `bin/openssl.wasm` is about 4.4 MB (1.8 MB packed). Its memory starts at
   16 MiB (8 MiB of it the stack) and doesn't grow for the largest jobs the
-  cert runs (an RSA-4096 key, `x509 -text` and `pkcs7` over the 121 roots,
+  cert runs (an RSA-4096 key, `x509 -text` and `pkcs7` over all the roots,
   4 MB through `dgst`); the measured peak is under 10 MiB.
 - The module imports no `thread_spawn` and has no `dlopen`, so it runs where
   the kernel has neither. On Cloudflare a process that computes for 30 s

@@ -107,6 +107,35 @@ test('a changed URL (a version bump) refreshes the sha', () => {
   }
 });
 
+test('a version that moves without its source URL fails and writes nothing: it would build the old source under the new version (#2800)', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'recipe-sha-src-'));
+  try {
+    writeFileSync(join(dir, 'src.tar.gz'), gzipSync('v1.0\n'));
+    const url = `file://${dir}/src.tar.gz`;
+    const pin = sha(gzipSync('v1.0\n'));
+    const head = recipe({ version: '1.1', url, pin });
+    const f = repo({ baseRecipe: recipe({ url, pin }), headRecipe: head });
+    try {
+      const r = f.run();
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+      assert.match(r.stdout, /recipe-sha: FAIL fx: fx: version: moved from 1\.0 to 1\.1, but source\.url is still file:/);
+      assert.equal(f.read(), head);
+    } finally {
+      rmSync(f.dir, { recursive: true, force: true });
+    }
+    const same = recipe({ url, pin });
+    const g = repo({ baseRecipe: same, headRecipe: same.replace('builder: host', 'builder: host\nrunner: pool') });
+    try {
+      const r = g.run();
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+    } finally {
+      rmSync(g.dir, { recursive: true, force: true });
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a base the script cannot resolve fails closed on a mismatch', () => {
   const dir = mkdtempSync(join(tmpdir(), 'recipe-sha-src-'));
   try {

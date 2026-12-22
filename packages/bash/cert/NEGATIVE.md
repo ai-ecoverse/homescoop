@@ -302,6 +302,37 @@ a new bash -c: rc 126 "bash: @ai-ecoverse/wasm-bash@5.3.0-26 needs slicc-kernel 
 
 `k130-1/floor.mjs` with 5.3.0-26 fails its first assertion: its engines are `>=1.206.2`, not `>=1.130.2`.
 
+## 5.3.0-28: GNU's official patches bash53-001 to bash53-020 (homescoop#2803, 2026-12-22)
+
+`official-patches.mjs` and `official-patches-tty.mjs` with the published 5.3.0-27 on slicc-kernel 1.206.2 (Node entry, users enforce; also two `negatives` rows in `cert/meta.json`, in the browser). The expected output is GNU bash 5.3.20's, built from the same tarball and the same 20 patches on macOS. A native 5.3.0 without the patches prints 5.3.0-27's bytes in every pty row.
+
+5.3.0-27 fails 12 of 24 rows of `official-patches.mjs`, the same six as root and as cone:
+
+| row | 5.3.0-27 | 5.3.20 |
+| --- | --- | --- |
+| `$BASH_VERSION` | `5.3.0(1)-release` | `5.3.20(1)-release` |
+| 001: `set -o posix; … (sleep 0.6; exit 5) & wait -n $!` | returns at once, rc 0 | waits, rc 5 |
+| 003: `((i=$x,a[b[i]]))` | `b\[i\]: arithmetic syntax error` | rc 1, as `i=0` asks |
+| 007: `echo hi >o1 2>${ echo o2; }` | the shell's stdout stays on `o1`, so nothing more is printed | `o1` holds `hi`, stdout comes back |
+| 011, 014: a mapfile callback that runs `unset a` | the array is gone | `a=([2]="3")` |
+| 011, 014, when the callback also makes a new array | the array is gone, or `RuntimeError: table index is out of bounds` in `bind_array_element` | `a=([5]="6")` |
+
+It fails 8 of 12 rows of `official-patches-tty.mjs`, the same four as root and as cone:
+
+- 017: `€ ` and its escape sequence are drawn twice, the second time over `test`;
+- 018, vi mode: Escape after a paste prints `35;1m(cmd)` without the start of its escape sequence;
+- 018, a prompt of 300 wrapped rows: `RuntimeError: memory access out of bounds` ends bash;
+- 020: after 40 to 100 columns the prompt is drawn twice, and four backspaces leave the cursor inside it.
+
+These rows pass on 5.3.0-27 too, so they only guard the patched code:
+
+- 002: `shm_open` refuses the name bash gives it, because it holds a slash, and bash falls back to the temporary file it now makes at once.
+- 005: a native 5.3.0 crashes in `strlen(NULL)`. In wasm, address 0 can be read, so 5.3.0-27 runs an empty trap and still ends with 130.
+- 008: the patch is a speedup. The results are the same.
+- 009: a ^C 0 to 39 ms into a reverse i-search, 40 fresh shells, never broke 5.3.0-27.
+- 010 and 012: a native 5.3.0 runs the parent's EXIT trap in 10 of 10 subshells killed as they start. 5.3.0-27 never did: 450 kills in steps of 0.2 ms, and one with the child held for 400 ms at each of ten kernel calls after the fork.
+- 013: the old comparison was undefined behaviour that this compiler didn't exploit.
+
 ## environ.patch (homescoop#1157)
 
 `cert/environ.mjs` (`--soft`) on a local build of 5.3.0-24 with only `environ.patch` reverted (slicc-kernel 1.136.8) fails 4 of its 7 assertions. Emscripten calls `main(argc, argv)`, so bash's `env` argument is not the environment, and bash starts with no variables from it:
