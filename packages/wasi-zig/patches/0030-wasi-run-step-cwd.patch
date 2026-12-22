@@ -1,0 +1,72 @@
+--- a/lib/std/Build/Step/Run.zig
++++ b/lib/std/Build/Step/Run.zig
+@@ -769,6 +769,7 @@
+     const child_cwd_rel: []const u8 = rel: {
+         const child_lazy_cwd = run.cwd orelse break :rel path_str;
+         const child_cwd = child_lazy_cwd.getPath3(b, &run.step).toString(arena) catch @panic("OOM");
++        if (mem.eql(u8, Dir.path.resolve(arena, &.{child_cwd}) catch @panic("OOM"), ".")) break :rel path_str;
+         // Convert it from relative to *our* cwd, to relative to the *child's* cwd.
+         break :rel Dir.path.relative(arena, graph.cache.cwd, &graph.environ_map, child_cwd, path_str) catch @panic("OOM");
+     };
+--- a/lib/std/Io/Threaded.zig
++++ b/lib/std/Io/Threaded.zig
+@@ -15120,8 +15120,15 @@
+         .inherit => {},
+     }
+ 
+-    const name = options.argv[0];
++    if (options.cwd == .path) try ops.append(arena, .{
++        .cmd = @intFromEnum(wasix.SpawnFdOpCmd.chdir),
++        .path = options.cwd.path.ptr,
++        .path_len = options.cwd.path.len,
++    });
++
++    var name = options.argv[0];
+     const search: u8 = if (std.mem.indexOfScalar(u8, name, '/') == null) 1 else 0;
++    var from_cwd = options.cwd == .path and search == 0 and !Dir.path.isAbsolute(name);
+     var path_buf: []const u8 = "";
+     if (search == 1) {
+         path_buf = t.environ.process_environ.getAlloc(arena, "PATH") catch "";
+@@ -15131,22 +15138,26 @@
+     const empty_sig: [0]u8 = .{};
+     var dummy_op: wasix.SpawnFdOp = .{};
+     const ops_ptr: [*]const wasix.SpawnFdOp = if (ops.items.len > 0) ops.items.ptr else @ptrCast(&dummy_op);
+-    const rc = wasix.proc_spawn3(
+-        name.ptr,
+-        name.len,
+-        argv_z.ptr,
+-        argv_z.len,
+-        envs_ptr,
+-        envs_len,
+-        ops_ptr,
+-        ops.items.len,
+-        &empty_sig,
+-        0,
+-        search,
+-        path_buf.ptr,
+-        path_buf.len,
+-        &pid,
+-    );
++    const rc = while (true) : (from_cwd = false) {
++        const spawned = wasix.proc_spawn3(
++            name.ptr,
++            name.len,
++            argv_z.ptr,
++            argv_z.len,
++            envs_ptr,
++            envs_len,
++            ops_ptr,
++            ops.items.len,
++            &empty_sig,
++            0,
++            search,
++            path_buf.ptr,
++            path_buf.len,
++            &pid,
++        );
++        if (spawned != .NOENT or !from_cwd) break spawned;
++        name = try Dir.path.join(arena, &.{ options.cwd.path, name });
++    };
+     switch (rc) {
+         .SUCCESS => {},
+         .NOENT => return error.FileNotFound,
