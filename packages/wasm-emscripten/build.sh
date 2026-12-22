@@ -808,7 +808,7 @@ test -f "$PKG/emscripten-config"
   echo "homescoop: emscripten-config must not set SLICC_VFS_PRE_JS" >&2
   exit 1
 }
-grep -q '"@ai-ecoverse/emscripten-cache": "6.0.9-7"' "$PKG/package.json"
+grep -q '"@ai-ecoverse/emscripten-cache": "6.0.9-8"' "$PKG/package.json"
 grep -q '"@ai-ecoverse/wasm-binaryen": "132.0.0-4"' "$PKG/package.json"
 grep -q '"@ai-ecoverse/wasm-clang": "24.0.0-22"' "$PKG/package.json"
 grep -q '"esbuild-wasm": "0.28.2"' "$PKG/package.json"
