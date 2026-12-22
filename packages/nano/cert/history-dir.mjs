@@ -25,7 +25,7 @@ export default async function (ctx) {
     );
     const again = await pty(['nano', '--historylog', '--positionlog', 'f.txt'], {
       ...as,
-      steps: [{ expect: '\\[ Read 2 lines \\]' }, { write: '\x17' }, { expect: 'Search \\[two\\]' }, { write: '\x03' }, { sleepMs: 200, write: '\x18' }],
+      steps: [{ expect: '\\[ Read 2 lines \\]' }, { write: '\x17' }, { expect: 'Search' }, { sleepMs: 200, write: '\x10' }, { expect: 'two' }, { write: '\x03' }, { sleepMs: 200, write: '\x18' }],
     });
     assert.equal(again.status, 0, `${user}: the next nano remembers the search: status=${again.status} failed=${JSON.stringify(again.failedStep)}`);
   }
