@@ -33,7 +33,11 @@
     "cert/pathlen.mjs (2.55.1-1, CVE-2026-111760), as root and fay: git add, git clone and git clone --recurse-submodules refuse a path longer than index.maxPathLen (invalid path) and write nothing; a value above 2147483647 is refused; with the default limit a recursive clone is complete, its submodule has its gitfile, status and fsck --strict are clean. 2.55.0-23 fails it (negatives)",
     "cert/refnames.mjs (2.55.1-1, CVE-2026-113408), as root and hal: git ls-remote --symref over https (protocol v2) ignores an invalid ref name and an invalid symref target with a warning each, and lists the valid refs. 2.55.0-23 fails it (negatives)",
     "cert/fast-import.mjs (2.55.1-1, CVE-2026-114466), as root and gus: export-pack-edges, rewrite-submodules-to and rewrite-submodules-from in the input of git fast-import need --allow-unsafe-features; an ordinary stream imports. 2.55.0-23 fails it (negatives)",
-    "cert/limits.mjs (2.55.1-1, CVE-2026-114467, CVE-2026-114469, CVE-2026-105437), as root and ida: git apply refuses an oversized binary patch, git replace --graft removes every signature of a commit, and a merge result too large for memory stops the merge while an ordinary conflict still shows. 2.55.0-23 fails it (negatives)"
+    "cert/limits.mjs (2.55.1-1, CVE-2026-114467, CVE-2026-114469, CVE-2026-105437), as root and ida: git apply refuses an oversized binary patch, git replace --graft removes every signature of a commit, and a merge result too large for memory stops the merge while an ordinary conflict still shows. 2.55.0-23 fails it (negatives)",
+    "cert/workflow.mjs (2.56.1-1), as root and jo: clone over file:// (whole and shallow) and over the ssh transport (GIT_SSH), push, pull, a pre-receive hook that refuses, pre-commit, commit-msg and post-commit hooks, git gc and git maintenance, a recursive clone of nested submodules with foreach and update, a rebase and a conflicting merge. Coverage for the move to the emscripten 6.0.9 tree with fork emulation; 2.55.1-1 passes it too",
+    "cert/terminal.mjs (2.56.1-1), as root and kim on a terminal: git log runs through core.pager, a pager that stops early ends git, and Ctrl-C ends a clone that waits for its remote with 130 and removes its directory. Coverage, as above",
+    "cert/gzip.mjs (2.56.1-1), as root and max: a smart-HTTP clone over https from a server that gzips every response, refs and pack, is complete and clean. libcurl.a is compiled against wasm-zlib 1.3.1-4's headers and links wasm-zlib 1.4.0-1 here (homescoop#2810)",
+    "cert/new256.mjs (2.56.1-1), as root and lee: -h exits 0; git refs create, update, rename and delete; git history drop; git add --resolved; git branch --delete-merged; git cat-file remote-object-info; git imap-send --draft fails with Unsupported protocol, since libcurl here speaks HTTP only. 2.55.1-1 fails it (negatives)"
   ],
   "patches": {
     "clone-local-no-hardlinks.patch": "burndown.mjs: git clone --local copies instead of 'failed to create link … Too many links' (NEGATIVE.md: 2.55.0-17); clone-ro.mjs: a clone into a 0555 directory still dies"
@@ -66,6 +70,13 @@
         "limits.mjs"
       ],
       "expect": "root: git apply refuses a binary patch by the size it names (CVE-2026-114469)"
+    },
+    {
+      "version": "2.55.1-1",
+      "specs": [
+        "new256.mjs"
+      ],
+      "expect": "root: git -h of a command exits 0"
     }
   ]
 }

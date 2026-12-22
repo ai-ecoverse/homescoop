@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-git`
 
-Git 2.55.1 for slicc. Local repos work out of the box; HTTP(S) remotes go
+Git 2.56.1 for slicc. Local repos work out of the box; HTTP(S) remotes go
 through `@ai-ecoverse/wasm-curl` (Mbed TLS) and the realm's CONNECT / TLS
 proxy (`http_proxy` / `https_proxy`, CA via `GIT_SSL_CAINFO`).
 
