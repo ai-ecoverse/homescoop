@@ -512,10 +512,14 @@ updates it, when
 - bash has official patches that `packages/bash` doesn't name;
 - a recipe, bundled source, toolchain or download is neither tracked nor in `NOT_TRACKED`;
 - an update that waits for a tick fixes a vulnerability OSV knows about;
-- an update has waited for a tick for more than 30 days.
+- an update has waited for a tick for more than 30 days;
+- a crate in one of our own `Cargo.lock` files (`crates/`, and each recipe's that
+  isn't retired) has a vulnerability OSV knows, also one that another crate brings
+  in, which Renovate doesn't follow. Lockfiles inside upstream tarballs aren't
+  read. If OSV doesn't answer, the lockfile is listed as not checked.
 
-While an open pull request changes the package's `recipe.yaml`, the last two are
-listed separately, with its number. The audit doesn't check that the pull request
+While an open pull request changes the package's `recipe.yaml` or `Cargo.lock`, the
+last three are listed separately, with its number. The audit doesn't check that the pull request
 carries the fix: if it merges without it, the update is back the next morning.
 
 It closes the issue once everything is fine. It can't see an upstream that moved

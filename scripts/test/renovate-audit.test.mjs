@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { audit, blocked, held, ISSUE_TITLE, judge, MISSING_OK, missingPatches, NOT_TRACKED, osvQuery, pins, pinsIn, plan, PRERELEASE_OK, TRACKED_SINCE, untracked, waits } from '../renovate-audit.mjs';
+import { ISSUE_TITLE, MISSING_OK, NOT_TRACKED, PRERELEASE_OK, TRACKED_SINCE, audit, auditCrates, blocked, held, judge, lockedCrates, lockfiles, missingPatches, osvQuery, pins, pinsIn, plan, untracked, waits } from '../renovate-audit.mjs';
 import { recipePins } from './renovate-pins.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -163,6 +163,61 @@ test('a waiting update moves to its own section, without its CVEs, while an open
   const body = plan(report, [], 'RUN', [pr(1, recipe), pr(2, recipe, 'app/renovate', 'update dependency x/y to v1.1 in a'), pr(3, recipe, 'app/renovate', 'update dependency z to v2 in a'), pr(4, 'packages/b/cert/meta.json')]).body;
   assert.match(body, /^## Security fixes that wait for a tick\n\n- \*\*b \(x\/y\)\*\*: 1\.0 has CVE-1\n\n## Security fixes and old updates whose package has an open pull request\n\n- \*\*a \(x\/y\)\*\*: #1, #2\n\nWhat to do/);
   assert.match(plan(report, [], 'RUN').body, /- \*\*a \(x\/y\)\*\*: 1\.0 has CVE-1\n/);
+});
+
+const LOCK = (...crates) => `version = 4\n${crates.map(([name, version, source = 'registry+https://github.com/rust-lang/crates.io-index']) => `\n[[package]]\nname = "${name}"\nversion = "${version}"\n${source ? `source = "${source}"\n` : ''}`).join('')}`;
+const vuln = (id, name, events, { aliases = [], informational = null } = {}) => ({ id, aliases, affected: [{ package: { name, ecosystem: 'crates.io' }, ranges: [{ type: 'SEMVER', events }], database_specific: { informational } }] });
+const osvOf = (vulns) => async (path, body) => (body ? { results: body.queries.map((q) => ({ vulns: vulns.filter((v) => v.affected[0].package.name === q.package.name).map(({ id }) => ({ id })) })) } : vulns.find((v) => path === `vulns/${v.id}`));
+
+test('the lockfiles are the shared crates\' and those of recipes that are not retired, and each names its crates', () => {
+  const locks = lockfiles();
+  assert.deepEqual(locks.map((l) => l.name).filter((n) => ['crates', 'wasi-dig', 'wasi-hf'].includes(n)), ['crates', 'wasi-dig']);
+  for (const { file, text } of locks) assert.ok(lockedCrates(text).length > 10 && lockedCrates(text).every((c) => c.name && c.version), file);
+});
+
+test('auditCrates names each vulnerable crate once, with the version that fixes all of it', async () => {
+  const api = osvOf([
+    vuln('GHSA-1', 'url', [{ introduced: '0.0.0-0' }, { fixed: '2.5.9' }], { aliases: ['RUSTSEC-1'] }),
+    vuln('RUSTSEC-1', 'url', [{ introduced: '0.0.0-0' }, { fixed: '2.5.9' }]),
+    vuln('RUSTSEC-2', 'url', [{ introduced: '0.0.0-0' }, { fixed: '1.0.5' }, { introduced: '2.0.0' }, { fixed: '2.10.0' }]),
+    vuln('RUSTSEC-3', 'mio', [{ introduced: '0.0.0-0' }]),
+    vuln('RUSTSEC-4', 'old', [{ introduced: '0.0.0-0' }], { informational: 'unmaintained' }),
+  ]);
+  const got = await auditCrates([{ name: 'a', file: 'packages/a/Cargo.lock', text: LOCK(['url', '2.5.8'], ['mio', '1.0.3+wasix.1', ''], ['old', '1.0.0'], ['fine', '1.0.0']) }], api);
+  assert.deepEqual(got, {
+    checked: 4,
+    crates: [{ name: 'a (url)', problem: '2.5.8 has RUSTSEC-1, RUSTSEC-2; fixed in 2.10.0' }, { name: 'a (mio)', problem: '1.0.3 has RUSTSEC-3; no fixed version for RUSTSEC-3 yet' }],
+    unchecked: [],
+  });
+});
+
+test('a lockfile OSV did not answer for is reported as not checked, never as clean, and the others are still checked', async () => {
+  const one = [{ name: 'a', file: 'packages/a/Cargo.lock', text: LOCK(['url', '2.5.8']) }];
+  const fine = osvOf([]);
+  const down = async () => { throw new Error('api.osv.dev answered 503'); };
+  const noDetails = async (path, body) => (body ? { results: [{ vulns: [{ id: 'RUSTSEC-1' }] }] } : down());
+  for (const [locks, api, why] of [
+    [one, down, 'api.osv.dev answered 503'],
+    [one, noDetails, 'api.osv.dev answered 503'],
+    [one, async () => ({ results: [] }), 'OSV answered only a part of the crates'],
+    [one, async () => ({ results: [{ next_page_token: 'x' }] }), 'OSV answered only a part of the crates'],
+    [[{ ...one[0], text: '' }], fine, 'no crate found in it'],
+    [[{ ...one[0], text: LOCK(['fork', '1.0.0', 'git+https://example.org/fork']) }], fine, 'fork 1.0.0 not from crates.io'],
+  ]) {
+    const got = await auditCrates([...locks, { name: 'b', file: 'packages/b/Cargo.lock', text: LOCK(['x', '1.0.0']) }], api === down || api === noDetails ? async (path, body) => (body?.queries[0].package.name === 'x' ? { results: [{}] } : api(path, body)) : fine === api ? fine : async (path, body) => (body.queries[0].package.name === 'x' ? { results: [{}] } : api(path, body)));
+    assert.deepEqual(got.unchecked, [{ name: 'packages/a/Cargo.lock', problem: `not checked: ${why}` }], why);
+    assert.deepEqual(got.crates, []);
+    const { action, body } = plan({ checked: 1, findings: [], ...got }, [{ number: 7, title: ISSUE_TITLE }], 'RUN');
+    assert.equal(action, 'edit');
+    assert.match(body, /^## Not checked, so not known to be safe\n\n- \*\*packages\/a\/Cargo\.lock\*\*: not checked: /);
+  }
+});
+
+test('a vulnerable crate has its own section, and moves on with an open pull request for that lockfile', () => {
+  const report = { checked: 1, findings: [], crates: [{ name: 'crates (tokio)', problem: '1.0.0 has RUSTSEC-1; fixed in 1.0.1' }] };
+  assert.match(plan(report, [], 'RUN').body, /^## Crates in our own lockfiles with a known vulnerability\n\n- \*\*crates \(tokio\)\*\*: 1\.0\.0 has RUSTSEC-1; fixed in 1\.0\.1\n/);
+  const pr = { number: 9, title: 'update rust crate tokio to v1.0.1', author: { login: 'app/renovate' }, files: [{ path: 'crates/Cargo.lock' }] };
+  assert.match(plan(report, [], 'RUN', [pr]).body, /has an open pull request\n\n- \*\*crates \(tokio\)\*\*: #9\n/);
 });
 
 test('the pins that found nothing read a source with their releases; the recipes\' own lines are unchanged (#2800)', () => {
