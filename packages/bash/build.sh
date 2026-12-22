@@ -19,6 +19,19 @@ homescoop_fetch "$SRC_URL" "$SRC_SHA" "$TARBALL"
 homescoop_fetch "$NCURSES_URL" "$NCURSES_SHA" "$NC_TB"
 if [[ -n "${FORCE:-}" ]]; then rm -rf "$SRC_DIR"; fi
 homescoop_extract "$TARBALL" "$SRC_DIR"
+OFFICIAL=()
+while read -r p; do OFFICIAL+=("$p"); done < <(sed -nE 's/^  (bash53-[0-9]{3}):$/\1/p' "$HOMESCOOP_PKG/recipe.yaml")
+for p in "${OFFICIAL[@]}"; do
+  homescoop_load_recipe bash --source "$p"
+  key="$(tr 'a-z-' 'A-Z_' <<<"$p")"
+  url="${key}_URL" sha="${key}_SHA"
+  homescoop_fetch "${!url}" "${!sha}" "$WORK/$p"
+  [[ -f "$SRC_DIR/.homescoop-patched-$p" ]] && continue
+  echo "== patch $p"
+  patch -d "$SRC_DIR" -p0 -F0 <"$WORK/$p"
+  touch "$SRC_DIR/.homescoop-patched-$p"
+done
+grep -qx "#define PATCHLEVEL ${#OFFICIAL[@]}" "$SRC_DIR/patchlevel.h"
 homescoop_apply_patches "$SRC_DIR"
 
 # Cap parallelism: bash's recursive make + emcc can exhaust macOS job pipes
@@ -131,8 +144,13 @@ homescoop_notice_emscripten
 # build applied (homescoop_apply_patches), so the list cannot drift.
 {
   printf '\n## Modifications to GNU bash %s (GPL-3.0-or-later)\n\n' "$VERSION"
-  printf 'bash.wasm is GNU bash %s with these patches, applied in this order; their\n' "$VERSION"
-  printf 'sources are in https://github.com/ai-ecoverse/homescoop/tree/main/packages/bash.\n\n'
+  printf 'bash.wasm is GNU bash %s with these patches, applied in this order: the\n' "$VERSION"
+  printf 'official ones from GNU, then the ones whose sources are in\n'
+  printf 'https://github.com/ai-ecoverse/homescoop/tree/main/packages/bash.\n\n'
+  for p in "${OFFICIAL[@]}"; do
+    files="$(sed -nE 's/^--- ([^[:space:]]+)[[:space:]].*[0-9]{2}:[0-9]{2}:[0-9]{2}.*/\1/p' "$WORK/$p" | sort -u | paste -sd ',' - | sed 's/,/, /g')"
+    printf -- '- `%s` (%s): %s\n' "$p" "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/$p" "$files"
+  done
   for p in "$HOMESCOOP_PKG"/*.patch; do
     files="$(grep -E '^\+\+\+ b/' "$p" | sed 's|^+++ b/||; s|[[:space:]].*||' | sort -u | paste -sd ',' - | sed 's/,/, /g')"
     printf -- '- `%s`: %s\n' "$(basename "$p")" "$files"

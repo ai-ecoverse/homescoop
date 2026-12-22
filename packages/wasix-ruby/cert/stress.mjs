@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const recipe = readFileSync(join(dirname(fileURLToPath(import.meta.url)), '..', 'recipe.yaml'), 'utf8');
+const version = /^version: "([\d.]+)"$/m.exec(recipe)[1];
 const MIB = 1024 * 1024;
 const keptMiB = (n, per) => Math.floor((n * Array.from({ length: per }, (_, i) => MIB + 4096 + String(i).length).reduce((a, b) => a + b, 0)) / MIB);
 
@@ -26,6 +27,7 @@ end.each(&:join)
 rows = n.times.map { results.pop }.sort
 bad = rows.reject { |t, good, _| good == per }
 puts "threads=#{n} per=#{per} mib=#{rows.sum { |r| r[2] } / 1048576} bad=#{bad.size}"
+puts "vm_kb=#{File.read("/proc/self/status")[/^VmSize:\s*(\d+)/, 1]}"
 `;
 
 const STDLIB = String.raw`%w[json yaml openssl set net/http erb digest zlib socket date time fileutils tempfile optparse pp ripper securerandom stringio strscan].each { |l| require l }
@@ -81,7 +83,7 @@ export default async function stress(ctx) {
     irb: "printf 'x = (1..1000).map { _1 * 2 }.sum\\nputs x\\n' | irb -f --noprompt",
   };
   const want = {
-    boot: /^3\.4\.11$/m,
+    boot: new RegExp(`^${version.replaceAll('.', '\\.')}$`, 'm'),
     stdlib: /^stdlib ok=true objs=200000 json=\d+$/m,
     gem: /^Successfully installed heapgem-0\.1$/m,
     ri: /^= String#upcase$/m,
@@ -98,7 +100,7 @@ export default async function stress(ctx) {
     const out = await run(['cat', `/tmp/rbs/${name}.out`]);
     assert.match(out.stdout, re, `round ${round} ${name}: ${out.stdout.slice(0, 600)}`);
     const s = (stats[name] ??= { vm: 0, heap: 0, mem: 0 });
-    s.vm = Math.max(s.vm, Number(m[2] || 0));
+    s.vm = Math.max(s.vm, Number(m[2] || 0), Number(/^vm_kb=(\d+)$/m.exec(out.stdout)?.[1] ?? 0));
     s.heap = Math.max(s.heap, Number(m[4] || 0));
     s.mem = Math.max(s.mem, Number(m[5] || 0));
   };

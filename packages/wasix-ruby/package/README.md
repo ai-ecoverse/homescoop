@@ -36,6 +36,12 @@ fails. `io/console` is built, so `irb` and reline work.
 
 `TZ` works: POSIX rules (`EST5EDT,M3.2.0,M11.1.0`, from wasix-sysroot -18, homescoop#193) and zone names (`TZ=Europe/Berlin`) when `/usr/share/zoneinfo` has the zone files, which seven links to `@ai-ecoverse/tzdata`. `Time.now`, `Time#localtime` and `strftime('%Z')` follow it; with `TZ` unset ruby reads `/etc/localtime`, and with no zone files a zone name is UTC.
 
+## 3.4.13-1: Ruby 3.4.13
+
+Ruby 3.4.13 has the security fixes of Ruby 3.4.12 and 3.4.13. `require "zlib"` is
+zlib 1.4, and `require "yaml"` reads through libyaml 0.2.7, which refuses a
+document with more than 1,000 nested levels (`Psych::SyntaxError`).
+
 ## 3.4.11-28: OpenSSL 3.5.10
 
 `require "openssl"` is OpenSSL 3.5.10 (`OpenSSL::OPENSSL_LIBRARY_VERSION`),
