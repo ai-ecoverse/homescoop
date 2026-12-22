@@ -178,12 +178,16 @@ with
 build is the same, so `bin/ntfy.wasm` is the published 2.32.0-4's (sha256
 `9a205a5e…`). Since slicc-bios v3.15.0, the token for `ntfy.sliccy.ai` is
 sealed in seven's vault, so the README's seven usage no longer says that
-the vault doesn't fill a placeholder sent there. It says that
-`slicc ntfy setup` writes a sealed `fnox_proxy_…` placeholder as
-`default-token`, that root adds the vault policy it prints, and that
-`ntfy`'s requests are refused and `ntfy sub` keeps retrying while the vault
-is locked or that policy is missing. `readme.mjs` checks the text: run with
-Node's `assert/strict` against the README of the published
+the vault doesn't fill a placeholder sent there, and no longer says that
+`slicc` writes the user's `tk_` token as `default-token`. It says that
+SLICC seals the user's gateway token in the vault, that `slicc ntfy setup`
+writes a sealed `fnox_proxy_…` placeholder as `default-token` (the
+`client.yml` example shows `default-token: fnox_proxy_…`), that root adds
+the vault policy setup prints, and that `ntfy`'s requests are refused and
+`ntfy sub` keeps retrying while the vault is locked or that policy is
+missing. `readme.mjs` checks this text, and that no sentence in Seven
+usage says something writes a `tk_` token. Run with Node's `assert/strict`
+against the README of the published
 `@ai-ecoverse/wasi-ntfy@2.32.0-4` tarball (sha256 `8431429f…`, 2026-12-22),
 it fails with `The input was expected to not match the regular expression
 /the vault doesn't fill a\s+placeholder sent there/`; against this README it
