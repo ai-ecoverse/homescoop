@@ -40,7 +40,8 @@ rebuilds when it changes.
 ## CI: one workflow (`ladder-build.yml`)
 
 Everything CI does is in [`.github/workflows/ladder-build.yml`](../.github/workflows/ladder-build.yml),
-except the patched pnpm crates' own tests (below).
+except for two files that publish nothing: `wasi-pnpm-cargo-test.yml` runs the patched pnpm crates' own tests (below),
+and the weekly `renovate-audit.yml` only checks Renovate's pins and files an issue ([renovate.md](renovate.md)).
 npm trusted publishing is bound to that file name (`fledgling.workflow`,
 and the provenance check's `PUBLISH_WORKFLOWS` in
 `scripts/cert-review/repack-input.mjs`), so there is one publishing file and nothing to
@@ -176,9 +177,8 @@ publishes: `publish`'s `if` refuses it (`merge-queue.test.mjs` checks this).
 checks the lockfile's importers on every pull request, inside `ci`.
 
 **The patched pnpm crates' own tests** have a workflow file of their own,
-[`wasi-pnpm-cargo-test.yml`](../.github/workflows/wasi-pnpm-cargo-test.yml),
-the only one besides `ladder-build.yml`. It runs on a pull request that
-changes wasi-pnpm's `recipe.yaml` or `patches/`, applies the patches to the
+[`wasi-pnpm-cargo-test.yml`](../.github/workflows/wasi-pnpm-cargo-test.yml).
+It runs on a pull request that changes wasi-pnpm's `recipe.yaml` or `patches/`, applies the patches to the
 pinned source and runs the unit tests of every crate they change, with
 cargo-nextest as upstream does (`scripts/wasi-pnpm-cargo-test.sh`). It holds
 no secret and publishes nothing. `ci` doesn't need it, so read its result
@@ -699,7 +699,8 @@ scripts/
   ladder-run.jsh   # mamba/npm deps → build.jsh → npm pack
   host-run.sh      # npm deps → build.sh → npm pack
 .github/workflows/
-  ladder-build.yml # the one workflow: selective PR builds, the pipeline, OIDC publish
+  ladder-build.yml # everything but the audit: selective PR builds, the pipeline, OIDC publish
+  renovate-audit.yml # weekly: can Renovate follow every pin?
 ```
 
 ## Higher rungs

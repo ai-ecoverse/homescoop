@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-git",
-  "version": "2.55.0-23",
+  "version": "2.55.1-1",
   "description": "Git version control: clone, commit, branch, merge, push and pull.",
   "engines": {
     "slicc-kernel": ">=1.130.2"
@@ -36,7 +36,7 @@
   },
   "homescoop": {
     "recipe": "git",
-    "upstream": "2.55.0"
+    "upstream": "2.55.1"
   },
   "slicc": {
     "abi": "emscripten",

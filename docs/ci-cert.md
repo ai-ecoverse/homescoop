@@ -422,7 +422,7 @@ const { asked, dialled, requests } = await ctx.uplinkLog(); // requests[i].head:
 ## Kernel compatibility: `scripts/browser-cert/compat.mjs`
 
 Since #1697 no workflow checks a kernel against the **published** packages:
-`ladder-build.yml` is the only workflow. A PR's own packages are checked on
+`ladder-build.yml` is the only workflow that builds or certifies. A PR's own packages are checked on
 the cert kernel by the `cert` job, and on slicc-kernel `latest` by the
 reviewers' cli browsers. Whether the published packages still pass their
 cert specs on kernel X is answered by hand with

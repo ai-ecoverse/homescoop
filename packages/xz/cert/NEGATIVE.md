@@ -84,3 +84,12 @@ Cert-only. These are coverage rows, so the published package passes them: 5.8.4-
   - Each new row that runs without a pty gives the same output and rc as upstream xz 5.8.4's scripts with less 668 natively (Homebrew xz 5.8.4, macOS less 668). For example, `xzgrep -H beta < a.txt.xz` gives `(standard input):beta`.
   - `xzless nope.xz` prints `xz: nope.xz: No such file or directory` and `nope.xz: No such file or directory`, rc 0. Paging `long.txt.xz` with space, `/250`, `G` and `q` shows `...skipping...`, a highlighted `250`, and then `500` and `(END)`.
 - **Every assertion is live.** A wrapper around each spec breaks every expectation by one character: it appends `!` to each expected string, adds 1 to each expected rc, adds a line to each expected listing and negates each `ok` and `match`. With it, `users.mjs` fails 49 of 49 and `scripts.mjs` fails 56 of 56.
+
+## 5.8.5-1: a .lzma with a size and an end marker (2026-12-22)
+
+xz 5.8.5's NEWS: `lzma_alone_decoder()` failed with `LZMA_DATA_ERROR` "if all input bytes needed to decode the end marker weren't provided in the same `lzma_code()` call". `xz` reads its input 8192 bytes at a time, so whether a valid file decoded depended on its length. `cert/roundtrip.mjs` makes a `.lzma` of 8194 to 8197 bytes, writes the uncompressed size into its header and decompresses it.
+
+- **5.8.4-8 from npm** fails: `xz: eopm.lzma: Compressed data is corrupt`, rc 1. The `cert` job runs this row (`negatives` in `cert/meta.json`).
+- **Other lengths** (8186 to 8193 and 8198 to 8202 bytes) decode with 5.8.4-8 too, so the row checks the length first.
+
+`cert/licence.mjs` takes the version `xz --version` must print from the package's `homescoop.upstream`, so a version bump doesn't fail it.

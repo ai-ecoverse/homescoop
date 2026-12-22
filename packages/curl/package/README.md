@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-curl`
 
-curl 8.22.0 and static libcurl for slicc's wasm realm. Mbed TLS backend
+curl 8.24.0 and static libcurl for slicc's wasm realm. Mbed TLS backend
 (honors `SSL_CERT_FILE` / `CURL_CA_BUNDLE`), zlib, HTTP/1.1 only. Linked
 with slicc socket + select + spawn shims for loopback networking and the
 upcoming HTTP CONNECT / TLS proxy (`http_proxy` / `https_proxy`).
@@ -18,6 +18,14 @@ Tailnet names need slicc-kernel ≥ 1.27.0 plus a page uplink (seven's
 Tailscale); then `curl --noproxy '*' http://peer.your-tailnet.ts.net/`
 resolves and connects directly (IPv4 / A records only). Without them such
 names fail with "Could not resolve", as before.
+
+## 8.24.0-1: curl 8.24.0
+
+This release fixes security problems in curl and Mbed TLS. Some commands also behave differently, as in upstream curl:
+
+- `--no-clobber` saves a second `report.pdf` as `report-1.pdf`, not `report.pdf.1`.
+- `--compressed` stops with exit code 61 when a gzip response is cut off. Before, curl kept the part it got and reported success.
+- `--digest` works with MD5 and SHA-256. It can no longer answer a server that offers only SHA-512-256.
 
 ## 8.22.0-8: the environment is the kernel's
 

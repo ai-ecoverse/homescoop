@@ -7,20 +7,8 @@
  * curl's own Mbed TLS handshake are real; only the server is the spec's.
  */
 import { createHash } from 'node:crypto';
-
-// A self-signed CA that signed nothing, so verification against it fails.
-const DECOY_CA = `-----BEGIN CERTIFICATE-----
-MIIBejCCASCgAwIBAgIUVTMLtKUXhLNhIhmQiIQ8WMhSLNwwCgYIKoZIzj0EAwIw
-IjEgMB4GA1UEAwwXaG9tZXNjb29wIGNlcnQgZGVjb3kgQ0EwIBcNMjYxMDA5MTcw
-OTM3WhgPMjEyNjA5MTUxNzA5MzdaMCIxIDAeBgNVBAMMF2hvbWVzY29vcCBjZXJ0
-IGRlY295IENBMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE/TMSJELEOITBRPuB
-cmBf4meqXUgzoCELxJOs3hlV1QJHijgmPmrut4eak18G7RdYdY4mFKLGkjVVUrjy
-R5LWaqMyMDAwHQYDVR0OBBYEFP0MmyVlQ8xDflSyX1HrBR56yoZCMA8GA1UdEwEB
-/wQFMAMBAf8wCgYIKoZIzj0EAwIDSAAwRQIhAPgov50uSXyN4V+xve6j+J4Vj0Jm
-2kTV6HVbVm4c1XnCAiA7+Rd3tWEZR14eORFRylER2Q7RXS2nywUx+ePgmISgrg==
------END CERTIFICATE-----
------END CERTIFICATE-----
-`;
+import { DECOY_CA } from './lib/decoy-ca.mjs';
+import { reportsVersions } from './lib/version.mjs';
 
 const blob = () => {
   const b = new Uint8Array(70000);
@@ -84,8 +72,9 @@ export default async function (ctx) {
   assert.equal(mk.status, 0, `mkdir stderr=${mk.stderr}`);
 
   const ver = await ok(['curl', '--version']);
-  assert.match(ver.stdout, /^curl 8\.22\.0 .* mbedTLS\/3\.6\.5 zlib\/1\.3\.1$/m);
-  assert.match(ver.stdout, /^Protocols: .*\bhttps\b/m);
+  reportsVersions(assert, ver.stdout);
+  assert.match(ver.stdout, /^Protocols: file http https ipfs ipns ws wss$/m, 'the same protocols as before, and no others');
+  assert.match(ver.stdout, /^Features: alt-svc HSTS HTTPS-proxy Largefile libz SSL threadsafe UnixSockets$/m, 'the same features as before: no HTTP2, HTTP3, brotli, zstd, IDN or PSL');
 
   // http (absolute-form through the proxy) and https (CONNECT, TLS).
   assert.equal((await ok(['curl', '-sS', 'http://cert.test/hello'])).stdout, 'hello http: GET\n');

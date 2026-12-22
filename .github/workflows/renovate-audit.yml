@@ -1,0 +1,64 @@
+name: renovate-audit
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: renovate-audit
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      report: ${{ steps.audit.outputs.report }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: Install Renovate
+        env:
+          # renovate: datasource=npm depName=renovate
+          RENOVATE: 45.47.1
+        run: npm install --prefix "$RUNNER_TEMP/renovate" --ignore-scripts --no-audit --no-fund "renovate@$RENOVATE"
+      - name: Every pin finds its own version
+        id: audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          LOG_LEVEL: fatal
+        run: |
+          gh issue list --author app/renovate --state open --search 'in:title "Dependency Dashboard"' --json body --jq '.[0].body' > "$RUNNER_TEMP/dashboard.md"
+          node scripts/gate.mjs renovate-audit -- node scripts/renovate-audit.mjs --renovate "$RUNNER_TEMP/renovate" --dashboard "$RUNNER_TEMP/dashboard.md"
+
+  report:
+    needs: audit
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: File, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPORT: ${{ needs.audit.outputs.report }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: node scripts/renovate-audit.mjs --issue "$RUN"

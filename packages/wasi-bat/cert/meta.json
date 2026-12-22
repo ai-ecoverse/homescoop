@@ -1,17 +1,13 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.167.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.208.0",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
-  "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-25",
-    "@ai-ecoverse/wasm-coreutils"
-  ],
   "checklist": [
-    "bat --version → bat 0.27.0, the version recipe.yaml names (no git hash from the build checkout)",
+    "bat --version → bat and the version recipe.yaml names (no git hash from the build checkout)",
     "not a terminal: bat t.rs and bat | bat print the file byte for byte (cat mode)",
     "--color=always -p: exact highlighting of Rust, Dockerfile (by file name) and JSON (file, pipe with -l json, ctx stdin with -), --theme=GitHub, truecolour with COLORTERM, all equal to native bat 0.27.0",
     "--decorations=always --style=full --terminal-width=40: exact header, size, grid and numbers; -r 2:2, -H 2 and -A as native",
