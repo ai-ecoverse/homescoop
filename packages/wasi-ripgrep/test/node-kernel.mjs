@@ -49,13 +49,17 @@ try {
   await closed.writeFile('/.ignore', 'rgtop.txt\n');
   await closed.writeFile('/rgboth.txt', 'marker root\n');
   for (const name of ['rgboth.txt', 'rghere.txt', 'rgtop.txt', 'tmp/rgt.txt']) await closed.writeFile(`/rgnames/sub/${name}`, 'marker two\n');
-  for (const path of ['/rgboth.txt', '/rghere.txt', '/']) {
+  for (const path of ['/rgboth.txt', '/rghere.txt', '/', '/tmp/../rgboth.txt', '/rgnames/../rgboth.txt', '/../rgboth.txt']) {
     const r = await closed.run(['rg', 'marker', path], { cwd: '/rgnames/sub' });
     assert.deepEqual(
       { status: r.status, stdout: r.stdout, stderr: r.stderr },
       { status: 2, stdout: '', stderr: `rg: ${path}: IO error for operation on ${path}: Capabilities insufficient (os error 76)\n` },
       `without preopenRoot: rg marker ${path}`,
     );
+  }
+  for (const [path, text] of [['/rgnames/sub/../sub/rgboth.txt', 'marker two\n'], ['/../rgnames/sub/rgboth.txt', 'marker two\n'], ['../../rgboth.txt', 'marker root\n']]) {
+    const r = await closed.run(['rg', 'marker', path], { cwd: '/rgnames/sub' });
+    assert.deepEqual({ status: r.status, stdout: r.stdout, stderr: r.stderr }, { status: 0, stdout: text, stderr: '' }, `without preopenRoot: rg marker ${path}`);
   }
   const up = await closed.run(['rg', '--files', '--sort=path'], { cwd: '/rgnames/sub' });
   assert.deepEqual(

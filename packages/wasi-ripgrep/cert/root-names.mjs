@@ -22,8 +22,8 @@ export default async function (ctx) {
   if (ctx.addUser) {
     await ctx.addUser({ name: 'rgname' });
     users.push('rgname');
-    const locked = await run(['bash', '-c', 'chmod 600 /rgsecret.txt'], { cwd: '/' });
-    assert.equal(locked.status, 0, locked.stderr);
+    const setup = await run(['bash', '-c', `chmod 600 /rgsecret.txt && ln -s ${D} /rglink && ln -s ${D} /tmp/rglink`], { cwd: '/' });
+    assert.equal(setup.status, 0, setup.stderr);
   }
 
   const found = (text) => ({ status: 0, stdout: text, stderr: '' });
@@ -46,6 +46,18 @@ export default async function (ctx) {
         ['/rgroot.txt', found('marker root only\n')],
         ['rgsecret.txt', text ? found(`${text} open\n`) : secret('rgsecret.txt')],
         ['/rgsecret.txt', secret('/rgsecret.txt')],
+        ['/tmp/../rgboth.txt', found('marker root\n')],
+        ['/tmp/../../rgboth.txt', found('marker root\n')],
+        [`${D}/../rgboth.txt`, found('marker one\n')],
+        ['../rgboth.txt', found(cwd === D ? 'marker one\n' : 'marker root\n')],
+        ...(ctx.addUser
+          ? [
+              ['/tmp/rglink/../rgboth.txt', found('marker one\n')],
+              ['/rglink/../rgboth.txt', found('marker one\n')],
+              ['/rgroot.txt/../rgboth.txt', failed('/rgroot.txt/../rgboth.txt', 'Not a directory (os error 54)')],
+              ['/rgnone/../rgboth.txt', absent('/rgnone/../rgboth.txt')],
+            ]
+          : []),
       ].map(([path, want]) => [['rg', 'marker', path], want]);
       const listing = (names) => found(names.map((n) => `${n}\n`).join(''));
       if (text) {
@@ -68,5 +80,5 @@ export default async function (ctx) {
     }
   }
   assert.equal(wrong.length, 0, `${wrong.length} of ${rows} rows wrong\n${wrong.join('\n')}`);
-  console.log(`root-names: ${rows} rows, ${users.map((u) => u ?? 'root').join(' and ')}: /name is the root's and name the working directory's, tmp/name too, and .ignore of the parent and of / apply`);
+  console.log(`root-names: ${rows} rows, ${users.map((u) => u ?? 'root').join(' and ')}: /name is the root's and name the working directory's, tmp/name too, .. leaves a folder as on a POSIX system, and .ignore of the parent and of / apply`);
 }

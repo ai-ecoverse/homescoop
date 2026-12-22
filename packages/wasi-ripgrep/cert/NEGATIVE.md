@@ -2,7 +2,7 @@
 
 ## 16.0.0-2: `/name` and `name` (slicc-kernel#2704, 2026-12-22)
 
-wasi-libc drops the leading slash before it chooses a preopened folder, so `/name` and `name` were the same file. The published 16.0.0-1 fails 30 of `cert/root-names.mjs`'s 72 rows (slicc-kernel 1.132.1, users enforce, run on `createNodeKernel()`; `cert/meta.json` `negatives` runs it in the browser). None of the 30 is with `/` as the working directory. As root and as a user, in `/rgnames/sub`, which has its own `tmp/`:
+wasi-libc drops the leading slash before it chooses a preopened folder, so `/name` and `name` were the same file. The published 16.0.0-1 fails 34 of `cert/root-names.mjs`'s 120 rows (slicc-kernel 1.132.1, users enforce, run on `createNodeKernel()`; `cert/meta.json` `negatives` runs it in the browser). None of the 34 is with `/` as the working directory. As root and as a user, in `/rgnames/sub`, which has its own `tmp/`:
 
 | Command | 16.0.0-1 | Expected |
 | --- | --- | --- |
@@ -14,7 +14,7 @@ wasi-libc drops the leading slash before it chooses a preopened folder, so `/nam
 | `rg marker` | also the files that `/rgnames/.ignore` and `/.ignore` name, and `/tmp`'s text as `tmp/rgt.txt` | neither |
 | `rg --files --max-depth=1 /` | the working directory's files | the root's |
 
-`"preopenRoot": true` is needed too. With it taken out of 16.0.0-2's manifest, `test/node-kernel.mjs` gets `Capabilities insufficient (os error 76)`, rc 2, for `/rgboth.txt` and `/`, and `/.ignore` doesn't apply.
+`"preopenRoot": true` is needed too. With it taken out of 16.0.0-2's manifest, `test/node-kernel.mjs` gets `Capabilities insufficient (os error 76)`, rc 2, for `/rgboth.txt`, `/` and `/tmp/../rgboth.txt`, and `/.ignore` doesn't apply.
 
 ## users: enforce and cert/users.mjs (homescoop#819, 2026-12-21)
 

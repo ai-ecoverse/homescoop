@@ -106,12 +106,30 @@ void __wasilibc_reset_preopens(void) {
   UNLOCK(table_lock);
 }
 
+static bool is_up(const char *name, size_t len) { return len == 2 && name[0] == '.' && name[1] == '.'; }
+
+static bool climbs_out(const char *path) {
+  size_t depth = 0;
+  while (*path) {
+    path += strspn(path, "/");
+    size_t len = strcspn(path, "/");
+    if (is_up(path, len)) {
+      if (!depth--) return true;
+    } else if (len && !(len == 1 && path[0] == '.')) {
+      depth++;
+    }
+    path += len;
+  }
+  return false;
+}
+
 static const preopen *longest(const char *path, bool absolute) {
   const preopen *best = NULL;
   for (size_t i = count; i > 0; i--) {
     const preopen *p = &table[i - 1];
     if (p->absolute != absolute || (best && p->len <= best->len)) continue;
     if (p->len && (strncmp(path, p->prefix, p->len) || (path[p->len] && path[p->len] != '/'))) continue;
+    if (p->len && climbs_out(path + p->len)) continue;
     best = p;
   }
   return best;
@@ -130,6 +148,7 @@ int __wasilibc_find_abspath(const char *path, const char **abs_prefix, const cha
   __wasilibc_populate_preopens();
   bool absolute = path[0] == '/';
   const char *name = skip_dots(path);
+  while (absolute && is_up(name, strcspn(name, "/"))) name = skip_dots(name + 2);
   LOCK(table_lock);
   const preopen *p = longest(name, absolute);
   if (!p) {
@@ -253,7 +272,7 @@ static bool dotted(const char *path) {
   while (*path) {
     path += strspn(path, "/");
     size_t len = strcspn(path, "/");
-    if ((len == 1 && path[0] == '.') || (len == 2 && path[0] == '.' && path[1] == '.')) return true;
+    if ((len == 1 && path[0] == '.') || is_up(path, len)) return true;
     path += len;
   }
   return false;
