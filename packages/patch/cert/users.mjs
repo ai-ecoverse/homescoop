@@ -43,6 +43,24 @@ export default async function (ctx) {
   await exp('cd mine && patch -p1 -i ../root.patch', 'cone', 2, '', "patch: **** Can't open patch file ../root.patch : Permission denied\n");
   await exp('cd mine && cat src/f.txt', 'cone', 0, ORIG);
 
+  const bob = await addUser({ name: 'bob' });
+  const asBob = (script, stdin) => run(['bash', '-c', script], { cwd: '/home/bob', user: 'bob', ...(stdin !== undefined && { stdin }) });
+  await exp('stat -c "%a %u:%g %n" /home/cone /home/bob', undefined, 0, `700 ${ids} /home/cone\n700 ${bob.uid}:${bob.gid} /home/bob\n`);
+  const own = await asBob('cat > fix.patch', PATCH);
+  assert.equal(own.status, 0, `bob: ~/fix.patch: ${own.stderr}`);
+  const bobs = [
+    ['patch /home/cone/mine/src/f.txt fix.patch', /^patch: \*\*\*\* Can't create temporary file \/home\/cone\/mine\/src\/f\.txt\.o\w+ : Permission denied\n$/],
+    ['patch -p1 -d /home/cone/mine -i /home/bob/fix.patch', /^patch: \*\*\*\* Can't change to directory \/home\/cone\/mine : Permission denied\n$/],
+    ['patch -p1 -i /home/cone/fix.patch', /^patch: \*\*\*\* Can't open patch file \/home\/cone\/fix\.patch : Permission denied\n$/],
+  ];
+  for (const [script, stderr] of bobs) {
+    const r = await asBob(script);
+    assert.equal(r.status, 2, `bob: ${script}: rc=${r.status} stdout=${r.stdout} stderr=${r.stderr}`);
+    assert.equal(r.stdout, '', `bob: ${script}: stdout`);
+    assert.match(r.stderr, stderr, `bob: ${script}: stderr`);
+  }
+  await exp('cd mine && ls src && cat src/f.txt && stat -c "%a %u:%g" src/f.txt', 'cone', 0, `f.txt\nf.txt.orig\n${ORIG}644 ${ids}\n`);
+
   await exp('cd theirs && patch -p1 < ../fix.patch && cat src/f.txt', undefined, 0, `patching file src/f.txt\n${NEW}`);
-  console.log("users: cone's patch -b and -R in ~ (files and .orig are cone's); on root's 0644 file in root's directory it is 'Can't create temporary file … Permission denied', rc 2, and the file stays as it was; root's 0600 patch file is 'Can't open patch file … Permission denied', rc 2; root patches its own file");
+  console.log("users: cone's patch -b and -R in ~ (files and .orig are cone's); on root's 0644 file in root's directory it is 'Can't create temporary file … Permission denied', rc 2, and the file stays as it was; root's 0600 patch file is 'Can't open patch file … Permission denied', rc 2; bob can't patch cone's file behind cone's 0700 home, nor read cone's patch file, rc 2 'Permission denied', and cone's file stays as it was; root patches its own file");
 }
