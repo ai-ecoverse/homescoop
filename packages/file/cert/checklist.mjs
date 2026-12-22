@@ -85,7 +85,7 @@ const FX = {
     'ELF 64-bit LSB relocatable, x86-64, version 1 (SYSV), not stripped',
     'application/x-object; charset=binary',
   ],
-  'mod.wasm': [Buffer.from('0061736d01000000', 'hex'), 'WebAssembly (wasm) binary module version 0x1 (MVP)', 'application/wasm; charset=binary'],
+  'mod.wasm': [Buffer.from('0061736d01000000', 'hex'), 'WebAssembly (wasm) binary version 0x1 (MVP module)', 'application/octet-stream; charset=binary'],
   'run.sh': [Buffer.from('#!/bin/sh\necho hi\n'), 'POSIX shell script, ASCII text executable', 'text/x-shellscript; charset=us-ascii'],
   'utf8.txt': [Buffer.from('héllo wörld — ünïcode\n'), 'Unicode text, UTF-8 text', 'text/plain; charset=utf-8'],
   'data.json': [Buffer.from('{"a": [1, 2, 3], "b": {"c": "d"}}\n'), 'JSON text data', 'application/json; charset=us-ascii'],
@@ -113,7 +113,7 @@ export default async function (ctx) {
   await put('data.xz', Buffer.from(XZ, 'base64'));
 
   const ver = await ok(['file', '--version']);
-  assert.match(ver.stdout, /^file-5\.46$/m);
+  assert.match(ver.stdout, /^file-5\.48$/m);
   assert.match(ver.stdout, /magic file from \/.*\/share\/misc\/magic\.mgc$/m);
 
   // All ten in one call, with name padding; then -b per file.
@@ -146,9 +146,17 @@ export default async function (ctx) {
   // stdin.
   const stdin = await ok(['bash', '-c', 'file - < img.png; cat doc.pdf | file -b -']);
   assert.equal(stdin.stdout, `/dev/stdin: ${FX['img.png'][1]}\n${FX['doc.pdf'][1]}\n`);
+  assert.match((await ok(['bash', '-c', 'cat arch.zip | file -b -'])).stdout, /^Zip archive data, .*method=store$/m, 'cat arch.zip | file -b - (5.46: data)');
+
+  await put('comp.wasm', Buffer.from('0061736d0d000100', 'hex'));
+  const wasm = (opts) => ok(['file', '-b', ...opts, 'mod.wasm', 'comp.wasm']);
+  assert.equal((await wasm([])).stdout, `${FX['mod.wasm'][1]}\nWebAssembly (wasm) binary version 0x1000d (component)\n`);
+  const upstream = "upstream's magic/Magdir/webassembly puts !:mime and !:ext on the component line only; if a module gets them again, upstream has fixed it: update the cert and drop the README's note";
+  assert.equal((await wasm(['--mime-type'])).stdout, 'application/octet-stream\napplication/wasm\n', upstream);
+  assert.equal((await wasm(['--extension'])).stdout, '???\nwasm\n', upstream);
 
   // -z looks inside: zlib, libbz2 and liblzma are linked in.
-  assert.equal((await ok(['file', '-b', '-z', 'data.gz'])).stdout, 'ASCII text (gzip compressed data, from Unix)\n');
+  assert.equal((await ok(['file', '-b', '-z', 'data.gz'])).stdout, 'ASCII text (gzip compressed data, from Unix, original size modulo 2^32 8)\n');
   assert.match((await ok(['file', '-b', '-z', 'data.bz2'])).stdout, /^ASCII text \(bzip2 compressed data, block size = 900k\)$/m);
   assert.match((await ok(['file', '-b', '-z', 'data.xz'])).stdout, /^ASCII text \(XZ compressed data, checksum CRC32\)$/m);
   assert.equal((await ok(['file', '-b', 'data.xz'])).stdout, 'XZ compressed data, checksum CRC32\n');
