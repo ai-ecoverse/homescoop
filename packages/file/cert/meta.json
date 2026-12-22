@@ -11,7 +11,7 @@
     "@ai-ecoverse/wasm-coreutils@9.12.0-9"
   ],
   "checklist": [
-    "file --version is file-5.46 with the package's share/misc/magic.mgc",
+    "file --version is file-5.48 with the package's share/misc/magic.mgc",
     "ten types in one call, names padded: PNG (3 x 2 RGB), PDF 1.4, gzip, ELF x86-64 relocatable, wasm, POSIX shell script, UTF-8 text, JSON, zip (store), empty",
     "-b for each of the ten",
     "-i: MIME type and charset for each; --mime-type -b for each",

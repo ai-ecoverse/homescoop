@@ -31,7 +31,7 @@ export default async function (ctx) {
   await exp(['stat', '-c', '%a %u:%g %n', home, ...names], 'cone', 0, `700 ${ids} ${home}\n${names.map((n) => `644 ${ids} ${n}\n`).join('')}`, '');
   await exp(['stat', '-c', '%a %u:%g %n', MAGIC], 'cone', 0, `644 0:0 ${MAGIC}\n`, '');
 
-  await exp(['file', '--version'], 'cone', 0, `file-5.46\nmagic file from ${MAGIC}\n`, '');
+  await exp(['file', '--version'], 'cone', 0, `file-5.48\nmagic file from ${MAGIC}\n`, '');
   await exp(['file', ...names], 'cone', 0, lines(1), '');
   await exp(['file', '-i', ...names], 'cone', 0, lines(2), '');
   await exp(['bash', '-c', 'file - < mod.wasm'], 'cone', 0, `/dev/stdin: ${FX['mod.wasm'][1]}\n`, '');

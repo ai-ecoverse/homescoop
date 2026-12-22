@@ -113,7 +113,7 @@ export default async function (ctx) {
   await put('data.xz', Buffer.from(XZ, 'base64'));
 
   const ver = await ok(['file', '--version']);
-  assert.match(ver.stdout, /^file-5\.46$/m);
+  assert.match(ver.stdout, /^file-5\.48$/m);
   assert.match(ver.stdout, /magic file from \/.*\/share\/misc\/magic\.mgc$/m);
 
   // All ten in one call, with name padding; then -b per file.
