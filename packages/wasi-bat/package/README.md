@@ -35,12 +35,9 @@ Differences from bat on Linux:
 
 The terminal width comes from slicc-kernel's `slicc_tty.winsize`, so bat's
 grid and wrapping fit the terminal. Kernels before 1.48.0 don't have it;
-bat runs there too, at 80 columns (or `--terminal-width`). Kernels before
-1.30.0 also refuse a file directly in `/` when it's named with the slash
-(`bat /notes.txt`: "Capabilities insufficient").
-
-The config file, custom themes and syntaxes live under `$HOME`, as on Linux:
-`~/.config/bat` and `~/.cache/bat`. With custom themes or syntaxes and no cache yet, bat builds
+bat runs there too, at 80 columns (or `--terminal-width`). The config file, custom themes and
+syntaxes live under `$HOME`, as on Linux: `~/.config/bat` and
+`~/.cache/bat`. With custom themes or syntaxes and no cache yet, bat builds
 the cache on its first run; after a later change, run `bat cache --build`.
 `--no-custom-assets` ignores them. Without `$HOME`, the home directory
 is the user's `/etc/passwd` entry (from `$USER`), as on Linux.
