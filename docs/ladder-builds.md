@@ -385,9 +385,16 @@ from the base (Renovate bumps only `version:`) or an empty one is refreshed: a p
 the branch already set fails when its bytes move. So a new package's recipe
 carries either the right sha256 or an empty one (`sha256: ""`), which gets filled in. When the URL is unchanged and the
 bytes differ from the pin, it prints
-`recipe-sha: FAIL <pkg>: <url> changed bytes for an unchanged URL (pinned <old>, got <new>)`,
+`recipe-sha: FAIL <pkg>: <url> changed bytes for an unchanged URL (pinned <old>, got <new>): <size>, <content type>, <kind>`,
 exits non-zero and writes nothing, so the job pushes nothing. A person decides.
 If the base can't be resolved (a shallow checkout), a mismatch fails the same way.
+
+Some hosts answer CI with a challenge or error page and status 200 (zlib.net,
+#2827). A download that doesn't match the pin and is no source (HTML, or text or
+nothing where the URL names an archive) is fetched once more, then looked for on
+the mirrors below. If that doesn't give the pinned bytes, it fails, and it never
+becomes a pin, not even for a new URL. A real archive with other bytes gets no
+second try (`scripts/test/recipe-sha-not-an-archive.test.mjs`).
 
 GitHub's generated archives (`github.com/<o>/<r>/archive/<40-hex>.tar.gz`,
 `codeload.github.com`) aren't byte-stable: an archive's `export-subst` files
@@ -479,7 +486,9 @@ step, and `homescoop_fetch` in every `build.sh`, which finds a pin's mirrors in
 each mirror in order, only when the url's download fails, and keeps a mirror's
 bytes only when they match the pinned sha256. It prints
 `source: <pkg> from mirror <url> (sha256 match)`. A url that answers with
-other bytes still fails as above; the mirrors don't hide it.
+another archive still fails as above; the mirrors don't hide it. When it answers
+with a page instead, `refresh-recipe-sha.mjs` tries the mirrors too;
+`homescoop_fetch` doesn't.
 
 A source whose url is on `https://mirrors.kernel.org/gnu/` also gets
 `https://ftpmirror.gnu.org/gnu/<path>` and then `https://ftp.gnu.org/gnu/<path>`
