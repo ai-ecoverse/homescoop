@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-tsrs",
-  "version": "0.25.0-1",
+  "version": "0.25.0-2",
   "description": "tsrs, the Rust port of the TypeScript compiler, to type-check and build TypeScript in SLICC.",
   "license": "Apache-2.0",
   "repository": {
@@ -36,7 +36,8 @@
     "abi": "wasi",
     "commands": {
       "tsrs": {
-        "wasm": "bin/tsrs.wasm"
+        "wasm": "bin/tsrs.wasm",
+        "preopenRoot": true
       }
     }
   }
