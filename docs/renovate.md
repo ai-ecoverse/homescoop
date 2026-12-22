@@ -409,6 +409,14 @@ GitHub repositories instead, every day, and that data has gaps too: on
 2026-12-22 it had none of the fixes in bind 9.20.30, libyaml 0.2.6 or xz 5.8.5.
 Follow the projects' own announcements for those.
 
+**Rust crates.** Renovate updates a `Cargo.lock` by running cargo in the
+repository, so every `path` dependency has to exist there. `build.sh` copies
+`crates/` next to a program only for the build, so the package keeps a link:
+`packages/wasi-dig/homescoop-crates/wasix-net` → `crates/wasix-net`. Without it
+cargo fails, and the update stays on the dashboard with no pull request.
+Retired recipes are in `ignorePaths`, because `enabled: false` in a rule doesn't
+stop a security update. `scripts/test/renovate-cargo.test.mjs` checks both.
+
 What can't be tracked, or moves with another package, is in `NOT_TRACKED` in
 `scripts/renovate-audit.mjs`, each with its reason.
 `scripts/test/renovate-audit.test.mjs` fails for a recipe, a bundled source, a
