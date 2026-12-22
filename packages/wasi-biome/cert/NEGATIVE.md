@@ -209,4 +209,4 @@ The cert now boots its kernel with `"users": "enforce"`. The published 2.6.11-1 
 - **Not a negative:** `cert/cwd.mjs` passes on both versions; it guards the getcwd that replaces 0001's code.
 - **Names with `..`:** biome shortens them before it opens a file, so `/none/../x.json` is `/x.json` even when `/none` doesn't exist. Native `@biomejs/cli-darwin-arm64` 2.6.11 does the same.
 - **New for users:** biome finds a `/biome.json`, as on Linux. One that a user may not read is passed over, and biome uses the project's or its defaults.
-- **Old kernels (known results, not passes):** the same 89 names as root on 1.30.0 and 1.34.1 give 0 wrong rows. On 1.29.2, which ignores `preopenRoot`, 60 are wrong, 30 of them right with 2.6.11-1: every name in `/` or that leads there fails with os error 76.
+- **Old kernels (known results, not passes):** the same 89 names as root on 1.30.0 and 1.34.1 give 0 wrong rows. On 1.29.2, which ignores `preopenRoot`, 60 are wrong, 30 of them right with 2.6.11-1: every name in `/` or that leads there fails with os error 76. That is why the package has its first kernel floor, `>=1.34.1`.

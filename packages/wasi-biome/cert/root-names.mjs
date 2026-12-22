@@ -11,13 +11,15 @@ export default async function (ctx) {
     assert.equal(r.status, 0, `${script}: ${r.stderr}`);
     return r.stdout.trim();
   };
-  const { uid, gid } = await ctx.addUser({ name: 'bioname' });
+  const { uid, gid } = (await ctx.addUser?.({ name: 'bioname' })) ?? {};
+  const users = ctx.addUser ? [undefined, 'bioname'] : [undefined];
+  const rights = (script) => ctx.addUser && sh(script);
   for (const [path, who] of Object.entries({
     '/bion.json': 'root', '/tmp/bion.json': 'tmp', '/bionroot.json': 'rootonly', '/bionsecret.json': 'secret', '/bionlocked/in.json': 'locked',
     [`${P}/bion.json`]: 'top', [`${P}/tmp/bion.json`]: 'toptmp', [`${P}/a/bion.json`]: 'a',
     [`${D}/bion.json`]: 'b', [`${D}/tmp/bion.json`]: 'btmp', [`${D}/bionhere.json`]: 'bhere', [`${D}/bionsecret.json`]: 'bopen',
   })) await write(path, raw(who));
-  await sh(`chmod 600 /bionsecret.json && chmod 700 /bionlocked && ln -s ${D} /bionlink`);
+  await rights(`chmod 600 /bionsecret.json && chmod 700 /bionlocked && ln -s ${D} /bionlink`);
 
   const wrong = [];
   let checked = 0;
@@ -31,7 +33,7 @@ export default async function (ctx) {
   };
   const shown = ({ text }) => /"who":"(\w+)"/.exec(text)?.[1] ?? `errno ${/\(os error (\d+)\)/.exec(text)?.[1]}`;
 
-  for (const user of [undefined, 'bioname']) {
+  for (const user of users) {
     const mine = (who) => (user ? 'errno 2' : who);
     for (const [cwd, up, rows] of [
       [D, '../../../', [['bion.json', 'b'], ['tmp/bion.json', 'btmp'], ['../bion.json', 'a'], ['../../bion.json', 'top'], ['bionhere.json', 'bhere'], ['bionsecret.json', 'bopen'], ['bionroot.json', 'errno 44']]],
@@ -52,7 +54,7 @@ export default async function (ctx) {
         ['/tmp/../bion.json', 'root'],
         ['/tmp/../../bion.json', 'root'],
         [`${D}/../bion.json`, 'a'],
-        ['/bionlink/bion.json', 'b'],
+        ...(ctx.addUser ? [['/bionlink/bion.json', 'b']] : []),
       ]) {
         const r = await biome(['format', path], { cwd, user });
         expect(`${user ?? 'root'} in ${cwd}: biome format ${path}`, shown(r), want, r.text);
@@ -60,7 +62,7 @@ export default async function (ctx) {
     }
   }
 
-  for (const user of [undefined, 'bioname']) {
+  for (const user of users) {
     const id = user ?? 'root';
     const cwd = `/biowork-${id}/a`;
     const name = `biow-${id}.json`;
@@ -90,24 +92,27 @@ export default async function (ctx) {
   await write(`${P}/own/biome.json`, config(6));
   await write('/biocfg.json', config(5));
   await write(`${D}/biocfg.json`, config(7));
-  await sh(`mkdir -p ${P}/none && chown ${uid}:${gid} ${P}/own ${P}/none ${D}`);
+  await write(`${P}/none/.keep`, '');
+  await rights(`chown ${uid}:${gid} ${P}/own ${P}/none ${D}`);
   try {
-    for (const user of [undefined, 'bioname']) {
+    for (const user of users) {
       const id = user ?? 'root';
       expect(`${id}: --config-path=/biocfg.json`, ...(([got, text]) => [got, indented(5), text])(await printed(D, ['--config-path=/biocfg.json'], user)));
       expect(`${id}: --config-path=biocfg.json`, ...(([got, text]) => [got, indented(7), text])(await printed(D, ['--config-path=biocfg.json'], user)));
     }
     await write('/biome.json', config(3));
-    for (const user of [undefined, 'bioname']) {
+    for (const user of users) {
       const id = user ?? 'root';
       expect(`${id}: only /biome.json above ${P}/none`, ...(([got, text]) => [got, indented(3), text])(await printed(`${P}/none`, [], user)));
       expect(`${id}: the project's biome.json wins over /biome.json`, ...(([got, text]) => [got, indented(6), text])(await printed(`${P}/own`, [], user)));
     }
-    await sh('chmod 600 /biome.json');
-    expect("bioname: the project's biome.json, /biome.json root 0600", ...(([got, text]) => [got, indented(6), text])(await printed(`${P}/own`, [], 'bioname')));
-    expect('bioname: no biome.json but a root 0600 /biome.json', ...(([got, text]) => [got, 'rc 0, \t|', text])(await printed(`${P}/none`, [], 'bioname')));
+    if (ctx.addUser) {
+      await sh('chmod 600 /biome.json');
+      expect("bioname: the project's biome.json, /biome.json root 0600", ...(([got, text]) => [got, indented(6), text])(await printed(`${P}/own`, [], 'bioname')));
+      expect('bioname: no biome.json but a root 0600 /biome.json', ...(([got, text]) => [got, 'rc 0, \t|', text])(await printed(`${P}/none`, [], 'bioname')));
+    }
   } finally {
-    await sh('rm -f /biome.json');
+    await rights('rm -f /biome.json');
   }
   assert.equal(wrong.length, 0, `${wrong.length} of ${checked} rows wrong\n${wrong.join('\n')}`);
   console.log(`root-names: ${checked} rows: biome reads, formats and rewrites /name in / and name in the working directory, and finds /biome.json`);

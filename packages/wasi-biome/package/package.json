@@ -27,6 +27,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "engines": {
+    "slicc-kernel": ">=1.34.1"
+  },
   "homescoop": {
     "recipe": "wasi-biome",
     "upstream": "2.6.11",
