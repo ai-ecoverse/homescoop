@@ -11,7 +11,7 @@
     "@ai-ecoverse/wasm-coreutils@9.12.0-10"
   ],
   "checklist": [
-    "as cone (addUser, users enforce): ntfy --version → ntfy version 2.32.0 (checklist.mjs)",
+    "as cone (addUser, users enforce): ntfy --version → ntfy version 2.38.4 (checklist.mjs)",
     "streaming ntfy sub runs under coreutils timeout 90, so a build that never exits fails its assertions instead of hanging the boot",
     "ntfy pub --token tk_… --title sends POST /<topic> with Authorization: Bearer and X-Title, and prints the server's message (checklist.mjs)",
     "~/.config/ntfy/client.yml default-host and default-token apply to ntfy pub and ntfy sub (checklist.mjs)",
@@ -41,5 +41,15 @@
     "0001-wasip1-slicc-host.patch": "every spec: the package does not build for wasip1 without it (cert/NEGATIVE.md). HTTP through ntfy_host in checklist.mjs and the missing-host case in z-missing-host.mjs; spawn of sh -c with the NTFY_* environment in checklist.mjs; --wait-pid's error in checklist.mjs; --wait-cmd through the host's spawn in options.mjs; the command's user and environment in command-env.mjs; the per-line yield in test/e2e/ntfy.test.mjs.",
     "0002-gateway-contract.patch": "since= resume and de-duplication in reconnect.mjs; Retry-After in ratelimit.mjs; 401/403 ending ntfy sub in auth.mjs; the 1 MiB refusal in size.mjs. Built without it, those specs fail (cert/NEGATIVE.md).",
     "0003-default-credentials-host.patch": "default-host.mjs and test/e2e/default-host.test.mjs (cert/lib/hosts.mjs's cases): default credentials only to default-host, explicit ones to any server, each --from-config --poll entry with its own options. 2.32.0-2's ntfy.wasm, which 2.32.0-3 ships too, fails every case where nothing may be sent, and a build without the doPoll hunk fails the --from-config --poll case (cert/NEGATIVE.md)."
-  }
+  },
+  "negatives": [
+    {
+      "version": "2.32.0-6",
+      "specs": [
+        "checklist.mjs"
+      ],
+      "expect": "ntfy version 2.32.0",
+      "why": "2.32.0-6 is ntfy 2.32.0, so the version row fails; the client's source is the same, so the other rows hold for both"
+    }
+  ]
 }
