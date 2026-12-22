@@ -8,8 +8,10 @@ version: "1.4"
 npm: "@ai-ecoverse/wasix-zlib"
 summary: "zlib for slicc WASIX: static libz.a (lib/) and PIC (lib-pic/), headers, pkg-config"
 source:
-  url: "https://zlib.net/fossils/zlib-{{version}}.tar.gz"
+  url: "https://github.com/madler/zlib/releases/download/v{{version}}/zlib-{{version}}.tar.gz"
   sha256: "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
+  mirrors:
+    - "https://zlib.net/fossils/zlib-{{version}}.tar.gz"
 dependencies:
   build: []
   host: []
