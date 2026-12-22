@@ -343,7 +343,9 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 and so makes a package publishable. 31 older recipes, and the sources bundled
 inside recipes (sqlite in wasix-python, ncurses in bash) or fetched by a
 `build.sh`, are read by custom managers in `renovate.json` instead (`depType`
-`recipe-source` and `bundled-source`). Their pull requests name the package
+`recipe-source` and `bundled-source`). So are the toolchains whose library ends
+up in a program (`depType: toolchain`): Go, Rust, wasi-sdk, and Emscripten in
+`scripts/install-emsdk.sh`. Their pull requests name the package
 ("update dependency sqlite-amalgamation … in wasix-python"). They wait on the
 dashboard, under "Pending Approval", until the coordinator ticks them, and don't
 automerge. The coordinator turns both on per package, except for binaryen,
@@ -351,17 +353,18 @@ wasix-libc and emscripten majors. A new recipe gets a `# renovate:` line.
 
 **Don't rely on Renovate for security updates of these sources.**
 `osvVulnerabilityAlerts` opens a fix at once, without a tick or a wait, but only
-where Renovate can look the package up in OSV: PyPI, crates.io and npm. Of the
-pins that wait for a tick, that is the eight `py-*` wheels. For ruby, openssh,
-sqlite and the rest it knows nothing. The audit (below) asks OSV about their
+where Renovate can look the package up in OSV: PyPI, crates.io, npm and Go
+itself. Of the pins that wait for a tick, that is the eight `py-*` wheels and the
+Go that builds a program. For ruby, openssh, sqlite, Rust, the C libraries and the
+rest it knows nothing. The audit (below) asks OSV about their
 GitHub repositories instead, every day, and that data has gaps too: on
 2026-12-22 it had none of the fixes in bind 9.20.30, libyaml 0.2.6 or xz 5.8.5.
 Follow the projects' own announcements for those.
 
 What can't be tracked, or moves with another package, is in `NOT_TRACKED` in
 `scripts/renovate-audit.mjs`, each with its reason.
-`scripts/test/renovate-audit.test.mjs` fails for a recipe, a bundled source or a
-download in `build.sh` that is neither tracked nor on that list, and for an
+`scripts/test/renovate-audit.test.mjs` fails for a recipe, a bundled source, a
+toolchain or a download in `build.sh` that is neither tracked nor on that list, and for an
 entry nothing needs any more. Our own packages' tarballs aren't checked: the
 builder moves those pins at the next `-N`.
 
@@ -412,7 +415,7 @@ updates it, when
 - the GitHub repository a pin reads is archived;
 - a leftover branch blocks an update ("PR Edited (Blocked)" in the dashboard);
 - bash has official patches that `packages/bash` doesn't name;
-- a recipe, bundled source or download is neither tracked nor in `NOT_TRACKED`;
+- a recipe, bundled source, toolchain or download is neither tracked nor in `NOT_TRACKED`;
 - an update that waits for a tick fixes a vulnerability OSV knows about;
 - an update has waited for a tick for more than 30 days.
 

@@ -450,6 +450,77 @@
       "datasourceTemplate": "git-tags",
       "extractVersionTemplate": "^bzip2-(?<version>.*)$",
       "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
+      "description": "The Go that builds a program; its standard library ships inside it. depType toolchain is what makes Renovate look Go up in OSV, so a Go security release opens at once. A bump also moves go_sha256_* and the package's -N by hand.",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\n  go: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "go",
+      "datasourceTemplate": "golang-version",
+      "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "The Rust that builds a program; its std ships inside it. Recipes whose upstream names the Rust version are in NOT_TRACKED (scripts/renovate-audit.mjs). A bump also needs the version's sha256 in scripts/install-rust.sh.",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasi-(bat|dig|eza|fnox|impeccable|ripgrep|uv)/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\n  rust: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "rust",
+      "datasourceTemplate": "rust-version",
+      "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "wasi-sdk, whose libc and C++ library ship in what it builds. Its releases are wasi-sdk-34 and the recipes say 34.0. A bump also moves wasi_sdk_sha256_*.",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\n  wasi-sdk: \"(?<currentValue>\\d+)\\.\\d+\""
+      ],
+      "depNameTemplate": "WebAssembly/wasi-sdk",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^wasi-sdk-(?<version>\\d+)$",
+      "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "Emscripten, whose libc ships in what it builds: scripts/install-emsdk.sh for most wasm-* packages, and boxedwine's own. A bump also moves the release hash and the sha256 pins.",
+      "managerFilePatterns": [
+        "/(^|/)scripts/install-emsdk\\.sh$/",
+        "/(^|/)packages/boxedwine/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# emscripten-releases hash for (?<currentValue>\\d+\\.\\d+\\.\\d+) ",
+        "\\n  emsdk: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "emscripten-core/emscripten",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^(?:[A-Za-z]+[-_])?v?(?<version>\\d[\\w.+-]*)$",
+      "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "wasix-org's Rust, whose std ships in wasix-websocat.",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-websocat/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\n  wasix_rust: \"v(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "wasix-org/rust",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "versioningTemplate": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})\\.(?<build>\\d+)\\+rust-\\d+\\.\\d+$",
+      "depTypeTemplate": "toolchain"
     }
   ],
   "packageRules": [
@@ -812,10 +883,11 @@
       ]
     },
     {
-      "description": "Recipes and bundled sources without a # renovate: line (depType recipe-source and bundled-source, from the custom managers above). Their updates wait on the dashboard under Pending Approval until the homescoop coordinator ticks them, and none automerges: their bumps have never been tried. The coordinator turns both on per package, in a rule below this one, once its cert has carried a bump or two. A fix for a vulnerability Renovate knows about opens at once (osvVulnerabilityAlerts), but Renovate knows none for most of these sources, so renovate-audit.yml asks OSV about them and lists what has waited for more than 30 days. Branch and title name the package: ncurses is built into six, and py-tzdata's dependency has the same name as tzdata's, which would put both in one pull request.",
+      "description": "Recipes and bundled sources without a # renovate: line, and toolchains whose library ships in what they build (depType recipe-source, bundled-source and toolchain, from the custom managers above). Their updates wait on the dashboard under Pending Approval until the homescoop coordinator ticks them, and none automerges: their bumps have never been tried. The coordinator turns both on per package, in a rule below this one, once its cert has carried a bump or two. A fix for a vulnerability Renovate knows about opens at once (osvVulnerabilityAlerts), but Renovate knows none for most of these, Go being the exception, so renovate-audit.yml asks OSV about them and lists what has waited for more than 30 days. Branch and title name the package: ncurses is built into six, and py-tzdata's dependency has the same name as tzdata's, which would put both in one pull request.",
       "matchDepTypes": [
         "recipe-source",
-        "bundled-source"
+        "bundled-source",
+        "toolchain"
       ],
       "dependencyDashboardApproval": true,
       "automerge": false,
@@ -823,7 +895,23 @@
         "homescoop-recipe"
       ],
       "additionalBranchPrefix": "{{{parentDir}}}-",
-      "commitMessageSuffix": "in {{{parentDir}}}"
+      "commitMessageTopic": "dependency {{{depName}}} in {{{parentDir}}}"
+    },
+    {
+      "description": "The three protoc plugins follow the Go of their upstream's release binaries (#2793), so they take only patch releases of the Go line they are on. When upstream changes lines, so do they, by hand.",
+      "matchFileNames": [
+        "packages/wasi-protoc-gen-connect-go/recipe.yaml",
+        "packages/wasi-protoc-gen-go/recipe.yaml",
+        "packages/wasi-protoc-gen-go-grpc/recipe.yaml"
+      ],
+      "matchDepNames": [
+        "go"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "enabled": false
     },
     {
       "description": "The toolchain moves by hand: every binaryen and wasix-libc release, and LLVM for the WASIX sysroot. They keep waiting on the dashboard whatever a rule for their package says.",

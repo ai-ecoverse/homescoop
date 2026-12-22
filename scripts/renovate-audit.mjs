@@ -77,9 +77,27 @@ export const NOT_TRACKED = {
   'py-scipy/*': 'the numpy stack moves together, by hand (#211)',
   'wasix-sysroot/llvm_project': 'the commit behind the wasix-org LLVM release that is tracked',
   'wasix-websocat/mio': 'the version websocat\'s Cargo.lock names, from wasix-org\'s registry',
+  '*/toolchain.binaryen': 'wasm-opt, a build tool; nothing of it ships',
+  '*/toolchain.wabt': 'a build tool; nothing of it ships',
+  '*/toolchain.minos': 'the macOS version to build for, not a download',
+  '*/toolchain.llvm': 'the version of our own wasi-llvm',
+  '*/toolchain.wasix_sysroot': 'our own package; its builder moves the pin',
+  '*/toolchain.zig': 'the cross-compiler of two small native modules, moved by hand',
+  'boxedwine/toolchain.emsdk_release': 'the hash of the tracked toolchain.emsdk',
+  'kido/toolchain.rust': 'the Rust that built kido-wasm\'s own release',
+  'kido-guest-agent/toolchain.rust': 'only for rust-lld, a build tool',
+  'wasi-biome/toolchain.rust': 'the version biome\'s rust-toolchain.toml names',
+  'wasi-cargo/toolchain.rust': 'moves with wasi-rustc',
+  'wasi-pnpm/toolchain.rust': 'the version pnpm\'s own wasm build requires',
+  'wasi-pnpm/toolchain.wasi_sdk': 'the version pnpm\'s own wasm build requires',
+  'wasi-tsrs/toolchain.rust': 'the version tsrs\'s rust-toolchain.toml names',
+  'wasix-websocat/toolchain.rust': 'moves with toolchain.wasix_rust, which names it',
 };
 
+const TOOLCHAIN_FILES = ['scripts/install-emsdk.sh', 'scripts/install-wasi-sdk.sh'];
+
 const OWN = /^https:\/\/(?:registry\.npmjs\.org\/@ai-ecoverse|(?:raw\.githubusercontent|github)\.com\/ai-ecoverse)\//;
+const BASH_PATCH = /\/gnu\/bash\/bash-[\d.]+-patches\/bash\d+-\d{3}$/;
 const LICENCE = /\/(?:licen[cs]e|copying|copyright|mpl-|apache-)[^/]*$/i;
 const ARCHIVE = /https?:\/\/[^\s"'$]*\d[^\s"'$]*\.(?:tar\.\w+|tgz|zip|crate|whl|deb)\b|(?<=\n\s*")[a-z][\w-]* \d[\w.]* [0-9a-f]{64}(?=")/g;
 
@@ -124,7 +142,17 @@ function files(dir) {
 }
 
 export function pins(config, dir = root) {
-  return files(dir).flatMap(({ packageFile, text }) => pinsIn(config, packageFile, text));
+  const scripts = TOOLCHAIN_FILES.filter((packageFile) => existsSync(join(dir, packageFile))).map((packageFile) => ({ packageFile, text: readFileSync(join(dir, packageFile), 'utf8') }));
+  return [...files(dir), ...scripts].flatMap(({ packageFile, text }) => pinsIn(config, packageFile, text));
+}
+
+function toolchainOf(text) {
+  const start = /^toolchain:\n/m.exec(text);
+  if (!start) return [];
+  const from = start.index + start[0].length;
+  const next = /^[^\s#]/m.exec(text.slice(from));
+  const end = next ? from + next.index : text.length;
+  return [...text.slice(from, end).matchAll(/^ {2}([\w-]+): *(\S.*)$/gm)].filter((m) => !/sha256/.test(m[1])).map((m) => ({ key: m[1], value: m[2], at: from + m.index, end: from + m.index + m[0].length }));
 }
 
 function sourcesOf(text) {
@@ -159,17 +187,22 @@ export function untracked(config, list = files(root), reasons = NOT_TRACKED) {
       continue;
     }
     const sources = sourcesOf(text);
+    const toolchain = toolchainOf(text);
     const inside = (p, s) => p.at >= s.at - 1 && p.at < s.end;
     const own = /^source:\n(?: {2}#.*\n)* {2}in-tree:/m.test(text) || OWN.test(urlOf(/^source:\n(?:^ .*\n|^\n)*/m.exec(text)?.[0] ?? ''));
-    if (!own && !found.some((p) => !sources.some((s) => inside(p, s)))) {
+    if (!own && !found.some((p) => ![...sources, ...toolchain].some((s) => inside(p, s)))) {
       if (name in reasons) used.add(name);
       else missing.push({ name, problem: 'nothing tracks its version' });
+    }
+    for (const t of toolchain) {
+      if (excused(name, `toolchain.${t.key}`) || found.some((p) => inside(p, t))) continue;
+      missing.push({ name: `${name}/toolchain.${t.key}`, problem: `nothing tracks ${t.value}` });
     }
     for (const s of sources) {
       const block = text.slice(s.at, s.end);
       const url = urlOf(block);
       const sameRelease = url.includes('{{') && !/^ {4}version:/m.test(block);
-      if (sameRelease || OWN.test(url) || LICENCE.test(url)) continue;
+      if (sameRelease || OWN.test(url) || LICENCE.test(url) || BASH_PATCH.test(url)) continue;
       if (excused(name, s.key)) continue;
       if (!found.some((p) => inside(p, s))) missing.push({ name: `${name}/${s.key}`, problem: `nothing tracks ${url}` });
     }
@@ -255,32 +288,31 @@ export async function held(dep, newer, now, ask = osv) {
   return { security, waiting: wait && wait.days > PATIENCE ? `${wait.version} is ready; an update has waited ${wait.days} days for a tick on the dashboard` : null };
 }
 
-export async function audit(deps, look, { width = 8, now = Date.now(), ask = osv } = {}) {
+export async function audit(deps, look, { width = 8, now = Date.now(), ask = osv, again = async () => {} } = {}) {
   const problems = new Array(deps.length);
   const lines = { security: [], waiting: [] };
   let checked = 0;
   let next = 0;
-  await Promise.all(Array.from({ length: width }, async () => {
-    while (next < deps.length) {
-      const at = next++;
-      let seen = await look(deps[at]);
-      if (seen.disabled) continue;
-      checked++;
-      problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
-      if (problems[at]) {
-        seen = await look(deps[at], true);
-        problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
-      }
-      if (problems[at]) continue;
-      try {
-        const { security, waiting } = await held({ ...deps[at], ...seen.source }, seen.newer, now, ask);
-        lines.security[at] = security;
-        lines.waiting[at] = waiting;
-      } catch (err) {
-        problems[at] = `couldn't ask OSV about its vulnerabilities: ${err.message}`;
-      }
+  const check = async (at) => {
+    const seen = await look(deps[at]);
+    if (seen.disabled) return false;
+    problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
+    if (problems[at]) return true;
+    try {
+      const { security, waiting } = await held({ ...deps[at], ...seen.source }, seen.newer, now, ask);
+      lines.security[at] = security;
+      lines.waiting[at] = waiting;
+    } catch (err) {
+      problems[at] = `couldn't ask OSV about its vulnerabilities: ${err.message}`;
     }
+    return true;
+  };
+  await Promise.all(Array.from({ length: width }, async () => {
+    while (next < deps.length) if (await check(next++)) checked++;
   }));
+  const failed = deps.map((_, i) => i).filter((i) => problems[i]);
+  if (failed.length) await again();
+  for (const i of failed) await check(i);
   const named = (list) => {
     const seen = new Set();
     return deps.flatMap((dep, i) => (list[i] ? [{ name: `${dep.packageFile.split('/')[1]} (${dep.depName})`, problem: list[i] }] : [])).filter(({ name, problem }) => !seen.has(name + problem) && seen.add(name + problem));
@@ -350,11 +382,11 @@ async function renovate(dir) {
   }
   return {
     pins: pins(repo),
-    async look(dep, again = false) {
-      if (again) {
-        await new Promise((resolve) => setTimeout(resolve, 20000));
-        memory.init();
-      }
+    async again() {
+      await new Promise((resolve) => setTimeout(resolve, 60000));
+      memory.init();
+    },
+    async look(dep) {
       let depConfig = mergeChildConfig(config, dep);
       depConfig.versioning ??= getDefaultVersioning(depConfig.datasource);
       depConfig = await applyPackageRules(depConfig, 'pre-lookup');
@@ -396,8 +428,8 @@ async function main(argv) {
     console.error('usage: renovate-audit.mjs --renovate <dir with node_modules/renovate> [--dashboard <file>]\n       REPORT=<json> renovate-audit.mjs --issue <run url>');
     process.exit(2);
   }
-  const { pins: deps, look } = await renovate(dir);
-  const report = await audit(deps, look);
+  const { pins: deps, look, again } = await renovate(dir);
+  const report = await audit(deps, look, { again });
   report.findings.push(...untracked(JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'))));
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);
