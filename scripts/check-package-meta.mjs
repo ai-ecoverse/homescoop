@@ -67,9 +67,7 @@ const DEP_FIELDS = ['dependencies', 'peerDependencies', 'optionalDependencies'];
 const EXACT_PIN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const KERNEL_FLOOR = /^>=\s*(\d+)\.(\d+)\.(\d+)$/;
 const REGISTRY = String(process.env.npm_config_registry || 'https://registry.npmjs.org/').replace(/\/*$/, '/');
-const ENGINES_FLOOR_KNOWN = new Map([
-  ['wasix-automake', { version: '1.17.0-15', issue: '#2441', deps: ['@ai-ecoverse/wasix-perl'] }],
-]);
+const ENGINES_FLOOR_KNOWN = new Map([]);
 
 let repoPackages;
 function repoManifests(npmName) {

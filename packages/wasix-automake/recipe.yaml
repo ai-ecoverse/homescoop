@@ -21,3 +21,5 @@ about:
   license: GPL-2.0-or-later
   notes: |
     Script package: automake/aclocal. Shebang #!/usr/bin/perl.
+    1.17.0-16 pins wasix-autoconf 2.72.0-13 and wasix-perl 5.42.0-24, and
+    declares engines.slicc-kernel >=1.120.0, their floor (homescoop#2441).

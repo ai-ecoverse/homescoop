@@ -23,12 +23,6 @@ export default async function (ctx) {
   const cwd = '/home/b';
   const bat = (args, opts = {}) => run(['bat', ...args], { cwd, ...opts });
   const sh = (script, opts = {}) => run(['bash', '-c', script], { cwd, ...opts });
-  // Files bat has already looked up go through the kernel: a ctx.write of a
-  // path a process found missing isn't seen by the next process.
-  const put = async (path, text) => {
-    const r = await run(['bash', '-c', 'mkdir -p "$(dirname "$1")" && cat > "$1"', 'put', path], { cwd, stdin: text });
-    assert.equal(r.status, 0, `put ${path}: ${r.stderr}`);
-  };
   const out = (r) => `rc=${r.status} stdout=${JSON.stringify(r.stdout.slice(0, 400))} stderr=${JSON.stringify(r.stderr.slice(0, 400))}`;
   await write(`${cwd}/t.rs`, RS);
   await write(`${cwd}/a.json`, '{"a": [1, true]}\n');
@@ -113,13 +107,13 @@ export default async function (ctx) {
   // patches/etcetera-wasi-home.patch: config and cache under $HOME.
   assert.equal((await bat(['--config-dir'])).stdout, '/root/.config/bat\n');
   assert.equal((await bat(['--cache-dir'])).stdout, '/root/.cache/bat\n');
-  await put('/root/.config/bat/config', '# homescoop cert\n--decorations=always\n--style=numbers\n--color=never\n');
+  await write('/root/.config/bat/config', '# homescoop cert\n--decorations=always\n--style=numbers\n--color=never\n');
   const cfg = await bat(['t.rs']);
   assert.equal(cfg.stdout, '   1 fn main() {\n   2     println!("hi");\n   3 }\n', `config file: ${out(cfg)}`);
   assert.equal((await bat(['--no-config', 't.rs'])).stdout, RS, '--no-config');
-  await put('/home/b/other-config', '--style=numbers,header\n--decorations=always\n--color=never\n');
+  await write('/home/b/other-config', '--style=numbers,header\n--decorations=always\n--color=never\n');
   assert.equal((await bat(['a.json'], { env: { BAT_CONFIG_PATH: '/home/b/other-config' } })).stdout, '     File: a.json\n   1 {"a": [1, true]}\n', 'BAT_CONFIG_PATH');
-  await put('/root/.config/bat/config', '');
+  await write('/root/.config/bat/config', '');
   // homescoop#1895: without $HOME (unset or empty), the passwd entry of
   // $USER, as native bat's libc fallback; with neither, "/". No panic.
   const nohome = await sh('env -u HOME bat --config-dir; HOME= bat --cache-dir; HOME= bat t.rs');
@@ -130,7 +124,7 @@ export default async function (ctx) {
   assert.equal(bare.stdout, `/.config/bat\n/.cache/bat\n${RS}`, `env -i: ${out(bare)}`);
 
   // build-assets: a custom syntax from ~/.config/bat/syntaxes, cached in ~/.cache/bat.
-  await put('/root/.config/bat/syntaxes/Greet.sublime-syntax', [
+  await write('/root/.config/bat/syntaxes/Greet.sublime-syntax', [
     '%YAML 1.2', '---', 'name: Greet', 'file_extensions: [greet]', 'scope: source.greet', 'contexts:', '  main:',
     "    - match: '\\bhello\\b'", '      scope: keyword.control.greet', '',
   ].join('\n'));
