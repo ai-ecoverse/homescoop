@@ -44,6 +44,7 @@ tar -xzf "$NEXTEST_TGZ" -C "$WORK/bin"
 export PATH="$WORK/bin:$PATH"
 
 export CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_CODEGEN_UNITS=4 CARGO_PROFILE_TEST_CODEGEN_UNITS=4
 nextest=(cargo "+$RUST" nextest run --locked "${packages[@]}" --lib --bins -E 'not test(=ci_detection::tests::every_ci_info_vendor_is_detected)')
 echo "== ${nextest[*]}"
 cd "$SRC"
