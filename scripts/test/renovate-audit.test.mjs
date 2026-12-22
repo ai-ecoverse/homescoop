@@ -156,6 +156,15 @@ test('plan keeps one issue: it files, updates and closes it, and an audit that d
   assert.equal(plan(null, open, 'RUN').action, 'edit');
 });
 
+test('a waiting update moves to its own section, without its CVEs, while an open pull request changes that recipe', () => {
+  const report = { checked: 2, findings: [], security: [{ name: 'a (x/y)', problem: '1.0 has CVE-1' }, { name: 'b (x/y)', problem: '1.0 has CVE-1' }], waiting: [{ name: 'a (x/y)', problem: '1.1 is ready' }] };
+  const pr = (number, path, login = 'someone', title = 'a 1.1-1') => ({ number, title, author: { login }, files: [{ path }] });
+  const recipe = 'packages/a/recipe.yaml';
+  const body = plan(report, [], 'RUN', [pr(1, recipe), pr(2, recipe, 'app/renovate', 'update dependency x/y to v1.1 in a'), pr(3, recipe, 'app/renovate', 'update dependency z to v2 in a'), pr(4, 'packages/b/cert/meta.json')]).body;
+  assert.match(body, /^## Security fixes that wait for a tick\n\n- \*\*b \(x\/y\)\*\*: 1\.0 has CVE-1\n\n## Security fixes and old updates whose package has an open pull request\n\n- \*\*a \(x\/y\)\*\*: #1, #2\n\nWhat to do/);
+  assert.match(plan(report, [], 'RUN').body, /- \*\*a \(x\/y\)\*\*: 1\.0 has CVE-1\n/);
+});
+
 test('the pins that found nothing read a source with their releases; the recipes\' own lines are unchanged (#2800)', () => {
   const want = {
     'git/git': 'custom.git',

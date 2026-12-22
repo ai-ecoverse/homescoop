@@ -475,6 +475,10 @@ updates it, when
 - an update that waits for a tick fixes a vulnerability OSV knows about;
 - an update has waited for a tick for more than 30 days.
 
+While an open pull request changes the package's `recipe.yaml`, the last two are
+listed separately, with its number. The audit doesn't check that the pull request
+carries the fix: if it merges without it, the update is back the next morning.
+
 It closes the issue once everything is fine. It can't see an upstream that moved
 away and left its old, unarchived repository with the version we ship. To run it
 now: `gh workflow run renovate-audit.yml`. To fix a pin without touching its
