@@ -62,6 +62,6 @@ export default async function (ctx) {
   // The scripts are what the package ships under the GPL: they are there and executable.
   const r = await run(['xz', '--version'], { cwd: '/tmp' });
   assert.equal(r.status, 0, `xz --version: ${r.stderr}`);
-  assert.match(r.stdout, /^xz \(XZ Utils\) 5\.8\.4\n/, r.stdout);
+  assert.equal(r.stdout.split('\n')[0], `xz (XZ Utils) ${pkg.homescoop.upstream}`, "xz --version is the package's homescoop.upstream");
   console.log(`licence: ${pkg.license}; SPDX ids ${[...ids].map(([id, w]) => `${id} ×${w.length}`).join(', ')}; LICENSE has both texts`);
 }
