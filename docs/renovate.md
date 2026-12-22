@@ -456,6 +456,13 @@ only the crates a `Cargo.toml` names, not the ones they bring in.
 Retired recipes are in `ignorePaths`, because `enabled: false` in a rule doesn't
 stop a security update. `scripts/test/renovate-cargo.test.mjs` checks both.
 
+**Not every URL is a source.** imagemagick and imagemagick-heif fetch libiconv and
+dav1d only for the licence texts of our own `wasm-libiconv` and `wasm-libheif`,
+which they link. Those versions move when a builder moves the pin in
+`dependencies.build`, never on their own: #2912 would have shipped a notice for a
+libiconv that wasn't in the program. `scripts/test/own-library-notices.test.mjs`
+fails when a notice and the pin disagree.
+
 What can't be tracked, or moves with another package, is in `NOT_TRACKED` in
 `scripts/renovate-audit.mjs`, each with its reason.
 `scripts/test/renovate-audit.test.mjs` fails for a recipe, a bundled source, a

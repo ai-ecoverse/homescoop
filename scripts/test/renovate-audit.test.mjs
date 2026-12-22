@@ -294,7 +294,7 @@ test('untracked reports a recipe, a bundled source and a download in build.sh th
   assert.deepEqual(names([recipe('x', sources)], { x: 'a reason', 'x/*': 'a reason' }), []);
   const patch = `${bare}sources:\n  bash53-001:\n    url: "https://mirrors.kernel.org/gnu/bash/bash-5.3-patches/bash53-001"\n`;
   assert.deepEqual(names([recipe('x', patch)], { x: 'a reason' }), [], 'missingPatches follows these');
-  const build = 'homescoop_fetch https://example.org/lib-1.2.tar.gz abc\nhomescoop_fetch https://mirrors.kernel.org/gnu/libiconv/libiconv-1.19.tar.gz abc\nhomescoop_fetch "$SRC_URL" "$SRC_SHA"\n';
+  const build = 'homescoop_fetch https://example.org/lib-1.2.tar.gz abc\nhomescoop_fetch "$SRC_URL" "$SRC_SHA"\n';
   assert.deepEqual(untracked(renovate, [recipe('x', build, 'build.sh')], {}), [{ name: 'x/build.sh', problem: 'nothing tracks https://example.org/lib-1.2.tar.gz' }]);
   assert.deepEqual(names([recipe('x', `LIBS=(\n  "libother 1.2 ${'a'.repeat(64)}"\n)\n`, 'build.sh')]), ['x/build.sh']);
 });

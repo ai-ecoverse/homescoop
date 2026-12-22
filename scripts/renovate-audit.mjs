@@ -51,6 +51,8 @@ export const NOT_TRACKED = {
   zip: 'Info-ZIP\'s last release',
   'zip/unzip': 'Info-ZIP\'s last release',
   'aws-cli/*': 'AWS pins these in its own lock file',
+  'imagemagick/build.sh': 'the licence texts of our own libraries, at the versions dependencies.build pins',
+  'imagemagick-heif/build.sh': 'the licence texts of our own libraries, at the versions dependencies.build pins',
   'imagemagick/gsfonts': 'the fonts\' last release',
   'imagemagick-heif/gsfonts': 'the fonts\' last release',
   'poppler/gsfonts': 'the fonts\' last release',
