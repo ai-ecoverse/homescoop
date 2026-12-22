@@ -6,7 +6,23 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-export const ISSUE_TITLE = 'renovate-audit: pins Renovate can\'t follow';
+export const ISSUE_TITLE = 'renovate-audit: pins and updates that need someone';
+
+export const TRACKED_SINCE = '2026-12-22';
+const PATIENCE = 30;
+const DAY = 864e5;
+
+const OSV_REPO = {
+  bind9: 'isc-projects/bind9',
+  freetype: 'freetype/freetype',
+  gnupg: 'gpg/gnupg',
+  libgcrypt: 'gpg/libgcrypt',
+  libksba: 'gpg/libksba',
+  openssh: 'openssh/openssh-portable',
+  ruby: 'ruby/ruby',
+  rust: 'rust-lang/rust',
+  'sqlite-amalgamation': 'sqlite/sqlite',
+};
 
 export const PRERELEASE_OK = {
   'vi/websocat': 'websocat 4 has only alphas, and Renovate offers the next alpha and 4.0.0 itself',
@@ -204,29 +220,84 @@ async function bashPatches() {
   return missingPatches(await res.text(), [recipe, ...readdirSync(dir, { recursive: true })].join('\n'), version);
 }
 
-export async function audit(deps, look, width = 8) {
+export function waits(newer, now, since = Date.parse(TRACKED_SINCE)) {
+  const ready = newer
+    .map(({ version, date, days }) => ({ version, from: Math.max(since, date ? Date.parse(date) + days * DAY : since) }))
+    .filter(({ from }) => from <= now);
+  if (!ready.length) return null;
+  return { version: ready.at(-1).version, days: Math.floor((now - Math.min(...ready.map((r) => r.from))) / DAY) };
+}
+
+export function osvQuery({ depName, datasource }, version) {
+  const repo = /^github-/.test(datasource) ? depName : OSV_REPO[depName];
+  if (!repo) return null;
+  const spelled = depName === 'sqlite-amalgamation' ? [version.slice(0, 1), version.slice(1, 3), version.slice(3, 5)].map(Number).join('.') : version;
+  return { version: spelled, package: { name: `https://github.com/${repo}`, ecosystem: 'GIT' } };
+}
+
+async function osv(query) {
+  const res = await fetch('https://api.osv.dev/v1/query', { method: 'POST', body: JSON.stringify(query) });
+  if (!res.ok) throw new Error(`api.osv.dev answered ${res.status}`);
+  return ((await res.json()).vulns ?? []).map((v) => v.id);
+}
+
+export async function held(dep, newer, now, ask = osv) {
+  if (!newer?.length) return {};
+  const next = newer.at(-1).version;
+  const query = osvQuery(dep, dep.currentValue);
+  let security = null;
+  if (query) {
+    const [have, then] = await Promise.all([ask(query), ask(osvQuery(dep, next))]);
+    const fixed = have.filter((id) => !then.includes(id));
+    if (fixed.length) security = `${dep.currentValue} has ${fixed.join(', ')}; ${next} doesn't, and waits for a tick on the dashboard`;
+  }
+  const wait = waits(newer, now);
+  return { security, waiting: wait && wait.days > PATIENCE ? `${wait.version} is ready; an update has waited ${wait.days} days for a tick on the dashboard` : null };
+}
+
+export async function audit(deps, look, { width = 8, now = Date.now(), ask = osv } = {}) {
   const problems = new Array(deps.length);
+  const lines = { security: [], waiting: [] };
   let checked = 0;
   let next = 0;
   await Promise.all(Array.from({ length: width }, async () => {
     while (next < deps.length) {
       const at = next++;
-      const seen = await look(deps[at]);
+      let seen = await look(deps[at]);
       if (seen.disabled) continue;
       checked++;
       problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
+      if (problems[at]) {
+        seen = await look(deps[at], true);
+        problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
+      }
+      if (problems[at]) continue;
+      try {
+        const { security, waiting } = await held({ ...deps[at], ...seen.source }, seen.newer, now, ask);
+        lines.security[at] = security;
+        lines.waiting[at] = waiting;
+      } catch (err) {
+        problems[at] = `couldn't ask OSV about its vulnerabilities: ${err.message}`;
+      }
     }
   }));
-  const findings = deps.flatMap((dep, i) => (problems[i] ? [{ name: `${dep.packageFile.split('/')[1]} (${dep.depName})`, problem: problems[i] }] : []));
+  const named = (list) => {
+    const seen = new Set();
+    return deps.flatMap((dep, i) => (list[i] ? [{ name: `${dep.packageFile.split('/')[1]} (${dep.depName})`, problem: list[i] }] : [])).filter(({ name, problem }) => !seen.has(name + problem) && seen.add(name + problem));
+  };
+  const findings = named(problems);
   if (!checked) findings.push({ name: 'renovate.json', problem: 'no pin was checked' });
-  return { checked, findings };
+  return { checked, findings, security: named(lines.security), waiting: named(lines.waiting) };
 }
+
+const count = ({ findings, security = [], waiting = [] }) => findings.length + security.length + waiting.length;
 
 export function plan(report, open, run) {
   const issue = open.find((i) => i.title === ISSUE_TITLE);
-  if (report && !report.findings.length) return issue ? { action: 'close', number: issue.number, body: `Every pin is fine again: ${run}` } : { action: 'none' };
+  if (report && !count(report)) return issue ? { action: 'close', number: issue.number, body: `Every pin is fine again: ${run}` } : { action: 'none' };
+  const section = (title, list = []) => (list.length ? `## ${title}\n\n${list.map((f) => `- **${f.name}**: ${f.problem}`).join('\n')}\n\n` : '');
   const body = report
-    ? `Renovate can't follow these, so it will never offer their updates, security releases included. It says nothing about them itself (#2800).\n\n${report.findings.map((f) => `- **${f.name}**: ${f.problem}`).join('\n')}\n\nFix the datasource in \`renovate.json\` (docs/renovate.md, "The audit"). This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes that wait for a tick', report.security)}${section('Updates that have waited for a tick for more than 30 days', report.waiting)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -234,7 +305,7 @@ export function plan(report, open, run) {
 async function renovate(dir) {
   const dist = join(resolve(dir), 'node_modules/renovate/dist');
   const load = (file) => import(pathToFileURL(join(dist, file)));
-  const [{ GlobalConfig }, { resolveConfigPresets }, { getConfig }, { mergeChildConfig }, { applyPackageRules }, { getPkgReleases }, { getDefaultVersioning }, versionings, memory, hostRules] = await Promise.all([
+  const [{ GlobalConfig }, { resolveConfigPresets }, { getConfig }, { mergeChildConfig }, { applyPackageRules }, { getPkgReleases }, { getDefaultVersioning }, { filterVersions }, versionings, memory, hostRules] = await Promise.all([
     'config/global.js',
     'config/presets/index.js',
     'config/defaults.js',
@@ -242,6 +313,7 @@ async function renovate(dir) {
     'util/package-rules/index.js',
     'modules/datasource/index.js',
     'modules/datasource/common.js',
+    'workers/repository/process/lookup/filter.js',
     'modules/versioning/index.js',
     'util/cache/memory/index.js',
     'util/host-rules.js',
@@ -263,9 +335,26 @@ async function renovate(dir) {
     }
     return archived.get(packageName) ? packageName : null;
   }
+  async function newerThan(depConfig, res, versioning) {
+    const { currentValue } = depConfig;
+    if (!versioning.isVersion(currentValue)) return [];
+    const types = {};
+    for (const updateType of ['minor', 'major']) {
+      const typed = await applyPackageRules(mergeChildConfig({ ...depConfig, updateType }, depConfig[updateType]), 'update-type');
+      types[updateType] = { approval: typed.dependencyDashboardApproval === true, days: Number(/^(\d+) days?$/.exec(typed.minimumReleaseAge ?? '')?.[1] ?? 0) };
+    }
+    return filterVersions(depConfig, currentValue, res.tags?.latest, res.releases, versioning)
+      .sort((a, b) => versioning.sortVersions(a.version, b.version))
+      .map((r) => ({ version: r.version, date: r.releaseTimestamp, ...types[versioning.getMajor(r.version) === versioning.getMajor(currentValue) ? 'minor' : 'major'] }))
+      .filter((r) => r.approval);
+  }
   return {
     pins: pins(repo),
-    async look(dep) {
+    async look(dep, again = false) {
+      if (again) {
+        await new Promise((resolve) => setTimeout(resolve, 20000));
+        memory.init();
+      }
       let depConfig = mergeChildConfig(config, dep);
       depConfig.versioning ??= getDefaultVersioning(depConfig.datasource);
       depConfig = await applyPackageRules(depConfig, 'pre-lookup');
@@ -274,7 +363,8 @@ async function renovate(dir) {
       const seen = { config: { ignoreUnstable: depConfig.ignoreUnstable }, versioning };
       try {
         const res = await getPkgReleases(depConfig);
-        return { ...seen, releases: res?.releases, archived: await archivedRepo(depConfig) };
+        const newer = res?.releases?.length ? await newerThan(depConfig, res, versioning) : [];
+        return { ...seen, source: { depName: depConfig.depName, datasource: depConfig.datasource }, newer, releases: res?.releases, archived: await archivedRepo(depConfig) };
       } catch (err) {
         return { ...seen, error: String(err.err?.message ?? err.message).split('\n')[0] };
       }
@@ -313,10 +403,10 @@ async function main(argv) {
   if (patches) report.findings.push(patches);
   const dashboard = option('--dashboard');
   if (dashboard) report.findings.push(...blocked(readFileSync(dashboard, 'utf8')));
-  for (const f of report.findings) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
+  for (const f of [...report.security, ...report.waiting, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `report=${JSON.stringify(report)}\n`);
-  if (report.findings.length) {
-    console.log(`renovate-audit: FAIL ${report.findings.length} problem(s), ${report.checked} pins checked`);
+  if (count(report)) {
+    console.log(`renovate-audit: FAIL ${count(report)} problem(s), ${report.checked} pins checked`);
     process.exitCode = 1;
   } else console.log(`renovate-audit: PASS ${report.checked} pins`);
 }

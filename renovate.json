@@ -17,8 +17,8 @@
   "dependencyDashboard": {
     "enabled": true
   },
+  "osvVulnerabilityAlerts": true,
   "prHourlyLimit": 4,
-  "prConcurrentLimit": 0,
   "ignorePaths": [
     "**/node_modules/**",
     "**/bower_components/**",
@@ -723,6 +723,17 @@
       "overrideDatasource": "custom.git"
     },
     {
+      "description": "git's patch releases automerge; a minor or major waits for a worker. Our build has its own certs for fork emulation and the transports, and a new command needs a WASI check before it ships.",
+      "matchDepNames": [
+        "git/git"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "automerge": false
+    },
+    {
       "description": "GNU which has no tags on Savannah, so the recipe's git-tags found no version. Read its release directory instead.",
       "matchDepNames": [
         "https://git.savannah.gnu.org/git/which.git"
@@ -801,13 +812,13 @@
       ]
     },
     {
-      "description": "Recipes and bundled sources without a # renovate: line (depType recipe-source and bundled-source, from the custom managers above). Their bumps have never been tried, so none automerges yet. The homescoop coordinator turns it on per package, in a rule below this one, once its cert has carried a bump or two. Their pull requests come after all others within the hourly limit. Branch and title name the package: ncurses is built into six, and py-tzdata's dependency has the same name as tzdata's, which would put both in one pull request.",
+      "description": "Recipes and bundled sources without a # renovate: line (depType recipe-source and bundled-source, from the custom managers above). Their updates wait on the dashboard under Pending Approval until the homescoop coordinator ticks them, and none automerges: their bumps have never been tried. The coordinator turns both on per package, in a rule below this one, once its cert has carried a bump or two. A fix for a vulnerability Renovate knows about opens at once (osvVulnerabilityAlerts), but Renovate knows none for most of these sources, so renovate-audit.yml asks OSV about them and lists what has waited for more than 30 days. Branch and title name the package: ncurses is built into six, and py-tzdata's dependency has the same name as tzdata's, which would put both in one pull request.",
       "matchDepTypes": [
         "recipe-source",
         "bundled-source"
       ],
+      "dependencyDashboardApproval": true,
       "automerge": false,
-      "prPriority": -1,
       "addLabels": [
         "homescoop-recipe"
       ],
@@ -815,7 +826,7 @@
       "commitMessageSuffix": "in {{{parentDir}}}"
     },
     {
-      "description": "The toolchain moves by hand: every binaryen and wasix-libc release, and LLVM for the WASIX sysroot. They wait on the dashboard under Pending Approval, and get a pull request only when someone ticks them.",
+      "description": "The toolchain moves by hand: every binaryen and wasix-libc release, and LLVM for the WASIX sysroot. They keep waiting on the dashboard whatever a rule for their package says.",
       "matchDepTypes": [
         "recipe-source",
         "bundled-source"
@@ -828,7 +839,7 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "An emscripten major moves the whole tree, by hand, so it waits on the dashboard as above. emscripten-cache moves with wasm-emscripten.",
+      "description": "An emscripten major moves the whole tree, by hand, so it keeps waiting on the dashboard as above. emscripten-cache moves with wasm-emscripten.",
       "matchDepNames": [
         "emscripten-core/emscripten"
       ],

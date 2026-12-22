@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { audit, blocked, ISSUE_TITLE, judge, MISSING_OK, missingPatches, NOT_TRACKED, pins, pinsIn, plan, PRERELEASE_OK, untracked } from '../renovate-audit.mjs';
+import { audit, blocked, held, ISSUE_TITLE, judge, MISSING_OK, missingPatches, NOT_TRACKED, osvQuery, pins, pinsIn, plan, PRERELEASE_OK, TRACKED_SINCE, untracked, waits } from '../renovate-audit.mjs';
 import { recipePins } from './renovate-pins.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -51,8 +51,62 @@ test('audit skips disabled pins, passes the resolved ignoreUnstable on, and neve
     less: { disabled: true },
     jq: { versioning, releases: releases('1.0-1'), config: { ignoreUnstable: false } },
   })[depName];
-  assert.deepEqual(await audit(deps, look), { checked: 2, findings: [{ name: 'git (git)', problem: 'Renovate finds no releases' }] });
+  assert.deepEqual(await audit(deps, look), { checked: 2, findings: [{ name: 'git (git)', problem: 'Renovate finds no releases' }], security: [], waiting: [] });
   assert.deepEqual((await audit([], look)).findings, [{ name: 'renovate.json', problem: 'no pin was checked' }]);
+});
+
+test('audit looks a failing pin up a second time, so one dropped connection files nothing', async () => {
+  const deps = [{ depName: 'a', packageFile: 'packages/a/recipe.yaml', currentValue: '1.0' }];
+  const calls = [];
+  const look = async (dep, again) => {
+    calls.push(Boolean(again));
+    return { versioning, releases: again ? releases('1.0') : [] };
+  };
+  assert.deepEqual((await audit(deps, look)).findings, []);
+  assert.deepEqual(calls, [false, true]);
+});
+
+const DAY = 864e5;
+const start = Date.parse(TRACKED_SINCE);
+
+test('waits counts from the day the oldest waiting release was old enough, and never from before pins were tracked', () => {
+  const old = { version: '1.1', date: '2025-01-01T00:00:00Z', days: 7 };
+  const recent = { version: '1.2', date: new Date(start + 20 * DAY).toISOString(), days: 7 };
+  assert.deepEqual(waits([old, recent], start + 31 * DAY), { version: '1.2', days: 31 });
+  assert.deepEqual(waits([old, recent], start + 21 * DAY), { version: '1.1', days: 21 });
+  assert.deepEqual(waits([recent], start + 31 * DAY), { version: '1.2', days: 4 });
+  assert.deepEqual(waits([{ version: '1.3' }], start + 5 * DAY), { version: '1.3', days: 5 });
+  assert.equal(waits([recent], start + 21 * DAY), null);
+  assert.equal(waits([], start), null);
+});
+
+test('held reports a wait of more than 30 days, and a vulnerability the waiting version fixes at once, at any age', async () => {
+  const dep = { depName: 'yaml/libyaml', datasource: 'github-releases', currentValue: '0.2.5' };
+  const newer = [{ version: '0.2.7', date: '2026-11-24T00:00:00Z', days: 7 }];
+  const none = async () => [];
+  assert.deepEqual(await held(dep, newer, start + 30 * DAY, none), { security: null, waiting: null });
+  assert.match((await held(dep, newer, start + 31 * DAY, none)).waiting, /^0\.2\.7 is ready; an update has waited 31 days/);
+  const ask = async ({ version }) => (version === '0.2.5' ? ['CVE-1', 'CVE-2'] : ['CVE-2']);
+  assert.match((await held(dep, newer, start, ask)).security, /^0\.2\.5 has CVE-1; 0\.2\.7 doesn't/);
+  assert.deepEqual(await held(dep, [], start, ask), {});
+  assert.equal((await held({ ...dep, datasource: 'custom.gnu' }, newer, start, ask)).security, null);
+});
+
+test('osvQuery names the GitHub repository and spells the version as its tags do', () => {
+  assert.deepEqual(osvQuery({ depName: 'cli/cli', datasource: 'github-releases' }, '2.102.0'), { version: '2.102.0', package: { name: 'https://github.com/cli/cli', ecosystem: 'GIT' } });
+  assert.deepEqual(osvQuery({ depName: 'sqlite-amalgamation', datasource: 'custom.sqlite' }, '3530700'), { version: '3.53.7', package: { name: 'https://github.com/sqlite/sqlite', ecosystem: 'GIT' } });
+  assert.equal(osvQuery({ depName: 'ncurses', datasource: 'custom.gnu' }, '6.5'), null);
+});
+
+test('audit lists what waits for a tick, one line per package and version', async () => {
+  const deps = ['a', 'a'].map((name) => ({ depName: 'x/y', datasource: 'github-releases', packageFile: `packages/${name}/recipe.yaml`, currentValue: '1.0' }));
+  const look = async () => ({ versioning, releases: releases('1.0'), newer: [{ version: '1.1', date: '2026-01-01T00:00:00Z', days: 7 }] });
+  const report = await audit(deps, look, { now: start + 40 * DAY, ask: async ({ version }) => (version === '1.0' ? ['CVE-1'] : []) });
+  assert.deepEqual(report.findings, []);
+  assert.deepEqual(report.security.map((f) => f.name), ['a (x/y)']);
+  assert.deepEqual(report.waiting.map((f) => f.name), ['a (x/y)']);
+  const down = await audit(deps.slice(1), look, { now: start, ask: async () => { throw new Error('503'); } });
+  assert.match(down.findings[0].problem, /couldn't ask OSV about its vulnerabilities: 503/);
 });
 
 const DASHBOARD = `## PR Edited (Blocked)
@@ -92,6 +146,10 @@ test('plan keeps one issue: it files, updates and closes it, and an audit that d
   assert.deepEqual([plan(bad, open, 'RUN').action, plan(bad, open, 'RUN').number], ['edit', 7]);
   assert.deepEqual(plan(good, open, 'RUN'), { action: 'close', number: 7, body: 'Every pin is fine again: RUN' });
   assert.deepEqual(plan(good, [], 'RUN'), { action: 'none' });
+  const line = [{ name: 'a (x/y)', problem: '1.1 is ready' }];
+  assert.match(plan({ ...good, waiting: line }, [], 'RUN').body, /^## Updates that have waited for a tick for more than 30 days\n\n- \*\*a \(x\/y\)\*\*: 1\.1 is ready\n/);
+  assert.match(plan({ ...bad, security: line }, [], 'RUN').body, /^## Security fixes that wait for a tick\n[\s\S]*## Pins Renovate can't follow\n/);
+  assert.equal(plan({ ...good, security: line }, open, 'RUN').action, 'edit');
   assert.match(plan(null, [], 'RUN').body, /didn't finish.*RUN$/);
   assert.equal(plan(null, open, 'RUN').action, 'edit');
 });

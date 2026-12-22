@@ -2,7 +2,7 @@ name: renovate-audit
 
 on:
   schedule:
-    - cron: '17 6 * * 1'
+    - cron: '17 6 * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -13,7 +13,8 @@ concurrency:
 jobs:
   audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
+    continue-on-error: true
     permissions:
       contents: read
       issues: read
