@@ -29,6 +29,10 @@ HOMESCOOP_WASI_SDK_SHA="$(field "toolchain.wasi_sdk_sha256_$sdk_host")"
 export HOMESCOOP_WASI_SDK_VERSION HOMESCOOP_WASI_SDK_SHA
 eval "$(bash "$ROOT/scripts/install-wasi-sdk.sh" "$WORK/$(bash "$ROOT/scripts/install-wasi-sdk.sh" --name)")"
 SDK="$WASI_SDK_PATH"
+SYSROOT="$(rustc "+$RUST" --print sysroot)"
+LIBC="$WORK/wasi-bat-libc"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$SDK" "$TARGET" \
+  "$SYSROOT/lib/rustlib/$TARGET/lib/self-contained/libc.a" "rust-$RUST" "$LIBC"
 
 OUT="$WORK/wasi-bat-${VERSION}"
 SRC="$WORK/bat-${VERSION}"
@@ -63,7 +67,6 @@ VENDORED=(--offline
   --config "source.vendored-sources.directory=\"$VENDOR\"")
 
 echo "== wasi-bat: cargo build ($TARGET, Rust $RUST)"
-SYSROOT="$(rustc "+$RUST" --print sysroot)"
 export CC_wasm32_wasip1="$SDK/bin/clang" AR_wasm32_wasip1="$SDK/bin/llvm-ar"
 export CFLAGS_wasm32_wasip1="--target=$TARGET --sysroot=$SDK/share/wasi-sysroot -ffile-prefix-map=$VENDOR=/vendor -ffile-prefix-map=$SDK=/wasi-sdk"
 # Upstream's release profile (lto, codegen-units 1), stripping only debuginfo
@@ -77,12 +80,14 @@ export CFLAGS_wasm32_wasip1="--target=$TARGET --sysroot=$SDK/share/wasi-sysroot 
   GIT_CEILING_DIRECTORIES="$WORK" \
   CARGO_PROFILE_RELEASE_DEBUG=false \
   CARGO_PROFILE_RELEASE_STRIP=debuginfo \
-  CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS="--remap-path-prefix=$HOME=/home --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$SYSROOT=/rustc --remap-path-prefix=$WORK=/work --remap-path-prefix=$SRC=/bat --remap-path-prefix=$VENDOR=/vendor" \
+  CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS="-L native=$LIBC --remap-path-prefix=$HOME=/home --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$SYSROOT=/rustc --remap-path-prefix=$WORK=/work --remap-path-prefix=$SRC=/bat --remap-path-prefix=$VENDOR=/vendor" \
   "${CARGO[@]}" build --release --locked --target "$TARGET" \
     "${FEATURES[@]}" "${VENDORED[@]}")
 WASM="$TARGET_DIR/$TARGET/release/bat.wasm"
 test -f "$WASM"
 cp "$WASM" "$OUT/bat.wasm"
+grep -qaF /proc/self/cwd "$OUT/bat.wasm" \
+  || { echo "wasi-bat: bat.wasm did not link $LIBC/libc.a" >&2; exit 1; }
 
 # The features rustc enabled (its target_features section), as wasi-tsrs
 # passes them to wasm-opt.
@@ -155,10 +160,11 @@ ONIG="$(cd "$VENDOR" && ls -d onig_sys-[0-9]*)"
 grep -q 'K.Kosako' "$VENDOR/$ONIG/oniguruma/COPYING" \
   || { echo "wasi-bat: unexpected Oniguruma COPYING" >&2; exit 1; }
 
-homescoop_notices_begin "bat.wasm (bat $VERSION, MIT OR Apache-2.0, see LICENSE and NOTICE, with homescoop's patches) statically links these crates, Oniguruma (bundled in onig_sys), Rust's standard library and wasi-libc, and bat's syntaxes and themes. clircle, console and etcetera are the crates.io releases named, with homescoop's patches (packages/wasi-bat/patches/)."
+homescoop_notices_begin "bat.wasm (bat $VERSION, MIT OR Apache-2.0, see LICENSE and NOTICE, with homescoop's patches) statically links these crates, Oniguruma (bundled in onig_sys), Rust's standard library and wasi-libc (with homescoop's path lookup), and bat's syntaxes and themes. clircle, console and etcetera are the crates.io releases named, with homescoop's patches (packages/wasi-bat/patches/)."
 (cd "$SRC" && CARGO_TARGET_DIR="$TARGET_DIR" HOMESCOOP_CARGO=CARGO homescoop_notice_rust "$SRC" "$TARGET" "$RUST" -- "${FEATURES[@]}" "${VENDORED[@]}")
 homescoop_notice "Oniguruma $(sed -n 's/^#define ONIGURUMA_VERSION_MAJOR *//p' "$VENDOR/$ONIG/oniguruma/src/oniguruma.h").$(sed -n 's/^#define ONIGURUMA_VERSION_MINOR *//p' "$VENDOR/$ONIG/oniguruma/src/oniguruma.h").$(sed -n 's/^#define ONIGURUMA_VERSION_TEENY *//p' "$VENDOR/$ONIG/oniguruma/src/oniguruma.h") (BSD-2-Clause; bundled in $ONIG, oniguruma/COPYING)" \
   "$VENDOR/$ONIG/oniguruma/COPYING" -
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)" "$HOMESCOOP_ROOT/LICENSE" -
 homescoop_notice "bat's syntaxes and themes (assets/acknowledgements.bin; bat --acknowledgements)" "$ACK" -
 shasum -a 256 "$DEST/bat.wasm"
 echo "OK wasi-bat $VERSION (bat)"
