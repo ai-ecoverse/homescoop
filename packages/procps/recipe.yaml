@@ -15,6 +15,9 @@ sources:
     sha256: "dc626520dcd53a22f727af3ee42c770e56c97a64fe3adb063799d8ab032fe551"
     mirrors:
       - "https://raw.githubusercontent.com/systemd/systemd/v258/LICENSE.LGPL2.1"
+inputs:
+  - scripts/musl-regcomp.sh
+  - "scripts/musl-patches/**"
 notices:
   not_linked:
     lgpl21: "the LGPL-2.1 text itself, which ships as COPYING.LGPL-2.1"
