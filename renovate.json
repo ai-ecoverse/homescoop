@@ -522,6 +522,18 @@
       "extractVersionTemplate": "^v(?<version>.+)$",
       "versioningTemplate": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})\\.(?<build>\\d+)\\+rust-\\d+\\.\\d+$",
       "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "The certificate authorities wasix-websocat trusts. Any release can remove one, and no advisory says so (#2942). Renovate needs a Cargo.toml to read a Cargo.lock, and wasix-websocat has none. The refresh moves the checksum, the README's date and the -N (scripts/refresh-webpki-roots.mjs).",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-websocat/Cargo\\.lock$/"
+      ],
+      "matchStrings": [
+        "\\nname = \"(?<depName>webpki-roots)\"\\nversion = \"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "crate",
+      "versioningTemplate": "semver"
     }
   ],
   "packageRules": [

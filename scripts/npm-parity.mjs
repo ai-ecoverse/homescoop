@@ -60,7 +60,7 @@ export function compareVersions(a, b) {
 export function nextRevision(version) {
   const m = /^(\d+\.\d+\.\d+)-(\d+)$/.exec(version);
   if (m) return `${m[1]}-${Number(m[2]) + 1}`;
-  const d = /^(\d+\.\d+\.\d+-\d+)-([1-9])(?:\.([1-9]\d*))?$/.exec(version);
+  const d = /^(\d+\.\d+\.\d+-[0-9a-z]+)-([1-9])(?:\.([1-9]\d*))?$/.exec(version);
   if (!d) return null;
   if (d[2] !== '9') return `${d[1]}-${Number(d[2]) + 1}`;
   return `${d[1]}-9.${d[3] ? Number(d[3]) + 1 : 1}`;

@@ -201,6 +201,13 @@ that isn't the version:
 | wasix-php | `cert/checklist.mjs`, and its line in `cert/meta.json`: "built:" is the time of `main/php_version.h` in the tarball, in UTC, and Zend Engine's version (4.5.13 in PHP 8.5.13); `cert/licence.mjs`: the first eight digits of `source.sha256` |
 | wasix-python | `cert/cpython-3153.mjs`: the version as numbers (`[3, 15, 3]` and `micro`), and the pip and expat versions the release bundles |
 
+**webpki-roots in wasix-websocat has its own refresh.** It is the list of
+certificate authorities websocat trusts, and a release that removes one has no
+advisory. Renovate moves its version in `Cargo.lock`. The refresh then runs
+`scripts/refresh-webpki-roots.mjs`, which writes the crate's checksum and the
+date in the README, both from crates.io, and the package gets its next `-N`. The
+WASIX forks in that lockfile (tokio, mio, ring, libc, socket2) stay manual.
+
 **An unkernel bump refreshes the release's metadata too.** wasm-unkernel,
 slicc-alpine and slicc-debian carry values from the unkernel release itself,
 which their builds check (`packages/unkernel/build.sh`,

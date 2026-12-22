@@ -37,6 +37,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MANIFEST as AZURE_MANIFEST, lockNeeded, writes as azureLockWrites } from './refresh-azure-cli-lock.mjs';
 import { RECIPES as CACERT_RECIPES, writes as cacertWrites } from './refresh-cacert-meta.mjs';
+import { LOCK as WEBPKI_LOCK } from './refresh-webpki-roots.mjs';
 import { RECIPES as UNKERNEL_RECIPES, writes as unkernelWrites } from './refresh-unkernel-meta.mjs';
 import { parseRecipe } from './repack-inputs.mjs';
 
@@ -272,6 +273,10 @@ export function refresh(root, pr, { dryRun }) {
     if (cacert && !step(process.execPath, ['scripts/gate.mjs', 'cacert-meta', '--', process.execPath, 'scripts/refresh-cacert-meta.mjs'], { env })) {
       return { hand: 'refresh-cacert-meta.mjs failed', log: logs.join('\n') };
     }
+    const roots = pr.files.some((f) => f.path === WEBPKI_LOCK);
+    if (roots && !step(process.execPath, ['scripts/gate.mjs', 'webpki-roots', '--', process.execPath, 'scripts/refresh-webpki-roots.mjs'], { env })) {
+      return { hand: 'refresh-webpki-roots.mjs failed', log: logs.join('\n') };
+    }
     if (!step(process.execPath, ['scripts/gate.mjs', 'go-meta', '--', process.execPath, 'scripts/refresh-go-meta.mjs', ...pkgs], { env })) return { hand: 'refresh-go-meta.mjs failed', log: logs.join('\n') };
     const goMoved = logs.at(-1).split('\n').filter((l) => l.startsWith('go-meta: moved '));
     notes.push(...goMoved);
@@ -305,6 +310,7 @@ export function refresh(root, pr, { dryRun }) {
       ...(unkernel ? ['  node scripts/refresh-unkernel-meta.mjs'] : []),
       ...(lock ? ['  node scripts/refresh-azure-cli-lock.mjs'] : []),
       ...(cacert ? ['  node scripts/refresh-cacert-meta.mjs'] : []),
+      ...(roots ? ['  node scripts/refresh-webpki-roots.mjs'] : []),
       ...(goMoved.length ? [`  node scripts/refresh-go-meta.mjs ${pkgs.join(' ')}`] : []),
       ...pkgs.map((p) => `  node scripts/refresh-cert-version.mjs ${p}`),
       ...(sourcesMoved.length ? [`  node scripts/refresh-sources-md.mjs ${pkgs.join(' ')}`] : []),
