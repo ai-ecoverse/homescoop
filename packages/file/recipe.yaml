@@ -2,7 +2,7 @@
 name: file
 builder: host
 # renovate: datasource=github-tags depName=file/file extractVersion=^FILE(?<version>.*)$
-version: "5.46"
+version: "5.48"
 npm: "@ai-ecoverse/wasm-file"
 summary: "file(1) + magic.mgc for slicc"
 source:
