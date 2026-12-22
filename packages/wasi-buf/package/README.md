@@ -35,14 +35,17 @@ writes local files:
   `buf ls-files`, `buf config init`
 - `buf lint`, including custom check plugins built as `.wasm` (they run on
   buf's built-in wasm runtime, slowly: tens of seconds for a large plugin)
-- `buf format` (`-d`, `-w`, `--exit-code`)
+- `buf format` (`-d`, `-w`, `--exit-code`, and `--stdin-filepath` to format
+  stdin)
 - `buf breaking --against` an image (`.binpb`, `.json`) or a local directory
 - `buf convert` between binary, JSON and text format
 
 On slicc-kernel, through the host module:
 
 - `buf generate` with local plugins that are commands in the kernel (for
-  example a `protoc-gen-go` built for wasip1), and with remote plugins
+  example a `protoc-gen-go` built for wasip1), and with remote plugins. Since
+  1.76.0, an input's `types` no longer generates the files those types only
+  refer to; set `include_imports: true` on the plugin to get them back
 - inputs and `--against` from HTTP(S) URLs
 - git inputs over HTTP(S): git runs as `@ai-ecoverse/wasm-git`, which must be
   installed; HTTPS remotes also need what wasm-git needs for TLS
