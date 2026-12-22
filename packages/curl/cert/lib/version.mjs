@@ -17,7 +17,7 @@ export function recipeVersions(text = readFileSync(RECIPE, 'utf8')) {
 
 export function reportsVersions(assert, text, want = recipeVersions()) {
   const first = text.split('\n')[0];
-  const words = first.split(' ');
+  const words = first.replace(/ zlib\/(\d+\.\d+)$/, ' zlib/$1.0').split(' ');
   assert.equal(words.slice(0, 2).join(' '), `curl ${want.curl}`, `curl --version names recipe.yaml's curl ${want.curl}: ${first}`);
   assert.deepEqual(
     words.slice(3),

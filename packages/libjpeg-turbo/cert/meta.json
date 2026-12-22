@@ -1,9 +1,25 @@
 {
   "harness": "host-node",
+  "host": "node scripts/em-lib-cert.mjs libjpeg-turbo --tarball <package.tgz | npm spec>: with the pinned emsdk (scripts/install-emsdk.sh), unpacks the tarball (the recipe has no build inputs), compiles test/probe.c with nothing but pkg-config of the package's libjpeg.pc (PKG_CONFIG_LIBDIR: the package, no host dirs), links it with -Wl,--fatal-warnings, runs it under Node (NODERAWFS) and then test/check.mjs, which runs the same probe.wasm on slicc-kernel's Node entry (root package.json's cert kernel, or $HOMESCOOP_CERT_KERNEL) as root and as a non-root user. With --expect <text | /regex/flags>, the run must fail instead, with that text in its error. A static library has no commands of its own; the recipe builds only jpeg-static, so the package has no cjpeg, djpeg or TurboJPEG API.",
+  "pkgconfig": [
+    "libjpeg"
+  ],
   "checklist": [
-    "Both libjpeg.a and libturbojpeg.a carry an embedded build YYYYMMDD stamp, and every stamp equals the newest regular-file mtime in the SHA-256-verified upstream tarball, formatted in UTC."
+    "Both libjpeg.a and libturbojpeg.a carry an embedded build YYYYMMDD stamp, and every stamp equals the newest regular-file mtime in the SHA-256-verified upstream tarball, formatted in UTC.",
+    "libjpeg.pc's Version, jconfig.h's LIBJPEG_TURBO_VERSION_NUMBER and the version string in lib/libjpeg.a are the recipe version, and lib/libturbojpeg.a is the same archive. NEGATIVE: the published 3.2.0-2 fails the version row (ci, --expect)",
+    "the probe compiles and links from the .pc flags alone with -Wl,--fatal-warnings: no undefined symbol and no signature mismatch",
+    "encode and decode: a textured 77x53 RGB image (neither side a multiple of 8) goes through files at 4:4:4 quality 100 and 4:2:0 quality 90; each decodes as 77x53, 3 components, 8 bits, one scan, within 4 a sample (1 on average) and within 24 (4 on average) of the source. NEGATIVE: an archive whose encoder, and one whose decoder, transposes each block's DCT coefficients",
+    "independent decoder: test/check.mjs decodes baseline.jpg itself (Huffman, dequantization, a floating-point inverse DCT, YCbCr to RGB): the file holds the source pixels within 4 (1 on average), the library's 8-bit output is within 2 of the exact values (0.5 on average) and its 12-bit output within 0.25 (0.05 on average). It also reads all three files' frame headers and scans. NEGATIVE: an archive that transposes in the encoder and the decoder passes every round trip in the probe and fails only here",
+    "progressive: the 4:2:0 quality 90 image as a progressive JPEG (SOF2; its scans hold every bit of every coefficient) decodes as 77x53 to exactly the pixels of the baseline file; its first scan alone (buffered-image mode) is a complete but coarser image. NEGATIVE: an archive whose progressive decoder is compiled out",
+    "8-bit JPEG to 12-bit output (3.2.0): data_precision = 12 after jpeg_read_header and jpeg12_read_scanlines give 77x53 samples from 0 to 4095, within 4 of the source once divided by 16 (1 on average), and more than half fall between 8-bit steps. NEGATIVE: the package with 3.1.2-4's archive decodes it to the wrong pixels",
+    "malformed input: 12 malformed files (empty, not a JPEG, bad SOI, SOF, DQT, DHT and SOS, cut before the scan) are each rejected with their own JERR_* code; a file cut in its scan gives all its rows, the pixels before the cut intact, and JWRN_JPEG_EOF; the file cut at every byte is rejected or warned about; 4000 files with one to three corrupted bytes never crash; and the intact file still decodes to the same pixels afterwards. NEGATIVE: an archive that reports no premature end, and one that traps there",
+    "users: on slicc-kernel (users enforce), root in /root and a non-root user in its home pass every row above and write the host run's files byte for byte; the non-root user decodes root's 0644 JPEG, and is refused root's 0600 JPEG and an encode into root's directory. NEGATIVE: the same tarball with users off fails the 0600 row (ci, --expect)"
   ],
   "ci": [
-    "node packages/libjpeg-turbo/cert/build-stamp.mjs --tarball .homescoop-out/package.tgz"
+    "node packages/libjpeg-turbo/cert/build-stamp.mjs --tarball .homescoop-out/package.tgz",
+    "node scripts/em-lib-cert.mjs libjpeg-turbo --tarball .homescoop-out/package.tgz",
+    "node scripts/em-lib-cert.mjs libjpeg-turbo --tarball @ai-ecoverse/wasm-libjpeg-turbo@3.2.0-2 --expect 'libjpeg.pc Version is the recipe version'",
+    "HOMESCOOP_JPEG_USERS=off node scripts/em-lib-cert.mjs libjpeg-turbo --tarball .homescoop-out/package.tgz --expect \"the non-root user is refused root's 600 JPEG\"",
+    "node packages/libjpeg-turbo/cert/broken-archives.mjs --tarball .homescoop-out/package.tgz"
   ]
 }

@@ -71,6 +71,13 @@ test("curl --version with recipe.yaml's versions passes, and so does a later rel
   reportsVersions(assert, says(next), next);
 });
 
+test('zlib 1.4 is wasm-zlib 1.4.0-N: a two-part zlib version matches its padded npm version', () => {
+  const next = recipeVersions(recipe.replace(/wasm-zlib@[\d.]+-\d+/, 'wasm-zlib@1.4.0-1'));
+  assert.equal(next.zlib, '1.4.0');
+  reportsVersions(assert, says({ ...next, zlib: '1.4' }), next);
+  assert.throws(() => reportsVersions(assert, says({ ...next, zlib: '1.3' }), next), /zlib 1\.4\.0/);
+});
+
 test('NEGATIVE: the published 8.22.0-10, an older Mbed TLS and an extra library fail the version row', () => {
   const v = recipeVersions();
   assert.throws(() => reportsVersions(assert, says({ curl: '8.22.0', mbedtls: '3.6.5', zlib: '1.3.1' })), /curl --version names recipe\.yaml's curl/);

@@ -280,12 +280,12 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | bash | savannah `bash.git` | tags `bash-X.Y` |
 | cmake | `Kitware/CMake` | github-releases |
 | coreutils | savannah `coreutils.git` | |
-| binutils | `mirrors.kernel.org/gnu/binutils/` | `custom.binutils` (html listing): tags are `binutils-2_47` |
-| curl | `curl.se/download/`; its Mbed TLS (`sources.mbedtls`) from `Mbed-TLS/mbedtls` | `custom.curl` (html listing): tags are `curl-X_Y_Z`; Mbed TLS is github-releases, `3.6.x` only (the LTS line: the `extractVersion` drops every other tag), and a bump of it alone needs curl's next `-N` |
+| binutils | `mirrors.kernel.org/gnu/binutils/` | `custom.binutils` (directory listing, with each tarball's date): tags are `binutils-2_47` |
+| curl | `curl/curl`; its Mbed TLS is `Mbed-TLS/mbedtls` | `custom.curl` (GitHub's releases API): tags are `curl-X_Y_Z`; Mbed TLS (`sources.mbedtls`) is github-releases, `3.6.x` only (the LTS line), and a bump of it alone needs curl's next `-N` |
 | diffutils | savannah `diffutils.git` | |
-| freetype | `download.savannah.gnu.org/releases/freetype/` | `custom.freetype` (html listing): tags are `VER-X-Y-Z` |
+| freetype | gitlab.freedesktop.org `freetype/freetype` | `custom.freetype` (GitLab's tags API): tags are `VER-X-Y-Z` |
 | gawk | savannah `gawk.git` | |
-| gcloud-cli | `dl.google.com/dl/cloudsdk/channels/rapid/components-2.json` | `custom.google-cloud-sdk` (json, the release in `version`); the recipe pins `components-v<version>.json`, and build.sh checks each component tarball against it |
+| gcloud-cli | `gs://cloud-sdk-release` | `custom.google-cloud-sdk` (Cloud Storage's listing of Google's release archive, with each upload's time); the recipe pins `components-v<version>.json`, and build.sh checks each component tarball against it |
 | git | `git/git` | github-releases |
 | gmake | savannah `make.git` | |
 | grep | savannah `grep.git` | |
@@ -307,7 +307,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | tar | savannah `tar.git` | |
 | tls-engine | `Mbed-TLS/mbedtls` | tags `mbedtls-X.Y.Z` |
 | unkernel, slicc-alpine, slicc-debian | npm `unkernel` | `npm` (one depName, so one branch bumps all three): wasm-unkernel repackages the npm tarball, the images are the same release's GitHub assets, and their `slicc.rootfs` must match the new `distros.json` (abi, base, id, size, sha256), and the refresh writes those fields, wasm-unkernel's `source.integrity` (npm's sha512, #2409) and the rest of the release's metadata (`scripts/refresh-unkernel-meta.mjs`, #2410); each build fails closed until they match, and an abi or distro version change is left to a person |
-| tzdata | `data.iana.org/time-zones/releases/` | `custom.tzdata` (html listing, `versioning=loose`): releases are `2026f`; npm gets `2026.6.0-N` (docs/versioning.md) |
+| tzdata | `data.iana.org/time-zones/releases/` | `custom.tzdata` (directory listing, with each tarball's date; `versioning=loose`): releases are `2026f`; npm gets `2026.6.0-N` (docs/versioning.md) |
 | wasix-openssl, wasix-openssl-cli | `openssl/openssl` | github-releases, tags `openssl-3.5.Z` (the 3.5 LTS line); one branch bumps both recipes. wasix-openssl-cli's roots follow `curl-cacert` with tls-engine's |
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-newrelic | `newrelic/newrelic-cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
@@ -324,10 +324,10 @@ mirror for when the pool drops it.
 **Tags Renovate can't read.** `extractVersion` keeps only its `version`
 group, so it can't turn `binutils-2_47`, `curl-8_22_0` or `VER-2-13-3` into
 a version: a `major`/`minor`/`patch` pattern there drops every release, and
-the pin never moves. Those recipes read the upstream's release directory
-instead, through a `customDatasources` entry in `renovate.json` with
-`"format": "html"` (each link is a candidate) and an `extractVersion` on the
-tarball's file name:
+the pin never moves. Those recipes read a `customDatasources` entry in
+`renovate.json` instead. Its `transformTemplates` (JSONata) turn the source, an
+API's JSON or a directory listing, into tarball names with their release dates,
+and an `extractVersion` on the tarball's name reads the version:
 
 ```yaml
 # renovate: datasource=custom.binutils depName=binutils extractVersion=^binutils-(?<version>\d+\.\d+(?:\.\d+)?)\.tar\.xz$
@@ -337,6 +337,19 @@ version: "2.47"
 `scripts/test/renovate-pins.test.mjs` checks every recipe's comment against
 the manager's regex: the `version:` it captures, a `version` group in each
 `extractVersion`, and a `customDatasources` entry for each `custom.*`.
+`scripts/test/renovate-dates.test.mjs` runs each entry's transform on a
+recorded sample of its source.
+
+**Release dates.** An update waits 7 days after its release, 14 for a major
+(the shared preset's `minimumReleaseAge`). Renovate holds an update without a
+date under "Pending Status Checks" in the dashboard for good, so curl 8.23.0
+never got a PR (#2787). So every datasource a recipe uses either gives dates
+or is in `renovate.json`'s rule for datasources without them: `git-tags`, except on
+gitlab.com, whose API gives dates. That rule opens the PR at once
+(`minimumReleaseAgeBehaviour: timestamp-optional`) and never automerges it:
+check the release's age by hand before queueing it.
+`scripts/test/renovate-ranges.test.mjs` fails for a recipe whose datasource is
+in neither group.
 
 Intentionally untracked: `ffmpeg` (retired), `zip` (Info-ZIP 3.0 frozen),
 `magick-native` (removed — ABI mismatch with `@imagemagick/magick-wasm`;
