@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasi-gh",
-  "version": "2.102.0-3",
-  "description": "gh 2.102.0 (GitHub CLI) for slicc WASI preview1 (command gh); gh.wasm built by homescoop from gh v2.102.0 with documented patches",
+  "version": "2.102.0-4",
+  "description": "The GitHub CLI: gh, to work with GitHub repositories, issues and pull requests.",
   "license": "MIT",
   "repository": {
     "type": "git",

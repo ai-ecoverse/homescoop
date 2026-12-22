@@ -18,7 +18,7 @@ plugins:
 ```
 
 `bin/protoc-gen-go.wasm` is built by homescoop from protobuf-go v1.36.12 (commit
-`cdd4c5f`) with Go 1.26.7 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`),
+`cdd4c5f`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`),
 unchanged. SLICC's wasm realm cannot start plugins, so there buf says it needs
 slicc-kernel; use a remote plugin (`remote: buf.build/protocolbuffers/go`)
 instead.
