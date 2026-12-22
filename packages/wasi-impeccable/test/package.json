@@ -6,7 +6,10 @@
     "test:e2e": "node --test --test-concurrency=1 --test-force-exit 'e2e/*.test.mjs'"
   },
   "devDependencies": {
+    "@ai-ecoverse/slicc-jsh": "0.64.0",
     "@ai-ecoverse/slicc-kernel": "1.17.2",
-    "@ai-ecoverse/wasm-curl": "8.22.0-1"
+    "@ai-ecoverse/wasm-curl": "8.22.0-1",
+    "@vue/compiler-sfc": "3.5.48",
+    "slicc-kernel-jsh": "npm:@ai-ecoverse/slicc-kernel@1.207.0"
   }
 }

@@ -100,7 +100,13 @@ body { font-family: Inter, Arial, sans-serif; color: #000; background: #fff; }
   assert.equal(relDetect.status, 2, `relative detect from /home/site should exit 2; stderr=${relDetect.stderr}`);
   const relFindings = JSON.parse(relDetect.stdout);
   const relIds = new Set(relFindings.map((f) => f.antipattern));
-  assert.ok(relIds.has('overused-font'), `relative detect findings=${[...relIds].join(',')}`);
+  assert.ok(relIds.has('low-contrast') && relIds.has('ai-color-palette'), `relative detect findings=${[...relIds].join(',')}`);
+  assert.ok(!relIds.has('overused-font'), `the ignore in /home/.impeccable/config.json covers /home/site: ${[...relIds].join(',')}`);
+  const restore = await run(['impeccable', 'ignores', 'remove-rule', 'overused-font'], { cwd: '/home' });
+  assert.equal(restore.status, 0, `ignores remove-rule stderr=${restore.stderr}`);
+  const restored = await run(['impeccable', 'detect', '--json', 'dirty.html'], { cwd: '/home/site' });
+  assert.equal(restored.status, 2, `detect after remove-rule stderr=${restored.stderr}`);
+  assert.ok(JSON.parse(restored.stdout).some((f) => f.antipattern === 'overused-font'), `overused-font is back after remove-rule: ${restored.stdout.slice(0, 600)}`);
   // 0.1.12-4 reported these as /dirty.html.
   const relFiles = [...new Set(relFindings.map((f) => f.file))];
   assert.deepEqual(relFiles, ['/home/site/dirty.html'], `relative detect files=${relFiles.join(',')}`);
@@ -237,4 +243,7 @@ body { font-family: Inter, Arial, sans-serif; color: #000; background: #fff; }
     `URL detect stderr=${JSON.stringify(url.stderr)}`,
   );
   assert.ok(!/puppeteer/i.test(url.stderr), 'must not mention puppeteer');
+
+  const tidy = await run(['rm', '-rf', '/home/.impeccable'], { cwd: '/home' });
+  assert.equal(tidy.status, 0, `rm -rf /home/.impeccable stderr=${tidy.stderr}`);
 }
