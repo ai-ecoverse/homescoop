@@ -13,7 +13,7 @@ NEW_RELIC_API_KEY=NRAK-… newrelic nerdgraph query '{ actor { user { name } } }
 ```
 
 `bin/newrelic.wasm` is built by homescoop from New Relic's source (v0.117.9,
-commit `7a31d7f`) with Go 1.27.4 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
+commit `7a31d7f`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
 -trimpath`) and upstream's release ldflags, so it is not an upstream
 release. The patches:
 
