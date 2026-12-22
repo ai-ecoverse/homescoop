@@ -7,6 +7,7 @@
  * curl's own Mbed TLS handshake are real; only the server is the spec's.
  */
 import { createHash } from 'node:crypto';
+import { reportsVersions } from './lib/version.mjs';
 
 // A self-signed CA that signed nothing, so verification against it fails.
 const DECOY_CA = `-----BEGIN CERTIFICATE-----
@@ -84,8 +85,9 @@ export default async function (ctx) {
   assert.equal(mk.status, 0, `mkdir stderr=${mk.stderr}`);
 
   const ver = await ok(['curl', '--version']);
-  assert.match(ver.stdout, /^curl 8\.22\.0 .* mbedTLS\/3\.6\.5 zlib\/1\.3\.1$/m);
-  assert.match(ver.stdout, /^Protocols: .*\bhttps\b/m);
+  reportsVersions(assert, ver.stdout);
+  assert.match(ver.stdout, /^Protocols: file http https ipfs ipns ws wss$/m, 'the same protocols as before, and no others');
+  assert.match(ver.stdout, /^Features: alt-svc HSTS HTTPS-proxy Largefile libz SSL threadsafe UnixSockets$/m, 'the same features as before: no HTTP2, HTTP3, brotli, zstd, IDN or PSL');
 
   // http (absolute-form through the proxy) and https (CONNECT, TLS).
   assert.equal((await ok(['curl', '-sS', 'http://cert.test/hello'])).stdout, 'hello http: GET\n');

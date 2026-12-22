@@ -281,7 +281,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | cmake | `Kitware/CMake` | github-releases |
 | coreutils | savannah `coreutils.git` | |
 | binutils | `mirrors.kernel.org/gnu/binutils/` | `custom.binutils` (html listing): tags are `binutils-2_47` |
-| curl | `curl.se/download/` | `custom.curl` (html listing): tags are `curl-X_Y_Z` |
+| curl | `curl.se/download/`; its Mbed TLS (`sources.mbedtls`) from `Mbed-TLS/mbedtls` | `custom.curl` (html listing): tags are `curl-X_Y_Z`; Mbed TLS is github-releases, `3.6.x` only (the LTS line: the `extractVersion` drops every other tag), and a bump of it alone needs curl's next `-N` |
 | diffutils | savannah `diffutils.git` | |
 | freetype | `download.savannah.gnu.org/releases/freetype/` | `custom.freetype` (html listing): tags are `VER-X-Y-Z` |
 | gawk | savannah `gawk.git` | |
