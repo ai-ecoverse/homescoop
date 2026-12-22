@@ -2,19 +2,19 @@
 # ssh-keygen; scp/sftp/agent later if cheap. No sshd in the package.
 name: wasix-openssh
 builder: host
-# Portable tarball is openssh-10.6p1; npm base is 10.6.0 (see docs/versioning.md).
+# Portable tarball is openssh-10.6p2; npm base is 10.6.0 (see docs/versioning.md).
 # Renovate: manual — OpenBSD portable tags are V_X_Y_PZ, not semver.
 version: "10.6.0"
 npm: "@ai-ecoverse/wasix-openssh"
-summary: "OpenSSH 10.6p1 client for slicc WASIX (ssh, ssh-keygen, scp, sftp, ssh-add)"
+summary: "OpenSSH 10.6p2 client for slicc WASIX (ssh, ssh-keygen, scp, sftp, ssh-add)"
 source:
-  url: "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p1.tar.gz"
-  sha256: "a9dc9565dffe8640f64d863cd29a32bc4a3dbdec0566a7fc44c5d6ee767d5f39"
+  url: "https://cdn.openbsd.org/pub/OpenBSD/OpenSSH/portable/openssh-10.6p2.tar.gz"
+  sha256: "9ae44872090cf2f06b3cf9ff147e7f16f309671340763ed2f99248398ae29d5b"
 sources:
   # Build-time WASIX dev packages (static lib/ flavour), pkg-config only.
   wasix_zlib:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-zlib/-/wasix-zlib-1.3.1-3.tgz"
-    sha256: "f55d56c0837722e5d1e309f4344f723c95c7f68cd3ddb3089d6b4c025aaf14c7"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-zlib/-/wasix-zlib-1.4.0-1.tgz"
+    sha256: "0fdc6988647260b484f97675fc2824abb6771848124e2354601b57a4d121d553"
   wasix_openssl:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openssl/-/wasix-openssl-3.5.10-1.tgz"
     sha256: "15894d085fb76dcddb5b215dda1b00206fd5397aecbe423bcb6e28249c75cddf"
@@ -30,10 +30,12 @@ about:
   homepage: https://www.openssh.com/
   license: SSH-OpenSSH
   notes: |
-    10.6.0-15 is built with wasixcc on wasix-sysroot 2025.9.30-45 (select/pselect
+    10.6.0-16 is built with wasixcc on wasix-sysroot 2025.9.30-48 (select/pselect
     sub-second timeouts + socketpair flags from -18; slicc_fs from -17). Links
-    wasix-openssl 3.5.10-1 and wasix-zlib 1.3.1-3 via pkg-config only, with
-    -Wl,--fatal-warnings. OpenSSH 10.6's client loop uses poll/ppoll.
+    wasix-openssl 3.5.10-1 and wasix-zlib 1.4.0-1 via pkg-config only, with
+    -Wl,--fatal-warnings. OpenSSH 10.6's client loop waits in
+    ppoll without a timeout. Since -48 that wait sees the signals its mask
+    unblocks, so SIGTERM, SIGHUP and ^C end an idle session.
 
     ssh uses musl system() for X11 helper setup. Its signal defaults and
     mask now reach the kernel through slicc.posix_spawn1.
