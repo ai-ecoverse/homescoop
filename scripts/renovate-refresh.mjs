@@ -71,7 +71,7 @@ export function allowedPaths(pkgs) {
   return out;
 }
 
-export const movedIn = (notes) => new Set(notes.map((l) => /^cert-version: moved (.+?):\d+: /.exec(l)?.[1]).filter(Boolean));
+export const movedIn = (notes) => new Set(notes.map((l) => (/^cert-version: moved (.+?):\d+: /.exec(l) ?? /^go-meta: moved (packages\/[^/]+\/cert\/(?:notices\.mjs|meta\.json))$/.exec(l))?.[1]).filter(Boolean));
 
 export const touchesUnkernel = (pkgs) => pkgs.some((p) => UNKERNEL_RECIPES.includes(p));
 
@@ -91,9 +91,10 @@ const README_ONLY = new Set(['from', 'files']);
 export function repackBump(name, recipe, base) {
   const repack = recipe?.repack;
   if (!repack?.from || !base) return null;
-  const was = String(base.version ?? '');
-  const now = String(recipe.version ?? '');
-  if (was === now) return null;
+  const [was, now] = [base, recipe].map((r) => String(r.version ?? ''));
+  const go = [base, recipe].map((r) => String(r.toolchain?.go ?? ''));
+  if (was === now && go[0] === go[1]) return null;
+  if (was === now) return repackBump(name, { ...recipe, version: `Go ${go[1]}`, toolchain: null }, { ...base, version: `Go ${go[0]}`, toolchain: null });
   const files = repack.files ?? [];
   const carried = [
     ...Object.keys(repack).filter((k) => !README_ONLY.has(k)).map((k) => `repack.${k}`),
@@ -261,6 +262,9 @@ export function refresh(root, pr, { dryRun }) {
     if (cacert && !step(process.execPath, ['scripts/gate.mjs', 'cacert-meta', '--', process.execPath, 'scripts/refresh-cacert-meta.mjs'], { env })) {
       return { hand: 'refresh-cacert-meta.mjs failed', log: logs.join('\n') };
     }
+    if (!step(process.execPath, ['scripts/gate.mjs', 'go-meta', '--', process.execPath, 'scripts/refresh-go-meta.mjs', ...pkgs], { env })) return { hand: 'refresh-go-meta.mjs failed', log: logs.join('\n') };
+    const goMoved = logs.at(-1).split('\n').filter((l) => l.startsWith('go-meta: moved '));
+    notes.push(...goMoved);
     for (const p of pkgs) {
       if (!step(process.execPath, ['scripts/gate.mjs', 'cert-version', '--', process.execPath, 'scripts/refresh-cert-version.mjs', p], { env })) return { hand: `refresh-cert-version.mjs ${p} failed`, log: logs.join('\n') };
       notes.push(...logs.at(-1).split('\n').filter((l) => l.startsWith('cert-version: ')));
@@ -284,6 +288,7 @@ export function refresh(root, pr, { dryRun }) {
       ...(unkernel ? ['  node scripts/refresh-unkernel-meta.mjs'] : []),
       ...(lock ? ['  node scripts/refresh-azure-cli-lock.mjs'] : []),
       ...(cacert ? ['  node scripts/refresh-cacert-meta.mjs'] : []),
+      ...(goMoved.length ? [`  node scripts/refresh-go-meta.mjs ${pkgs.join(' ')}`] : []),
       ...pkgs.map((p) => `  node scripts/refresh-cert-version.mjs ${p}`),
       '  node scripts/readme-table.mjs --write',
       '',
