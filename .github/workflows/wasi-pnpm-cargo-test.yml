@@ -1,0 +1,34 @@
+name: wasi-pnpm-cargo-test
+
+on:
+  pull_request:
+    paths:
+      - packages/wasi-pnpm/recipe.yaml
+      - packages/wasi-pnpm/patches/**
+      - scripts/wasi-pnpm-cargo-test.sh
+      - scripts/wasi-pnpm-cargo-test.mjs
+      - .github/workflows/wasi-pnpm-cargo-test.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  cargo-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+      - name: cargo test the crates packages/wasi-pnpm/patches changes
+        env:
+          HOMESCOOP_WORK: ${{ runner.temp }}/wasi-pnpm-cargo-test
+          PREFIX: ${{ runner.temp }}/wasi-pnpm-cargo-test/prefix
+        run: node scripts/gate.mjs wasi-pnpm-cargo-test -- bash scripts/wasi-pnpm-cargo-test.sh

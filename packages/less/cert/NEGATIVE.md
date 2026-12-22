@@ -88,3 +88,11 @@ metachars.mjs:56: with LESSMETACHARS=x less leaves the ; unquoted and the shell 
 ```
 
 The last row is the control for the PWNED check. less quotes `%s` through `shell_quote`, which escapes each character listed in `LESSMETACHARS` (by default `;`, space and the shell's other metacharacters). With `LESSMETACHARS=x`, the same `LESSOPEN='|cat %s' less 'q;touch PWNED'` runs `cat q;touch PWNED`, and the kernel's shell makes `PWNED`. So a `%s` that wasn't quoted leaves the file behind, and the spec sees it.
+
+## 668.0.0-9: hyperlinks with -R (2026-12-22)
+
+With `-R`, less now checks hyperlinks the way upstream's newest code does and shows invalid ones as text (`osc8-checks.patch`). `cert/links.mjs` compares the bytes less writes to a pty, as root and as a user. The published 668.0.0-8 passes the rows for valid input and fails the rows for invalid links; the `cert` job runs it (`negatives` in `meta.json`):
+
+```
+root: a control byte in the parameters is shown as text: row 1 of 64
+```

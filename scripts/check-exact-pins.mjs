@@ -84,6 +84,28 @@ export function seriesRange(spec) {
   return { floor: first.floor, last: `${x}.${y}.${SERIES_LAST}`, below: `${x}.${y}.${SERIES_LAST + 1}`, lines: spec.split(' || ') };
 }
 
+export const TZDATA = '@ai-ecoverse/py-tzdata';
+export const TZDATA_PER_YEAR = 15;
+
+export function tzdataSeries(floor) {
+  const m = /^(20\d\d)\.([1-9]\d*)\.0-([1-9]\d*)$/.exec(String(floor));
+  if (!m) return null;
+  const [year, release] = [Number(m[1]), Number(m[2])];
+  if (release > TZDATA_PER_YEAR) return null;
+  const line = (y, r, n) => `>=${y}.${r}.0-${n} <${y}.${r}.1`;
+  const lines = [line(year, release, m[3])];
+  for (let r = release + 1; r <= TZDATA_PER_YEAR; r++) lines.push(line(year, r, 1));
+  for (let r = 1; r <= TZDATA_PER_YEAR; r++) lines.push(line(year + 1, r, 1));
+  return lines.join(' || ');
+}
+
+export function tzdataRange(spec) {
+  if (typeof spec !== 'string' || !spec.includes(' || ')) return null;
+  const first = pythonRange(spec.slice(0, spec.indexOf(' || ')));
+  if (!first || tzdataSeries(first.floor) !== spec) return null;
+  return { floor: first.floor, last: `${Number(first.floor.slice(0, 4)) + 1}.${TZDATA_PER_YEAR}.0`, lines: spec.split(' || ') };
+}
+
 export const PYTHON_SERIES_PENDING = new Set([]);
 
 export function seriesState(pkg, pending = PYTHON_SERIES_PENDING) {
@@ -99,6 +121,7 @@ export function rangeAllowed(pkg, field, dep, spec) {
   if (field !== 'dependencies' || typeof pkg.name !== 'string') return false;
   const takesPython = pkg.name.startsWith(PY_SCOPE) || PYTHON_CONSUMERS.has(pkg.name);
   if (dep === PYTHON && takesPython && seriesRange(spec)) return true;
+  if (dep === TZDATA && pkg.name.startsWith(PY_SCOPE) && tzdataRange(spec)) return true;
   if (pythonRange(spec) === null) return false;
   if (dep === PYTHON && takesPython) return PYTHON_SERIES_PENDING.has(pkg.name);
   return pkg.name.startsWith(PY_SCOPE) && dep.startsWith(PY_SCOPE);

@@ -34,3 +34,5 @@ about:
     Packaging -1: slicc_select also overrides poll() for Asyncify-safe blocking.
     Packaging -7: the cli profile (adds spawn, exec and popen, whole-archive)
     and secure-lessopen.patch, so LESSOPEN and LESSCLOSE run (homescoop#1484).
+    Packaging -9: osc8-checks.patch, so -R checks hyperlinks the way
+    upstream's newest code does and shows invalid ones as text.
