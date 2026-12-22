@@ -10,8 +10,10 @@ const before = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovat
 const mainBeforeMemoryPeak = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-84494621.json'), 'utf8'));
 const mainBeforeOwnPinAge = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-e308c231.json'), 'utf8'));
 const mainBeforeGroup = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-4f666871.json'), 'utf8'));
+const mainBeforeDates = JSON.parse(readFileSync(join(root, 'scripts/test/fixtures/renovate/main-4009acb4.json'), 'utf8'));
 
 const PRESET_NPM_RANGE_STRATEGY = 'pin';
+const RENOVATE_AGE_BEHAVIOUR = 'timestamp-required';
 const PRESET_GROUPS = [
   {
     matchPackageNames: ['@ai-ecoverse/slicc-shared-web', 'ai-ecoverse/slicc-shared-web'],
@@ -83,6 +85,7 @@ function resolve(dep, config = renovate) {
   let automerge = true;
   let enabled = true;
   let minimumReleaseAge;
+  let minimumReleaseAgeBehaviour = RENOVATE_AGE_BEHAVIOUR;
   let groupName;
   let additionalBranchPrefix = '';
   for (const rule of [...PRESET_GROUPS, ...config.packageRules]) {
@@ -91,10 +94,11 @@ function resolve(dep, config = renovate) {
     if ('automerge' in rule) automerge = rule.automerge;
     if ('enabled' in rule) enabled = rule.enabled;
     if ('minimumReleaseAge' in rule) minimumReleaseAge = rule.minimumReleaseAge;
+    if ('minimumReleaseAgeBehaviour' in rule) minimumReleaseAgeBehaviour = rule.minimumReleaseAgeBehaviour;
     if ('groupName' in rule) groupName = rule.groupName;
     if ('additionalBranchPrefix' in rule) additionalBranchPrefix = rule.additionalBranchPrefix;
   }
-  return { rangeStrategy, automerge, enabled, minimumReleaseAge, groupName, branch: branchName(dep, groupName, additionalBranchPrefix) };
+  return { rangeStrategy, automerge, enabled, minimumReleaseAge, minimumReleaseAgeBehaviour, groupName, branch: branchName(dep, groupName, additionalBranchPrefix) };
 }
 
 const UPDATE_TYPES = ['patch', 'minor', 'major', 'pin', 'bump'];
@@ -394,5 +398,98 @@ test('our own workflow pins (the pipeline.yml pin and memory-peak) wait the pres
 test('NEGATIVE: main\'s renovate.json before this change holds the pipeline.yml pin 3 days, so it trailed the 1-hour devDependency (v3.3.2 vs 3.5.3)', () => {
   for (const updateType of ['minor', 'patch']) {
     assert.equal(resolve({ ...pipeline[0], updateType }, mainBeforeOwnPinAge).minimumReleaseAge, '3 days', updateType);
+  }
+});
+
+const DATED = {
+  'github-releases': 'published_at of the GitHub release',
+  'github-tags': 'the date GitHub gives for the tag or its commit',
+  'gitlab-releases': 'released_at of the GitLab release',
+  'gitlab-tags': 'created_at of the tagged commit, from the GitLab API',
+  npm: 'the version\'s entry in time in the packument',
+  pypi: 'the earliest upload_time of the version\'s files',
+  crate: 'pubtime in the crates.io index, or created_at from its API',
+  'golang-version': 'the release\'s Date in golang/website',
+  'python-version': 'release_date in python.org\'s downloads API',
+  'perl-version': 'renovate.json reads it as github-tags (overrideDatasource)',
+  'custom.binutils': 'the tarball\'s file time in the kernel.org mirror\'s listing',
+  'custom.curl': 'published_at of the GitHub release',
+  'custom.curl-cacert': 'the day in the file name',
+  'custom.freetype': 'created_at of the tag, from the GitLab API',
+  'custom.google-cloud-sdk': 'timeCreated of the archive in Google\'s bucket',
+  'custom.tzdata': 'the tarball\'s file time in IANA\'s listing',
+};
+const DATED_GIT_TAGS = {
+  'https://gitlab.com/': 'Renovate reads a gitlab.com repository\'s tags through the GitLab API, not git ls-remote',
+};
+
+function recipePins() {
+  const manager = renovate.customManagers.find((m) => m.managerFilePatterns.some((p) => p.includes('recipe')));
+  const out = [];
+  for (const dir of readdirSync(join(root, 'packages')).sort()) {
+    const file = `packages/${dir}/recipe.yaml`;
+    if (!existsSync(join(root, file))) continue;
+    for (const { groups } of readFileSync(join(root, file), 'utf8').matchAll(new RegExp(manager.matchStrings[0], 'g'))) {
+      const name = groups.depName ?? groups.datasource;
+      out.push({ manager: 'custom.regex', file, datasource: groups.datasource, name, packageName: groups.packageName ?? name, value: groups.currentValue });
+    }
+  }
+  return out;
+}
+
+function hasDates({ datasource, packageName }) {
+  if (datasource === 'git-tags') return Object.keys(DATED_GIT_TAGS).some((host) => packageName.startsWith(host));
+  return datasource in DATED;
+}
+
+const recipes = recipePins();
+const dated = recipes.filter(hasDates);
+const undated = recipes.filter((d) => !hasDates(d));
+
+test('every datasource a recipe uses gives release dates (DATED, DATED_GIT_TAGS), or its updates get a PR without one and never automerge', () => {
+  assert.ok(undated.length > 0, 'no recipe reads a datasource without dates');
+  for (const d of undated) {
+    for (const updateType of ['patch', 'minor', 'major']) {
+      const r = resolve({ ...d, updateType });
+      assert.equal(r.minimumReleaseAgeBehaviour, 'timestamp-optional', `${d.file}: ${d.datasource} ${d.name} gives no release date, so a ${updateType} would never get a PR; give it dates or cover it in renovate.json`);
+      assert.equal(r.automerge, false, `${d.file}: ${d.datasource} ${d.name} ${updateType} would automerge at any age`);
+    }
+  }
+});
+
+test('a datasource with dates keeps the preset\'s 7 days (14 for a major), a required date and its automerge', () => {
+  const without = { ...renovate, packageRules: renovate.packageRules.filter((rule) => !('minimumReleaseAgeBehaviour' in rule)) };
+  assert.equal(without.packageRules.length, renovate.packageRules.length - 1);
+  for (const d of dated) {
+    for (const updateType of ['patch', 'minor', 'major']) {
+      const r = resolve({ ...d, updateType });
+      assert.equal(r.minimumReleaseAgeBehaviour, RENOVATE_AGE_BEHAVIOUR, `${d.file} ${d.name} ${updateType}`);
+      assert.equal(r.minimumReleaseAge, undefined, `${d.file} ${d.name} ${updateType}: renovate.json overrides the preset's age`);
+      assert.deepEqual(r, resolve({ ...d, updateType }, without), `${d.file} ${d.name} ${updateType}: the rule for datasources without dates changes it`);
+    }
+  }
+});
+
+test('DATED and DATED_GIT_TAGS name only what recipes use, and each custom datasource in DATED sets releaseTimestamp', () => {
+  for (const datasource of Object.keys(DATED)) {
+    assert.ok(recipes.some((d) => d.datasource === datasource), `no recipe uses ${datasource}; drop it from DATED`);
+    if (!datasource.startsWith('custom.')) continue;
+    const { transformTemplates = [] } = renovate.customDatasources[datasource.slice('custom.'.length)];
+    assert.match(transformTemplates.join(), /"releaseTimestamp":/, datasource);
+  }
+  for (const host of Object.keys(DATED_GIT_TAGS)) {
+    assert.ok(recipes.some((d) => d.datasource === 'git-tags' && d.packageName.startsWith(host)), `no git-tags recipe on ${host}; drop it from DATED_GIT_TAGS`);
+  }
+  const { overrideDatasource } = renovate.packageRules.find((r) => r.matchDatasources?.includes('perl-version'));
+  assert.ok(overrideDatasource in DATED, overrideDatasource);
+});
+
+test('NEGATIVE: main\'s renovate.json before this change requires a date from datasources that have none, so their updates never got a PR (#2787)', () => {
+  for (const d of undated) {
+    for (const updateType of ['patch', 'minor']) {
+      const r = resolve({ ...d, updateType }, mainBeforeDates);
+      assert.equal(r.minimumReleaseAgeBehaviour, RENOVATE_AGE_BEHAVIOUR, `${d.file} ${d.name} ${updateType}`);
+      assert.equal(r.automerge, true, `${d.file} ${d.name} ${updateType}`);
+    }
   }
 });
