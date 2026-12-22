@@ -27,7 +27,7 @@ export default async function (ctx) {
       timeoutMs: 8000,
     });
     assert.ok(!t.failedStep, `${name} at the prompt: step ${JSON.stringify(t.failedStep)}\n${JSON.stringify(t.out.slice(-400))}`);
-    assert.equal(t.out, gnu[name], `${name} typed into the line at the prompt, after a job: the same bytes as GNU bash 5.3.15 in a pty (^Z and ^\\ do nothing, ^C drops the line)`);
+    assert.equal(t.out, gnu[name], `${name} typed into the line at the prompt, after a job: the same bytes as GNU bash 5.3.20 in a pty (^Z and ^\\ do nothing, ^C drops the line)`);
     assert.equal(t.status, 0, `${name} at the prompt: bash exited ${t.status}`);
   }
 
