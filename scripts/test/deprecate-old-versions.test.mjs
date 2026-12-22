@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { KEEP, PLACEHOLDER_TEXT, dependentsOf, fixText, ourRecipes, parse, plan, resolveWithPnpm, resolvedIn, run, undoOf } from '../deprecate-old-versions.mjs';
+import { KEEP, PLACEHOLDER_TEXT, dependentsOf, fixText, manifestsOf, ourRecipes, parse, plan, resolveWithPnpm, resolvedIn, run, undoOf } from '../deprecate-old-versions.mjs';
 import { nextStep } from '../reserve-names.mjs';
 
 const script = fileURLToPath(new URL('../deprecate-old-versions.mjs', import.meta.url));
@@ -39,7 +39,7 @@ const git = () => packument(GIT, { '2.55.0-1': { age: 500 } }, { peerDependencie
 
 async function registry(packuments, hooks = {}) {
   const db = new Map(packuments.map((p) => [p.name, structuredClone(p)]));
-  const state = { writes: 0, snapshot: null, staleReads: 0 };
+  const state = { writes: 0, snapshots: new Map(), staleReads: 0 };
   const server = createServer(async (req, res) => {
     const url = new URL(req.url, 'http://127.0.0.1');
     const send = (status, body) => res.writeHead(status, { 'content-type': 'application/json' }).end(JSON.stringify(body));
@@ -51,14 +51,17 @@ async function registry(packuments, hooks = {}) {
       let body = '';
       for await (const chunk of req) body += chunk;
       state.writes++;
-      if (hooks.stale) Object.assign(state, { snapshot: doc, staleReads: hooks.stale });
+      if (hooks.stale) {
+        if (!state.snapshots.has(name)) state.snapshots.set(name, doc);
+        state.staleReads = hooks.stale;
+      }
       db.set(name, JSON.parse(body));
       return send(200, { ok: true });
     }
     if (version) return send(200, doc.versions[doc['dist-tags'][version] ?? version]);
     const pnpm = req.headers['user-agent']?.startsWith('pnpm/');
-    if (state.staleReads > 0 && !url.searchParams.has('write')) {
-      doc = state.snapshot;
+    if (state.staleReads > 0 && state.snapshots.has(name) && !url.searchParams.has('write')) {
+      doc = state.snapshots.get(name);
       state.staleReads--;
       if (pnpm) state.pnpmSawStale = true;
     }
@@ -98,7 +101,8 @@ async function deprecate(packuments, options, { hooks, fail } = {}) {
   const npm2fa = fakeNpm2fa(npm.url, fail);
   const lines = [];
   try {
-    const code = await run({ registry: npm.url, npm2fa: npm2fa.file, recipes: [], keep: {}, pollMs: 20, waitMs: 3000, log: (l) => lines.push(l), ...options });
+    const { name, ...rest } = options;
+    const code = await run({ registry: npm.url, npm2fa: npm2fa.file, recipes: [], keep: {}, pollMs: 20, waitMs: 3000, log: (l) => lines.push(l), names: [name].flat(), ...rest });
     return { code, out: lines.join('\n'), calls: npm2fa.calls(), texts: npm.texts, state: npm.state };
   } finally {
     npm.close();
@@ -231,6 +235,49 @@ test('--placeholders deprecates only the placeholders, also on the day of the fi
   assert.match(missing.out, /REFUSED: @ai-ecoverse\/wasm-bash is not on npm/);
 });
 
+const SED = '@ai-ecoverse/wasm-sed';
+const reserved = (name, manifest) => packument(name, { '0.0.0': { age: 999 }, '1.0.0-1': { age: 90 } }, manifest);
+const three = () => [reserved(BASH), reserved(SED), reserved(GIT, { peerDependencies: { [BASH]: '*' } })];
+const all = { name: [BASH, SED, GIT], placeholdersOnly: true, yes: true };
+const deprecated = (r) => [BASH, SED, GIT].map((name) => r.texts(name)['0.0.0'] === PLACEHOLDER_TEXT);
+
+test('--placeholders takes several packages: every write, then one wait for npm, then each install once', async () => {
+  const r = await deprecate(three(), all, { hooks: { stale: 5 } });
+  assert.equal(r.code, 0, r.out);
+  assert.deepEqual(r.calls, [BASH, SED, GIT].map((name) => [`${name}@0.0.0`, PLACEHOLDER_TEXT]));
+  assert.deepEqual(deprecated(r), [true, true, true]);
+  assert.equal(r.state.pnpmSawStale, undefined);
+  assert.equal(r.out.match(/after the change:/g).length, 1);
+  assert.equal(r.out.split('after the change:')[1].match(/^ {2}@ai-ecoverse\/wasm-git: /gm).length, 1, 'also a dependent of wasm-bash');
+  assert.equal(r.out.match(/^deprecate: PASS: /gm).length, 3);
+});
+
+test('a broken install takes back only the packages behind it', async () => {
+  const pnpm = (doc, state) => (doc.name === GIT && state.writes >= 3 ? null : doc);
+  const r = await deprecate(three(), all, { hooks: { pnpm } });
+  assert.equal(r.code, 1);
+  assert.deepEqual(deprecated(r), [false, true, false]);
+  assert.match(r.out, /^deprecate: TAKEN BACK: @ai-ecoverse\/wasm-git gets nothing: .*wasm-bash is as it was$/m);
+  assert.match(r.out, /^deprecate: PASS: @ai-ecoverse\/wasm-sed@0\.0\.0$/m);
+});
+
+test('a failed write stops the list; what is done is checked and stays, and the same command goes on from there', async () => {
+  const r = await deprecate(three(), all, { fail: [2] });
+  assert.equal(r.code, 1);
+  assert.equal(r.calls.length, 2, 'nothing after the failure');
+  assert.deepEqual(deprecated(r), [true, false, false]);
+  assert.match(r.out, /^deprecate: PASS: @ai-ecoverse\/wasm-bash@0\.0\.0$/m);
+  assert.match(r.out, /^deprecate: TAKEN BACK: npm-2fa failed\. @ai-ecoverse\/wasm-sed is as it was$/m);
+  assert.match(r.out, /^deprecate: NOT DONE: @ai-ecoverse\/wasm-git: /m);
+});
+
+test('one package that can\'t be done refuses the whole list before any change', async () => {
+  const r = await deprecate([reserved(BASH), packument(SED, { '0.0.0': { age: 48 } })], { ...all, name: [BASH, SED, GIT] });
+  assert.equal(r.code, 1);
+  assert.match(r.out, /REFUSED: @ai-ecoverse\/wasm-sed has no real release yet\ndeprecate: REFUSED: @ai-ecoverse\/wasm-git is not on npm$/);
+  assert.deepEqual(r.calls, []);
+});
+
 test('the range follows semver with includePrerelease, and what it may match is checked', () => {
   const p = packument('x', { '0.0.0': { age: 99 }, '5.2.0-9': { age: 90 }, '5.3.0-1': { age: 80 }, '5.3.0-10': { age: 70 }, '5.3.0': { age: 60 }, '5.4.0-1': { age: 50 } });
   const matched = (range) => plan(p, { fixed: '5.4.0-1', range }).matched;
@@ -266,7 +313,7 @@ test('dependents: direct and indirect ones, by any kind of dependency, from npm\
   const npm = await registry([dep('a'), dep('b', { peerDependencies: { a: '*' } }), dep('c', { optionalDependencies: { b: '1.0.0-1' } }), dep('d', { dependencies: { z: '1' } })]);
   try {
     assert.ok(ourRecipes().includes(BASH));
-    assert.deepEqual(await dependentsOf('a', { registry: npm.url, recipes: ['not-on-npm'] }), ['b', 'c']);
+    assert.deepEqual(dependentsOf('a', await manifestsOf({ registry: npm.url, recipes: ['not-on-npm'] })), ['b', 'c']);
   } finally {
     npm.close();
   }
@@ -283,11 +330,12 @@ test('undo restores each former text, the last write first', () => {
 });
 
 test('the command line, and the command reserve-names prints', () => {
-  assert.deepEqual(parse([`${BASH}@5.3.0-29`]), { yes: false, placeholdersOnly: false, name: BASH, fixed: '5.3.0-29' });
-  assert.deepEqual(parse([`${BASH}@5.3.0-29`, '--range', '<5.3.0-25', '--yes']), { yes: true, placeholdersOnly: false, name: BASH, fixed: '5.3.0-29', range: '<5.3.0-25' });
-  for (const argv of [[], [BASH], [`${BASH}@latest`], ['--placeholders'], [`${BASH}@1.0.0`, '--placeholders'], [BASH, '--placeholders', '--range', '*'], [`${BASH}@1.0.0`, '--range'], [`${BASH}@1.0.0`, '--force'], [`${BASH}@1.0.0`, 'x']]) assert.equal(parse(argv), null, argv.join(' '));
+  assert.deepEqual(parse([`${BASH}@5.3.0-29`]), { yes: false, placeholdersOnly: false, names: [BASH], fixed: '5.3.0-29' });
+  assert.deepEqual(parse([`${BASH}@5.3.0-29`, '--range', '<5.3.0-25', '--yes']), { yes: true, placeholdersOnly: false, names: [BASH], fixed: '5.3.0-29', range: '<5.3.0-25' });
+  for (const argv of [[], [BASH], [`${BASH}@latest`], ['--placeholders'], [`${BASH}@1.0.0`, '--placeholders'], [BASH, '--placeholders', '--range', '*'], [`${BASH}@1.0.0`, '--range'], [`${BASH}@1.0.0`, '--force'], [`${BASH}@1.0.0`, 'x'], [`${BASH}@1.0.0`, `${GIT}@1.0.0`], [BASH, `${GIT}@1.0.0`, '--placeholders']]) assert.equal(parse(argv), null, argv.join(' '));
   const [, args] = nextStep(BASH).split('node scripts/deprecate-old-versions.mjs ');
-  assert.deepEqual(parse(args.split(' ')), { yes: true, placeholdersOnly: true, name: BASH });
+  assert.deepEqual(parse(args.split(' ')), { yes: true, placeholdersOnly: true, names: [BASH] });
+  assert.deepEqual(parse([BASH, GIT, BASH, '--placeholders']), { yes: false, placeholdersOnly: true, names: [BASH, GIT] });
   const r = spawnSync(process.execPath, [script, BASH], { encoding: 'utf8' });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /^usage: /);
