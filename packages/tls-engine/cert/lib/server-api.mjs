@@ -535,9 +535,9 @@ describe('tls_server_new: ALPN, SNI, client certificates (homescoop#1638)', () =
     });
   }
 
-  test('refused: flags other than 0, REQUEST_CERT, REQUIRE_CERT and SELECT, a cert flag without client_ca, a leaf without a chain; tls_client_cert on a server session', () => {
+  test('refused: an unknown flag, both cert flags, a cert flag without client_ca, a leaf without a chain; tls_client_cert on a server session', () => {
     const leaf = imported(ecLeaf);
-    for (const [flags, ca] of [[3, clientStore], [7, clientStore], [16, clientStore], [-1, clientStore], [REQUEST_CERT, 0], [REQUIRE_CERT, 0], [REQUIRE_CERT | 4, 0]]) {
+    for (const [flags, ca] of [[3, clientStore], [7, clientStore], [64, clientStore], [-1, clientStore], [REQUEST_CERT, 0], [REQUIRE_CERT, 0], [REQUIRE_CERT | 4, 0]]) {
       assert.equal(engine.m._tls_server_new(leaf, 0, 0, ca, flags), 0, `flags ${flags} ca ${ca}`);
       assert.equal(engine.error, BADARG);
     }
@@ -1237,7 +1237,7 @@ describe('tls_server_select2: the client CA and cert flags chosen with the leaf,
     });
   }
 
-  test('refused with TLS_BADARG and nothing kept: flags 3, 4, 8, 16 and -1, a cert flag with clientCa 0, and what tls_server_select refuses; the session stays paused until a good call', async () => {
+  test('refused with TLS_BADARG and nothing kept: flags 3, 4, 8, 16, 32 and -1, a cert flag with clientCa 0, and what tls_server_select refuses; the session stays paused until a good call', async () => {
     const bare = engine.m._tls_leaf_new();
     const early = engine.server(0, { flags: SELECT });
     assert.equal(early.select2(aLeaf, '', storeA, REQUIRE_CERT), BADARG, 'before the ClientHello');
@@ -1256,6 +1256,7 @@ describe('tls_server_select2: the client CA and cert flags chosen with the leaf,
           () => session.select2(bLeaf, '', storeB, SELECT),
           () => session.select2(bLeaf, '', storeB, 8),
           () => session.select2(bLeaf, '', storeB, 16),
+          () => session.select2(bLeaf, '', storeB, 32),
           () => session.select2(bLeaf, '', storeB, -1),
           () => session.select2(bLeaf, '', storeB, SELECT | REQUIRE_CERT),
           () => session.select2(bLeaf, '', 0, REQUEST_CERT),
@@ -1276,8 +1277,8 @@ describe('tls_server_select2: the client CA and cert flags chosen with the leaf,
       },
     });
     engine.m._tls_leaf_free(bare);
-    assert.deepEqual(out.seen, [[...Array(13).fill(BADARG), 2, 0, BADARG, BADARG, BADARG]]);
-    assert.deepEqual(errors, Array(13).fill(BADARG), 'tls_last_error after each refused call');
+    assert.deepEqual(out.seen, [[...Array(14).fill(BADARG), 2, 0, BADARG, BADARG, BADARG]]);
+    assert.deepEqual(errors, Array(14).fill(BADARG), 'tls_last_error after each refused call');
     assert.ok(out.served, `the good call after the refused ones: ${out.code} ${out.message}`);
     assert.equal(out.verify, 0, 'checked against CA B, the good call\'s');
     assert.deepEqual(out.peers[0], Buffer.from(fromB.der));

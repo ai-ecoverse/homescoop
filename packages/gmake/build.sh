@@ -19,7 +19,7 @@ homescoop_slicc_archive "$SLICC_A" make
 export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain -lnodefs.js"
 CLI_LDFLAGS="$(homescoop_em_cli_ldflags)"
 # Archive + force signal exports (realm calls them from JS).
-MAKE_LIBS="$SLICC_A $(homescoop_slicc_keep_exports)"
+MAKE_LIBS="$(homescoop_slicc_keep_exports) $(homescoop_slicc_keep_spawn) -Wl,--whole-archive $SLICC_A -Wl,--no-whole-archive"
 
 if [[ ! -f "$SRC_DIR/make" && ! -f "$SRC_DIR/make.js" || -n "${FORCE:-}" ]]; then
   echo "== gmake: emconfigure + emmake"
@@ -42,6 +42,7 @@ if [[ ! -f "$SRC_DIR/make" && ! -f "$SRC_DIR/make.js" || -n "${FORCE:-}" ]]; the
   )
 fi
 test -f "$SRC_DIR/make" || test -f "$SRC_DIR/make.js"
+node "$HOMESCOOP_PKG/check-exec-imports.mjs" "$SRC_DIR/make.wasm"
 homescoop_stage_cli "$SRC_DIR" make
 homescoop_stage_license "$SRC_DIR"/LICENSE "$SRC_DIR"/COPYING "$SRC_DIR"/COPYING.LIB "$SRC_DIR"/license.txt "$SRC_DIR"/LICENSE.md
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."

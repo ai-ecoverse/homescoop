@@ -26,3 +26,38 @@ The same spec passes on the 2.72.0-7 build (`host-run.sh wasix-autoconf`).
 ## 2.72.0-12: pin bump, no NEGATIVE (homescoop#864, 2026-10-22)
 
 2.72.0-12 changes only the wasix-perl pin: 5.42.0-21 → 5.42.0-22 (homescoop#1632's rebuild on wasix-sysroot -42, a sized heap). wasix-m4 stays at 1.4.20-7. Autoconf's scripts and data are the same build as 2.72.0-10, and no behaviour changes, so there is no new negative: `cert/checklist.mjs` and `cert/licence.mjs` run unchanged against the new peers (cert/meta.json needsInstall, with wasix-automake 1.17.0-14). The cert kernel stays at slicc-kernel 1.132.1: wasix-perl 5.42.0-22 still declares engines.slicc-kernel >=1.120.0, and its own cert runs on 1.132.1.
+
+## 2.72.0-13: kernel floor, and the other tools (homescoop#2441, #972, 2026-12-22)
+
+2.72.0-13 declares `engines.slicc-kernel` `>=1.120.0`, the floor of the wasix-perl 5.42.0-24 it now pins. Autoconf's scripts and data are the same build as 2.72.0-10.
+
+**`cert/floor.mjs`** fails on the published 2.72.0-12 (`negatives` in cert/meta.json, so the `cert` job runs it):
+
+```text
+wasix-autoconf 2.72.0-12 declares no engines.slicc-kernel, so its manifest claims every kernel
+```
+
+On slicc-kernel 1.119.2, `autoconf --version` is refused with rc 126 either way. 2.72.0-12 says `perl: @ai-ecoverse/wasix-perl@5.42.0-22 needs slicc-kernel >=1.120.0; this kernel is 1.119.2`; with the floor it is `autoconf: @ai-ecoverse/wasix-autoconf@2.72.0-13 needs …`.
+
+**`cert/tools.mjs`** is a coverage spec: 2.72.0-12 passes it, and so does 2.72.0-3. It fails on 2.72.0-2 (also in `negatives`), which still had its build host's paths:
+
+```text
+root: autoreconf -fi: rc=1
+autom4te: error: need GNU m4 1.4 or later: /usr/bin/gm4
+aclocal: error: /node_modules/@ai-ecoverse/wasix-autoconf/bin/autom4te failed with exit status: 1
+autoreconf: error: aclocal failed with exit status: 1
+```
+
+Each row was also run against 2.72.0-12 with one thing broken (slicc-kernel 1.206.4's Node entry, users enforce unless noted):
+
+| broken | row that fails |
+| --- | --- |
+| bin/autoreconf's default autoheader path | `autoreconf -fi: rc=1`, `/usr/bin/autoheader-gone failed with exit status: 1` |
+| bin/autoheader's default autom4te path | `autoheader: rc=127`, `/usr/bin/autom4te-gone: No such file or directory` (autoreconf passes its own path, so only the standalone row sees it) |
+| `ifnames`' `autom4te_perllibdir` in package.json | `ifnames main.c b.c: rc=44`, `Can't locate Autom4te/General.pm in @INC` |
+| share/autoconf/autoscan/autoscan.list deleted | `autoscan: rc=1`, `autoscan/autoscan.list: no such file or directory` |
+| bin/autoupdate's default autom4te path | `autoupdate: rc=127`, `/usr/bin/autom4te-gone: No such file or directory` |
+| `AS_ECHO` renamed in share/autoconf/m4sugar/m4sh.m4f | `autom4te --language=m4sh t.as -o t.sh: rc=1`, `possibly undefined macro: AS_ECHO` |
+| users off | `cone's autoconf in root's directory writes nothing: rc=0` |
+
+The spec also runs broken inputs itself on every run: a missing template, a missing file and undefined macros, each rc 1 with upstream's message.

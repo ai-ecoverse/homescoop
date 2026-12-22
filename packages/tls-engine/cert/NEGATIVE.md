@@ -381,3 +381,32 @@ The base is homescoop origin/main 92264cf4, Node 26.11.1 and OpenSSL 4.1.0. The 
 - **The fixture keys** in `cert/keys/ec-pbe-*.pem` are one throwaway P-384 key written five times with OpenSSL 4.1.0's `openssl pkcs8 -topk8 -v1 <scheme> -passout pass:'homescoop pbe-…'` (the file's name without `ec-` and `.pem`; `-provider legacy -provider default` for the DES, RC2 and RC4 schemes); the plain key wasn't kept. `openssl pkey -provider legacy -provider default -passin …` reads each back to the same public key. The traditional PEM keys are made in the spec with Node's `KeyObject.export({ type: 'sec1' | 'pkcs1', cipher: 'camellia-256-cbc' })`.
 - **`kernel-tls.mjs`** (the kernel path the comments asked for: slicc-kernel 1.205.11's node, from slicc-jsh 0.64.0, reaches both sides). It ran locally through `scripts/browser-cert/run.mjs` under `slicc-heavy`, with the harness's own headless Chrome. Both sides are on the kernel's loopback: node's `tls.createServer`, with curl and with node's `tls.connect` as clients. On 4.3.0-2 it passes, and `realm-proxy.mjs` still passes. **An empty wasm** (the 4.3.0-2 tarball with `dist/slicc-tls-engine.wasm` truncated to 0 bytes) and **the published 4.2.0-7** (no server sessions) both fail at the first row: `TLSv1.3: curl to node's tls.createServer: … ssl_handshake returned: (-0x0001) ERROR - Generic error, curl: (35) Send failure: Broken pipe`. Its refusal rows are its own negatives: curl trusting another CA (rc 60), a server requiring a client certificate refusing curl without one, and `tls.connect` refusing the chain with the bundled roots.der and another CA (SELF_SIGNED_CERT_IN_CHAIN, as Node says for an untrusted root that is sent) and another name (ERR_TLS_CERT_ALTNAME_INVALID). The kernel's node doesn't pin `minVersion`/`maxVersion` on either side (a TLSv1.2 pin still negotiates TLS 1.3), so the `tls.connect` rows accept either version, and the version rows use curl's `--tls-max`. The first head dialled a fake tailnet uplink instead, whose peer sent a recorded flight. That hung: the harness's TCP peer stops reading after its reply, and the client's alert write waits for it.
 - `lib/x509.mjs`: `makeCa` takes `keyOptions` (an RSA-8192 root), and the key identifier reads DER lengths in long form too, so an RSA SubjectPublicKeyInfo gets the right SKI. EC P-256 and P-384 key identifiers are unchanged.
+
+## 4.3.0-3: a session limited to TLS 1.2 or to TLS 1.3 (homescoop#2697; 2026-12-22)
+
+The base is homescoop origin/main f3b8bcf4, with a `host-run.sh` build (emsdk 4.0.23), Node 26.11.1 as the peer.
+
+- **The published 4.3.0-2** (`npm pack @ai-ecoverse/wasm-tls-engine@4.3.0-2`, sha256 ef041df5ea7879f63c84bb195c35e2fb981ffdedf2363b793d78f1f74c1222ab) can't be asked for a version: it has no `tls_version_flags` and refuses the bits, and the session it does make negotiates TLS 1.3 with a peer that speaks both (the two rows without a bit, which pass on it). `node --test packages/tls-engine/cert/lib/version-range.mjs` fails 18 of 21:
+
+```text
+✖ tls_version_flags is there and gives the two bits, 16 and 32
+  AssertionError [ERR_ASSERTION]: 4.3.0-2 has no _tls_version_flags
+✖ a client session with TLS_MAX_1_2 negotiates TLSv1.2 with a Node peer that speaks both
+  AssertionError [ERR_ASSERTION]: 4.3.0-2: no client session with flags 16: tls-engine - bad argument (TLS_BADARG)
+ℹ tests 21  ℹ pass 3  ℹ fail 18
+```
+
+- **A build that takes the bits and ignores them** (`conf_version_range` emptied) negotiates TLS 1.3 under a TLS 1.2 pin, as slicc-kernel's node does today when it drops `maxVersion`. 12 of 21 fail:
+
+```text
+✖ a client session with TLS_MAX_1_2 negotiates TLSv1.2 with a Node peer that speaks both
+  AssertionError [ERR_ASSERTION]: flags 16, TLSv1.2,TLSv1.3
+  +   772,
+  +   'TLSv1.3',
+  -   771,
+  -   'TLSv1.2',
+ℹ tests 21  ℹ pass 9  ℹ fail 12
+```
+
+- **Without the bits nothing changes.** With `crypto.getRandomValues` and `Date.now` replaced by fixed sequences, an engine client and an engine server were run against each other for every pair of flags from -1 to 15 (289 pairs, 144 of them handshakes, which is every combination released callers can pass). 4.3.0-2 and 4.3.0-3 send the same bytes, return the same results and refuse the same pairs in all 289.
+- **4.3.0-3 as built:** version-range 21/21, and engine-api 19/19, client-api 42/42, server-api 62/62, keylog 19/19, pkcs8 31/31 and public-chains 31/31. The changed rows of client-api, server-api and keylog (64 and 128 as unknown bits) pass on 4.3.0-2 too.
