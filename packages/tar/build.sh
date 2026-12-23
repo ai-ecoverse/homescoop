@@ -11,6 +11,7 @@ SRC="$WORK/tar-$VER"
 homescoop_fetch "$URL" "$SHA" "$TB"
 if [[ -n "${FORCE:-}" ]]; then rm -rf "$SRC"; fi
 homescoop_extract "$TB" "$SRC"
+homescoop_apply_patches "$SRC"
 
 # GNU tar forks gzip/bzip2/xz for -z/-j/-J; needs ASYNCIFY fork like bash.
 # Full fork profile: spawn+exec+fork+signals+gaps+select (wait4 via spawn).

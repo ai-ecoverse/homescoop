@@ -67,3 +67,9 @@ The published 1.35.0-7 also has 3 occurrence(s) of the CI build directory `/tmp/
 ## 1.35.0-9: shim drift (homescoop#1491; 2026-10-20)
 
 1.35.0-9 links the updated `shims/slicc`: a failed posix_spawn `open()` file action returns its errno (#1302), an empty `envp` stays empty, getaddrinfo reads `/etc/hosts` first (#580), `slicc-env.js` builds the environment from the kernel's values only, and on kernels that don't answer uname(2) the node name comes from `/etc/hostname`, `HOSTNAME`, then `slicc`. On #1491, npm-parity found that the build differs from the published 1.35.0-8 in `THIRD-PARTY-NOTICES.md` and `bin/tar`, so this is a packaging bump. The package's own code is unchanged. `THIRD-PARTY-NOTICES.md` also gains the slicc-shims section that every wasm linking the shims now carries (homescoop#1388). The behaviour tests are `shims/slicc/test`'s spawn, resolve and uname tests.
+
+## 1.35.0-10: upstream's fix for CVE-2026-5704 (2026-12-23)
+
+`cert/formats.mjs` lists and extracts normal archives in every format tar writes. 1.35.0-9 passes all of that and fails the last row, which reads the list of patches in `package.json`. The cert job runs the spec on the published 1.35.0-9 (`negatives` in `meta.json`). The problem itself is not triggered.
+
+The fix itself was compared outside the kernel, with native builds of 1.35 with and without the patch. Upstream's test suite of 1.35 gives the same result for both: 206 of 207 tests pass, and `incr08` fails on macOS either way. 36 archives from GNU tar (1.12 to 1.35), bsdtar, Python, npm, Debian and Alpine are listed and extracted the same by both, in content, modes, links and times.
