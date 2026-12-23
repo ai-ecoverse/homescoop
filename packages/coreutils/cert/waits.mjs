@@ -29,5 +29,5 @@ export default async function (ctx) {
     assert.deepEqual([r.stdout, r.stderr.split('\n')[0]], [grows ? out : before ?? out, ''], why);
   }
   assert.ok(ok, line);
-  console.log(`waits on slicc-kernel ${kernel.join('.')}: ${ROWS.map((r) => r.why).join('; ')}; ${line}`);
+  console.log(`waits on ${/slicc-kernel [\d.]+/.exec(version.stdout)?.[0] ?? 'a kernel without /proc/version'}: ${ROWS.map((r) => r.why).join('; ')}; ${line}`);
 }

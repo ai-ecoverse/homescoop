@@ -51,7 +51,7 @@
     "@ai-ecoverse/slicc-kernel@1.98.0 (the first release that answers __syscall_uname, slicc-kernel#701): uname.mjs's Linux branch",
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.44.0",
-      "why": "the oldest kernel the package allows: it starts there after an in-place update, and tee -p, sleep, sort, env, date and links work. tail -f doesn't see a file grow before 1.100.4, in 9.12.0-19 neither (waits.mjs)",
+      "why": "the oldest kernel the package allows (it doesn't enforce users): tee -p, sleep, sort, chmod, env, date and links work there. tail -f doesn't see a file grow before 1.100.4, in 9.12.0-19 neither (waits.mjs)",
       "specs": [
         "checklist.mjs",
         "waits.mjs",
@@ -68,7 +68,7 @@
         "uname.mjs",
         "umask.mjs"
       ],
-      "users": "enforce"
+      "users": "off"
     }
   ],
   "negatives": [
