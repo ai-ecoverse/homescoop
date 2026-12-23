@@ -27,6 +27,7 @@ sources:
   xz:
     url: "https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.xz"
     sha256: "753b33d20371fc0765e202763ef7771000b255fcb0b73951cf8c2baa86be47d2"
+  # build.sh patches it with packages/sqlite3/fts5-cve-fixes.patch (inputs).
   sqlite:
     url: "https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip"
     sha256: "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782"
@@ -48,6 +49,8 @@ sources:
     sha256: "7097de0f66f458c2bd44e0e021e449a2572692067f7136791bdd4788330de978"
     commit: "09cbf7d66d232a01dbb0c88fd5ae65fa9c15f7c7"
     tree: "a83f4b7e97c78d8cdb9720cee275b1572a59bd93"
+inputs:
+  - packages/sqlite3/fts5-cve-fixes.patch
 wasm:
   initial-memory: 160MiB
   measured-peak: 81MiB
@@ -77,7 +80,10 @@ about:
     (wasix-zlib 1.4.0-1). Since 3.15.3-9 they use wasix-sysroot
     2025.9.30-49, whose execv passes the current environment
     (homescoop#2991, cert/exec-environ.mjs), and link ncurses 6.6
-    (homescoop#2993, cert/libraries.mjs and terminals.mjs).
+    (homescoop#2993, cert/libraries.mjs and terminals.mjs) and SQLite 3.55.0
+    with upstream's fixes for CVE-2026-152923, CVE-2026-154739,
+    CVE-2026-154740, CVE-2026-154741 and CVE-2026-154742 in FTS5
+    (packages/sqlite3/fts5-cve-fixes.patch).
     cert/sysroot.mjs checks both binaries' slicc.libc marker against
     build.sh's pin.
     Since 3.14.2-25 a second configure + make with fork

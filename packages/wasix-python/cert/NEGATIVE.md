@@ -3,7 +3,7 @@
 npm `@ai-ecoverse/wasix-python@3.15.3-8` with wasm-bash 5.3.0-29 and wasm-coreutils 9.12.0-19, on slicc-kernel 1.195.29's Node entry (users enforce, as root):
 
 - **`cert/exec-environ.mjs`** fails 43 of 77 rows. python starts with `EXEC_CHANGE=old` and `EXEC_GONE=secret`; the script changes the first, deletes the second and adds a third. `os.execv`, `execl`, `execvp` and `execlp`, and in the fork build `spawnv`, `spawnl`, `spawnvp`, `spawnlp` and `fork` + `execv`, start the new program with `{"EXEC_CHANGE":"old","EXEC_GONE":"secret","EXEC_KEEP":"kept"}`. `subprocess` and `os.posix_spawn(..., None)` do so only after `os.environ.clear()`. The other 34 rows pass, so the script and `/usr/bin/env` work.
-- **`cert/libraries.mjs`:** `bzip2 1.0.8, ncurses before 6.6`: its libtinfo has `_nc_is_dir_path` but not `_nc_is_path_found`.
+- **`cert/libraries.mjs`:** `bzip2 1.0.8, ncurses before 6.6, FTS5 as released`: its libtinfo has `_nc_is_dir_path` but not `_nc_is_path_found`, and `typeof()` of an FTS5 table's own column is `integer`, as in SQLite 3.55.0 without `packages/sqlite3/fts5-cve-fixes.patch`.
 - **`cert/sysroot.mjs`:** both binaries' `slicc.libc` section is `wasix-sysroot 2025.9.30-48`, not build.sh's `2025.9.30-49`.
 
 `cert/meta.json` `negatives` runs the first two in CI. `cert/terminals.mjs` is coverage: 3.15.3-8 passes it.

@@ -216,6 +216,7 @@ if [[ ! -f "$DEPS/lib/libsqlite3.a" ]]; then
   rm -rf "$B/sqlite" && mkdir -p "$B/sqlite"
   unzip -q -o "$SRC_FILE" -d "$B/sqlite"
   SQ="$(echo "$B"/sqlite/sqlite-amalgamation-*)"
+  patch -d "$SQ" -p1 --no-backup-if-mismatch <"$ROOT/packages/sqlite3/fts5-cve-fixes.patch"
   # shellcheck disable=SC2086
   wasixcc $DEP_CFLAGS -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_WAL \
     -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_DBSTAT_VTAB -DSQLITE_ENABLE_FTS5 \

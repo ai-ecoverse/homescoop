@@ -6,6 +6,7 @@ CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
 - **`os.execv`, `os.execl`, `os.execvp` and `os.execlp` pass your environment on**, with what you set, changed or deleted in `os.environ`. Before, the new program got the environment Python had started with, so changes were lost and a deleted variable came back. With `PYTHON_FORK=true` the same goes for `os.spawnv`, `os.spawnl`, `os.spawnvp` and `os.spawnlp`.
 - **After `os.environ.clear()`, a new program starts with an empty environment.** Before, `subprocess` without `env=`, `os.popen` and the calls above brought the whole old one back.
+- **Security fixes for full-text search in `sqlite3`.** SQLite 3.55.0's FTS5 takes upstream's fixes for CVE-2026-152923, CVE-2026-154739, CVE-2026-154740, CVE-2026-154741 and CVE-2026-154742. No SQLite release has them yet.
 - **`readline` uses ncurses 6.6.** It fixes CVE-2025-6141, which the ncurses 6.5 in earlier releases wasn't exposed to as we build it.
 
 ## Since 3.15.3-8
