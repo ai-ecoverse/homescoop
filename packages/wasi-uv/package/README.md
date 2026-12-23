@@ -19,7 +19,7 @@ so on a kernel between the two it claimed support its Python doesn't
 (homescoop#2440, homescoop#2441).
 
 ```bash
-pnpm add -g @ai-ecoverse/wasi-uv
+pnpm add -g @ai-ecoverse/wasi-uv@0.13.16-1
 uv venv && uv pip install requests && uv run python -c 'import requests'
 uv init demo && cd demo && uv add idna && uv run demo
 uvx --from charset-normalizer normalizer file.txt   # uvx is uv tool run, as upstream's

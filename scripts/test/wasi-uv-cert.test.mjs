@@ -17,7 +17,10 @@ import { CONFIG, PROJECT_CACHE, PYPROJECT, SINCE as SETTINGS_SINCE, checkConfigF
 import * as pydata from '../../packages/wasi-uv/cert/pydata.mjs';
 import * as network from '../../packages/wasi-uv/cert/network.mjs';
 import { message as nativeMessage } from '../../packages/wasi-uv/cert/lib/natives.mjs';
-import { MAKE, SCRIPT, SINCE as REFUSALS_SINCE, checkContiguous, checkNoProject, checkNoRecord, checkNotImported, checkScriptLock } from '../../packages/wasi-uv/cert/refusals.mjs';
+import { MAKE, SCRIPT, SINCE as REFUSALS_SINCE, checkContiguous, checkNoProject, checkNothingInstalled, checkScriptLock } from '../../packages/wasi-uv/cert/refusals.mjs';
+import * as norecord from '../../packages/wasi-uv/cert/norecord.mjs';
+import * as pyvenv from '../../packages/wasi-uv/cert/pyvenv.mjs';
+import { expectMatches, parseExpect } from '../cert-negatives.mjs';
 
 const dir = new URL('../../packages/wasi-uv/', import.meta.url);
 const pkg = JSON.parse(readFileSync(new URL('package/package.json', dir), 'utf8'));
@@ -455,6 +458,7 @@ const PUBLISHED_0_13_14_3 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/
 const PUBLISHED_0_13_15_1 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.15-1.package.json', import.meta.url), 'utf8'));
 const PUBLISHED_0_13_15_4 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.15-4.package.json', import.meta.url), 'utf8'));
 const PUBLISHED_0_13_15_6 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.15-6.package.json', import.meta.url), 'utf8'));
+const PUBLISHED_0_13_15_7 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.15-7.package.json', import.meta.url), 'utf8'));
 const NESTED = `node_modules/${pkg.name}/node_modules/${PYTHON}`;
 
 function checkNestsOld (published, oldPin, manifest, meta = certMeta) {
@@ -633,7 +637,22 @@ test("NEGATIVE: with the pin before 0.13.15-7's re-pin: 3.15.3-7, with cert/meta
   assert.throws(() => checkNestsOld(PUBLISHED_0_13_15_6, '3.15.3-7', PUBLISHED_0_13_15_6), /still pins @ai-ecoverse\/wasix-python 3\.15\.3-7, the python 0\.13\.15-6 pins/);
 });
 
-test("npm: the published 0.13.13-1, 0.13.14-1, 0.13.14-2, 0.13.14-3, 0.13.15-1, 0.13.15-4 and 0.13.15-6 need a second python next to the one this package pins, and this package needs none", () => {
+test('the published 0.13.15-7 is the 0.13.15-6 re-pin to wasix-python 3.15.3-8, and its manifest needs one python beside 3.15.3-8', () => {
+  assert.equal(PUBLISHED_0_13_15_7.version, '0.13.15-7');
+  const { dependencies, version, ...rest } = PUBLISHED_0_13_15_6;
+  const { dependencies: rePinned, version: rePinnedVersion, ...same } = PUBLISHED_0_13_15_7;
+  assert.deepEqual(rest, same, 'the published 0.13.15-6 and 0.13.15-7 differ only in their version and their python');
+  assert.deepEqual(Object.keys(dependencies), Object.keys(rePinned));
+  assert.notEqual(version, rePinnedVersion);
+  const pin = pythonPin(PUBLISHED_0_13_15_7);
+  assert.equal(pin, '3.15.3-8');
+  assert.deepEqual(checkPin(assert, PUBLISHED_0_13_15_7, pythonRelease(pin)), pythonRelease(pin));
+  const lock = { packages: { '': { name: 'pos' }, [`node_modules/${pkg.name}`]: { version: PUBLISHED_0_13_15_7.version }, [`node_modules/${PYTHON}`]: { version: pin } } };
+  const meta = { ...certMeta, needsInstall: certMeta.needsInstall.map((n) => (n.startsWith(`${PYTHON}@`) ? `${PYTHON}@${pin}` : n)) };
+  assert.deepEqual(onePythonErrors({ manifest: PUBLISHED_0_13_15_7, meta, catalog: pin, lock }), []);
+});
+
+test("npm: the published 0.13.13-1, 0.13.14-1, 0.13.14-2, 0.13.14-3, 0.13.15-1, 0.13.15-4 and 0.13.15-6 need a second python next to the one this package pins; this package needs none, nor does 0.13.15-7 next to 3.15.3-8", () => {
   const work = mkdtempSync(join(tmpdir(), 'wasi-uv-one-python-'));
   const offline = ['--offline', '--cache', join(work, 'cache'), '--loglevel', 'error'];
   try {
@@ -648,6 +667,9 @@ test("npm: the published 0.13.13-1, 0.13.14-1, 0.13.14-2, 0.13.14-3, 0.13.15-1, 
     assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_13_15_1), python, work, [], offline), /ENOTCACHED/);
     assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_13_15_4), python, work, [], offline), /ENOTCACHED/);
     assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_13_15_6), python, work, [], offline), /ENOTCACHED/);
+    const own = lockFor(manifestTarball(work, PUBLISHED_0_13_15_7), fakePython('3.15.3-8', work), work, [], offline);
+    assert.equal(own.packages[`node_modules/${PYTHON}`].version, '3.15.3-8');
+    assert.equal(own.packages[NESTED], undefined);
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
@@ -690,57 +712,123 @@ test('NEGATIVE: a settings row fails on a crash, a lost warning, the rest of the
   assert.throws(() => checkProjectCacheDir(assert, 'uv cache dir', ran('', 2, 'error: Failed to initialize cache\n')), /rc=2/);
 });
 
+const IN_V = `Using Python ${PY.patch} environment at: v\n`;
 const NONE_0_13_14 = 'error: No `pyproject.toml` found in current directory or any parent directory\n\nhint: To create a project, run `uv init`.\n';
 const NONE_0_13_13 = 'error: No `pyproject.toml` found in current directory or any parent directory\n';
-const WHEEL_AT = 'error: Failed to read `norecord @ file:///home/uvq/norecord-0.1.0-py3-none-any.whl`\n';
-const NO_RECORD_0_13_14 = `Using Python ${PY.patch} environment at: v\nResolved 1 package in 1ms\n${WHEEL_AT}  cause: The wheel is invalid: Missing \`RECORD\` file in \`norecord-0.1.0.dist-info\`\n`;
-const NO_RECORD_0_13_13 = `Using Python ${PY.patch} environment at: v\nResolved 1 package in 22ms\n${WHEEL_AT}  cause: failed to open file \`/home/u/.cache/uv/.tmpPs56IQ/norecord-0.1.0.dist-info/RECORD\`: No such file or directory (os error 44)\n`;
 const SDIST_AT = 'error: Failed to build `contig @ file:///home/uvq/contig-0.1.0.tar.gz`\n';
 const CONTIGUOUS_0_13_14 = `Using Python ${PY.patch} environment at: v\n${SDIST_AT}  cause: Failed to extract archive: contig @ file:///home/uvq/contig-0.1.0.tar.gz\n  cause: Invalid tar file\n  cause: at byte 2048: decode policy rejected input: contiguous files (typeflag '7') are not allowed\n`;
 const CONTIGUOUS_0_13_13 = `Using Python ${PY.patch} environment at: v\n${SDIST_AT}  cause: The build backend returned an error\n  cause: Call to \`nobackend.prepare_metadata_for_build_wheel\` failed (exit status: 1)\n\n         [stderr]\n         Traceback (most recent call last):\n           File "<string>", line 8, in <module>\n             import nobackend as backend\n         ModuleNotFoundError: No module named 'nobackend'\n`;
 const NO_LOCK = 'error: Unable to find lockfile for Python script, but `--locked` was provided. To create a lockfile, run `uv lock --script`.\n';
-const NOT_IMPORTED = 'Traceback (most recent call last):\n  File "<string>", line 1, in <module>\n    import norecord\nModuleNotFoundError: No module named \'norecord\'\n';
 
 test("refusals: uv 0.13.14's hint, exit codes and tar refusal pass every row", () => {
   assert.equal(olderThan(recipeVersion(), REFUSALS_SINCE), false, `recipe.yaml's uv is ${REFUSALS_SINCE} or newer`);
-  assert.match(MAKE, /^with zipfile\.ZipFile\('norecord-0\.1\.0-py3-none-any\.whl', 'w'\) as z:$/m);
-  assert.doesNotMatch(MAKE, /RECORD/, 'the wheel has METADATA and WHEEL but no RECORD');
   assert.match(MAKE, /\('data\.txt', b'contiguous\\n', tarfile\.CONTTYPE\)/, 'the sdist has one member of type 7, a contiguous file');
   assert.match(SCRIPT, /^# \/\/\/ script\n# dependencies = \[\]\n# \/\/\/\n/);
   checkNoProject(assert, 'uv lock', ran('', 2, NONE_0_13_14));
-  checkNoRecord(assert, 'uv pip install ./norecord-0.1.0-py3-none-any.whl', ran('', 1, NO_RECORD_0_13_14));
   checkContiguous(assert, 'uv pip install ./contig-0.1.0.tar.gz', ran('', 1, CONTIGUOUS_0_13_14));
-  checkNotImported(assert, "v/bin/python -c 'import norecord'", ran('', 1, NOT_IMPORTED));
+  checkNothingInstalled(assert, 'uv pip list --python v', ran('', 0, IN_V));
   checkScriptLock(assert, 'uv run --locked --script s.py', ran('', 1, NO_LOCK));
 });
 
-test('NEGATIVE: the published 0.13.13-2 gives no uv init hint, exits 2 for a wheel without RECORD and for --locked with no script lock, extracts a contiguous-file member, and fails every refusals row', () => {
+test('NEGATIVE: the published 0.13.13-2 gives no uv init hint, exits 2 for --locked with no script lock, extracts a contiguous-file member, and fails every refusals row', () => {
   assert.throws(() => checkNoProject(assert, 'uv lock', ran('', 2, NONE_0_13_13)), /suggests uv init; an older uv gives no hint/);
-  assert.throws(() => checkNoRecord(assert, 'uv pip install ./norecord-0.1.0-py3-none-any.whl', ran('', 2, NO_RECORD_0_13_13)), /rc=2[\s\S]*exit 1 since uv 0\.13\.14; an older uv fails opening the missing file and exits 2/);
-  assert.throws(() => checkNoRecord(assert, 'uv pip install ./norecord-0.1.0-py3-none-any.whl', ran('', 1, NO_RECORD_0_13_13)), /uv names the wheel's missing RECORD/);
   assert.throws(() => checkContiguous(assert, 'uv pip install ./contig-0.1.0.tar.gz', ran('', 1, CONTIGUOUS_0_13_13)), /the sdist fails while it is extracted/);
   assert.throws(() => checkScriptLock(assert, 'uv run --locked --script s.py', ran('', 2, NO_LOCK)), /rc=2[\s\S]*exit 1 since uv 0\.13\.14; an older uv exits 2/);
 });
 
 test('NEGATIVE: a refusals row fails on a crash, another exit code, a lost message, an install or a build', () => {
   const trap = ran('', 134, "thread 'main' panicked at crates/uv-extract\nuv: wasm trap in thread 3: unreachable\n");
-  for (const check of [checkNoProject, checkNoRecord, checkContiguous, checkScriptLock]) {
+  for (const check of [checkNoProject, checkContiguous, checkScriptLock]) {
     assert.throws(() => check(assert, 'uv', trap), /not a crash/, check.name);
   }
   assert.throws(() => checkNoProject(assert, 'uv lock', ran('', 1, NONE_0_13_14)), /rc=1/);
   assert.throws(() => checkNoProject(assert, 'uv lock', ran('', 2, NONE_0_13_14.replace(/^error: .*\n/, ''))), /rc=2/);
-  assert.throws(() => checkNoRecord(assert, 'uv pip install', ran(' + norecord==0.1.0\n', 1, `${NO_RECORD_0_13_14} + norecord==0.1.0\n`)), /nothing is installed/);
   assert.throws(() => checkContiguous(assert, 'uv pip install', ran('', 2, CONTIGUOUS_0_13_14)), /rc=2/);
   assert.throws(() => checkContiguous(assert, 'uv pip install', ran('', 1, CONTIGUOUS_0_13_14.replace("contiguous files (typeflag '7') are not allowed", 'unsupported entry type'))), /refuses a tar member of type 7/);
   assert.throws(() => checkContiguous(assert, 'uv pip install', ran('', 1, `${CONTIGUOUS_0_13_14}  cause: The build backend returned an error\n`)), /no build backend runs/);
   assert.throws(() => checkScriptLock(assert, 'uv run', ran('ran\n', 1, NO_LOCK)), /the script does not run/);
   assert.throws(() => checkScriptLock(assert, 'uv run', ran('', 1, NO_LOCK.replace('--locked', '--frozen'))), /rc=1/);
-  assert.throws(() => checkNotImported(assert, "v/bin/python -c 'import norecord'", ran('', 0, '')), /the refused packages are not in the venv/);
+  assert.throws(() => checkNothingInstalled(assert, 'uv pip list --python v', ran('Package Version\n------- -------\ncontig  0.1.0\n', 0, IN_V)), /the refused sdist is not in the venv/);
+  assert.throws(() => checkNothingInstalled(assert, 'uv pip list --python v', ran('', 2, 'error: No virtual environment found\n')), /rc=2/);
+});
+
+const NO_RECORD_CMD = 'uv pip install --python v ./norecord-0.1.0-py3-none-any.whl';
+const NO_RECORD_0_13_16 = `${IN_V}Resolved 1 package in 94ms\nPrepared 1 package in 13ms\nInstalled 1 package in 21ms\n + norecord==0.1.0 (from file:///home/uvw/norecord-0.1.0-py3-none-any.whl)\n`;
+const NO_RECORD_0_13_15 = `${IN_V}Resolved 1 package in 94ms\nerror: Failed to read \`norecord @ file:///home/uvw/norecord-0.1.0-py3-none-any.whl\`\n  cause: The wheel is invalid: Missing \`RECORD\` file in \`norecord-0.1.0.dist-info\`\n`;
+const RECORD_0_13_16 = 'norecord-0.1.0.dist-info/INSTALLER,sha256=5hhM4Q4mYTT9z6QB6PGpUAW81PGNFrYrdXMj4oM_6ak,2\nnorecord-0.1.0.dist-info/METADATA,,52\nnorecord-0.1.0.dist-info/RECORD,,\nnorecord-0.1.0.dist-info/WHEEL,,59\nnorecord/__init__.py,,11\nnorecord/data/notes.txt,,26\n';
+const REMOVED_0_13_16 = `${IN_V}Uninstalled 1 package in 11ms\n - norecord==0.1.0 (from file:///home/uvw/norecord-0.1.0-py3-none-any.whl)\n`;
+const negativeOf = (spec, version) => certMeta.negatives.filter((n) => n.version === version && n.specs.includes(spec));
+const failure = (check) => {
+  try {
+    check();
+  } catch (err) {
+    return err.message;
+  }
+  return assert.fail('the check passed');
+};
+
+test('norecord: a wheel without RECORD installs, gets one that lists its files, and uninstalls (uv 0.13.16)', () => {
+  assert.equal(olderThan(recipeVersion(), '0.13.16'), false, "recipe.yaml's uv is 0.13.16 or newer");
+  assert.deepEqual(Object.keys(norecord.FILES).filter((f) => /RECORD/.test(f)), [], 'the wheel has no RECORD');
+  assert.doesNotMatch(norecord.MAKE, /RECORD/);
+  norecord.checkInstall(assert, NO_RECORD_CMD, ran('', 0, NO_RECORD_0_13_16));
+  norecord.checkRecord(assert, 'cat RECORD', ran(RECORD_0_13_16));
+  norecord.checkUninstall(assert, 'uv pip uninstall', ran('', 0, REMOVED_0_13_16), '_virtualenv.py\n');
+});
+
+test("NEGATIVE: the published 0.13.15-7 refuses a wheel without RECORD, and cert/meta.json's negatives expects that failure (slicc-kernel 1.195.29, 2026-12-23)", () => {
+  const message = failure(() => norecord.checkInstall(assert, NO_RECORD_CMD, ran('', 1, NO_RECORD_0_13_15)));
+  assert.match(message, /a wheel without RECORD installs since uv 0\.13\.16; an older uv refuses it/);
+  const [entry, ...more] = negativeOf('norecord.mjs', PUBLISHED_0_13_15_7.version);
+  assert.deepEqual(more, []);
+  assert.ok(expectMatches(parseExpect(entry.expect), message), message);
+  assert.ok(!expectMatches(parseExpect(entry.expect), failure(() => norecord.checkInstall(assert, NO_RECORD_CMD, ran('', 126, 'bash: uv: cannot execute\n')))));
+});
+
+test('NEGATIVE: a norecord row fails on a crash, no install, a RECORD that misses a file or itself, or a file left behind', () => {
+  assert.throws(() => norecord.checkInstall(assert, 'uv', ran('', 134, "thread 'main' panicked at crates/uv-install-wheel\n")), /not a crash/);
+  assert.throws(() => norecord.checkInstall(assert, 'uv', ran('', 0, `${IN_V}Checked 1 package in 1ms\n`)), /norecord is installed/);
+  assert.throws(() => norecord.checkRecord(assert, 'cat', ran('', 1, 'cat: RECORD: No such file or directory\n')), /uv writes the RECORD the wheel lacks/);
+  for (const line of RECORD_0_13_16.split('\n').slice(1, -1)) {
+    assert.throws(() => norecord.checkRecord(assert, 'cat', ran(RECORD_0_13_16.replace(`${line}\n`, ''))), /RECORD lists/, line);
+  }
+  assert.throws(() => norecord.checkUninstall(assert, 'uv', ran('', 0, `${IN_V}warning: Skipping norecord as it is not installed\n`), ''), /norecord is uninstalled/);
+  assert.throws(() => norecord.checkUninstall(assert, 'uv', ran('', 0, REMOVED_0_13_16), '_virtualenv.py\nnorecord\n'), /no file of norecord is left/);
+});
+
+const VENV_CFG = (version, field) => `home = /usr/bin\nimplementation = CPython\nuv = ${version}\nversion_info = ${PY.patch}\n${field}include-system-site-packages = false\nprompt = p\n`;
+const FIELD = `python-version = ${PY.minor}\n`;
+const PROBED = [pyvenv.VENV, true, [`${pyvenv.VENV}/lib/python${PY.minor}/site-packages`]];
+const KEPT = 'Resolved 1 package in 10ms\nChecked in 0.01ms\n';
+
+test("pyvenv: uv 0.13.16's pyvenv.cfg, a python that runs in the environment and a uv sync that keeps it pass every row", () => {
+  assert.equal(olderThan(recipeVersion(), '0.13.16'), false, "recipe.yaml's uv is 0.13.16 or newer");
+  pyvenv.checkField(assert, VENV_CFG('0.13.16', FIELD), PY);
+  pyvenv.checkPython(assert, 'python probe.py', ran(`${JSON.stringify(PROBED)}\n`), PY);
+  pyvenv.checkKept(assert, 'uv sync', ran('', 0, KEPT), 0);
+});
+
+test("NEGATIVE: the published 0.13.15-7 writes no python-version, and cert/meta.json's negatives expects that failure (slicc-kernel 1.195.29, 2026-12-23)", () => {
+  const message = failure(() => pyvenv.checkField(assert, VENV_CFG('0.13.15', ''), PY));
+  const [entry, ...more] = negativeOf('pyvenv.mjs', PUBLISHED_0_13_15_7.version);
+  assert.deepEqual(more, []);
+  assert.ok(expectMatches(parseExpect(entry.expect), message), message);
+});
+
+test('NEGATIVE: a pyvenv row fails on a full or repeated python-version, a lost version_info, another prefix, or an environment made anew', () => {
+  assert.throws(() => pyvenv.checkField(assert, VENV_CFG('0.13.16', `python-version = ${PY.patch}\n`), PY), /the major and minor version/);
+  assert.throws(() => pyvenv.checkField(assert, VENV_CFG('0.13.16', FIELD + FIELD), PY), /the major and minor version/);
+  assert.throws(() => pyvenv.checkField(assert, VENV_CFG('0.13.16', FIELD).replace(/^version_info.*\n/m, ''), PY), /version_info keeps the full version/);
+  assert.throws(() => pyvenv.checkPython(assert, 'python', ran(`${JSON.stringify(['/usr', false, []])}\n`), PY), /python runs in the environment/);
+  assert.throws(() => pyvenv.checkPython(assert, 'python', ran('', 1, 'Fatal Python error: init_import_site\n'), PY), /rc=1/);
+  assert.throws(() => pyvenv.checkPython(assert, 'python', ran('', 134, 'wasm trap: unreachable\n'), PY), /not a crash/);
+  assert.throws(() => pyvenv.checkKept(assert, 'uv sync', ran('', 0, `Removed virtual environment at: .venv\nCreating virtual environment at: .venv\n${KEPT}`), 1), /uv keeps the environment/);
+  assert.throws(() => pyvenv.checkKept(assert, 'uv sync', ran('', 0, KEPT), 1), /keep file/);
+  assert.throws(() => pyvenv.checkKept(assert, 'uv sync', ran('', 2, 'error: Broken virtual environment\n'), 0), /rc=2/);
 });
 
 const cause = (name) => nativeMessage(name).split('\n').map((line, i) => (i ? `         ${line}` : `  cause: ${line}`)).join('\n');
 const timed = (status, stderr, seconds = 1) => ({ status, stdout: '', stderr, seconds });
-const IN_V = `Using Python ${PY.patch} environment at: v\n`;
 const IN_PROJECT = `Using CPython ${PY.patch} interpreter at: /usr/bin/python3\nCreating virtual environment at: .venv\n`;
 const BECAUSE = (name, version, by, byVersion) => `\nhint: \`${name}\` (v${version}) was included because \`${by}\` (v${byVersion}) depends on \`${name}\`\n`;
 const FROZEN = '\nhint: If you want to add the package regardless of the failed resolution, provide the `--frozen` flag to skip locking and syncing\n';
