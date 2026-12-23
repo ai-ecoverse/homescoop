@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.195.3",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
@@ -36,7 +36,7 @@
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.208.0",
-      "why": "a current kernel beside 1.132.1: absolute and relative names, and files the user may not read",
+      "why": "a current kernel beside 1.195.3, the engines floor: absolute and relative names, and files the user may not read",
       "specs": [
         "root-names.mjs",
         "unreadable.mjs"

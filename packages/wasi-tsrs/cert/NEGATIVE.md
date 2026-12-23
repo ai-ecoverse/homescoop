@@ -63,8 +63,8 @@ The version assertion in `cert/checklist.mjs` reads the upstream version from th
 
 - **What was wrong:** wasi-libc and Rust's std drop the leading slash, so the published 0.25.0-1 compiles the working directory's `x.ts` for `tsrs /x.ts` and writes the result beside it. `--outDir /out` lands in the working directory too. The command crate also took `PWD` unchecked, so a stale one made tsrs work in the folder it names.
 - **The change:** tsrs.wasm links a wasi-libc with homescoop's path lookup (`scripts/wasi-libc-paths.sh`), whose getcwd names the real working directory, `main()` no longer changes to `PWD`, and the command has `"preopenRoot": true`.
-- **Negative:** 0.25.0-1 fails `cert/root-names.mjs` with 37 of 104 rows wrong (slicc-kernel 1.132.1, users enforced): 28 reads, 2 with a stale `PWD`, 4 writes and 3 where `/tsconfig.json` isn't found. 0.25.0-2 passes all 104 on 1.132.1 and 1.208.0.
-- **Old kernels (known results, not passes):** the same 89 names as root on 1.30.0 and 1.34.1 give 0 wrong rows. On 1.29.2, which ignores `preopenRoot`, 46 are wrong, 18 of them right with 0.25.0-1: names in `/` are not found.
+- **Negative:** 0.25.0-1 fails `cert/root-names.mjs` with 37 of 104 rows wrong (slicc-kernel 1.195.3, users enforced): 28 reads, 2 with a stale `PWD`, 4 writes and 3 where `/tsconfig.json` isn't found. 0.25.0-2 passes all 104 on 1.195.3 and 1.208.0.
+- **The kernel floor:** `>=1.195.3`, the package's first, and the cert runs on it. It is the first kernel that applies `"preopenRoot"` however tsrs is started and that asks for search permission on a folder before it follows `..` out of it. Kernels before 1.30.0 ignore `"preopenRoot"`, and 0.25.0-2 would be worse there than 0.25.0-1.
 
 ## Upstream: an unreadable source file is left out without a message
 

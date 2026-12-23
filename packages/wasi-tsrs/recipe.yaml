@@ -46,4 +46,5 @@ about:
     tsrs.wasm links a wasi-libc with homescoop's path lookup
     (scripts/wasi-libc-paths.sh), whose getcwd names the real working
     directory, so main() no longer changes to PWD. "preopenRoot": true lets
-    tsrs open files in / by name.
+    tsrs open files in / by name. The package's first kernel floor is
+    1.195.3, which applies preopenRoot however tsrs is started.
