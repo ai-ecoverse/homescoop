@@ -36,6 +36,7 @@ export default async function ownInstall(ctx) {
     [npmName]: { [manifest.version]: { manifest, published: LONG_AGO, tgz: tgz.toString('base64'), integrity: `sha512-${createHash('sha512').update(tgz).digest('base64')}` } },
   }));
   const [root, user] = await accounts(ctx, 'own');
+  const [, other] = await accounts(ctx, 'other');
   const roots = `/node_modules/${npmName}`;
   const asRoot = shell(ctx, root, '/root/own');
   const { sh, ok } = shell(ctx, user, `${user.home}/keys`);
@@ -126,6 +127,15 @@ export default async function ownInstall(ctx) {
     }
     await ok('gpgconf --kill gpg-agent');
     await now();
+
+    const shared = '/tmp/own-shared';
+    await asRoot.ok(`mkdir -m 1777 ${shared} && chmod 1777 ${shared}`);
+    await ok(`cp ${bin}/gpg.wasm ${shared}/gpg.wasm`);
+    await shell(ctx, other, '/tmp').ok(`cp ${roots}/bin/gpg-agent.wasm ${shared}/gpg-agent.wasm && chmod 755 ${shared}/gpg-agent.wasm`);
+    await ok(`${shared}/${gpg('pw').replace('gpg', 'gpg.wasm')} -u own@example.org -o ~/own.sig -b ~/own.txt`);
+    assert.equal((await agent({ ok }, 'a gpg in a shared folder')).program, `${roots}/bin/gpg-agent.wasm`, "gpg doesn't start a gpg-agent that another user put beside it");
+    await asRoot.ok(`rm -rf ${shared}`);
+    await ok('gpgconf --kill gpg-agent');
 
     await ok(`npm remove -g ${npmName}; hash -r; [ "$(type -p gpg)" = /usr/bin/gpg ]`);
     await works({ ok }, "back on root's installation", 'pw');
