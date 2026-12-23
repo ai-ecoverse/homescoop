@@ -1,13 +1,13 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-19",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-8"
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "checklist": [
     "printf 'abc\\n' | rev → cba (bash pipeline); rev FILE; rev keeps UTF-8 characters whole",
@@ -22,11 +22,22 @@
     "cert/flock.mjs (2.42.4-7, homescoop#1465, #1500): flock -F /tmp/l bash -c 'exit 7' is rc 7 and flock -F /tmp/l -c 'echo f' prints f; while flock -F -x /tmp/l sleep 3 holds the lock, flock -n is rc 1, and it is free once that ends; flock --verbose waiting about 2.5 s on a holder reports getting lock took >= 1.0 seconds",
     "cert/licence.mjs (2.42.4-7, homescoop#1466): THIRD-PARTY-NOTICES.md carries each program source's copyright and permission notice: flock.c's MIT notice (H. Peter Anvin), getopt.c (Frodo Looijaard), column.c (Karel Zak) and the Regents of the University of California lines of rev.c, colrm.c and look.c; text-utils/hexdump.c and its 'Copyright (c) 1989 The Regents of the University of California.' (homescoop#1467)",
     "cert/flock-fd.mjs (homescoop#1467): ( flock -n 9 || exit 1; … ) 9>fd.lock refuses a second holder (rc 1, nothing printed) and is free once the first subshell exits; exec 9>u.lock; flock -n 9 keeps the lock for the shell (another flock -n is rc 1) until flock -u 9; flock -s on read-only fd 8, a second -s on fd 9 and on the path get it, -x is rc 1 and -n -E 3 is rc 3; flock -o … bash -c '… &' leaves the lock free while the background child runs, and without -o the child holds it until it exits; after kill -9 of flock (rc 137) its child keeps the lock until it exits; rc 66 for a lock file in a missing directory, rc 69 'failed to execute' for a missing command with and without -F, rc 64 with no arguments, rc 65 on a closed fd; stdin reaches the command with and without -F (echo abc | flock -F f.lock rev → cba); flock --verbose prints 'getting lock took N seconds' and 'executing true', and on a held lock 'failed to get lock' (-n) or 'timeout while waiting to get lock' (-w 0.3), rc 1",
-    "cert/flock-users.mjs (homescoop#1467, users enforce): as cone, flock -n on root's 0644 file runs the command, ( flock -n 9 … ) 9<pub locks it read-only, 9>pub is 'Permission denied', and the file stays root's 0644 and unchanged; root's 0600 file and a new lock file in root's 0755 directory are rc 66 'flock: cannot open lock file …: Permission denied', and the command does not run; a lock held by root conflicts for cone and one held by cone for root (-x refuses -s and -x, -s admits -s and refuses -x); flock and flock -F run id -u as cone's uid, cat of root's 0600 file is rc 1 'Permission denied', and stdin reaches rev; root's flock -F cat reads that file"
+    "cert/flock-users.mjs (homescoop#1467, users enforce): as cone, flock -n on root's 0644 file runs the command, ( flock -n 9 … ) 9<pub locks it read-only, 9>pub is 'Permission denied', and the file stays root's 0644 and unchanged; root's 0600 file and a new lock file in root's 0755 directory are rc 66 'flock: cannot open lock file …: Permission denied', and the command does not run; a lock held by root conflicts for cone and one held by cone for root (-x refuses -s and -x, -s admits -s and refuses -x); flock and flock -F run id -u as cone's uid, cat of root's 0600 file is rc 1 'Permission denied', and stdin reaches rev; root's flock -F cat reads that file",
+    "cert/libc.mjs (2.42.4-9): the installed column.wasm, hexdump.wasm link musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); column -J, -H and -c; hexdump -e with %x, %_p and %e; rev of multibyte characters"
   ],
   "patches": {
     "look-read-fallback.patch": "look PREFIX FILE (slicc's filesystem has no mmap: ENODEV → read the file whole)",
     "flock-slicc.patch": "__EMSCRIPTEN__ only: flock(1) starts its command with posix_spawnp (and posix_spawn_file_actions_addclose for -o) instead of fork + execvp, and -w polls LOCK_NB every 20 ms against a CLOCK_MONOTONIC deadline instead of interrupting a blocking flock() with a setitimer SIGALRM, which a JS timer never delivers (homescoop#977). --verbose times the wait with CLOCK_MONOTONIC, since gettime_monotonic's CLOCK_MONOTONIC_RAW fails under Emscripten (homescoop#1500). cert/flock.mjs: without it there is no fork, -w never times out, and --verbose reports 0.000000 seconds"
   },
-  "users": "enforce"
+  "users": "enforce",
+  "negatives": [
+    {
+      "version": "2.42.4-8",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/column\\.wasm: .*current qsort 0 time/",
+      "why": "2.42.4-9 is built with a current Emscripten and libc"
+    }
+  ]
 }

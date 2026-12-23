@@ -6,6 +6,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe util-linux
+source "$ROOT/scripts/emscripten-6-env.sh" util-linux "$WORK/util-linux-em"
 
 TB="$WORK/util-linux-$VERSION.tar.xz"
 SRC="$WORK/util-linux-$VERSION"
@@ -105,6 +106,8 @@ LIC="$WORK/util-linux-LICENSE"
     cat "$SRC/$f"
   done
 } > "$LIC"
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG/package/bin/column.wasm" "$HOMESCOOP_PKG/package/bin/hexdump.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$LIC"
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten
