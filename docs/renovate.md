@@ -447,10 +447,8 @@ wasix-libc and emscripten majors. A new recipe gets a `# renovate:` line.
 where Renovate can look the package up in OSV: PyPI, crates.io, npm and Go
 itself. Of the pins that wait for a tick, that is the eight `py-*` wheels and the
 Go that builds a program. For ruby, openssh, sqlite, Rust, the C libraries and the
-rest it knows nothing. The audit (below) asks OSV about their
-GitHub repositories instead, every day, and that data has gaps too: on
-2026-12-22 it had none of the fixes in bind 9.20.30, libyaml 0.2.6 or xz 5.8.5.
-Follow the projects' own announcements for those.
+rest it knows nothing. The audit (below) looks for their known vulnerabilities
+every day.
 
 **Rust crates.** Renovate updates a `Cargo.lock` by running cargo in the
 repository, so every `path` dependency has to exist there. `build.sh` copies
@@ -525,7 +523,7 @@ updates it, when
 - a leftover branch blocks an update ("PR Edited (Blocked)" in the dashboard);
 - bash has official patches that `packages/bash` doesn't name;
 - a recipe, bundled source, toolchain or download is neither tracked nor in `NOT_TRACKED`;
-- an update that waits for a tick fixes a vulnerability OSV knows about;
+- a program or library we ship has a known vulnerability ("Known vulnerabilities", below);
 - an update has waited for a tick for more than 30 days;
 - a crate in one of our own `Cargo.lock` files (`crates/`, and each recipe's that
   isn't retired) has a vulnerability OSV knows, also one that another crate brings
@@ -536,11 +534,34 @@ updates it, when
 An advisory that our build can't reach goes into that file, with the lockfile,
 the crate, its version as the lockfile has it, the ids and the reason. It is
 accepted only for exactly these, so another version or a new advisory shows up
-again.
+again. For a program or library, the entry names the package, the component as
+the issue spells it, and the version, so a new version asks again.
 
 While an open pull request changes the package's `recipe.yaml` or `Cargo.lock`, its
 waiting updates and vulnerable crates are listed separately, with its number. The audit doesn't check that the pull request
 carries the fix: if it merges without it, the update is back the next morning.
+
+**Known vulnerabilities.** perl 5.42.3 fixed four CVEs, and nothing said so: Renovate
+offered only 5.44.0, held back by its rate limit, and the audit asked only about
+updates that waited for a tick. Now it asks about every version we ship, whatever Renovate
+does, in three places, because each misses some: OSV, NVD, and Debian's
+security tracker, which also counts what a program bundles. It names the newest release of our own series that
+has the fix, even when a newer series is out. What no release fixes yet is in the issue's
+last section, which also says when upstream has a fix that it has not released.
+
+`scripts/advisory-sources.json` says where each component is found. OSV's repository names are
+case-sensitive, and a wrong one answers "no vulnerabilities". So each name comes with
+an old version and a CVE that it must report. When it doesn't, or when a source
+is down, the issue lists it as not checked. `none` holds the components that no source has
+an advisory for, and `scripts/test/advisories.test.mjs` fails for one
+that is in neither list.
+
+- **A new component** needs an entry with a tested version for each source that knows it.
+- **Left out:** CVEs that a `.patch` of the recipe names, what Debian rates unimportant, and
+  OSV's own fuzzing reports (`OSV-…`).
+- **Not seen:** the Alpine and Debian packages inside the slicc-alpine and
+  slicc-debian images, slicc-box64's libraries, Wine, and what upstream tarballs
+  bundle, unless the advisory names the program itself. A fix that only a changelog mentions isn't seen either.
 
 It closes the issue once everything is fine. It can't see an upstream that moved
 away and left its old, unarchived repository with the version we ship. To run it
