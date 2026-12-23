@@ -1,3 +1,5 @@
+import { PERL, inPerlRange, perlRange } from '../../../scripts/check-exact-pins.mjs';
+
 const NAME = '@ai-ecoverse/wasix-autoconf';
 const parts = (floor) => /^>=(\d+)\.(\d+)\.(\d+)$/.exec(floor).slice(1).map(Number);
 const above = (a, b) => {
@@ -15,16 +17,17 @@ export default async function floor(ctx) {
   const floors = [];
   for (const [dep, pin] of Object.entries(own.dependencies)) {
     const m = await manifest(dep);
-    assert.equal(m.version, pin, `the tarball pins ${dep} ${pin}, the cert runs ${m.version} (cert/meta.json needsInstall)`);
-    if (m.engines?.['slicc-kernel']) floors.push({ dep: `${dep}@${pin}`, floor: m.engines['slicc-kernel'] });
+    if (dep === PERL) assert.ok(perlRange(pin) && inPerlRange(m.version, pin), `the tarball takes ${dep} ${pin}, not the ${m.version} beside it, so an install gets a second perl`);
+    else assert.equal(m.version, pin, `the tarball pins ${dep} ${pin}, the cert runs ${m.version} (cert/meta.json needsInstall)`);
+    if (m.engines?.['slicc-kernel']) floors.push({ dep: `${dep}@${m.version}`, floor: m.engines['slicc-kernel'] });
   }
   assert.ok(floors.length > 0, 'a pinned dependency has a kernel floor');
   const highest = floors.reduce((a, b) => (above(parts(b.floor), parts(a.floor)) ? b : a));
-  assert.equal(declared, highest.floor, `engines.slicc-kernel ${declared} is the highest floor of the exact dependencies, ${highest.dep}'s ${highest.floor}`);
+  assert.ok(!above(parts(highest.floor), parts(declared)), `engines.slicc-kernel ${declared} is at or above the highest floor of the dependencies here, ${highest.dep}'s ${highest.floor}`);
 
   const kernel = ctx.kernel?.version;
   if (kernel) assert.ok(!above(parts(declared), parts(`>=${kernel}`)), `the cert kernel ${kernel} meets ${declared}`);
   const r = await run(['autoconf', '--version'], { cwd: '/tmp' });
   assert.equal(r.status, 0, `autoconf --version on slicc-kernel ${kernel}: rc=${r.status} ${r.stderr}`);
-  console.log(`floor: wasix-autoconf ${own.version} declares ${declared}, the floor of ${highest.dep} (${floors.map((f) => `${f.dep} ${f.floor}`).join(', ')}), and runs on slicc-kernel ${kernel}`);
+  console.log(`floor: wasix-autoconf ${own.version} declares ${declared}, takes ${PERL} from ${perlRange(own.dependencies[PERL]).floor} to ${perlRange(own.dependencies[PERL]).last} (${floors.map((f) => `${f.dep} ${f.floor}`).join(', ')}), and runs on slicc-kernel ${kernel}`);
 }
