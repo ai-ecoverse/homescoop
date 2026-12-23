@@ -32,7 +32,8 @@
     "cert/limits.mjs (9.12.0-18, homescoop#2433; 9.12.0-17, homescoop#2430): split --filter and sort --compress-program start their command through slicc's posix_spawn (build-gnu-cli.sh presets gnulib's three posix_spawn cache variables for coreutils, so coreutils.wasm has no rpl_posix_spawn or _gl_posix_spawn_internal): split -l 5 --filter='cat > $FILE' on seq 10 rc 0, nothing on stderr, and makes xaa (1-5) and xab (6-10); split -n r/3 --filter='wc -l > $FILE' on seq 30000 rc 0, xaa, xab and xac say 10000 each (three filters at once, each sees the end of its pipe); sort -S 1 --compress-program=gzip on seq 5000 rc 0, nothing on stderr, output sorted and byte-identical to a plain sort (needs wasm-gzip); sort -S 1 --compress-program=./gz (a #!/bin/sh wrapper that logs and execs gzip) on seq 2000 is byte-identical too, and ran PROG and PROG -d equally often, more than once; sort -S 1 --compress-program=cat on seq 2000 rc 2, cat -d's \"invalid option -- 'd'\" and \"'cat' [-d] terminated abnormally\" on stderr, never 'could not run compress program'. 9.12.0-17 fails 16 of these assertions (NEGATIVE.md). The one option the wasm build can't run is documented in scripts/browser-cert/known-limits.json (its limits.mjs entries: option, rc, case), which must name exactly it: mv --exchange a b rc 1, \"mv: cannot exchange 'a' and 'b': Not supported\" on one stderr line, a and b unchanged",
     "cert/localtime.mjs (9.12.0-19, homescoop#1993, packages/coreutils/slicc_tz.c): with TZ unset, date, touch and stat read /etc/localtime as GNU coreutils on glibc or musl does (a TZif file: its transitions, then its POSIX TZ footer), and fall back to UTC when it is missing or not a zone file; the spec links /usr/share/zoneinfo to @ai-ecoverse/tzdata's share/zoneinfo (as slicc-bios does) and /etc/localtime to Europe/Dublin: env -u TZ date -d @1784116800 is 'Wed Jul 15 13:00:00 IST 2026', @1768478400 '12:00 GMT +0000', @0 '01:00 IST +0100', @-2500000000 '1890 DMT -00:25:21', mktime '2026-07-15 13:00' → 1784116800 and '2026-01-15 12:00' → 1768478400, 'TZ=\"Asia/Tokyo\" 2026-07-15 21:00' prints 13:00:00 IST, touch -d '2026-07-15 10:00' reads back as 1784106000 (stat -c %Y) and '10:00:00 +0100' (stat -c %y), '2026-03-29 01:30' (Dublin's DST gap) is rc 1 'invalid date'; TZ=:/etc/localtime is 13IST, TZ=/usr/share/zoneinfo/America/New_York 08EDT, TZ=:/usr/share/zoneinfo/Nowhere/Bogus 12UTC, TZ=Asia/Tokyo 21JST (a set TZ wins), TZ= (empty) is UTC ('Wed Jul 15 12:00:00 UTC 2026', mktime 1784116800), as with glibc and musl; /etc/localtime relinked to America/New_York is '08 EDT -0400', a copy of Australia/Sydney '22 AEST +1000', a text file or a dangling link '12 UTC +0000', and with no /etc/localtime 'Wed Jul 15 12:00:00 UTC 2026' and touch -d '2026-07-15 10:00' → 1784109600. The spec restores /etc/localtime and /usr/share/zoneinfo as it found them. 9.12.0-18 prints UTC for every /etc/localtime row (NEGATIVE.md)",
     "cert/waits.mjs (9.12.0-20): tee -p and tee --output-error=warn-nopipe write everything when their input pauses, and tee -p goes on with its file when the reader has left; tail -f --pid, sleep infinity and sort; coreutils.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too). 9.12.0-19's tee -p stops at the first pause and loses the rest (negatives)",
-    "cert/umask.mjs (9.12.0-20): chmod +rx, chmod =x and mkdir -m =rx, without a letter for whom, leave out the bits the umask takes, as POSIX says; chmod a+rx doesn't. 9.12.0-19 always takes 022 there (negatives)"
+    "cert/umask.mjs (9.12.0-20): chmod +rx, chmod =x and mkdir -m =rx, without a letter for whom, leave out the bits the umask takes, as POSIX says; chmod a+rx doesn't. 9.12.0-19 always takes 022 there (negatives)",
+    "cert/date-range.mjs (9.12.0-20, slicc_tz.c): date refuses a time more than 8,640,000,000,000 seconds from 1970, for which JavaScript has no date, with 'is out of range' and rc 1. 9.12.0-19 prints 1900-01-00 with rc 0 (negatives)"
   ],
   "patches": {
     "gnulib-emscripten-locale.patch": "env LC_ALL=C sort (locale name path on emscripten); build fails without the patch",
@@ -66,7 +67,8 @@
         "symloop.mjs",
         "timeout-hostname.mjs",
         "uname.mjs",
-        "umask.mjs"
+        "umask.mjs",
+        "date-range.mjs"
       ],
       "users": "off"
     }
@@ -87,6 +89,14 @@
       ],
       "expect": "chmod +rx leaves out what the umask takes",
       "why": "9.12.0-19's chmod always takes the umask to be 022, so chmod +rx under umask 077 gives 755"
+    },
+    {
+      "version": "9.12.0-19",
+      "specs": [
+        "date-range.mjs"
+      ],
+      "expect": "date refuses a time JavaScript has no date for",
+      "why": "9.12.0-19's date -d @8640000000001 prints 1900-01-00 and exits 0"
     }
   ]
 }
