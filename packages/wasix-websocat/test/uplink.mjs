@@ -11,7 +11,6 @@ import { rootCertificates } from 'node:tls';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const meta = JSON.parse(readFileSync(join(here, '../cert/meta.json'), 'utf8'));
 const args = process.argv.slice(2);
 const arg = (n) => {
   const i = args.indexOf(n);
