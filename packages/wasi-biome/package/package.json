@@ -28,7 +28,7 @@
     "access": "public"
   },
   "engines": {
-    "slicc-kernel": ">=1.34.1"
+    "slicc-kernel": ">=1.195.3"
   },
   "homescoop": {
     "recipe": "wasi-biome",

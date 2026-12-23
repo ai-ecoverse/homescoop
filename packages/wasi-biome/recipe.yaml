@@ -69,4 +69,4 @@ about:
     (scripts/wasi-libc-paths.sh), whose getcwd names the real working
     directory, so 0001 no longer changes into it. "preopenRoot": true lets
     biome open files in / by name. The package's first kernel floor is
-    1.34.1: before 1.30.0 the kernel ignores preopenRoot.
+    1.195.3, which applies preopenRoot however biome is started.
