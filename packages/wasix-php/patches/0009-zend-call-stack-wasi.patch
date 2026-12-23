@@ -38,6 +38,13 @@ var_export's check is new in PHP 8.5.13 (GH-24605). Its pad is sized from
 the roughly 1500 levels the browser allowed var_export on 8.5.12-3, which
 had no check there, so the Error comes at about 62% of that depth.
 
+filter_var's, mb_check_encoding's and mb_convert_encoding's checks are new
+in PHP 8.5.14. On 8.5.13-3, which had none there, Node with V8's baseline
+compiler allowed 27400, 27400 and 14500 levels, and mb_convert_variables,
+which stops at 2999 in the browser, 17600. The same ratio puts them at
+about 4700, 4700 and 2500 in the browser. Their pads (640, 640 and
+mbstring's 1232) stop them with the Error at about 65% of that.
+
 zend.max_allowed_stack_size still sets a different size (-d or php.ini),
 and -1 turns the check off. The README has the levels each path reaches.
 
@@ -94,7 +101,7 @@ and -1 turns the check off. The README has the levels each path reaches.
  
 --- a/Zend/zend_call_stack.h
 +++ b/Zend/zend_call_stack.h
-@@ -32,6 +32,39 @@
+@@ -35,6 +35,41 @@
  #include <intrin.h>
  #endif
  
@@ -113,6 +120,8 @@ and -1 turns the check off. The README has the levels each path reaches.
 +# define ZEND_WASI_PAD_REPLACE 1424
 +# define ZEND_WASI_PAD_HTTP_QUERY 2400
 +# define ZEND_WASI_PAD_MBSTRING 1232
++# define ZEND_WASI_PAD_MB_CHECK 640
++# define ZEND_WASI_PAD_FILTER 640
 +# define ZEND_WASI_PAD_DOM 1552
 +# define ZEND_WASI_PAD_COMPILE 1504
 +# define ZEND_WASI_PAD_CONST_EXPR 2048
@@ -136,7 +145,7 @@ and -1 turns the check off. The README has the levels each path reaches.
  typedef struct _zend_call_stack {
 --- a/Zend/zend_compile.c
 +++ b/Zend/zend_compile.c
-@@ -11955,6 +11955,7 @@
+@@ -11958,6 +11958,7 @@
  
  static void zend_compile_expr(znode *result, zend_ast *ast)
  {
@@ -144,7 +153,7 @@ and -1 turns the check off. The README has the levels each path reaches.
  	zend_check_stack_limit();
  
  	uint32_t checkpoint = zend_short_circuiting_checkpoint();
-@@ -12017,6 +12018,7 @@
+@@ -12020,6 +12021,7 @@
  
  static zend_op *zend_compile_var(znode *result, zend_ast *ast, uint32_t type, bool by_ref) /* {{{ */
  {
@@ -152,7 +161,7 @@ and -1 turns the check off. The README has the levels each path reaches.
  	zend_check_stack_limit();
  
  	uint32_t checkpoint = zend_short_circuiting_checkpoint();
-@@ -12027,6 +12029,7 @@
+@@ -12030,6 +12032,7 @@
  
  static zend_op *zend_delayed_compile_var(znode *result, zend_ast *ast, uint32_t type, bool by_ref) /* {{{ */
  {
@@ -160,7 +169,7 @@ and -1 turns the check off. The README has the levels each path reaches.
  	zend_check_stack_limit();
  
  	switch (ast->kind) {
-@@ -12088,6 +12091,7 @@
+@@ -12091,6 +12094,7 @@
  
  static void zend_eval_const_expr(zend_ast **ast_ptr) /* {{{ */
  {
@@ -282,7 +291,7 @@ and -1 turns the check off. The README has the levels each path reaches.
  	if (destructor) {
 --- a/Zend/zend_vm_execute.h
 +++ b/Zend/zend_vm_execute.h
-@@ -112788,6 +112788,7 @@
+@@ -112864,6 +112864,7 @@
  #endif
  {
  	DCL_OPLINE
@@ -292,7 +301,7 @@ and -1 turns the check off. The README has the levels each path reaches.
  	__asm__ __volatile__ (""::: "v8","v9","v10","v11","v12","v13","v14","v15");
 --- a/ext/dom/node.c
 +++ b/ext/dom/node.c
-@@ -1744,6 +1744,7 @@
+@@ -1748,6 +1748,7 @@
  
  static bool php_dom_node_is_equal_node(const xmlNode *this, const xmlNode *other, bool spec_compliant)
  {
@@ -302,7 +311,7 @@ and -1 turns the check off. The README has the levels each path reaches.
  
 --- a/ext/dom/php_dom.c
 +++ b/ext/dom/php_dom.c
-@@ -1919,6 +1919,7 @@
+@@ -1921,6 +1921,7 @@
  /* {{{ void php_dom_normalize_legacy(xmlNodePtr nodep) */
  void php_dom_normalize_legacy(xmlNodePtr nodep)
  {
@@ -310,7 +319,7 @@ and -1 turns the check off. The README has the levels each path reaches.
  	if (UNEXPECTED(dom_normalize_check_stack_limit())) {
  		return;
  	}
-@@ -1955,6 +1956,7 @@
+@@ -1957,6 +1958,7 @@
  /* https://dom.spec.whatwg.org/#dom-node-normalize */
  void php_dom_normalize_modern(xmlNodePtr this)
  {
@@ -338,25 +347,43 @@ and -1 turns the check off. The README has the levels each path reaches.
  	bool encode_as_object = options & PHP_JSON_FORCE_OBJECT;
  	bool need_comma = false;
  	HashTable *myht, *prop_ht;
+--- a/ext/filter/filter.c
++++ b/ext/filter/filter.c
+@@ -421,6 +421,7 @@
+ 
+ static void php_zval_filter_recursive(zval *value, zend_long filter, zend_long flags, zval *options, char *charset) /* {{{ */
+ {
++	ZEND_WASI_STACK_PAD(ZEND_WASI_PAD_FILTER);
+ 	if (Z_TYPE_P(value) == IS_ARRAY) {
+ 		zval *element;
+ 
 --- a/ext/mbstring/mbstring.c
 +++ b/ext/mbstring/mbstring.c
-@@ -3756,6 +3756,7 @@
+@@ -2795,6 +2795,7 @@
  
- static unsigned int mb_recursive_count_strings(zval *var)
+ MBSTRING_API HashTable *php_mb_convert_encoding_recursive(HashTable *input, const mbfl_encoding *to_encoding, const mbfl_encoding **from_encodings, size_t num_from_encodings)
  {
 +	ZEND_WASI_STACK_PAD(ZEND_WASI_PAD_MBSTRING);
- 	unsigned int count = 0;
+ 	HashTable *output, *chash;
+ 	zend_long idx;
+ 	zend_string *key;
+@@ -3769,6 +3770,7 @@
+ 
+ static uint64_t mb_recursive_count_strings(zval *var)
+ {
++	ZEND_WASI_STACK_PAD(ZEND_WASI_PAD_MBSTRING);
+ 	uint64_t count = 0;
  	ZVAL_DEREF(var);
  
-@@ -3791,6 +3792,7 @@
+@@ -3804,6 +3806,7 @@
  
- static bool mb_recursive_find_strings(zval *var, const unsigned char **val_list, size_t *len_list, unsigned int *count)
+ static bool mb_recursive_find_strings(zval *var, const unsigned char **val_list, size_t *len_list, size_t *count)
  {
 +	ZEND_WASI_STACK_PAD(ZEND_WASI_PAD_MBSTRING);
  	ZVAL_DEREF(var);
  
  	if (mb_check_stack_limit()) {
-@@ -3832,6 +3834,7 @@
+@@ -3845,6 +3848,7 @@
  
  static bool mb_recursive_convert_variable(zval *var, const mbfl_encoding* from_encoding, const mbfl_encoding* to_encoding)
  {
@@ -364,9 +391,17 @@ and -1 turns the check off. The README has the levels each path reaches.
  	zval *entry, *orig_var;
  
  	if (mb_check_stack_limit()) {
+@@ -5693,6 +5697,7 @@
+ 
+ static bool php_mb_check_encoding_recursive(HashTable *vars, const mbfl_encoding *encoding)
+ {
++	ZEND_WASI_STACK_PAD(ZEND_WASI_PAD_MB_CHECK);
+ 	zend_long idx;
+ 	zend_string *key;
+ 	zval *entry;
 --- a/ext/pcre/php_pcre.c
 +++ b/ext/pcre/php_pcre.c
-@@ -1631,6 +1631,7 @@
+@@ -1649,6 +1649,7 @@
  /* Return NULL if an exception has occurred */
  static zend_string *preg_do_repl_func(zend_fcall_info *fci, zend_fcall_info_cache *fcc, const char *subject, PCRE2_SIZE *offsets, zend_string **subpat_names, uint32_t num_subpats, int count, const PCRE2_SPTR mark, zend_long flags)
  {
@@ -494,7 +529,7 @@ and -1 turns the check off. The README has the levels each path reaches.
  	HashTable *myht;
  	zend_string *ztmp, *ztmp2;
  	zend_ulong index;
-@@ -1131,6 +1136,7 @@
+@@ -1136,6 +1141,7 @@
  
  static void php_var_serialize_intern(smart_str *buf, zval *struc, php_serialize_data_t var_hash, bool in_rcn_array, bool is_root) /* {{{ */
  {
