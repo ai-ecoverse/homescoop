@@ -288,9 +288,10 @@ homescoop_em_cli_ldflags() {
   # shellcheck disable=SC2086
   # slicc-writev.js: one FS.write per writev (emscripten 4.0.23 splits per iovec).
   # slicc-env.js: the environment is only what the kernel passes (no web_user).
-  local cred
+  local cred tz=""
   cred="$(homescoop_slicc_cred_archive)" || return 1
-  printf '%s' "-sENVIRONMENT=web,worker,node -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sFORCE_FILESYSTEM=1 --js-library $(homescoop_slicc_dir)/slicc-writev.js --js-library $(homescoop_slicc_dir)/slicc-linkat.js --js-library $(homescoop_slicc_dir)/slicc-uname.js --js-library $(homescoop_slicc_dir)/slicc-env.js -Wl,-u,slicc_cred_euid ${cred}${extra:+ ${extra}}${HOMESCOOP_EMSCRIPTEN_6:+ -sEXECUTABLE=0}"
+  if [[ -n "${HOMESCOOP_LOCAL_TIME:-}" ]]; then tz="$(homescoop_slicc_tz_archive)" || return 1; fi
+  printf '%s' "-sENVIRONMENT=web,worker,node -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sFORCE_FILESYSTEM=1 --js-library $(homescoop_slicc_dir)/slicc-writev.js --js-library $(homescoop_slicc_dir)/slicc-linkat.js --js-library $(homescoop_slicc_dir)/slicc-uname.js --js-library $(homescoop_slicc_dir)/slicc-env.js -Wl,-u,slicc_cred_euid ${cred}${tz:+ ${tz}}${extra:+ ${extra}}${HOMESCOOP_EMSCRIPTEN_6:+ -sEXECUTABLE=0}"
 }
 
 homescoop_slicc_cred_archive() {
@@ -308,6 +309,25 @@ homescoop_slicc_cred_archive() {
     emar rcs "$dir/libslicc_cred.$$.a" "$dir/slicc_cred.o" >&2 || return 1
     mv "$dir/libslicc_cred.$$.a" "$out"
     echo "== slicc shim: $out (credentials)" >&2
+  fi
+  printf '%s' "$out"
+}
+
+homescoop_slicc_tz_archive() {
+  local src key dir out
+  [[ -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]] || { echo "homescoop_slicc_tz_archive: HOMESCOOP_LOCAL_TIME needs scripts/emscripten-6-env.sh" >&2; return 1; }
+  src="$(homescoop_slicc_dir)/em6/slicc_tz.c"
+  key="$({ cat "$src"; command -v emcc; printf '%s' "${EM_CACHE:-}"; } | shasum -a 256 | cut -c1-16)"
+  dir="$WORK/slicc-tz-$key"
+  out="$dir/libslicc_tz.a"
+  if [[ ! -s "$out" ]]; then
+    mkdir -p "$dir"
+    emcc -O2 -c "$src" -o "$dir/slicc_tz.$$.o" >&2 || return 1
+    mv "$dir/slicc_tz.$$.o" "$dir/slicc_tz.o"
+    rm -f "$dir/libslicc_tz.$$.a"
+    emar rcs "$dir/libslicc_tz.$$.a" "$dir/slicc_tz.o" >&2 || return 1
+    mv "$dir/libslicc_tz.$$.a" "$out"
+    echo "== slicc shim: $out (local time)" >&2
   fi
   printf '%s' "$out"
 }
