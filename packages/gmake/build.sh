@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe gmake
+source "$ROOT/scripts/emscripten-6-env.sh" gmake "$WORK/gmake-em"
 SRC_DIR="$WORK/make-$VERSION"
 TARBALL="$WORK/make-$VERSION.tar.gz"
 
@@ -44,6 +45,8 @@ fi
 test -f "$SRC_DIR/make" || test -f "$SRC_DIR/make.js"
 node "$HOMESCOOP_PKG/check-exec-imports.mjs" "$SRC_DIR/make.wasm"
 homescoop_stage_cli "$SRC_DIR" make
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG/package/bin/make.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC_DIR"/LICENSE "$SRC_DIR"/COPYING "$SRC_DIR"/COPYING.LIB "$SRC_DIR"/license.txt "$SRC_DIR"/LICENSE.md
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten

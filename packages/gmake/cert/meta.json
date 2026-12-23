@@ -1,13 +1,13 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.209.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "extra_kernels": [
@@ -20,6 +20,14 @@
     }
   ],
   "negatives": [
+    {
+      "version": "4.4.1-11",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/make\\.wasm: .*current qsort 0 time/",
+      "why": "4.4.1-12 is built with a current Emscripten and libc"
+    },
     {
       "version": "4.4.1-10",
       "specs": [
@@ -60,6 +68,7 @@
     "cert/restart.mjs (homescoop#2781), as root and as maker: make remakes its Makefile and starts again with the new rules (4.4.1-10: 'make: /bin/sh: Exec format error', rc 127; negatives). With -include deps.mk and a rule for it, make reads its makefiles twice, MAKE_RESTARTS unset then 1, with the same pid, directory and MAKEFLAGS; -C applies once, the environment and stdin reach the recipe, a recipe that fails after the restart is rc 2, an up-to-date deps.mk needs no restart, and make -f - keeps stdin's makefile in a temporary file and removes it. Under -j4, and in a sub-make with a fifo or a pipe jobserver, two prerequisites of deps.mk run at once before the restart and two targets after it, with no jobserver warning. A rule for Makefile or an included file that fails is make's own error and rc 2; a rule that always runs and changes nothing runs once, also with -B; ^C in a restarted make and make -j4 is rc 130 with 'Interrupt'",
     "cert/output-sync.mjs (homescoop#2817), as root and as maker, with -Onone, -Oline, -Otarget and -Orecurse: under -j4, three targets that wait for each other in every step print each line once on stdout and on stderr, also with both going to one pipe or one file; -Oline keeps the lines of one recipe line together, -Otarget and -Orecurse those of one target. With -k and a recipe that fails, rc 2 and each line once, and with -Otarget and -Orecurse make's 'Error 3' follows that target's own stderr. Two sub-makes under -j6 print each line once, and -Orecurse keeps all of a sub-make's stdout together. 12,000 lines per target on each stream arrive once. On slicc-kernel before 1.209.1, every mode but -Onone prints lines twice or more (negatives)",
     "test/old-kernel.mjs (ci, extra_kernels): the same rows on slicc-kernel 1.17.0, which has no execve; there the restarted make has a pid of its own, and the jobserver is a pipe (no mkfifo(2) before 1.115.0)",
-    "check-exec-imports.mjs (build.sh): make.wasm imports env.slicc_execve_js, env.slicc_exec_wait_js and env.slicc_spawn_capture_js, or the build fails"
+    "check-exec-imports.mjs (build.sh): make.wasm imports env.slicc_execve_js, env.slicc_exec_wait_js and env.slicc_spawn_capture_js, or the build fails",
+    "cert/libc.mjs (4.4.1-12): the installed make.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); $(sort) of 2,000 words; $(wildcard) in order; make -j3 with a load limit; file times with parts of a second"
   ]
 }

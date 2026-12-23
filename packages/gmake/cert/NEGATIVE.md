@@ -61,3 +61,7 @@ The negative is the kernel: `negatives` in `cert/meta.json` runs `output-sync.mj
 | 4.4.1-10 and 4.4.1-11 | 1.209.1 | passes |
 
 The spec also passes on native GNU make 4.4.1, as one ordinary user.
+
+## 4.4.1-12: a current Emscripten and libc (2026-12-23)
+
+gmake is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 4.4.1-11, which fails with `musl-qsort: FAIL bin/make.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
