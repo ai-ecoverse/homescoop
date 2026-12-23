@@ -4,7 +4,7 @@
   "description": "eza, a modern replacement for ls, to list files with colours, icons, trees and long views in SLICC.",
   "license": "EUPL-1.2 AND MIT",
   "engines": {
-    "slicc-kernel": ">=1.132.1"
+    "slicc-kernel": ">=1.195.3"
   },
   "repository": {
     "type": "git",
