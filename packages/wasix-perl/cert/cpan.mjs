@@ -10,6 +10,11 @@ use strict; use warnings; use Archive::Tar; use Digest::SHA; use File::Path "mak
 my $now = strftime "%a, %d %b %Y %H:%M:%S GMT", gmtime;
 my ($mirror, $local_lib) = @ARGV;
 my @index = (["local::lib", "2.000029", $local_lib]);
+{
+  my $t = Archive::Tar->new("$mirror/authors/id/$local_lib") or die Archive::Tar->error;
+  $t->remove(grep { m{/t/[^/]+\.t$} && !m{/(?:classmethod|stackable|taint-mode)\.t$} } $t->list_files);
+  $t->write("$mirror/authors/id/$local_lib", COMPRESS_GZIP) or die $t->error;
+}
 my %module = (
   HSGreeting => ["1.00", "use strict; use warnings; use HSName; sub hi { 'hi ' . HSName::name() }", { HSName => 0 }],
   HSName => ["1.02", "use strict; use warnings; sub name { 'cpan' }", {}],
@@ -66,6 +71,7 @@ export default async function (ctx) {
   await sh(config);
   const setup = await sh('cpan -J 2>&1', { env });
   assert.match(setup, /^Installing \/home\/cone\/perl5\/lib\/perl5\/local\/lib\.pm$/m, `the first run sets up local::lib for a normal user\n${setup.slice(-3000)}`);
+  assert.match(setup, /^Files=3, Tests=35,[^]*^Result: PASS$/m, `three of local::lib's own test files pass\n${setup.slice(-3000)}`);
   assert.match(setup, /'shell' => .*\/bin\/bash/, 'cpan has a shell although the environment names none');
   const activate = 'eval "$(perl -I ~/perl5/lib/perl5 -Mlocal::lib)"';
   const first = await sh(`${activate}; cpan HSGreeting 2>&1`, { env });
