@@ -19,3 +19,6 @@ about:
   notes: |
     Links slicc fork profile (ASYNCIFY) so tar -z/-j/-J can fork gzip/bzip2/xz.
     Force-links spawn/exec/wait4 (homescoop_slicc_keep_spawn) so waitpid works.
+    1.35.0-10 takes upstream's fix for CVE-2026-5704, so that tar -t lists
+    what tar -x writes. No release has it: the last one, 1.35, is from 2023.
+    CVE-2026-5704.patch is Red Hat's backport and names the commits.

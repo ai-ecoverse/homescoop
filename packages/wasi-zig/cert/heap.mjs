@@ -37,13 +37,14 @@ export default async function (ctx) {
     }
     console.log(`heap: round ${round} in ${Math.round((Date.now() - t0) / 1000)} s`);
   }
-  await write('home/zh/ci.zig', 'const c = @cImport(@cInclude("stdio.h"));\npub fn main() void { _ = c.printf("ci\\n"); }\n');
-  await sh(`rm -f ci.rc; bash -c 'SLICC_WASM_BACKTRACE=1 HOMESCOOP_WASM_PEAK=${R}/ci.peak zig build-exe ci.zig -lc -target wasm32-wasi >ci.out 2>ci.err; echo $? > ci.rc' </dev/null >/dev/null 2>&1 &`);
+  await write('home/zh/io.h', '#include <stdio.h>\n');
+  await write('home/zh/ci.zig', 'const c = @import("io.zig");\npub fn main() void { _ = c.printf("ci\\n"); }\n');
+  await sh(`rm -f ci.rc; bash -c 'SLICC_WASM_BACKTRACE=1 HOMESCOOP_WASM_PEAK=${R}/ci.peak zig translate-c -lc -target wasm32-wasi io.h >io.zig 2>ci.err && zig build-exe ci.zig -lc -target wasm32-wasi >ci.out 2>>ci.err; echo $? > ci.rc' </dev/null >/dev/null 2>&1 &`);
   const t1 = Date.now();
   for (;;) {
     await new Promise((r) => setTimeout(r, 2000));
     if ((await sh('[ -s ci.rc ] && echo y')).stdout.trim() === 'y') break;
-    assert.ok(Date.now() - t1 < 1500000, 'the @cImport build finishes within 25 min');
+    assert.ok(Date.now() - t1 < 1500000, 'translate-c and the build that imports it finish within 25 min');
   }
   {
     const r = await sh('read -r rc < ci.rc; tr=0; while IFS= read -r l; do case $l in *"wasm trap"*) tr=$((tr+1));; esac; done < ci.err; pk=; [ -s ci.peak ] && read -r pk < ci.peak; echo "rc=$rc traps=$tr peak=$pk"; [ $rc = 0 ] || tail -5 ci.err');
@@ -51,8 +52,8 @@ export default async function (ctx) {
     traps += Number(m[2] ?? 1);
     heap = Math.max(heap, Number(m[3] || 0));
     mem = Math.max(mem, Number(m[4] || 0));
-    assert.equal(Number(m[1]), 0, `@cImport build: ${r.stdout}`);
-    console.log(`heap: cold @cImport in ${Math.round((Date.now() - t1) / 1000)} s, malloc peak ${Math.round(Number(m[3] || 0) / 1048576)} MiB`);
+    assert.equal(Number(m[1]), 0, `translate-c and the build that imports it: ${r.stdout}`);
+    console.log(`heap: cold translate-c, then a build that imports it, in ${Math.round((Date.now() - t1) / 1000)} s, malloc peak ${Math.round(Number(m[3] || 0) / 1048576)} MiB`);
   }
   await write('home/zh/big.c', BIG);
   const big = {};
@@ -86,7 +87,7 @@ export default async function (ctx) {
   assert.ok(obj && obj.subarray(0, 4).toString('latin1') === '\0asm', 'bigcc: zig cc -c wrote a wasm object');
   const run1 = await sh('./c0.wasm && ./z.wasm && ./ci.wasm');
   assert.equal(run1.status, 0, run1.stderr);
-  console.log(`heap: 3 × (4 zig cc -O2 + zig build-exe -OReleaseFast) and a cold @cImport: ${traps} traps, malloc peak ${Math.round(heap / 1048576)} MiB, memory at exit ${Math.round(mem / 1048576)} MiB`);
-  assert.equal(traps, 0, 'no wasm trap in 16 zig runs');
+  console.log(`heap: 3 × (4 zig cc -O2 + zig build-exe -OReleaseFast) and a cold translate-c: ${traps} traps, malloc peak ${Math.round(heap / 1048576)} MiB, memory at exit ${Math.round(mem / 1048576)} MiB`);
+  assert.equal(traps, 0, 'no wasm trap in 17 zig runs');
   assert.ok(heap > 0 && heap <= initialMiB * 1048576, `malloc's highest block stays within the ${initialMiB} MiB initial heap (${heap} bytes)`);
 }

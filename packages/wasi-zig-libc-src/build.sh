@@ -15,7 +15,11 @@ tar -xJf "$PKG_WORK/zig-$VERSION.tar.xz" -C "$SRC" --strip-components=1
 DEST="$HOMESCOOP_PKG/package"
 rm -rf "$DEST/lib"
 mkdir -p "$DEST/lib/libc"
-cp -R "$SRC/lib/libc/wasi" "$SRC/lib/libc/musl" "$DEST/lib/libc/"
+node "$HOMESCOOP_PKG/files.mjs" "$SRC" > "$PKG_WORK/files.txt"
+while IFS= read -r f; do
+  mkdir -p "$DEST/lib/libc/$(dirname "$f")"
+  cp "$SRC/lib/libc/$f" "$DEST/lib/libc/$f"
+done < "$PKG_WORK/files.txt"
 find "$DEST/lib" -type l -exec sh -c 'for l; do t=$(readlink -f "$l"); rm "$l"; cp -a "$t" "$l"; done' _ {} +
 cp "$SRC/LICENSE" "$DEST/LICENSE"
 homescoop_assert_no_package_links "$DEST"

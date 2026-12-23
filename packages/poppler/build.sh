@@ -18,9 +18,11 @@ if [[ -n "${FORCE:-}" ]]; then rm -rf "$SRC" "$BLD"; fi
 homescoop_extract "$TB" "$SRC"
 homescoop_apply_patches "$SRC"
 
-for h in zlib.h jpeglib.h png.h lcms2.h ft2build.h openjpeg.h; do
+for h in zlib.h jpeglib.h png.h lcms2.h ft2build.h; do
   test -f "$PREFIX/include/$h" || { echo "missing $h in PREFIX=$PREFIX" >&2; exit 1; }
 done
+OJ_INC="$(PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig" PKG_CONFIG_PATH= pkg-config --variable=includedir libopenjp2)"
+test -f "$OJ_INC/openjpeg.h" || { echo "missing openjpeg.h in '$OJ_INC', the includedir of libopenjp2.pc" >&2; exit 1; }
 
 SLICC_A="$WORK/libslicc-poppler.a"
 homescoop_slicc_archive "$SLICC_A" gaps
@@ -35,12 +37,12 @@ OJ_CMAKE="$WORK/openjpeg-cmake"
 mkdir -p "$OJ_CMAKE"
 cat >"$OJ_CMAKE/OpenJPEGConfig.cmake" <<EOF
 set(OPENJPEG_MAJOR_VERSION 2)
-set(OPENJPEG_INCLUDE_DIRS "$PREFIX/include")
+set(OPENJPEG_INCLUDE_DIRS "$OJ_INC")
 if(NOT TARGET openjp2)
   add_library(openjp2 STATIC IMPORTED)
   set_target_properties(openjp2 PROPERTIES
     IMPORTED_LOCATION "$PREFIX/lib/libopenjp2.a"
-    INTERFACE_INCLUDE_DIRECTORIES "$PREFIX/include")
+    INTERFACE_INCLUDE_DIRECTORIES "$OJ_INC")
 endif()
 EOF
 
@@ -103,8 +105,10 @@ cp "$FSRC/README" "$FONTS/README"
 
 homescoop_stage_license "$SRC"/COPYING
 homescoop_notices_begin "poppler-multicall.wasm statically links the following, and share/fonts holds the URW base-14 fonts."
-homescoop_notice "zlib 1.3.1 (@ai-ecoverse/wasm-zlib)" \
-  https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE 845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243
+ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
+: "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
+homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
+  "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
 homescoop_notice "libjpeg-turbo 3.1.2 (@ai-ecoverse/wasm-libjpeg-turbo)" \
   https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/LICENSE.md 2189dc45a8fe96204069f8124caa53a148dfdc193f50f584c6ca7849a6072872 \
   https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/README.ijg 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
@@ -115,7 +119,7 @@ homescoop_notice "Little CMS 2.19.1 (@ai-ecoverse/wasm-lcms2)" \
 homescoop_notice "FreeType 2.13.3 (@ai-ecoverse/wasm-freetype), used under the FreeType License" \
   https://raw.githubusercontent.com/freetype/freetype/VER-2-13-3/LICENSE.TXT 2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b \
   https://raw.githubusercontent.com/freetype/freetype/VER-2-13-3/docs/FTL.TXT 08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1
-homescoop_notice "OpenJPEG 2.5.4 (@ai-ecoverse/wasm-openjpeg)" \
+homescoop_notice "OpenJPEG 2.5.4 (@ai-ecoverse/wasm-openjpeg 2.5.4-3, with fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63)" \
   https://raw.githubusercontent.com/uclouvain/openjpeg/v2.5.4/LICENSE a6af136f3e15038a666b61f376612a07d9a4e48cb7c01adbf3e33b3f14ab49b6
 homescoop_notice "URW base-14 Type1 fonts, gsfonts $GSFONTS_VERSION (share/fonts)" \
   "$FSRC/README" - "$FSRC/COPYING" -

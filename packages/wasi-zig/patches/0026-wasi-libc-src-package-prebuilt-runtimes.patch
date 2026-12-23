@@ -1,26 +1,23 @@
---- a/src/Compilation.zig	2026-10-03 23:46:20.364674856 +0200
-+++ b/src/Compilation.zig	2026-10-03 23:46:44.620485370 +0200
-@@ -230,6 +230,11 @@
+--- a/src/Compilation.zig
++++ b/src/Compilation.zig
+@@ -222,6 +222,8 @@
+ /// Populated when we build the compiler_rt_obj object. A Job to build this is indicated
+ /// by setting `queued_jobs.compiler_rt_obj` and resolved before calling linker.flush().
  compiler_rt_obj: ?CrtFile = null,
- /// hack for stage2_x86_64 + coff
- compiler_rt_dyn_lib: ?CrtFile = null,
-+/// homescoop: where wasi-libc's C sources are when they are not in lib/ (the
-+/// optional `<package>-libc-src` package beside the compiler's), and whether
-+/// they are missing altogether. Set before wasi-libc is queued to build.
 +homescoop_libc_src: ?[]const u8 = null,
 +homescoop_libc_src_missing: bool = false,
  /// Populated when we build the libfuzzer static library. A Job to build this
  /// is indicated by setting `queued_jobs.fuzzer_lib` and resolved before
  /// calling linker.flush().
-@@ -2615,6 +2620,7 @@
+@@ -2507,6 +2509,7 @@
                      if (!std.zig.target.canBuildLibC(target)) return diag.fail(.cross_libc_unavailable);
  
                      if (!try comp.homescoopUsePrebuiltWasiLibc(gpa, io)) {
 +                        try comp.homescoopFindLibcSrc(io);
-                         comp.queued_jobs.wasi_libc_crt_file[@intFromEnum(wasi_libc.execModelCrtFile(comp.config.wasi_exec_model))] = true;
-                         comp.queued_jobs.wasi_libc_crt_file[@intFromEnum(wasi_libc.CrtFile.libc_a)] = true;
+                         comp.queued_jobs.wasi_libc_crt_file[@backingInt(wasi_libc.execModelCrtFile(comp.config.wasi_exec_model))] = true;
+                         comp.queued_jobs.wasi_libc_crt_file[@backingInt(wasi_libc.CrtFile.libc_a)] = true;
                      }
-@@ -2648,7 +2654,7 @@
+@@ -2540,7 +2543,7 @@
  
              switch (comp.compiler_rt_strat) {
                  .none, .zcu => {},
@@ -29,7 +26,7 @@
                      log.debug("queuing a job to build compiler_rt_lib", .{});
                      comp.queued_jobs.compiler_rt_lib = true;
                  },
-@@ -2665,7 +2671,7 @@
+@@ -2552,7 +2555,7 @@
  
              switch (comp.ubsan_rt_strat) {
                  .none, .zcu => {},
@@ -38,7 +35,7 @@
                      log.debug("queuing a job to build ubsan_rt_lib", .{});
                      comp.queued_jobs.ubsan_rt_lib = true;
                  },
-@@ -2678,7 +2684,7 @@
+@@ -2564,7 +2567,7 @@
  
              switch (comp.zigc_strat) {
                  .none, .zcu => {},
@@ -47,13 +44,10 @@
                      log.debug("queuing a job to build libzigc", .{});
                      comp.queued_jobs.zigc_lib = true;
                  },
-@@ -7391,6 +7397,41 @@
+@@ -7280,6 +7283,38 @@
      return true;
  }
  
-+/// Zig's own runtimes (compiler_rt, ubsan_rt, zigc) ship prebuilt beside wasi-libc
-+/// for the same target, in the compiler-rt optimize mode Debug / ReleaseSafe /
-+/// ReleaseSmall use; ReleaseFast builds them from source.
 +fn homescoopUsePrebuiltRt(comp: *Compilation, gpa: Allocator, io: Io, comptime name: []const u8, out: *?CrtFile) Allocator.Error!bool {
 +    if (!comp.homescoopPrebuiltTarget()) return false;
 +    if (comp.compilerRtOptMode() != target_util.defaultCompilerRtOptimizeMode(&comp.root_mod.resolved_target.result))
@@ -62,12 +56,6 @@
 +    out.* = try comp.homescoopPrebuiltCrtFile(gpa, io, dir ++ name) orelse return false;
 +    return true;
 +}
-+
-+/// wasi-libc's C sources (lib/libc/wasi, lib/libc/musl) are an optional
-+/// package on the wasm32-wasi compiler: everything the baseline target links
-+/// is prebuilt. They are used from lib/ when there, else from the
-+/// `<package>-libc-src` package beside the compiler's package; when neither
-+/// has them, building wasi-libc fails with how to install them.
 +fn homescoopFindLibcSrc(comp: *Compilation, io: Io) Allocator.Error!void {
 +    if (builtin.os.tag != .wasi) return;
 +    const sub = "libc" ++ fs.path.sep_str ++ "wasi";
@@ -77,13 +65,19 @@
 +        return;
 +    };
 +    const pkg = fs.path.dirname(lib) orelse lib;
-+    const src = try std.fmt.allocPrint(comp.arena, "{s}-libc-src" ++ fs.path.sep_str ++ "lib", .{pkg});
-+    const probe = try fs.path.join(comp.arena, &.{ src, sub });
-+    if (Io.Dir.cwd().access(io, probe, .{})) |_| {
-+        comp.homescoop_libc_src = src;
-+    } else |_| {
-+        comp.homescoop_libc_src_missing = true;
++    const scope = fs.path.dirname(pkg) orelse "";
++    const name = try comp.arena.print("{s}-libc-src", .{fs.path.basename(pkg)});
++    for ([_][]const u8{
++        try fs.path.join(comp.arena, &.{ pkg, "node_modules", fs.path.basename(scope), name, "lib" }),
++        try fs.path.join(comp.arena, &.{ scope, name, "lib" }),
++    }) |src| {
++        const probe = try fs.path.join(comp.arena, &.{ src, sub });
++        if (Io.Dir.cwd().access(io, probe, .{})) |_| {
++            comp.homescoop_libc_src = src;
++            return;
++        } else |_| {}
 +    }
++    comp.homescoop_libc_src_missing = true;
 +}
 +
  fn get_libc_crt_file(comp: *Compilation, arena: Allocator, basename: []const u8) !Cache.Path {
@@ -96,8 +90,8 @@
      }
  
 +    if (comp.homescoop_libc_src_missing) {
-+        comp.lockAndSetMiscFailure(.wasi_libc_crt_file, "wasi-libc for this target builds from its C sources, which are not installed; " ++
-+            "install them with: pnpm add -g @ai-ecoverse/wasi-zig-libc-src", .{});
++        comp.lockAndSetMiscFailure(.wasi_libc_crt_file, "wasi-libc for this target builds from its C sources, which are missing; " ++
++            "they come with zig, so install it again: pnpm add -g @ai-ecoverse/wasi-zig@" ++ @embedFile("../homescoop_version"), .{});
 +        return error.AlreadyReported;
 +    }
 +
@@ -368,7 +362,7 @@
              "libc",
              "wasi",
              "libc-top-half",
-@@ -1130,3 +1136,16 @@
+@@ -1113,3 +1119,16 @@
      "musl/src/signal/psignal.c",
      "musl/src/string/strsignal.c",
  };

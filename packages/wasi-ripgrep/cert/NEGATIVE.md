@@ -16,21 +16,9 @@ wasi-libc drops the leading slash before it chooses a preopened folder, so `/nam
 
 `"preopenRoot": true` is needed too. With it taken out of 16.0.0-2's manifest, `test/node-kernel.mjs` gets `Capabilities insufficient (os error 76)`, rc 2, for `/rgboth.txt`, `/` and `/tmp/../rgboth.txt`, and `/.ignore` doesn't apply.
 
-### Old kernels
+### Kernels
 
-slicc-kernel 1.34.1 is the oldest kernel that can start this package, not a promise that it follows today's path or user rules. 1.195.3 is the earliest one that passes all controls. Before that, the kernel itself resolves some names with `..` differently, and 16.0.0-1 gets the same names wrong. Five rows on 1.34.1 change from one wrong file to another:
-
-| slicc-kernel | Name | Result | 16.0.0-1 |
-| --- | --- | --- | --- |
-| before 1.195.3 | `/locked/../name`, where the user may not search `/locked` (0700) | reads `/name`, if the user may read that file; should be Permission denied (slicc-kernel#1975) | the same |
-| 1.34.1 | `/tmp/link/../name`, `/link/../name` through a symlink | the file beside the link, not beside its target | the same |
-| 1.34.1 | `/tmp/file/../name`, `/tmp/missing/../name` | `/tmp/name`; should be Not a directory and No such file | the same |
-| 1.34.1 | `/file/../name` and `/missing/../name`, each run in a nested and in a top-level folder: **4 changed rows** | the root's `name`; should be Not a directory and No such file | the working directory's `name`, wrong too |
-| 1.34.1 | `link/../name`, `link` a symlink in a nested working directory: **1 changed row** | the working directory's `name`; should be the one beside the link's target | the root's `name`, wrong too |
-
-1.34.1 has no users, so no permission is involved there. In 445 rows on 1.34.1, 1.132.1 and 1.209.2, no name went from Permission denied to readable, and none that 16.0.0-1 got right is wrong now.
-
-`cert/locked-parent.mjs` pins the first row, as root and as a user: Permission denied on 1.209.2. On the cert kernel, 1.132.1, it records the known result and doesn't count it as a passed permission check. Its other rows check that the folder's own files stay closed to the user. 16.0.0-1 fails it at its first row, `/lockbeside.txt` read from `/lockwalk/sub`.
+The floor is slicc-kernel 1.195.3 since 16.0.0-3 (#2976), the first kernel that passes every row here. Older ones let a user leave a folder it may not search through `..` (slicc-kernel#1975), and before 1.95.0 `rg.wasm` started by its path doesn't get `"preopenRoot"`. `cert/locked-parent.mjs` checks the first as root and as a user. 16.0.0-1 fails it at its first row, `/lockbeside.txt` read from `/lockwalk/sub`.
 
 ### Inherited descriptors
 

@@ -143,6 +143,6 @@ export default async function (ctx) {
   if (has('py-pynacl')) assert.deepEqual(o.pynacl, ['sealed']);
   if (has('py-bcrypt')) assert.deepEqual(o.bcrypt, [true, false]);
   if (has('py-pycparser')) assert.deepEqual(o.pycparser, ['Decl']);
-  if (has('py-pyopenssl')) assert.deepEqual(o.pyopenssl, ['26.4.0', 1024]);
+  if (has('py-pyopenssl')) assert.deepEqual(o.pyopenssl, ['26.5.1', 1024]);
   assert.deepEqual(o.pure, ['1.2.3', 2026, 'Europe/Berlin', true]);
 }

@@ -13,6 +13,7 @@ OUT="$WORK/sqlite3-cli"
 homescoop_fetch "$URL" "$SHA" "$TB"
 if [[ -n "${FORCE:-}" ]]; then rm -rf "$SRC" "$OUT"; fi
 homescoop_extract "$TB" "$SRC"
+homescoop_apply_patches "$SRC"
 test -f "$SRC/sqlite3.c" && test -f "$SRC/shell.c"
 
 SLICC_A="$WORK/libslicc-cli.a"

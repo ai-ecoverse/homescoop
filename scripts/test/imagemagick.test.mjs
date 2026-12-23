@@ -103,9 +103,9 @@ test('imagemagick and imagemagick-heif certs read recipe.yaml for magick -versio
   }
 });
 
-test('OpenJPEG 2.5.4 pin from #1959 stays on both ImageMagick recipes', () => {
+test('both ImageMagick recipes link the OpenJPEG with the fixes no release has', () => {
   for (const dir of [im, heif]) {
-    assert.match(read(dir, 'recipe.yaml'), /@ai-ecoverse\/wasm-openjpeg@2\.5\.4-1/);
+    assert.match(read(dir, 'recipe.yaml'), /@ai-ecoverse\/wasm-openjpeg@2\.5\.4-3/);
   }
 });
 

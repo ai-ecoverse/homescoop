@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-openjpeg",
-  "version": "2.5.4-2",
+  "version": "2.5.4-3",
   "description": "JPEG 2000 image encoding and decoding with OpenJPEG.",
   "license": "BSD-2-Clause",
   "repository": {
@@ -27,6 +27,11 @@
   },
   "homescoop": {
     "recipe": "openjpeg",
-    "upstream": "2.5.4"
+    "upstream": "2.5.4",
+    "patches": [
+      "CVE-2026-107080.patch",
+      "CVE-2026-6192.patch",
+      "TEMP-1153269-522F63.patch"
+    ]
   }
 }

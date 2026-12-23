@@ -410,6 +410,7 @@ const DATED = {
   npm: 'the version\'s entry in time in the packument',
   pypi: 'the earliest upload_time of the version\'s files',
   crate: 'pubtime in the crates.io index, or created_at from its API',
+  cpan: 'the release\'s date in MetaCPAN\'s API',
   'golang-version': 'the release\'s Date in golang/website',
   'python-version': 'release_date in python.org\'s downloads API',
   'ruby-version': 'the release\'s date on ruby-lang.org',

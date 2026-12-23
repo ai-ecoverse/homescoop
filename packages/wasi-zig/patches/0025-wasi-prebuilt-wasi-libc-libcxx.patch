@@ -1,19 +1,19 @@
 --- a/src/Compilation.zig
 +++ b/src/Compilation.zig
-@@ -2614,8 +2614,10 @@
+@@ -2506,8 +2506,10 @@
                  } else if (target.isWasiLibC()) {
                      if (!std.zig.target.canBuildLibC(target)) return diag.fail(.cross_libc_unavailable);
  
--                    comp.queued_jobs.wasi_libc_crt_file[@intFromEnum(wasi_libc.execModelCrtFile(comp.config.wasi_exec_model))] = true;
--                    comp.queued_jobs.wasi_libc_crt_file[@intFromEnum(wasi_libc.CrtFile.libc_a)] = true;
+-                    comp.queued_jobs.wasi_libc_crt_file[@backingInt(wasi_libc.execModelCrtFile(comp.config.wasi_exec_model))] = true;
+-                    comp.queued_jobs.wasi_libc_crt_file[@backingInt(wasi_libc.CrtFile.libc_a)] = true;
 +                    if (!try comp.homescoopUsePrebuiltWasiLibc(gpa, io)) {
-+                        comp.queued_jobs.wasi_libc_crt_file[@intFromEnum(wasi_libc.execModelCrtFile(comp.config.wasi_exec_model))] = true;
-+                        comp.queued_jobs.wasi_libc_crt_file[@intFromEnum(wasi_libc.CrtFile.libc_a)] = true;
++                        comp.queued_jobs.wasi_libc_crt_file[@backingInt(wasi_libc.execModelCrtFile(comp.config.wasi_exec_model))] = true;
++                        comp.queued_jobs.wasi_libc_crt_file[@backingInt(wasi_libc.CrtFile.libc_a)] = true;
 +                    }
                  } else if (target.isMinGW()) {
                      if (!std.zig.target.canBuildLibC(target)) return diag.fail(.cross_libc_unavailable);
  
-@@ -2634,7 +2636,9 @@
+@@ -2526,7 +2528,9 @@
              if (comp.wantBuildLibUnwindFromSource()) {
                  comp.queued_jobs.libunwind = true;
              }
@@ -24,17 +24,10 @@
                  comp.queued_jobs.libcxx = true;
                  comp.queued_jobs.libcxxabi = true;
              }
-@@ -7332,6 +7336,71 @@
+@@ -7222,6 +7226,60 @@
      try std.testing.expectEqual(FileExt.zig, classifyFileExt("foo.zig"));
  }
  
-+/// homescoop: the wasm32-wasi compiler (SLICC) ships wasi-libc and libc++ /
-+/// libc++abi prebuilt for its native target, as Zig itself builds them, in
-+/// lib/prebuilt/wasm32-wasi/. Building them takes minutes there (hundreds of C
-+/// files) and re-validating their cache entries costs every link seconds, so a
-+/// matching target links the shipped archives instead: wasm32-wasi-musl, the
-+/// baseline CPU, single-threaded, static, non-PIC, linked by LLD. Anything else
-+/// builds from source as usual.
 +fn homescoopPrebuiltTarget(comp: *const Compilation) bool {
 +    if (builtin.os.tag != .wasi) return false;
 +    const target = &comp.root_mod.resolved_target.result;
@@ -44,9 +37,6 @@
 +    return !comp.config.any_non_single_threaded and !comp.config.pie and !comp.config.shared_memory and
 +        comp.config.link_mode == .static and comp.config.use_lld;
 +}
-+
-+/// A prebuilt archive or object under lib/, held open as its own "lock" (what a
-+/// cache-built CrtFile holds), or null when it is not shipped.
 +fn homescoopPrebuiltCrtFile(comp: *Compilation, gpa: Allocator, io: Io, sub_path: []const u8) Allocator.Error!?CrtFile {
 +    const file = comp.dirs.zig_lib.handle.openFile(io, sub_path, .{}) catch return null;
 +    return .{
@@ -59,7 +49,7 @@
 +    if (!comp.homescoopPrebuiltTarget()) return false;
 +    const crt_name = wasi_libc.execModelCrtFileFullName(comp.config.wasi_exec_model);
 +    const dir = "prebuilt" ++ fs.path.sep_str ++ "wasm32-wasi" ++ fs.path.sep_str;
-+    const crt_path = try std.fmt.allocPrint(gpa, dir ++ "{s}", .{crt_name});
++    const crt_path = try gpa.print(dir ++ "{s}", .{crt_name});
 +    defer gpa.free(crt_path);
 +    var crt = try comp.homescoopPrebuiltCrtFile(gpa, io, crt_path) orelse return false;
 +    var libc = try comp.homescoopPrebuiltCrtFile(gpa, io, dir ++ "libc.a") orelse {
@@ -79,7 +69,6 @@
 +
 +fn homescoopUsePrebuiltLibCxx(comp: *Compilation, gpa: Allocator, io: Io) Allocator.Error!bool {
 +    if (!comp.homescoopPrebuiltTarget()) return false;
-+    // Zig builds libc++ in the compiler-rt optimize mode; only Debug's default ships.
 +    if (comp.compilerRtOptMode() != target_util.defaultCompilerRtOptimizeMode(&comp.root_mod.resolved_target.result))
 +        return false;
 +    const dir = "prebuilt" ++ fs.path.sep_str ++ "wasm32-wasi" ++ fs.path.sep_str;

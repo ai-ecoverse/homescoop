@@ -72,7 +72,7 @@ export default async function (ctx) {
   };
 
   let r = await ok(['zig', 'version'], R);
-  assert.equal(r.stdout, '0.16.0\n');
+  assert.equal(r.stdout, '0.17.1\n');
 
   await ok(['zig', 'build-exe', 'hello.zig', '-target', 'wasm32-wasi', '-OReleaseSmall'], `${R}/hello`);
   r = await run([`${R}/hello/hello.wasm`], { cwd: `${R}/hello` });

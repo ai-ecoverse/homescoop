@@ -21,6 +21,11 @@ def main() -> None:
         default=[],
         help="an extra -Clink-arg for the wasm32-wasip1-threads host (rustc.wasm's link)",
     )
+    parser.add_argument(
+        "--library-path",
+        type=Path,
+        help="a directory searched for libc.a before the sysroot's (rustc.wasm's link)",
+    )
     args = parser.parse_args()
     sdk = args.wasi_sdk.resolve(strict=True)
     sysroot = sdk / "share/wasi-sysroot"
@@ -39,6 +44,7 @@ def main() -> None:
         llvm_config = args.llvm_config.resolve(strict=True)
         host_llvm = f'llvm-config = "{llvm_config}"\n'
     extra_link = "".join(f'  "-Clink-arg={a}",\n' for a in args.link_arg)
+    library_path = f'  "-Lnative={args.library_path.resolve(strict=True)}",\n' if args.library_path else ""
     config = f'''profile = "compiler"
 change-id = "ignore"
 
@@ -87,7 +93,7 @@ codegen-backends = ["llvm"]
 # libdl supplies the dlopen stubs that LLVM DynamicLibrary references.
 linker = "{host_linker}"
 rustflags = [
-  "-Clink-self-contained=no",
+{library_path}  "-Clink-self-contained=no",
   "-Clink-arg=--sysroot={sysroot}",
   "-Clink-arg=-pthread",
   "-Clink-arg=-lc++abi",
