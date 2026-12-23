@@ -423,7 +423,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-newrelic | `newrelic/newrelic-cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
-| wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 21.x only until wasi-zig moves |
+| wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 22.x only until wasi-zig moves |
 | wasi-typescript | npm `typescript` | microsoft/typescript-go is archived; a bump also moves `source.url` to microsoft/TypeScript |
 | wasi-zig | `ziglang.org/download/index.json` | `custom.zig`: Zig left GitHub after 0.15; no automerge |
 | which | `mirrors.kernel.org/gnu/which/` | `custom.which` (directory listing): savannah has no tags |

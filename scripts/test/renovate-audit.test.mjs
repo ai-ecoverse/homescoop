@@ -286,13 +286,13 @@ test('less takes only versions released for general use, from 713 on (CVE-2026-1
   assert.equal(rule('matchDepNames', 'gwsw/less').allowedVersions, '>=713');
 });
 
-test('wasi-llvm reads llvmorg tags and stays on 21.x, picocom\'s months are versions, unkernel\'s builds are offered', () => {
+test('wasi-llvm reads llvmorg tags and stays on 22.x, picocom\'s months are versions, unkernel\'s builds are offered', () => {
   const llvm = pin('llvm/llvm-project');
-  const tags = ['llvmorg-23.1.8', 'llvmorg-22.1.0-rc1', 'llvmorg-21.1.8', 'llvmorg-21-init'];
+  const tags = ['llvmorg-23.1.8', 'llvmorg-22.1.8', 'llvmorg-22.1.0-rc1', 'llvmorg-21.1.8', 'llvmorg-21-init'];
   const read = tags.map((t) => new RegExp(llvm.extractVersion).exec(t)?.groups.version).filter(Boolean);
-  assert.deepEqual(read, ['23.1.8', '21.1.8']);
+  assert.deepEqual(read, ['23.1.8', '22.1.8', '21.1.8']);
   const allowed = new RegExp(rule('matchDepNames', 'llvm/llvm-project').allowedVersions.slice(1, -1));
-  assert.deepEqual(read.filter((v) => allowed.test(v)), ['21.1.8']);
+  assert.deepEqual(read.filter((v) => allowed.test(v)), ['22.1.8']);
   const picocom = pin('wsakernel/picocom');
   assert.match(picocom.versioning, /^regex:/);
   assert.deepEqual({ ...new RegExp(picocom.versioning.slice('regex:'.length)).exec(picocom.currentValue).groups }, { major: picocom.currentValue.slice(0, 4), minor: picocom.currentValue.slice(5) });
