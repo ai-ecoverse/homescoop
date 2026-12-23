@@ -19,7 +19,7 @@ so on a kernel between the two it claimed support its Python doesn't
 (homescoop#2440, homescoop#2441).
 
 ```bash
-pnpm add -g @ai-ecoverse/wasi-uv
+pnpm add -g @ai-ecoverse/wasi-uv@0.13.16-1
 uv venv && uv pip install requests && uv run python -c 'import requests'
 uv init demo && cd demo && uv add idna && uv run demo
 uvx --from charset-normalizer normalizer file.txt   # uvx is uv tool run, as upstream's
@@ -83,7 +83,7 @@ Limits in seven:
 `uvx` (since 0.13.1-4, homescoop#771) is the same `uv.wasm` with `tool uvx`
 in front, as upstream's `uvx` binary does: `uvx <command>` and
 `uvx --from <package> <command>` run a package's command in a cached tool
-environment, and `uvx --version` prints `uvx 0.13.15`. Only tools that are
+environment, and `uvx --version` prints `uvx 0.13.16`. Only tools that are
 pure Python (or have a `wasi_0_0_0_wasm32` build) run: ruff, for example,
 ships native wheels and a Rust sdist only, so `uvx ruff` can't install it
 (homescoop#1486).

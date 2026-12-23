@@ -3,6 +3,7 @@ import { appendFileSync, existsSync, readFileSync, readdirSync, realpathSync } f
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { auditAdvisories, compareUpstream, components, pinKey, spelled } from './advisories.mjs';
 import { compareVersions } from './npm-parity.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -13,18 +14,6 @@ export const TRACKED_SINCE = '2026-12-22';
 const PATIENCE = 30;
 const CRATES_IO = 'registry+https://github.com/rust-lang/crates.io-index';
 const DAY = 864e5;
-
-const OSV_REPO = {
-  bind9: 'isc-projects/bind9',
-  freetype: 'freetype/freetype',
-  gnupg: 'gpg/gnupg',
-  libgcrypt: 'gpg/libgcrypt',
-  libksba: 'gpg/libksba',
-  openssh: 'openssh/openssh-portable',
-  ruby: 'ruby/ruby',
-  rust: 'rust-lang/rust',
-  'sqlite-amalgamation': 'sqlite/sqlite',
-};
 
 export const PRERELEASE_OK = {
   'vi/websocat': 'websocat 4 has only alphas, and Renovate offers the next alpha and 4.0.0 itself',
@@ -88,6 +77,7 @@ export const NOT_TRACKED = {
   '*/toolchain.wasix_sysroot': 'our own package; its builder moves the pin',
   '*/toolchain.zig': 'the cross-compiler of two small native modules, moved by hand',
   'boxedwine/toolchain.emsdk_release': 'the hash of the tracked toolchain.emsdk',
+  'wasi-zig/toolchain.libc-src': 'our own wasi-zig-libc-src; build.sh refuses one of another Zig version',
   'kido/toolchain.rust': 'the Rust that built kido-wasm\'s own release',
   'kido-guest-agent/toolchain.rust': 'only for rust-lld, a build tool',
   'wasi-biome/toolchain.rust': 'the version biome\'s rust-toolchain.toml names',
@@ -266,19 +256,6 @@ export function waits(newer, now, since = Date.parse(TRACKED_SINCE)) {
   return { version: ready.at(-1).version, days: Math.floor((now - Math.min(...ready.map((r) => r.from))) / DAY) };
 }
 
-export function osvQuery({ depName, datasource }, version) {
-  const repo = /^github-/.test(datasource) ? depName : OSV_REPO[depName];
-  if (!repo) return null;
-  const spelled = depName === 'sqlite-amalgamation' ? [version.slice(0, 1), version.slice(1, 3), version.slice(3, 5)].map(Number).join('.') : version;
-  return { version: spelled, package: { name: `https://github.com/${repo}`, ecosystem: 'GIT' } };
-}
-
-async function osv(query) {
-  const res = await fetch('https://api.osv.dev/v1/query', { method: 'POST', body: JSON.stringify(query) });
-  if (!res.ok) throw new Error(`api.osv.dev answered ${res.status}`);
-  return ((await res.json()).vulns ?? []).map((v) => v.id);
-}
-
 export function lockfiles(dir = root) {
   const own = readdirSync(join(dir, 'packages')).filter((p) => existsSync(join(dir, 'packages', p, 'Cargo.lock')) && !/^builder:\s*["']?retired\b/m.test(readFileSync(join(dir, 'packages', p, 'recipe.yaml'), 'utf8')));
   return [['crates', 'crates/Cargo.lock'], ...own.sort().map((p) => [p, `packages/${p}/Cargo.lock`])].map(([name, file]) => ({ name, file, text: readFileSync(join(dir, file), 'utf8') }));
@@ -301,7 +278,7 @@ function fixOf(vuln, { name, version }) {
 
 const acceptedAdvisories = () => JSON.parse(readFileSync(join(root, 'scripts/accepted-advisories.json'), 'utf8'));
 
-export async function auditCrates(locks, api = osvApi, accepted = acceptedAdvisories()) {
+export async function auditCrates(locks, api = osvApi, accepted = acceptedAdvisories().filter((a) => a.lockfile)) {
   const [crates, unchecked] = [[], []];
   const found = new Set();
   const key = (...parts) => JSON.stringify(parts);
@@ -340,37 +317,22 @@ export async function auditCrates(locks, api = osvApi, accepted = acceptedAdviso
   return { checked, accepted: [...found].filter((k) => listed.has(k)).length, crates, stale, unchecked };
 }
 
-export async function held(dep, newer, now, ask = osv) {
-  if (!newer?.length) return {};
-  const next = newer.at(-1).version;
-  const query = osvQuery(dep, dep.currentValue);
-  let security = null;
-  if (query) {
-    const [have, then] = await Promise.all([ask(query), ask(osvQuery(dep, next))]);
-    const fixed = have.filter((id) => !then.includes(id));
-    if (fixed.length) security = `${dep.currentValue} has ${fixed.join(', ')}; ${next} doesn't, and waits for a tick on the dashboard`;
-  }
-  const wait = waits(newer, now);
-  return { security, waiting: wait && wait.days > PATIENCE ? `${wait.version} is ready; an update has waited ${wait.days} days for a tick on the dashboard` : null };
+export function held(newer, now) {
+  const wait = waits(newer ?? [], now);
+  return wait && wait.days > PATIENCE ? `${wait.version} is ready; an update has waited ${wait.days} days for a tick on the dashboard` : null;
 }
 
-export async function audit(deps, look, { width = 8, now = Date.now(), ask = osv, again = async () => {} } = {}) {
+export async function audit(deps, look, { width = 8, now = Date.now(), again = async () => {}, later = new Map() } = {}) {
   const problems = new Array(deps.length);
-  const lines = { security: [], waiting: [] };
+  const waiting = [];
   let checked = 0;
   let next = 0;
   const check = async (at) => {
     const seen = await look(deps[at]);
     if (seen.disabled) return false;
     problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
-    if (problems[at]) return true;
-    try {
-      const { security, waiting } = await held({ ...deps[at], ...seen.source }, seen.newer, now, ask);
-      lines.security[at] = security;
-      lines.waiting[at] = waiting;
-    } catch (err) {
-      problems[at] = `couldn't ask OSV about its vulnerabilities: ${err.message}`;
-    }
+    if (seen.later) later.set(pinKey(deps[at]), seen.later);
+    if (!problems[at]) waiting[at] = held(seen.newer, now);
     return true;
   };
   await Promise.all(Array.from({ length: width }, async () => {
@@ -385,10 +347,10 @@ export async function audit(deps, look, { width = 8, now = Date.now(), ask = osv
   };
   const findings = named(problems);
   if (!checked) findings.push({ name: 'renovate.json', problem: 'no pin was checked' });
-  return { checked, findings, security: named(lines.security), waiting: named(lines.waiting) };
+  return { checked, findings, waiting: named(waiting) };
 }
 
-const count = ({ findings, security = [], waiting = [], crates = [], stale = [], unchecked = [] }) => findings.length + security.length + waiting.length + crates.length + stale.length + unchecked.length;
+const count = ({ findings, security = [], unfixed = [], waiting = [], crates = [], stale = [], unchecked = [] }) => findings.length + security.length + unfixed.length + waiting.length + crates.length + stale.length + unchecked.length;
 
 export function workedOn({ name }, prs) {
   const [, recipe, dep] = /^(\S+) \((.*)\)$/.exec(name) ?? [];
@@ -402,7 +364,7 @@ export function plan(report, open, run, prs = []) {
   const idle = (list = []) => list.filter((f) => !workedOn(f, prs).length);
   const going = new Map([...(report?.security ?? []), ...(report?.waiting ?? []), ...(report?.crates ?? [])].map((f) => [f.name, workedOn(f, prs)]).filter(([, by]) => by.length));
   const body = report
-    ? `${section('Security fixes that wait for a tick', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${section('Known vulnerabilities that no release fixes yet, so there is nothing to update to', report.unfixed)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -469,7 +431,9 @@ async function renovate(dir) {
       try {
         const res = await getPkgReleases(depConfig);
         const newer = res?.releases?.length ? await newerThan(depConfig, res, versioning) : [];
-        return { ...seen, source: { depName: depConfig.depName, datasource: depConfig.datasource }, newer, releases: res?.releases, archived: await archivedRepo(depConfig) };
+        const { currentValue } = depConfig;
+        const later = (res?.releases ?? []).filter((r) => r.isStable !== false && versioning.isVersion(r.version) && versioning.isStable(r.version) && versioning.isVersion(currentValue) && versioning.isGreaterThan(r.version, currentValue)).map((r) => r.version).sort((a, b) => versioning.sortVersions(a, b));
+        return { ...seen, newer, later, releases: res?.releases, archived: await archivedRepo(depConfig) };
       } catch (err) {
         return { ...seen, error: String(err.err?.message ?? err.message).split('\n')[0] };
       }
@@ -503,20 +467,28 @@ async function main(argv) {
     process.exit(2);
   }
   const { pins: deps, look, again } = await renovate(dir);
-  const report = await audit(deps, look, { again });
+  const later = new Map();
+  const report = await audit(deps, look, { again, later });
+  const newer = (c) => later.get(c.key)?.map((v) => spelled(c.dep, v)) ?? [...later].filter(([key]) => JSON.parse(key)[1] === c.dep).flatMap(([, list]) => list).map((v) => spelled(c.dep, v)).filter((v) => compareUpstream(v, c.version) > 0).sort(compareUpstream);
+  const all = acceptedAdvisories();
+  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories(components(deps), {
+    config: JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8')),
+    accepted: all.filter((a) => a.package),
+    later: (c) => (later.has(c.key) || newer(c).length ? newer(c) : undefined),
+  });
   const { checked: locked, accepted, ...rust } = await auditCrates(lockfiles());
-  Object.assign(report, rust);
+  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...rust.unchecked] });
   report.findings.push(...untracked(JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'))));
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);
   const dashboard = option('--dashboard');
   if (dashboard) report.findings.push(...blocked(readFileSync(dashboard, 'utf8')));
-  for (const f of [...report.security, ...report.waiting, ...report.crates, ...report.stale, ...report.unchecked, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
+  for (const f of [...report.security, ...report.unfixed, ...report.waiting, ...report.crates, ...report.stale, ...report.unchecked, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `report=${JSON.stringify(report)}\n`);
   if (count(report)) {
-    console.log(`renovate-audit: FAIL ${count(report)} problem(s), ${report.checked} pins and ${locked} crates checked, ${accepted} advisories accepted`);
+    console.log(`renovate-audit: FAIL ${count(report)} problem(s), ${report.checked} pins, ${programs} programs and libraries and ${locked} crates checked, ${accepted + known} advisories accepted`);
     process.exitCode = 1;
-  } else console.log(`renovate-audit: PASS ${report.checked} pins and ${locked} crates, ${accepted} advisories accepted`);
+  } else console.log(`renovate-audit: PASS ${report.checked} pins, ${programs} programs and libraries and ${locked} crates, ${accepted + known} advisories accepted`);
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) await main(process.argv.slice(2));

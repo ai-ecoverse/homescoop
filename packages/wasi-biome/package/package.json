@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-biome",
-  "version": "2.6.11-1",
+  "version": "2.6.11-2",
   "description": "Biome, the formatter and linter for JavaScript, TypeScript, JSON and CSS, for SLICC.",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -27,6 +27,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "engines": {
+    "slicc-kernel": ">=1.195.3"
+  },
   "homescoop": {
     "recipe": "wasi-biome",
     "upstream": "2.6.11",
@@ -39,7 +42,8 @@
     "abi": "wasi",
     "commands": {
       "biome": {
-        "wasm": "bin/biome.wasm"
+        "wasm": "bin/biome.wasm",
+        "preopenRoot": true
       }
     }
   }

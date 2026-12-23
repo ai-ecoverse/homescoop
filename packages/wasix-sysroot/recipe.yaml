@@ -56,3 +56,8 @@ about:
     code, git master 7813e9119eb5fe681b6750b8a033a0490bca0941 (patches/). No
     new import: the floor stays >=1.195.29. Prelinked commands get it at
     their next relink.
+    Since -49, execv and execl pass the current environment, as musl does
+    (before, the new program got the one the process had started with), and a
+    null environment is an empty one in every exec function and posix_spawn.
+    No new import: the floor stays >=1.195.29. Prelinked commands get it at
+    their next relink.

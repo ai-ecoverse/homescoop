@@ -1,31 +1,11 @@
 --- a/lib/std/Io/Threaded.zig
 +++ b/lib/std/Io/Threaded.zig
-@@ -176,6 +176,18 @@
-             return .{ .value = args.vector[0] };
-         }
-     },
-+    // homescoop: keep argv0 slot for executablePath, but WASI Args.Vector is
-+    // void (no libc) — do not index args.vector (breaks process.Init for users).
-+    .wasi => struct {
-+        value: ?[*:0]const u8,
-+
-+        pub const empty: Argv0 = .{ .value = null };
-+
-+        pub fn init(args: process.Args) Argv0 {
-+            _ = args;
-+            return .{ .value = null };
-+        }
-+    },
-     else => struct {
-         pub const empty: Argv0 = .{};
- 
-@@ -2708,6 +2720,143 @@
+@@ -2799,6 +2799,139 @@
      b.submitted = .{ .head = .none, .tail = .none };
  }
  
 +fn batchAwaitConcurrentWasi(t: *Threaded, b: *Io.Batch, timeout: Io.Timeout) Io.Batch.AwaitConcurrentError!void {
 +    const wasi = std.os.wasi;
-+    // userdata = batch OptionalIndex as u32; CLOCK uses maxInt(u32) sentinel
 +    const clock_ud: u64 = std.math.maxInt(u32);
 +    var subs: [poll_buffer_len + 1]wasi.subscription_t = undefined;
 +    var events: [poll_buffer_len + 1]wasi.event_t = undefined;
@@ -37,24 +17,23 @@
 +            switch (submission.operation) {
 +                .file_read_streaming => |o| {
 +                    subs[n] = .{
-+                        .userdata = @intFromEnum(index),
++                        .userdata = @backingInt(index),
 +                        .u = .{ .tag = .FD_READ, .u = .{ .fd_read = .{ .fd = o.file.handle } } },
 +                    };
 +                    n += 1;
 +                },
 +                .file_write_streaming => |o| {
 +                    subs[n] = .{
-+                        .userdata = @intFromEnum(index),
++                        .userdata = @backingInt(index),
 +                        .u = .{ .tag = .FD_WRITE, .u = .{ .fd_write = .{ .fd = o.file.handle } } },
 +                    };
 +                    n += 1;
 +                },
-+                .device_io_control, .net_receive => {},
++                .device_io_control, .net_receive, .net_send, .net_read, .net_write => {},
 +            }
 +            index = submission.node.next;
 +        }
 +    }
-+    // No pollable fds (or only unsupported ops): blocking operate on everything.
 +    if (n == 0) {
 +        var tail_index = b.completed.tail;
 +        defer b.completed.tail = tail_index;
@@ -74,7 +53,6 @@
 +        b.submitted = .{ .head = .none, .tail = .none };
 +        return;
 +    }
-+    // Single ready path with no timeout: blocking read (no poll needed).
 +    if (n == 1 and timeout == .none and b.completed.head == .none) {
 +        const index = b.submitted.head;
 +        const storage = &b.storage[index.toIndex()];
@@ -125,8 +103,7 @@
 +                        if (!any and b.completed.head == .none) return error.Timeout;
 +                        continue;
 +                    }
-+                    const index: Io.Operation.OptionalIndex = @enumFromInt(@as(u32, @intCast(ev.userdata)));
-+                    // Unlink from submitted list
++                    const index: Io.Operation.OptionalIndex = @fromBackingInt(@as(u32, @intCast(ev.userdata)));
 +                    var prev: Io.Operation.OptionalIndex = .none;
 +                    var cur = b.submitted.head;
 +                    while (cur != .none) {
@@ -141,7 +118,7 @@
 +                        }
 +                        prev = cur;
 +                        cur = next;
-+                    } else continue; // already completed
++                    } else continue;
 +                    const storage = &b.storage[index.toIndex()];
 +                    const result = try operate(t, storage.submission.operation);
 +                    switch (b.completed.tail) {
@@ -163,53 +140,35 @@
  fn batchAwaitConcurrent(userdata: ?*anyopaque, b: *Io.Batch, timeout: Io.Timeout) Io.Batch.AwaitConcurrentError!void {
      const t: *Threaded = @ptrCast(@alignCast(userdata));
      if (is_windows) {
-@@ -2734,8 +2883,8 @@
+@@ -2825,8 +2958,7 @@
          return;
      }
      if (native_os == .wasi) {
 -        // TODO call poll_oneoff
 -        return error.ConcurrencyUnavailable;
-+        // homescoop: poll_oneoff over pipe fds (MultiReader / zigProcessUpdate)
 +        return batchAwaitConcurrentWasi(t, b, timeout);
      }
      if (!have_poll) return error.ConcurrencyUnavailable;
      var poll_buffer: [poll_buffer_len]posix.pollfd = undefined;
-@@ -10410,6 +10559,13 @@
-             }
-             return error.FileNotFound;
-         },
-+        .wasi => {
-+            // homescoop: argv[0] / no /proc/self/exe
-+            const argv0 = std.mem.span(t.argv0.value orelse return error.OperationUnsupported);
-+            if (argv0.len > out_buffer.len) return error.NameTooLong;
-+            @memcpy(out_buffer[0..argv0.len], argv0);
-+            return argv0.len;
-+        },
-         .windows => {
-             // If ImagePathName is a symlink, then it will contain the path of the
-             // symlink, not the path that the symlink points to. We want the path
-@@ -14849,7 +15005,9 @@
+@@ -15364,7 +15496,8 @@
  }
  
  const processSpawn = switch (native_os) {
--    .wasi, .emscripten, .ios, .tvos, .visionos, .watchos => processSpawnUnsupported,
-+    // homescoop: wasix_32v1 only when root.homescoop_wasix
-+    .wasi => if ((@hasDecl(@import("root"), "homescoop_wasix") and @import("root").homescoop_wasix)) processSpawnWasix else processSpawnUnsupported,
-+    .emscripten, .ios, .tvos, .visionos, .watchos => processSpawnUnsupported,
+-    .wasi, .emscripten, .tvos, .watchos => processSpawnUnsupported,
++    .wasi => if (process.can_spawn) processSpawnWasix else processSpawnUnsupported,
++    .emscripten, .tvos, .watchos => processSpawnUnsupported,
      .windows => processSpawnWindows,
+     .driverkit, .ios, .maccatalyst, .macos, .visionos => processSpawnDarwin,
      else => processSpawnPosix,
- };
-@@ -14860,6 +15018,206 @@
+@@ -15376,6 +15509,196 @@
      return error.OperationUnsupported;
  }
  
-+// homescoop: WASIX spawn (wasix_32v1) — used by zig run / zig build on SLICC
 +fn processSpawnWasix(userdata: ?*anyopaque, options: process.SpawnOptions) process.SpawnError!process.Child {
 +    const t: *Threaded = @ptrCast(@alignCast(userdata));
 +    const wasix = std.os.wasix;
 +    if (options.argv.len == 0) return error.FileNotFound;
 +
-+    // Create pipes before the arena so errdefers are independent of it.
 +    const stdin_pipe: [2]posix.fd_t = switch (options.stdin) {
 +        .pipe => try pipe2(.{}),
 +        else => .{ -1, -1 },
@@ -231,7 +190,7 @@
 +    const arena = arena_allocator.allocator();
 +
 +    const argv_z = try arena.alloc([*:0]const u8, options.argv.len);
-+    for (options.argv, 0..) |arg, i| argv_z[i] = (try arena.dupeZ(u8, arg)).ptr;
++    for (options.argv, 0..) |arg, i| argv_z[i] = (try arena.dupeSentinel(u8, arg, 0)).ptr;
 +
 +    var envs_ptr: ?[*]const [*:0]const u8 = null;
 +    var envs_len: usize = 0;
@@ -245,14 +204,11 @@
 +    }
 +
 +    const dev_null = "/dev/null";
-+    // rights_t as u64 for SpawnFdOp.fs_rights_base (SLICC only checks WRITE bit)
 +    const null_rights: u64 = @bitCast(std.os.wasi.rights_t{ .FD_READ = true, .FD_WRITE = true });
 +
 +    var ops: std.ArrayList(wasix.SpawnFdOp) = .empty;
 +    defer ops.deinit(arena);
 +
-+    // Child fd table: pipe ends /dev/null / inherited → 0/1/2.
-+    // Parent keeps the opposite pipe ends as Child.stdin/stdout/stderr.
 +    switch (options.stdin) {
 +        .pipe => {
 +            try ops.append(arena, .close(stdin_pipe[1]));
@@ -260,7 +216,7 @@
 +            if (stdin_pipe[0] != 0) try ops.append(arena, .close(stdin_pipe[0]));
 +        },
 +        .ignore => try ops.append(arena, .{
-+            .cmd = @intFromEnum(wasix.SpawnFdOpCmd.open),
++            .cmd = @backingInt(wasix.SpawnFdOpCmd.open),
 +            .fd = 0,
 +            .path = dev_null.ptr,
 +            .path_len = dev_null.len,
@@ -277,7 +233,7 @@
 +            if (stdout_pipe[1] != 1) try ops.append(arena, .close(stdout_pipe[1]));
 +        },
 +        .ignore => try ops.append(arena, .{
-+            .cmd = @intFromEnum(wasix.SpawnFdOpCmd.open),
++            .cmd = @backingInt(wasix.SpawnFdOpCmd.open),
 +            .fd = 1,
 +            .path = dev_null.ptr,
 +            .path_len = dev_null.len,
@@ -294,7 +250,7 @@
 +            if (stderr_pipe[1] != 2) try ops.append(arena, .close(stderr_pipe[1]));
 +        },
 +        .ignore => try ops.append(arena, .{
-+            .cmd = @intFromEnum(wasix.SpawnFdOpCmd.open),
++            .cmd = @backingInt(wasix.SpawnFdOpCmd.open),
 +            .fd = 2,
 +            .path = dev_null.ptr,
 +            .path_len = dev_null.len,
@@ -343,13 +299,10 @@
 +        else => return error.Unexpected,
 +    }
 +
-+    // Parent closes child-side ends.
 +    if (options.stdin == .pipe) closeFd(stdin_pipe[0]);
 +    if (options.stdout == .pipe) closeFd(stdout_pipe[1]);
 +    if (options.stderr == .pipe) closeFd(stderr_pipe[1]);
 +
-+    // Assign Files with plain statements — wasm backend has mishandled
-+    // optional aggregate `if` exprs inside struct init (stdin stayed null).
 +    var child: process.Child = .{
 +        .id = pid,
 +        .thread_handle = {},
@@ -386,19 +339,17 @@
 +            else => |err| return posix.unexpectedErrno(err),
 +        }
 +    }
-+    // homescoop: map proc_join to real Child.Term (signal_t, not void posix.SIG)
-+    return switch (@as(wasix.JoinStatusTag, @enumFromInt(status.tag))) {
++    return switch (@as(wasix.JoinStatusTag, @fromBackingInt(status.tag))) {
 +        .nothing => .{ .unknown = 0 },
 +        .exit_normal => .{ .exited = @truncate(status.exit_code) },
-+        .exit_signal => .{ .signal = @enumFromInt(status.signal) },
-+        .stopped => .{ .stopped = @enumFromInt(status.signal) },
++        .exit_signal => .{ .signal = @fromBackingInt(status.signal) },
++        .stopped => .{ .stopped = @fromBackingInt(status.signal) },
 +    };
 +}
 +
 +fn childKillWasix(child: *process.Child) void {
 +    const wasix = std.os.wasix;
 +    const pid = child.id orelse return;
-+    // WASI SIGTERM = 15
 +    _ = wasix.proc_signal(pid, 15);
 +    _ = childWaitWasix(child) catch {};
 +}
@@ -406,7 +357,7 @@
  const Spawned = struct {
      pid: posix.pid_t,
      err_fd: posix.fd_t,
-@@ -15125,20 +15483,23 @@
+@@ -15656,20 +15979,21 @@
  }
  
  fn childWait(userdata: ?*anyopaque, child: *process.Child) process.Child.WaitError!process.Child.Term {
@@ -415,7 +366,7 @@
      _ = t;
      switch (native_os) {
          .windows => return childWaitWindows(child),
-+        .wasi => if (comptime (@hasDecl(@import("root"), "homescoop_wasix") and @import("root").homescoop_wasix)) return childWaitWasix(child) else unreachable,
++        .wasi => if (process.can_spawn) return childWaitWasix(child) else unreachable,
          else => return childWaitPosix(child),
      }
  }
@@ -425,19 +376,16 @@
      const t: *Threaded = @ptrCast(@alignCast(userdata));
      if (is_windows) {
          childKillWindows(t, child, 1) catch childCleanupWindows(child);
-+    } else if (comptime native_os == .wasi and (@hasDecl(@import("root"), "homescoop_wasix") and @import("root").homescoop_wasix)) {
-+        childKillWasix(child);
 +    } else if (native_os == .wasi) {
-+        unreachable;
++        if (process.can_spawn) childKillWasix(child) else unreachable;
      } else {
          childKillPosix(child) catch {};
          childCleanupPosix(child);
-@@ -17875,6 +18236,16 @@
+@@ -18991,6 +19315,15 @@
  pub fn pipe2(flags: posix.O) PipeError![2]posix.fd_t {
      var fds: [2]posix.fd_t = undefined;
  
-+    // homescoop: WASIX pipe only when opted in (else preview1 programs stay pure)
-+    if (comptime native_os == .wasi and (@hasDecl(@import("root"), "homescoop_wasix") and @import("root").homescoop_wasix)) {
++    if (native_os == .wasi and process.can_spawn) {
 +        switch (std.os.wasix.fd_pipe(&fds[0], &fds[1])) {
 +            .SUCCESS => return fds,
 +            .NFILE => return error.SystemFdQuotaExceeded,
