@@ -181,7 +181,7 @@ old = json.loads(committed.read_text()) if committed.exists() else {}
 parts = ver.split(".")
 npm_ver = old.get("version") or (f"{ver}.0-1" if len(parts) == 2 else f"{ver}-1")
 deps = old.get("dependencies") or {
-    "@ai-ecoverse/wasix-autoconf": "2.72.0-13",
+    "@ai-ecoverse/wasix-autoconf": "2.73.0-1",
     "@ai-ecoverse/wasix-perl": "5.42.0-24",
 }
 am_env = {
@@ -201,7 +201,7 @@ pkg = {
     "name": "@ai-ecoverse/wasix-automake",
     "version": npm_ver,
     "description": "GNU Automake, which writes the Makefile.in templates that build software.",
-    "license": "GPL-2.0-or-later",
+    "license": "GPL-3.0-or-later",
     "repository": {"type": "git", "url": "git+https://github.com/ai-ecoverse/homescoop.git", "directory": "packages/wasix-automake/package"},
     "files": ["README.md", "LICENSE", "bin", "share"],
     "publishConfig": {"access": "public"},

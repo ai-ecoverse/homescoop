@@ -1,5 +1,5 @@
 const PKG = '/node_modules/@ai-ecoverse/wasix-automake';
-const SCRIPTS = ['automake', 'automake-1.17', 'aclocal', 'aclocal-1.17'];
+const SCRIPTS = ['automake', 'automake-1.20', 'aclocal', 'aclocal-1.20'];
 const HOST = [/\/bin\/bash\b/, /\/home\/runner\b/, /homescoop-work/, /\.homescoop-out/, /\/Users\//, /\/opt\/homebrew\b/];
 
 export default async function (ctx) {
