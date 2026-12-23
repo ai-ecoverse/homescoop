@@ -1,22 +1,22 @@
---- a/lib/std/Build/Step/Run.zig
-+++ b/lib/std/Build/Step/Run.zig
-@@ -769,6 +769,7 @@
+--- a/lib/compiler/Maker/Step/Run.zig
++++ b/lib/compiler/Maker/Step/Run.zig
+@@ -2894,6 +2894,7 @@
      const child_cwd_rel: []const u8 = rel: {
-         const child_lazy_cwd = run.cwd orelse break :rel path_str;
-         const child_cwd = child_lazy_cwd.getPath3(b, &run.step).toString(arena) catch @panic("OOM");
-+        if (mem.eql(u8, Dir.path.resolve(arena, &.{child_cwd}) catch @panic("OOM"), ".")) break :rel path_str;
+         const child_lazy_cwd = conf_run.cwd.value orelse break :rel path_str;
+         const child_cwd = try maker.resolveLazyPathIndexAbs(arena, child_lazy_cwd, run_index);
++        if (mem.eql(u8, try Dir.path.resolve(arena, &.{child_cwd}), ".")) break :rel path_str;
          // Convert it from relative to *our* cwd, to relative to the *child's* cwd.
-         break :rel Dir.path.relative(arena, graph.cache.cwd, &graph.environ_map, child_cwd, path_str) catch @panic("OOM");
+         break :rel try Dir.path.relative(arena, graph.cache.cwd, &graph.environ_map, child_cwd, path_str);
      };
 --- a/lib/std/Io/Threaded.zig
 +++ b/lib/std/Io/Threaded.zig
-@@ -15120,8 +15120,15 @@
+@@ -15606,8 +15606,15 @@
          .inherit => {},
      }
  
 -    const name = options.argv[0];
 +    if (options.cwd == .path) try ops.append(arena, .{
-+        .cmd = @intFromEnum(wasix.SpawnFdOpCmd.chdir),
++        .cmd = @backingInt(wasix.SpawnFdOpCmd.chdir),
 +        .path = options.cwd.path.ptr,
 +        .path_len = options.cwd.path.len,
 +    });
@@ -27,7 +27,7 @@
      var path_buf: []const u8 = "";
      if (search == 1) {
          path_buf = t.environ.process_environ.getAlloc(arena, "PATH") catch "";
-@@ -15131,22 +15138,26 @@
+@@ -15617,22 +15624,26 @@
      const empty_sig: [0]u8 = .{};
      var dummy_op: wasix.SpawnFdOp = .{};
      const ops_ptr: [*]const wasix.SpawnFdOp = if (ops.items.len > 0) ops.items.ptr else @ptrCast(&dummy_op);

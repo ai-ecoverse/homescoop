@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-zig-libc-src",
-  "version": "0.16.0-17",
+  "version": "0.17.1-1",
   "description": "wasi-libc's C sources for @ai-ecoverse/wasi-zig: zig cc for wasm32-wasi CPUs and modes beyond the prebuilt baseline",
   "license": "MIT AND Apache-2.0 WITH LLVM-exception",
   "repository": {
@@ -19,7 +19,7 @@
   ],
   "homescoop": {
     "recipe": "wasi-zig-libc-src",
-    "upstream": "0.16.0"
+    "upstream": "0.17.1"
   },
   "files": [
     "README.md",
