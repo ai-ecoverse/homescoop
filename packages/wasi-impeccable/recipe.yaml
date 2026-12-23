@@ -12,15 +12,19 @@ inputs:
   - crates/wasix-command/**
   - scripts/build-common.sh
   - scripts/rust-wasm-refresh-alloc.rs
+  - scripts/wasi-libc-paths.c
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
-version: "0.1.53"
+version: "0.1.54"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
-summary: "impeccable engine 0.1.53 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
+  wasi-sdk: "34.0"
+  wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
+  wasi_sdk_sha256_macos_arm64: "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9"
+summary: "impeccable engine 0.1.54 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
 source:
   url: "https://github.com/pbakaus/impeccable/archive/refs/tags/engine-v{{version}}.tar.gz"
-  sha256: "28ae4ef9018ed754c3ed45381031179f5d2f9648371fc56beee874f2b66b0b14"
+  sha256: "4854c8975f44ba41f30c01f2e587c1a70d709ddddddb9f5077aa77a85f827a8c"
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 80MiB
@@ -43,10 +47,7 @@ about:
     server is thread-per-connection, ≤48; it self-spawns detached, with pids
     from WASIX proc_id); skill-bundle signatures are verified with
     ed25519-dalek (verify_strict) instead of ring, which does not build for
-    wasm32-wasip1, against the same compiled-in keys; Io's cwd is the
-    process's working directory (wasi-libc's current_dir() stays /): PWD
-    when it is `.`'s device and inode, else the walk up `..` (0.1.18-2,
-    not a stale PWD); avoid process::id / thread spawn
+    wasm32-wasip1, against the same compiled-in keys; avoid process::id / thread spawn
     panics; print clear "not available in this build yet" for
     URL/--cdp/capture/serve-question; Svelte live sessions (node) refuse. Live
     needs slicc-kernel 1.17.2 or later (#105 clock polls, #106 lookups of
@@ -536,3 +537,19 @@ about:
     engine fallback are mcp and account code, native. No new crates for
     wasm; the new std::process::id() calls are in tests or native code. The
     heap stays at 80 MiB (cert/stress.mjs).
+    0.1.54-1: 0001 rebased from engine-v0.1.51 onto engine-v0.1.54 by a
+    three-way merge (0.1.52 and 0.1.53 were not released here; Renovate's
+    head failed to build). One conflict: the context crate's Cargo.toml,
+    whose impeccable-common gained a fingerprint feature. Two new calls into
+    the native account crate are gated: agent_block's list of a hook's
+    switches (none without sign-in) and sign_in_lacks_taste_read (false, as
+    upstream when signed out). New and working: design-sidecar stamp, .swift
+    and .kt files in detect, the design hook for Pi. detect --element needs
+    a browser and refuses. No new crates for wasm; the new
+    std::process::id() calls are in tests or native code.
+    /name and name are different files (slicc-kernel#2704):
+    impeccable.wasm links a wasi-libc with homescoop's path lookup
+    (scripts/wasi-libc-paths.sh), whose getcwd names the real working
+    directory, so 0001 no longer looks for it. "preopenRoot": true lets
+    impeccable open files in / by name. The package's first kernel floor is
+    1.195.3, which applies preopenRoot however impeccable is started.
