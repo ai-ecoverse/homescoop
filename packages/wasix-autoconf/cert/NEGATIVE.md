@@ -81,3 +81,20 @@ The spec also runs broken inputs itself on every run: a missing template, a miss
 The spec's compiler is a small shell script, because wasm-clang needs a newer kernel than this package's floor. With the real one (wasm-clang 24.0.0-27, wasix-sysroot 2025.9.30-48, slicc-kernel 1.207.0's Node entry), a project with K&R function definitions builds and runs with 2.72.0-13. With 2.73.0-1, `CC` becomes `gcc -std=gnu23` and `make` fails with `unknown type name 'a'`, rc 2. After `./configure ac_cv_prog_cc_c23=no` it builds and runs again.
 
 `cert/tools.mjs` now expects 2.73's wording for an undefined macro, `undefined or overquoted macro: AS_NOPE` (2.72: `possibly undefined macro`).
+
+## 2.73.0-2: a range of perls (2026-12-23)
+
+2.73.0-2 takes wasix-perl as `perlSeries('5.42.3-1')`: 5.42.3 to 5.42.9 and 5.44.0 to 5.44.9. It pins wasix-m4 1.4.21-1 and declares `engines.slicc-kernel` `>=1.206.0`. Autoconf's scripts and data are the same build as 2.73.0-1.
+
+**`cert/floor.mjs`** fails on the published 2.73.0-1 (`negatives` in cert/meta.json, so the `cert` job runs it):
+
+```text
+the tarball takes @ai-ecoverse/wasix-perl 5.42.0-24, not the 5.42.3-1 beside it, so an install gets a second perl
+```
+
+`scripts/browser-cert/perl-range.mjs` on the published 2.73.0-1 tarball, with npm resolving it beside each perl:
+
+```text
+perl-range: FAIL wasix-autoconf with @ai-ecoverse/wasix-perl@5.42.3-1:
+  - a second perl: node_modules/@ai-ecoverse/wasix-autoconf/node_modules/@ai-ecoverse/wasix-perl 5.42.0-24
+```
