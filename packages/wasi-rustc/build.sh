@@ -31,6 +31,10 @@ HOMESCOOP_WASI_SDK_SHA="$(field toolchain.wasi_sdk_sha256_linux_x64)"
 export HOMESCOOP_WASI_SDK_VERSION HOMESCOOP_WASI_SDK_SHA
 eval "$(bash "$ROOT/scripts/install-wasi-sdk.sh" "$PKG_WORK/$(bash "$ROOT/scripts/install-wasi-sdk.sh" --name)")"
 
+LIBC="$PKG_WORK/wasi-rustc-libc"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$WASI_SDK_PATH" wasm32-wasip1-threads \
+  "$WASI_SYSROOT/lib/wasm32-wasip1-threads/libc.a" "wasi-sdk-${HOMESCOOP_WASI_SDK_VERSION%%.*}" "$LIBC"
+
 eval "$(node "$ROOT/scripts/recipe-env.mjs" wasi-rustc --source wasi_llvm)"
 homescoop_fetch "$WASI_LLVM_URL" "$WASI_LLVM_SHA" "$PKG_WORK/wasi-llvm.tgz"
 rm -rf "$PKG_WORK/wasi-llvm"
@@ -63,6 +67,7 @@ done
   -c "$ROOT/scripts/wasm-refresh-malloc.c" -o "$PKG_WORK/wasm-refresh-malloc.o"
 python3 "$HOMESCOOP_PKG/make-stable-config.py" --wasi-sdk "$WASI_SDK_PATH" \
   --llvm-config "$LLVM_CONFIG" --build "$BUILD_TRIPLE" --output config.wasi.toml \
+  --library-path="$LIBC" \
   --link-arg="$PKG_WORK/wasm-refresh-malloc.o" \
   --link-arg="-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=posix_memalign,--wrap=memalign" \
   --link-arg="-Wl,--initial-memory=$WASM_INITIAL_MEMORY"
@@ -74,6 +79,8 @@ export CFLAGS_wasm32_wasip1_threads="--target=wasm32-wasip1-threads" CXXFLAGS_wa
 DEST="$HOMESCOOP_PKG/package"
 rustc_wasm="$(find dist -name rustc.wasm -type f | head -1)"
 test -n "$rustc_wasm"
+grep -qaF /proc/self/cwd "$rustc_wasm" \
+  || { echo "wasi-rustc: rustc.wasm did not link $LIBC/libc.a" >&2; exit 1; }
 test -d dist/lib/rustlib/wasm32-wasip1
 rm -rf "$DEST/bin" "$DEST/lib"
 mkdir -p "$DEST/bin" "$DEST/lib/rustlib"
@@ -95,6 +102,7 @@ homescoop_notice "wasi-libc and libc++/libc++abi from wasi-sdk 34 (rustc.wasm's 
   "$WASI_LIBC/LICENSE-MIT" 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3 \
   "$WASI_LIBC/libc-top-half/musl/COPYRIGHT" b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b \
   "$WASI_LIBC/libc-bottom-half/cloudlibc/LICENSE" c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0; in rustc.wasm)" "$HOMESCOOP_ROOT/LICENSE" -
 if find "$DEST" -type l | grep -q .; then
   echo "homescoop: symlinks in the package" >&2
   exit 1

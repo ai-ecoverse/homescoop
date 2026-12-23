@@ -1,5 +1,9 @@
 # Negative proof (wasm-clang)
 
+## 24.0.0-28: programs start others with the old environment (homescoop#2991; 2026-12-23)
+
+`run-cc.mjs --tarball @ai-ecoverse/wasm-clang@24.0.0-27 --expect old-exec` (ci) compiles wasix-sysroot's `cert/r49.c` in the kernel with the published 24.0.0-27, which pins wasix-sysroot -38. `r49 shell` starts with `R49_CHANGE=old` and `R49_GONE=secret`, changes the first, removes the second and runs `execl("/bin/sh", "sh", "-c", ...)` after a fork. The shell has to print `shell: [old] [kept] [secret] []`. With 24.0.0-28 it prints the changed and the new value and no `R49_GONE`.
+
 ## 24.0.0-14: negative 24.0.0-13 (wasix-sysroot -27)
 
 `R28_KERNEL_MASK=1 R28_WINDOW=1 node packages/wasm-clang/test/run-cc.mjs --tarball @ai-ecoverse/wasm-clang@24.0.0-13 --layout flat --probes r28,r28w` on slicc-kernel 1.93.0: `wasixcc r28w.c: rc=1`, `wasm-ld: error: … undefined symbol: ppoll` (-27 has no ppoll, and no kernel masks).

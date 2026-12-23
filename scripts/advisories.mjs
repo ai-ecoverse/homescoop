@@ -235,9 +235,16 @@ export function candidates(version, later = []) {
 }
 
 export function describe(version, found, known = true) {
-  const open = (f) => (f.commit ? 'fixed upstream, but in none of its releases' : 'no release fixes it yet');
+  const open = (f) => (f.module ? `fixed in ${f.module}, but in no release that bundles it` : f.commit ? 'fixed upstream, but in none of its releases' : 'no release fixes it yet');
   const by = Map.groupBy(found, (f) => (f.fix ? `fixed in ${f.fix}` : known ? open(f) : 'the audit knows no release that fixes it'));
   return `${version} has ${[...by].map(([what, list]) => `${list.map((f) => f.id).join(', ')} (${what})`).join('; ')}`;
+}
+
+export function moduleFix(vuln, repos) {
+  const name = /^(\w+(?:::\w+)+) versions /.exec(vuln.summary ?? '')?.[1];
+  const other = (vuln.affected ?? []).flatMap((a) => a.ranges ?? []).map((r) => r.repo).filter((r) => r && !repos.includes(r));
+  const fix = name && osvRanges(vuln, other).map((r) => r.before).filter(Boolean).sort(compareUpstream).at(-1);
+  return fix ? `${name} ${fix}` : null;
 }
 
 const fixedByCommit = (vuln) => (vuln.affected ?? []).flatMap((a) => a.ranges ?? []).some((r) => r.type === 'GIT' && (r.events ?? []).some((e) => COMMIT.test(e.fixed ?? '')));
@@ -360,10 +367,11 @@ export async function auditAdvisories(list, { config, net = network(), later = (
       if (!kept.length) continue;
       const found = await Promise.all(kept.map(async ({ id, at }) => {
         const fix = j.next.find((v) => !at.some((still) => still(v))) ?? (j.later ? null : fallback.get(id) ?? null);
-        return { id, fix, commit: !fix && /^CVE-/.test(id) && fixedByCommit((await net.vuln(id)) ?? {}) };
+        const vuln = (!fix && /^CVE-/.test(id) && (await net.vuln(id))) || {};
+        return { id, fix, module: moduleFix(vuln, Object.keys(j.osv)), commit: fixedByCommit(vuln) };
       }));
       found.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
-      advisories.push({ name: `${j.owner} (${j.dep})`, fixable: found.some((f) => f.fix), problem: describe(j.version, found, Boolean(j.later)) });
+      for (const [fixable, part] of Map.groupBy(found, (f) => Boolean(f.fix))) advisories.push({ name: `${j.owner} (${j.dep})`, fixable, problem: describe(j.version, part, Boolean(j.later)) });
     } catch (err) {
       unchecked.push({ name: `${j.owner} (${j.dep})`, problem: `not checked: ${err.message}` });
     }
