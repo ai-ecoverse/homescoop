@@ -1,13 +1,12 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.134.3",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-18",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-7"
+    "@ai-ecoverse/wasm-bash@5.3.0-23",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-15"
   ],
   "checklist": [
     "websocat --version is 4.0.0-alpha3; the installed THIRD-PARTY-NOTICES.md covers the linked crates (tokio, mio with homescoop's patches, rustls, ring, webpki-roots), the wasix-org Rust standard library and wasix-sysroot",
@@ -22,17 +21,16 @@
     "cert/alloc-refresh.mjs (homescoop#1359, 0004), read on the host from the installed bin/websocat.wasm: it imports a shared memory and has bulk-memory memory.fill and memory.copy, and its code section has at least 32 sites of `i32.const 0; memory.grow 0; drop` (the allocator refresh's memory.grow(0), inlined where Rust allocates), each in a function that also reads memory.size (4.0.0-alpha3-6: 58 in 14 functions, -7: 68, -8: 67 in 17). The published 4.0.0-alpha3-5, without 0004, has 0 and fails it",
     "cert/rust-log.mjs (homescoop#1359, #1421, 0006) as cone, against a mirror: server, on a readfile: of a missing file (exit 16, stdout empty each time): RUST_LOG=warn logs the WARN line and RUST_LOG=error only the ERROR line; RUST_LOG=websocat::scenario_executor::file=warn,off logs only that target's WARN line, and file=off,warn only the other target's ERROR line; an unparsable RUST_LOG=websocat=loud prints a single line on stderr, Ignoring `RUST_LOG=…` with the parse error, and no log line. 1 MiB of binary data with every byte value comes back byte-equal through -b under RUST_LOG=debug and under RUST_LOG=trace, with DEBUG and TRACE lines on stderr. The published 4.0.0-alpha3-7 fails all five rows (its level is fixed at INFO), and -6 fails the two -b rows (its log lines go into stdout, before 0005)",
     "cert/tls-trust.mjs (4.0.0-alpha3-9), read on the host from the installed package: THIRD-PARTY-NOTICES.md lists rustls-webpki 0.103.16, webpki-roots 1.0.12 and serde_json 1.0.157 or newer (RUSTSEC-2026-0382, -0381 and -0649/-0650/-0659 are fixed in them); bin/websocat.wasm holds the public keys of the eight compromised emSign intermediates (rustls-webpki's distrust list) and of ISRG Root X2, and not the key of emSign ECC Root CA - G3. The published 4.0.0-alpha3-8 fails all of it except ISRG Root X2",
-    "every spec, and test/uplink.mjs, also on slicc-kernel 1.95.0, the engines floor (extra_kernels)"
+    "every spec, and test/uplink.mjs, also on slicc-kernel 1.195.29, the engines floor (extra_kernels)"
   ],
   "users": "enforce",
   "ci": [
-    "node packages/wasix-websocat/test/uplink.mjs --tarball .homescoop-out/package.tgz",
-    "node packages/wasix-websocat/test/uplink.mjs --tarball .homescoop-out/package.tgz --kernel \"$(node scripts/dev-pin.mjs @ai-ecoverse/slicc-kernel)\""
+    "node packages/wasix-websocat/test/uplink.mjs --tarball .homescoop-out/package.tgz"
   ],
   "extra_kernels": [
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.95.0",
-      "why": "the engines floor (WASIX epoll and eventfd, slicc-kernel#674)",
+      "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
+      "why": "the engines floor (slicc.posix_spawn1, which wasix-sysroot -45 and later link)",
       "specs": true,
       "ci": [
         "node packages/wasix-websocat/test/uplink.mjs --tarball .homescoop-out/package.tgz --kernel \"$HOMESCOOP_CERT_KERNEL\""

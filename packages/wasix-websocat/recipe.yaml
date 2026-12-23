@@ -36,7 +36,8 @@ about:
     repository's MIT LICENSE (same author, last changed in 8bcec21d), then
     the Apache-2.0 text (SPDX), as Cargo.toml declares MIT/Apache-2.0.
     Upstream vi/websocat v4.0.0-alpha3 (WASIX source patches 0002 and 0003, and 0004's allocator refresh), for slicc's
-    kernel (slicc-kernel >= 1.95.0: WASIX epoll and eventfd, #674).
+    kernel (slicc-kernel >= 1.195.29: wasix-sysroot -45 and later link
+    slicc.posix_spawn1).
     Toolchain: wasix-org/rust (target wasm32-wasmer-wasi) linked against
     @ai-ecoverse/wasix-sysroot (scripts/install-wasixcc.sh), crates from
     cargo-registry.wasix.org (the WASIX forks of libc, mio, socket2, tokio,
