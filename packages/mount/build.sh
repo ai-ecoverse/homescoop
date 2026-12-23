@@ -22,7 +22,7 @@ CLI_LDFLAGS=($(homescoop_slicc_keep_exports) $(homescoop_em_cli_ldflags))
 
 for prog in mount umount; do
   echo "== mount: emcc $prog"
-  emcc -O2 -Wall -Wextra -Werror -DPACKAGE_VERSION="\"$VERSION\"" \
+  emcc -O2 -Wall -Wextra -Werror -Wno-error=js-compiler -DPACKAGE_VERSION="\"$VERSION\"" \
     "$HOMESCOOP_PKG/src/$prog.c" "$HOMESCOOP_PKG/src/mnt.c" \
     "${CLI_LDFLAGS[@]}" \
     -Wl,--whole-archive "$SLICC_A" -Wl,--no-whole-archive \
