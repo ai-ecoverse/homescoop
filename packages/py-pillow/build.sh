@@ -49,9 +49,8 @@ fi
 "$HOSTPY" -c 'import sys; assert sys.version_info[:2] == (3, 15), sys.version'
 export WASIX_PYTHON_HOST_PY="$HOSTPY"
 
-# wasix-sysroot -38, as wasix-python 3.15.0-1 (the cp315 wave, #761).
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-38
-export HOMESCOOP_WASIX_SYSROOT_SHA=1fb57c95d84e7b33a5a535561a0d536c943c40fefd70991f9570db8e27994574
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-48
+export HOMESCOOP_WASIX_SYSROOT_SHA=9ca9d944641195acddd1c4bbaee17251db206d36d98faacae513a2edb03761b3
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 export WASIXCC_WASM_EXCEPTIONS=legacy WASIXCC_PIC=yes WASIXCC_RUN_WASM_OPT=no
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS WASIXCC_MODULE_KIND
@@ -63,8 +62,9 @@ tar xzf "$SRC_FILE" -C "$PYDEV" package/include package/package.json
 PYINC="$PYDEV/package/include/python3.15"
 test -f "$PYINC/Python.h"
 PYVER="$(node -p "require('$PYDEV/package/package.json').version")"
-FLOOR="$(node --input-type=module -e "import { pythonRange } from '$ROOT/scripts/check-exact-pins.mjs'; import { readFileSync } from 'node:fs'; const r = pythonRange(JSON.parse(readFileSync('$DEST/package.json', 'utf8')).dependencies['@ai-ecoverse/wasix-python']); console.log(r ? r.floor : '')")"
-[[ "$PYVER" == "$FLOOR" ]] || { echo "homescoop py-pillow: headers from wasix-python $PYVER, but the package's range floor is '$FLOOR'" >&2; exit 1; }
+PIN="$(node -p "require('$DEST/package.json').dependencies['@ai-ecoverse/wasix-python']")"
+WANT="$(PYVER="$PYVER" node --input-type=module -e "import { pythonSeries } from '$ROOT/scripts/check-exact-pins.mjs'; console.log(pythonSeries(process.env.PYVER))")"
+[[ "$PIN" == "$WANT" ]] || { echo "homescoop py-pillow: built against wasix-python $PYVER, package wants $PIN (expected pythonSeries('$PYVER'): $WANT)" >&2; exit 1; }
 
 fetch_src wasix_zlib
 ZDEV="$B/wasix-zlib"
@@ -81,25 +81,25 @@ CMAKE_WASIX=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=WASI -DCMAK
   -DCMAKE_C_FLAGS="-O2 -fPIC -fvisibility=default -matomics -mbulk-memory -mmutable-globals -pthread -ffile-prefix-map=$B=."
   -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY)
 
-echo "== py-pillow: libjpeg-turbo 3.1.2 (static, PIC)"
+echo "== py-pillow: libjpeg-turbo 3.2.1 (static, PIC)"
 fetch_src libjpeg_turbo
 JT="$B/libjpeg-turbo"
 rm -rf "$JT" && mkdir -p "$JT/src"
 tar xzf "$SRC_FILE" -C "$JT/src" --strip-components=1
 cmake -S "$JT/src" -B "$JT/build" "${CMAKE_WASIX[@]}" -DENABLE_SHARED=OFF -DENABLE_STATIC=ON \
-  -DWITH_SIMD=OFF -DWITH_TURBOJPEG=OFF -DWITH_TOOLS=OFF -DWITH_TESTS=OFF -DWITH_JAVA=OFF >"$B/jpeg-cmake.log" 2>&1 \
+  -DWITH_SIMD=OFF -DWITH_TURBOJPEG=OFF -DWITH_TOOLS=OFF -DWITH_TESTS=OFF >"$B/jpeg-cmake.log" 2>&1 \
   || { tail -60 "$B/jpeg-cmake.log" >&2; exit 1; }
 cmake --build "$JT/build" -j"$JOBS" >"$B/jpeg-build.log" 2>&1 || { tail -60 "$B/jpeg-build.log" >&2; exit 1; }
 cmake --install "$JT/build" >"$B/jpeg-install.log" 2>&1
 test -f "$DEPS/lib/libjpeg.a"
 
-echo "== py-pillow: FreeType 2.13.3 (static, PIC; no zlib/bzip2/png/harfbuzz/brotli)"
+echo "== py-pillow: FreeType 2.15.0 (static, PIC; no zlib/bzip2/png/harfbuzz/brotli)"
 fetch_src freetype
 FT="$B/freetype"
 rm -rf "$FT" && mkdir -p "$FT/src"
 tar xzf "$SRC_FILE" -C "$FT/src" --strip-components=1
 cmake -S "$FT/src" -B "$FT/build" "${CMAKE_WASIX[@]}" -DBUILD_SHARED_LIBS=OFF \
-  -DFT_DISABLE_ZLIB=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BROTLI=ON \
+  -DFT_DISABLE_ZLIB=ON -DFT_DISABLE_BZIP2=ON -DFT_DISABLE_PNG=ON -DFT_DISABLE_HARFBUZZ=ON -DFT_DISABLE_BROTLI=ON -DFT_DISABLE_HVF=ON \
   >"$B/ft-cmake.log" 2>&1 || { tail -60 "$B/ft-cmake.log" >&2; exit 1; }
 cmake --build "$FT/build" -j"$JOBS" >"$B/ft-build.log" 2>&1 || { tail -60 "$B/ft-build.log" >&2; exit 1; }
 cmake --install "$FT/build" >"$B/ft-install.log" 2>&1
@@ -161,7 +161,7 @@ DI="$SITE/pillow-$VERSION.dist-info"
 mkdir -p "$DI/licenses"
 cp "$SRC/PKG-INFO" "$DI/METADATA"
 cp "$SRC/LICENSE" "$DI/licenses/LICENSE"
-printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-pillow/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasix_wasm32\n\n' >"$DI/WHEEL"
+printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-pillow/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasi_0_0_0_wasm32\n\n' >"$DI/WHEEL"
 printf 'PIL\n' >"$DI/top_level.txt"
 "$HOSTPY" - "$SITE" "pillow-$VERSION.dist-info" <<'PY'
 import base64, hashlib, os, sys
@@ -181,9 +181,9 @@ rows.append(f"{di}/RECORD,,")
 open(os.path.join(site, di, "RECORD"), "w").write("\n".join(rows) + "\n")
 PY
 cp "$SRC/LICENSE" "$DEST/LICENSE"
-WORK="$B" homescoop_notices_begin "The side modules link these libraries statically: libjpeg-turbo 3.1.2 into PIL/_imaging and FreeType 2.13.3 into PIL/_imagingft. zlib is python.wasm's (@ai-ecoverse/wasix-python), and Pillow's own licence is LICENSE."
-WORK="$B" homescoop_notice "libjpeg-turbo 3.1.2 (IJG, BSD-3-Clause, Zlib)" "$JT/src/LICENSE.md" - "$JT/src/README.ijg" -
-WORK="$B" homescoop_notice "FreeType 2.13.3 (FreeType License, FTL)" "$FT/src/LICENSE.TXT" - "$FT/src/docs/FTL.TXT" -
+WORK="$B" homescoop_notices_begin "The side modules link these libraries statically: libjpeg-turbo 3.2.1 into PIL/_imaging and FreeType 2.15.0 into PIL/_imagingft. zlib is python.wasm's (@ai-ecoverse/wasix-python), and Pillow's own licence is LICENSE."
+WORK="$B" homescoop_notice "libjpeg-turbo 3.2.1 (IJG, BSD-3-Clause, Zlib)" "$JT/src/LICENSE.md" - "$JT/src/README.ijg" -
+WORK="$B" homescoop_notice "FreeType 2.15.0 (FreeType License, FTL)" "$FT/src/LICENSE.TXT" - "$FT/src/docs/FTL.TXT" -
 homescoop_compile_pyc "$SITE"
 node "$ROOT/packages/py-kiwisolver/test/wasm-call-signatures.mjs" "$SITE"/PIL/*"$EXT"
 echo "== py-pillow: staged $(du -sh "$DEST" | awk '{print $1}')"

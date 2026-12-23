@@ -100,7 +100,7 @@ export default async function project(ctx) {
     await put('Makefile.am', FILES['Makefile.am']);
     await put('configure.ac', FILES['configure.ac'].replace('AC_CONFIG_MACRO_DIRS([m4 macros])\n', ''));
     const macro = await exits(1, 'autoreconf -fi');
-    assert.match(macro.stderr, /^configure\.ac:7: error: possibly undefined macro: DEMO_AUDIENCE$/m, macro.all);
+    assert.match(macro.stderr, /^configure\.ac:7: error: undefined or overquoted macro: DEMO_AUDIENCE$/m, macro.all);
     return owners.length;
   };
 

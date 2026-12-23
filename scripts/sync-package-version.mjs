@@ -25,7 +25,7 @@ import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { gunzipSync } from 'node:zlib';
-import { dashedRevision, isDashedBase, isSpelling, loadAllow, npmify, rewriteUpstream, sourcePin, summaryLine, versionBase } from './upstream-version-text.mjs';
+import { compareVersions, dashedRevision, isDashedBase, isPrereleaseOf, isSpelling, loadAllow, npmify, rewriteUpstream, sourcePin, stableBase, summaryLine, versionBase } from './upstream-version-text.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -212,10 +212,12 @@ const sameUpstream = post
   ? /^[1-9]\d*$/.test(current.slice(`${targetBase}.`.length)) && current.startsWith(`${targetBase}.`)
   : dashed
     ? dashedRev(current)
-    : isPackagingRev(current) && current.startsWith(`${targetBase}-`);
+    : stableBase(current) === targetBase || isPackagingRev(current) && current.startsWith(`${targetBase}-`);
 
 let next = current;
-if (!sameUpstream) {
+if (!sameUpstream && isPrereleaseOf(targetBase, current)) {
+  next = `${targetBase}-stable.1`;
+} else if (!sameUpstream) {
   // Recipe moved, or current is non-semver / two-part-N / plain: first packaging rev.
   const revMatch = String(current).match(/-(\d+)$/);
   const rev =
@@ -228,6 +230,10 @@ if (!sameUpstream) {
 }
 
 refuseUnpublishable('computed', next);
+if ((dashed || stableBase(next)) && isNpmSemver(current) && !PLAIN.test(current) && compareVersions(next, current) < 0) {
+  console.error(`sync-package-version: ${name} ${next} would sort below ${current}, so npm would keep offering the old one: this upstream needs a version by hand (docs/versioning.md)`);
+  process.exit(1);
+}
 
 function setJsonString(raw, re, value) {
   return raw.replace(re, (m, head) => `${head}${JSON.stringify(value)}`);

@@ -221,6 +221,48 @@ function refreshGo(name, recipe, text) {
   return text;
 }
 
+const ZIG_DL = 'https://ziglang.org/download/';
+const ZIG_ARCHIVES = { zig_sha256_linux_x64: 'x86_64-linux', zig_sha256_macos_arm64: 'aarch64-macos' };
+
+function zigRelease(version) {
+  const blob = fetchBlob(`${ZIG_DL}index.json`, '');
+  try {
+    const release = JSON.parse(readFileSync(blob.file, 'utf8'))[version];
+    if (!release) throw new Error(`${ZIG_DL}index.json lists no ${version}`);
+    return release;
+  } finally {
+    rmSync(blob.dir, { recursive: true, force: true });
+  }
+}
+
+function refreshZig(name, recipe, text) {
+  const { toolchain } = recipe;
+  const keys = Object.keys(ZIG_ARCHIVES).filter((key) => toolchain?.[key]);
+  if (!keys.length || toolchain.zig) return text;
+  const base = baseRecipe(name, { tip: true });
+  const [was, now] = [String(base?.version ?? ''), String(recipe.version)];
+  if (!base?.toolchain || was === now) return text;
+  console.log(`== ${name} toolchain.zig_sha256: ${was} → ${now}`);
+  const release = zigRelease(now);
+  for (const key of keys) {
+    const url = `${ZIG_DL}${now}/zig-${ZIG_ARCHIVES[key]}-${now}.tar.xz`;
+    const entry = release[ZIG_ARCHIVES[key]];
+    const listed = entry?.tarball === url ? entry.shasum : '';
+    if (!/^[0-9a-f]{64}$/.test(listed)) throw new Error(`${name}: ${ZIG_DL}index.json lists no sha256 for ${url}. Nothing was written.`);
+    const pin = String(toolchain[key]);
+    if (pin === listed) continue;
+    if (pin !== String(base.toolchain[key])) throw new Error(`${name}: toolchain.${key} is ${pin}, which this branch set, but ${ZIG_DL}index.json lists ${listed} for ${url}. Nothing was written.`);
+    const blob = fetchSource(url, '');
+    rmSync(blob.dir, { recursive: true, force: true });
+    if (blob.digest !== listed) throw new Error(`${name}: ${url} hashes to ${blob.digest}, but ${ZIG_DL}index.json lists ${listed}. Nothing was written.`);
+    const line = `  ${key}: "${pin}"`;
+    if (text.split(line).length !== 2) throw new Error(`${name}: toolchain.${key} isn't on one line of its own in recipe.yaml. Nothing was written.`);
+    text = text.replace(line, `  ${key}: "${listed}"`);
+    console.log(`   ${key}: ${pin} → ${listed}`);
+  }
+  return text;
+}
+
 function refreshBuild(name, check) {
   const path = join(root, 'packages', name, 'build.sh');
   if (!existsSync(path)) return null;
@@ -782,6 +824,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
   const build = refreshBuild(name, check || verifyTree);
   if (check) return;
   text = refreshGo(name, recipe, text);
+  text = refreshZig(name, recipe, text);
   writeFileSync(path, text);
   if (build) writeFileSync(build.path, build.text);
   // A re-pin also names the new commit in package/README.md (repinTag).

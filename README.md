@@ -91,9 +91,9 @@ opens the upstream version bumps. CI runs on
 Maintainer notes:
 
 - [docs/ladder-builds.md](docs/ladder-builds.md): recipe shape, the build
-  helpers, CI, repacks and dist-tags.
+  helpers, [download timeouts](docs/ladder-builds.md#download-timeouts), CI, repacks and dist-tags.
 - [docs/ci-cert.md](docs/ci-cert.md): how to write a package's `cert/` specs.
-- [docs/versioning.md](docs/versioning.md): how package versions are formed, and how to deprecate old ones.
+- [docs/versioning.md](docs/versioning.md): how package versions are formed, and how to [deprecate old ones](docs/versioning.md#deprecating-old-versions) (a dry run unless you pass `--yes`).
 - [docs/renovate.md](docs/renovate.md) and [docs/OIDC.md](docs/OIDC.md):
   upstream bumps and trusted publishing.
 - [shims/slicc/README.md](shims/slicc/README.md): the libc shims for spawn,

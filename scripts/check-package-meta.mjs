@@ -22,6 +22,7 @@ import { SLICC_SHIM_MARK, shimNoticeErrors } from './shim-notice.mjs';
 import { spawnSync } from 'node:child_process';
 import { driftErrors, readText, sourcePinErrors } from './upstream-version-text.mjs';
 import { recipeTag, listRecipes } from './npm-tag.mjs';
+import { PERL, inPerlRange, perlRange } from './check-exact-pins.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const usage = 'usage: check-package-meta.mjs <package>\n       check-package-meta.mjs --drift (--all | <package>...)\n       check-package-meta.mjs --engines-floor [--npm] (--all | <package>... | <package> --manifest <package.json>)';
@@ -92,14 +93,21 @@ function repoManifests(npmName) {
 
 const npmManifests = new Map();
 function npmManifest(npmName, version) {
-  const url = `${REGISTRY}${npmName.replace('/', '%2f')}/${encodeURIComponent(version)}`;
+  return npmJson(`${REGISTRY}${npmName.replace('/', '%2f')}/${encodeURIComponent(version)}`);
+}
+
+function npmVersions(npmName) {
+  return npmJson(`${REGISTRY}${npmName.replace('/', '%2f')}`, { accept: 'application/vnd.npm.install-v1+json' });
+}
+
+function npmJson(url, headers = {}) {
   if (!npmManifests.has(url)) {
     npmManifests.set(url, (async () => {
       let last;
       for (let i = 0; i < 3; i++) {
         if (i) await new Promise((r) => setTimeout(r, i * 1000));
         try {
-          const res = await fetch(url, { signal: AbortSignal.timeout(30_000) });
+          const res = await fetch(url, { headers, signal: AbortSignal.timeout(30_000) });
           if (res.status === 404) return null;
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           return await res.json();
@@ -119,6 +127,18 @@ const floorBelow = (a, b) => {
   return i >= 0 && a[i] < b[i];
 };
 
+async function perlsIn(spec, npm) {
+  const perls = repoManifests(PERL).map((r) => ({ pkg: r.pkg, from: `packages/${r.dir}/package/package.json` }));
+  if (npm) {
+    for (const pkg of Object.values((await npmVersions(PERL))?.versions ?? {})) {
+      if (!perls.some((p) => p.pkg.version === pkg.version)) perls.push({ pkg, from: 'npm' });
+    }
+  }
+  return perls
+    .filter((p) => inPerlRange(p.pkg.version, spec))
+    .map(({ pkg, from }) => ({ version: pkg.version, from, want: pkg.engines?.['slicc-kernel'], floor: floorOf(pkg.engines?.['slicc-kernel']) }));
+}
+
 async function enginesFloorCheck(pkgName, pkg, { npm = false } = {}) {
   const own = pkg.engines?.['slicc-kernel'];
   const ownFloor = floorOf(own);
@@ -127,6 +147,25 @@ async function enginesFloorCheck(pkgName, pkg, { npm = false } = {}) {
   const deferred = [];
   for (const field of DEP_FIELDS) {
     for (const [dep, spec] of Object.entries(pkg[field] || {})) {
+      if (dep === PERL && perlRange(spec)) {
+        let perls;
+        try {
+          perls = await perlsIn(spec, npm);
+        } catch (err) {
+          problems.push(`cannot read which ${dep} its ${field} range takes: ${err.message}`);
+          continue;
+        }
+        if (!npm) deferred.push({ dep, message: `${pkgName}: ${field}["${dep}"] is a range, so the engines.slicc-kernel floors of the published versions it takes are read from npm in ladder-build's npm-parity job (check-package-meta.mjs --engines-floor --npm)` });
+        else if (!perls.length) problems.push(`its ${field}["${dep}"] range takes no version that is in this checkout or on npm`);
+        for (const p of perls) if (p.want !== undefined && !p.floor) problems.push(`${dep}@${p.version} engines.slicc-kernel ${JSON.stringify(p.want)} (${p.from}) is not a ">=X.Y.Z" floor`);
+        const top = perls.filter((p) => p.floor).reduce((a, b) => (!a || floorBelow(a.floor, b.floor) ? b : a), null);
+        if (top && own !== undefined && !ownFloor) {
+          problems.push(`package.json engines.slicc-kernel ${JSON.stringify(own)} is not a ">=X.Y.Z" floor to compare with ${dep}@${top.version}'s ${JSON.stringify(top.want)}`);
+        } else if (top && (!ownFloor || floorBelow(ownFloor, top.floor))) {
+          found.push({ dep, message: `package.json engines.slicc-kernel ${own === undefined ? '(none)' : JSON.stringify(own)} is below ${JSON.stringify(top.want)}, the floor of ${dep}@${top.version} (${top.from}), which its ${field} range takes: raise it to "${top.want}" or later (homescoop#2440)` });
+        }
+        continue;
+      }
       if (!dep.startsWith('@ai-ecoverse/') || typeof spec !== 'string' || !EXACT_PIN.test(spec)) continue;
       const here = repoManifests(dep).find((r) => r.pkg.version === spec);
       if (!here && !npm) {

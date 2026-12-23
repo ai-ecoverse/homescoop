@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-perl",
-  "version": "5.42.0-24",
+  "version": "5.42.3-1",
   "description": "The Perl 5.42 programming language, with prove, perldoc, pod2man and cpan.",
   "engines": {
     "slicc-kernel": ">=1.120.0"
@@ -32,7 +32,7 @@
   },
   "homescoop": {
     "recipe": "wasix-perl",
-    "upstream": "5.42.0"
+    "upstream": "5.42.3"
   },
   "slicc": {
     "abi": "wasi",
