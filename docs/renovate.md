@@ -541,7 +541,7 @@ While an open pull request changes the package's `recipe.yaml` or `Cargo.lock`, 
 waiting updates and vulnerable crates are listed separately, with its number. The audit doesn't check that the pull request
 carries the fix: if it merges without it, the update is back the next morning.
 
-**Known vulnerabilities.** perl 5.42.3 fixed four CVEs, and nothing said so: Renovate
+**Known vulnerabilities.** perl 5.42.3 was a security release, and nothing said so: Renovate
 offered only 5.44.0, held back by its rate limit, and the audit asked only about
 updates that waited for a tick. Now it asks about every version we ship, whatever Renovate
 does, in three places, because each misses some: OSV, NVD, and Debian's
