@@ -31,7 +31,7 @@
     "cert/ulimit-nofile.mjs (5.3.0-26, homescoop#655): as root and as cone, under ulimit -n 10: exec 3< to 9< succeed and the next open is 'No file descriptors available' (EMFILE, musl's text; opened 7 of 20), exec 12</dev/null is 'Bad file descriptor' (rc 1), a paste child given 20 files fails on its eighth with EMFILE, and fd 20 opened before the limit stays readable (read -u 20). 5.3.0-25 opens all 20 (NEGATIVE.md)",
     "cert/ulimit-cpu.mjs (5.3.0-26, homescoop#655): as root and as cone, a child bash -c 'ulimit -S -t 1; while :; do :; done' ends by SIGXCPU (rc 152, bash prints 'CPU time limit exceeded') within 8 s of a 15 s watchdog, ulimit -t 1 (soft = hard) ends it by SIGKILL (137, 'Killed'), and under trap '' XCPU with -S -t 1 -H -t 2 it prints 1, 2, ignoring and ends by SIGKILL; kernel.run of bash -c 'ulimit -S -t 1; while :; do :; done' gives status 152, signal SIGXCPU. 5.3.0-25 spins until the watchdog's kill -KILL, rc 137 after 15 s (NEGATIVE.md)",
     "cert/trap-window.mjs (5.3.0-26, homescoop#2738, packages/bash/slicc_sigaction.c: __sigaction and sigaction are wrapped with -Wl,--wrap and, when a new action was set and the call succeeded, call slicc_sigaction_js, Module.sliccKernel.sigaction(sig) or -52; slicc-kernel >= 1.206.2): as root and as cone, a JS probe spawns bash -c and sends SIGTERM 100 ms after bash prints before, while bash spins 1 s on $EPOCHREALTIME with no system calls: after trap \"\" TERM bash prints after and exits 0; after trap \"echo caught\" TERM it prints caught and after, rc 0; after trap \"\" TERM; echo before; trap - TERM it ends by SIGTERM, 143. 5.3.0-25 tells the kernel only at its next system call: 143 for the first two, and after with rc 0 for the third (NEGATIVE.md)",
-    "cert/in-place-update.mjs (5.3.0-27, slicc-bios#2876; on the cert kernel, 1.205.13 and 1.130.2): for the published 5.3.0-25 and, since 5.3.0-28, 5.3.0-27, on one running kernel: the old version is written over the package and an interactive bash is started from it; then the package under test is written over it, each file staged and moved into place, with its sha256 checked in the kernel. A new bash -c and sh -c give rc 0, and the interactive bash that was already running keeps its variables and starts bash -c, $(...), seq | tail | tr and a nested bash -i. 5.3.0-26 on 1.205.13: the new bash -c is refused with rc 126 (negatives)",
+    "cert/in-place-update.mjs (5.3.0-27, slicc-bios#2876; on the cert kernel, 1.205.13 and 1.130.2): for the published 5.3.0-25, 5.3.0-27 and, since 5.3.0-29, 5.3.0-28, on one running kernel: the old version is written over the package and an interactive bash is started from it; then the package under test is written over it, each file staged and moved into place, with its sha256 checked in the kernel. A new bash -c and sh -c give rc 0, and the interactive bash that was already running keeps its variables and starts bash -c, $(...), seq | tail | tr and a nested bash -i. Since 5.3.0-29 the same again from the package under test back to the old version. 5.3.0-26 on 1.205.13: the new bash -c is refused with rc 126 (negatives)",
     "cert/old-kernels/ulimit.mjs (5.3.0-27; extra kernels 1.205.13 and 1.130.2, which answer env.__syscall_prlimit64 with ENOSYS): packages/bash/slicc_prlimit.c falls back to the shims' per-process table, so ulimit gives what 5.3.0-25 gave, as root and as cone: defaults 4096/4096, -c/-t/-v unlimited, -s 1024; ulimit -S -n 64 reads back in the same bash, $(...) and ( ), while a child bash and exec bash start at 4096; -c 0 and -v 100000 read back and a child shows unlimited; raising a hard limit is EPERM for root too; -S -n 5000 is EINVAL. 5.3.0-26 with only its engines edited prints \"cannot get limit: Function not implemented\" for each (NEGATIVE.md)",
     "cert/trap-signal.mjs (5.3.0-27; on the cert kernel, 1.205.13 and 1.130.2): the trap-window probe with a system call between trap and the signal (trap ...; echo before; the 1 s loop): trap \"\" TERM prints after, rc 0; trap \"echo caught\" TERM prints caught and after, rc 0; trap - TERM after trap \"\" TERM ends by SIGTERM, 143; root and cone. It holds on every kernel engines admits, as on 5.3.0-25; trap-window.mjs, without the system call, needs 1.206.2",
     "cert/symloop.mjs (5.3.0-19, scripts/emsdk-patches/libfs-symloop.patch, homescoop#611 / #461): bin/bash's FS.lookupPath has nlinks <= 40; bash's own redirections (echo hi >, read <) and [ -e ] work through chains of 39 and 40 symlinks, and the 41st follow is 'Symbolic link loop' (rc 1), as on Linux. 5.3.0-18: the 40-link redirect is ELOOP (NEGATIVE.md)",
@@ -47,7 +47,8 @@
     "cert/pipestatus.mjs (pipestatus-restore-null.patch, homescoop#1157): in bash -c, alone and after a first x=${ :; } function substitution, and in bash --norc -i with and without PROMPT_COMMAND=:, PIPESTATUS after false | true, (exit 3) | (exit 4) | true, true, and in a subshell after false | true is [1 0], [3 4 0], [0], [1 0]. GNU bash 5.3.20 and a local 5.3.0-24 build without the patch give [] for all four under PROMPT_COMMAND and after the first ${ :; } (an upstream bug, not WASI-specific; NEGATIVE.md)",
     "cert/tty-keys.mjs (5.3.0-25, homescoop#1157: eval-tty-signals.patch dropped; slicc-kernel's settling, since 1.130.2, hands a ^C, ^\\ or ^Z typed while the terminal isn't read to the job the shell starts next): ^Z, ^\\ and ^C typed into the line at the prompt after a job give the same bytes as GNU bash 5.3.20 in a pty (PS1 '$ '; ^Z and ^\\ do nothing, ^C drops the line); a ^Z while x=$(head -n1) or read x reads the terminal, then hello and Enter, leaves the next job alone: rs=0 x=hello, 3 of 3 each; a ^Z 30 ms after Enter, while bash still looks up PATH=$P sleep 3N (3000 directories before /usr/bin), stops that job and kill -KILL %1 reports Killed, 3 of 3. 5.3.0-24 stops sleep 1 after the command substitution, rs=148 (NEGATIVE.md)",
     "cert/official-patches.mjs (5.3.0-28, homescoop#2803: GNU's bash53-001 to bash53-020, pinned in recipe.yaml, applied before homescoop's own patches), as root and as kernel.users.add({name:'cone'}), each row the stdout, stderr and rc GNU bash 5.3.20 gives: $BASH_VERSION is 5.3.20(1)-release; -001 posix wait -n $! waits for that pid (rc=5); -002 ${ cmd; } leaves no file in $TMPDIR or /dev/shm; -003 ((i=$x,a[b[i]])); -005 trap - INT in a background subshell, then SIGINT, rc 130; -007 echo hi >o1 2>${ echo o2; } writes hi to o1 and stdout comes back; -008 printf %q of multibyte, incomplete and control characters; -010 wait in an EXIT trap ends; -011/-014 a mapfile callback that unsets the array; -012 a subshell killed as it starts doesn't run the parent's EXIT trap; -013 a 5000-character read. 5.3.0-27 fails $BASH_VERSION, -001, -003, -007 and both -011/-014 rows, root and cone (NEGATIVE.md)",
-    "cert/official-patches-tty.mjs (5.3.0-28, homescoop#2803; rows and GNU bytes in cert/lib/tty-rows.mjs), as root and as cone, byte for byte what GNU bash 5.3.20 prints in a pty (PS1 '$ '): -009 a ^C in a reverse i-search; -017 the prompt '€ \\[\\e[0m\\]' after echo -n test is drawn once; -018 the vi mode string is redrawn whole on Escape after a paste that ends in a newline; -020 a 48-column prompt after a resize from 40 to 100 columns; history (arrows, !ech:0) and completion (Tab), ^A ^E ^U; and, not byte for byte, -018 a prompt of 300 wrapped rows is drawn and the next command runs. 5.3.0-27 fails -017, both -018 rows and -020; its 300-row prompt ends bash with RuntimeError: memory access out of bounds (NEGATIVE.md)"
+    "cert/official-patches-tty.mjs (5.3.0-28, homescoop#2803; rows and GNU bytes in cert/lib/tty-rows.mjs), as root and as cone, byte for byte what GNU bash 5.3.20 prints in a pty (PS1 '$ '): -009 a ^C in a reverse i-search; -017 the prompt '€ \\[\\e[0m\\]' after echo -n test is drawn once; -018 the vi mode string is redrawn whole on Escape after a paste that ends in a newline; -020 a 48-column prompt after a resize from 40 to 100 columns; history (arrows, !ech:0) and completion (Tab), ^A ^E ^U; and, not byte for byte, -018 a prompt of 300 wrapped rows is drawn and the next command runs. 5.3.0-27 fails -017, both -018 rows and -020; its 300-row prompt ends bash with RuntimeError: memory access out of bounds (NEGATIVE.md)",
+    "cert/regcomp.mjs (5.3.0-29, scripts/musl-regcomp.sh with scripts/musl-patches/regcomp.patch: bash uses musl's current regcomp; on the cert kernel and 1.130.2): [[ a =~ $re ]] with re = a and 2^18 question marks gives rc 0 and BASH_REMATCH a; 5.3.0-28 refuses the pattern, rc 2 (NEGATIVE.md). The other 11 rows, with 5.3.0-28's output as the expected one: groups and nested groups, BASH_REMATCH after a match and after none, a quoted right-hand side, alternation, bracket expressions and classes, {n,m}, anchors, nocasematch, ten invalid patterns with their messages (rc 2), UTF-8 and the C locale, and 2000 matches in a loop. The build runs musl-regcomp.sh check on bash.wasm, which wants the current code once and Emscripten's own copy not at all"
   ],
   "uplink": true,
   "ci": [
@@ -61,7 +62,7 @@
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.205.13",
-      "why": "the last release before 1.206.0's resource limits and 1.206.2's sigaction hook: bash runs, survives an in-place update from 5.3.0-25 and 5.3.0-27, and its traps work",
+      "why": "the last release before 1.206.0's resource limits and 1.206.2's sigaction hook: bash runs, survives an in-place update from 5.3.0-25, 5.3.0-27 and 5.3.0-28 and back, and its traps work",
       "specs": [
         "checklist.mjs",
         "in-place-update.mjs",
@@ -84,14 +85,15 @@
     },
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.130.2",
-      "why": "the engines floor: the same rows as on 1.205.13, without selfkill.mjs, whose trap - INT row needs slicc-kernel 1.136.8 (slicc-kernel#1258; 5.3.0-25 fails it here too), and test/fork-sigint.mjs, the reason for this floor (homescoop#1230)",
+      "why": "the engines floor: the same rows as on 1.205.13 and regcomp.mjs, without selfkill.mjs, whose trap - INT row needs slicc-kernel 1.136.8 (slicc-kernel#1258; 5.3.0-25 fails it here too), and test/fork-sigint.mjs, the reason for this floor (homescoop#1230)",
       "specs": [
         "checklist.mjs",
         "in-place-update.mjs",
         "trap-signal.mjs",
         "siginherit.mjs",
         "siginherit-tree.mjs",
-        "builtin-loop-sigint.mjs"
+        "builtin-loop-sigint.mjs",
+        "regcomp.mjs"
       ],
       "users": "enforce",
       "ci": [
@@ -127,6 +129,14 @@
     "readline-sigint-discard.patch": "sigint-line.mjs: a ^C right after Enter never runs part of the line, and a line typed after a late ^C runs whole; 5.3.0-13 ran leep, 5.3.0-14 lost the next line (NEGATIVE.md)"
   },
   "negatives": [
+    {
+      "version": "5.3.0-28",
+      "specs": [
+        "regcomp.mjs"
+      ],
+      "expect": "/1 of 12 rows differ:\\nlong pattern: .*rc=2 0.*invalid regular expression/",
+      "why": "5.3.0-28 has the regcomp of Emscripten's libc, which refuses a pattern of 2^18 repetition operators; its other 11 rows pass there"
+    },
     {
       "version": "5.3.0-27",
       "specs": [

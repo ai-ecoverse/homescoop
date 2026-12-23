@@ -9,7 +9,7 @@ tsc -p .            # and emit
 ```
 
 `bin/tsc.wasm` is `cmd/tsgo` from microsoft/typescript-go `typescript/v7.0.2`,
-built by homescoop with Go 1.26.7 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
+built by homescoop with Go 1.26.12 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
 -trimpath`), unchanged. The `lib.*.d.ts` files are embedded in it, so it needs
 no `node_modules/typescript`; `@types/*` packages resolve from the project's
 `node_modules` as usual.

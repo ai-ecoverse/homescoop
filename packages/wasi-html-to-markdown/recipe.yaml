@@ -13,9 +13,9 @@ source:
   commit: "290df46a279e3d7d9011dbbb199658dfcb5ec272"
   tree: "74e3aec9b7a44225010193bce8056cf46c981114"
 toolchain:
-  go: "1.27.3"
-  go_sha256_linux_x64: "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
-  go_sha256_macos_arm64: "dd3908cf20959d798c1e06ebe5b72213f0505ce01373b40ce3110975a6cd99c2"
+  go: "1.27.5"
+  go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+  go_sha256_macos_arm64: "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
 build:
   date: "2026-06-07T12:48:53Z"
 dependencies:
@@ -27,7 +27,7 @@ about:
   license: MIT
   notes: |
     html-to-markdown v2.5.2 (tag v2.5.2, commit 290df46, Go, MIT). build.sh
-    fetches the pinned source and Go 1.27.3, checks that the tag v<version>
+    fetches the pinned source and Go 1.27.5, checks that the tag v<version>
     still names the pinned commit (so a version-only bump fails closed),
     vendors the modules (go.sum checked), applies 0001-termenv-wasip1.patch
     and builds the CLI ./cli/html2markdown with GOOS=wasip1 GOARCH=wasm

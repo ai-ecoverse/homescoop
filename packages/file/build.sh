@@ -15,9 +15,11 @@ homescoop_apply_patches "$SRC"
 
 SLICC_A="$WORK/libslicc-cli.a"
 homescoop_slicc_archive "$SLICC_A" cli
+REGCOMP_O="$WORK/musl-regcomp.o"
+bash "$ROOT/scripts/musl-regcomp.sh" build "$REGCOMP_O"
 
 export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain -lnodefs.js"
-CLI_LDFLAGS="$(homescoop_em_cli_ldflags) $(homescoop_slicc_keep_exports) $SLICC_A"
+CLI_LDFLAGS="$(homescoop_em_cli_ldflags) $(homescoop_slicc_keep_exports) $SLICC_A -Wl,$REGCOMP_O"
 
 # Prefer PREFIX libs from host-run deps (zlib, bzip2, xz).
 export PKG_CONFIG_PATH="${PREFIX}/lib/pkgconfig:${PKG_CONFIG_PATH:-}"
@@ -38,8 +40,6 @@ if [[ ! -f "$SRC/src/file" && ! -f "$SRC/src/file.js" || -n "${FORCE:-}" ]]; the
       --prefix=/usr/local \
       CPPFLAGS="$CPPFLAGS" LDFLAGS="$LDFLAGS"
     homescoop_fix_darwin_ar Makefile
-    # Cross: compile magic.mgc with a matching native file-5.46, not the
-    # host OS `file` (macOS/Homebrew versions produce incompatible .mgc).
     NATIVE_FILE="${HOMESCOOP_FILE_COMPILE:-}"
     if [[ -z "$NATIVE_FILE" || ! -x "$NATIVE_FILE" ]]; then
       NF_ROOT="${HOMESCOOP_OUT:-$ROOT/.homescoop-out}/file-native"
@@ -72,6 +72,7 @@ fi
 STAGE="$SRC/src"
 if [[ -f "$STAGE/file.js" && ! -f "$STAGE/file" ]]; then mv "$STAGE/file.js" "$STAGE/file"; fi
 test -f "$STAGE/file.wasm" || test -f "$STAGE/file"
+bash "$ROOT/scripts/musl-regcomp.sh" check "$STAGE/file.wasm"
 homescoop_stage_cli "$STAGE" file
 
 # libmagic
@@ -91,12 +92,16 @@ cp "$MGC" "$HOMESCOOP_PKG/package/share/misc/magic.mgc"
 
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "file.wasm and lib/libmagic.a statically link the following."
-homescoop_notice "zlib 1.3.1 (@ai-ecoverse/wasm-zlib)" \
-  https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE 845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243
+ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
+: "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
+homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
+  "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
 homescoop_notice "bzip2 / libbzip2 1.0.8 (@ai-ecoverse/wasm-bzip2)" \
   https://gitlab.com/bzip2/bzip2/-/raw/bzip2-1.0.8/LICENSE c6dbbf828498be844a89eaa3b84adbab3199e342eb5cb2ed2f0d4ba7ec0f38a3
-homescoop_notice "XZ Utils / liblzma 5.8.4 (@ai-ecoverse/wasm-xz; liblzma is 0BSD)" \
-  https://raw.githubusercontent.com/tukaani-project/xz/v5.8.4/COPYING 616a3ad264ce29b8f1cb97e53037b139d406899ca8d1f799651e17bfa09830b8 \
-  https://raw.githubusercontent.com/tukaani-project/xz/v5.8.4/COPYING.0BSD 0b01625d853911cd0e2e088dcfb743261034a091bb379246cb25a14cc4c74bf1
+XZ_VER="$(sed -nE 's/^#define LZMA_VERSION_(MAJOR|MINOR|PATCH) ([0-9]+)$/\2/p' "$PREFIX/include/lzma/version.h" | paste -sd . -)"
+[[ "$XZ_VER" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "file: no LZMA_VERSION in $PREFIX/include/lzma/version.h" >&2; exit 1; }
+homescoop_notice "XZ Utils / liblzma $XZ_VER (@ai-ecoverse/wasm-xz; liblzma is 0BSD)" \
+  https://raw.githubusercontent.com/tukaani-project/xz/v$XZ_VER/COPYING 616a3ad264ce29b8f1cb97e53037b139d406899ca8d1f799651e17bfa09830b8 \
+  https://raw.githubusercontent.com/tukaani-project/xz/v$XZ_VER/COPYING.0BSD 0b01625d853911cd0e2e088dcfb743261034a091bb379246cb25a14cc4c74bf1
 homescoop_notice_emscripten
 echo "== file: staged → $HOMESCOOP_PKG/package"

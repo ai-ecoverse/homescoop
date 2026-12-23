@@ -40,3 +40,8 @@ CI-certified (thr_b83wwqmt4e): `@ai-ecoverse/wasm-which@2.23.0-1` on slicc-kerne
 ## Rebuilt and compared (homescoop#1863, #808; 2026-12-22)
 
 which is off `scripts/reproducible-pending.json`, so ladder-build's `rebuild` job builds it a second time from another directory, WORK and user, and `reproducible` compares the two `package.tgz`. No `same_path:` and no `reproducible:` key: the default (the whole tarball, from a different path) applies. `scripts/test/reproducible-optin.test.mjs` lists which among the recipes that must be off the pending list and in classify's rebuild set; on main it fails with `which is still in scripts/reproducible-pending.json`. The program, the recipe and the build are unchanged, so the specs are too.
+
+## 2.26.0-1: which 2.26 (2026-12-22)
+
+- **The build.** With `CFLAGS="-O2"`, 2.26 doesn't compile: its configure turns on `-std=gnu23`, where the bundled getopt.h's `extern int getopt();` means `getopt(void)`, and `which.o` stops with "conflicting types for 'getopt'". `-std=gnu17` builds it as 2.23 was built.
+- **cert/stdin.mjs.** The published 2.23.0-5 fails its first row: `which --version` is 2.23. The other rows are new coverage. Native which 2.26 and 2.23 both pass them, because 2.24 to 2.26 fix reads and writes outside a buffer that don't change what these rows print.

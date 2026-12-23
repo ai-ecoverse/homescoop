@@ -318,6 +318,32 @@ Each import needs a reason, and an `extra_kernels` object that runs `specs` or
 `ci` on a kernel below the import's floor that `engines` admits. A
 declaration that is no longer needed fails.
 
+An entry with `"mode": "kernel"` applies only to kernel mode (below). It asks
+nothing of `engines.slicc-kernel`.
+
+### Kernel mode: `scripts/kernel-mode-imports.json`
+
+On Cloudflare, or on Node with `emscripten: 'kernel'`, slicc-kernel runs an
+Emscripten program without the package's glue. A program that imports a
+function this mode lacks doesn't start there. `host-run.sh` compares each
+package's Emscripten programs with the list in the slicc-kernel release that
+the root `package.json` pins:
+
+- **It fails** when a program that `scripts/kernel-mode-imports.json` records
+  as starting in kernel mode imports a function the mode lacks.
+- **It warns**, with the names, about a program recorded as lacking some, a
+  package that isn't recorded yet, and a function that is there but always
+  fails.
+
+In that file, a package with `{}` has every import, and a program that is
+listed lacks the names beside it. To record a new package, or a change that
+is meant, for one tarball or for npm latest of every Emscripten package:
+
+```sh
+node scripts/kernel-mode-imports.mjs --record package.tgz
+node scripts/kernel-mode-imports.mjs --record
+```
+
 ### Peers: `"peers"` in `cert/meta.json`
 
 `"peers": ["imagemagick", "imagemagick-heif"]` names other recipes whose

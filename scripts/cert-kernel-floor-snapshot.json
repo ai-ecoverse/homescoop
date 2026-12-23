@@ -564,7 +564,7 @@
       }
     },
     "@ai-ecoverse/wasix-automake": {
-      "tags": {"latest":"1.17.0-15"},
+      "tags": {"latest":"1.17.0-16"},
       "versions": {
         "0.0.0-stage": {},
         "1.17.0-1": {},
@@ -581,7 +581,20 @@
         "1.17.0-12": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-18","@ai-ecoverse/wasix-autoconf":"2.72.0-10"}},
         "1.17.0-13": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-18","@ai-ecoverse/wasix-autoconf":"2.72.0-10"}},
         "1.17.0-14": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-21","@ai-ecoverse/wasix-autoconf":"2.72.0-11"}},
-        "1.17.0-15": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-22","@ai-ecoverse/wasix-autoconf":"2.72.0-12"}}
+        "1.17.0-15": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-22","@ai-ecoverse/wasix-autoconf":"2.72.0-12"}},
+        "1.17.0-16": {"engines":">=1.120.0","dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-24","@ai-ecoverse/wasix-autoconf":"2.72.0-13"}}
+      }
+    },
+    "@ai-ecoverse/wasix-m4": {
+      "tags": {"latest":"1.4.20-7"},
+      "versions": {
+        "1.4.20-1": {},
+        "1.4.20-2": {},
+        "1.4.20-3": {"engines":">=1.44.0"},
+        "1.4.20-4": {"engines":">=1.44.0"},
+        "1.4.20-5": {"engines":">=1.44.0"},
+        "1.4.20-6": {"engines":">=1.44.0"},
+        "1.4.20-7": {"engines":">=1.44.0"}
       }
     },
     "@ai-ecoverse/wasix-openssh": {
@@ -674,11 +687,12 @@
         "3.15.3-3": {"engines":">=1.195.29"},
         "3.15.3-4": {"engines":">=1.195.29"},
         "3.15.3-5": {"engines":">=1.195.29"},
-        "3.15.3-6": {"engines":">=1.195.29"}
+        "3.15.3-6": {"engines":">=1.195.29"},
+        "3.15.3-7": {"engines":">=1.195.29"}
       }
     },
     "@ai-ecoverse/wasix-ruby": {
-      "tags": {"latest":"3.4.11-26"},
+      "tags": {"latest":"3.4.13-1"},
       "versions": {
         "3.4.11-1": {},
         "3.4.11-2": {},
@@ -705,7 +719,10 @@
         "3.4.11-23": {"engines":">=1.120.0"},
         "3.4.11-24": {"engines":">=1.120.0"},
         "3.4.11-25": {"engines":">=1.120.0"},
-        "3.4.11-26": {"engines":">=1.120.0"}
+        "3.4.11-26": {"engines":">=1.120.0"},
+        "3.4.11-27": {"engines":">=1.195.29"},
+        "3.4.11-28": {"engines":">=1.195.29"},
+        "3.4.13-1": {"engines":">=1.195.29"}
       }
     },
     "@ai-ecoverse/wasm-bash": {

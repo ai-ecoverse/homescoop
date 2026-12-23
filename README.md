@@ -93,7 +93,7 @@ Maintainer notes:
 - [docs/ladder-builds.md](docs/ladder-builds.md): recipe shape, the build
   helpers, CI, repacks and dist-tags.
 - [docs/ci-cert.md](docs/ci-cert.md): how to write a package's `cert/` specs.
-- [docs/versioning.md](docs/versioning.md): how package versions are formed.
+- [docs/versioning.md](docs/versioning.md): how package versions are formed, and how to deprecate old ones.
 - [docs/renovate.md](docs/renovate.md) and [docs/OIDC.md](docs/OIDC.md):
   upstream bumps and trusted publishing.
 - [shims/slicc/README.md](shims/slicc/README.md): the libc shims for spawn,
@@ -211,7 +211,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasi-html-to-markdown`](https://www.npmjs.com/package/@ai-ecoverse/wasi-html-to-markdown) | [recipe](packages/wasi-html-to-markdown) | Convert HTML to Markdown in SLICC. |
 | [`@ai-ecoverse/wasi-impeccable`](https://www.npmjs.com/package/@ai-ecoverse/wasi-impeccable) | [recipe](packages/wasi-impeccable) | The Impeccable design engine for SLICC, to check web pages for design problems and run Impeccable's skill commands. |
 | [`@ai-ecoverse/wasi-llvm`](https://www.npmjs.com/package/@ai-ecoverse/wasi-llvm) | [recipe](packages/wasi-llvm) | LLVM 21.1.8, clang and lld as static libraries for a wasm32-wasip1-threads host, with a python3 llvm-config; a build input for the LLVM-enabled wasi-rustc and wasi-zig |
-| [`@ai-ecoverse/wasi-newrelic`](https://www.npmjs.com/package/@ai-ecoverse/wasi-newrelic) | [recipe](packages/wasi-newrelic) | The New Relic CLI 0.117.9 (newrelic) for slicc: NerdGraph, NRQL, entities, APM, synthetics and profiles through slicc's network. |
+| [`@ai-ecoverse/wasi-newrelic`](https://www.npmjs.com/package/@ai-ecoverse/wasi-newrelic) | [recipe](packages/wasi-newrelic) | The New Relic CLI 0.117.10 (newrelic) for slicc: NerdGraph, NRQL, entities, APM, synthetics and profiles through slicc's network. |
 | [`@ai-ecoverse/wasi-ntfy`](https://www.npmjs.com/package/@ai-ecoverse/wasi-ntfy) | [recipe](packages/wasi-ntfy) | The ntfy client: ntfy, to send push notifications and run a command for each message you receive. |
 | [`@ai-ecoverse/wasi-okf`](https://www.npmjs.com/package/@ai-ecoverse/wasi-okf) | [recipe](packages/wasi-okf) | Create, validate, lint, index, search and graph Open Knowledge Format (OKF) bundles in SLICC. |
 | [`@ai-ecoverse/wasi-pnpm`](https://www.npmjs.com/package/@ai-ecoverse/wasi-pnpm) | [recipe](packages/wasi-pnpm) | The pnpm package manager for SLICC, with npm, npx and i commands, to install and run JavaScript packages. |
@@ -232,11 +232,11 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasix-automake`](https://www.npmjs.com/package/@ai-ecoverse/wasix-automake) | [recipe](packages/wasix-automake) | GNU Automake, which writes the Makefile.in templates that build software. |
 | [`@ai-ecoverse/wasix-bind`](https://www.npmjs.com/package/@ai-ecoverse/wasix-bind) | [recipe](packages/wasix-bind) | BIND 9.20 dig, host and nslookup: DNS lookup tools. |
 | [`@ai-ecoverse/wasix-f2c`](https://www.npmjs.com/package/@ai-ecoverse/wasix-f2c) | [recipe](packages/wasix-f2c) | Compiles Fortran 77 to WebAssembly through f2c: a gfortran wrapper, the f2c source and its runtime library from CLAPACK 3.2.1. |
-| [`@ai-ecoverse/wasix-gnupg`](https://www.npmjs.com/package/@ai-ecoverse/wasix-gnupg) | [recipe](packages/wasix-gnupg) | GnuPG 2.4: OpenPGP encryption and signing with gpg, gpgv and gpg-agent. |
+| [`@ai-ecoverse/wasix-gnupg`](https://www.npmjs.com/package/@ai-ecoverse/wasix-gnupg) | [recipe](packages/wasix-gnupg) | GnuPG 2.5: OpenPGP encryption and signing with gpg, gpgv and gpg-agent. |
 | [`@ai-ecoverse/wasix-libsodium`](https://www.npmjs.com/package/@ai-ecoverse/wasix-libsodium) | [recipe](packages/wasix-libsodium) | libsodium 1.0.22 for slicc WASIX: static (lib/) and PIC (lib-pic/) libsodium.a, headers, pkg-config |
 | [`@ai-ecoverse/wasix-m4`](https://www.npmjs.com/package/@ai-ecoverse/wasix-m4) | [recipe](packages/wasix-m4) | GNU m4, the macro processor autoconf runs. |
 | [`@ai-ecoverse/wasix-openblas`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openblas) | [recipe](packages/wasix-openblas) | OpenBLAS 0.3.34 for slicc WASIX: static PIC libopenblas.a (BLAS, CBLAS, C netlib LAPACK; f2c int ABI, single-threaded), headers, pkg-config |
-| [`@ai-ecoverse/wasix-openssh`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssh) | [recipe](packages/wasix-openssh) | OpenSSH 10.6p1: the ssh, scp and sftp clients, with ssh-keygen and ssh-add. |
+| [`@ai-ecoverse/wasix-openssh`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssh) | [recipe](packages/wasix-openssh) | OpenSSH 10.6p2: the ssh, scp and sftp clients, with ssh-keygen and ssh-add. |
 | [`@ai-ecoverse/wasix-openssl`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssl) | [recipe](packages/wasix-openssl) | OpenSSL 3.5.10 for slicc WASIX: static (lib/) and PIC (lib-pic/) libcrypto.a and libssl.a, headers, pkg-config |
 | [`@ai-ecoverse/wasix-openssl-cli`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssl-cli) | [recipe](packages/wasix-openssl-cli) | OpenSSL 3.5.10's openssl command: inspect and make certificates and keys, and talk TLS with s_client and s_server. |
 | [`@ai-ecoverse/wasix-perl`](https://www.npmjs.com/package/@ai-ecoverse/wasix-perl) | [recipe](packages/wasix-perl) | The Perl 5.42 programming language, with prove, perldoc, pod2man and cpan. |

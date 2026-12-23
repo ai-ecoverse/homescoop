@@ -3,7 +3,7 @@
  * The wasi-sdk a Rust release builds its self-contained wasm32-wasip1 libc
  * from, against the tag homescoop_notice_rust names (#472).
  *
- *   node scripts/check-rust-wasi-sdk.mjs <rust-version> <wasi-sdk-N> [--dockerfile <file>]
+ *   node scripts/check-rust-wasi-sdk.mjs <rust-version> <wasi-sdk-N | --print> [--dockerfile <file>]
  *
  * Reads WASI_SDK_PATH=/tmp/wasi-sdk-<N>.<M>-… from the release's
  * src/ci/docker/host-x86_64/dist-various-2/Dockerfile (or --dockerfile).
@@ -42,8 +42,8 @@ async function main() {
   const i = args.indexOf('--dockerfile');
   const file = i >= 0 ? args.splice(i, 2)[1] : '';
   const [rust, tag] = args;
-  if (!rust || !/^wasi-sdk-\d+$/.test(tag || '')) {
-    console.error('usage: check-rust-wasi-sdk.mjs <rust-version> <wasi-sdk-N> [--dockerfile <file>]');
+  if (!rust || !/^(?:wasi-sdk-\d+|--print)$/.test(tag || '')) {
+    console.error('usage: check-rust-wasi-sdk.mjs <rust-version> <wasi-sdk-N | --print> [--dockerfile <file>]');
     return 2;
   }
   const source = file || dockerfileUrl(rust);
@@ -53,6 +53,10 @@ async function main() {
   } catch (err) {
     console.error(`check-rust-wasi-sdk: Rust ${rust}: ${err.message} (${source})`);
     return 1;
+  }
+  if (tag === '--print') {
+    console.log(found);
+    return 0;
   }
   if (found !== tag) {
     console.error(`check-rust-wasi-sdk: Rust ${rust} builds its wasi-libc from ${found} (${source}), but homescoop_notice_rust names ${tag}; fix the table in scripts/build-common.sh`);

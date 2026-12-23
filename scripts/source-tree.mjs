@@ -69,6 +69,53 @@ export function isSourceBody(url, body) {
   return body.archive !== false || !(/\.(?:tar|tar\.[a-z0-9]+|tgz|txz|tbz2?|zip|whl|crate|deb)$/i.test(path) || githubArchive(url));
 }
 
+function splitVersion(v) {
+  const raw = String(v || '');
+  const m = raw.match(/^(\d+)(?:\.(\d+))?(?:\.(\d+))?(?:[.-](.+))?$/);
+  if (!m) return { major: '', minor: '', patch: '', extra: '', amal: '' };
+  const major = m[1] || '0';
+  const minor = m[2] || '0';
+  const patch = m[3] || '0';
+  const amal = `${Number(major)}${String(Number(minor)).padStart(2, '0')}${String(Number(patch)).padStart(2, '0')}00`;
+  return { major, minor, patch, extra: m[4] || '', amal };
+}
+
+function expand(template, vars) {
+  return String(template || '').replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, k) => {
+    if (!(k in vars)) throw new Error(`unknown {{${k}}}`);
+    return vars[k];
+  });
+}
+
+export function sourceJobs(recipe) {
+  const jobs = [];
+  if (recipe.source && recipe.source.url) jobs.push({ key: null, src: recipe.source });
+  for (const [k, v] of Object.entries(recipe.sources || {})) {
+    if (v && typeof v === 'object' && v.url) jobs.push({ key: k, src: v });
+  }
+  return jobs;
+}
+
+export function expandUrl(src, version, template = src.url) {
+  const srcVersion = String(src.version || version);
+  const sp = splitVersion(srcVersion);
+  return expand(String(template || ''), {
+    version: srcVersion,
+    major: sp.major,
+    minor: sp.minor,
+    patch: sp.patch,
+    extra: sp.extra || '',
+    amal: String(src.amal || sp.amal),
+    year: String(src.year || ''),
+  });
+}
+
+export function buildPins(text) {
+  const template = /homescoop_fetch "(https:[^"\s]*\$name[^"\s]*\$ver[^"\s]*)" "\$sha"/.exec(text)?.[1];
+  const listed = template ? [...text.matchAll(/^ {2}"([\w-]+) (\d[\w.]*) ([0-9a-f]{64})"$/gm)].map(([, name, ver, sha]) => ({ url: template.replaceAll('$name', name).replaceAll('$ver', ver), sha })) : [];
+  return [...listed, ...[...text.matchAll(/homescoop_fetch "?(https:[^\s"$]+)"? "?([0-9a-f]{64})\b/g)].map(([, url, sha]) => ({ url, sha }))];
+}
+
 const gitEnv = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0' };
 
 /**
