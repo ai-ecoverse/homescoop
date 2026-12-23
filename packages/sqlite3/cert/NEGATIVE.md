@@ -153,3 +153,7 @@ table, which upstream changed from an integer to NULL as part of the fixes. All
 fixes are in one patch file, so this row stands for all of them. The cert job
 runs the spec on the published 3.55.0-1 and expects that row to fail
 (`negatives` in `meta.json`).
+
+## 3.55.0-3: a current Emscripten and libc (2026-12-23)
+
+sqlite3 is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 3.55.0-2, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.

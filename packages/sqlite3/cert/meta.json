@@ -1,15 +1,15 @@
 {
   "harness": "slicc-kernel",
   "users": "enforce",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.143.5",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils",
     "@ai-ecoverse/wasix-python"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-22",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-12",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19",
     "@ai-ecoverse/wasix-python@3.15.0-4"
   ],
   "checklist": [
@@ -24,9 +24,18 @@
     "cert/users.mjs (3.54.0-8, homescoop#1215): as alice, sqlite3 creates and queries /home/alice/a.db; bob is refused it read-write and -readonly ('unable to open database file', rc 1); alice reopens it intact (4 rows, sum 10)",
     "cert/if.mjs (3.55.0-1, homescoop#2534): a dot-command script on stdin branches with .if/.elseif/.else/.endif on a subquery of the database (n = 2 takes the .elseif, n = 5 the .else), nests, treats NULL as false and does not run a skipped branch (an insert under .if 0); an .if without .endif fails with 'unterminated .if', rc 1, and a stray .endif with '.endif without a .if', rc 1",
     "cert/json.mjs (3.55.0-1, homescoop#2534): a JSON5 object label may be a keyword (json() quotes Infinity, NaN, true, false and null labels, json_extract finds $.Infinity, json_valid accepts it as JSON5 but not RFC 8259); an integer literal too large for 64 bits is the nearest double: the JSON5 hex 0x10000000000000000 in json(), in json_extract with either sign and through jsonb() is 1.8446744073709552e+19, the decimal 18446744073709551616 is a real, and the 64-bit limits stay integers",
-    "cert/fts5.mjs (3.55.0-2): full-text search on a database file, each step in its own sqlite3 process: words, prefixes, phrases, NEAR, NOT, one column, rank, highlight(), snippet(), bm25(); an update, a delete and a rollback; an external-content table of 3000 rows kept in step by triggers, updated and deleted from; optimize, rebuild, integrity-check, fts5vocab and pragma integrity_check. The last row shows that the build has upstream's FTS5 fixes: the column named after the table is NULL in SQL. NEGATIVE: 3.55.0-1, where it is an integer"
+    "cert/fts5.mjs (3.55.0-2): full-text search on a database file, each step in its own sqlite3 process: words, prefixes, phrases, NEAR, NOT, one column, rank, highlight(), snippet(), bm25(); an update, a delete and a rollback; an external-content table of 3000 rows kept in step by triggers, updated and deleted from; optimize, rebuild, integrity-check, fts5vocab and pragma integrity_check. The last row shows that the build has upstream's FTS5 fixes: the column named after the table is NULL in SQL. NEGATIVE: 3.55.0-1, where it is an integer",
+    "cert/libc.mjs (3.55.0-3): THIRD-PARTY-NOTICES.md names Emscripten 6.0.9, whose libc the package links; sums, averages and sorting of 5,000 rows; dates; math functions"
   ],
   "negatives": [
+    {
+      "version": "3.55.0-2",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/THIRD-PARTY-NOTICES.md names Emscripten 4\\.0\\.23, not 6\\.0\\.9/",
+      "why": "3.55.0-3 is built with a current Emscripten and libc"
+    },
     {
       "version": "3.55.0-1",
       "specs": ["fts5.mjs"],
