@@ -45,3 +45,7 @@ How each row fails:
 - **diff -r with root's 0700 `A/s`.** With `--users off` the kernel lets cone read `A/s`, and the row fails: `cone: diff -r A B: rc=1` (1 !== 2).
 
 The expected bytes are GNU diffutils 3.12 run on the host as a non-root user, with `A/s` at mode 000: stdout `Only in A: only`, stderr `diff: A/s: Permission denied`, rc 2.
+
+## 3.12.0-5: a current Emscripten and libc (2026-12-23)
+
+diffutils is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 3.12.0-4, which fails with `musl-qsort: FAIL bin/diff.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
