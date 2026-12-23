@@ -9,7 +9,7 @@
 #include <time.h>
 #include <unistd.h>
 
-void _gmtime_js(time_t t, struct tm *tm);
+int _gmtime_js(time_t t, struct tm *tm);
 
 EM_JS(int, slicc_tz_intl, (const char *name, double t, char *abbr, int abbrlen), {
   try {
@@ -427,7 +427,10 @@ struct tm *__localtime_r(const time_t *restrict t, struct tm *restrict tm) {
   const char *name;
   zone_at(*t, &gmt, &dst, &name);
   time_t local = *t + gmt;
-  _gmtime_js(local, tm);
+  if (_gmtime_js(local, tm)) {
+    errno = EOVERFLOW;
+    return NULL;
+  }
   tm->tm_isdst = dst;
   tm->__tm_gmtoff = gmt;
   tm->__tm_zone = name;

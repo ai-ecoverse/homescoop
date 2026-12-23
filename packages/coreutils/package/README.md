@@ -118,8 +118,7 @@ program filled in Emscripten's placeholders (`USER=web_user`, `PATH=/`,
 (slicc-kernel#625) instead of Emscripten's built-in answer. A kernel that
 answers it gives `Linux`, its hostname, the release in
 `/proc/sys/kernel/osrelease` (`6.0.0-slicc`) and `wasm32`; older kernels
-leave the default, which is what 9.12.0-6 always printed: `Emscripten`,
-`emscripten`, `4.0.23`, `#1`, `wasm32`.
+leave the default: `Emscripten`, `emscripten`, `6.0.9`, `#1`, `wasm32`.
 
 The wasm no longer carries the build machine's emsdk cache path in its debug
 strings (homescoop#358 maps it to `/emsdk`), so a rebuild elsewhere gives the

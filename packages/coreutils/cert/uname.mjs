@@ -71,7 +71,7 @@ export default async function (ctx) {
     assert.equal(a.stdout, `${[s, n, rel, v, m, o].join(' ')}\n`, `uname -a against the single fields: ${a.stdout}`);
   } else {
     assert.ok(!answers, `uname -s is ${s} on slicc-kernel ${kv?.join('.')}, which answers env.__syscall_uname (>= ${ANSWERS.join('.')}): ${r.stdout}`);
-    assert.deepEqual([s, rel, v, m], ['Emscripten', '4.0.23', '#1', 'wasm32'], `uname without a kernel answer: ${r.stdout}`);
+    assert.deepEqual([s, rel, v, m], ['Emscripten', '6.0.9', '#1', 'wasm32'], `uname without a kernel answer: ${r.stdout}`);
   }
   console.log(`uname: ${[s, n, rel, v, m, o].join(' ')} on ${kv ? `slicc-kernel ${kv.join('.')}` : procVersion} (osrelease ${osrelease}${procHost.startsWith('(no ') ? '' : `, /proc/sys/kernel/hostname ${procHost}`}); env.__syscall_uname imported; no emsdk path and no DWARF`);
 }
