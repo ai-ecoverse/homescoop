@@ -1,5 +1,9 @@
 # Negative proof (wasix-sysroot)
 
+## 2025.9.30-48: execv and execl start the new program with the old environment (-49, #2991)
+
+CI builds `cert/r49.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-48` (`slicc.libc` exactly `wasix-sysroot 2025.9.30-48`) and runs it on slicc-kernel 1.195.29 and 1.217.1. The run starts with `R49_CHANGE=old` and `R49_GONE=secret`; the program changes the first, removes the second and adds others. These rows must give the child exactly the environment the run started with, `R49_GONE=secret` included: `execv` and `execl` after any change; `execvp`, `execlp` and `popen` after `clearenv()` or `environ = NULL`; `execve`, `execle`, `posix_spawn` and `posix_spawnp` with a null environment. A forked `execl("/bin/sh", "sh", "-c", ...)`, which is what Perl's `system` does, prints `shell: [old] [kept] [secret] []`. Calls to `execvpe` must trap (exit 134). Every other row must match the candidate's, so a program that doesn't build or start fails the control.
+
 ## 2025.9.30-47: pselect and ppoll without a timeout miss the signal their mask unblocks (-48, #2866)
 
 CI builds `cert/r48.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-47` (`slicc.libc` exactly `wasix-sysroot 2025.9.30-47`) and runs it on the cert kernel 1.132.1 and on 1.209.1. With a NULL timeout, an empty pipe and a mask that unblocks SIGUSR1, a signal pending at the call or sent during it doesn't end the call. A helper process writes a byte 3 s later, so that the run ends: `pselect forever during empty open: 1 handled=0 pending=1 total=1 helper=yes`, where Linux and -48 give `-1 EINTR handled=1 pending=0 total=1 helper=no`. With a NULL timeout and a mask that blocks SIGUSR1 while the process has it unblocked, -47 ends the call with EINTR (`held by the call's mask: -1 EINTR`), where Linux and -48 wait for the byte. The spec requires exactly these six rows to differ and the other 122 to match.

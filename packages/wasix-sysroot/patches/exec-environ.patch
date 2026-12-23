@@ -1,0 +1,94 @@
+--- a/libc-top-half/musl/src/process/execv.c
++++ b/libc-top-half/musl/src/process/execv.c
+@@ -1,40 +1,14 @@
+ #include <unistd.h>
+-#include <string.h>
+ 
+-#ifdef __wasilibc_unmodified_upstream
+-extern char **__environ;
+-#else
+-#include <stdlib.h>
+-#include <errno.h>
+-#include <wasi/api.h>
++#ifndef __wasilibc_unmodified_upstream
++#define __environ __wasilibc_environ
+ #endif
+-
+-size_t __wasilibc_count_strings(char *const strings[]);
++extern char **__environ;
+ 
+ int execv(const char *path, char *const argv[])
+ {
+-#ifdef __wasilibc_unmodified_upstream
+-	return execve(path, argv, __environ);
+-#else
+-	size_t argc = __wasilibc_count_strings(argv);
+-
+-	int e = __wasi_proc_exec4(
+-		path,
+-		(const uint8_t **)argv,
+-		argc,
+-		NULL,
+-		0,
+-		__WASI_BOOL_FALSE,
+-		"");
+-#ifdef __wasm_exception_handling__
+-	extern _Noreturn void __vfork_restore();
+-	if (e == 0) {
+-		__vfork_restore();
+-	}
+-#endif
+-
+-	// A return from proc_exec automatically means it failed
+-	errno = e;
+-	return -1;
++#ifndef __wasilibc_unmodified_upstream
++	__wasilibc_ensure_environ();
+ #endif
++	return execve(path, argv, __environ);
+ }
+--- a/libc-top-half/musl/src/process/execvp.c
++++ b/libc-top-half/musl/src/process/execvp.c
+@@ -74,6 +74,8 @@
+ 
+ int __execvpe(const char *path, char *const argv[], char *const envp[], uint8_t use_path)
+ {
++	char *const no_env[] = {0};
++	if (!envp) envp = no_env;
+ 	size_t argc = __wasilibc_count_strings(argv);
+ 	size_t envc = __wasilibc_count_strings(envp);
+ 	const char *path_env = "";
+@@ -88,7 +90,7 @@
+ 		path,
+ 		(const uint8_t **)argv,
+ 		argc,
+-		envp ? (const uint8_t **)envp : NULL,
++		(const uint8_t **)envp,
+ 		envc,
+ 		use_path ? __WASI_BOOL_TRUE : __WASI_BOOL_FALSE,
+ 		path_env);
+@@ -114,4 +116,12 @@
+ }
+ 
+ weak_alias(__execvp, execvp);
+-weak_alias(__execvp, execvpe);
++#ifdef __wasilibc_unmodified_upstream
++weak_alias(__execvpe, execvpe);
++#else
++__attribute__((__weak__))
++int execvpe(const char *file, char *const argv[], char *const envp[])
++{
++	return __execvpe(file, argv, envp, 1);
++}
++#endif
+--- a/libc-top-half/musl/src/process/posix_spawn.c
++++ b/libc-top-half/musl/src/process/posix_spawn.c
+@@ -448,6 +448,8 @@
+ 		}
+ 	}
+ 
++	char *const no_env[] = {0};
++	if (!envp) envp = no_env;
+ 	size_t argc = __wasilibc_count_strings(argv);
+ 	size_t envc = __wasilibc_count_strings(envp);
+ 	const char *path_env = "";

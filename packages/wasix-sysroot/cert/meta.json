@@ -74,6 +74,14 @@
   ],
   "extra_kernels": [
     {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.217.1",
+      "why": "A recent slicc-kernel: r49 in default and ehpic, and with the published -48 as the negative control.",
+      "ci": [
+        "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; for v in default ehpic; do node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r49 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball .homescoop-out/package.tgz --variant \"$v\" || exit 1; done",
+        "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; R49_BASELINE=1 node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r49 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball @ai-ecoverse/wasix-sysroot@2025.9.30-48"
+      ]
+    },
+    {
       "kernel": "@ai-ecoverse/slicc-kernel@1.209.1",
       "why": "The current slicc-kernel line: r48 and r48text in default and ehpic, and r48 with the published -47 as the negative control (homescoop#2866).",
       "ci": [
@@ -94,14 +102,16 @@
     },
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
-      "why": "Spawn attributes, system()'s environment and the resolver's EAI_AGAIN on all five variants, with the published -44, -45 and -46 as negative controls.",
+      "why": "Spawn attributes, system()'s environment, the resolver's EAI_AGAIN and the environment exec passes, on all five variants, with the published -44, -45, -46 and -48 as negative controls.",
       "ci": [
         "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; for v in default ehpic exnrefpic eh noeh; do node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r45 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball .homescoop-out/package.tgz --variant \"$v\" || exit 1; done",
         "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; R45_BASELINE=1 node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r45 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball @ai-ecoverse/wasix-sysroot@2025.9.30-44",
         "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; for v in default ehpic exnrefpic eh noeh; do node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r46 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball .homescoop-out/package.tgz --variant \"$v\" || exit 1; done",
         "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; R46_BASELINE=1 node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r46 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball @ai-ecoverse/wasix-sysroot@2025.9.30-45",
         "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; for v in default ehpic exnrefpic eh noeh; do node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r47 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball .homescoop-out/package.tgz --variant \"$v\" || exit 1; done",
-        "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; R47_BASELINE=1 node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r47 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball @ai-ecoverse/wasix-sysroot@2025.9.30-46"
+        "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; R47_BASELINE=1 node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r47 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball @ai-ecoverse/wasix-sysroot@2025.9.30-46",
+        "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; for v in default ehpic exnrefpic eh noeh; do node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r49 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball .homescoop-out/package.tgz --variant \"$v\" || exit 1; done",
+        "export HOMESCOOP_TEST_WASIXCC=\"${RUNNER_TEMP:-/tmp}/wasix-sysroot-cert-wasixcc\"; R49_BASELINE=1 node packages/wasix-sysroot/test/run-modes.mjs --probe ../cert/r49 --kernel \"$HOMESCOOP_CERT_KERNEL\" --tarball @ai-ecoverse/wasix-sysroot@2025.9.30-48"
       ]
     },
     {
