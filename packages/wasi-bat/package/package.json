@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-bat",
-  "version": "0.27.0-2",
+  "version": "0.27.0-3",
   "description": "bat, a cat clone with syntax highlighting and line numbers, for SLICC.",
   "license": "MIT OR Apache-2.0",
   "repository": {
@@ -29,7 +29,7 @@
     "access": "public"
   },
   "engines": {
-    "slicc-kernel": ">=1.34.1"
+    "slicc-kernel": ">=1.195.3"
   },
   "homescoop": {
     "recipe": "wasi-bat",

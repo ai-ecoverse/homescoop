@@ -63,6 +63,13 @@
     "reason": "The first needs PAM with OPIE, and we build without PAM. The second is about Red Hat packages that someone tampered with in 2008."
   },
   {
+    "package": "wasix-perl",
+    "component": "perl-version",
+    "version": "5.44.0",
+    "advisories": ["CVE-2026-40558", "CVE-2026-82560", "CVE-2026-139841", "CVE-2026-139842", "CVE-2026-139843", "CVE-2026-139845", "CVE-2026-148636", "CVE-2026-151128", "CVE-2026-151129"],
+    "reason": "They are in modules that perl 5.44.0 bundles. The package has their fixed releases from CPAN instead (recipe.yaml sources), and cert/fixes.mjs checks the versions."
+  },
+  {
     "package": "wasix-php",
     "component": "php/php-src",
     "version": "8.5.13",
@@ -98,10 +105,80 @@
     "reason": "Only in HarfBuzz's WebAssembly shaper. matplotlib's extern/meson.build sets wasm=disabled, so it isn't compiled in."
   },
   {
-    "package": "wasix-perl",
-    "component": "perl-version",
-    "version": "5.44.0",
-    "advisories": ["CVE-2026-40558", "CVE-2026-82560", "CVE-2026-139841", "CVE-2026-139842", "CVE-2026-139843", "CVE-2026-139845", "CVE-2026-148636", "CVE-2026-151128", "CVE-2026-151129"],
-    "reason": "They are in modules that perl 5.44.0 bundles. The package has their fixed releases from CPAN instead (recipe.yaml sources), and cert/fixes.mjs checks the versions."
+    "package": "webrtc-audio-processing",
+    "component": "abseil",
+    "version": "20240722.0",
+    "advisories": ["CVE-2025-0838"],
+    "reason": "Not in the program. WebRTC's audio module doesn't use these Abseil containers, and webrtc-audio-processing.wasm is byte for byte the same when it is built with Debian's fix (#3035)."
+  },
+  {
+    "package": "binutils",
+    "component": "binutils",
+    "version": "2.47",
+    "advisories": ["CVE-2026-90801", "CVE-2026-90802", "CVE-2026-90803", "CVE-2026-90804", "CVE-2026-90828", "CVE-2026-90829", "CVE-2026-90830", "CVE-2026-90831", "CVE-2026-91779", "CVE-2026-91780", "CVE-2026-91781", "CVE-2026-91782"],
+    "reason": "All in what ld does when it links. The package has only strings, size and readelf, and build.sh configures with --disable-ld."
+  },
+  {
+    "package": "curl",
+    "component": "Mbed-TLS/mbedtls",
+    "version": "3.6.8",
+    "advisories": ["CVE-2025-66442"],
+    "reason": "A timing leak that needs LLVM's select-optimize option, which we don't use. Upstream knows of no problem with clang's normal optimisation levels, up to -O3."
+  },
+  {
+    "package": "jq",
+    "component": "jqlang/jq",
+    "version": "1.8.2",
+    "advisories": ["CVE-2026-44777"],
+    "reason": "Fixed in 1.8.2: its NEWS.md names the CVE, and upstream's advisory says so. NVD's record counts 1.8.2 as affected."
+  },
+  {
+    "package": "libheif",
+    "component": "strukturag/libheif",
+    "version": "1.23.7",
+    "advisories": ["TEMP-0000000-153207"],
+    "reason": "GHSA-vr5j-9r89-725x, fixed in 1.23.7: the source names the advisory at the fix. Debian's tracker doesn't know that yet."
+  },
+  {
+    "package": "openjpeg",
+    "component": "uclouvain/openjpeg",
+    "version": "2.5.4",
+    "advisories": ["TEMP-1153269-522F63"],
+    "reason": "Patched here: TEMP-1153269-522F63.patch is upstream's fix."
+  },
+  {
+    "package": "openjpeg",
+    "component": "uclouvain/openjpeg",
+    "version": "2.5.4",
+    "advisories": ["CVE-2019-6988"],
+    "reason": "The command runs out of memory and stops; nothing is overwritten. Open upstream since 2019, and Debian rates it minor."
+  },
+  {
+    "package": "wasix-openssl",
+    "component": "openssl/openssl",
+    "version": "3.5.10",
+    "advisories": ["CVE-2026-121481"],
+    "reason": "OpenSSL's advisory of 2026-12-22 says that 3.5 is not affected, only 4.0 and 4.1."
+  },
+  {
+    "package": "wasix-openssl-cli",
+    "component": "openssl/openssl",
+    "version": "3.5.10",
+    "advisories": ["CVE-2026-121481"],
+    "reason": "OpenSSL's advisory of 2026-12-22 says that 3.5 is not affected, only 4.0 and 4.1."
+  },
+  {
+    "package": "wasix-php",
+    "component": "GNOME/libxml2",
+    "version": "2.15.4",
+    "advisories": ["CVE-2026-137067", "CVE-2026-137068", "CVE-2026-137069", "CVE-2026-137072", "CVE-2026-137073", "CVE-2026-137075", "CVE-2026-137082", "CVE-2026-156182"],
+    "reason": "PHP doesn't make the calls that these need: it never reuses an xmlTextReader or a parser context, and doesn't use xmlReaderNewWalker, xmlTextReaderCurrentDoc, xmlBufferAddHead or XML_PARSE_SAX1. Its schema validation doesn't build the expressions that CVE-2026-156182 is about."
+  },
+  {
+    "package": "wasix-python",
+    "component": "https://sourceware.org/git/bzip2.git",
+    "version": "1.0.8",
+    "advisories": ["CVE-2026-42250"],
+    "reason": "Only in the program bzip2recover. Python links the library and doesn't build that program."
   }
 ]

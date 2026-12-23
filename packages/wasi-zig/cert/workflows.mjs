@@ -303,11 +303,11 @@ export default async function (ctx) {
   await write('home/zw/reactor/sq0.c', 'int sq(int x) { return x * x + 0; }\n');
   r = await hidden(`${LIB}/prebuilt/wasm32-wasi/crt1-reactor.o`, 'noreactor', 'zig cc -target wasm32-wasi -O2 -mexec-model=reactor -Wl,--export=sq sq0.c -o sq0.wasm', `${R}/reactor`);
   assert.notEqual(r.status, 0, `0025/0026 control: without lib/prebuilt's crt1-reactor.o, the reactor needs wasi-libc's sources: ${out(r)}`);
-  assert.match(r.stderr, /wasi-libc for this target builds from its C sources, which are not installed/, `0026 control: and says so: ${out(r)}`);
+  assert.match(r.stderr, /wasi-libc for this target builds from its C sources, which are missing/, `0026 control: and says so: ${out(r)}`);
 
   r = await detached('reactor', 'zig cc -target wasm32-wasi -O2 -mexec-model=reactor -Wl,--export=sq sq.c -o sq.wasm', `${R}/reactor`);
   assert.equal(r.status, 0, `zig cc -mexec-model=reactor (lib/prebuilt's crt1-reactor.o): ${out(r)}`);
-  assert.doesNotMatch(r.stderr, /C sources, which are not installed/, `the reactor crt is prebuilt: ${out(r)}`);
+  assert.doesNotMatch(r.stderr, /C sources, which are missing/, `the reactor crt is prebuilt: ${out(r)}`);
   const re = await program('cc-reactor', `${R}/reactor/sq.wasm`);
   assert.ok(re.exports.includes('_initialize'), `a reactor exports _initialize: ${re.exports.join(',')}`);
   assert.ok(re.exports.includes('sq'), `and the --export'ed sq: ${re.exports.join(',')}`);
