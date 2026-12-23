@@ -62,6 +62,12 @@ test('a pin Renovate may not move, such as those of the numpy stack, is not chec
   const report = await audit([dep], async () => ({ disabled: true, later: ['2.15.0'] }), { later });
   assert.deepEqual([report.checked, report.waiting], [0, []]);
   assert.deepEqual([...later], [[pinKey(dep), ['2.15.0']]]);
+  let calls = 0;
+  const flaky = async () => (calls++ ? { disabled: true, later: ['2.15.0'] } : { disabled: true, error: 'timeout' });
+  const names = async (look) => (await audit([dep], look)).findings.map((f) => f.name);
+  assert.deepEqual(await names(flaky), ['renovate.json'], 'a second try that works files nothing');
+  const down = await audit([dep], async () => ({ disabled: true, error: 'timeout' }));
+  assert.deepEqual(down.findings[0], { name: 'py-matplotlib (freetype)', problem: 'the lookup of its newer releases failed, so a security fix may be missing here: timeout' });
 });
 
 test('audit looks failing pins up again, one by one after all the others, so one dropped connection files nothing', async () => {

@@ -332,7 +332,10 @@ export async function audit(deps, look, { width = 8, now = Date.now(), again = a
   const check = async (at) => {
     const seen = await look(deps[at]);
     if (seen.later) later.set(pinKey(deps[at]), seen.later);
-    if (seen.disabled) return false;
+    if (seen.disabled) {
+      problems[at] = seen.error && `the lookup of its newer releases failed, so a security fix may be missing here: ${seen.error}`;
+      return false;
+    }
     problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
     if (!problems[at]) waiting[at] = held(seen.newer, now);
     return true;
@@ -438,8 +441,7 @@ async function renovate(dir) {
         if (disabled) return { disabled, ...(res?.releases?.length && { later }) };
         return { ...seen, newer, later, releases: res?.releases, archived: await archivedRepo(depConfig) };
       } catch (err) {
-        if (disabled) return { disabled };
-        return { ...seen, error: String(err.err?.message ?? err.message).split('\n')[0] };
+        return { ...seen, disabled, error: String(err.err?.message ?? err.message).split('\n')[0] };
       }
     },
   };
