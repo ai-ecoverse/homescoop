@@ -22,7 +22,7 @@ export default async function (ctx) {
     const r = await run(['which', ...args], { cwd, env: { HOME, ...env }, user: 'cone' });
     assert.equal(r.stderr, stderr, `${what}: stderr`);
     assert.equal(r.stdout, stdout, `${what}: stdout`);
-    assert.equal(r.status & 255, status, `${what}: rc`);
+    assert.equal(r.status, status, `${what}: rc`);
   };
 
   const cwd = `${HOME}/${deep(10)}`;
