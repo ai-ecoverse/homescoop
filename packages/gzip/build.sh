@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe gzip
 source "$ROOT/scripts/emscripten-6-env.sh" gzip "$WORK/gzip-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 TB="$WORK/gzip-$VER.tar.gz"
 SRC="$WORK/gzip-$VER"
