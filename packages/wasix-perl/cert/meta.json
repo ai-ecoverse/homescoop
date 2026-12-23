@@ -131,6 +131,7 @@
     "patches/0008-socket-unpack-sockaddr-un-wasi.patch": "cpan/Socket/Socket.xs takes the short sockaddr_un lengths (family + path + NUL) that wasix-sysroot >= -31 returns, as on Linux; cert/unix-socket.mjs runs IO::Socket::UNIX hostpath/peerpath and unpack_sockaddr_un through it (5.42.0-17: 'Bad arg length for Socket::unpack_sockaddr_un, length is 22, should be 112', homescoop#767)",
     "patches/0009-stat-linux-file-type-bits-wasi.patch": "pp_sys.c's stat/lstat report Linux's file-type bits for FIFOs and sockets, and Fcntl's S_IFMT/S_IFIFO/S_IFSOCK are Linux's: cert/file-type-bits.mjs",
     "patches/0010-regex-superlinear-cache-countdown-unsigned.patch": "perl's own fix for CVE-2026-15534, first part (blead 568e6fd2), verbatim: cert/regex.mjs runs patterns with nested quantifiers through the cache it changes. The overflow itself needs a subject of hundreds of megabytes and has no row",
-    "patches/0011-regex-superlinear-cache-64-bit-clean.patch": "perl's own fix for CVE-2026-15534, second part (blead 54cf3d44), verbatim: the same rows of cert/regex.mjs"
+    "patches/0011-regex-superlinear-cache-64-bit-clean.patch": "perl's own fix for CVE-2026-15534, second part (blead 54cf3d44), verbatim: the same rows of cert/regex.mjs",
+    "patches/0012-regex-superlinear-cache-off-when-it-does-not-fit.patch": "on 32-bit builds the super-linear cache stays off when its size doesn't fit (after 0011): cert/regex.mjs's patterns with nested quantifiers and the super-linear cache in the re debug trace give the same results"
   }
 }

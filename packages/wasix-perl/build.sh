@@ -156,6 +156,7 @@ PY
   if ! grep -q 'STRLEN poscache_maxiter' "$SRC/regexp.h"; then
     patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0010-regex-superlinear-cache-countdown-unsigned.patch"
     patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0011-regex-superlinear-cache-64-bit-clean.patch"
+    patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0012-regex-superlinear-cache-off-when-it-does-not-fit.patch"
   fi
 
   # Errno_pm.PL picks its errno.h by $^O, the build machine's OS: on a Linux
