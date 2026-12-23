@@ -179,8 +179,10 @@ homescoop_stage_license "$SRC"/LICENSE "$SRC"/COPYING "$SRC"/Copyright.txt
 # The notices name the relink kit package of exactly this version (homescoop#678).
 PKG_VERSION="$(node -p 'require(process.argv[1]).version' "$HOMESCOOP_PKG/package/package.json")"
 homescoop_notices_begin "magick.wasm statically links the following delegate libraries, including libheif and libde265 (LGPL-3.0-or-later; libde265 is an HEVC decoder, and HEVC is patent-encumbered) from @ai-ecoverse/wasm-libheif. No MPEG-family video codec. The relink kit, magick's objects and every other library it links, so that it can be relinked against a modified libheif, libde265 or GNU libiconv, is the package @ai-ecoverse/wasm-imagemagick-relink@$PKG_VERSION, this version, on the same registry (share/imagemagick-heif/relink; README.md, Relinking)."
-homescoop_notice "zlib 1.4 (@ai-ecoverse/wasm-zlib)" \
-  https://raw.githubusercontent.com/madler/zlib/v1.4/LICENSE e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
+ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
+: "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
+homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
+  "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
 homescoop_notice "libjpeg-turbo 3.1.2 (@ai-ecoverse/wasm-libjpeg-turbo)" \
   https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/LICENSE.md 2189dc45a8fe96204069f8124caa53a148dfdc193f50f584c6ca7849a6072872 \
   https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/README.ijg 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
