@@ -9,7 +9,7 @@ npm: "@ai-ecoverse/wasi-uv"
 summary: "uv 0.13 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
 source:
   url: "https://github.com/astral-sh/uv/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "770640858dd13799d06beba1abf4c6c49b1c573038330fd9b062498de4821686"
+  sha256: "7571ba3b4ff03a0151f543f2f5ec3de24c4895c117724b55f909a9be6293016b"
   epoch: "1792457197"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#675).
 reproducible: true
