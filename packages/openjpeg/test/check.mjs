@@ -56,6 +56,8 @@ function boxes(buf, assert, what) {
 }
 
 export default async function ({ assert, dir, stdout, version, pkg, pkgConfig }) {
+  const { patches } = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).homescoop;
+  assert.deepEqual(patches, ['CVE-2026-107080.patch', 'CVE-2026-6192.patch', 'TEMP-1153269-522F63.patch'], 'the library is built with the fixes that no OpenJPEG release has');
   const sub = `openjpeg-${version.split('.').slice(0, 2).join('.')}`;
   const cflags = pkgConfig('--cflags', 'libopenjp2').split(/\s+/).filter(Boolean);
   assert.deepEqual(cflags.map((f) => (f.startsWith('-I') ? `-I${relative(pkg, resolve(f.slice(2)))}` : f)), [`-Iinclude/${sub}`], `pkg-config --cflags libopenjp2 names include/${sub}, upstream's header directory`);
