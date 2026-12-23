@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasm-libpng",
-  "version": "1.6.59-4",
-  "description": "libpng PNG library (WASM / emscripten, SLICC homescoop ladder)",
+  "version": "1.6.59-5",
+  "description": "PNG image encoding and decoding with libpng.",
   "license": "libpng-2.0",
   "repository": {
     "type": "git",

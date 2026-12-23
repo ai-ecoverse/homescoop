@@ -12,16 +12,16 @@ importers:
   .:
     dependencies:
       '@ai-ecoverse/slicc-agent':
-        specifier: 10.9.1
-        version: 10.9.1(@ai-ecoverse/slicc-kernel@1.218.0)
+        specifier: 10.14.0
+        version: 10.14.0(@ai-ecoverse/slicc-kernel@1.222.0)
       '@ai-ecoverse/slicc-kernel':
-        specifier: 1.218.0
-        version: 1.218.0
+        specifier: 1.222.0
+        version: 1.222.0
 
 packages:
 
-  '@ai-ecoverse/slicc-agent@10.9.1':
-    resolution: {integrity: sha512-tGnx5WOp9s21nbjXzpDH1F6gk3U/49/VnoY7XQ3FPrjymLcKiCag7REuGah5TUY/z6LUYPh77BeU+PU8gqxumA==}
+  '@ai-ecoverse/slicc-agent@10.14.0':
+    resolution: {integrity: sha512-c3FYeEvBeAbxdst7QO4xi7Ytplc+9nydVvj90GhB1R+8kYoUYF6oopc9ff2K6EOihiDQ/ekzPq0a47+WLQGcUw==}
     engines: {node: '>=24'}
     peerDependencies:
       '@ai-ecoverse/slicc-kernel': '>=1.172.2 <2'
@@ -30,14 +30,14 @@ packages:
       '@ai-ecoverse/slicc-spectrum':
         optional: true
 
-  '@ai-ecoverse/slicc-kernel@1.218.0':
-    resolution: {integrity: sha512-YWnhXoiMqGkArEc4j61OUtyiRSFiSfvS0sNfztgAB6hjIlAfeYj/aLDhjSbRSsjIRZ+/MRq792LDZIilfeFTbg==}
+  '@ai-ecoverse/slicc-kernel@1.222.0':
+    resolution: {integrity: sha512-7H1Jew3SVXKCTeCKZCGT5VveB93l01JtWMugbKfQRKdZwBdN2iht/gdqKQQcixP4RBWa6/iznesxnfd5Rcv4Lg==}
     engines: {node: '>=26.12.1'}
 
 snapshots:
 
-  '@ai-ecoverse/slicc-agent@10.9.1(@ai-ecoverse/slicc-kernel@1.218.0)':
+  '@ai-ecoverse/slicc-agent@10.14.0(@ai-ecoverse/slicc-kernel@1.222.0)':
     dependencies:
-      '@ai-ecoverse/slicc-kernel': 1.218.0
+      '@ai-ecoverse/slicc-kernel': 1.222.0
 
-  '@ai-ecoverse/slicc-kernel@1.218.0': {}
+  '@ai-ecoverse/slicc-kernel@1.222.0': {}

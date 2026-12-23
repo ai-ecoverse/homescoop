@@ -6,7 +6,8 @@
     "@ai-ecoverse/wasm-coreutils"
   ],
   "patches": {
-    "loadimage-unistd.patch": "a PostScript usershape (shape=epsf, shapefile=) is read into the output with -Tps"
+    "loadimage-unistd.patch": "a PostScript usershape (shape=epsf, shapefile=) is read into the output with -Tps",
+    "rank-cve-fixes.patch": "upstream's fixes for CVE-2025-71484 and CVE-2025-71493 in lib/dotgen/rank.c, both in one file"
   },
   "checklist": [
     "dot -V names the graphviz version",
@@ -16,6 +17,15 @@
     "a DOT file as argument, -Txdot",
     "a syntax error and -Tpng (not built: no cairo, gd or pango) exit non-zero with dot's message",
     "loadimage-unistd.patch: without <sys/mman.h> (the kernel's runtime has no _munmap_js), a PostScript usershape is read with read(2) and is in the -Tps output",
-    "cert/heap.mjs: the measurement behind recipe.yaml wasm (initial-memory 32MiB, measured-peak 32MiB, measured-by; homescoop#1287; dot.wasm has no shared memory, so check-threaded-heap finds no threaded module and checks the recorded fields). 3 rounds of dot -Tjson and -Tsvg of a 400-node digraph in 8 clusters, neato and fdp of a 400-node graph, and dot -Tjson of a 1,500-node digraph: rc 0, every node placed, 0 wasm traps, and VmSize stays at 32,768 kB, with no memory.grow"
+    "cert/heap.mjs: the measurement behind recipe.yaml wasm (initial-memory 32MiB, measured-peak 32MiB, measured-by; homescoop#1287; dot.wasm has no shared memory, so check-threaded-heap finds no threaded module and checks the recorded fields). 3 rounds of dot -Tjson and -Tsvg of a 400-node digraph in 8 clusters, neato and fdp of a 400-node graph, and dot -Tjson of a 1,500-node digraph: rc 0, every node placed, 0 wasm traps, and VmSize stays at 32,768 kB, with no memory.grow",
+    "cert/diagrams.mjs (16.1.3-2): three diagrams as people draw them, as JSON and SVG: a database schema of records with ports and rankdir=LR, an architecture with nested clusters, compound edges, rank=same and rank=sink, and a state machine with weights and a loop. Every node and edge is there, a record has a box for each field, a cluster's box holds its own nodes and no others, and the ranks are in order. The last row finds a message of rank-cve-fixes.patch in dot.wasm. NEGATIVE: 16.1.3-1, which doesn't have it"
+  ],
+  "negatives": [
+    {
+      "version": "16.1.3-1",
+      "specs": ["diagrams.mjs"],
+      "expect": "dot.wasm is built with upstream's fixes in lib/dotgen/rank.c",
+      "why": "built without rank-cve-fixes.patch"
+    }
   ]
 }

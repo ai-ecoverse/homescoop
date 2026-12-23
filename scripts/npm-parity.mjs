@@ -26,40 +26,16 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { readTarball } from './diff-published.mjs';
 import { compareTarballs, describe } from './tarball-parity.mjs';
+import { compareVersions, isPrereleaseOf, stableBase } from './upstream-version-text.mjs';
 import { DEFAULT_TAG, cliTagProblem } from './npm-tag.mjs';
 
-const SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
-
-export function compareVersions(a, b) {
-  const pa = SEMVER.exec(a);
-  const pb = SEMVER.exec(b);
-  if (!pa || !pb) throw new Error(`not a semver version: ${!pa ? a : b}`);
-  for (let i = 1; i <= 3; i++) {
-    const d = Number(pa[i]) - Number(pb[i]);
-    if (d) return Math.sign(d);
-  }
-  if (!pa[4] && !pb[4]) return 0;
-  if (!pa[4]) return 1;
-  if (!pb[4]) return -1;
-  const xa = pa[4].split('.');
-  const xb = pb[4].split('.');
-  for (let i = 0; i < Math.max(xa.length, xb.length); i++) {
-    if (xa[i] === undefined) return -1;
-    if (xb[i] === undefined) return 1;
-    const na = /^\d+$/.test(xa[i]);
-    const nb = /^\d+$/.test(xb[i]);
-    if (na && nb) {
-      const d = Number(xa[i]) - Number(xb[i]);
-      if (d) return Math.sign(d);
-    } else if (na !== nb) return na ? -1 : 1;
-    else if (xa[i] !== xb[i]) return xa[i] < xb[i] ? -1 : 1;
-  }
-  return 0;
-}
+export { compareVersions };
 
 export function nextRevision(version) {
   const m = /^(\d+\.\d+\.\d+)-(\d+)$/.exec(version);
   if (m) return `${m[1]}-${Number(m[2]) + 1}`;
+  const s = /^(\d+\.\d+\.\d+-stable)\.([1-9]\d*)$/.exec(version);
+  if (s) return `${s[1]}.${Number(s[2]) + 1}`;
   const d = /^(\d+\.\d+\.\d+-[0-9a-z]+)-([1-9])(?:\.([1-9]\d*))?$/.exec(version);
   if (!d) return null;
   if (d[2] !== '9') return `${d[1]}-${Number(d[2]) + 1}`;
@@ -131,6 +107,10 @@ export function npmParity(tgz, { drift = 'warn', tag = DEFAULT_TAG, registry = r
   }
   if (tag !== DEFAULT_TAG && !reg) {
     return { name, version, tag, latest: null, drift, verdict: 'no-latest', level: 'error', message: `${id}: ${name} isn't on npm, and a first publish under --tag ${tag} would make it latest too: publish the name under latest first` };
+  }
+  const base = stableBase(version);
+  if (base && !reg?.versions.some((v) => isPrereleaseOf(base, v))) {
+    return { name, version, tag, latest: tagged(reg, tag), drift, verdict: 'needless-stable', level: 'error', message: `${id}: npm has no prerelease of ${base}, so this release takes ${base}-N; -stable.N is only for one whose prereleases we published (docs/versioning.md)` };
   }
   const c = classify(version, reg, tag);
   const out = { name, version, tag, latest: c.latest ?? null, drift };

@@ -5,6 +5,18 @@ Clang/LLD 24 for the slicc wasm realm, linked in CI from
 emscripten 6.0.9 tree) against current libslicc (`Module.sliccKernel` spawn,
 kernel credentials) with `ENVIRONMENT=web,worker,node`.
 
+**Since 24.0.0-28**, your programs link wasix-sysroot 2025.9.30-49 (before: -38). A program that calls `system()`, or `posix_spawn` with attributes, needs slicc-kernel 1.195.29 or later to run. On an older kernel these calls fail with `ENOSYS`. Rebuild a program to get the fixes:
+
+- `execv`, `execl`, `system()` and `popen` give the new program your current environment. Before, `execv` and `execl` passed the one your program had started with, so a variable removed with `unsetenv` came back, and `system()` passed none.
+- `posix_spawn` passes its attributes on: a new session, a process group, a signal mask.
+- `malloc` uses the program's initial memory, and a thread can fill memory another thread has just allocated without a trap.
+- `iconv`, `qsort` and `regcomp` are musl's current code, with the fix for CVE-2025-26519 in `iconv`.
+- `pselect` and `ppoll` without a timeout end when a signal arrives that their mask allows.
+- `getaddrinfo` says `EAI_AGAIN` when the name server fails, not that the name doesn't exist.
+- Relative paths keep working after a program closes or replaces descriptor 3, and `gethostname()` reads `/etc/hostname`.
+
+[wasix-sysroot's README](https://www.npmjs.com/package/@ai-ecoverse/wasix-sysroot) has the whole list.
+
 Companions:
 
 - `@ai-ecoverse/wasix-sysroot` (`WASIXCC_SYSROOT_PREFIX`)

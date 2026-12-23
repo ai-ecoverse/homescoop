@@ -16,3 +16,7 @@ dependencies:
 about:
   homepage: https://github.com/ai-ecoverse/homescoop/tree/main/packages/openjpeg
   license: BSD-2-Clause
+  notes: |
+    2.5.4-3 takes three fixes that no OpenJPEG release has: CVE-2026-6192,
+    CVE-2026-107080 and Debian's TEMP-1153269-522F63. Each patch names its
+    commit. Upstream calls the repository unmaintained since July 2026.

@@ -1,5 +1,15 @@
 # py-pillow: negative proof
 
+## 13.0.0-4: FreeType 2.13.3, the ImageMath trap and the wheel tag (13.0.0-5; homescoop#2848, #2846, #2605; 2026-12-23)
+
+npm's 13.0.0-4 on wasix-python 3.15.3-8 (slicc-kernel 1.217.0's Node entry) fails the three new specs, and `negatives` in `cert/meta.json` runs them in the `cert` job:
+
+- `libraries.mjs`: `got libjpeg_turbo 3.1.2, freetype2 2.13.3`. That FreeType is older than the fixes of CVE-2026-23865 (2.14.2), CVE-2026-50811 and CVE-2026-95512 (2.15.0).
+- `imagemath.mjs`: `INT32_MIN % -1` is 0, then `INT32_MIN / -1` ends python with rc 134, `python3: wasm trap: divide result unrepresentable` (CVE-2026-137940).
+- `pip-check.mjs`: `pip check` exits 1 with `pillow 13.0.0 is not supported on this platform`.
+
+`scripts/test/build-python-pin.test.mjs` fails on 13.0.0-4's build.sh with `py-pillow: no pin guard found in build.sh`: its `pythonRange()` check reads the series range as no floor, so a build from source stops there (homescoop#2536).
+
 ## python-range.mjs: 13.0.0-3 nests a second python under a later 3.15 patch release (13.0.0-4; homescoop#1939; 2026-11-18)
 
 npm `@ai-ecoverse/py-pillow@13.0.0-3` takes wasix-python as the patch-line range. `npm install --package-lock-only` of its tarball beside a stand-in `@ai-ecoverse/wasix-python` 3.15.2-1 (a package.json-only tarball, `python-range.mjs`'s `fakePython`) resolves a second python from the registry: `node_modules/@ai-ecoverse/py-pillow/node_modules/@ai-ecoverse/wasix-python` 3.15.0-10. `_slicc_site` refuses a py-\* whose python isn't the one running, so on wasix-python 3.15.2-1 its import would fail. 13.0.0-4's repack, with the series range, resolves one python, at the top level, with 3.15.1-1, 3.15.2-1 and 3.15.29-1 stand-ins and with the floor and newest from npm.

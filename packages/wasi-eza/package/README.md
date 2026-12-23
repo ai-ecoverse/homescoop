@@ -12,7 +12,7 @@ eza -l --total-size # directories with the size of what is in them
 ```
 
 `bin/eza.wasm` is eza `0.23.5` from crates.io, built by homescoop for
-`wasm32-wasip1` with Rust 1.99.1 and two patches:
+`wasm32-wasip1` with Rust and two patches:
 
 - **WASI.** eza's Unix code runs on WASI too: file modes, owners, groups,
   links, inodes and the fifo type come from slicc-kernel, user and group

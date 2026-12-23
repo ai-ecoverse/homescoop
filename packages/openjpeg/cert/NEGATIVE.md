@@ -1,5 +1,11 @@
 # Negative proof (wasm-openjpeg)
 
+## 2.5.4-3: fixes that no OpenJPEG release has (2026-12-23)
+
+`test/check.mjs` reads the list of patches in the package's `package.json`. Two gates make that list true: `check-package-meta.mjs` compares it with the recipe's patch files, and `build.sh` stops if one of them doesn't apply. The published 2.5.4-2 has no such list. The cert's third `ci` command runs it with `--expect`, and it fails on this row.
+
+The probe's encoding and decoding rows are unchanged and cover normal use of the changed code. None of the three problems is triggered on purpose.
+
 ## 2.5.4-2: headers in include/openjpeg-2.5 (homescoop#2675)
 
 2.5.4-2 installs `openjpeg.h` and `opj_config.h` in `include/openjpeg-2.5/` only, as upstream's CMake install does, and its `libopenjp2.pc` has upstream's `includedir=${prefix}/include/openjpeg-2.5` and `Cflags: -I${includedir}`. `test/check.mjs` now checks `pkg-config --cflags libopenjp2`, the `.pc`'s `includedir` and the files under `include/`. With the headers only there, the probe's `#include <openjpeg.h>` compiles only through pkg-config's flags.

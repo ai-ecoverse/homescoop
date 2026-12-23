@@ -28,8 +28,6 @@ export default async function (ctx) {
   const { run, assert } = ctx;
   const kv = ctx.kernel?.version ?? '';
   assert.match(kv, /^\d+\.\d+\.\d+/, `the harness names the cert kernel: ${JSON.stringify(ctx.kernel)}`);
-  const [maj, min] = kv.split('.').map(Number);
-  const loops = maj > 1 || (maj === 1 && min >= 206);
   const row = async (name) => {
     const r = await run(['bash', '-c', `${PRELUDE}${ROWS[name]}\ncd /tmp && rm -rf "$d"`], { cwd: '/tmp' });
     assert.equal(r.status, 0, `${name}: bash rc=${r.status} ${r.stdout}${r.stderr}`);
@@ -37,17 +35,13 @@ export default async function (ctx) {
     console.log(`busy-signals ${name} (slicc-kernel ${kv}): ${line}`);
     return { line, ms: Number(/ ms=(\d+) /.exec(line)?.[1] ?? NaN) };
   };
-  if (loops) {
-    const alarm = await row('alarm');
-    assert.match(alarm.line, /^rc=0 ms=\d+ out=got=t$/, `the alarm one-liner in a busy loop prints got=t within ${LIMIT_S} s (homescoop#1634): ${alarm.line}`);
-    assert.ok(alarm.ms < 5000, `the alarm one-liner ends within a few seconds of alarm 1: ${alarm.ms} ms`);
-    const term = await row('term');
-    assert.match(term.line, /^rc=7 ms=\d+ out=term$/, `kill -TERM reaches a busy loop's $SIG{TERM} handler within ${LIMIT_S} s (homescoop#1634): ${term.line}`);
-    const script = await row('script');
-    assert.match(script.line, /^rc=0 ms=\d+ out=got=t$/, `a #!/usr/bin/env perl script, as prove and cpan are, gets the alarm in a busy loop within ${LIMIT_S} s: ${script.line}`);
-  } else {
-    console.log(`busy-signals: slicc-kernel ${kv} has no loopSignals (1.206.0), so the handler rows run on cert/meta.json's 1.206.0 extra kernel`);
-  }
+  const alarm = await row('alarm');
+  assert.match(alarm.line, /^rc=0 ms=\d+ out=got=t$/, `the alarm one-liner in a busy loop prints got=t within ${LIMIT_S} s (homescoop#1634): ${alarm.line}`);
+  assert.ok(alarm.ms < 5000, `the alarm one-liner ends within a few seconds of alarm 1: ${alarm.ms} ms`);
+  const term = await row('term');
+  assert.match(term.line, /^rc=7 ms=\d+ out=term$/, `kill -TERM reaches a busy loop's $SIG{TERM} handler within ${LIMIT_S} s (homescoop#1634): ${term.line}`);
+  const script = await row('script');
+  assert.match(script.line, /^rc=0 ms=\d+ out=got=t$/, `a #!/usr/bin/env perl script, as prove and cpan are, gets the alarm in a busy loop within ${LIMIT_S} s: ${script.line}`);
   const defaultTerm = await row('defaultTerm');
   assert.match(defaultTerm.line, /^rc=143 ms=\d+ out=$/, `kill -TERM with the default action ends a busy perl with 143: ${defaultTerm.line}`);
   const defaultKill = await row('defaultKill');

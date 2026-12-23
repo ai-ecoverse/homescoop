@@ -40,6 +40,12 @@ export default async function (ctx) {
   assert.equal(plain, 'a:c - a:\n');
   assert.equal(debug, plain, 'debug engine and core engine disagree');
 
+  const nested = 'for my $n (20, 200, 2000) { my $s = "a" x $n; print $n, " ", $s =~ /^((a{1,2})+)+$/ ? length $1 : "no", " ", "${s}b" =~ /^(?:(?:(a{1,2})+)+)+$/ ? "yes" : "no", " ", "x${s}bc" =~ /((a+)+b)+c/ ? length $1 : "no", "\\n" }';
+  assert.equal((await perl(['-e', nested])).stdout, '20 20 no 21\n200 200 no 201\n2000 2000 no 2001\n', 'nested quantifiers match and fail through the super-linear cache');
+  const cached = await perl(['-Mre=debug', '-e', 'print "aaaaaaaaaaaaaaaaaaaab" =~ /^(?:(?:(a{1,2})+)+)+$/ ? "yes" : "no"']);
+  assert.equal(cached.stdout, 'no');
+  assert.match(cached.stderr, /super-linear/i, 'the pattern above uses that cache');
+
   // Regex-heavy core modules.
   assert.equal((await perl(['-MText::Balanced=extract_bracketed', '-e',
     'my ($x, $rest) = extract_bracketed("(a(b)c) tail", "()"); print "$x|$rest\\n"'])).stdout, '(a(b)c)| tail\n');

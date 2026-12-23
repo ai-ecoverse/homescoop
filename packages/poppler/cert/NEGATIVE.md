@@ -115,3 +115,12 @@ landed; cert failed first because `cert/checklist.mjs` still asserted
   `pdftoppm reports Poppler on the first stderr line, recipe.yaml's version:
   pdftoppm version 26.10.0\nOpenJPEG version 2.5.4\nCopyright…` (and the
   same for `pdfinfo`). The rest of `checklist.mjs` is unchanged.
+
+## 26.12.0-2: OpenJPEG with the fixes no release has (2026-12-23)
+
+`cert/inputs.mjs` now puts a small lossless JPEG 2000 image into a PDF and
+checks its colours through `pdfimages` and `pdftoppm`. That works on 26.12.0-1
+too. The row after it reads which wasm-openjpeg `THIRD-PARTY-NOTICES.md` names,
+and 26.12.0-1, which links 2.5.4-1, fails there. The cert job runs the spec on
+the published 26.12.0-1 (`negatives` in `meta.json`). The problems themselves
+are not triggered.

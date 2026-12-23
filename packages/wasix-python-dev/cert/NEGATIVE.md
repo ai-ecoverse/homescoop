@@ -1,3 +1,7 @@
+## pair.mjs: 3.15.3-8 is not this release's pair (3.15.3-9; homescoop#2991, #2993; 2026-12-23)
+
+`node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-8`, with npm wasix-python 3.15.3-8 as `--runtime`, fails one row: `@ai-ecoverse/wasix-python-dev@3.15.3-8: packages/wasix-python is 3.15.3-9; the two are one version, bump them together`. The spec is unchanged. This release comes from the same build as wasix-python 3.15.3-9, against wasix-sysroot 2025.9.30-49 and ncurses 6.6.
+
 ## pair.mjs: 3.15.3-7 is not this release's pair (3.15.3-8; homescoop#2848; 2026-12-22)
 
 `node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-7` (sha256 `ce55c037…`), with npm wasix-python 3.15.3-7 (sha256 `6a8f5de2…`) as `--runtime`, fails one row: `@ai-ecoverse/wasix-python-dev@3.15.3-7: packages/wasix-python is 3.15.3-8; the two are one version, bump them together`. Every other row passes. The spec is unchanged. This release comes from the same build as wasix-python 3.15.3-8, so its headers and `libpython3.15.a` are built against SQLite 3.55.0, xz 5.8.5, zlib 1.4 and wasix-sysroot 2025.9.30-48.

@@ -25,10 +25,19 @@
     "DoH 502 (homescoop#177, #573): rc 9; a third-party endpoint gets the hint that it may be offline or not allow cross-origin requests from a browser (cloudflare-dns.com does); cloudflare-dns.com and 1.1.1.1 get `the network or the proxy failed`, no CORS hint",
     "zero-length RDATA (#574): NULL and TYPE999 with rdlength 0 print `\\\\# 0` (rc 0); an empty A record is still `Got bad packet` (rc 9); DNSKEY/DS with no key or digest print `257 3 13` / `2371 13 2` with no trailing space",
     "RRSIG times (#599): BIND's serial window around now, so expiration 0xffffffff prints 19691231235959; types 100–103 are UINFO, UID, GID, UNSPEC (`-t UID`, `\\\\# 4 000003E8`)",
-    "users enforce (#819): root, alice and bob get the same answer over DoH and TCP; alice can't write dig's output into bob's 0755 directory; bob's own output is his"
+    "users enforce (#819): root, alice and bob get the same answer over DoH and TCP; alice can't write dig's output into bob's 0755 directory; bob's own output is his",
+    "cert/notices.mjs: THIRD-PARTY-NOTICES.md has the Rust 1.100.1 standard library section, exactly one wasi-libc section (wasi-sdk-34, what Rust 1.100.1 builds wasm32-wasip1 from), and url 2.5.9 (RUSTSEC-2026-0592); 0.1.0-5 named wasi-sdk-31 and linked url 2.5.8 (NEGATIVE.md)"
   ],
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-19",
     "@ai-ecoverse/wasm-coreutils@9.12.0-8"
+  ],
+  "negatives": [
+    {
+      "version": "0.1.0-5",
+      "specs": ["notices.mjs"],
+      "expect": "Rust, url and wasi-libc in THIRD-PARTY-NOTICES.md: ## Rust 1.98.1 standard library (MIT OR Apache-2.0) | ## url 2.5.8 (MIT OR Apache-2.0) | ## wasi-libc (wasi-sdk-31;",
+      "why": "0.1.0-5 links url 2.5.8 (RUSTSEC-2026-0592) and names the wrong wasi-libc: Rust 1.98.1 builds it from wasi-sdk-33"
+    }
   ]
 }

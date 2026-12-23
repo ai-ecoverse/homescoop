@@ -525,6 +525,19 @@ slicc-kernel's resolver answers `ETIMEDOUT` when its uplink or the uplink's name
 - **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant, and checks the new branch is in the source, so all five `libc.a` get the new `lookup_name.o`.
 - **Tests:** `cert/r47.c` on slicc-kernel 1.195.29 in all five variants and on 1.205.3 in default and ehpic. `cert/r47.mjs` boots the kernel with an uplink whose nameserver, 100.100.100.100, is a DNS-over-TCP peer in the spec: it answers SERVFAIL, NXDOMAIN or an address by name, and never answers `silent.cert.test`. `getaddrinfo` (AF_INET and AF_UNSPEC) and `gethostbyname` of the SERVFAIL name give `EAI_AGAIN` and `TRY_AGAIN`, the silent name `EAI_AGAIN` after the kernel's timeout, NXDOMAIN `EAI_NONAME` and `HOST_NOT_FOUND`; once the peer answers, both names resolve. The published -46 gives `EAI_NONAME` and `HOST_NOT_FOUND` for both. No upstream report (project rule).
 
+## -49: `exec-environ.patch` — exec passes the current environment (homescoop#2991)
+
+wasix-libc v2026-07-03.1's `execv` called `proc_exec4` with a null environment, and `execl` calls `execv`. A null pointer tells slicc-kernel to use the environment the process started with. So every change through `setenv`, `unsetenv`, `putenv` or `environ` was lost, and a variable the program had removed came back in the new program. musl's `execv` is `execve(path, argv, __environ)`, and now ours is too.
+
+The other functions passed the right vector, but handed a null one on. `environ` is null after `clearenv()`, so `execvp`, `execlp` and `popen` then brought the whole starting environment back, and so did `execve`, `execle`, `posix_spawn` and `posix_spawnp` called with a null environment. musl passes null to Linux, which treats it as an empty vector, so `__execvpe` and `__posix_spawn` now pass an empty one.
+
+`execvpe` was an alias of `__execvp`, which has no environment argument. wasm-ld replaces a call with the wrong signature by a trap, so calling it ended the program. It is now a function of its own that passes its third argument on. `unistd.h` still hides it, so a program has to declare it itself.
+
+`fexecve` still fails with `EINVAL`. musl runs `/proc/self/fd/N`, and slicc-kernel (tried up to 1.217.1) gives ENOENT for that path.
+
+- **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant. `build-incremental.sh` rejects a source base whose `execv.o` does not call `__wasilibc_ensure_environ`.
+- **Tests:** `cert/r49.c` and `cert/r49.mjs`, with the published -48 as the negative control.
+
 ## -48: `sigmask.c` — pselect and ppoll without a timeout (homescoop#2866)
 
 `__slicc_poll_masked` looks at the descriptors under the current mask before it swaps the call's mask in, so that a ready descriptor wins over a pending signal (-36). That look returned at once only when the caller had passed a clock subscription. With descriptors alone it was `poll_oneoff` without a timeout: it waited under the old mask, and a signal the call's mask unblocks stayed pending. The look now always has a zero clock, in a buffer with room for one more event than the caller's.

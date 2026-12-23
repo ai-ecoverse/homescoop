@@ -75,6 +75,7 @@ variant() {
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/readdir-dtype.patch"
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/posix-spawn-attributes.patch"
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/system-environ.patch"
+  patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/exec-environ.patch"
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/lookup-name-eai-again.patch"
   grep -q '__WASI_ERRNO_TIMEDOUT || error == __WASI_ERRNO_AGAIN' "$W/libc-top-half/musl/src/network/lookup_name.c"
   for p in iconv iconv-utf8 qsort regcomp; do

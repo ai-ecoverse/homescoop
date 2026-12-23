@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-tar",
-  "version": "1.35.0-9",
+  "version": "1.35.0-10",
   "description": "GNU tar, which creates and extracts archives, with -z, -j and -J compression.",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -27,7 +27,10 @@
   },
   "homescoop": {
     "recipe": "tar",
-    "upstream": "1.35"
+    "upstream": "1.35",
+    "patches": [
+      "CVE-2026-5704.patch"
+    ]
   },
   "slicc": {
     "abi": "emscripten",

@@ -13,9 +13,11 @@ WORK="${WASIX_PERL_WORK:-$PKG/work}"
 SRC="$WORK/perl-build"
 STAGE="$WORK/stage"
 PREFIX_INSTALL="$STAGE"
+ZLIB_PREFIX="$WORK/wasix-zlib"
+CPAN_SOURCES=(module_load file_path libnet cpan_meta_yaml podlators cpan json_pp)
 
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-48
-export HOMESCOOP_WASIX_SYSROOT_SHA=9ca9d944641195acddd1c4bbaee17251db206d36d98faacae513a2edb03761b3
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
+export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 test "$(node -p "require(process.argv[1]).version" "$WASIXCC_SYSROOT_PREFIX/package.json")" = "$HOMESCOOP_WASIX_SYSROOT_VERSION"
 WASM_OPT="${WASM_OPT:-${WASIXCC_BINARYEN_LOCATION:-$HOME/.wasixcc/binaryen}/bin/wasm-opt}"
@@ -27,7 +29,7 @@ export PATH="/opt/homebrew/opt/gnu-sed/libexec/gnubin:/opt/homebrew/opt/binutils
 export WASIXCC_RUN_WASM_OPT=no
 export WASIXCC_WASM_EXCEPTIONS="${WASIXCC_WASM_EXCEPTIONS:-no}"
 export WASIXCC_PIC=no
-export SOURCE_DATE_EPOCH=1785628800
+export SOURCE_DATE_EPOCH=1784073600
 export ZERO_AR_DATE=1
 export WASIXCC_MODULE_KIND="${WASIXCC_MODULE_KIND:-static-main}"
 unset FREETYPE FREETYPE_ROOT JPEG JPEG_ROOT PNG_ROOT ZLIB_ROOT VIRTUAL_ENV
@@ -64,9 +66,47 @@ mkdir -p "$WORK" "$DEST"
   fi
 
   if [[ ! -d "$SRC/cnf/diffs/perl5-$VER" ]]; then
-    [[ "$VER" == 5.42.* ]] || { echo "homescoop wasix-perl: perl-cross has no patch set for perl $VER" >&2; exit 1; }
-    cp -a "$SRC/cnf/diffs/perl5-5.42.0" "$SRC/cnf/diffs/perl5-$VER"
+    [[ "$VER" == 5.44.* ]] || { echo "homescoop wasix-perl: perl-cross has no patch set for perl $VER" >&2; exit 1; }
+    cp -a "$SRC/cnf/diffs/perl5-5.44.0" "$SRC/cnf/diffs/perl5-$VER"
   fi
+
+  for source in "${CPAN_SOURCES[@]}"; do
+    homescoop_load_recipe wasix-perl --source "$source"
+    prefix="$(tr '[:lower:]' '[:upper:]' <<< "$source")"
+    url_var="${prefix}_SRC_URL" sha_var="${prefix}_SRC_SHA" ver_var="${prefix}_VERSION"
+    url="${!url_var}" new="${!ver_var}"
+    dist="$(basename "$url" "-$new.tar.gz")"
+    [[ -f "$SRC/cpan/$dist/.homescoop-$new" ]] && continue
+    old="$(sed -n "s|^ *'DISTRIBUTION' *=> *'[A-Z0-9]*/$dist-\(v\{0,1\}[0-9._]*\)\.tar\.gz',*\$|\1|p" "$SRC/Porting/Maintainers.pl")"
+    [[ -n "$old" ]] || { echo "homescoop wasix-perl: perl $VER does not bundle $dist" >&2; exit 1; }
+    if [[ "$(printf '%s\n' "$old" "$new" | sort -V | tail -1)" == "$old" ]]; then
+      echo "homescoop wasix-perl: perl $VER brings $dist $old; drop sources.$source ($new) from recipe.yaml" >&2
+      exit 1
+    fi
+    homescoop_fetch "$url" "${!sha_var}" "$WORK/$dist-$new.tar.gz"
+    rm -rf "$WORK/$dist"
+    mkdir -p "$WORK/$dist"
+    tar xzf "$WORK/$dist-$new.tar.gz" -C "$WORK/$dist" --strip-components=1
+    for part in lib scripts bin; do
+      [[ -d "$SRC/cpan/$dist/$part" ]] || continue
+      [[ -d "$WORK/$dist/$part" ]] || { echo "homescoop wasix-perl: $dist $new has no $part/" >&2; exit 1; }
+      rm -rf "$SRC/cpan/$dist/$part"
+      cp -a "$WORK/$dist/$part" "$SRC/cpan/$dist/$part"
+    done
+    touch "$SRC/cpan/$dist/.homescoop-$new"
+    echo "== $dist $old -> $new"
+  done
+
+  homescoop_load_recipe wasix-perl --source wasix_zlib
+  homescoop_fetch "$WASIX_ZLIB_SRC_URL" "$WASIX_ZLIB_SRC_SHA" "$WORK/wasix-zlib.tgz"
+  rm -rf "$ZLIB_PREFIX"
+  mkdir -p "$ZLIB_PREFIX"
+  tar xzf "$WORK/wasix-zlib.tgz" -C "$ZLIB_PREFIX" --strip-components=1
+  sed -i -e "s|^BUILD_ZLIB .*|BUILD_ZLIB = False|" \
+    -e "s|^ZLIB_INCLUDE .*|ZLIB_INCLUDE = $ZLIB_PREFIX/include|" \
+    -e "s|^ZLIB_LIB .*|ZLIB_LIB = $ZLIB_PREFIX/lib|" \
+    "$SRC/cpan/Compress-Raw-Zlib/config.in"
+  rm -rf "$SRC/cpan/Compress-Raw-Zlib/zlib-src"
 
   sed "s|@VERSION@|$VER|g" "$PKG/hints/wasix" > "$SRC/cnf/hints/wasix"
   # perl-cross 1.6.5's --hints loads nothing (see the patch header).
@@ -112,6 +152,11 @@ PY
   fi
   if ! grep -q 'homescoop#1015' "$SRC/pp_sys.c"; then
     patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0009-stat-linux-file-type-bits-wasi.patch"
+  fi
+  if ! grep -q 'STRLEN poscache_maxiter' "$SRC/regexp.h"; then
+    patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0010-regex-superlinear-cache-countdown-unsigned.patch"
+    patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0011-regex-superlinear-cache-64-bit-clean.patch"
+    patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0012-regex-superlinear-cache-off-when-it-does-not-fit.patch"
   fi
 
   # Errno_pm.PL picks its errno.h by $^O, the build machine's OS: on a Linux
@@ -196,7 +241,7 @@ for ln in hints.splitlines():
 # Always keep these
 force_undef |= {
     "d_fcntl_can_lock", "d_pseudofork", "d_dosuid", "d_suidsafe",
-    "d_portable", "d_eunice", "d_bsd", "d_procselfexe", "d_socks5_init",
+    "d_portable", "d_eunice", "d_bsd", "d_socks5_init",
 }
 force_def -= force_undef
 t = cfg_path.read_text()
@@ -266,7 +311,7 @@ PY
     read -r -a STATARS < static.list
     # Drop -lwasi-emulated-signal (absent from asyncify sysroot).
     wasixcc -lwasi-emulated-getpid -lwasi-emulated-process-clocks -lwasi-emulated-mman -lm \
-      -o perl perlmain.o libperl.a "${STATARS[@]}" -lm \
+      -o perl perlmain.o libperl.a "${STATARS[@]}" "$ZLIB_PREFIX/lib/libz.a" -lm \
       2>&1 | tee "$WORK/link-wasix.log"
   fi
   [[ -f perl ]] || { echo "homescoop: perl link failed" >&2; exit 1; }
@@ -329,12 +374,10 @@ else
   echo "WARN: wasm-opt not found; skipping asyncify (fork will not work)" >&2
 fi
 
-# Pure-Perl lib tree, real directories. Same flat layout as -6 (manifest
-# PERL5LIB = lib/perl5:lib/perl5/wasm32-wasix): privlib's contents go to
-# lib/perl5, so its wasm32-wasix/ (archlib) lands at lib/perl5/wasm32-wasix.
-PRIVLIB="$INST/lib/perl5/$VER"
+PRIVLIB="$INST/lib/perl5"
 [[ -d "$PRIVLIB" ]] || { echo "no privlib $PRIVLIB under $INST" >&2; find "$INST" -maxdepth 4 -type d >&2; exit 1; }
 mkdir -p "$DEST/lib/perl5"
+rm -rf "$PRIVLIB/site_perl"
 cp -a "$PRIVLIB/." "$DEST/lib/perl5/"
 # Config_heavy.pl records ccflags' -include of the stubs header by its
 # absolute build path; name it relative to the repo so a rebuild in another
@@ -343,6 +386,11 @@ CH="$(find "$DEST/lib/perl5" -name Config_heavy.pl -print -quit)"
 test -n "$CH"
 sed -i "s|$PKG/wasix-posix-stubs.h|packages/wasix-perl/wasix-posix-stubs.h|g" "$CH"
 ! grep -q "$HOMESCOOP_ROOT" "$CH"
+sed -i "s|-L$ZLIB_PREFIX/lib ||; s|$ZLIB_PREFIX/lib/libz.a|-lz|" "$DEST/lib/perl5/wasm32-wasix/auto/Compress/Raw/Zlib/extralibs.ld"
+if grep -rlF "$WORK" "$DEST/lib"; then
+  echo "homescoop wasix-perl: the files above name the build directory" >&2
+  exit 1
+fi
 # Gap-fill from the build tree's lib/ (modules installperl left out), never
 # tests; an archlib module is filled into wasm32-wasix/ when it lives there.
 python3 - "$SRC/lib" "$DEST/lib/perl5" <<'PY'
@@ -416,7 +464,8 @@ for s in prove pod2man perldoc cpan pod2text pod2html; do
 done
 
 homescoop_stage_licenses "$SRC/Artistic" "$SRC/Copying"
-homescoop_notices_begin "perl.wasm statically links the following."
+homescoop_notices_begin "perl.wasm statically links wasix-libc and zlib. The CPAN modules named here are newer than the ones in Perl $VER."
+homescoop_notice "Module-Load $MODULE_LOAD_VERSION, File-Path $FILE_PATH_VERSION, libnet $LIBNET_VERSION, CPAN-Meta-YAML $CPAN_META_YAML_VERSION, podlators $PODLATORS_VERSION, CPAN $CPAN_VERSION and JSON-PP $JSON_PP_VERSION, Artistic-1.0-Perl OR GPL-1.0-or-later" "$SRC/Artistic" - "$SRC/Copying" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $(node -p "require('${WASIXCC_SYSROOT_PREFIX:-$HOME/.wasixcc/sysroot}/package.json').version"); files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \
@@ -424,6 +473,8 @@ homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $(node -p "require('${W
   "$WLIBC/LICENSE-MIT" 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3 \
   "$WLIBC/libc-top-half/musl/COPYRIGHT" f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af \
   "$WLIBC/libc-bottom-half/cloudlibc/LICENSE" c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0
+
+homescoop_notice "zlib $(node -p "require('$ZLIB_PREFIX/package.json').homescoop.upstream") (@ai-ecoverse/wasix-zlib $(node -p "require('$ZLIB_PREFIX/package.json').version")), Zlib" "$ZLIB_PREFIX/LICENSE" -
 
 SYSROOT_VER="$(node -p "require('${WASIXCC_SYSROOT_PREFIX:-$HOME/.wasixcc/sysroot}/package.json').version")"
 if ! grep -qxF -- "- Built on wasix-sysroot $SYSROOT_VER (the asyncify tree, for real fork)" "$DEST/README.md"; then

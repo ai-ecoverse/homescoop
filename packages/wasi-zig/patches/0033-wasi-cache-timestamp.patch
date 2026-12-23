@@ -1,0 +1,21 @@
+Zig's cache takes the time of h/timestamp, a file it truncates, as "now".
+In slicc-kernel up to at least 1.219.1 (slicc-kernel#2858), a WASI program
+that opens an empty file with O_TRUNC doesn't change its mtime, so everything
+newer than the first use of the cache is read again on every build. One byte
+in the file makes the truncation count.
+This patch can go once every kernel that seven still runs has the fix for
+slicc-kernel#2858.
+
+--- a/lib/std/Build/Cache.zig
++++ b/lib/std/Build/Cache.zig
+@@ -1671,6 +1671,10 @@
+                 else => return true,
+             };
+             defer file.close(io);
++            if (builtin.os.tag == .wasi) file.writeStreamingAll(io, "\n") catch |err| switch (err) {
++                error.Canceled => |e| return e,
++                else => return true,
++            };
+ 
+             // Save locally and also save globally (we still hold the global lock).
+             const stat = file.stat(io) catch |err| switch (err) {

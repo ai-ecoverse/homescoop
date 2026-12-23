@@ -310,3 +310,19 @@ setuid 0 getuid 5 geteuid 5 getresuid 5 5 5
 ```
 
 NEGATIVE: with `libslicc_libc_gaps.a` left out, libc's stubs resolve the set*id calls. The row then fails, because every call returns -1 and the ids stay at 0 (`setuid -1 getuid 0 geteuid 0 getresuid 0 0 0`). A link order that let libc win would make a daemon's privilege drop a silent no-op, and this row catches that.
+
+## 6.0.9-35: select() waits, and the stack comes first in memory (2026-12-23)
+
+`test/select-rows.mjs --expect old` on the published 6.0.9-34, linked with the package's emcc and default link, on slicc-kernel 1.205.13 and 1.218.0:
+
+| Call | With the program's glue | In the kernel's own Emscripten mode |
+| --- | --- | --- |
+| `poll`, `ppoll` | wait | wait |
+| `select` | returns 0 at once, with a timeout and without one | doesn't start: `does not provide env.__syscall_poll` |
+| `pselect` | waits | doesn't start, for the same reason |
+
+The shims replaced `poll` and `pselect`, but not `select`. libc's `select` calls `__syscall_poll`, which only looks and never waits, and the shims' `pselect` linked it as its fallback. 6.0.9-35 adds `shims/slicc/em6/slicc_select.c`, a `select` on the shims' `poll`, as a member of `libslicc_select.a`. A program's own `select` still wins (PRESTAGE `own-libc.c`).
+
+The same run shows the static data below the stack at `-O1` and up on 6.0.9-34, and the stack first on 6.0.9-35.
+
+`cert/browser/select.mjs` runs both releases' programs in Chromium (`test/browser-rows.mjs`). Linked by 6.0.9-34, `before-select` prints `timeout 0 at-once`, and `before-deep 110`, which overflows its 64 KiB stack, prints `depth 110: data changed` with rc 0. Linked by 6.0.9-35, the second one stops with `RuntimeError: memory access out of bounds`.
