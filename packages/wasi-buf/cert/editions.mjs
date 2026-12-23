@@ -1,5 +1,5 @@
 const HOME = '/home/dev'
-const APP = `${HOME}/app`
+const APP = `${HOME}/editions`
 
 const PET = `edition = "2026";
 
