@@ -223,3 +223,12 @@ macOS's unzip 6.0 without Debian's `29` does the same on that archive ("reported
 ## 3.0.0-12: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 3.0.0-12 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 3.0.0-11 in `bin/zip.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## 3.0.0-13: CVE-2021-4217 in unzip (homescoop#2848); a current Emscripten and libc (2026-12-23)
+
+`unzip-ubuntu-cve-2021-4217.patch` is the fix from Ubuntu's unzip 6.0-29ubuntu1. The `cert` job runs `hostile.mjs` on the published 3.0.0-12, which fails at the first new case:
+
+- **An entry with a Unicode Path and no name.** 3.0.0-12 takes the checksum of the missing name from address 0, finds an empty string there and lists the entry as `uni.txt`. A native unzip crashes. 3.0.0-13 leaves the field out.
+- **An extra field longer than the file.** 3.0.0-12 goes on with memory it never filled: `unzip -t` says `t.txt OK` and then ends with rc 51. 3.0.0-13 says `bad extra field length (central)`, rc 2.
+
+zip and unzip are built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. `libc.mjs` fails on 3.0.0-12 with `musl-qsort: FAIL bin/zip.wasm: … current qsort 0 time(s), want 1`.
