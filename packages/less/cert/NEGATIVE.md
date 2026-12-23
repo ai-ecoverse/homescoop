@@ -106,3 +106,17 @@ musl-regcomp: FAIL less.wasm: musl current regcomp 0 time(s), want 1; Emscripten
 ```
 
 `cert/search.mjs` passes on both. It guards searches that must not change, so it has no `negatives` row.
+
+## 668.0.0-12: a current Emscripten and libc (2026-12-23)
+
+less is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 668.0.0-11, which fails with `musl-qsort: FAIL bin/less.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
+
+### OSC sequences that aren't links (homescoop#2836)
+
+With `-R`, 668.0.0-12 removes a window title, OSC 7, OSC 133 and every other OSC sequence that isn't a link as a whole, up to its BEL or ST. 668.0.0-11 removes only the start, so `ESC ] 0 ; a title ST` leaves ` title` on the screen. `links.mjs` fails there (`negatives`):
+
+```
+root: an OSC sequence that is no link is shown as text: row 1 of 87
+```
+
+One row changed: `ESC ] 8 m part` without an end now hides the rest of its line, as in upstream's newest code. It used to show ` part`.

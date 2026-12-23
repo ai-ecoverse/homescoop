@@ -6,6 +6,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe less
 homescoop_load_recipe less --source ncurses
+source "$ROOT/scripts/emscripten-6-env.sh" less "$WORK/less-em"
 
 LESS_VER="$VERSION"
 LESS_TB="$WORK/less-$LESS_VER.tar.gz"
@@ -31,7 +32,7 @@ if [[ ! -x "$HOST_PREFIX/bin/tic" ]]; then
   tar xzf "$NC_TB" -C "$HOST_SRC"
   (
     cd "$HOST_SRC/ncurses-$NCURSES_VER"
-    ./configure --prefix="$HOST_PREFIX" \
+    env -u ac_cv_host ./configure --prefix="$HOST_PREFIX" \
       --without-shared --without-cxx --without-ada --without-tests \
       --without-manpages --enable-widec
     make -j"${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
@@ -110,6 +111,8 @@ fi
 test -f "$LESS_SRC/less" || test -f "$LESS_SRC/less.js"
 bash "$ROOT/scripts/musl-regcomp.sh" check "$LESS_SRC/less.wasm"
 homescoop_stage_cli "$LESS_SRC" less
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG/package/bin/less.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$LESS_SRC"/LICENSE "$LESS_SRC"/COPYING "$LESS_SRC"/LICENSE.LESS
 homescoop_notices_begin "less.wasm statically links the following."
 homescoop_notice "ncurses $NCURSES_VER (built from the pinned source tarball)" "$NC_SRC"/COPYING -
