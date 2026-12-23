@@ -42,8 +42,11 @@ filter_var's, mb_check_encoding's and mb_convert_encoding's checks are new
 in PHP 8.5.14. On 8.5.13-3, which had none there, Node with V8's baseline
 compiler allowed 27400, 27400 and 14500 levels, and mb_convert_variables,
 which stops at 2999 in the browser, 17600. The same ratio puts them at
-about 4700, 4700 and 2500 in the browser. Their pads (640, 640 and
-mbstring's 1232) stop them with the Error at about 65% of that.
+about 4700, 4700 and 2500 in the browser. The pads of the last two (640
+and mbstring's 1232) stop them with the Error at about 65% of that.
+filter_var filters a copy, which PHP frees when the Error comes, and the
+browser allows about 3000 levels of freeing. So its pad (1040) stops it at
+about 1950 levels, 65% of those.
 
 zend.max_allowed_stack_size still sets a different size (-d or php.ini),
 and -1 turns the check off. The README has the levels each path reaches.
@@ -121,7 +124,7 @@ and -1 turns the check off. The README has the levels each path reaches.
 +# define ZEND_WASI_PAD_HTTP_QUERY 2400
 +# define ZEND_WASI_PAD_MBSTRING 1232
 +# define ZEND_WASI_PAD_MB_CHECK 640
-+# define ZEND_WASI_PAD_FILTER 640
++# define ZEND_WASI_PAD_FILTER 1040
 +# define ZEND_WASI_PAD_DOM 1552
 +# define ZEND_WASI_PAD_COMPILE 1504
 +# define ZEND_WASI_PAD_CONST_EXPR 2048
