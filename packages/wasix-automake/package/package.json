@@ -1,8 +1,8 @@
 {
   "name": "@ai-ecoverse/wasix-automake",
-  "version": "1.17.0-16",
+  "version": "1.20.0-1",
   "description": "GNU Automake, which writes the Makefile.in templates that build software.",
-  "license": "GPL-2.0-or-later",
+  "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/ai-ecoverse/homescoop.git",
@@ -19,7 +19,7 @@
   },
   "homescoop": {
     "recipe": "wasix-automake",
-    "upstream": "1.17"
+    "upstream": "1.20"
   },
   "slicc": {
     "abi": "wasi",
@@ -27,32 +27,32 @@
       "automake": {
         "script": "bin/automake",
         "env": {
-          "AUTOMAKE_LIBDIR": "${package}/share/automake-1.17",
-          "ACLOCAL_AUTOMAKE_DIR": "${package}/share/aclocal-1.17",
+          "AUTOMAKE_LIBDIR": "${package}/share/automake-1.20",
+          "ACLOCAL_AUTOMAKE_DIR": "${package}/share/aclocal-1.20",
           "ACLOCAL_PATH": "${package}/share/aclocal"
         }
       },
       "aclocal": {
         "script": "bin/aclocal",
         "env": {
-          "AUTOMAKE_LIBDIR": "${package}/share/automake-1.17",
-          "ACLOCAL_AUTOMAKE_DIR": "${package}/share/aclocal-1.17",
+          "AUTOMAKE_LIBDIR": "${package}/share/automake-1.20",
+          "ACLOCAL_AUTOMAKE_DIR": "${package}/share/aclocal-1.20",
           "ACLOCAL_PATH": "${package}/share/aclocal"
         }
       },
-      "automake-1.17": {
-        "script": "bin/automake-1.17",
+      "automake-1.20": {
+        "script": "bin/automake-1.20",
         "env": {
-          "AUTOMAKE_LIBDIR": "${package}/share/automake-1.17",
-          "ACLOCAL_AUTOMAKE_DIR": "${package}/share/aclocal-1.17",
+          "AUTOMAKE_LIBDIR": "${package}/share/automake-1.20",
+          "ACLOCAL_AUTOMAKE_DIR": "${package}/share/aclocal-1.20",
           "ACLOCAL_PATH": "${package}/share/aclocal"
         }
       },
-      "aclocal-1.17": {
-        "script": "bin/aclocal-1.17",
+      "aclocal-1.20": {
+        "script": "bin/aclocal-1.20",
         "env": {
-          "AUTOMAKE_LIBDIR": "${package}/share/automake-1.17",
-          "ACLOCAL_AUTOMAKE_DIR": "${package}/share/aclocal-1.17",
+          "AUTOMAKE_LIBDIR": "${package}/share/automake-1.20",
+          "ACLOCAL_AUTOMAKE_DIR": "${package}/share/aclocal-1.20",
           "ACLOCAL_PATH": "${package}/share/aclocal"
         }
       }
@@ -62,7 +62,7 @@
     "slicc-kernel": ">=1.120.0"
   },
   "dependencies": {
-    "@ai-ecoverse/wasix-autoconf": "2.72.0-13",
+    "@ai-ecoverse/wasix-autoconf": "2.73.0-1",
     "@ai-ecoverse/wasix-perl": "5.42.0-24"
   }
 }
