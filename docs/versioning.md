@@ -218,6 +218,32 @@ Only a union takes them, for the reason above: `>=2026.6.0-1 <2028`,
 `^2026.6.0-1` and `~2026` all refuse 2026.7.0-1. py-tzdata is data and a
 one-line module, so a new release needs no new build or cert of its users.
 
+**Autotools' perl: wasix-perl's series.** wasix-autoconf and wasix-automake
+(`PERL_CONSUMERS`) take `@ai-ecoverse/wasix-perl`, in `dependencies`, as
+`perlSeries("5.42.3-1")` in `scripts/check-exact-pins.mjs`: the floor's patch
+line, the rest of its minor up to `.9` (`PERL_LAST`; no perl since 5.10 has gone
+past `.5`), then every later stable minor in `PERL_MINORS`, today 5.44:
+
+```
+>=5.42.3-1 <5.42.4 || … || >=5.42.9-1 <5.42.10 || >=5.44.0-1 <5.44.1 || … || >=5.44.9-1 <5.44.10
+```
+
+With an exact pin, each install of autoconf brought the perl it was released
+with, without perl's later security fixes. Both packages are Perl scripts, so
+there is no ABI to match, and wasix-perl's own cert runs the published pair
+before a new perl publishes. 5.46 is refused until it is tested: add it to
+`PERL_MINORS` in a PR that releases nothing, then release both packages. A range
+that stops at an earlier minor stays valid meanwhile, but
+`scripts/browser-cert/perl-range.mjs`, the `ci` command of both certs, asks a
+new release for the whole series. That script also checks that the package
+resolves one perl with the lowest, the newest and stand-ins of later ones, and
+runs the specs on the lowest.
+
+Their `engines.slicc-kernel` is at least the highest floor among the perls the
+range takes today ([ladder-builds.md](ladder-builds.md)). So a wasix-perl in the
+series that needs a newer kernel waits until both have been released with that
+floor.
+
 **The one peer: `"*"`** ([bios#939](https://github.com/ai-ecoverse/slicc-bios/pull/939)).
 A package that runs other `@ai-ecoverse` command packages at runtime (wasm-xz,
 wasm-git) may list them in `peerDependencies` as exactly `"*"`. An exact
