@@ -1,17 +1,10 @@
-/**
- * THIRD-PARTY-NOTICES.md: Rust 1.99.1's standard library and one wasi-libc
- * (wasi-sdk-33, what Rust 1.99.1 builds wasm32-wasip1 from), Oniguruma's
- * BSD-2-Clause licence (onig_sys's bundled C), the patched crates, and bat's
- * acknowledgements of its bundled syntaxes and themes, exactly what
- * `bat --acknowledgements` prints. NOTICE and LICENSE are bat's.
- */
 export default async function ({ read, run, assert, npmName }) {
   const dir = `/node_modules/${npmName}`;
   const text = await read(`${dir}/THIRD-PARTY-NOTICES.md`);
   assert.ok(text, 'THIRD-PARTY-NOTICES.md is installed with the package');
-  assert.match(text, /^## Rust 1\.99\.1 standard library \(MIT OR Apache-2\.0\)$/m);
+  assert.match(text, /^## Rust 1\.100\.1 standard library \(MIT OR Apache-2\.0\)$/m);
   const libc = text.match(/^## wasi-libc .*$/gm) || [];
-  assert.deepEqual(libc, ["## wasi-libc (wasi-sdk-33; Rust's self-contained wasm32-wasip1 libc)"]);
+  assert.deepEqual(libc, ["## wasi-libc (wasi-sdk-34; Rust's self-contained wasm32-wasip1 libc)"]);
   assert.match(text, /^## homescoop: wasi-libc path lookup \(scripts\/wasi-libc-paths\.c, Apache-2\.0\)\n\n```text\n\s*Apache License\s+Version 2\.0/m, "homescoop's path lookup, with its licence");
   const onig = text.match(/^## Oniguruma 6\.9\.\d+ \(BSD-2-Clause; bundled in onig_sys-69\.9\.3, oniguruma\/COPYING\)\n([\s\S]*?)\n## /m);
   assert.ok(onig, 'an Oniguruma section');

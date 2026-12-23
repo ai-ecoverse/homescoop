@@ -21,6 +21,9 @@ about:
   license: GPL-3.0-or-later
   notes: |
     Script package: automake/aclocal. Shebang #!/usr/bin/perl.
+    1.20.0-2 takes wasix-perl as perlSeries('5.42.3-1') (scripts/check-exact-pins.mjs),
+    as the wasix-autoconf 2.73.0-2 it pins does, and declares
+    engines.slicc-kernel >=1.206.0, that autoconf's floor.
     1.20.0-1 is upstream 1.20, unpatched, and pins wasix-autoconf 2.73.0-1.
     Upstream is GPL-3.0-or-later since 1.20. A project configured with 1.17
     needs autoreconf -fi once (cert/upgrade.mjs, README "Coming from 1.17").

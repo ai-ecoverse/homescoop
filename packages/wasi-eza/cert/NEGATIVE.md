@@ -1,5 +1,14 @@
 # Negative proof (wasi-eza)
 
+## 0.23.5-4: / below a folder that can't be listed (#2952), 2026-12-23
+
+The published 0.23.5-3 fails `root-names.mjs`, 8 of 80 rows: as a user in
+`/ezashut/sub` with `/ezashut` root's and mode 711, and `PWD` empty, `/`,
+`/tmp` or a missing folder, `eza /` lists the working directory and
+`eza -l /ezaboth.txt` shows its file. CI runs this (`negatives` in
+`meta.json`). `start()`, named below, is gone: `scripts/wasi-libc-paths.sh`
+does its work.
+
 ## 0.23.5-1
 
 **Date:** 2026-10-25. slicc-kernel 1.167.1 (the cert kernel), users

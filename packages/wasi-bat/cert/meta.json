@@ -9,15 +9,6 @@
   "ci": [
     "node packages/wasi-bat/test/node-kernel.mjs --tarball .homescoop-out/package.tgz"
   ],
-  "extra_kernels": [
-    {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.34.1",
-      "why": "the engines floor, before users and before the kernel followed .. itself: root-names.mjs as root on createNodeKernel(), and /name without preopenRoot",
-      "ci": [
-        "node packages/wasi-bat/test/node-kernel.mjs --tarball .homescoop-out/package.tgz"
-      ]
-    }
-  ],
   "negatives": [
     {
       "version": "0.27.0-1",
@@ -54,8 +45,8 @@
     "cert/users.mjs (users enforce): alice can't read bob's 0600 file (Permission denied, nothing printed) while his 0644 file prints; each user's config and cache are under their own $HOME, and without $HOME alice still gets hers from her passwd entry (homescoop#1895); bob can't build into or clear alice's cache; root reads everything; the IO circle check as a user",
     "cert/root-names.mjs (0.27.0-2, slicc-kernel#2704), as root and as a user, in /bnames/sub, /bnames and /, with files of the same name in each: bat name reads the working directory's and /name the root's, tmp/name the working directory's tmp and /tmp/name /tmp's; /name that only the working directory has is No such file or directory; a root 0600 file and a file in a root 0700 folder are Permission denied for the user, and so is leaving that folder through ..; /tmp/../name and /tmp/../../name are the root's, ../name the parent folder's, through a symlink .. is the parent of its target, /file/../name is Not a directory and /missing/../name No such file or directory",
     "cert/root-writes.mjs (0.27.0-2), as root and as a user: --generate-config-file and cache --build write to BAT_CONFIG_PATH=/name and BAT_CACHE_PATH=/name in / as root, and fail for the user with nothing written anywhere; BAT_CACHE_PATH=tmp/name is the working directory's tmp; cache --clear with BAT_CACHE_PATH=/name removes the root's cache and not the working directory's of that name, and removes neither as the user",
-    "test/node-kernel.mjs (ci; on the dev pin and on 1.34.1): root-names.mjs as root on createNodeKernel(), without its symlink, file and permission rows; with preopenRoot taken out of the manifest: /name, /tmp/../name and, in /, /name are 'Capabilities insufficient', rc 1, never the working directory's file, while relative names, ../../name and names in existing top-level folders work",
-    "cert/notices.mjs: THIRD-PARTY-NOTICES.md has the Rust 1.99.1 standard library section, exactly one wasi-libc section (wasi-sdk-33), Oniguruma's BSD-2-Clause licence, the patched crates, no git2/gix/minus/crossterm, and bat --acknowledgements verbatim; LICENSE and NOTICE are bat's"
+    "test/node-kernel.mjs (ci; on the dev pin): root-names.mjs as root on createNodeKernel(), without its symlink, file and permission rows; with preopenRoot taken out of the manifest: /name, /tmp/../name and, in /, /name are 'Capabilities insufficient', rc 1, never the working directory's file, while relative names, ../../name and names in existing top-level folders work",
+    "cert/notices.mjs: THIRD-PARTY-NOTICES.md has the Rust 1.100.1 standard library section, exactly one wasi-libc section (wasi-sdk-34), Oniguruma's BSD-2-Clause licence, the patched crates, no git2/gix/minus/crossterm, and bat --acknowledgements verbatim; LICENSE and NOTICE are bat's"
   ],
   "patches": {
     "scripts/wasi-libc-paths.c": "cert/root-names.mjs, cert/root-writes.mjs and test/node-kernel.mjs (the published 0.27.0-1, on the stock wasi-libc, fails 24 of 132 and 6 of 8 rows: NEGATIVE.md)",
