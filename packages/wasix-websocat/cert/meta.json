@@ -15,19 +15,39 @@
     "frames, raw over tcp: the upgrade answers 101 with the RFC 6455 Sec-WebSocket-Accept; a ping gets a pong with the same payload; a close with code 4000 is echoed as 4000; a text frame then close 1000 echo back in order",
     "no subprocesses on WASIX (homescoop#689, 4.0.0-alpha3-2): `-s <port> cmd:…`, `ws-l:… exec:cat` and `sh-c:cat` exit non-zero with 'exec:, cmd: and sh-c: are not supported on WASIX', never 'panicked at'; --exec-after-listen exits non-zero with '--exec-after-listen is not supported on WASIX' without running the command; -x scripts calling execute(), execute_for_status() or system() exit non-zero (not 134) with 'subprocesses are not supported on WASIX' (homescoop#709, 4.0.0-alpha3-3)",
     "no exit or tailnet: a hostname fails with rc 21 (os error 44) and an outer address with rc 14 'Network unreachable', quickly (no hang)",
-    "outer ws:// and wss:// through a kernel uplink (test/uplink.mjs, slicc-kernel's Node entry, users enforce, the uplink dials host-side echo servers; echo.test resolves through the uplink): two text messages and a ~3.9 MB binary message echo byte-equal over ws://; wss:// with -k echoes (the TLS handshake and framing, rustls); wss:// without -k refuses the throwaway CA (chain verification against the embedded webpki roots is on; verification of a real chain is slicc-bios's end-to-end); a refused uplink port is rc 14 (needs mio/0003), a name the uplink doesn't know rc 21; the servers see Host and SNI echo.test",
+    "outer ws:// and wss:// through a kernel uplink (test/uplink.mjs, slicc-kernel's Node entry, users enforce, the uplink dials host-side echo servers; echo.test resolves through the uplink): two text messages and a ~3.9 MB binary message echo byte-equal over ws://; wss:// with -k echoes (the TLS handshake and framing, rustls); wss:// without -k refuses the throwaway CA with rc 8 (UnknownIssuer), nothing on stdout and no request at the server. websocat can't be given a CA, so the good case runs a copy of the wasm with the test CA's public key in place of ISRG Root X2's: a chain to it echoes without -k, while another CA, another host name, and the same chain against the unchanged wasm are refused with rc 8; a chain through a compromised emSign intermediate is refused for its key (CertDistrusted, 4.0.0-alpha3-9), with the public certificates that emSign and AAA Certificate Services issued for it, and with one from a CA in the root store; a refused uplink port is rc 14 (needs mio/0003), a name the uplink doesn't know rc 21; the servers see Host and SNI echo.test",
     "cert/stress.mjs (4.0.0-alpha3-6, homescoop#1287): a mirror: server and 6 × websocat -b piping 16 MiB through it under SLICC_WASM_BACKTRACE=1: rc 0 and a byte-equal round trip (sha256) each time, the server still serving, 0 wasm traps in client and server; 0004 (the allocator refresh). The memory is logged, not checked: the package isn't sized (wasix-libc's dlmalloc doesn't use the initial pages)",
     "cert/exit-codes.mjs (4.0.0-alpha3-7, 0005; homescoop#696, #1023, #868) as cone: a second websocat -s on a port a server holds exits 15 with \"Address in use\" on stderr and nothing on stdout; readfile: of a missing file and writefile: into a 555 directory exit 16 with the open error on stderr; a refused connect exits 14 with \"Connection refused\" on stderr and stdout empty; a good round trip exits 0 with only its data on stdout; the first server keeps serving. 4.0.0-alpha3-5 fails 10 of its 14 assertions",
     "4.0.0-alpha3-8 (0006, homescoop#1421), cert/exit-codes.mjs: RUST_LOG=debug logs DEBUG lines to stderr while stdout stays the data, and RUST_LOG=off prints nothing on a failing readfile: (exit 16 kept); -7 fails both (its log level was fixed at INFO)",
     "cert/alloc-refresh.mjs (homescoop#1359, 0004), read on the host from the installed bin/websocat.wasm: it imports a shared memory and has bulk-memory memory.fill and memory.copy, and its code section has at least 32 sites of `i32.const 0; memory.grow 0; drop` (the allocator refresh's memory.grow(0), inlined where Rust allocates), each in a function that also reads memory.size (4.0.0-alpha3-6: 58 in 14 functions, -7: 68, -8: 67 in 17). The published 4.0.0-alpha3-5, without 0004, has 0 and fails it",
-    "cert/rust-log.mjs (homescoop#1359, #1421, 0006) as cone, against a mirror: server, on a readfile: of a missing file (exit 16, stdout empty each time): RUST_LOG=warn logs the WARN line and RUST_LOG=error only the ERROR line; RUST_LOG=websocat::scenario_executor::file=warn,off logs only that target's WARN line, and file=off,warn only the other target's ERROR line; an unparsable RUST_LOG=websocat=loud prints a single line on stderr, Ignoring `RUST_LOG=…` with the parse error, and no log line. 1 MiB of binary data with every byte value comes back byte-equal through -b under RUST_LOG=debug and under RUST_LOG=trace, with DEBUG and TRACE lines on stderr. The published 4.0.0-alpha3-7 fails all five rows (its level is fixed at INFO), and -6 fails the two -b rows (its log lines go into stdout, before 0005)"
+    "cert/rust-log.mjs (homescoop#1359, #1421, 0006) as cone, against a mirror: server, on a readfile: of a missing file (exit 16, stdout empty each time): RUST_LOG=warn logs the WARN line and RUST_LOG=error only the ERROR line; RUST_LOG=websocat::scenario_executor::file=warn,off logs only that target's WARN line, and file=off,warn only the other target's ERROR line; an unparsable RUST_LOG=websocat=loud prints a single line on stderr, Ignoring `RUST_LOG=…` with the parse error, and no log line. 1 MiB of binary data with every byte value comes back byte-equal through -b under RUST_LOG=debug and under RUST_LOG=trace, with DEBUG and TRACE lines on stderr. The published 4.0.0-alpha3-7 fails all five rows (its level is fixed at INFO), and -6 fails the two -b rows (its log lines go into stdout, before 0005)",
+    "cert/tls-trust.mjs (4.0.0-alpha3-9), read on the host from the installed package: THIRD-PARTY-NOTICES.md lists rustls-webpki 0.103.16, webpki-roots 1.0.12 and serde_json 1.0.157 or newer (RUSTSEC-2026-0382, -0381 and -0649/-0650/-0659 are fixed in them); bin/websocat.wasm holds the public keys of the eight compromised emSign intermediates (rustls-webpki's distrust list) and of ISRG Root X2, and not the key of emSign ECC Root CA - G3. The published 4.0.0-alpha3-8 fails all of it except ISRG Root X2",
+    "every spec, and test/uplink.mjs, also on slicc-kernel 1.95.0, the engines floor (extra_kernels)"
   ],
   "users": "enforce",
   "ci": [
     "node packages/wasix-websocat/test/uplink.mjs --tarball .homescoop-out/package.tgz",
     "node packages/wasix-websocat/test/uplink.mjs --tarball .homescoop-out/package.tgz --kernel \"$(node scripts/dev-pin.mjs @ai-ecoverse/slicc-kernel)\""
   ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.95.0",
+      "why": "the engines floor (WASIX epoll and eventfd, slicc-kernel#674)",
+      "specs": true,
+      "ci": [
+        "node packages/wasix-websocat/test/uplink.mjs --tarball .homescoop-out/package.tgz --kernel \"$HOMESCOOP_CERT_KERNEL\""
+      ]
+    }
+  ],
   "negatives": [
+    {
+      "version": "4.0.0-alpha3-8",
+      "specs": [
+        "tls-trust.mjs"
+      ],
+      "expect": "/links rustls-webpki 0\\.103\\.15, .*links webpki-roots 1\\.0\\.9, .*still trusts emSign ECC Root CA - G3; 8 of 8 compromised emSign intermediates are not on the distrust list/",
+      "why": "4.0.0-alpha3-8 links rustls-webpki 0.103.15 and webpki-roots 1.0.9, which accept certificates signed with the compromised emSign keys (RUSTSEC-2026-0381, -0382)"
+    },
     {
       "version": "4.0.0-alpha3-7",
       "specs": [

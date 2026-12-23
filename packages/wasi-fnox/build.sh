@@ -31,6 +31,19 @@ fi
 rustup toolchain install "$RUST" --profile minimal --target "$TARGET"
 CARGO=(cargo "+$RUST")
 
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) sdk_host=linux_x64 ;;
+  Darwin-arm64) sdk_host=macos_arm64 ;;
+  *) echo "wasi-fnox: no wasi-sdk pin for $(uname -sm)" >&2; exit 1 ;;
+esac
+HOMESCOOP_WASI_SDK_VERSION="$(field toolchain.wasi-sdk)"
+HOMESCOOP_WASI_SDK_SHA="$(field "toolchain.wasi_sdk_sha256_$sdk_host")"
+export HOMESCOOP_WASI_SDK_VERSION HOMESCOOP_WASI_SDK_SHA
+eval "$(bash "$ROOT/scripts/install-wasi-sdk.sh" "$WORK/$(bash "$ROOT/scripts/install-wasi-sdk.sh" --name)")"
+LIBC="$WORK/wasi-fnox-libc"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$WASI_SDK_PATH" "$TARGET" \
+  "$(rustc "+$RUST" --print sysroot)/lib/rustlib/$TARGET/lib/self-contained/libc.a" "rust-$RUST" "$LIBC"
+
 # binaryen, pinned as in scripts/install-wasixcc.sh.
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64)
@@ -59,11 +72,13 @@ echo "== wasi-fnox: cargo build --bin fnox ($TARGET, Rust $RUST)"
   # unpacked the crate on this machine (homescoop#364): SOURCE_DATE_EPOCH,
   # the v1.53.0 tag's commit time, replaces both, so builds are byte-identical.
   SOURCE_DATE_EPOCH="$(field source.epoch)" \
-  RUSTFLAGS="--cfg tokio_unstable -C codegen-units=1 --remap-path-prefix=$SRC_DIR=/fnox --remap-path-prefix=$(pwd -P)=/fnox --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo" \
+  RUSTFLAGS="--cfg tokio_unstable -C codegen-units=1 -L native=$LIBC --remap-path-prefix=$SRC_DIR=/fnox --remap-path-prefix=$(pwd -P)=/fnox --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo" \
     "${CARGO[@]}" build --locked --release --bin fnox --target "$TARGET"
 )
 WASM="$SRC_DIR/target/$TARGET/release/fnox.wasm"
 test -f "$WASM"
+grep -qaF /proc/self/cwd "$WASM" \
+  || { echo "wasi-fnox: fnox.wasm did not link $LIBC/libc.a" >&2; exit 1; }
 
 DEST="$HOMESCOOP_PKG/package"
 mkdir -p "$DEST/bin"
@@ -79,7 +94,7 @@ homescoop_stage_license "$SRC_DIR/LICENSE"
 
 # Every crate linked into fnox.wasm (normal dependencies, as cargo resolves
 # them for the target), then Rust's standard library and wasi-libc.
-homescoop_notices_begin "fnox.wasm (fnox, MIT, see LICENSE, with homescoop's patches; homescoop's crates/wasix-command, MIT OR Apache-2.0) statically links these crates, Rust's standard library and wasi-libc."
+homescoop_notices_begin "fnox.wasm (fnox, MIT, see LICENSE, with homescoop's patches; homescoop's crates/wasix-command, MIT OR Apache-2.0) statically links these crates, Rust's standard library and wasi-libc (with homescoop's path lookup)."
 (cd "$SRC_DIR" && "${CARGO[@]}" metadata --locked --format-version 1 --filter-platform "$TARGET") >"$WORK/wasi-fnox-metadata.json"
 node - "$WORK/wasi-fnox-metadata.json" >>"$HOMESCOOP_NOTICES" <<'JS'
 const { readFileSync, readdirSync } = require('node:fs')
@@ -139,12 +154,13 @@ homescoop_notice "Rust $RUST standard library (MIT OR Apache-2.0)" \
   "https://raw.githubusercontent.com/rust-lang/rust/$RUST/COPYRIGHT" 172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af \
   "https://raw.githubusercontent.com/rust-lang/rust/$RUST/LICENSE-MIT" b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1 \
   "https://raw.githubusercontent.com/rust-lang/rust/$RUST/LICENSE-APACHE" 62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a
-WASI_LIBC=https://raw.githubusercontent.com/WebAssembly/wasi-libc/wasi-sdk-31
-homescoop_notice "wasi-libc (wasi-sdk-31; Rust's self-contained $TARGET libc)" \
+WASI_LIBC=https://raw.githubusercontent.com/WebAssembly/wasi-libc/wasi-sdk-33
+homescoop_notice "wasi-libc (wasi-sdk-33; Rust's self-contained $TARGET libc)" \
   "$WASI_LIBC/LICENSE" 2711a8b5a5cdfef0e639f96c1aca12ae23d7d64a02d0507f1bdf14d2b27bbc3a \
   "$WASI_LIBC/LICENSE-MIT" 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3 \
   "$WASI_LIBC/libc-top-half/musl/COPYRIGHT" f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af \
   "$WASI_LIBC/libc-bottom-half/cloudlibc/LICENSE" c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)" "$HOMESCOOP_ROOT/LICENSE" -
 
 if strings "$DEST/bin/fnox.wasm" | grep -E '/Users/|/home/runner/|/var/folders/|/private/(tmp|var)/' >/dev/null; then
   echo "homescoop: host path leaked into fnox.wasm" >&2

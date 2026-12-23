@@ -3,12 +3,12 @@ name: wasix-automake
 builder: host
 # ladder-pr builds it twice and compares the package.tgz sha256.
 reproducible: true
-version: "1.17"
+version: "1.20"
 npm: "@ai-ecoverse/wasix-automake"
 summary: "GNU Automake scripts for slicc (needs wasix-perl + wasix-autoconf + wasix-m4)"
 source:
   url: "https://mirrors.kernel.org/gnu/automake/automake-{{version}}.tar.xz"
-  sha256: "8920c1fc411e13b90bf704ef9db6f29d540e76d232cb3b2c9f4dc4cc599bd990"
+  sha256: "f6f34dad4cbe395715762b0710f7c511e39bd5cf777e6b95818ccbecf7714248"
 dependencies:
   build: []
   host: []
@@ -18,8 +18,11 @@ dependencies:
     - wasix-m4
 about:
   homepage: https://www.gnu.org/software/automake/
-  license: GPL-2.0-or-later
+  license: GPL-3.0-or-later
   notes: |
     Script package: automake/aclocal. Shebang #!/usr/bin/perl.
+    1.20.0-1 is upstream 1.20, unpatched, and pins wasix-autoconf 2.73.0-1.
+    Upstream is GPL-3.0-or-later since 1.20. A project configured with 1.17
+    needs autoreconf -fi once (cert/upgrade.mjs, README "Coming from 1.17").
     1.17.0-16 pins wasix-autoconf 2.72.0-13 and wasix-perl 5.42.0-24, and
     declares engines.slicc-kernel >=1.120.0, their floor (homescoop#2441).

@@ -343,10 +343,9 @@
     },
     {
       "customType": "regex",
-      "description": "Bundled GNU sources: ncurses, readline and libiconv, in recipe.yaml or build.sh (customDatasources.gnu).",
+      "description": "Bundled GNU sources: ncurses and readline (customDatasources.gnu). Not the ones in a build.sh: imagemagick fetches libiconv there only for the licence text of our own wasm-libiconv, at the version its recipe pins (#2912).",
       "managerFilePatterns": [
-        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/",
-        "/(^|/)packages/[^/]+/build\\.sh$/"
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
       ],
       "matchStrings": [
         "\\n  [\\w-]+:\\n    version: \"(?<currentValue>[^\"]+)\"\\n    url: \"https://mirrors\\.kernel\\.org/gnu/(?<depName>[^/\"]+)/",
@@ -371,13 +370,12 @@
     },
     {
       "customType": "regex",
-      "description": "dav1d, in libheif's recipe and imagemagick-heif's build.sh.",
+      "description": "dav1d in libheif. imagemagick-heif's build.sh fetches it only for the licence text of the dav1d in our own wasm-libheif (#2912).",
       "managerFilePatterns": [
-        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/",
-        "/(^|/)packages/[^/]+/build\\.sh$/"
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
       ],
       "matchStrings": [
-        "(?:    version: \"[^\"]+\"\\n)?(?:    url: \"|homescoop_fetch )https://downloads\\.videolan\\.org/pub/videolan/dav1d/(?<currentValue>\\d[\\d.]*)/dav1d-[^\"\\s]+"
+        "(?:    version: \"[^\"]+\"\\n)?    url: \"https://downloads\\.videolan\\.org/pub/videolan/dav1d/(?<currentValue>\\d[\\d.]*)/dav1d-[^\"\\s]+"
       ],
       "depNameTemplate": "videolan/dav1d",
       "datasourceTemplate": "gitlab-tags",
@@ -524,6 +522,18 @@
       "extractVersionTemplate": "^v(?<version>.+)$",
       "versioningTemplate": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})\\.(?<build>\\d+)\\+rust-\\d+\\.\\d+$",
       "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "The certificate authorities wasix-websocat trusts. Any release can remove one, and no advisory says so (#2942). Renovate needs a Cargo.toml to read a Cargo.lock, and wasix-websocat has none. The refresh moves the checksum, the README's date and the -N (scripts/refresh-webpki-roots.mjs).",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-websocat/Cargo\\.lock$/"
+      ],
+      "matchStrings": [
+        "\\nname = \"(?<depName>webpki-roots)\"\\nversion = \"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "crate",
+      "versioningTemplate": "semver"
     }
   ],
   "packageRules": [
@@ -839,12 +849,12 @@
       "allowedVersions": ">=713"
     },
     {
-      "description": "LLVM's tags are llvmorg-21.1.8, which reads as a prerelease without extractVersion, so no update was ever offered. Stay on 21.x until wasi-zig moves: wasi-llvm is the LLVM that wasi-zig and wasi-rustc link, and Zig 0.16 needs LLVM 21.",
+      "description": "LLVM's tags are llvmorg-21.1.8, which reads as a prerelease without extractVersion, so no update was ever offered. Stay on 22.x until wasi-zig moves: wasi-llvm is the LLVM that wasi-zig links, and Zig 0.17 needs LLVM 22.",
       "matchDepNames": [
         "llvm/llvm-project"
       ],
       "extractVersion": "^llvmorg-(?<version>\\d+\\.\\d+\\.\\d+)$",
-      "allowedVersions": "/^21\\./"
+      "allowedVersions": "/^22\\./"
     },
     {
       "description": "microsoft/typescript-go is archived: TypeScript 7.1 and later are developed in microsoft/TypeScript and published as typescript on npm, as 7.0.2 was. A bump also has to move the recipe's source.url to that repository, so its refresh fails until a person does.",
@@ -938,6 +948,13 @@
         "major"
       ],
       "dependencyDashboardApproval": true
+    },
+    {
+      "description": "wasix-gnupg stays below libgcrypt 1.12.5, which names the key files of some Curve448 keys (cv448 and ed448) differently: gpg then lists such a key, made with an earlier libgcrypt, as missing. A newer libgcrypt needs a step that finds the old names first (homescoop#2893).",
+      "matchDepNames": [
+        "libgcrypt"
+      ],
+      "allowedVersions": "<1.12.5"
     },
     {
       "description": "BIND 9.20 is the stable line; 9.21 is the development line.",

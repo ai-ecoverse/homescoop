@@ -1,5 +1,9 @@
 # py-fonttools: negative proof
 
+## woff-limits.mjs: 4.66.1-12 inflates a crafted WOFF without a limit (4.69.1-1; homescoop#2848; GHSA-868m-5w35-h9cq)
+
+`cert/woff-limits.mjs` writes a WOFF of about 20 KB with a 20,000,000-byte table of zeros. npm's 4.66.1-12 opens it and returns all 20,000,000 bytes (`negatives` in `cert/meta.json`, run by the `cert` job). 4.69.1-1 refuses it: `TTLibError: decompressed WOFF font data size … exceeds maximum compression ratio 100`. The spec also opens the same file with the limit switched off, so the refusal is the limit's and not a broken font. PyPI's 4.66.1 and 4.69.1 wheels do the same on CPython 3.14.
+
 ## python-range.mjs: 4.66.1-11 nests a second python under a later 3.15 patch release (4.66.1-12; homescoop#1939; 2026-11-18)
 
 npm `@ai-ecoverse/py-fonttools@4.66.1-11` takes wasix-python as the patch-line range. `npm install --package-lock-only` of its tarball beside a stand-in `@ai-ecoverse/wasix-python` 3.15.2-1 (a package.json-only tarball, `python-range.mjs`'s `fakePython`) resolves a second python from the registry: `node_modules/@ai-ecoverse/py-fonttools/node_modules/@ai-ecoverse/wasix-python` 3.15.0-10. `_slicc_site` refuses a py-\* whose python isn't the one running, so on wasix-python 3.15.2-1 its import would fail. 4.66.1-12's repack, with the series range, resolves one python, at the top level, with 3.15.1-1, 3.15.2-1 and 3.15.29-1 stand-ins and with the floor and newest from npm.

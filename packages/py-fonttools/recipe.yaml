@@ -1,16 +1,14 @@
 name: py-fonttools
 builder: host
 reproducible: true
-version: "4.66.1"
+version: "4.69.1"
 npm: "@ai-ecoverse/py-fonttools"
 summary: "fonttools for slicc WASIX CPython"
 source:
   url: "https://files.pythonhosted.org/packages/py3/f/fonttools/fonttools-{{version}}-py3-none-any.whl"
-  sha256: "7234ae9e28db64273fbbfa72caebd0a97e3bdba6b05064114741b9539ef339d0"
+  sha256: "20e9dfac71694d9eeae48bb53c877bdf43b914794d69a769940728a1929cc835"
 inputs:
   - scripts/stage-pure-wheel.sh
-repack:
-  from: "4.66.1-11"
 dependencies:
   build: []
   host: []

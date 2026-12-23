@@ -8,6 +8,9 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { refresh, repackBump } from '../renovate-refresh.mjs';
 import { movedSources, ownerOf, planSourceMeta } from '../refresh-source-meta.mjs';
+import { LOCK, README, planWebpkiRoots } from '../refresh-webpki-roots.mjs';
+import { nextRevision } from '../npm-parity.mjs';
+import { pinsIn } from '../renovate-audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const env = { ...process.env, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
@@ -19,11 +22,14 @@ out=
 while [ $# -gt 0 ]; do
   case "$1" in
     -o) out=$2; shift 2 ;;
-    --connect-timeout|--retry|--retry-delay|-H|-w) shift 2 ;;
+    --connect-timeout|--retry|--retry-delay|-H|-w|-A) shift 2 ;;
     -*) shift ;;
     *) url=$1; shift ;;
   esac
 done
+case "$url" in
+  https://crates.io/*) printf '{"version":{"num":"%s","checksum":"${'c'.repeat(64)}","created_at":"2099-02-03T04:05:06Z","yanked":false}}' "\${url##*/}"; exit ;;
+esac
 printf '\\037\\213%s' "$url" > "$out"
 `;
 
@@ -55,7 +61,7 @@ about:
   'build.sh': '# ncurses 6.5 needs a native tic\nwrite_pc tinfo 6.5 -ltinfo\n',
   'package/package.json': manifest('less', { libraries: { ncurses: '6.5' } }),
   'package/README.md': '# less\n\nless 6.68.0 with ncurses 6.5, and terminfo.\n',
-  'package/SOURCES.md': `| ncurses-6.5.tar.gz | \`${sha(NCURSES('6.5'))}\` |\n`,
+  'package/SOURCES.md': `| less-6.68.0.tar.gz | \`${sha('https://example.org/less-6.68.0.tar.gz')}\` |\n| ncurses-6.5.tar.gz | \`${sha(NCURSES('6.5'))}\` |\n`,
   'cert/version.mjs': "assert.match(out, /ncurses 6\\.5\\b/);\nassert.equal(v, '6.5');\n",
   'cert/meta.json': `${JSON.stringify({ checklist: ['the published build has ncurses 6.5 and its terminfo'] }, null, 2)}\n`,
   'cert/NEGATIVE.md': 'ncurses 6.5\n',
@@ -81,7 +87,7 @@ build_lib npth 1.8 true
 `,
   'package/package.json': manifest('wasix-gnupg', { libraries: 'libgpg-error 1.61, npth 1.8 (static)' }),
   'package/README.md': '# gnupg\n',
-  'package/SOURCES.md': `| libgpg-error-1.61.tar.bz2 | \`${sha(GPGERR('1.61'))}\` |\n| npth-1.8.tar.bz2 | \`${'b'.repeat(64)}\` |\n`,
+  'package/SOURCES.md': `| gnupg-6.68.0.tar.gz | \`${sha('https://example.org/gnupg-6.68.0.tar.gz')}\` |\n| libgpg-error-1.61.tar.bz2 | \`${sha(GPGERR('1.61'))}\` |\n| npth-1.8.tar.bz2 | \`${'b'.repeat(64)}\` |\n`,
 };
 
 function repo(t, name, files, change) {
@@ -148,6 +154,7 @@ test('a bundled source in recipe.yaml: one push with its sha256, the next -N and
   assert.equal(show('cert/NEGATIVE.md'), files['cert/NEGATIVE.md']);
   const message = git(r.origin, 'log', '-1', '--format=%B', got.sha);
   assert.match(message, /^ {2}node scripts\/refresh-source-meta\.mjs less$/m);
+  assert.match(message, /^ {2}node scripts\/refresh-sources-md\.mjs less$/m);
   assert.match(message, /^source-meta: PASS less: ncurses 6\.5 → 6\.6; left for a person to read: recipe\.yaml:\d+, build\.sh:1, cert\/meta\.json:\d+$/m);
 });
 
@@ -164,6 +171,71 @@ test('a bundled source in build.sh: the recipe-sha check fails it, and the refre
   const moved = (text) => text.replaceAll(/(libgpg-error[ -])1\.61/g, '$11.62').replaceAll(sha(GPGERR('1.61')), sha(GPGERR('1.62')));
   for (const f of ['build.sh', 'package/SOURCES.md']) assert.equal(r.show(got.sha, f), moved(GNUPG[f]), f);
   assert.equal(r.show(got.sha, 'package/package.json'), moved(GNUPG['package/package.json']).replace('6.68.0-9', '6.68.0-10'));
+});
+
+test('a Cargo.lock change alone: the recipe-sha check fails it, and the refresh gives the package its next -N (#2904)', (t) => {
+  const files = {
+    'recipe.yaml': 'name: dig\nbuilder: host\nversion: "0.1.0"\nnpm: "@x/dig"\nsummary: "dig for tests"\nsource:\n  in-tree: "src Cargo.toml Cargo.lock"\n',
+    'Cargo.lock': '[[package]]\nname = "hickory-proto"\nversion = "0.26.3"\n',
+    'package/package.json': manifest('dig').replace('6.68.0-9', '0.1.0-4').replace('"upstream": "6.68.0"', '"upstream": "0.1.0"'),
+    'package/README.md': '# dig\n',
+  };
+  const r = repo(t, 'dig', files, ['Cargo.lock', '0.26.3', '0.26.4']);
+  git(r.clone, 'checkout', '-q', BRANCH);
+  const check = () => spawnSync(process.execPath, ['scripts/refresh-recipe-sha.mjs', 'dig', '--verify-repack', '--verify-tree'], { cwd: r.clone, encoding: 'utf8', env: { ...env, PATH: r.PATH, RECIPE_SHA_BASE: 'origin/main' } });
+  const ci = check();
+  assert.equal(ci.status, 1, ci.stdout);
+  assert.match(ci.stdout + ci.stderr, /dig: Cargo\.lock changed, but package\.json still has 0\.1\.0-4, which origin\/main already has/);
+  git(r.clone, 'checkout', '-q', 'main');
+  assert.equal(check().status, 0);
+  const got = r.run();
+  assert.equal(got.pushed, true, `${got.hand || got.error}\n${got.log || ''}`);
+  assert.equal(r.show(got.sha, 'package/package.json'), files['package/package.json'].replace('0.1.0-4', '0.1.0-5'));
+  assert.deepEqual(git(r.origin, 'diff', '--name-only', `${got.sha}~1`, got.sha).split('\n').filter((f) => f !== 'README.md'), ['packages/dig/package/package.json']);
+  assert.match(git(r.origin, 'log', '-1', '--format=%B', got.sha), /^source-meta: PASS dig: Cargo\.lock changed$/m);
+  git(r.clone, 'fetch', '-q', 'origin');
+  git(r.clone, 'checkout', '-q', '--detach', got.sha);
+  assert.equal(check().status, 0);
+});
+
+const WEBSOCAT = Object.fromEntries(['recipe.yaml', 'Cargo.lock', 'package/package.json', 'package/README.md'].map((f) => [f, readFileSync(join(root, 'packages/wasix-websocat', f), 'utf8')]));
+WEBSOCAT['recipe.yaml'] = WEBSOCAT['recipe.yaml'].replaceAll(/(?:version: "([^"]+)"\n)?\s+url: "([^"]+)"\n\s+sha256: "([0-9a-f]{64})"/g, (all, version, url, pin) => all.replace(pin, sha(url.replaceAll('{{version}}', version ?? /^version: "([^"]+)"/m.exec(WEBSOCAT['recipe.yaml'])[1]))));
+
+test('webpki-roots in wasix-websocat: Renovate moves the version, the refresh its checksum, the README\'s date and the next -N (#2942)', (t) => {
+  const config = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
+  const [pin, ...more] = pinsIn(config, LOCK, WEBSOCAT['Cargo.lock']);
+  assert.deepEqual([pin.depName, pin.datasource, pin.versioning, more], ['webpki-roots', 'crate', 'semver', []]);
+  const entry = (version) => `name = "webpki-roots"\nversion = "${version}"`;
+  const r = repo(t, 'wasix-websocat', WEBSOCAT, ['Cargo.lock', entry(pin.currentValue), entry('1.0.99')]);
+  const got = r.run();
+  assert.equal(got.pushed, true, `${got.hand || got.error}\n${got.log || ''}`);
+  const show = (f) => r.show(got.sha, f);
+  assert.match(show('Cargo.lock'), new RegExp(`${entry('1\\.0\\.99')}\nsource = "[^"]+"\nchecksum = "c{64}"\n`));
+  assert.equal(show('Cargo.lock').split('\n').filter((l, i) => l !== WEBSOCAT['Cargo.lock'].split('\n')[i]).length, 2, 'only the version and the checksum');
+  assert.equal(show('package/README.md'), WEBSOCAT['package/README.md'].replace(/as of \d+ \w+ \d{4}/, 'as of 3 February 2099'));
+  const { version } = JSON.parse(WEBSOCAT['package/package.json']);
+  assert.equal(show('package/package.json'), WEBSOCAT['package/package.json'].replace(`"version": "${version}"`, `"version": "${nextRevision(version)}"`));
+  assert.match(git(r.origin, 'log', '-1', '--format=%B', got.sha), /^ {2}node scripts\/refresh-webpki-roots\.mjs$/m);
+});
+
+test('the webpki-roots refresh changes nothing when it is current, and writes nothing for an answer it does not expect', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'webpki-roots-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  mkdirSync(join(dir, dirname(README)), { recursive: true });
+  const write = (lock = WEBSOCAT['Cargo.lock'], readme = WEBSOCAT['package/README.md']) => {
+    writeFileSync(join(dir, LOCK), lock);
+    writeFileSync(join(dir, README), readme);
+  };
+  write();
+  const [, num, checksum] = /\nname = "webpki-roots"\nversion = "([^"]+)"\nsource = "[^"]+"\nchecksum = "([^"]+)"/.exec(WEBSOCAT['Cargo.lock']);
+  const date = /as of (\d+ \w+ \d{4})/.exec(WEBSOCAT['package/README.md'])[1];
+  const answer = { num, checksum, created_at: new Date(`${date} 21:08 UTC`).toISOString(), yanked: false };
+  assert.deepEqual(planWebpkiRoots(dir, () => answer), { version: num, date, changes: new Map() });
+  for (const [bad, why] of [[{ yanked: true }, /is yanked/], [{ num: '0.0.1' }, /crates\.io answers 0\.0\.1/], [{ checksum: 'x' }, /answers/], [{ created_at: 'soon' }, /answers/]]) assert.throws(() => planWebpkiRoots(dir, () => ({ ...answer, ...bad })), why);
+  write(WEBSOCAT['Cargo.lock'].replace(checksum, ''));
+  assert.throws(() => planWebpkiRoots(dir, () => answer), /Cargo\.lock has 0 webpki-roots with a checksum, not 1/);
+  write(undefined, WEBSOCAT['package/README.md'].replace(date, 'today'));
+  assert.throws(() => planWebpkiRoots(dir, () => answer), /README\.md has 0 dates of Mozilla's list, not 1/);
 });
 
 test('a line that does not say whose version it is stops the refresh, which names it and pushes nothing', (t) => {
@@ -215,5 +287,5 @@ test('a bundled bump drops a README-only repack, and stops on any other, because
   assert.equal(repackBump('x', at('6.5'), at('6.5')), null);
   const r = repo(t, 'less', { ...LESS, 'recipe.yaml': `${LESS['recipe.yaml']}repack:\n  from: "6.68.0-8"\n` }, BUMP);
   git(r.clone, 'checkout', '-q', BRANCH);
-  assert.throws(() => planSourceMeta(r.clone, 'less', 'origin/main'), /ncurses moved from 6\.5 to 6\.6, but repack: reuses the bytes of 6\.68\.0-8/);
+  assert.throws(() => planSourceMeta(r.clone, 'less', 'origin/main'), /ncurses 6\.5 → 6\.6, but repack: reuses the bytes of 6\.68\.0-8/);
 });

@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasm-unkernel",
-  "version": "0.2.0-261128-df6d726-1",
-  "description": "unkernel 0.2.0-261128-df6d726, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux.",
+  "version": "0.3.0-261211-8c60aa6-1",
+  "description": "unkernel 0.3.0-261211-8c60aa6, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux.",
   "license": "MIT AND GPL-2.0-only",
   "repository": {
     "type": "git",
@@ -54,22 +54,22 @@
     "distros.json"
   ],
   "engines": {
-    "node": ">=24"
+    "node": ">=24.20"
   },
   "publishConfig": {
     "access": "public"
   },
   "homescoop": {
     "recipe": "unkernel",
-    "upstream": "0.2.0-261128-df6d726",
-    "source": "unkernel@0.2.0-261128-df6d726",
-    "integrity": "sha512-nr1ci+83I3Fyfgkiem+Qyr3Eu8/ruk7Gw1IQJ+w+aU+ZVRiCIGG/1v5D1M4Keee3wmbTz9QqGNLZx1ZSHhlDOg=="
+    "upstream": "0.3.0-261211-8c60aa6",
+    "source": "unkernel@0.3.0-261211-8c60aa6",
+    "integrity": "sha512-jT9F0JIsmmdXmi2217tgIWDaE5HtquEUkrlj8mhFLBdKhTqlXebkZUqVgoavG6YUThvKMOQB9dnZreEOrpn+8g=="
   },
   "slicc": {
     "unkernel": {
-      "abi": 4,
-      "base": "base-3d0b295ec4a7926a",
-      "release": "v0.2.0-261128-df6d726"
+      "abi": 7,
+      "base": "base-58433386540cfb09",
+      "release": "v0.3.0-261211-8c60aa6"
     }
   }
 }

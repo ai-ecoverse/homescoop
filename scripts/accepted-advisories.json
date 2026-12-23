@@ -1,0 +1,30 @@
+[
+  {
+    "lockfile": "packages/wasix-websocat/Cargo.lock",
+    "crate": "tokio",
+    "version": "1.47.0+wasix.1",
+    "advisories": ["RUSTSEC-2026-0386"],
+    "reason": "Only tokio's AsyncFd is affected. It is cfg(unix), which the WASIX target isn't, and async-fd: and open-fd: exit 1 with \"Function not found: async_fd\"."
+  },
+  {
+    "lockfile": "packages/wasix-websocat/Cargo.lock",
+    "crate": "lru",
+    "version": "0.16.4",
+    "advisories": ["RUSTSEC-2026-0253"],
+    "reason": "Needs a key whose Drop panics. Only websocat's udp-server: uses lru, with SocketAddr keys, which have no Drop."
+  },
+  {
+    "lockfile": "packages/wasix-websocat/Cargo.lock",
+    "crate": "rustix",
+    "version": "1.1.5+wasix.1",
+    "advisories": ["RUSTSEC-2026-0486"],
+    "reason": "Never compiled: it comes with websocat's ssl feature (native-tls), which is off."
+  },
+  {
+    "lockfile": "packages/wasix-websocat/Cargo.lock",
+    "crate": "openssl",
+    "version": "0.10.72+wasix.1",
+    "advisories": ["RUSTSEC-2026-0463", "RUSTSEC-2026-0473", "RUSTSEC-2026-0474", "RUSTSEC-2026-0475", "RUSTSEC-2026-0476", "RUSTSEC-2026-0477", "RUSTSEC-2026-0478", "RUSTSEC-2026-0479"],
+    "reason": "Never compiled: it comes with websocat's ssl feature (native-tls), which is off."
+  }
+]

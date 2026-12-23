@@ -1,15 +1,17 @@
 # Negative proof (slicc-debian)
 
-**Date:** 2026-12-06, for 0.2.0-261128-df6d726-1 (the first cert was 2026-11-30, for 0.2.0-261127-3b71fa5-1). Run with `node packages/slicc-debian/cert/check.mjs`, darwin-arm64, Node 26.11.
+**Date:** 2026-12-22, for 0.3.0-261211-8c60aa6-1 (the first cert was 2026-11-30, for 0.2.0-261127-3b71fa5-1). Run with `node packages/slicc-debian/cert/check.mjs`, darwin-arm64, Node 26.11.
 
 ## The previous release fails this spec
 
-`--tarball @ai-ecoverse/slicc-debian@0.2.0-261127-3b71fa5-1` (the published package, made for base-1790052c697a11d3) fails at the abi and base row, before it boots:
+`--tarball @ai-ecoverse/slicc-debian@0.2.0-261128-df6d726-1` (the published package, made for abi 4 and base-3d0b295ec4a7926a) fails at the abi and base row, before it boots:
 
 ```text
 AssertionError [ERR_ASSERTION]: slicc.rootfs's abi and base are wasm-unkernel's slicc.unkernel
-+   base: 'base-1790052c697a11d3'
--   base: 'base-3d0b295ec4a7926a'
++   abi: 4,
++   base: 'base-3d0b295ec4a7926a'
+-   abi: 7,
+-   base: 'base-58433386540cfb09'
 ```
 
 ## The shared rows and the probe

@@ -11,7 +11,7 @@
  #define CLANG_EXPORT_TEMPLATE
 --- a/clang/lib/CMakeLists.txt
 +++ b/clang/lib/CMakeLists.txt
-@@ -26,7 +26,11 @@
+@@ -28,7 +28,11 @@
  if(CLANG_INCLUDE_TESTS)
    add_subdirectory(Testing)
  endif()

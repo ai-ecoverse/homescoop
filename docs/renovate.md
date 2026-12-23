@@ -59,7 +59,8 @@ Before it, the refresh waited for the coordinator agent, and bumps stalled for
 days when it was down (#2083, #2085 and #2087 in November 2026).
 
 It picks an open PR by Renovate (not a draft, not from a fork, on a
-`renovate/` branch) that changes only `packages/*/recipe.yaml` and `build.sh`, whose commits
+`renovate/` branch) that changes only a package's `recipe.yaml`, `build.sh`,
+`Cargo.toml` and `Cargo.lock`, whose commits
 are all Renovate's and whose `recipe-sha` check failed on that head. For each,
 in a temporary worktree, it rebases onto main (so the branch's own scripts,
 which the `recipe-sha` job runs, are main's), runs the printed command for each
@@ -69,13 +70,13 @@ touched recipe with `RECIPE_SHA_BASE=origin/main`, then
 `scripts/refresh-azure-cli-lock.mjs`, for a bump of tls-engine or
 wasix-openssl-cli, `scripts/refresh-cacert-meta.mjs`, for a Go bump,
 `scripts/refresh-go-meta.mjs`, and first of all, for a bundled source,
-`scripts/refresh-source-meta.mjs`, all below), and commits only
+`scripts/refresh-source-meta.mjs`, all below), then for a package with a
+`package/SOURCES.md`, `scripts/refresh-sources-md.mjs` (below), and commits only
 `packages/<pkg>/recipe.yaml`, `package/package.json`, `package/README.md` and
 `README.md` (for unkernel's three recipes also `packages/unkernel/cert/meta.json`
 and the images' `package/LICENSE`; for azure-cli also
-`packages/azure-cli/wheels.lock`; for wasix-openssl-cli also
-`package/SOURCES.md`; for a bundled source also `build.sh`, `package/SOURCES.md`
-and the package's own `README.md`; and the specs, tests and `cert/meta.json` that
+`packages/azure-cli/wheels.lock`; where there is one, `package/SOURCES.md`; for a
+bundled source also `build.sh` and the package's own `README.md`; and the specs, tests and `cert/meta.json` that
 named the old version) as `renovate-refresh@homescoop.invalid` (in `gitIgnoredAuthors`, so
 Renovate keeps rebasing the branch; a Renovate rebase drops the commit and the
 next run writes it again). It pushes with `--force-with-lease` against the head
@@ -200,6 +201,13 @@ that isn't the version:
 | wasix-php | `cert/checklist.mjs`, and its line in `cert/meta.json`: "built:" is the time of `main/php_version.h` in the tarball, in UTC, and Zend Engine's version (4.5.13 in PHP 8.5.13); `cert/licence.mjs`: the first eight digits of `source.sha256` |
 | wasix-python | `cert/cpython-3153.mjs`: the version as numbers (`[3, 15, 3]` and `micro`), and the pip and expat versions the release bundles |
 
+**webpki-roots in wasix-websocat has its own refresh.** It is the list of
+certificate authorities websocat trusts, and a release that removes one has no
+advisory. Renovate moves its version in `Cargo.lock`. The refresh then runs
+`scripts/refresh-webpki-roots.mjs`, which writes the crate's checksum and the
+date in the README, both from crates.io, and the package gets its next `-N`. The
+WASIX forks in that lockfile (tokio, mio, ring, libc, socket2) stay manual.
+
 **An unkernel bump refreshes the release's metadata too.** wasm-unkernel,
 slicc-alpine and slicc-debian carry values from the unkernel release itself,
 which their builds check (`packages/unkernel/build.sh`,
@@ -299,10 +307,9 @@ follows in `sources:` or `build.sh` moves against main (ncurses in less, PCRE2 i
 grep, libgcrypt in wasix-gnupg), `refresh-source-meta.mjs` gives the package its
 next `-N`, unless its upstream moved in the same PR. It moves the source's version
 wherever the source's name stands right before it: in `recipe.yaml` (mirrors
-too), `build.sh`, the READMEs, `package/SOURCES.md` and `package/package.json`,
+too), `build.sh`, the READMEs and `package/package.json`,
 and in `cert/` and `test/` by the rules of `refresh-cert-version.mjs`.
-`refresh-recipe-sha.mjs` then fills in the sha256, also in `build.sh` and
-`SOURCES.md`.
+`refresh-recipe-sha.mjs` then fills in the sha256, also in `build.sh`.
 
 - **It stops when a line is ambiguous,** names it in the needs-a-hand comment and
   writes nothing: a version without the source's name, one with a release date
@@ -314,6 +321,18 @@ and in `cert/` and `test/` by the rules of `refresh-cert-version.mjs`.
 The CA roots have their own script (below). Rust, wasi-sdk and the year in
 sqlite's URL still move by hand. `scripts/test/source-meta-refresh.test.mjs` runs
 a bump of each form end to end.
+
+**`package/SOURCES.md` says what a GPL program was built from, so it has to
+match the recipe.** Seven packages ship one. For five of them `build.sh` writes the
+published file from the recipe; wasix-m4 and boxedwine-fs publish the committed
+one, and m4 1.4.21 was about to ship with 1.4.20's (#2880). On every bump,
+`refresh-sources-md.mjs` moves the version, URL, sha256 and commit there, for the
+main source, `sources:` and the pins in `build.sh`. It stops, and names the line, if
+an old version has no name next to it, or if the result still disagrees with the
+recipe. boxedwine-fs always stops: its table of parts changes with the zip.
+`scripts/test/sources-md.test.mjs` fails while a `SOURCES.md` disagrees with its
+recipe: a source that isn't listed, a sha256, URL, version or commit the recipe
+doesn't have, or a version `build.sh` writes there by hand.
 
 **A curl-cacert bump releases both packages that ship the roots.** tls-engine
 and wasix-openssl-cli pin the same `sources.roots`, and their builds check the
@@ -404,7 +423,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-newrelic | `newrelic/newrelic-cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
-| wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 21.x only until wasi-zig moves |
+| wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 22.x only until wasi-zig moves |
 | wasi-typescript | npm `typescript` | microsoft/typescript-go is archived; a bump also moves `source.url` to microsoft/TypeScript |
 | wasi-zig | `ziglang.org/download/index.json` | `custom.zig`: Zig left GitHub after 0.15; no automerge |
 | which | `mirrors.kernel.org/gnu/which/` | `custom.which` (directory listing): savannah has no tags |
@@ -437,9 +456,19 @@ Follow the projects' own announcements for those.
 repository, so every `path` dependency has to exist there. `build.sh` copies
 `crates/` next to a program only for the build, so the package keeps a link:
 `packages/wasi-dig/homescoop-crates/wasix-net` → `crates/wasix-net`. Without it
-cargo fails, and the update stays on the dashboard with no pull request.
+cargo fails, and the update stays on the dashboard with no pull request. A changed
+`Cargo.lock` changes the program, so the `recipe-sha` check fails while the package
+still has main's version, and the refresh then sets the next `-N`. Renovate follows
+only the crates a `Cargo.toml` names, not the ones they bring in.
 Retired recipes are in `ignorePaths`, because `enabled: false` in a rule doesn't
 stop a security update. `scripts/test/renovate-cargo.test.mjs` checks both.
+
+**Not every URL is a source.** imagemagick and imagemagick-heif fetch libiconv and
+dav1d only for the licence texts of our own `wasm-libiconv` and `wasm-libheif`,
+which they link. Those versions move when a builder moves the pin in
+`dependencies.build`, never on their own: #2912 would have shipped a notice for a
+libiconv that wasn't in the program. `scripts/test/own-library-notices.test.mjs`
+fails when a notice and the pin disagree.
 
 What can't be tracked, or moves with another package, is in `NOT_TRACKED` in
 `scripts/renovate-audit.mjs`, each with its reason.
@@ -497,10 +526,20 @@ updates it, when
 - bash has official patches that `packages/bash` doesn't name;
 - a recipe, bundled source, toolchain or download is neither tracked nor in `NOT_TRACKED`;
 - an update that waits for a tick fixes a vulnerability OSV knows about;
-- an update has waited for a tick for more than 30 days.
+- an update has waited for a tick for more than 30 days;
+- a crate in one of our own `Cargo.lock` files (`crates/`, and each recipe's that
+  isn't retired) has a vulnerability OSV knows, also one that another crate brings
+  in, which Renovate doesn't follow. Lockfiles inside upstream tarballs aren't
+  read. If OSV doesn't answer, the lockfile is listed as not checked;
+- an entry in `scripts/accepted-advisories.json` matches nothing any more.
 
-While an open pull request changes the package's `recipe.yaml`, the last two are
-listed separately, with its number. The audit doesn't check that the pull request
+An advisory that our build can't reach goes into that file, with the lockfile,
+the crate, its version as the lockfile has it, the ids and the reason. It is
+accepted only for exactly these, so another version or a new advisory shows up
+again.
+
+While an open pull request changes the package's `recipe.yaml` or `Cargo.lock`, its
+waiting updates and vulnerable crates are listed separately, with its number. The audit doesn't check that the pull request
 carries the fix: if it merges without it, the update is back the next morning.
 
 It closes the issue once everything is fine. It can't see an upstream that moved

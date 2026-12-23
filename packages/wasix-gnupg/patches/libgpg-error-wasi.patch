@@ -1,0 +1,149 @@
+--- a/src/spawn-posix.c
++++ b/src/spawn-posix.c
+@@ -444,6 +444,102 @@
+ }
+ 
+ 
++#ifdef __wasi__
++#include <spawn.h>
++extern char **environ;
++
++static int
++wasi_env_changed (const char *entry, const char *const *envchange)
++{
++  size_t n = strcspn (entry, "=");
++
++  for (; *envchange; envchange++)
++    if (strcspn (*envchange, "=") == n && !strncmp (*envchange, entry, n))
++      return 1;
++  return 0;
++}
++
++static char **
++wasi_new_environ (const char *const *envchange)
++{
++  char **list;
++  int i, j, n;
++
++  for (n = 0; environ && environ[n]; n++)
++    ;
++  for (i = 0; envchange[i]; i++)
++    ;
++  list = xtrycalloc (n + i + 1, sizeof *list);
++  if (!list)
++    return NULL;
++  for (i = j = 0; i < n; i++)
++    if (!wasi_env_changed (environ[i], envchange))
++      list[j++] = environ[i];
++  for (i = 0; envchange[i]; i++)
++    if (strchr (envchange[i], '='))
++      list[j++] = (char *)envchange[i];
++  return list;
++}
++
++static int
++wasi_keep_fd (int fd, const int *except)
++{
++  for (; except && *except != -1; except++)
++    if (*except == fd)
++      return 1;
++  return 0;
++}
++
++static pid_t
++wasi_spawn (const char *pgmname, const char *argv[],
++            gpgrt_spawn_actions_t act, const int fds[3], int fallback_max_fds)
++{
++  posix_spawn_file_actions_t fa;
++  char **newenv = NULL;
++  int i, fd, max_fds, rc;
++  pid_t pid;
++
++  if (!pgmname || act->atfork)
++    {
++      _gpg_err_set_errno (ENOTSUP);
++      return (pid_t)(-1);
++    }
++  if (!act->envp && act->envchange)
++    {
++      newenv = wasi_new_environ (act->envchange);
++      if (!newenv)
++        return (pid_t)(-1);
++    }
++  rc = posix_spawn_file_actions_init (&fa);
++  if (rc)
++    goto leave;
++  for (i = 0; !rc && i <= 2; i++)
++    {
++      if (fds[i] == -1)
++        rc = posix_spawn_file_actions_addopen (&fa, i, "/dev/null",
++                                               i ? O_WRONLY : O_RDONLY, 0);
++      else if (fds[i] != i)
++        rc = posix_spawn_file_actions_adddup2 (&fa, fds[i], i);
++    }
++  max_fds = get_max_fds (fallback_max_fds);
++  for (fd = 3; !rc && fd < max_fds; fd++)
++    if (!wasi_keep_fd (fd, act->except_fds) && fcntl (fd, F_GETFD) != -1)
++      rc = posix_spawn_file_actions_addclose (&fa, fd);
++  if (!rc)
++    rc = posix_spawn (&pid, pgmname, &fa, NULL, (char *const *)argv,
++                      act->envp ? act->envp : newenv ? newenv : environ);
++  posix_spawn_file_actions_destroy (&fa);
++ leave:
++  xfree (newenv);
++  if (rc)
++    {
++      _gpg_err_set_errno (rc);
++      return (pid_t)(-1);
++    }
++  return pid;
++}
++#endif /*__wasi__*/
++
+ static gpg_err_code_t
+ spawn_detached (const char *pgmname, const char *argv[],
+                 gpgrt_spawn_actions_t act, int fallback_max_fds)
+@@ -459,7 +555,11 @@
+     }
+ 
+   _gpgrt_pre_syscall ();
++#ifdef __wasi__
++  pid = wasi_spawn (pgmname, argv, act, act->fd, fallback_max_fds);
++#else
+   pid = fork ();
++#endif
+   if (pid == (pid_t)(-1))
+     {
+       _gpgrt_post_syscall ();
+@@ -469,6 +569,12 @@
+       return ec;
+     }
+ 
++#ifdef __wasi__
++  _gpgrt_post_syscall ();
++  xfree (argv);
++  return 0;
++#endif
++
+   if (!pid)
+     {
+       pid_t pid2;
+@@ -752,7 +858,18 @@
+     }
+ 
+   _gpgrt_pre_syscall ();
++#ifdef __wasi__
++  {
++    int fds[3];
++
++    fds[0] = act->fd[0] < 0 ? fd_in[0] : act->fd[0];
++    fds[1] = act->fd[1] < 0 ? fd_out[1] : act->fd[1];
++    fds[2] = act->fd[2] < 0 ? fd_err[1] : act->fd[2];
++    pid = wasi_spawn (pgmname, argv, act, fds, fallback_max_fds);
++  }
++#else
+   pid = fork ();
++#endif
+   if (pid == (pid_t)(-1))
+     {
+       _gpgrt_post_syscall ();

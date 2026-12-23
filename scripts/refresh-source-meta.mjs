@@ -9,7 +9,7 @@ import { pinsIn } from './renovate-audit.mjs';
 
 const GATE = 'source-meta';
 const PINNED = ['recipe.yaml', 'build.sh'];
-const TEXTS = [...PINNED, 'README.md', 'package/README.md', 'package/SOURCES.md', 'package/package.json'];
+const TEXTS = [...PINNED, 'README.md', 'package/README.md', 'package/package.json'];
 const ELSEWHERE = new Set(['curl-cacert']);
 const ALIASES = {
   freetype: ['freetype2'],
@@ -101,6 +101,8 @@ function planText(root, dir, file, source, [from, to], names, exceptions) {
   return { rows, text: out.join('\n') };
 }
 
+const moveOf = (m) => (m.was ? `${m.depName} ${m.was} → ${m.now}` : `${m.depName} changed`);
+
 export function planSourceMeta(root, name, base = process.env.RECIPE_SHA_BASE || 'origin/main') {
   const dir = `packages/${name}`;
   const atBase = (path) => {
@@ -112,13 +114,15 @@ export function planSourceMeta(root, name, base = process.env.RECIPE_SHA_BASE ||
   const [before, after] = [atBase, here].map((read) => Object.fromEntries(PINNED.map((f) => [f, read(`${dir}/${f}`)])));
   const moved = before['recipe.yaml'] ? movedSources(config, name, before, after) : [];
   const [rows, changes] = [[], new Map()];
+  const lock = [atBase, here].map((read) => read(`${dir}/Cargo.lock`));
+  if (lock[0] && lock[1] && lock[0] !== lock[1]) moved.push({ depName: 'Cargo.lock' });
   if (!moved.length) return { moved, rows, changes };
   const from = /^repack:\s*\n(?:\s.*\n)*?\s+from:\s*"?([^"\n]+)/m.exec(after['recipe.yaml'])?.[1];
-  if (from) throw new Error(`${name}: ${moved.map((m) => `${m.depName} moved from ${m.was} to ${m.now}`).join(', ')}, but repack: reuses the bytes of ${from}. Drop repack: so it rebuilds`);
+  if (from) throw new Error(`${name}: ${moved.map(moveOf).join(', ')}, but repack: reuses the bytes of ${from}. Drop repack: so it rebuilds`);
   const read = (path) => changes.get(path) ?? here(path);
   const known = PINNED.flatMap((f) => (after[f] ? pinsIn(config, `${dir}/${f}`, after[f]) : [])).flatMap((p) => aliasesOf(p.depName));
   const exceptions = loadExceptions(root)[name] ?? [];
-  for (const source of moved) {
+  for (const source of moved.filter((m) => m.was)) {
     const mine = aliasesOf(source.depName);
     const names = { mine, others: [...new Set([...known, name.replace(/^(?:wasix?|wasm|js|py)-/, '')])].filter((n) => !mine.includes(n)) };
     for (const pair of spellings(source)) {
@@ -160,7 +164,7 @@ function main(names) {
       }
       const left = rows.filter((r) => r.why && r.why !== 'another source');
       for (const r of left) console.log(`${GATE}: left ${r.file}:${r.line} (${r.why}): ${excerpt(r)}`);
-      const what = moved.map((m) => `${m.depName} ${m.was} → ${m.now}`).join(', ');
+      const what = moved.map(moveOf).join(', ');
       console.log(`${GATE}: PASS ${name}: ${moved.length ? `${what}${left.length ? `; left for a person to read: ${left.map((r) => `${r.file.slice(`packages/${name}/`.length)}:${r.line}`).join(', ')}` : ''}` : 'no bundled source moved'}`);
     }
   } catch (e) {

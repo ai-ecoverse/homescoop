@@ -33,5 +33,7 @@ export function checkNotices(assert, text, rust = recipeRust(), sdk = wasiSdkOf(
 }
 
 export default async function ({ read, assert, npmName }) {
-  checkNotices(assert, await read(`/node_modules/${npmName}/THIRD-PARTY-NOTICES.md`));
+  const text = await read(`/node_modules/${npmName}/THIRD-PARTY-NOTICES.md`);
+  checkNotices(assert, text);
+  assert.match(text, /^## homescoop: wasi-libc path lookup \(scripts\/wasi-libc-paths\.c, Apache-2\.0\)$/m, 'THIRD-PARTY-NOTICES.md must name the path lookup biome.wasm links (2.6.11-2)');
 }

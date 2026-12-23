@@ -37,6 +37,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MANIFEST as AZURE_MANIFEST, lockNeeded, writes as azureLockWrites } from './refresh-azure-cli-lock.mjs';
 import { RECIPES as CACERT_RECIPES, writes as cacertWrites } from './refresh-cacert-meta.mjs';
+import { LOCK as WEBPKI_LOCK } from './refresh-webpki-roots.mjs';
 import { RECIPES as UNKERNEL_RECIPES, writes as unkernelWrites } from './refresh-unkernel-meta.mjs';
 import { parseRecipe } from './repack-inputs.mjs';
 
@@ -44,9 +45,9 @@ export const MARKER = '<!-- homescoop:renovate-refresh -->';
 export const AUTHOR = { name: 'homescoop renovate-refresh', email: 'renovate-refresh@homescoop.invalid' };
 const RENOVATE_LOGIN = /^(app\/)?renovate(\[bot\])?$/;
 const RENOVATE_EMAIL = /^29139614\+renovate\[bot\]@users\.noreply\.github\.com$/;
-const RECIPE = /^packages\/([^/]+)\/(?:recipe\.ya?ml|build\.sh)$/;
+const RECIPE = /^packages\/([^/]+)\/(?:recipe\.ya?ml|build\.sh|Cargo\.(?:toml|lock))$/;
 
-/** The recipes a PR touches, or null when it touches anything but recipe.yaml and build.sh files. */
+/** The recipes a PR touches, or null when it touches anything but recipe.yaml, build.sh and Cargo files. */
 export function packagesOf(files) {
   const pkgs = new Set();
   for (const f of files) {
@@ -71,7 +72,7 @@ export function allowedPaths(pkgs) {
   return out;
 }
 
-export const movedIn = (notes) => new Set(notes.map((l) => (/^cert-version: moved (.+?):\d+: /.exec(l) ?? /^go-meta: moved (packages\/[^/]+\/cert\/(?:notices\.mjs|meta\.json))$/.exec(l) ?? /^source-meta: moved (packages\/[^/]+\/(?:README\.md|build\.sh|package\/SOURCES\.md|(?:cert|test)\/.+))$/.exec(l))?.[1]).filter(Boolean));
+export const movedIn = (notes) => new Set(notes.map((l) => (/^cert-version: moved (.+?):\d+: /.exec(l) ?? /^go-meta: moved (packages\/[^/]+\/cert\/(?:notices\.mjs|meta\.json))$/.exec(l) ?? /^source-meta: moved (packages\/[^/]+\/(?:README\.md|build\.sh|(?:cert|test)\/.+))$/.exec(l) ?? /^sources-md: moved (packages\/[^/]+\/package\/SOURCES\.md)$/.exec(l))?.[1]).filter(Boolean));
 
 export const touchesUnkernel = (pkgs) => pkgs.some((p) => UNKERNEL_RECIPES.includes(p));
 
@@ -159,7 +160,7 @@ export function skipReason(pr) {
   if (pr.isDraft) return 'draft (held by hand)';
   if (pr.isCrossRepository) return 'head in a fork';
   if (!String(pr.headRefName || '').startsWith('renovate/')) return 'not a renovate/ branch';
-  if (!packagesOf(pr.files || [])) return 'touches more than recipe.yaml and build.sh files (hand work)';
+  if (!packagesOf(pr.files || [])) return 'touches more than recipe.yaml, build.sh and Cargo files (hand work)';
   const commits = pr.commits || [];
   if (!commits.length || !commits.every(byRenovate)) return 'a commit not by Renovate (refreshed or hand-edited)';
   const sha = recipeSha(pr.statusCheckRollup);
@@ -272,6 +273,10 @@ export function refresh(root, pr, { dryRun }) {
     if (cacert && !step(process.execPath, ['scripts/gate.mjs', 'cacert-meta', '--', process.execPath, 'scripts/refresh-cacert-meta.mjs'], { env })) {
       return { hand: 'refresh-cacert-meta.mjs failed', log: logs.join('\n') };
     }
+    const roots = pr.files.some((f) => f.path === WEBPKI_LOCK);
+    if (roots && !step(process.execPath, ['scripts/gate.mjs', 'webpki-roots', '--', process.execPath, 'scripts/refresh-webpki-roots.mjs'], { env })) {
+      return { hand: 'refresh-webpki-roots.mjs failed', log: logs.join('\n') };
+    }
     if (!step(process.execPath, ['scripts/gate.mjs', 'go-meta', '--', process.execPath, 'scripts/refresh-go-meta.mjs', ...pkgs], { env })) return { hand: 'refresh-go-meta.mjs failed', log: logs.join('\n') };
     const goMoved = logs.at(-1).split('\n').filter((l) => l.startsWith('go-meta: moved '));
     notes.push(...goMoved);
@@ -279,6 +284,12 @@ export function refresh(root, pr, { dryRun }) {
       if (!step(process.execPath, ['scripts/gate.mjs', 'cert-version', '--', process.execPath, 'scripts/refresh-cert-version.mjs', p], { env })) return { hand: `refresh-cert-version.mjs ${p} failed`, log: logs.join('\n') };
       notes.push(...logs.at(-1).split('\n').filter((l) => l.startsWith('cert-version: ')));
     }
+    if (!step(process.execPath, ['scripts/gate.mjs', 'sources-md', '--', process.execPath, 'scripts/refresh-sources-md.mjs', ...pkgs], { env })) {
+      const why = /^sources-md: FAIL (.*)$/m.exec(logs.at(-1))?.[1];
+      return { hand: `refresh-sources-md.mjs failed${why ? `: ${why}` : ''}`, log: logs.join('\n') };
+    }
+    const sourcesMoved = logs.at(-1).split('\n').filter((l) => l.startsWith('sources-md: moved '));
+    notes.push(...sourcesMoved);
     if (!step(process.execPath, ['scripts/readme-table.mjs', '--write'])) return { hand: 'readme-table.mjs --write failed', log: logs.join('\n') };
     const changed = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: wt, encoding: 'utf8' })
       .split('\n')
@@ -299,8 +310,10 @@ export function refresh(root, pr, { dryRun }) {
       ...(unkernel ? ['  node scripts/refresh-unkernel-meta.mjs'] : []),
       ...(lock ? ['  node scripts/refresh-azure-cli-lock.mjs'] : []),
       ...(cacert ? ['  node scripts/refresh-cacert-meta.mjs'] : []),
+      ...(roots ? ['  node scripts/refresh-webpki-roots.mjs'] : []),
       ...(goMoved.length ? [`  node scripts/refresh-go-meta.mjs ${pkgs.join(' ')}`] : []),
       ...pkgs.map((p) => `  node scripts/refresh-cert-version.mjs ${p}`),
+      ...(sourcesMoved.length ? [`  node scripts/refresh-sources-md.mjs ${pkgs.join(' ')}`] : []),
       '  node scripts/readme-table.mjs --write',
       '',
       ...notes.filter((l) => /^(?:cert-version|source-meta): PASS /.test(l)),

@@ -38,6 +38,7 @@ const { './distros.json': added, ...exports } = manifest.exports;
 assert.equal(added, './distros.json');
 assert.deepEqual(exports, up.exports, "upstream's exports");
 assert.equal(manifest.license, up.license, "upstream's licence");
+assert.equal(manifest.engines.node, up.engines.node, "upstream's Node floor");
 assert.equal(manifest.bin, undefined, 'no bin: the CLI is for Node');
 
 const distrosBytes = readFileSync(join(pkg, 'distros.json'));

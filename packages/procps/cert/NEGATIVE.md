@@ -97,3 +97,15 @@ AssertionError [ERR_ASSERTION]: pidof -S '' separates PIDs with 5c 30 because up
 **The fix:** build.sh also ships `COPYING.LGPL-2.1`, fetched from `sources.lgpl21` in recipe.yaml and pinned by sha256. The `procps-licences` gate and `cert/licence.mjs` check it next to `LICENSE` and `COPYING.LIB`.
 
 **cert/licence.mjs against the published 4.0.8-1** is a `negatives` row in `cert/meta.json`, so the pull request's `cert` job runs it. It must fail at `package.json files[] lists COPYING.LGPL-2.1`.
+
+## 4.0.8-3: musl's current regcomp (2026-12-22)
+
+4.0.8-3 uses musl's current regcomp for the patterns of pgrep and pkill, and the published 4.0.8-2 the one from Emscripten 4.0.23's libc. `cert/regcomp.mjs` against 4.0.8-2 is a `negatives` row in `cert/meta.json`. It fails 2 of 24 rows, `pgrep -a -f` and `pkill -0 -f` with `sleep 201` followed by 2^19 `?`:
+
+```text
+pgrep: regex error: Out of memory
+```
+
+With 2^18 `?`, 4.0.8-2 takes the pattern too. The other 22 rows pass on both.
+
+`scripts/musl-regcomp.sh check`, which the build runs on both programs, fails on 4.0.8-2's pgrep.wasm and pkill.wasm with `musl current regcomp 0 time(s), want 1; Emscripten libc regcomp 1 time(s), want 0`. ps, free, kill, uptime and pidof use no regular expressions and hold neither.
