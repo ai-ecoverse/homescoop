@@ -12,6 +12,17 @@
     "test/serial.mjs: cone, a dialout member, without sudo: 'FATAL: cannot open /dev/ttyUSB0: Permission denied', rc 1, and the hook is never asked",
     "test/serial.mjs: picocom on /dev/serial/by-id/usb-0403_6001-if00 opens /dev/ttyUSB0; a second sudo picocom meanwhile is 'Resource busy' (EBUSY in Emscripten's libc wording), rc 1, and never configures the port",
     "test/serial.mjs negatives: /dev/ttyUSB1 (not added) is 'No such file or directory' and opens nothing; the same picocom as cone on a node added 0660 opens it (uid > 0 reaches the hook), so the 0640 mode is what refuses the dialout row; with the hook's loopback off, typed hello-loop\\r reaches the port but never shows, so the echo row's output is the loopback's",
-    "test/serial.mjs: picocom --help and --version run as cone"
+    "test/serial.mjs: picocom --help and --version run as cone",
+    "cert/libc.mjs (2024.7.0-2): THIRD-PARTY-NOTICES.md names Emscripten 6.0.9, whose libc the package links; picocom -b, -p, -d and -f show in its settings, and a port that doesn't exist is refused"
+  ],
+  "negatives": [
+    {
+      "version": "2024.7.0-1",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/THIRD-PARTY-NOTICES.md names Emscripten 4\\.0\\.23, not 6\\.0\\.9/",
+      "why": "2024.7.0-2 is built with a current Emscripten and libc"
+    }
   ]
 }

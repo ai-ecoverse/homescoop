@@ -41,6 +41,6 @@ The expected bytes are native xxd from vim 9.2.1514's `src/xxd/xxd.c` (the recip
 - **cone's files in /tmp.** With `--users off` and the home owner row left out, the row fails: `root: stat -c %a %u:%g %n /tmp /tmp/cone.bin /tmp/cone.hex /tmp/cone.back: stdout` (`755 0:0 /tmp`, `644 0:0 /tmp/cone.bin`, …).
 - **the bytes.** Feeding `xxd -r -p` the hex without its last line fails `cone: xxd -r -p into /tmp gives the 3000 bytes`; a dump with `-g 1` fails `cone: xxd /tmp/cone.bin /tmp/cone.hex is native xxd's dump`.
 
-## 9.2.1531-2: a current Emscripten and libc (2026-12-23)
+## 9.2.1536-2: a current Emscripten and libc (2026-12-23)
 
-xxd is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 9.2.1531-1, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.
+xxd is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 9.2.1536-1, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.

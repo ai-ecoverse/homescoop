@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-buf",
-  "version": "1.76.0-1",
+  "version": "1.76.0-2",
   "description": "The buf CLI for Protocol Buffers: buf, to lint, format, build and generate code from .proto files.",
   "license": "Apache-2.0",
   "repository": {
