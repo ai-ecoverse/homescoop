@@ -9,6 +9,13 @@ summary: "GNU binutils strings, size and readelf for slicc"
 source:
   url: "https://mirrors.kernel.org/gnu/binutils/binutils-{{version}}.tar.xz"
   sha256: "154ab23b60070e8f27013c22977f1129425d67d1e8acd6e13010e617811e4cff"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []
