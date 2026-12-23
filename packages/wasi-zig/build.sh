@@ -98,7 +98,7 @@ EOF
 echo "== wasi-zig (LLVM): zig build (module + options resolution)"
 ZIG_BUILD_FLAGS=(-Dtarget=wasm32-wasi -Dcpu=generic+atomics+bulk_memory -Doptimize=ReleaseSmall
   -Denable-llvm "-Dconfig_h=$OBJ/cmake/config.h" -Dsingle-threaded=true -Duse-llvm=true
-  -Dno-langref -Dno-lib -Dno-bin)
+  -Dno-langref -Dno-lib -Dno-bin "-Dversion-string=$VERSION")
 ( cd "$ZSRC" && ZIG_GLOBAL_CACHE_DIR="$PKG_WORK/host-cache" ZIG_LIB_DIR="$ZSRC/lib" zig build "${ZIG_BUILD_FLAGS[@]}" \
     --prefix "$OBJ/zig-build-prefix" --verbose ) > "$OBJ/zig-build.log" 2>&1 || {
   tail -40 "$OBJ/zig-build.log" >&2; exit 1; }
