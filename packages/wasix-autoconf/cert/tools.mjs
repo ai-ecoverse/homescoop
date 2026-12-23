@@ -72,7 +72,7 @@ export default async function tools(ctx) {
     await refused('ifnames nope.c', /^ifnames: error: cannot open nope\.c: No such file or directory$/m, { cwd: scan });
     await ok('autoscan', { cwd: scan });
     const scanned = await cat('configure.scan', scan);
-    for (const line of ['AC_PREREQ([2.72])', 'AC_CONFIG_HEADERS([config.h])', 'AC_PROG_CC', 'AC_CHECK_HEADERS([unistd.h])', 'AC_CHECK_FUNCS([strdup])', 'AC_OUTPUT']) {
+    for (const line of ['AC_PREREQ([2.73])', 'AC_CONFIG_HEADERS([config.h])', 'AC_PROG_CC', 'AC_CHECK_HEADERS([unistd.h])', 'AC_CHECK_FUNCS([strdup])', 'AC_OUTPUT']) {
       assert.ok(scanned.split('\n').includes(line), `${user}: autoscan's configure.scan has ${line}: ${scanned}`);
     }
 
@@ -87,10 +87,10 @@ export default async function tools(ctx) {
     await ok('autom4te --language=m4sh t.as -o t.sh', { cwd: m4sh });
     assert.equal((await ok('sh t.sh && sh t.sh one', { cwd: m4sh })).stdout, 'm4sh-ok\nno arg\nm4sh-ok\narg one\n', `${user}: the m4sh script runs`);
     await put('bad.as', 'AS_INIT\nAS_NOPE([x])\n', m4sh);
-    await refused('autom4te --language=m4sh bad.as -o bad.sh', /^bad\.as:2: error: possibly undefined macro: AS_NOPE$/m, { cwd: m4sh });
+    await refused('autom4te --language=m4sh bad.as -o bad.sh', /^bad\.as:2: error: undefined or overquoted macro: AS_NOPE$/m, { cwd: m4sh });
 
     await put('configure.ac', 'AC_INIT([x],[1])\nAC_NOPE_MACRO\nAC_OUTPUT\n', `${top}/bad`);
-    await refused('autoreconf -fi', /^configure\.ac:2: error: possibly undefined macro: AC_NOPE_MACRO$[^]*^autoreconf: error: .*autoconf failed with exit status: 1$/m, { cwd: `${top}/bad` });
+    await refused('autoreconf -fi', /^configure\.ac:2: error: undefined or overquoted macro: AC_NOPE_MACRO$[^]*^autoreconf: error: .*autoconf failed with exit status: 1$/m, { cwd: `${top}/bad` });
 
     const owners = (await ok("shopt -s globstar dotglob && stat -c '%U:%G %n' **", { cwd: top })).stdout.trim().split('\n');
     for (const f of ['demo/configure', 'demo/config.status', 'demo/config.h', 'demo/autom4te.cache/requests', 'scan/configure.scan', 'old/configure.ac', 'm4sh/t.sh']) {
