@@ -18,6 +18,9 @@ Cargo 0.99 (Rust 1.98.1) for SLICC's WASI realm. It uses the installed
   with the status of the tests that ran, and `cargo test --doc` and
   `cargo doc` fail with that reason (since 0.99.0-5, homescoop#1463), as
   does `cargo rustdoc` (since 0.99.0-6, homescoop#1540).
+- **`/Cargo.toml`.** Cargo looks for a workspace in every parent folder, `/`
+  included. A `/Cargo.toml` you may not read stops it in your projects; an empty
+  `[workspace]` table in the project's `Cargo.toml` ends that search.
 - **Unsupported on WASI.** Git dependencies need a git network transport,
   and they fail with a message that names the realm.
 - **Untested.** `cargo search`, `publish`, `login`, `owner` and `yank` use
