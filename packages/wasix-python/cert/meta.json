@@ -32,32 +32,35 @@
     "@ai-ecoverse/wasm-bash@5.3.0-10",
     "@ai-ecoverse/wasm-coreutils@9.12.0-4",
     "@ai-ecoverse/wasm-tls-engine@4.2.0-12",
-    "@ai-ecoverse/py-numpy@2.5.4-5",
-    "@ai-ecoverse/py-pandas@3.0.6-5",
+    "@ai-ecoverse/py-numpy@2.5.4-6",
+    "@ai-ecoverse/py-pandas@3.0.6-7",
     "@ai-ecoverse/py-scipy@1.18.1-4",
-    "@ai-ecoverse/py-matplotlib@3.11.2-15",
+    "@ai-ecoverse/py-matplotlib@3.11.2-17",
     "@ai-ecoverse/py-contourpy@1.4.0-13",
     "@ai-ecoverse/py-kiwisolver@1.5.1-13",
     "@ai-ecoverse/py-pillow@13.0.0-4",
-    "@ai-ecoverse/py-fonttools@4.66.1-12",
+    "@ai-ecoverse/py-fonttools@4.69.1-1",
     "@ai-ecoverse/py-cycler@0.12.1-11",
-    "@ai-ecoverse/py-packaging@26.3.0-11",
-    "@ai-ecoverse/py-pyparsing@3.3.3-11",
+    "@ai-ecoverse/py-packaging@26.4.0-1",
+    "@ai-ecoverse/py-pyparsing@3.3.4-1",
     "@ai-ecoverse/py-python-dateutil@2.9.0-post0.5",
-    "@ai-ecoverse/py-pytz@2026.4.0-5",
+    "@ai-ecoverse/py-pytz@2026.6.0-1",
     "@ai-ecoverse/py-six@1.17.0-5",
-    "@ai-ecoverse/py-tzdata@2026.4.0-5",
+    "@ai-ecoverse/py-tzdata@2026.6.0-1",
     "@ai-ecoverse/py-cffi@2.1.1-3",
     "@ai-ecoverse/py-pycparser@3.12.0-1",
-    "@ai-ecoverse/py-cryptography@50.0.2-2",
+    "@ai-ecoverse/py-cryptography@51.0.1-2",
     "@ai-ecoverse/py-pynacl@1.6.2-2",
-    "@ai-ecoverse/py-bcrypt@5.0.0-2",
-    "@ai-ecoverse/py-pyopenssl@26.4.0-1",
+    "@ai-ecoverse/py-bcrypt@5.1.0-1",
+    "@ai-ecoverse/py-pyopenssl@26.5.1-2",
     "@ai-ecoverse/wasm-sqlite3@3.54.0-3"
   ],
   "noRepin": true,
   "ci": ["bash packages/wasix-python/test/spawn-baseline.sh", "bash packages/wasix-python/test/cpython-3153-baseline.sh", "node packages/wasix-python/test/libraries.mjs --tarball .homescoop-out/package.tgz"],
   "checklist": [
+    "3.15.3-9 (homescoop#2991): wasix-sysroot 2025.9.30-49. cert/exec-environ.mjs, 77 rows on python.wasm and python-fork.wasm: os.execv, execl, execvp and execlp, with PYTHON_FORK=true also spawnv, spawnl, spawnvp, spawnlp and fork + execv, and subprocess and os.posix_spawn(..., None) start /usr/bin/env -0 with os.environ unchanged; with a changed, an added (value with '=' and a newline) and a deleted variable, through os.environ and through os.putenv/unsetenv; and with an empty environment after os.environ.clear(). os.execve, execle, execvpe, execlpe and spawnve pass the mapping they are given. 3.15.3-8 fails 43 rows (cert/meta.json negatives, NEGATIVE.md)",
+    "3.15.3-9 (homescoop#2993): ncurses 6.6. cert/libraries.mjs tells it from 6.5 by _nc_is_path_found, which 6.6 adds to libtinfo, and by its section in THIRD-PARTY-NOTICES.md. cert/terminals.mjs: input() with readline edits a line and recalls the one before in a pty on each compiled-in terminal but dumb, tgetent finds all eight, and reads an entry from $TERMCAP whose al is copied to a key by ko, with 3 to 40000 characters",
+    "3.15.3-9: needsInstall and test/side-modules.json move to the py-* at npm latest (numpy 2.5.4-6, pandas 3.0.6-7, matplotlib 3.11.2-17, fonttools 4.69.1-1, packaging 26.4.0-1, pyparsing 3.3.4-1, pytz and tzdata 2026.6.0-1, cryptography 51.0.1-2, bcrypt 5.1.0-1, pyopenssl 26.5.1-2)",
     "3.15.3-8 (homescoop#2848, #2810): SQLite 3.55.0, xz 5.8.5, zlib 1.4 (wasix-zlib 1.4.0-1) and wasix-sysroot 2025.9.30-48. cert/libraries.mjs, for python.wasm and for python-fork.wasm (PYTHON_FORK=true): sqlite3.sqlite_version is 3.55.0 and sqlite_source_id() that release's, zlib.ZLIB_RUNTIME_VERSION and ZLIB_VERSION are 1.4, lzma_version_string() is 5.8.5 and BZ2_bzlibVersion() 1.0.8 (through ctypes; the lzma and bz2 modules name no version), and THIRD-PARTY-NOTICES.md has a section for each new version. cert/stdlib.mjs checks SQLite's compile options, which are 3.15.3-7's, and cert/sysroot.mjs the -48 marker. 3.15.3-7: SQLite 3.54.0, zlib 1.3.1, xz 5.8.4 (cert/meta.json negatives, NEGATIVE.md)",
     "test/libraries.mjs (ci, the cert kernel's Node entry, users enforce; 3.15.3-8): data moves between 3.15.3-7 and this build in both directions. One writes zlib at levels 0, 1, 6 and 9, raw deflate with each strategy, a 512-byte window, a preset dictionary, sync and full flushes, a two-member gzip file, xz with each check and as two streams, .lzma, raw LZMA1, LZMA2, delta and x86 filters, bzip2, a zip with each method and tar.gz, tar.xz and tar.bz2; the other reads them whole, in pieces, one byte at a time (.lzma) and through file objects. A database with FTS5 (external content with prefixes; detail=none with trigrams), JSON, JSONB, R*Tree, WITHOUT ROWID, partial and expression indexes, a generated column, triggers and a view gives the same rows and passes integrity_check, quick_check, foreign_key_check, rtreecheck and FTS5's integrity-check on the other version, which then changes it (deletes, inserts, jsonb_set, FTS5 optimize and merge, ALTER TABLE, REINDEX, VACUUM), and the first reads the result. A transaction cut off by os._exit leaves a journal that the other version rolls back. PRAGMA journal_mode=wal stays delete, and a database file in WAL mode is SQLITE_NOTADB, on both (SQLITE_OMIT_WAL, as before). Then CPython 3.15.3's own test_sqlite3, test_zlib, test_lzma and test_gzip, from recipe.yaml's source tarball, pass on both binaries",
     "3.15.3-7 (homescoop#1634, slicc-kernel 1.206.0 / kernel PR 2736): the python3, python, pip and pip3 command entries set \"loopSignals\": true, so slicc-kernel 1.206.0 adds a signal check to every loop of python.wasm and python-fork.wasm (once per module, cached) and a caught signal reaches a loop that makes no WASI call. On slicc-kernel 1.206.0 (extra kernel): cert/loop-alarm.mjs, signal.alarm(1) with a handler that raises, around while True: pass, is caught after about 1 s (0.9-5 s) under timeout -s KILL 10 for python3, python and PYTHON_FORK=true python3; cert/loop-sigint.mjs, ^C on the pty in while True: pass raises KeyboardInterrupt within 10 s, caught (exit 3) and uncaught (traceback, exit 130); cert/loop-sigterm.mjs, kill -TERM from bash runs a signal.signal(SIGTERM, ...) handler that ends while not stop: pass, exit 0 within 10 s. On the cert kernel 1.195.29, which ignores the field (its command parser reads only the keys it knows), the same specs check one row each with a 2 s limit: the loop is not interrupted, as before (no alarm caught, no KeyboardInterrupt, no handler; rc 137 from timeout -s KILL), so engines stays >=1.195.29. Each spec also checks the four command entries in the installed package.json. 3.15.3-6 on slicc-kernel 1.206.0: each first row fails at its 10 s limit (cert/meta.json negatives, NEGATIVE.md)",
@@ -177,6 +180,22 @@
     }
   ],
   "negatives": [
+    {
+      "version": "3.15.3-8",
+      "specs": [
+        "exec-environ.mjs"
+      ],
+      "expect": "python.wasm: execv, changed: the new program got {\"EXEC_CHANGE\":\"old\",\"EXEC_GONE\":\"secret\",\"EXEC_KEEP\":\"kept\"}, not {\"EXEC_CHANGE\":\"changed\",\"EXEC_KEEP\":\"kept\",\"EXEC_NEW\":\"new = with\\nnewline\"}",
+      "why": "3.15.3-8's libc is wasix-sysroot -48's, whose execv starts the new program with the environment python started with (homescoop#2991)"
+    },
+    {
+      "version": "3.15.3-8",
+      "specs": [
+        "libraries.mjs"
+      ],
+      "expect": "bzip2 1.0.8, ncurses before 6.6",
+      "why": "3.15.3-8 links ncurses 6.5 (homescoop#2993)"
+    },
     {
       "version": "3.15.3-7",
       "specs": [

@@ -1,3 +1,13 @@
+## exec-environ.mjs, libraries.mjs and sysroot.mjs: 3.15.3-8 starts programs with the old environment, and links ncurses 6.5 and wasix-sysroot -48 (3.15.3-9; homescoop#2991, #2993; 2026-12-23)
+
+npm `@ai-ecoverse/wasix-python@3.15.3-8` with wasm-bash 5.3.0-29 and wasm-coreutils 9.12.0-19, on slicc-kernel 1.195.29's Node entry (users enforce, as root):
+
+- **`cert/exec-environ.mjs`** fails 43 of 77 rows. python starts with `EXEC_CHANGE=old` and `EXEC_GONE=secret`; the script changes the first, deletes the second and adds a third. `os.execv`, `execl`, `execvp` and `execlp`, and in the fork build `spawnv`, `spawnl`, `spawnvp`, `spawnlp` and `fork` + `execv`, start the new program with `{"EXEC_CHANGE":"old","EXEC_GONE":"secret","EXEC_KEEP":"kept"}`. `subprocess` and `os.posix_spawn(..., None)` do so only after `os.environ.clear()`. The other 34 rows pass, so the script and `/usr/bin/env` work.
+- **`cert/libraries.mjs`:** `bzip2 1.0.8, ncurses before 6.6`: its libtinfo has `_nc_is_dir_path` but not `_nc_is_path_found`.
+- **`cert/sysroot.mjs`:** both binaries' `slicc.libc` section is `wasix-sysroot 2025.9.30-48`, not build.sh's `2025.9.30-49`.
+
+`cert/meta.json` `negatives` runs the first two in CI. `cert/terminals.mjs` is coverage: 3.15.3-8 passes it.
+
 ## libraries.mjs, stdlib.mjs and sysroot.mjs: 3.15.3-7 links SQLite 3.54.0, zlib 1.3.1, xz 5.8.4 and wasix-sysroot -47 (3.15.3-8; homescoop#2848, #2810; 2026-12-22)
 
 npm `@ai-ecoverse/wasix-python@3.15.3-7` (sha256 `6a8f5de2…`) with wasm-bash 5.3.0-10 and wasm-coreutils 9.12.0-4, on slicc-kernel 1.195.29's Node entry (users enforce, as root):
