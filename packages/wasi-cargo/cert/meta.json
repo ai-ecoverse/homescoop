@@ -10,7 +10,7 @@
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-25",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19",
-    "@ai-ecoverse/wasi-rustc@1.98.1-6"
+    "@ai-ecoverse/wasi-rustc@1.98.1-11"
   ],
   "runTimeoutMs": 600000,
   "checklist": [
