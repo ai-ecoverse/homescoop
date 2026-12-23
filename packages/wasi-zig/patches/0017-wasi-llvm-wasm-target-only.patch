@@ -1,29 +1,26 @@
 --- a/src/codegen/llvm.zig
 +++ b/src/codegen/llvm.zig
-@@ -1120,7 +1120,8 @@
+@@ -707,7 +707,7 @@
              });
          }
          if (options.time_report) |tr| {
 -            defer std.c.free(time_report_c_str);
-+            // homescoop: plain extern, not std.c: the wasm32-wasi build's Zig code has no libc.
-+            defer llvmFreeCString(time_report_c_str);
++            defer free(time_report_c_str);
              const time_report_data = std.mem.span(time_report_c_str);
              assert(tr.llvm_pass_timings.len == 0);
              tr.llvm_pass_timings = try comp.gpa.dupe(u8, time_report_data);
-@@ -4720,7 +4721,29 @@
- //       https://github.com/llvm/llvm-project/issues/56585/ is fixed
- pub const optional_layout_version = 3;
+@@ -4535,12 +4535,27 @@
  
-+/// LLVM's malloc'd C strings (time reports) go back to its libc's free.
+ var target_registry_mutex: std.Io.Mutex = .init;
+ 
 +extern fn free(?*anyopaque) void;
-+fn llvmFreeCString(s: [*:0]u8) void {
-+    free(s);
-+}
 +
- pub fn initializeLLVMTarget(arch: std.Target.Cpu.Arch) void {
-+    // homescoop: the wasm32-wasi compiler's LLVM is built with the WebAssembly
-+    // target only; naming any other target's init functions would leave them
-+    // undefined at link time. Other architectures then fail as "no target".
+ pub fn initializeLLVMTarget(io: Io, arch: std.Target.Cpu.Arch) void {
+     // Repeated initialization is safe, as targets which have already been registered will be skipped.
+     // It is however the client's responsibility to synchronize registry access.
+     target_registry_mutex.lockUncancelable(io);
+     defer target_registry_mutex.unlock(io);
+ 
 +    if (comptime builtin.target.os.tag == .wasi) {
 +        switch (arch) {
 +            .wasm32, .wasm64 => {
@@ -40,3 +37,23 @@
      switch (arch) {
          .aarch64, .aarch64_be => {
              bindings.LLVMInitializeAArch64Target();
+--- a/src/link/Lld.zig
++++ b/src/link/Lld.zig
+@@ -354,7 +354,7 @@
+         &err_file_index,
+         &err_msg,
+     )) {
+-        defer std.c.free(err_msg);
++        defer free(err_msg);
+         if (err_file_index < object_files.items.len) {
+             return comp.link_diags.fail("LLD failed to open input file '{s}': {s}", .{
+                 object_files.items[err_file_index],
+@@ -366,6 +366,8 @@
+     }
+ }
+ 
++extern fn free(?*anyopaque) void;
++
+ fn addCommonArgs(argv: *std.array_list.Managed([]const u8), coff: bool) !void {
+     if (builtin.os.tag == .netbsd) {
+         // NetBSD 10.1's `malloc` appears to have some nasty bugs that occur

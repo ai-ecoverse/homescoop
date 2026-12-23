@@ -1,42 +1,21 @@
---- a/lib/std/Build/Step/Compile.zig
-+++ b/lib/std/Build/Step/Compile.zig
-@@ -1741,7 +1741,7 @@
-         } else |err| switch (err) {
-             error.FileNotFound => {
-                 var af = b.cache_root.handle.createFileAtomic(io, args_file, .{
--                    .replace = false,
-+                    .replace = builtin.os.tag == .wasi,
-                     .make_path = true,
-                 }) catch |e| return step.fail("failed creating tmp args file {f}{s}: {t}", .{
-                     b.cache_root, args_file, e,
-@@ -1756,7 +1756,8 @@
-                 // Note we can't clean up this file, not even after build
-                 // success, because that might interfere with another build
-                 // process that needs the same file.
--                af.link(io) catch |e| switch (e) {
-+                const linked: Io.File.Atomic.LinkError!void = if (builtin.os.tag == .wasi) af.replace(io) else af.link(io);
-+                linked catch |e| switch (e) {
-                     error.PathAlreadyExists => {
-                         // The args file was created by another concurrent build process.
-                     },
---- a/lib/std/Build/Step/Options.zig
-+++ b/lib/std/Build/Step/Options.zig
-@@ -477,7 +477,7 @@
-     } else |outer_err| switch (outer_err) {
-         error.FileNotFound => {
-             var atomic_file = b.cache_root.handle.createFileAtomic(io, sub_path, .{
+--- a/lib/compiler/Maker/Step/Compile.zig
++++ b/lib/compiler/Maker/Step/Compile.zig
+@@ -902,7 +902,7 @@
+         const args_file = "args" ++ Dir.path.sep_str ++ args_hex_hash;
+         local_cache_root.handle.access(io, args_file, .{}) catch {
+             var af = local_cache_root.handle.createFileAtomic(io, args_file, .{
 -                .replace = false,
 +                .replace = builtin.os.tag == .wasi,
                  .make_path = true,
-             }) catch |err| return step.fail("failed to create temporary path for '{f}{s}': {t}", .{
-                 b.cache_root, sub_path, err,
-@@ -490,7 +490,8 @@
-                 });
-             };
- 
--            atomic_file.link(io) catch |err| switch (err) {
-+            const linked: Io.File.Atomic.LinkError!void = if (builtin.os.tag == .wasi) atomic_file.replace(io) else atomic_file.link(io);
-+            linked catch |err| switch (err) {
+             }) catch |e| return step.fail(maker, "failed creating tmp args file {f}{s}: {t}", .{
+                 local_cache_root, args_file, e,
+@@ -917,7 +917,8 @@
+             // Note we can't clean up this file, not even after build
+             // success, because that might interfere with another build
+             // process that needs the same file.
+-            af.link(io) catch |e| switch (e) {
++            const linked: Io.File.Atomic.LinkError!void = if (builtin.os.tag == .wasi) af.replace(io) else af.link(io);
++            linked catch |e| switch (e) {
                  error.PathAlreadyExists => {
-                     step.result_cached = true;
-                     return;
+                     // The args file was created by another concurrent build process.
+                 },
