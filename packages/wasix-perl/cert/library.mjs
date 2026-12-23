@@ -18,6 +18,11 @@ export default async function (ctx) {
   await put('/tmp/lib-a/HSLib.pm', 'package HSLib; use strict; use warnings; use Scalar::Util "blessed"; sub hi { "hi " . blessed(bless {}) } 1;\n');
   await put('/tmp/lib-b/HSOther.pm', 'package HSOther; use strict; 1;\n');
 
+  await put('/tmp/lib-a/HSShell.pm', 'package HSShell; print "SHELL=$ENV{SHELL}\\n"; exit 0; 1;\n');
+  const shell = (env) => ok(['cpan', '-v'], 'the SHELL that cpan sees', { user: 'cone', env: { PERL5OPT: '-I/tmp/lib-a -MHSShell', ...env } });
+  assert.equal(await shell({}), 'SHELL=/bin/bash', 'cpan has a SHELL when the user has none');
+  assert.equal(await shell({ SHELL: '/bin/sh' }), 'SHELL=/bin/sh', 'a SHELL of the user\'s wins');
+
   for (const user of ['root', 'cone']) {
     const as = { user };
     const inc = async (env) => (await ok(['perl', '-e', INC], `${user}: @INC`, { user, env })).split('\n').filter((d) => d !== '/usr/lib/perl5/site_perl' && !/\/site_perl\/5\.42\./.test(d));

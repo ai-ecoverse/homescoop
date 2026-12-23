@@ -68,5 +68,7 @@ about:
     Cross-built with perl-cross (arsv) over Perl 5.44.0; wasixcc against wasix-sysroot
     (asyncify sysroot — real fork). Core XS statically linked (usedl=undef).
     Post-link wasm-opt --asyncify for fork/setjmp. Pure-Perl lib/ as real dirs.
-    PERL5LIB defaults to the package's lib/perl5. m4 not bundled — package
+    perl finds lib/perl5 next to its own program (userelocatableinc). package.json
+    gives cpan SHELL=/bin/bash when the user has none; that can go once seven's
+    terminal exports SHELL. m4 not bundled — package
     separately if autoconf/autoreconf needs it.
