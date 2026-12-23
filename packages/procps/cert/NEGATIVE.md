@@ -109,3 +109,9 @@ pgrep: regex error: Out of memory
 With 2^18 `?`, 4.0.8-2 takes the pattern too. The other 22 rows pass on both.
 
 `scripts/musl-regcomp.sh check`, which the build runs on both programs, fails on 4.0.8-2's pgrep.wasm and pkill.wasm with `musl current regcomp 0 time(s), want 1; Emscripten libc regcomp 1 time(s), want 0`. ps, free, kill, uptime and pidof use no regular expressions and hold neither.
+
+## 4.0.8-4: a current Emscripten and libc (2026-12-23)
+
+procps is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 4.0.8-3, which fails with `musl-qsort: FAIL bin/kill.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
+
+`flock.mjs` runs on the cert kernel now, like the other specs. It had a leg of its own on slicc-kernel 1.122.0, the first one with a flock table.

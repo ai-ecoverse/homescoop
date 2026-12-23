@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-procps",
-  "version": "4.0.8-3",
+  "version": "4.0.8-4",
   "description": "procps-ng: ps, free, pgrep, pkill, kill, uptime and pidof.",
   "engines": {
     "slicc-kernel": ">=1.44.0"
