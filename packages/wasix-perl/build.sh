@@ -463,7 +463,8 @@ for s in prove pod2man perldoc cpan pod2text pod2html; do
 done
 
 homescoop_stage_licenses "$SRC/Artistic" "$SRC/Copying"
-homescoop_notices_begin "perl.wasm statically links the following."
+homescoop_notices_begin "perl.wasm statically links wasix-libc and zlib. The CPAN modules named here are newer than the ones in Perl $VER."
+homescoop_notice "Module-Load $MODULE_LOAD_VERSION, File-Path $FILE_PATH_VERSION, libnet $LIBNET_VERSION, CPAN-Meta-YAML $CPAN_META_YAML_VERSION, podlators $PODLATORS_VERSION, CPAN $CPAN_VERSION and JSON-PP $JSON_PP_VERSION, Artistic-1.0-Perl OR GPL-1.0-or-later" "$SRC/Artistic" - "$SRC/Copying" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $(node -p "require('${WASIXCC_SYSROOT_PREFIX:-$HOME/.wasixcc/sysroot}/package.json').version"); files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \
