@@ -20,3 +20,14 @@
    /* QNX does not page at all, so the whole secure memory stuff does
     * not make much sense.  However it is still of use because it
     * wipes out the memory on a free().
+--- a/cipher/ecc.c
++++ b/cipher/ecc.c
+@@ -1798,7 +1798,7 @@
+      the compressed version.  Because we don't support any non-eddsa
+      compression, the only thing we need to do is to compress
+      EdDSA.  */
+-  if (dialect == ECC_DIALECT_SAFECURVE)
++  if (dialect == ECC_DIALECT_SAFECURVE && mpi_get_nbits (values[0]) != 448)
+     {
+       maybe_uncompress = 0;
+     }

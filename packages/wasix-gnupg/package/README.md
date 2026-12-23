@@ -22,6 +22,10 @@ git config --global gpg.program gpg && git commit -S -m signed
   when git runs it with its stdio piped. Without a terminal (the agent's
   `bash` tool), use unprotected keys or `--batch --passphrase-fd`.
 
+## 2.5.25-2
+
+- **Installing it for yourself works.** After `npm install -g @ai-ecoverse/wasix-gnupg` as a normal user, `gpg` and `gpgconf` use the `gpg-agent` from your own installation, also when root has another version. Before, making a key failed with `failed to start gpg-agent '/usr/bin/gpg-agent'` when root didn't have the package, and used root's `gpg-agent` when it did.
+
 ## 2.5.25-1
 
 GnuPG ended its 2.4 series on 30 June 2026, so this version moves to 2.5, the stable series. Your keys and settings carry over.
@@ -162,7 +166,7 @@ tarball checksums ship in `patches/` and `SOURCES.md`.
 
 - Spawns are `posix_spawn` (no fork); `gpg-agent --daemon` detaches by
   starting itself again.
-- Built against wasix-sysroot 2025.9.30-43 (since 2.4.9-17; 2.4.9-10 to -16 used -34, 2.4.9-7 to -9 -31/-32, 2.4.9-6 -28, earlier ones -20), with a 64 MiB initial memory (recipe.yaml `wasm`): signal
+- Built against wasix-sysroot 2025.9.30-49 (since 2.5.25-2; 2.4.9-17 to 2.5.25-1 used -43, 2.4.9-10 to -16 -34, 2.4.9-7 to -9 -31/-32, 2.4.9-6 -28, earlier ones -20), with a 64 MiB initial memory (recipe.yaml `wasm`): signal
   masks are slicc-kernel's (≥ 1.88.0), so gpg-agent's `npth_pselect` with its
   signal mask waits and wakes atomically: SIGHUP re-reads the configuration
   and flushes the cache in place, SIGTERM shuts the agent down (it removes its
