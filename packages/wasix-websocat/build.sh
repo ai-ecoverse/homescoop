@@ -58,10 +58,14 @@ if [[ ! -x "$WR_DIR/bin/rustc" ]]; then
 fi
 "$WR_DIR/bin/rustc" -vV
 
-eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "${WASIXCC_HOME:-$WORK/wasixcc}")"
+HOMESCOOP_WASIX_SYSROOT_VERSION="$(field toolchain.wasix_sysroot)"
+HOMESCOOP_WASIX_SYSROOT_SHA="$(field toolchain.wasix_sysroot_sha256)"
+export HOMESCOOP_WASIX_SYSROOT_VERSION HOMESCOOP_WASIX_SYSROOT_SHA
+eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "${WASIXCC_HOME:-$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION}")"
 SYSROOT_LIB="$WASIXCC_SYSROOT_PREFIX/sysroot/lib/wasm32-wasip1"
 test -f "$SYSROOT_LIB/libc.a" && test -f "$SYSROOT_LIB/crt1-command.o"
 SYSROOT_VERSION="$(node -p "require('$WASIXCC_SYSROOT_PREFIX/package.json').version")"
+[[ "$SYSROOT_VERSION" == "$HOMESCOOP_WASIX_SYSROOT_VERSION" ]] || { echo "wasix-websocat: installed wasix-sysroot $SYSROOT_VERSION, not $HOMESCOOP_WASIX_SYSROOT_VERSION" >&2; exit 1; }
 WASM_OPT="$WASIXCC_BINARYEN_LOCATION/bin/wasm-opt"
 
 CARGO=(cargo "+$RUST")

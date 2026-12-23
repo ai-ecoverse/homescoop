@@ -20,6 +20,8 @@ sources:
 toolchain:
   rust: "1.97.0"
   wasix_rust: "v2026-09-18.1+rust-1.97"
+  wasix_sysroot: "2025.9.30-49"
+  wasix_sysroot_sha256: "d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95"
 inputs:
   - scripts/rust-wasm-refresh-alloc.rs
 dependencies:
