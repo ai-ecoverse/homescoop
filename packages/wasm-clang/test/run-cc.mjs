@@ -59,6 +59,7 @@ import { ptySession } from '../../../scripts/browser-cert/context.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const probes = resolve(here, '../../wasix-sysroot/test');
+const CERT_PROBES = new Set(['r46', 'r49']);
 const meta = JSON.parse(readFileSync(join(here, '../cert/meta.json'), 'utf8'));
 const args = process.argv.slice(2);
 const arg = (n) => {
@@ -66,17 +67,18 @@ const arg = (n) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 if (!arg('--tarball')) {
-  console.error('usage: run-cc.mjs --tarball <wasm-clang package.tgz | npm spec> [--expect current|old] [--kernel <npm spec>] [--probes r18,r21,…]');
+  console.error('usage: run-cc.mjs --tarball <wasm-clang package.tgz | npm spec> [--expect current|old|old-exec] [--kernel <npm spec>] [--probes r18,r21,…]');
   process.exit(2);
 }
 const expect = arg('--expect') ?? 'current';
-if (!['current', 'old'].includes(expect)) throw new Error('--expect current|old');
+if (!['current', 'old', 'old-exec'].includes(expect)) throw new Error('--expect current|old|old-exec');
 const layout = arg('--layout') ?? (expect === 'old' ? 'shared' : 'flat');
 if (!['flat', 'pnpm', 'shared'].includes(layout)) throw new Error('--layout flat|pnpm|shared');
 const kernelSpec = arg('--kernel') ?? meta.kernel;
 const sh = (cmd, argv, opts = {}) => execFileSync(cmd, argv, { stdio: ['ignore', 'pipe', 'inherit'], ...opts }).toString();
 const S = '@ai-ecoverse';
 const PNPM_G = '/usr/local/share/pnpm/global/v11';
+const probe = (n, ext) => join(probes, CERT_PROBES.has(n) ? '../cert' : '', `${n}.${ext}`);
 const PROBES_AT = '/node_modules/wasm-clang-cc-probes';
 const VARIANT = 'sysroot-exnref-eh'; // bin/cc's default (exnref EH, no PIC)
 
@@ -231,24 +233,25 @@ try {
     assert.equal(g.stdout, 'no grep\n', `the realm has grep (the Asyncify check must not need it): ${g.stdout}`);
   }
   const ccEnv = { TMPDIR: '/tmp' };
-  const all = ['r18', 'r21', 'r24', 'r24link', 'r26', 'r27', 'r28', 'r28w'];
-  const names = expect === 'old' ? ['r24'] : (arg('--probes')?.split(',') ?? all);
+  const all = ['r18', 'r21', 'r24', 'r24link', 'r26', 'r27', 'r28', 'r28w', ...CERT_PROBES];
+  const names = expect === 'old' ? ['r24'] : expect === 'old-exec' ? ['r49'] : (arg('--probes')?.split(',') ?? all);
   for (const n of names) assert.ok(all.includes(n), `--probes: unknown probe ${n}`);
   assert.equal((await run(['mkdir', '-p', '/home/cc', `${PROBES_AT}/bin`])).status, 0);
   for (const n of names) {
-    await k.writeFile(`/home/cc/${n}.c`, readFileSync(join(probes, `${n}.c`)));
+    await k.writeFile(`/home/cc/${n}.c`, readFileSync(probe(n, 'c')));
     const t = Date.now();
     const r = await run(['wasixcc', '-O2', `${n}.c`, '-o', `${PROBES_AT}/bin/${n}.wasm`], { cwd: '/home/cc', env: ccEnv });
     assert.equal(r.status, 0, `wasixcc ${n}.c: rc=${r.status}\n${r.stdout}${r.stderr}`);
     const wasm = Buffer.from(await k.readFile(`${PROBES_AT}/bin/${n}.wasm`));
     const marker = libcMarker(wasm);
+    writeFileSync(join(work, `${n}.wasm`), wasm);
     const mod = new WebAssembly.Module(wasm);
     const asyncified = WebAssembly.Module.exports(mod).some((e) => e.name === 'asyncify_start_unwind');
     const forks = WebAssembly.Module.imports(mod).some((i) => i.module === 'wasix_32v1' && FORK_IMPORTS.includes(i.name));
     console.log(`== ${n}.wasm: ${wasm.length} bytes in ${((Date.now() - t) / 1000).toFixed(1)} s, slicc.libc ${JSON.stringify(marker ?? null)}, fork imports ${forks ? 'yes' : 'no'}, asyncify ${asyncified ? 'yes' : 'no'}`);
     if (expect === 'current') assert.equal(asyncified, forks, `${n}.wasm: cc must asyncify exactly the modules that import ${FORK_IMPORTS.join('/')} (homescoop#451)`);
     if (expect === 'current') assert.equal(marker, `wasix-sysroot ${sysVer}`, `${n}.wasm slicc.libc marker`);
-    else assert.equal(marker, undefined, `${n}.wasm: a pre -22 libc has no slicc.libc marker`);
+    else if (expect === 'old') assert.equal(marker, undefined, `${n}.wasm: a pre -22 libc has no slicc.libc marker`);
   }
   if (expect === 'current' && names.includes('r28') && binaryen) {
     // homescoop#692: a link without -o (a.out) and the joined -oFILE get the
@@ -343,10 +346,15 @@ try {
   const ctx = { assert, requireNative: true, run, kernel: k, pty: (argv, o) => ptySession(k, argv, o), kernelVersion: kver, variant: 'default' };
   if (expect === 'current') {
     for (const n of names) {
-      const spec = await import(pathToFileURL(join(probes, `${n}.mjs`)).href);
-      await spec.default(ctx);
+      const spec = await import(pathToFileURL(probe(n, 'mjs')).href);
+      await spec.default({ ...ctx, wasm: join(work, `${n}.wasm`) });
       console.log(`PASS ${n} (compiled in the kernel by ${cpkg.name}@${cpkg.version})`);
     }
+  } else if (expect === 'old-exec') {
+    const r = await run(['r49', 'shell'], { cwd: '/tmp', env: { R49_KEEP: 'kept', R49_CHANGE: 'old', R49_GONE: 'secret' } });
+    assert.equal(r.status, 0, `r49 shell: rc=${r.status} ${r.stdout}${r.stderr}`);
+    assert.equal(r.stdout, 'shell: [old] [kept] [secret] []\n', `${cpkg.name}@${cpkg.version}: execl starts the shell with the environment the program started with`);
+    console.log(`PASS negative: ${cpkg.name}@${cpkg.version} (wasix-sysroot ${sysVer}): a compiled program's execl passes the environment it started with, the removed variable included`);
   } else {
     // Negative: the old libc's chown never reaches the kernel's owners.
     const r = await run(['r24', 'root'], { cwd: '/tmp' });
