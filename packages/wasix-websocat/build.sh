@@ -58,9 +58,10 @@ if [[ ! -x "$WR_DIR/bin/rustc" ]]; then
 fi
 "$WR_DIR/bin/rustc" -vV
 
-HOMESCOOP_WASIX_SYSROOT_VERSION="$(field toolchain.wasix_sysroot)"
-HOMESCOOP_WASIX_SYSROOT_SHA="$(field toolchain.wasix_sysroot_sha256)"
-export HOMESCOOP_WASIX_SYSROOT_VERSION HOMESCOOP_WASIX_SYSROOT_SHA
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
+export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
+[[ "$HOMESCOOP_WASIX_SYSROOT_VERSION" == "$(field toolchain.wasix_sysroot)" && "$HOMESCOOP_WASIX_SYSROOT_SHA" == "$(field toolchain.wasix_sysroot_sha256)" ]] \
+  || { echo "wasix-websocat: build.sh's wasix-sysroot pin isn't recipe.yaml's toolchain.wasix_sysroot" >&2; exit 1; }
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "${WASIXCC_HOME:-$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION}")"
 SYSROOT_LIB="$WASIXCC_SYSROOT_PREFIX/sysroot/lib/wasm32-wasip1"
 test -f "$SYSROOT_LIB/libc.a" && test -f "$SYSROOT_LIB/crt1-command.o"
