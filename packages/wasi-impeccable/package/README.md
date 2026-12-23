@@ -43,7 +43,8 @@ scanned (a missing file, a URL, `--cdp`), so its output never reads as zero
 findings; a partial scan still prints the findings it has.
 Since 0.1.51 `detect` and the edit hook take a file's settings from the
 closest `.impeccable/config.json` above it, so a scan from a parent folder
-follows each project's own.
+follows each project's own. `detect --element` (since 0.1.54) measures an
+element in a browser, so it refuses here, as URL scans do.
 **Fixes** (`detect --fix`, since 0.1.38): the mechanical findings `detect`
 itself reports (gradient text, dark glows, radial halos and spotlights,
 extreme negative tracking, the grid background) are rewritten through the

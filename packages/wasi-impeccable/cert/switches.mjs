@@ -37,6 +37,7 @@ export default async function ({ run, write, read, assert }) {
     'Gemini CLI (~/.gemini/GEMINI.md): none',
     'GitHub Copilot (~/.copilot/copilot-instructions.md): unreadable, its Impeccable markers are duplicated or unbalanced',
     'opencode (~/.config/opencode/AGENTS.md): none',
+    'Claude Code (SessionStart hook in ~/.claude/settings.json): none',
   ];
   assert.equal(await ok('switches', ['switches']), `${listed.join('\n')}\n`);
   assert.equal(

@@ -541,9 +541,10 @@ about:
     whose impeccable-common gained a fingerprint feature. Two new calls into
     the native account crate are gated: agent_block's list of a hook's
     switches (none without sign-in) and sign_in_lacks_taste_read (false, as
-    upstream when signed out). New and working: design-sidecar stamp, .swift
-    and .kt files in detect, the design hook for Pi. detect --element needs
-    a browser and refuses. No new crates for wasm; the new
+    upstream when signed out). New and working: design-sidecar stamp and
+    doctor's check of it, the platform from an Xcode or Android project, the
+    design hook for Pi (cert/sidecar.mjs). detect --element needs a browser
+    and refuses. No new crates for wasm; the new
     std::process::id() calls are in tests or native code.
     /name and name are different files (slicc-kernel#2704):
     impeccable.wasm links a wasi-libc with homescoop's path lookup
