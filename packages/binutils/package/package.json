@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-binutils",
-  "version": "2.47.0-8",
+  "version": "2.47.0-9",
   "description": "GNU binutils strings, size and readelf, to inspect object files and binaries.",
   "license": "GPL-3.0-or-later",
   "repository": {

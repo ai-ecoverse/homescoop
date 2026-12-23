@@ -147,3 +147,7 @@ cert/meta.json's `negatives` runs four specs against the published 5.42.3-1 on C
 - **`child-env.mjs`** fails for every command that goes through a shell: backticks, `open`, `exec` and `system` with a shell character get `,before,${HS_GONE-unset},kept` instead of `new,after,unset,kept`.
 
 `cpan.mjs` fails on 5.42.3-1 too: local::lib's own `t/shell.t` fails 14 of 48 tests because of `%ENV`, so `cpan` stops before it installs anything. It isn't in `negatives`, because `child-env.mjs` already proves the cause.
+
+## 5.44.0-1: three CVEs by version, and Archive::Tar's opt-out (homescoop#2992; 2026-12-23)
+
+`fixes.mjs` against the published 5.42.0-24: FAIL at its first row, `perl 5.42.0 lacks the fix for CVE-2026-8376 and CVE-2026-57432; Storable 3.37 lacks the fix for CVE-2026-57433`. cert/meta.json's `negatives` runs it on CI, and the spec stops there. The rows for the code those fixes changed (joined literals in a pattern, pack and unpack, Storable) use ordinary data.

@@ -98,4 +98,28 @@ export default async function hostile(ctx) {
     assert.doesNotMatch(r.stdout + r.stderr, /csize 1844674407370955/, `encrypted entry (Debian 16) unzip ${mode}: no wrapped size`);
     clean(r, 'encrypted entry (Debian 16)');
   }
+
+  const unicodePath = (name) => {
+    const b = Buffer.alloc(9);
+    b.writeUInt16LE(0x7075, 0);
+    b.writeUInt16LE(5 + name.length, 2);
+    b[4] = 1;
+    return Buffer.concat([b, u8(name)]);
+  };
+  await writeBytes(ctx, `${cwd}/noname.zip`, storedZip([{ name: u8(''), data: u8('n\n'), extra: unicodePath('uni.txt') }]));
+  const nl = await unzip('-l', 'noname.zip');
+  assert.doesNotMatch(nl.stdout + nl.stderr, /uni\.txt/, `CVE-2021-4217: a Unicode Path of an entry without a name is not used\n${nl.stdout}`);
+  const nd = await unzip('-o', '-d', 'nn', 'noname.zip');
+  assert.equal(nd.status, 2, `CVE-2021-4217 without a name, unzip -d: rc ${nd.status}\n${nd.stdout}${nd.stderr}`);
+  const short = storedZip([{ name: u8('t.txt'), data: u8('t\n'), extra: unicodePath('t2.txt') }]);
+  const central = short.indexOf(Buffer.from([0x50, 0x4b, 1, 2]));
+  for (const [where, at] of [['central', central + 30], ['local', 28]]) {
+    const bytes = Buffer.from(short);
+    bytes.writeUInt16LE(60000, at);
+    await writeBytes(ctx, `${cwd}/long-${where}.zip`, bytes);
+    const r = await unzip('-t', `long-${where}.zip`);
+    assert.equal(r.status, 2, `CVE-2021-4217: an extra field longer than the file (${where}), unzip -t: rc ${r.status}\n${r.stdout}${r.stderr}`);
+    assert.match(r.stdout + r.stderr, new RegExp(`t\\.txt: {2}bad extra field length \\(${where}\\)`));
+    clean(r, 'CVE-2021-4217');
+  }
 }
