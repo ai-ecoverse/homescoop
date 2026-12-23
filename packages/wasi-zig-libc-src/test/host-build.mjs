@@ -31,14 +31,25 @@ try {
   cpSync(join(work, 'pkg/package/lib/libc/wasi'), join(work, 'src/lib/libc/wasi'), { recursive: true });
   cpSync(join(work, 'pkg/package/lib/libc/musl'), join(work, 'src/lib/libc/musl'), { recursive: true });
   writeFileSync(join(work, 'm.c'), '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(int argc, char **argv) { char *s = malloc(32); strcpy(s, "simd128 libc"); printf("%s %zu argc=%d\\n", s, strlen(s), argc); free(s); return 0; }\n');
-  const t0 = Date.now();
-  const cc = spawnSync(join(work, 'host/zig'), ['cc', '-target', 'wasm32-wasi', '-mcpu=generic+simd128', '-O2', 'm.c', '-o', 'm.wasm'],
+  const zig = (args) => spawnSync(join(work, 'host/zig'), ['cc', '-target', 'wasm32-wasi', ...args],
     { cwd: work, encoding: 'utf8', env: { ...process.env, ZIG_LIB_DIR: join(work, 'src/lib'), ZIG_GLOBAL_CACHE_DIR: join(work, 'gc'), ZIG_LOCAL_CACHE_DIR: join(work, 'lc') } });
-  if (cc.status !== 0) {
-    console.error(cc.stderr);
-    throw new Error(`host zig cc against the package's wasi-libc sources: rc ${cc.status}`);
+  writeFileSync(join(work, 'r.c'), 'int sq(int x) { return x * x; }\n');
+  const builds = {
+    'simd128': ['-mcpu=generic+simd128', '-O2', 'm.c', '-o', 'm.wasm'],
+    'simd128, a reactor': ['-mcpu=generic+simd128', '-O2', '-mexec-model=reactor', '-Wl,--export=sq', 'r.c', '-o', 'r.wasm'],
+    'threads': ['-mcpu=generic+atomics+bulk_memory', '-pthread', '-O2', 'm.c', '-o', 't.wasm'],
+    'simd128, -fPIC': ['-mcpu=generic+simd128', '-fPIC', '-O2', 'm.c', '-o', 'p.wasm'],
+    'simd128, -O0': ['-mcpu=generic+simd128', '-O0', 'm.c', '-o', 'd.wasm'],
+  };
+  for (const [name, args] of Object.entries(builds)) {
+    const t0 = Date.now();
+    const cc = zig(args);
+    if (cc.status !== 0) {
+      console.error(cc.stderr);
+      throw new Error(`host zig cc against the package's wasi-libc sources (${name}): rc ${cc.status}`);
+    }
+    console.log(`host zig ${v} built wasi-libc (${name}) from the package's sources and linked ${args.at(-1)} in ${Math.round((Date.now() - t0) / 1000)} s`);
   }
-  console.log(`host zig ${v} built wasi-libc (generic+simd128) from the package's sources and linked m.wasm in ${Math.round((Date.now() - t0) / 1000)} s`);
   const mod = new WebAssembly.Module(readFileSync(join(work, 'm.wasm')));
   const bad = WebAssembly.Module.imports(mod).filter((i) => i.module !== 'wasi_snapshot_preview1');
   if (bad.length) throw new Error(`m.wasm imports ${JSON.stringify(bad)}`);
