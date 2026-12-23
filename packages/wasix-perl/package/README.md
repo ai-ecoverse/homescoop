@@ -3,12 +3,12 @@
 Perl 5.42 for slicc WASIX (`perl`, `prove`, `pod2man`, `cpan`, `perldoc`).
 
 - Cross-built with [perl-cross](https://github.com/arsv/perl-cross) + wasixcc against wasix-sysroot
-- Built on wasix-sysroot 2025.9.30-42 (the asyncify tree, for real fork)
+- Built on wasix-sysroot 2025.9.30-48 (the asyncify tree, for real fork)
 - From wasix-sysroot and slicc-kernel (≥ 1.120.0): user ids, `%SIG` (inherited IGNORE too), signal masks, `flock` (per open file description) and `fcntl` record locks, `mkfifo` and times; file modes via slicc_fs; DynaLoader and all of Encode statically linked
 - On slicc-kernel ≥ 1.206.0 `%SIG` handlers, such as an `alarm` timeout or a `$SIG{TERM}` handler, also run while perl is busy in a loop that makes no system calls (such loops run a few percent slower); older kernels run them at the loop's next system call
 - Core XS (POSIX, Fcntl, Cwd, Digest::*, Encode, Socket, …) statically linked
 - `fork` / `system` / backticks via WASIX `proc_fork` (asyncify)
-- `PERL5LIB` defaults to package `lib/perl5` plus `~/.local/share/perl5`
+- `@INC` has the package's own `lib/perl5` and `/usr/lib/perl5/site_perl`; for modules in your home, set `PERL5LIB`, for example to `~/.local/share/perl5`
 - `use re 'debug'` / `'eval'` and XS `Cwd` (`getcwd`, `abs_path`) work since
   5.42.0-7: these modules only load their XS when `DynaLoader::boot_DynaLoader`
   exists (-7 to -12 provided a no-op one; -13 links the real DynaLoader). In -6,
@@ -20,6 +20,13 @@ Perl 5.42 for slicc WASIX (`perl`, `prove`, `pod2man`, `cpan`, `perldoc`).
 - File modes on slicc-kernel ≥ 1.35.1: `umask`, `chmod`, `mkdir` modes and
   File::Temp's 600/700 hold, and `stat` reports them (wasix-sysroot
   slicc_fs, since -17); older kernels leave files 644 and directories 755
+
+## 5.42.3: security fixes
+
+Perl 5.42.3 fixes security bugs in perl itself (regular expressions, `pack` and `unpack`) and in Archive::Tar, Compress::Raw::Zlib, HTTP::Tiny, IO::Compress, Socket and Storable. Your scripts and installed modules keep working. Two modules are stricter now:
+
+- **HTTP::Tiny** no longer sends your `Authorization` and `Cookie` headers on when a redirect leads to another host or port, and no longer follows a redirect from https to http. `HTTP::Tiny->new(allow_credentialed_redirects => 1, allow_downgrade => 1)` allows both again.
+- **Archive::Tar** no longer extracts links that point outside the directory, and extracts a hard link as a copy of the file. `$Archive::Tar::INSECURE_EXTRACT_MODE = 1` allows such links again.
 
 ## 5.42.0-18: Unix-domain socket addresses
 
