@@ -8,16 +8,17 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { expectLabel, expectMatches, parseExpect } from './cert-negatives.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const USAGE = 'usage: em-lib-cert.mjs <recipe> --tarball <package.tgz | npm spec> [--expect <text | /regex/flags>]';
+const USAGE = 'usage: em-lib-cert.mjs <recipe> --tarball <package.tgz | npm spec> [--expect <text | /regex/flags> [--any-version]]';
 const sh = (cmd, argv, o = {}) => execFileSync(cmd, argv, { stdio: ['ignore', 'pipe', 'inherit'], ...o }).toString();
 
 export function parseArgs(args) {
   const arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
   const name = args[0];
   if (!name || name.startsWith('-') || !arg('--tarball')) return { error: USAGE };
-  if (!args.includes('--expect')) return { name, tarball: arg('--tarball'), expect: null };
+  const anyVersion = args.includes('--any-version');
+  if (!args.includes('--expect')) return anyVersion ? { error: USAGE } : { name, tarball: arg('--tarball'), expect: null, anyVersion };
   try {
-    return { name, tarball: arg('--tarball'), expect: parseExpect(arg('--expect')) };
+    return { name, tarball: arg('--tarball'), expect: parseExpect(arg('--expect')), anyVersion };
   } catch (e) {
     return { error: `em-lib-cert.mjs: --expect: ${e.message}` };
   }
@@ -60,7 +61,7 @@ function buildPathHits(dir, rel = '') {
   return hits;
 }
 
-async function certify(name, tarball, work, state) {
+async function certify(name, tarball, work, state, anyVersion) {
   const pkgDir = join(root, 'packages', name);
   const meta = JSON.parse(readFileSync(join(pkgDir, 'cert/meta.json'), 'utf8'));
   const recipe = JSON.parse(sh(process.execPath, [join(root, 'scripts/read-recipe.mjs'), name, '--json']));
@@ -92,7 +93,7 @@ async function certify(name, tarball, work, state) {
   const mods = meta.pkgconfig;
   assert.ok(Array.isArray(mods) && mods.length, 'cert/meta.json pkgconfig: the .pc modules the probe compiles with');
   const version = pkgConfig('--modversion', mods[0]);
-  assert.equal(version, recipe.version, `${mods[0]}.pc Version is the recipe version`);
+  if (!anyVersion) assert.equal(version, recipe.version, `${mods[0]}.pc Version is the recipe version`);
   const flags = pkgConfig('--cflags', '--libs', '--static', ...mods).split(/\s+/).filter(Boolean);
   console.log(`== pkg-config ${mods.join(' ')}: ${flags.join(' ').replaceAll(work, '<work>')}`);
   const run = join(work, 'run');
@@ -123,7 +124,7 @@ async function main(args) {
   let passed = null;
   let failure = null;
   try {
-    ({ passed } = await certify(opts.name, opts.tarball, work, state));
+    ({ passed } = await certify(opts.name, opts.tarball, work, state, opts.anyVersion));
   } catch (e) {
     failure = `${e.stack ?? e}`.replaceAll(work, '<work>');
   } finally {

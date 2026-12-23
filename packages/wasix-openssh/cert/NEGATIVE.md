@@ -75,3 +75,9 @@ Fill in commands and logs after the first passing CI/host-node run.
 - **#1425, `heap.mjs`:** FAIL on its size check: `keygen: … VmSize peak 9216 kB`. -12 links an 8.75 MiB initial memory (8 MiB of it the stack) with no `wasm:` sizing, and its processes grow to 9-14 MiB: ssh-keygen -t rsa -b 4096 9 MiB, 50 MiB down 10 MiB, `ssh -C` 13.8 MiB, scp 11.3 MiB. Every grow in a threaded bulk-memory module is a chance at slicc-kernel#1172's trap. The run had 0 traps on -12 as well, since that trap is a race. -13 links 32 MiB on wasix-sysroot -40, whose malloc uses the initial pages, and every process stays at exactly 32,768 kB.
 - **#1446, `docs.mjs`:** FAIL: `the shipped README's "Built with" line names wasix-sysroot 2025.9.30-34, the package is built on 2025.9.30-39`. -12's build.sh copied the stale recipe-root README over `package/README.md`, so the tarball also had no `## 10.6.0-12` section.
 - **#1426:** `scripts/test/recipe-docs.test.mjs` fails on -12's recipe.yaml: its notes name wasix-sysroot 2025.9.30-34 and its build.sh pins -39. The test has a row with -12's exact text.
+
+## 10.6.0-16: ChannelTimeout and ssh-mldsa44-ed25519 host certificates (homescoop#2909; 2026-12-23)
+
+Both rows run the published 10.6.0-15 (OpenSSH 10.6p1) in the same kernel as the build:
+- **`timeout.mjs`:** 10.6p1 cuts the timeout's deadline to a full second and doesn't sleep from there to the timeout, so four idle sessions use between 1.5 and 2.5 s of CPU time. 10.6p2 sleeps until the deadline.
+- **`ca.mjs`:** 10.6p1's default CASignatureAlgorithms has no `ssh-mldsa44-ed25519`, so -15 refuses a host certificate that such a CA signed.
