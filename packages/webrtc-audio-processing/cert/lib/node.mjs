@@ -64,6 +64,12 @@ describe('the package', () => {
     for (const word of ['fetch(', 'importScripts', 'await ', 'require(', 'import(']) assert.ok(!src.includes(word), `index.js uses ${word}`);
   });
 
+  test('links the Abseil that has the fix for CVE-2025-0838, and says so', () => {
+    const notices = readFileSync(join(dir, 'THIRD-PARTY-NOTICES.md'), 'utf8');
+    const abseil = notices.match(/^## abseil-cpp-.*$/gm);
+    assert.deepEqual(abseil, ["## abseil-cpp-20240722.0 with Debian's fix for CVE-2025-0838 (Apache-2.0)"]);
+  });
+
   test('instantiates synchronously from a Module, an ArrayBuffer and a Uint8Array', () => {
     const module = new WebAssembly.Module(wasmBytes);
     const buffer = wasmBytes.buffer.slice(wasmBytes.byteOffset, wasmBytes.byteOffset + wasmBytes.byteLength);

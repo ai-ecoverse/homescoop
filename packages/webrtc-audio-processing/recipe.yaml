@@ -43,3 +43,7 @@ about:
     reference with 0 before APM and counts them (stats().nonFiniteSamples):
     on 2.1.0-1 one NaN mic sample left APM's filter state NaN for good, so
     every later output sample was NaN, with no error (#744).
+    2.1.0-3: Abseil has Debian's fix for CVE-2025-0838
+    (patches/abseil, the upstream commit on 20240722.0). meson applies it
+    through the wrap's diff_files, and build.sh fails if the library it
+    built doesn't have it (#2995).

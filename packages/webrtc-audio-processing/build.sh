@@ -35,6 +35,10 @@ fi
 mkdir -p "$CACHE" "$OUT"
 homescoop_fetch "$ABSEIL_SRC_URL" "$ABSEIL_SRC_SHA" "$CACHE/$ABSEIL_FILE"
 homescoop_fetch "$ABSEIL_WRAP_SRC_URL" "$ABSEIL_WRAP_SRC_SHA" "$CACHE/$ABSEIL_PATCH"
+ABSEIL_FIX="CVE-2025-0838.patch"
+mkdir -p "$SRC_DIR/subprojects/packagefiles"
+cp "$HERE/patches/abseil/$ABSEIL_FIX" "$SRC_DIR/subprojects/packagefiles/"
+[[ "$(wrap_field diff_files)" == "$ABSEIL_FIX" ]] || perl -pi -e "s/^(directory = .*)/\$1\ndiff_files = $ABSEIL_FIX/" "$WRAP"
 
 homescoop_load_recipe webrtc-audio-processing --source meson
 MESON_TB="$WORK/$(basename "$MESON_SRC_URL")"
@@ -85,6 +89,10 @@ LINK=("$BUILD/$APM_LIB")
 for lib in "${LIBS[@]}"; do
   [[ "$lib" == subprojects/abseil-cpp-*/libabsl_*.a ]] && LINK+=("$BUILD/$lib")
 done
+if [[ "$(emnm --defined-only "${LINK[@]}")" != *HashTableSizeOverflow* ]]; then
+  echo "build.sh: the abseil that meson built doesn't have the fix from patches/abseil/$ABSEIL_FIX" >&2
+  exit 1
+fi
 
 ABSEIL_DIR="$(wrap_field directory)"
 test -f "$SRC_DIR/subprojects/$ABSEIL_DIR/LICENSE"
@@ -120,7 +128,7 @@ homescoop_notice "webrtc-audio-processing $VERSION (BSD-3-Clause, with WebRTC's 
   "$SRC_DIR/COPYING" - \
   "$SRC_DIR/webrtc/LICENSE" - \
   "$SRC_DIR/webrtc/PATENTS" -
-homescoop_notice "$ABSEIL_DIR (Apache-2.0)" \
+homescoop_notice "$ABSEIL_DIR with Debian's fix for ${ABSEIL_FIX%.patch} (Apache-2.0)" \
   "$SRC_DIR/subprojects/$ABSEIL_DIR/LICENSE" -
 homescoop_notice "rnnoise (webrtc/third_party/rnnoise, BSD-3-Clause)" \
   "$SRC_DIR/webrtc/third_party/rnnoise/COPYING" -

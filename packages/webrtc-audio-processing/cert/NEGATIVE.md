@@ -1,5 +1,23 @@
 # Negative proof (webrtc-audio-processing)
 
+## 2.1.0-3: Abseil with the fix for CVE-2025-0838 (#2995)
+
+**Date:** 2026-12-23. `links the Abseil that has the fix for CVE-2025-0838,
+and says so` in `lib/node.mjs`. The echo canceller never calls the code in
+question, so the notices are where a user can see which Abseil it is;
+`build.sh` looks for the fix in the libraries it links and stops without it.
+
+**The published 2.1.0-2** (npm tarball sha256
+`38f69bdd5fa3f3226a24c63471b6edcfe7a9990fa6b3a102dcb3e77e8275b54e`) fails
+the new case, and only it:
+
+```
+✖ links the Abseil that has the fix for CVE-2025-0838, and says so
+  +   '## abseil-cpp-20240722.0 (Apache-2.0)'
+  -   "## abseil-cpp-20240722.0 with Debian's fix for CVE-2025-0838 (Apache-2.0)"
+ℹ tests 19  ℹ pass 18  ℹ fail 1
+```
+
 ## 2.1.0-2: non-finite input (#744)
 
 **Date:** 2026-10-16. The case `NaN and Infinity in mic and reference
