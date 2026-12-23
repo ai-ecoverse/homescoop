@@ -10,7 +10,7 @@ const paeth = (a, b, c) => {
   return pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
 };
 
-const zlibIn = (file) => [...new Set([...readFileSync(file, 'latin1').matchAll(/([\s\S])(\d+(?:\.\d+)+)\0/g)].filter(([, size, text]) => size.charCodeAt(0) === text.length + 1).map(([, , text]) => text))];
+const versionsIn = (file) => [...new Set([...readFileSync(file, 'latin1').matchAll(/([\s\S])(\d+(?:\.\d+)+)\0/g)].filter(([, size, text]) => size.charCodeAt(0) === text.length + 1).map(([, , text]) => text))];
 
 export default async function ({ assert, dir, stdout, version, pkg, pkgConfig }) {
   assert.match(stdout, new RegExp(`^libpng ${version.replaceAll('.', '\\.')}$`, 'm'), 'png_get_libpng_ver is the recipe version');
@@ -19,7 +19,7 @@ export default async function ({ assert, dir, stdout, version, pkg, pkgConfig })
   const [, built] = /^#define PNG_ZLIB_VERNUM 0x([0-9a-f]+)$/m.exec(readFileSync(join(pkg, 'include/pnglibconf.h'), 'utf8'));
   const [, pinned] = /^#define ZLIB_VERNUM 0x([0-9a-f]+)$/m.exec(readFileSync(join(pkgConfig('--variable=includedir', 'zlib'), 'zlib.h'), 'utf8'));
   assert.equal(built, pinned, 'libpng is built with the pinned zlib');
-  for (const lib of ['libpng16.a', 'libpng.a']) assert.deepEqual(zlibIn(join(pkg, 'lib', lib)).sort(), [zlib, version].sort(), `lib/${lib} names the pinned zlib and no other`);
+  for (const lib of ['libpng16.a', 'libpng.a']) assert.deepEqual(versionsIn(join(pkg, 'lib', lib)).sort(), [zlib, version].sort(), `lib/${lib} names the pinned zlib and no other`);
   const png = readFileSync(join(dir, 'probe.png'));
   assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10], 'PNG signature');
   let p = 8;
