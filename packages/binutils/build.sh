@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe binutils
+source "$ROOT/scripts/emscripten-6-env.sh" binutils "$WORK/binutils-em"
 
 TB="$WORK/binutils-$VERSION.tar.xz"
 SRC="$WORK/binutils-$VERSION"
@@ -36,6 +37,7 @@ if [[ ! -f "$BLD/binutils/strings.wasm" || -n "${FORCE:-}" ]]; then
     export ac_cv_func_psignal=yes ac_cv_func_getpagesize=yes
     env -u LDFLAGS -u CFLAGS -u CPPFLAGS -u LIBS \
       CC_FOR_BUILD=cc CXX_FOR_BUILD=c++ \
+      ac_cv_build="$BUILD_TRIPLE" ac_cv_target=x86_64-pc-linux-gnu \
       emconfigure "$SRC/configure" \
         --build="$BUILD_TRIPLE" --host=wasm32-unknown-emscripten \
         --target=x86_64-pc-linux-gnu --enable-targets="$TARGETS" \
@@ -60,6 +62,9 @@ fi
 for p in "${PROGS[@]}"; do
   if [[ -f "$BLD/binutils/$p.js" ]]; then mv "$BLD/binutils/$p.js" "$BLD/binutils/$p"; fi
   test -f "$BLD/binutils/$p.wasm"
+  for check in musl-qsort stack-first; do
+    node "$ROOT/scripts/gate.mjs" "$check" -- node "$ROOT/scripts/$check.mjs" "$BLD/binutils/$p.wasm"
+  done
   homescoop_stage_cli "$BLD/binutils" "$p"
 done
 homescoop_stage_license "$SRC"/COPYING3

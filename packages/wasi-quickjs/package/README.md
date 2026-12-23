@@ -24,13 +24,12 @@ timers (`os.setTimeout`, `os.sleepAsync`) and `std.exit`. `--std` makes
 
 `bin/qjs.wasm` is QuickJS-NG `0.18.0` from its release source, built by
 homescoop as upstream builds its `qjs-wasi.wasm` (CMake with wasi-sdk 34),
-with five patches:
+with four patches and a changed path lookup in wasi-libc:
 
 - **The working directory.** wasi-libc starts every program in `/`, so
   `std.loadFile('tmp/f')` in `/home/u` read `/tmp/f`, and `os.getcwd()` was
-  `/`. qjs now starts in the directory it runs in. `PWD` names it only when
-  it is that directory, so a stale one (Node's `spawn` with `cwd` leaves it)
-  is ignored. `/` is the root (the command preopens it).
+  `/`. qjs starts in the directory it runs in, whatever `PWD` says, and `/`
+  is always the root.
 - **Scripts on stdin.** Without a file argument, upstream's qjs starts the
   REPL on any stdin, so `qjs < f.js` and `cmd | qjs` echoed the script into
   the line editor and never exited. Here stdin is run as a script when it

@@ -504,10 +504,12 @@ green run (docs/ladder-builds.md, *Publish gate*).
   licences, security surface, trying the package as seven would), and its
   severity policy (roll forward; deny only for security, data loss,
   supply-chain, licence, a crash, or a regression without a workaround).
-- **Known issues** go in each reviewer's `issues` list, titled
-  `[cert] <recipe>: …`; the pipeline's `post` job opens each unless one with
-  the same title is open, and `issue-labels` labels them within the hour. A
-  package's missing specs collect on one `[cert] <recipe>: cert coverage gaps` issue.
+- **Issues** are only for bugs that somebody who uses a package can run into,
+  and that the reviewer saw happen. They go in each reviewer's `issues` list,
+  titled `[cert] <recipe>: …`; the pipeline's `post` job opens each unless one
+  with the same title is open, and `issue-labels` labels them within the hour.
+  Missing tests, README and docs text, old pins in certs and style are review
+  comments, which the author fixes or answers in the pull request.
 - **Every PR is reviewed,** Renovate's too (`review-renovate: '*'`), and a fork's
   PR can't be (it gets no secrets), so its `ci` stays red: open it again from
   a branch here.

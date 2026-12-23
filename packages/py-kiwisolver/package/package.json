@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/py-kiwisolver",
-  "version": "1.5.1-13",
+  "version": "1.5.1-14",
   "description": "kiwisolver, a fast constraint solver for Python (used by matplotlib).",
   "license": "BSD-3-Clause",
   "repository": {

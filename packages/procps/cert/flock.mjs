@@ -1,15 +1,3 @@
-/**
- * pgrep -L -F (pidfile must be locked) takes flock(fd, LOCK_SH|LOCK_NB) and
- * calls the pidfile locked when that fails with EWOULDBLOCK. Since 4.0.7-4
- * flock() is shims/slicc's strong flock through env.__syscall_flock
- * (homescoop#947), which slicc-kernel 1.122.0 answers (slicc-kernel#968).
- * A perl holds LOCK_EX on the pidfile in another process: pgrep's second
- * open is refused, so it reads the pid and finds perl. Once perl is gone the
- * lock is too, and pgrep -L refuses the pidfile. 4.0.7-3's flock() was
- * Emscripten's stub, which always succeeds, so it refused the pidfile while
- * perl still held it. Run on slicc-kernel 1.122.0 (cert/meta.json
- * extra_kernels).
- */
 const PIDFILE = '/tmp/procps-flock.pid';
 const HOLD = String.raw`$| = 1; use Fcntl ":flock"; open(my $f, ">", "${PIDFILE}") or die "open: $!"; flock($f, LOCK_EX) or die "flock: $!"; $f->autoflush(1); print $f "$$\n"; print "held $$\n"; sleep 60;`;
 
