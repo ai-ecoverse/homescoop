@@ -1,4 +1,4 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, globSync, readFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -249,11 +249,18 @@ export function moduleFix(vuln, repos) {
 
 const fixedByCommit = (vuln) => (vuln.affected ?? []).flatMap((a) => a.ranges ?? []).some((r) => r.type === 'GIT' && (r.events ?? []).some((e) => COMMIT.test(e.fixed ?? '')));
 
+function inputFiles(owner, dir) {
+  const recipe = join(dir, 'packages', owner, 'recipe.yaml');
+  const list = existsSync(recipe) && /^inputs:\n((?: +(?:- |#).*\n)+)/m.exec(readFileSync(recipe, 'utf8'))?.[1];
+  return [...(list || '').matchAll(/^ +- *["']?([^"'\s]+)/gm)].flatMap(([, glob]) => globSync(glob, { cwd: dir }));
+}
+
 export function patchedIn(owner, dir = root) {
-  const at = join(dir, 'packages', owner);
-  if (!existsSync(at)) return new Set();
-  const patches = readdirSync(at, { recursive: true }).filter((f) => /\.(?:patch|diff)$/.test(f));
-  return new Set(patches.flatMap((f) => `${f}\n${readFileSync(join(at, f), 'utf8')}`.match(/CVE-\d{4}-\d{4,}/gi) ?? []).map((id) => id.toUpperCase()));
+  const at = join('packages', owner);
+  if (!existsSync(join(dir, at))) return new Set();
+  const own = readdirSync(join(dir, at), { recursive: true }).map((f) => join(at, f));
+  const patches = [...own, ...inputFiles(owner, dir)].filter((f) => /\.(?:patch|diff)$/.test(f));
+  return new Set(patches.flatMap((f) => `${f}\n${readFileSync(join(dir, f), 'utf8')}`.match(/CVE-\d{4}-\d{4,}/gi) ?? []).map((id) => id.toUpperCase()));
 }
 
 const queryOf = (name, version) => {

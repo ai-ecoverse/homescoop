@@ -106,6 +106,26 @@ test('an accepted advisory, one a patch of the recipe names, and one outside the
   assert.deepEqual([(await run({ config: only })).security, (await run({ config: only })).unfixed], [[], []]);
 });
 
+test("patchedIn reads the package's own patches and those its recipe names under inputs, and no others", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'homescoop-patched-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const put = (path, text) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+  };
+  put('packages/sqlite3/fts5-cve-fixes.patch', 'fixes CVE-2026-152923 and cve-2026-154739\n');
+  put('packages/sqlite3/other.patch', 'fixes CVE-2026-100001\n');
+  put('packages/sqlite3/notes.txt', 'CVE-2026-100002\n');
+  put('packages/tools/patches/deep/a.diff', 'fixes CVE-2026-100003\n');
+  put('packages/python/patches/own.patch', 'fixes CVE-2026-100004\n');
+  put('packages/python/recipe.yaml', 'name: python\ninputs:\n  - packages/sqlite3/fts5-cve-fixes.patch\n  # the tools\n  - "packages/tools/patches/**"\n  - packages/sqlite3/notes.txt\nwasm:\n  - packages/sqlite3/other.patch\n');
+  put('packages/php/recipe.yaml', 'name: php\nsource:\n  url: "https://example.org/packages/sqlite3/fts5-cve-fixes.patch"\n');
+  assert.deepEqual([...patchedIn('python', dir)].sort(), ['CVE-2026-100003', 'CVE-2026-100004', 'CVE-2026-152923', 'CVE-2026-154739']);
+  assert.deepEqual([...patchedIn('sqlite3', dir)].sort(), ['CVE-2026-100001', 'CVE-2026-152923', 'CVE-2026-154739']);
+  assert.deepEqual([...patchedIn('php', dir)], []);
+  assert.deepEqual([...patchedIn('missing', dir)], []);
+});
+
 test('Debian counts as affected what a newer upstream, or a Debian patch on our version, fixes, and as unknown what it has not packaged', () => {
   assert.deepEqual(debianVersion('8:7.1.2.38+dfsg1-2'), { upstream: '7.1.2.38', revision: 2 });
   assert.equal(debianVersion('710+really668-1').upstream, '668');
