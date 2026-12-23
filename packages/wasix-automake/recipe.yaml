@@ -3,7 +3,7 @@ name: wasix-automake
 builder: host
 # ladder-pr builds it twice and compares the package.tgz sha256.
 reproducible: true
-version: "1.17"
+version: "1.20"
 npm: "@ai-ecoverse/wasix-automake"
 summary: "GNU Automake scripts for slicc (needs wasix-perl + wasix-autoconf + wasix-m4)"
 source:
