@@ -106,3 +106,5 @@ musl-regcomp: FAIL file.wasm: musl current regcomp 0 time(s), want 1; Emscripten
 ## 5.48.0-3: a current Emscripten and libc (2026-12-23)
 
 file is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 5.48.0-2, which fails with `musl-qsort: FAIL bin/file.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
+
+File prints a magic file's local dates in TZ, through `shims/slicc/em6/slicc_tz.c`. The published 5.48.0-2 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
