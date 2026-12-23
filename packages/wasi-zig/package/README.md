@@ -8,9 +8,8 @@ To go back to Zig 0.16, install its last release:
 
     pnpm add -g @ai-ecoverse/wasi-zig@0.16.0-25
 
-If you also use the libc sources, install both, since their versions must match:
-
-    pnpm add -g @ai-ecoverse/wasi-zig@0.16.0-25 @ai-ecoverse/wasi-zig-libc-src@0.16.0-17
+With it, `zig cc` works for the baseline CPU only, not with
+`-mcpu=generic+simd128` or threads.
 
 Code written for 0.16 may need changes before it compiles. For example,
 `@cImport` is gone: use `zig translate-c`, or `b.addTranslateC` in build.zig.
@@ -30,8 +29,8 @@ list all changes.
 - `zig cc` / `zig c++` for wasm32-wasi. wasi-libc, libc++ and Zig's runtimes
   (compiler_rt, ubsan_rt, zigc) ship prebuilt for the baseline CPU; another
   CPU or mode (e.g. `-mcpu=generic+simd128`) builds wasi-libc from its C
-  sources, in the optional `@ai-ecoverse/wasi-zig-libc-src` package
-  (`pnpm add -g @ai-ecoverse/wasi-zig-libc-src@0.17.1-1`).
+  sources, which are installed with zig. The first such build takes a few
+  minutes, once, because it compiles the C library; later ones reuse it.
 - Backends: Debug builds of pure-Zig wasm32 code use Zig's self-hosted wasm
   backend (fast compiles, as in the no-LLVM package); Release modes, programs
   that link libc and C/C++ sources use LLVM. `-fllvm` / `-fno-llvm` (or
