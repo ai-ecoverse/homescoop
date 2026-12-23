@@ -5,6 +5,7 @@
     "libopenjp2"
   ],
   "checklist": [
+    "2.5.4-3: package.json homescoop.patches names the three fixes the library is built with, which no OpenJPEG release has. check-package-meta.mjs holds the list to the recipe's patch files, and build.sh stops if one doesn't apply. NEGATIVE: the published 2.5.4-2 names none (ci, --expect)",
     "opj_version(), opj_config.h's OPJ_VERSION_* and libopenjp2.pc's Version are the recipe version",
     "2.5.4-2 (homescoop#2675): headers where upstream installs them. pkg-config --cflags libopenjp2 is -I<package>/include/openjpeg-2.5 and nothing else, libopenjp2.pc's includedir is include/openjpeg-2.5 (upstream's libopenjp2.pc), and include/ holds openjpeg-2.5/openjpeg.h and openjpeg-2.5/opj_config.h only, so the probe's #include <openjpeg.h> compiles from pkg-config's flags alone. NEGATIVE: the published 2.5.4-1 (headers at include/ and include/openjpeg-2.5.4/, Cflags -I<package>/include) fails the Cflags row (ci, --expect)",
     "the probe compiles and links from the .pc flags alone with -Wl,--fatal-warnings: no undefined symbol and no signature mismatch",
@@ -14,6 +15,7 @@
   ],
   "ci": [
     "node scripts/em-lib-cert.mjs openjpeg --tarball .homescoop-out/package.tgz",
-    "node scripts/em-lib-cert.mjs openjpeg --tarball @ai-ecoverse/wasm-openjpeg@2.5.4-1 --expect 'pkg-config --cflags libopenjp2 names include/openjpeg-2.5'"
+    "node scripts/em-lib-cert.mjs openjpeg --tarball @ai-ecoverse/wasm-openjpeg@2.5.4-1 --expect 'pkg-config --cflags libopenjp2 names include/openjpeg-2.5'",
+    "node scripts/em-lib-cert.mjs openjpeg --tarball @ai-ecoverse/wasm-openjpeg@2.5.4-2 --expect 'the library is built with the fixes that no OpenJPEG release has'"
   ]
 }
