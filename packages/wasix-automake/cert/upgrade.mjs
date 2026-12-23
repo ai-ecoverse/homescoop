@@ -43,6 +43,37 @@ const ROWS = {
       assert.ok(r.stderr.includes(`configure: error: unsafe srcdir value: '../a${c}b'\n`), `configure refuses a source path with ${c}: ${r.stderr}`);
     }
   },
+  errors: async ({ assert, ok, exits, put, cat }) => {
+    await put('Makefile.am', 'out.txt: a.txt\n\tcat a.txt > $@\n\ttest ! -e broken\n');
+    const broken = async (options) => {
+      await put('configure.ac', CONFIGURE_AC.replace('[foreign]', `[${options}]`));
+      await ok('rm -f broken && echo a > a.txt && autoreconf -fi && ./configure && make out.txt');
+      assert.equal(await cat('out.txt'), 'a\n', `${options}: make writes out.txt`);
+      await ok('touch broken && echo changed > a.txt && touch -d "1 hour ago" out.txt');
+      return exits(2, 'make out.txt');
+    };
+    const removed = await broken('foreign delete-on-error');
+    assert.match(removed.stderr, /Deleting file 'out\.txt'$/m, 'make says that it removes the target of the failed recipe');
+    await ok('test ! -e out.txt');
+    await broken('foreign');
+    assert.equal(await cat('out.txt'), 'changed\n', 'without delete-on-error the target of the failed recipe stays');
+  },
+  optional: async ({ assert, ok, put }) => {
+    const archives = async (script) => {
+      const made = await ok(`rm -f demo-1.0.*; ${script}`);
+      return { made, files: (await ok('ls -d demo-1.0*')).stdout };
+    };
+    await put('configure.ac', CONFIGURE_AC.replace('AC_CONFIG', 'AM_OPTIONAL_AUTOMAKE([dist-bzip2 dist-xz])\nAC_CONFIG'));
+    await put('Makefile.am', 'dist_data_DATA = a.txt\n');
+    await ok('autoreconf -fi && ! command -v bzip2 && ! command -v xz');
+    assert.equal((await archives('./configure && make dist')).files, 'demo-1.0.tar.gz\n', 'without bzip2 and xz, make dist writes the .tar.gz only');
+    await ok("mkdir tools && printf '#!/bin/sh\\nexec gzip -c\\n' > tools/xz && chmod 755 tools/xz");
+    assert.equal((await archives('PATH="$PWD/tools:$PATH" && ./configure && make dist')).files, 'demo-1.0.tar.gz\ndemo-1.0.tar.xz\n', 'with xz, make dist writes the .tar.xz too');
+    assert.match((await ok('gzip -dc < demo-1.0.tar.xz | tar tf -')).stdout, /^demo-1\.0\/a\.txt$/m, 'the .tar.xz holds the project');
+    const gone = await archives('rm -r tools && make dist');
+    assert.equal(gone.files, 'demo-1.0.tar.gz\n', 'make dist passes when xz is gone after configure');
+    assert.match(gone.made.stderr, /^am-optional: dist-xz failed; archive not built$/m, 'make dist says which archive is missing');
+  },
 };
 
 export default async function upgrade(ctx) {
@@ -69,5 +100,5 @@ export default async function upgrade(ctx) {
     }
   }
   assert.equal(failed.length, 0, `failed rows: ${failed.map(([row]) => row).join(' ')}\n${failed.map(([row, why]) => `[${row}] ${why}`).join('\n')}`);
-  console.log(`upgrade: ${Object.keys(ROWS).join(', ')}: a project configured for automake-1.17 needs autoreconf -fi && ./configure once, GPLv3 or later throughout, make dist in ustar, make print-distfiles, make distcheck without dvi, and configure refuses < > ( ) ; | in its source path`);
+  console.log(`upgrade: ${Object.keys(ROWS).join(', ')}: a project configured for automake-1.17 needs autoreconf -fi && ./configure once, GPLv3 or later throughout, make dist in ustar, make print-distfiles, make distcheck without dvi, configure refuses < > ( ) ; | in its source path, delete-on-error removes the target of a failed recipe, and AM_OPTIONAL_AUTOMAKE leaves out an archive whose tool is missing`);
 }
