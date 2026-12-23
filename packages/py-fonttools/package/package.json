@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/py-fonttools",
-  "version": "4.66.1-12",
+  "version": "4.69.1-1",
   "description": "fontTools, a library for manipulating fonts in Python.",
   "license": "MIT",
   "repository": {
@@ -30,7 +30,7 @@
   },
   "homescoop": {
     "recipe": "py-fonttools",
-    "upstream": "4.66.1"
+    "upstream": "4.69.1"
   },
   "slicc": {
     "python": {
