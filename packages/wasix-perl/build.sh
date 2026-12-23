@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Cross-build Perl 5.42.0 for slicc WASIX via perl-cross + wasixcc.
-# Stages bin/perl.wasm + lib/perl5 + core scripts (prove, pod2man, cpan, perldoc).
 set -euo pipefail
 
 HOMESCOOP_ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
@@ -16,8 +14,8 @@ SRC="$WORK/perl-build"
 STAGE="$WORK/stage"
 PREFIX_INSTALL="$STAGE"
 
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-42
-export HOMESCOOP_WASIX_SYSROOT_SHA=2e84faa77f63b3552bafa24fe99272b654739fdce41229556fa58bac79506070
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-48
+export HOMESCOOP_WASIX_SYSROOT_SHA=9ca9d944641195acddd1c4bbaee17251db206d36d98faacae513a2edb03761b3
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 test "$(node -p "require(process.argv[1]).version" "$WASIXCC_SYSROOT_PREFIX/package.json")" = "$HOMESCOOP_WASIX_SYSROOT_VERSION"
 WASM_OPT="${WASM_OPT:-${WASIXCC_BINARYEN_LOCATION:-$HOME/.wasixcc/binaryen}/bin/wasm-opt}"
@@ -29,7 +27,7 @@ export PATH="/opt/homebrew/opt/gnu-sed/libexec/gnubin:/opt/homebrew/opt/binutils
 export WASIXCC_RUN_WASM_OPT=no
 export WASIXCC_WASM_EXCEPTIONS="${WASIXCC_WASM_EXCEPTIONS:-no}"
 export WASIXCC_PIC=no
-export SOURCE_DATE_EPOCH=1751500800
+export SOURCE_DATE_EPOCH=1785628800
 export ZERO_AR_DATE=1
 export WASIXCC_MODULE_KIND="${WASIXCC_MODULE_KIND:-static-main}"
 unset FREETYPE FREETYPE_ROOT JPEG JPEG_ROOT PNG_ROOT ZLIB_ROOT VIRTUAL_ENV
@@ -65,7 +63,12 @@ mkdir -p "$WORK" "$DEST"
     touch "$SRC/.homescoop-perl-cross"
   fi
 
-  cp "$PKG/hints/wasix" "$SRC/cnf/hints/wasix"
+  if [[ ! -d "$SRC/cnf/diffs/perl5-$VER" ]]; then
+    [[ "$VER" == 5.42.* ]] || { echo "homescoop wasix-perl: perl-cross has no patch set for perl $VER" >&2; exit 1; }
+    cp -a "$SRC/cnf/diffs/perl5-5.42.0" "$SRC/cnf/diffs/perl5-$VER"
+  fi
+
+  sed "s|@VERSION@|$VER|g" "$PKG/hints/wasix" > "$SRC/cnf/hints/wasix"
   # perl-cross 1.6.5's --hints loads nothing (see the patch header).
   if grep -q "tryhints 'hint'" "$SRC/cnf/configure_hint.sh"; then
     patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0002-userhints-tryhints-arg.patch"
