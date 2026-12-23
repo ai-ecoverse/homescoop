@@ -91,9 +91,9 @@ opens the upstream version bumps. CI runs on
 Maintainer notes:
 
 - [docs/ladder-builds.md](docs/ladder-builds.md): recipe shape, the build
-  helpers, CI, repacks and dist-tags.
+  helpers, [download timeouts](docs/ladder-builds.md#download-timeouts), CI, repacks and dist-tags.
 - [docs/ci-cert.md](docs/ci-cert.md): how to write a package's `cert/` specs.
-- [docs/versioning.md](docs/versioning.md): how package versions are formed.
+- [docs/versioning.md](docs/versioning.md): how package versions are formed, and how to [deprecate old ones](docs/versioning.md#deprecating-old-versions) (a dry run unless you pass `--yes`).
 - [docs/renovate.md](docs/renovate.md) and [docs/OIDC.md](docs/OIDC.md):
   upstream bumps and trusted publishing.
 - [shims/slicc/README.md](shims/slicc/README.md): the libc shims for spawn,
@@ -148,8 +148,8 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasm-libheif`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libheif) | [recipe](packages/libheif) | libheif 1.23.7 HEIF/HEIC/AVIF decoder with heif-convert and heif-info for slicc (WASM / emscripten). Optional: contains an HEVC decoder (libde265), and HEVC is patent-encumbered. Static libs and headers included for LGPL relinking. |
 | [`@ai-ecoverse/wasm-libiconv`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libiconv) | [recipe](packages/libiconv) | GNU libiconv 1.19.1 static library for WebAssembly / emscripten (SLICC homescoop) |
 | [`@ai-ecoverse/wasm-libjpeg-turbo`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libjpeg-turbo) | [recipe](packages/libjpeg-turbo) | JPEG image encoding and decoding with libjpeg-turbo. |
-| [`@ai-ecoverse/wasm-libpng`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libpng) | [recipe](packages/libpng) | libpng PNG library (WASM / emscripten, SLICC homescoop ladder) |
-| [`@ai-ecoverse/wasm-libtiff`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libtiff) | [recipe](packages/libtiff) | TIFF library (WASM / emscripten, SLICC homescoop ladder) |
+| [`@ai-ecoverse/wasm-libpng`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libpng) | [recipe](packages/libpng) | PNG image encoding and decoding with libpng. |
+| [`@ai-ecoverse/wasm-libtiff`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libtiff) | [recipe](packages/libtiff) | TIFF image encoding and decoding with libtiff. |
 | [`@ai-ecoverse/wasm-libwebp`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libwebp) | [recipe](packages/libwebp) | WebP codec libraries (WASM / emscripten, SLICC homescoop ladder) |
 | [`@ai-ecoverse/wasm-libxml2`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libxml2) | [recipe](packages/libxml2) | libxml2 2.15.4 XML parser with GNU libiconv (WASM / emscripten) |
 | [`@ai-ecoverse/llvm-emscripten`](https://www.npmjs.com/package/@ai-ecoverse/llvm-emscripten) | [recipe](packages/llvm-emscripten) | LLVM/clang/lld 24 (llvm-project b158b0ae) built with emscripten 6.0.9: the objects, static libraries and link manifest @ai-ecoverse/wasm-clang links (a build input) |
@@ -171,38 +171,38 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/py-kiwisolver`](https://www.npmjs.com/package/@ai-ecoverse/py-kiwisolver) | [recipe](packages/py-kiwisolver) | kiwisolver, a fast constraint solver for Python (used by matplotlib). |
 | [`@ai-ecoverse/py-matplotlib`](https://www.npmjs.com/package/@ai-ecoverse/py-matplotlib) | [recipe](packages/py-matplotlib) | Matplotlib, plotting and data visualization for Python. |
 | [`@ai-ecoverse/py-numpy`](https://www.npmjs.com/package/@ai-ecoverse/py-numpy) | [recipe](packages/py-numpy) | NumPy, the fundamental package for array computing in Python. |
-| [`@ai-ecoverse/py-packaging`](https://www.npmjs.com/package/@ai-ecoverse/py-packaging) | [recipe](packages/py-packaging) | packaging for slicc WASIX CPython |
+| [`@ai-ecoverse/py-packaging`](https://www.npmjs.com/package/@ai-ecoverse/py-packaging) | [recipe](packages/py-packaging) | packaging, for Python version numbers, specifiers and requirements. |
 | [`@ai-ecoverse/py-pandas`](https://www.npmjs.com/package/@ai-ecoverse/py-pandas) | [recipe](packages/py-pandas) | pandas, data analysis and manipulation for Python. |
 | [`@ai-ecoverse/py-pillow`](https://www.npmjs.com/package/@ai-ecoverse/py-pillow) | [recipe](packages/py-pillow) | Pillow, the Python imaging library. |
 | [`@ai-ecoverse/py-pycparser`](https://www.npmjs.com/package/@ai-ecoverse/py-pycparser) | [recipe](packages/py-pycparser) | pycparser, a C parser in pure Python (the parser cffi's cdef uses), for slicc WASIX CPython. |
 | [`@ai-ecoverse/py-pynacl`](https://www.npmjs.com/package/@ai-ecoverse/py-pynacl) | [recipe](packages/py-pynacl) | PyNaCl, Python bindings to libsodium (public-key and secret-key boxes, sealed boxes, signing, password hashing). |
 | [`@ai-ecoverse/py-pyopenssl`](https://www.npmjs.com/package/@ai-ecoverse/py-pyopenssl) | [recipe](packages/py-pyopenssl) | pyOpenSSL, Python's OpenSSL wrapper (certificates, keys, TLS contexts), on py-cryptography. |
-| [`@ai-ecoverse/py-pyparsing`](https://www.npmjs.com/package/@ai-ecoverse/py-pyparsing) | [recipe](packages/py-pyparsing) | pyparsing for slicc WASIX CPython |
+| [`@ai-ecoverse/py-pyparsing`](https://www.npmjs.com/package/@ai-ecoverse/py-pyparsing) | [recipe](packages/py-pyparsing) | pyparsing, a library for writing parsers in Python. |
 | [`@ai-ecoverse/py-python-dateutil`](https://www.npmjs.com/package/@ai-ecoverse/py-python-dateutil) | [recipe](packages/py-python-dateutil) | python-dateutil for slicc WASIX CPython |
-| [`@ai-ecoverse/py-pytz`](https://www.npmjs.com/package/@ai-ecoverse/py-pytz) | [recipe](packages/py-pytz) | pytz for slicc WASIX CPython |
+| [`@ai-ecoverse/py-pytz`](https://www.npmjs.com/package/@ai-ecoverse/py-pytz) | [recipe](packages/py-pytz) | pytz, the IANA time zone database for Python. |
 | [`@ai-ecoverse/py-scipy`](https://www.npmjs.com/package/@ai-ecoverse/py-scipy) | [recipe](packages/py-scipy) | SciPy 1.18.1 for slicc WASIX CPython 3.15 (cp315-wasix_wasm32 side modules, static OpenBLAS) |
 | [`@ai-ecoverse/py-six`](https://www.npmjs.com/package/@ai-ecoverse/py-six) | [recipe](packages/py-six) | six for slicc WASIX CPython |
-| [`@ai-ecoverse/py-tzdata`](https://www.npmjs.com/package/@ai-ecoverse/py-tzdata) | [recipe](packages/py-tzdata) | tzdata for slicc WASIX CPython |
+| [`@ai-ecoverse/py-tzdata`](https://www.npmjs.com/package/@ai-ecoverse/py-tzdata) | [recipe](packages/py-tzdata) | tzdata, the IANA time zone data that Python's zoneinfo reads. |
 | [`@ai-ecoverse/wasm-qpdf`](https://www.npmjs.com/package/@ai-ecoverse/wasm-qpdf) | [recipe](packages/qpdf) | qpdf 12.4: inspect, merge, split, rotate, encrypt, decrypt and linearize PDF files. |
 | [`@ai-ecoverse/wasm-rsync`](https://www.npmjs.com/package/@ai-ecoverse/wasm-rsync) | [recipe](packages/rsync) | rsync 3.5.2, for fast incremental file copies. |
 | [`@ai-ecoverse/wasm-screen`](https://www.npmjs.com/package/@ai-ecoverse/wasm-screen) | [recipe](packages/screen) | GNU screen, a terminal multiplexer: detach and reattach sessions with several windows. |
 | [`@ai-ecoverse/wasm-sed`](https://www.npmjs.com/package/@ai-ecoverse/wasm-sed) | [recipe](packages/sed) | GNU sed, a stream editor that filters and transforms text. |
-| [`@ai-ecoverse/slicc-alpine`](https://www.npmjs.com/package/@ai-ecoverse/slicc-alpine) | [recipe](packages/slicc-alpine) | The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261128-df6d726's alpine.erofs. |
+| [`@ai-ecoverse/slicc-alpine`](https://www.npmjs.com/package/@ai-ecoverse/slicc-alpine) | [recipe](packages/slicc-alpine) | The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's alpine.erofs. |
 | [`@ai-ecoverse/slicc-box64`](https://www.npmjs.com/package/@ai-ecoverse/slicc-box64) | [recipe](packages/slicc-box64) | box64 0.3.4 from Debian 13 with its x86-64 libraries, as an erofs layer for slicc-linux's Debian box: run x86-64 Linux programs. |
-| [`@ai-ecoverse/slicc-debian`](https://www.npmjs.com/package/@ai-ecoverse/slicc-debian) | [recipe](packages/slicc-debian) | The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261128-df6d726's debian.erofs. |
+| [`@ai-ecoverse/slicc-debian`](https://www.npmjs.com/package/@ai-ecoverse/slicc-debian) | [recipe](packages/slicc-debian) | The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's debian.erofs. |
 | [`@ai-ecoverse/wasm-sqlite3`](https://www.npmjs.com/package/@ai-ecoverse/wasm-sqlite3) | [recipe](packages/sqlite3) | The sqlite3 command-line shell for SQLite databases. |
 | [`@ai-ecoverse/wasm-tar`](https://www.npmjs.com/package/@ai-ecoverse/wasm-tar) | [recipe](packages/tar) | GNU tar, which creates and extracts archives, with -z, -j and -J compression. |
 | [`@ai-ecoverse/wasm-tls-engine`](https://www.npmjs.com/package/@ai-ecoverse/wasm-tls-engine) | [recipe](packages/tls-engine) | Secure (TLS) network connections for slicc. |
 | [`@ai-ecoverse/wasm-tree`](https://www.npmjs.com/package/@ai-ecoverse/wasm-tree) | [recipe](packages/tree) | tree: list the contents of directories as a tree. |
 | [`@ai-ecoverse/tzdata`](https://www.npmjs.com/package/@ai-ecoverse/tzdata) | [recipe](packages/tzdata) | The IANA time zone database 2026f as compiled zone files, so TZ=Europe/Berlin works in python, perl and ruby. |
-| [`@ai-ecoverse/wasm-unkernel`](https://www.npmjs.com/package/@ai-ecoverse/wasm-unkernel) | [recipe](packages/unkernel) | unkernel 0.2.0-261128-df6d726, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux. |
+| [`@ai-ecoverse/wasm-unkernel`](https://www.npmjs.com/package/@ai-ecoverse/wasm-unkernel) | [recipe](packages/unkernel) | unkernel 0.3.0-261211-8c60aa6, Linux on WebAssembly: the kernel and its JavaScript SDK, for slicc-linux. |
 | [`@ai-ecoverse/unkernel-pam-slicc`](https://www.npmjs.com/package/@ai-ecoverse/unkernel-pam-slicc) | [recipe](packages/unkernel-pam-slicc) | Browser approval for sudo and su in SLICC's Linux guests. |
 | [`@ai-ecoverse/wasm-util-linux`](https://www.npmjs.com/package/@ai-ecoverse/wasm-util-linux) | [recipe](packages/util-linux) | util-linux text tools (rev, column, hexdump, colrm, look, getopt) and flock. |
 | [`@ai-ecoverse/wasi-bat`](https://www.npmjs.com/package/@ai-ecoverse/wasi-bat) | [recipe](packages/wasi-bat) | bat, a cat clone with syntax highlighting and line numbers, for SLICC. |
 | [`@ai-ecoverse/wasi-biome`](https://www.npmjs.com/package/@ai-ecoverse/wasi-biome) | [recipe](packages/wasi-biome) | Biome, the formatter and linter for JavaScript, TypeScript, JSON and CSS, for SLICC. |
 | [`@ai-ecoverse/wasi-buf`](https://www.npmjs.com/package/@ai-ecoverse/wasi-buf) | [recipe](packages/wasi-buf) | The buf CLI for Protocol Buffers: buf, to lint, format, build and generate code from .proto files. |
 | [`@ai-ecoverse/wasi-cargo`](https://www.npmjs.com/package/@ai-ecoverse/wasi-cargo) | [recipe](packages/wasi-cargo) | Cargo, the Rust package manager and build tool, for SLICC. |
-| [`@ai-ecoverse/wasi-dig`](https://www.npmjs.com/package/@ai-ecoverse/wasi-dig) | [recipe](packages/wasi-dig) | dig for slicc WASI: DNS over HTTPS through the realm proxy and DNS over TCP, with dig-style output |
+| [`@ai-ecoverse/wasi-dig`](https://www.npmjs.com/package/@ai-ecoverse/wasi-dig) | [recipe](packages/wasi-dig) | Look up DNS records with dig, over HTTPS or TCP. |
 | [`@ai-ecoverse/wasi-esbuild`](https://www.npmjs.com/package/@ai-ecoverse/wasi-esbuild) | [recipe](packages/wasi-esbuild) | esbuild 0.28 for slicc WASI preview1 (command esbuild); esbuild.wasm built by homescoop from esbuild v0.28.2 with GOOS=wasip1 |
 | [`@ai-ecoverse/wasi-eza`](https://www.npmjs.com/package/@ai-ecoverse/wasi-eza) | [recipe](packages/wasi-eza) | eza, a modern replacement for ls, to list files with colours, icons, trees and long views in SLICC. |
 | [`@ai-ecoverse/wasi-fastly`](https://www.npmjs.com/package/@ai-ecoverse/wasi-fastly) | [recipe](packages/wasi-fastly) | The Fastly CLI 17.3.0 (fastly) for slicc: manage Fastly services, domains, TLS, stores and stats through slicc's network. |
@@ -210,8 +210,8 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasi-gh`](https://www.npmjs.com/package/@ai-ecoverse/wasi-gh) | [recipe](packages/wasi-gh) | The GitHub CLI: gh, to work with GitHub repositories, issues and pull requests. |
 | [`@ai-ecoverse/wasi-html-to-markdown`](https://www.npmjs.com/package/@ai-ecoverse/wasi-html-to-markdown) | [recipe](packages/wasi-html-to-markdown) | Convert HTML to Markdown in SLICC. |
 | [`@ai-ecoverse/wasi-impeccable`](https://www.npmjs.com/package/@ai-ecoverse/wasi-impeccable) | [recipe](packages/wasi-impeccable) | The Impeccable design engine for SLICC, to check web pages for design problems and run Impeccable's skill commands. |
-| [`@ai-ecoverse/wasi-llvm`](https://www.npmjs.com/package/@ai-ecoverse/wasi-llvm) | [recipe](packages/wasi-llvm) | LLVM 21.1.8, clang and lld as static libraries for a wasm32-wasip1-threads host, with a python3 llvm-config; a build input for the LLVM-enabled wasi-rustc and wasi-zig |
-| [`@ai-ecoverse/wasi-newrelic`](https://www.npmjs.com/package/@ai-ecoverse/wasi-newrelic) | [recipe](packages/wasi-newrelic) | The New Relic CLI 0.117.9 (newrelic) for slicc: NerdGraph, NRQL, entities, APM, synthetics and profiles through slicc's network. |
+| [`@ai-ecoverse/wasi-llvm`](https://www.npmjs.com/package/@ai-ecoverse/wasi-llvm) | [recipe](packages/wasi-llvm) | LLVM 22.1.8, clang and lld as static libraries for a wasm32-wasip1-threads host, with a python3 llvm-config; a build input for the LLVM-enabled wasi-rustc and wasi-zig |
+| [`@ai-ecoverse/wasi-newrelic`](https://www.npmjs.com/package/@ai-ecoverse/wasi-newrelic) | [recipe](packages/wasi-newrelic) | The New Relic CLI 0.117.11 (newrelic) for slicc: NerdGraph, NRQL, entities, APM, synthetics and profiles through slicc's network. |
 | [`@ai-ecoverse/wasi-ntfy`](https://www.npmjs.com/package/@ai-ecoverse/wasi-ntfy) | [recipe](packages/wasi-ntfy) | The ntfy client: ntfy, to send push notifications and run a command for each message you receive. |
 | [`@ai-ecoverse/wasi-okf`](https://www.npmjs.com/package/@ai-ecoverse/wasi-okf) | [recipe](packages/wasi-okf) | Create, validate, lint, index, search and graph Open Knowledge Format (OKF) bundles in SLICC. |
 | [`@ai-ecoverse/wasi-pnpm`](https://www.npmjs.com/package/@ai-ecoverse/wasi-pnpm) | [recipe](packages/wasi-pnpm) | The pnpm package manager for SLICC, with npm, npx and i commands, to install and run JavaScript packages. |
@@ -227,19 +227,19 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasi-uv`](https://www.npmjs.com/package/@ai-ecoverse/wasi-uv) | [recipe](packages/wasi-uv) | Astral's uv for SLICC, with uvx, to manage Python environments and packages. |
 | [`@ai-ecoverse/wasi-yq`](https://www.npmjs.com/package/@ai-ecoverse/wasi-yq) | [recipe](packages/wasi-yq) | Query and edit YAML, JSON, TOML and XML in SLICC. |
 | [`@ai-ecoverse/wasi-zig`](https://www.npmjs.com/package/@ai-ecoverse/wasi-zig) | [recipe](packages/wasi-zig) | The Zig compiler with LLVM, to build Zig, C and C++ programs in SLICC. |
-| [`@ai-ecoverse/wasi-zig-libc-src`](https://www.npmjs.com/package/@ai-ecoverse/wasi-zig-libc-src) | [recipe](packages/wasi-zig-libc-src) | wasi-libc's C sources for @ai-ecoverse/wasi-zig: zig cc for wasm32-wasi CPUs and modes beyond the prebuilt baseline |
+| [`@ai-ecoverse/wasi-zig-libc-src`](https://www.npmjs.com/package/@ai-ecoverse/wasi-zig-libc-src) | [recipe](packages/wasi-zig-libc-src) | The C library sources that Zig (@ai-ecoverse/wasi-zig) compiles for WASI programs with SIMD, threads or other special CPU features. |
 | [`@ai-ecoverse/wasix-autoconf`](https://www.npmjs.com/package/@ai-ecoverse/wasix-autoconf) | [recipe](packages/wasix-autoconf) | GNU Autoconf, which writes the configure scripts that build software. |
 | [`@ai-ecoverse/wasix-automake`](https://www.npmjs.com/package/@ai-ecoverse/wasix-automake) | [recipe](packages/wasix-automake) | GNU Automake, which writes the Makefile.in templates that build software. |
 | [`@ai-ecoverse/wasix-bind`](https://www.npmjs.com/package/@ai-ecoverse/wasix-bind) | [recipe](packages/wasix-bind) | BIND 9.20 dig, host and nslookup: DNS lookup tools. |
 | [`@ai-ecoverse/wasix-f2c`](https://www.npmjs.com/package/@ai-ecoverse/wasix-f2c) | [recipe](packages/wasix-f2c) | Compiles Fortran 77 to WebAssembly through f2c: a gfortran wrapper, the f2c source and its runtime library from CLAPACK 3.2.1. |
-| [`@ai-ecoverse/wasix-gnupg`](https://www.npmjs.com/package/@ai-ecoverse/wasix-gnupg) | [recipe](packages/wasix-gnupg) | GnuPG 2.4: OpenPGP encryption and signing with gpg, gpgv and gpg-agent. |
+| [`@ai-ecoverse/wasix-gnupg`](https://www.npmjs.com/package/@ai-ecoverse/wasix-gnupg) | [recipe](packages/wasix-gnupg) | GnuPG 2.5: OpenPGP encryption and signing with gpg, gpgv and gpg-agent. |
 | [`@ai-ecoverse/wasix-libsodium`](https://www.npmjs.com/package/@ai-ecoverse/wasix-libsodium) | [recipe](packages/wasix-libsodium) | libsodium 1.0.22 for slicc WASIX: static (lib/) and PIC (lib-pic/) libsodium.a, headers, pkg-config |
 | [`@ai-ecoverse/wasix-m4`](https://www.npmjs.com/package/@ai-ecoverse/wasix-m4) | [recipe](packages/wasix-m4) | GNU m4, the macro processor autoconf runs. |
 | [`@ai-ecoverse/wasix-openblas`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openblas) | [recipe](packages/wasix-openblas) | OpenBLAS 0.3.34 for slicc WASIX: static PIC libopenblas.a (BLAS, CBLAS, C netlib LAPACK; f2c int ABI, single-threaded), headers, pkg-config |
-| [`@ai-ecoverse/wasix-openssh`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssh) | [recipe](packages/wasix-openssh) | OpenSSH 10.6p1: the ssh, scp and sftp clients, with ssh-keygen and ssh-add. |
+| [`@ai-ecoverse/wasix-openssh`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssh) | [recipe](packages/wasix-openssh) | OpenSSH 10.6p2: the ssh, scp and sftp clients, with ssh-keygen and ssh-add. |
 | [`@ai-ecoverse/wasix-openssl`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssl) | [recipe](packages/wasix-openssl) | OpenSSL 3.5.10 for slicc WASIX: static (lib/) and PIC (lib-pic/) libcrypto.a and libssl.a, headers, pkg-config |
 | [`@ai-ecoverse/wasix-openssl-cli`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssl-cli) | [recipe](packages/wasix-openssl-cli) | OpenSSL 3.5.10's openssl command: inspect and make certificates and keys, and talk TLS with s_client and s_server. |
-| [`@ai-ecoverse/wasix-perl`](https://www.npmjs.com/package/@ai-ecoverse/wasix-perl) | [recipe](packages/wasix-perl) | The Perl 5.42 programming language, with prove, perldoc, pod2man and cpan. |
+| [`@ai-ecoverse/wasix-perl`](https://www.npmjs.com/package/@ai-ecoverse/wasix-perl) | [recipe](packages/wasix-perl) | The Perl 5.44 programming language, with prove, perldoc, pod2man and cpan. |
 | [`@ai-ecoverse/wasix-php`](https://www.npmjs.com/package/@ai-ecoverse/wasix-php) | [recipe](packages/wasix-php) | The PHP 8.5 programming language, with its built-in web server, SQLite, XML, OpenSSL and Phar. |
 | [`@ai-ecoverse/wasix-python`](https://www.npmjs.com/package/@ai-ecoverse/wasix-python) | [recipe](packages/wasix-python) | The Python 3.15 programming language, with pip. |
 | [`@ai-ecoverse/wasix-python-dev`](https://www.npmjs.com/package/@ai-ecoverse/wasix-python-dev) | [recipe](packages/wasix-python-dev) | The C headers, static library and pkg-config files for building extension modules for wasix-python; you don't need it to run Python. |

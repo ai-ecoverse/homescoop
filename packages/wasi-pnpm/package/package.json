@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-pnpm",
-  "version": "12.9.1-22",
+  "version": "12.9.1-23",
   "description": "The pnpm package manager for SLICC, with npm, npx and i commands, to install and run JavaScript packages.",
   "license": "MIT",
   "repository": {
@@ -47,7 +47,9 @@
       "0010-gated-hoisted-swap.patch",
       "0011-hoisted-swap-on-every-kernel.patch",
       "0012-leftover-stages-warn-and-sweep.patch",
-      "0013-wasi-link-permission-error-falls-back.patch"
+      "0013-wasi-link-permission-error-falls-back.patch",
+      "0015-global-commands-skip-the-folder-workspace.patch",
+      "0016-wasm-root-is-not-a-workspace.patch"
     ]
   },
   "slicc": {

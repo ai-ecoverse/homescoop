@@ -6,6 +6,19 @@ This is a new package, so a person does the first certification. It isn't in `sc
 
 `prove-negative.mjs` can't prove anything here. The package has no WebAssembly of its own: `bin/aws` and `bin/aws_completer` are Python scripts, and wasix-python provides the interpreter. So each negative below is the tarball with one part of the packaging undone, run through the same specs. The patches are undone with `patch -R` on `lib/aws-cli` (or the one hunk named), and the launcher edits are made in both `bin/` copies.
 
+## 2.44.1-1, with the urllib3 AWS pins (2.44.2-1)
+
+2.44.2-1 ships urllib3 2.8.1 and docutils 0.23.1, newer than AWS's lock file allows (2.6.3 and 0.19). CI runs the published 2.44.1-1 through `version.mjs` and `transport.mjs` (`negatives` in `meta.json`):
+
+```
+urllib3 is 2.6.3, not the recipe's 2.8.1
+transport rows that differ: chunk size of 70,000 digits; negative chunk size
+```
+
+2.6.3 reads the 70,000 digits and answers rc 0. For the negative size it reads until the server closes, and only `--cli-read-timeout` ends that. The other 19 rows, for proxies, redirects, gzip and dropped connections, are the same on both.
+
+docutils: all 22,145 help pages of 2.44.2 were rendered with 0.19 and with 0.23.1 on the build machine. The text is the same. Seven pages end in docutils' own error about a broken link in AWS's text, with either version, and it now names the line.
+
 ## Without awscrt-optional.patch
 
 The negative: the AWS CLI's own `awscli/` from the source distribution, which imports awscrt at module level (`botocore/utils.py`, `credentials.py`, `httpchecksum.py`, `logger.py`, `s3transfer/checksums.py`, `customizations/s3/factory.py`).

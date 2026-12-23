@@ -51,9 +51,11 @@ check(llvmConfig('--shared-mode') === 'static', 'llvm-config --shared-mode is st
 check(llvmConfig('--host-target') === 'wasm32-unknown-wasip1', 'llvm-config --host-target is wasm32-unknown-wasip1');
 check(llvmConfig('--prefix') === realpathSync(pkg), 'llvm-config --prefix follows the install');
 const libs = ['LLVMCore', 'LLVMSupport', 'LLVMOption', 'LLVMWebAssemblyCodeGen', 'LLVMWebAssemblyAsmParser', 'LLVMPasses', 'LLVMLTO',
-  'clangFrontendTool', 'clangCodeGen', 'clangDriver', 'clangStaticAnalyzerCore', 'lldCommon', 'lldELF', 'lldWasm', 'lldCOFF', 'lldMachO', 'lldMinGW'];
+  'clangFrontendTool', 'clangCodeGen', 'clangDriver', 'clangOptions', 'clangStaticAnalyzerCore', 'lldCommon', 'lldELF', 'lldWasm', 'lldCOFF', 'lldMachO', 'lldMinGW'];
 const missing = libs.filter((l) => !existsSync(join(pkg, 'lib', `lib${l}.a`)));
 check(missing.length === 0, `static libraries present${missing.length ? `; missing ${missing.join(', ')}` : ''}`);
+const noHeader = ['clang/Options/Options.h', 'llvm/Support/IOSandbox.h'].filter((h) => !existsSync(join(pkg, 'include', h)));
+check(noHeader.length === 0, `the headers Zig 0.17's glue includes are present${noHeader.length ? `; missing ${noHeader.join(', ')}` : ''}`);
 // homescoop#1046: LLVM Support's regex, BLAKE3 and xxHash notices, in
 // THIRD-PARTY-NOTICES.md (in files) and share/licenses/llvm-support.
 {

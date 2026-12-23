@@ -11,16 +11,16 @@ builder: host
 # Not an Emscripten build: the release image checked with the pinned erofs-utils. No emsdk.
 emsdk: false
 # renovate: datasource=npm depName=unkernel
-version: "0.2.0-261128-df6d726"
+version: "0.3.0-261211-8c60aa6"
 npm: "@ai-ecoverse/slicc-alpine"
-summary: "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261128-df6d726's alpine.erofs."
+summary: "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's alpine.erofs."
 source:
   url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/alpine.erofs"
-  sha256: "9d6c94d4bede21d514c1648d82a148b9033445de5e9cf2016ac1ba272b8ce961"
+  sha256: "562fe5903b78ff621cb06ba89c16a07a62eb951fbbad3a2873975a09541c28bc"
 sources:
   distros:
     url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/distros.json"
-    sha256: "0fb080f99d7703149977393d5e275f1421e6c1d1b146a9dfa1fd87a24fa31e9e"
+    sha256: "dfc6d8fa14157817715307b45925764fd30ccd0a7bacc7ececda778d1adf2d01"
 dependencies:
   build: []
   host: []

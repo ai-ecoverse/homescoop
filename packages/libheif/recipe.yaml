@@ -13,18 +13,24 @@ sources:
     url: "https://github.com/strukturag/libde265/releases/download/v1.1.3/libde265-1.1.3.tar.gz"
     sha256: "554228bd17788c99a7e63b37ab5634722190e6e2bf60c1dcb01cef328e133905"
   dav1d:
-    version: "1.5.4"
-    url: "https://downloads.videolan.org/pub/videolan/dav1d/1.5.4/dav1d-1.5.4.tar.xz"
-    sha256: "686616b7c69eb88d44459391ab25cac13b6647a3b288835c5784e71c1514a5c5"
+    version: "1.5.5"
+    url: "https://downloads.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz"
+    sha256: "ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e"
   meson:
     version: "1.12.1"
     url: "https://files.pythonhosted.org/packages/source/m/meson/meson-1.12.1.tar.gz"
     sha256: "ab0a6ca09f8ef70c564c8241fb5a23957886a0b53fb58412b5e07eaf07dba743"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build:
-    - "@ai-ecoverse/wasm-zlib@1.3.1-4"
+    - "@ai-ecoverse/wasm-zlib@1.4.0-1"
     - "@ai-ecoverse/wasm-libjpeg-turbo@3.1.2-4"
-    - "@ai-ecoverse/wasm-libpng@1.6.59-3"
+    - "@ai-ecoverse/wasm-libpng@1.6.59-5"
   host: []
   run: []
 about:
@@ -48,3 +54,5 @@ about:
     names, so check-slicc-cred (homescoop#459) could not see the slicc
     credential library, nor slicc-kernel the slicc_* exports. Rebuilt with
     main's slicc shims (credentials, linkat, uname).
+    1.23.7-3: built with the patched emscripten 6.0.9 tree on emsdk 6.0.9's
+    prebuilt compilers (scripts/emscripten-6-env.sh), the relink check too.

@@ -1,5 +1,5 @@
 export default async function (ctx) {
-  const { run, write, assert } = ctx;
+  const { run, write, read, assert } = ctx;
   const R = '/home/zl';
   await write('home/zl/hello.c', '#include <stdio.h>\nint main(void) { puts("hello from simd128"); return 0; }\n');
   const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-2500)}`;
@@ -24,9 +24,10 @@ export default async function (ctx) {
 
   r = await detached('simd', 'zig cc -target wasm32-wasi -mcpu=generic+simd128 hello.c -o hello.wasm', R);
   assert.notEqual(r.status, 0, `#2436 a non-baseline CPU needs wasi-libc's C sources: ${out(r)}`);
-  assert.match(r.stderr, /wasi-libc for this target builds from its C sources, which are not installed/, `#2436 zig says why: ${out(r)}`);
-  assert.match(r.stderr, /install them with: pnpm add -g @ai-ecoverse\/wasi-zig-libc-src/, `#2436 and how to install them in SLICC 7: ${out(r)}`);
+  assert.match(r.stderr, /wasi-libc for this target builds from its C sources, which are missing/, `#2436 zig says why: ${out(r)}`);
+  const { version } = JSON.parse(await read('node_modules/@ai-ecoverse/wasi-zig/package.json'));
+  assert.ok(r.stderr.includes(`they come with zig, so install it again: pnpm add -g @ai-ecoverse/wasi-zig@${version}\n`), `#2436 and the command that brings them back, for this version, ${version}: ${out(r)}`);
   assert.doesNotMatch(r.stderr, /ipk/, `#2436 not with SLICC 6's ipk: ${out(r)}`);
 
-  console.log('libcsrc: zig cc -mcpu=generic+simd128 without wasi-zig-libc-src says to pnpm add -g @ai-ecoverse/wasi-zig-libc-src');
+  console.log('libcsrc: zig cc -mcpu=generic+simd128 without the libc sources says to install this version of wasi-zig again');
 }

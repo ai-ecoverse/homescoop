@@ -96,3 +96,13 @@ With `-R`, less now checks hyperlinks the way upstream's newest code does and sh
 ```
 root: a control byte in the parameters is shown as text: row 1 of 64
 ```
+
+## 668.0.0-10: musl's current regcomp (2026-12-22)
+
+668.0.0-10 uses musl's current regcomp, and the published 668.0.0-9 the one from Emscripten 4.0.23's libc. The build tells them apart in less.wasm. `scripts/musl-regcomp.sh check` on the published 668.0.0-9 fails:
+
+```text
+musl-regcomp: FAIL less.wasm: musl current regcomp 0 time(s), want 1; Emscripten libc regcomp 1 time(s), want 0
+```
+
+`cert/search.mjs` passes on both. It guards searches that must not change, so it has no `negatives` row.

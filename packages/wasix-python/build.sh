@@ -108,8 +108,8 @@ fi
 "$HOSTPY" -c 'import platform, sys; assert platform.python_version() == sys.argv[1], (sys.version, sys.argv[1])' "$VER"
 
 # --- WASIX toolchain ---------------------------------------------------------
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-47
-export HOMESCOOP_WASIX_SYSROOT_SHA=be8533fcbc86066acf4766ab6983eb38973b5629ca2f5447246f80f2d55e9166
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
+export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 # C++ runtime ABI of the side modules (README "Side modules"): py-*
 # extensions import _Unwind_CallPersonality, __cxa_thread_atexit and a plain
@@ -216,6 +216,7 @@ if [[ ! -f "$DEPS/lib/libsqlite3.a" ]]; then
   rm -rf "$B/sqlite" && mkdir -p "$B/sqlite"
   unzip -q -o "$SRC_FILE" -d "$B/sqlite"
   SQ="$(echo "$B"/sqlite/sqlite-amalgamation-*)"
+  patch -d "$SQ" -p1 --no-backup-if-mismatch <"$ROOT/packages/sqlite3/fts5-cve-fixes.patch"
   # shellcheck disable=SC2086
   wasixcc $DEP_CFLAGS -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_WAL \
     -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_DBSTAT_VTAB -DSQLITE_ENABLE_FTS5 \
@@ -255,7 +256,7 @@ if [[ ! -f "$DEPS/lib/libtinfo.a" ]]; then
     make -C include install >>"$B/ncurses-make.log" 2>&1
     make -C ncurses install.libs >>"$B/ncurses-make.log" 2>&1
   ) || { tail -60 "$B"/ncurses-*.log >&2; exit 1; }
-  write_pc tinfo 6.5 -ltinfo
+  write_pc tinfo 6.6 -ltinfo
 fi
 
 # --- deps: readline ------------------------------------------------------------
@@ -619,7 +620,7 @@ WORK="$B" homescoop_notices_begin "bin/python.wasm statically links the componen
   echo "| xz (liblzma) | $(pkg-config --modversion liblzma) | 0BSD | tukaani.org/xz |"
   echo "| SQLite | $(pkg-config --modversion sqlite3) | public domain | sqlite.org |"
   echo "| GNU Readline | 8.3 | GPL-3.0-or-later | gnu.org/software/readline |"
-  echo "| ncurses (tinfo) | 6.5 | X11 | invisible-island.net/ncurses |"
+  echo "| ncurses (tinfo) | 6.6 | X11 | invisible-island.net/ncurses |"
   echo "| libffi | $(pkg-config --modversion libffi) (wasix-org 09cbf7d + patches/libffi-wasix-varargs.patch) | MIT | github.com/wasix-org/libffi |"
   echo "| wasix-libc | wasix-sysroot $SYSROOT_PKG_VER | Apache-2.0 WITH LLVM-exception, MIT | @ai-ecoverse/wasix-sysroot |"
   echo "| libc++, libc++abi, libunwind | wasix-sysroot $SYSROOT_PKG_VER sysroot-ehpic | Apache-2.0 WITH LLVM-exception | @ai-ecoverse/wasix-sysroot |"
@@ -635,7 +636,7 @@ homescoop_notice "bzip2 1.0.8" "$(notice_file "$BZ2_TB" "$(top_dir "$BZ2_TB")/LI
 homescoop_notice "xz $(pkg-config --modversion liblzma) (liblzma), 0BSD" "$(notice_file "$XZ_TB" "$(top_dir "$XZ_TB")/COPYING")" - "$(notice_file "$XZ_TB" "$(top_dir "$XZ_TB")/COPYING.0BSD")" -
 homescoop_notice "SQLite $(pkg-config --modversion sqlite3), public domain" "$SQ_BLESSING" -
 homescoop_notice "GNU Readline 8.3, GPL-3.0-or-later" "$(notice_file "$RL_TB" "$(top_dir "$RL_TB")/COPYING")" -
-homescoop_notice "ncurses 6.5 (tinfo), X11" "$(notice_file "$NC_TB" "$(top_dir "$NC_TB")/COPYING")" -
+homescoop_notice "ncurses 6.6 (tinfo), X11" "$(notice_file "$NC_TB" "$(top_dir "$NC_TB")/COPYING")" -
 homescoop_notice "libffi $(pkg-config --modversion libffi) (wasix-org 09cbf7d), MIT" "$(notice_file "$FFI_TB" "$(top_dir "$FFI_TB")/LICENSE")" -
 WORK="$B" homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_PKG_VER; files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \

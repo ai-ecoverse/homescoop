@@ -2,7 +2,7 @@
   "harness": "host-node",
   "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
   "needs": ["@ai-ecoverse/wasm-bash", "@ai-ecoverse/wasm-coreutils"],
-  "needsInstall": ["@ai-ecoverse/wasm-bash@5.3.0-25", "@ai-ecoverse/wasm-coreutils"],
+  "needsInstall": ["@ai-ecoverse/wasm-bash@5.3.0-29", "@ai-ecoverse/wasm-coreutils"],
   "host": "node scripts/wasix-lib-cert.mjs wasix-zlib --tarball <package.tgz>: links test/zprobe.c against lib/ (static-main) and lib-pic/ (dynamic-main) with the pinned wasixcc and runs cert/*.mjs on the kernel's Node entry. A dev package has no commands of its own.",
   "probes": [{ "name": "zprobe", "src": "test/zprobe.c", "pkg": ["zlib"] }],
   "checklist": [

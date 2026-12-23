@@ -131,21 +131,27 @@ __wasi_errno_t __slicc_poll_masked(const sigset_t *mask, const __wasi_subscripti
 		 * comes back unless the wait ends with EINTR). The kernel's masked wait
 		 * delivers such a signal first, so look under the current mask, without
 		 * waiting, before swapping it: clock subscriptions become "now". */
-		__wasi_subscription_t now[n];
+		__wasi_subscription_t now[n + 1];
+		__wasi_event_t seen[n + 1];
+		__wasi_size_t looks = n;
+		int timed = 0;
 		for (__wasi_size_t i = 0; i < n; i++) {
 			now[i] = in[i];
 			if (now[i].u.tag == __WASI_EVENTTYPE_CLOCK) {
 				now[i].u.u.clock.timeout = 0;
 				now[i].u.u.clock.flags = 0;
+				timed = 1;
 			}
 		}
+		if (!timed)
+			now[looks++] = (__wasi_subscription_t){ .u.tag = __WASI_EVENTTYPE_CLOCK, .u.u.clock.id = __WASI_CLOCKID_MONOTONIC };
 		__wasi_size_t ne = 0;
 		unsigned ran = __slicc_signals_run;
-		__wasi_errno_t e = __wasi_poll_oneoff(now, out, n, &ne);
+		__wasi_errno_t e = __wasi_poll_oneoff(now, seen, looks, &ne);
 		if (e) return e;
 		__wasi_size_t k = 0;
 		for (__wasi_size_t i = 0; i < ne; i++)
-			if (out[i].type != __WASI_EVENTTYPE_CLOCK) out[k++] = out[i];
+			if (seen[i].type != __WASI_EVENTTYPE_CLOCK) out[k++] = seen[i];
 		if (k) {
 			*nevents = k;
 			return 0;

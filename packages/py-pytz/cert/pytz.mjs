@@ -22,6 +22,8 @@ out = {
     "normalize": str(ber.normalize(ber.localize(datetime.datetime(2026, 3, 29, 1, 30)) + datetime.timedelta(hours=1))),
     "count": len(pytz.all_timezones) > 400,
     "country": "Europe/Berlin" in pytz.country_timezones["de"],
+    "olson": pytz.OLSON_VERSION,
+    "changed": {z: datetime.datetime(2026, 12, 15, 12, tzinfo=pytz.utc).astimezone(pytz.timezone(z)).strftime("%H:%M %Z %z") for z in ("America/Havana", "America/Winnipeg")},
 }
 print(json.dumps(out))
 `;
@@ -31,7 +33,13 @@ export default async function (ctx) {
   await write('/tmp/pytz_use.py', SCRIPT);
   const r = await run(['python3', '/tmp/pytz_use.py'], { cwd: '/tmp' });
   assert.equal(r.status, 0, `rc=${r.status} stderr=${r.stderr}`);
-  const out = JSON.parse(r.stdout.trim().split('\n').pop());
+  const { changed, ...out } = JSON.parse(r.stdout.trim().split('\n').pop());
+  assert.deepEqual(changed, {
+    'America/Havana': '08:00 CDT -0400',
+    'America/Winnipeg': '07:00 EST -0500',
+  }, `2026-12-15 12:00 UTC, after Cuba (2026f) and Manitoba (2026e) stopped changing clocks: ${JSON.stringify(changed)}`);
+  const [year, release] = ctx.installed[0].homescoop.upstream.split('.');
+  const iana = `${year}${String.fromCharCode(96 + Number(release))}`;
   assert.deepEqual(out, {
     offsets: ['1:00:00', '2:00:00', 'CET', 'CEST'],
     convert: '2026-07-15 06:00 EDT',
@@ -41,6 +49,7 @@ export default async function (ctx) {
     normalize: '2026-03-29 03:30:00+02:00',
     count: true,
     country: true,
+    olson: iana,
   });
-  console.log('pytz 2026.4: Europe/Berlin CET/CEST offsets, conversion to America/New_York (EDT), UTC localize, the 2026-03-29 spring gap (NonExistentTimeError) and 2026-10-25 fall overlap (AmbiguousTimeError), normalize across the gap, all_timezones, country_timezones');
+  console.log('pytz: Cuba on UTC-4 and Manitoba on UTC-5 in December 2026, Europe/Berlin CET/CEST offsets, conversion to America/New_York (EDT), UTC localize, the 2026-03-29 spring gap (NonExistentTimeError) and 2026-10-25 fall overlap (AmbiguousTimeError), normalize across the gap, all_timezones, country_timezones');
 }

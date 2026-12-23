@@ -53,3 +53,7 @@ No release: `cert/flock-fd.mjs` and `cert/flock-users.mjs` are new, and `cert/li
   - `flock --verbose -n` on a held lock gets it and prints `getting lock took 0.000005 seconds`;
   - no lock held by root or cone conflicts for the other.
 - The rows that pass on every published version with a `flock` (rc 66 for a lock file in a missing directory, rc 69 for a missing command without `-F`, rc 64, stdin without `-F`, the `--verbose` lines on a free lock) fail on 2.42.4-4 only.
+
+## 2.42.4-9: a current Emscripten and libc (2026-12-23)
+
+util-linux is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 2.42.4-8, which fails with `musl-qsort: FAIL bin/column.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.

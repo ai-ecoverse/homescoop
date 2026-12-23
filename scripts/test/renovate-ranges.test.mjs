@@ -410,6 +410,7 @@ const DATED = {
   npm: 'the version\'s entry in time in the packument',
   pypi: 'the earliest upload_time of the version\'s files',
   crate: 'pubtime in the crates.io index, or created_at from its API',
+  cpan: 'the release\'s date in MetaCPAN\'s API',
   'golang-version': 'the release\'s Date in golang/website',
   'python-version': 'release_date in python.org\'s downloads API',
   'ruby-version': 'the release\'s date on ruby-lang.org',
@@ -495,8 +496,26 @@ test('a pin without a # renovate: line waits for a tick on the dashboard and nev
   for (const d of recipes.filter((x) => !x.depType)) assert.equal(approval(d, 'minor'), false, `${d.file} ${d.name}`);
   const own = renovate.packageRules.findIndex((r) => r.matchDepTypes?.includes('bundled-source') && r.additionalBranchPrefix);
   const on = { ...renovate, packageRules: renovate.packageRules.toSpliced(own + 1, 0, { matchFileNames: ['packages/wasm-*/recipe.yaml', 'packages/wasix-ruby/recipe.yaml'], dependencyDashboardApproval: false }) };
-  const held = (name, updateType) => approval(added.find((d) => d.name === name), updateType, on);
+  const held = (name, updateType) => approval(added.find((d) => d.name === name && d.depType === 'recipe-source'), updateType, on);
   assert.deepEqual([held('ruby', 'patch'), held('WebAssembly/binaryen', 'major'), held('emscripten-core/emscripten', 'patch'), held('emscripten-core/emscripten', 'major')], [false, true, false, true]);
+});
+
+const PROTOC = ['connect-go', 'go', 'go-grpc'].map((name) => `packages/wasi-protoc-gen-${name}/recipe.yaml`);
+
+test('Go, Rust, wasi-sdk and Emscripten are tracked where a program is built with them, and the protoc plugins stay on their Go line (#2793)', () => {
+  const toolchains = recipes.filter((d) => d.depType === 'toolchain');
+  for (const name of ['go', 'rust', 'WebAssembly/wasi-sdk', 'emscripten-core/emscripten', 'wasix-org/rust']) assert.ok(toolchains.some((d) => d.name === name), name);
+  assert.ok(toolchains.some((d) => d.file === 'scripts/install-emsdk.sh'));
+  for (const d of toolchains.filter((x) => x.name === 'go')) {
+    const enabled = ['patch', 'minor', 'major'].map((updateType) => resolve({ ...d, updateType }).enabled);
+    assert.deepEqual(enabled, PROTOC.includes(d.file) ? [true, false, false] : [true, true, true], d.file);
+  }
+});
+
+test('Renovate finds Go in OSV only for golang-version, the name go and depType toolchain, so a Go security release opens at once', () => {
+  const go = recipes.filter((d) => d.depType === 'toolchain' && d.name === 'go');
+  assert.ok(go.length > 0);
+  for (const d of go) assert.deepEqual([d.datasource, d.packageName, d.depType], ['golang-version', 'go', 'toolchain'], d.file);
 });
 
 test('a fix for a vulnerability Renovate knows about never waits: osvVulnerabilityAlerts is on, and no rule holds it back', () => {

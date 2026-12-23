@@ -1,5 +1,29 @@
 # Negative proof (wasi-ripgrep)
 
+## 16.0.0-2: `/name` and `name` (slicc-kernel#2704, 2026-12-22)
+
+wasi-libc drops the leading slash before it chooses a preopened folder, so `/name` and `name` were the same file. The published 16.0.0-1 fails 34 of `cert/root-names.mjs`'s 120 rows (slicc-kernel 1.132.1, users enforce, run on `createNodeKernel()`; `cert/meta.json` `negatives` runs it in the browser). None of the 34 is with `/` as the working directory. As root and as a user, in `/rgnames/sub`, which has its own `tmp/`:
+
+| Command | 16.0.0-1 | Expected |
+| --- | --- | --- |
+| `rg marker tmp/rgt.txt` | `/tmp/rgt.txt`'s text | the working directory's |
+| `rg marker /rgboth.txt` | the working directory's text | the root's |
+| `rg marker /rghere.txt` (not in `/`) | the working directory's text, rc 0 | No such file or directory, rc 2 |
+| `rg marker /rgroot.txt` (only in `/`) | No such file or directory, rc 2 | its text |
+| `rg marker /rgsecret.txt` (root's, 0600), as a user | the working directory's text | Permission denied, rc 2 |
+| `rg marker` | also the files that `/rgnames/.ignore` and `/.ignore` name, and `/tmp`'s text as `tmp/rgt.txt` | neither |
+| `rg --files --max-depth=1 /` | the working directory's files | the root's |
+
+`"preopenRoot": true` is needed too. With it taken out of 16.0.0-2's manifest, `test/node-kernel.mjs` gets `Capabilities insufficient (os error 76)`, rc 2, for `/rgboth.txt`, `/` and `/tmp/../rgboth.txt`, and `/.ignore` doesn't apply.
+
+### Kernels
+
+The floor is slicc-kernel 1.195.3 since 16.0.0-3 (#2976), the first kernel that passes every row here. Older ones let a user leave a folder it may not search through `..` (slicc-kernel#1975), and before 1.95.0 `rg.wasm` started by its path doesn't get `"preopenRoot"`. `cert/locked-parent.mjs` checks the first as root and as a user. 16.0.0-1 fails it at its first row, `/lockbeside.txt` read from `/lockwalk/sub`.
+
+### Inherited descriptors
+
+The kernel gives a WASI program's folders the descriptors from 3 up, so `rg x /dev/fd/3 3<file` finds a folder there, in 16.0.0-1 too. `"preopenRoot": true` takes the next two numbers as well: with 13 folders, `rg x /dev/fd/16 16<file` and `17<file` worked in 16.0.0-1 and find a folder now. Higher numbers, `<(command)` (63), `-f -` and `< file` work as before (checked by hand on 1.132.1 and 1.209.2).
+
 ## users: enforce and cert/users.mjs (homescoop#819, 2026-12-21)
 
 The cert now boots its kernel with `"users": "enforce"`. The published 16.0.0-1 (tarball sha256 `16a7c697…`) passes the whole cert that way on the cert kernel, slicc-kernel 1.132.1 (`scripts/browser-cert/run.mjs`, headless Chromium): `checklist.mjs`, `notices.mjs` and `users.mjs`. `users.mjs` passes on the dev pin, 1.205.9, too, and on the published 15.2.0-5. It adds coverage, so the published version passes it. How it fails:

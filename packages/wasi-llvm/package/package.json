@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasi-llvm",
-  "version": "21.1.8-2",
-  "description": "LLVM 21.1.8, clang and lld as static libraries for a wasm32-wasip1-threads host, with a python3 llvm-config; a build input for the LLVM-enabled wasi-rustc and wasi-zig",
+  "version": "22.1.8-1",
+  "description": "LLVM 22.1.8, clang and lld as static libraries for a wasm32-wasip1-threads host, with a python3 llvm-config; a build input for the LLVM-enabled wasi-rustc and wasi-zig",
   "license": "Apache-2.0 WITH LLVM-exception",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
   ],
   "homescoop": {
     "recipe": "wasi-llvm",
-    "upstream": "21.1.8"
+    "upstream": "22.1.8"
   },
   "files": [
     "README.md",

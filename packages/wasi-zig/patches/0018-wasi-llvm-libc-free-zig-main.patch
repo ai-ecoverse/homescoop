@@ -1,6 +1,6 @@
 --- a/lib/std/start.zig
 +++ b/lib/std/start.zig
-@@ -50,6 +50,13 @@
+@@ -55,6 +55,13 @@
              }
          } else if (native_os == .uefi) {
              if (!@hasDecl(root, "EfiMain")) @export(&EfiMain, .{ .name = "EfiMain" });
@@ -14,7 +14,7 @@
          } else if (native_os == .wasi) {
              const wasm_start_sym = switch (builtin.wasi_exec_model) {
                  .reactor => "_initialize",
-@@ -93,6 +100,10 @@
+@@ -120,6 +127,10 @@
      _ = @call(.always_inline, callMain, .{ {}, std.process.Environ.Block.global });
  }
  
@@ -27,9 +27,9 @@
      // release mode fails to inline it, and we want fewer call frames in stack traces.
 --- a/src/main.zig
 +++ b/src/main.zig
-@@ -186,6 +186,11 @@
-     }
- };
+@@ -165,6 +165,11 @@
+     .stack_trace_frames = build_options.mem_leak_frames,
+ });
  
 +/// homescoop: the LLVM-enabled wasm32-wasi compiler links wasi-libc for LLVM's
 +/// C++ while its Zig code stays libc-free; crt1 runs `main`, which calls this.
@@ -37,9 +37,9 @@
 +    if (native_os == .wasi and build_options.have_llvm) "__homescoop_zig_main" else null;
 +
  pub fn main(init: std.process.Init.Minimal) anyerror!void {
-     var root_allocator: RootAllocator = .init;
-     defer _ = root_allocator.deinit();
-@@ -6015,8 +6020,10 @@
+     const root_gpa = if (use_safe_allocator)
+         safe_allocator.allocator()
+@@ -5252,8 +5257,10 @@
  
  extern fn ZigClangIsLLVMUsingSeparateLibcxx() bool;
  

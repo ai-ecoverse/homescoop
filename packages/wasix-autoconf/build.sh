@@ -209,10 +209,7 @@ committed = dest / "package.json"
 old = json.loads(committed.read_text()) if committed.exists() else {}
 parts = ver.split(".")
 npm_ver = old.get("version") or (f"{ver}.0-1" if len(parts) == 2 else f"{ver}-1")
-deps = old.get("dependencies") or {
-    "@ai-ecoverse/wasix-perl": "5.42.0-24",
-    "@ai-ecoverse/wasix-m4": "1.4.20-7",
-}
+deps = old["dependencies"]
 pkg = {
     "name": "@ai-ecoverse/wasix-autoconf",
     "version": npm_ver,
@@ -223,7 +220,7 @@ pkg = {
     "publishConfig": {"access": "public"},
     "homescoop": {"recipe": "wasix-autoconf", "upstream": ver},
     "slicc": {"abi": "wasi", "commands": commands},
-    "engines": old.get("engines") or {"slicc-kernel": ">=1.120.0"},
+    "engines": old["engines"],
     "dependencies": deps,
 }
 (dest / "package.json").write_text(json.dumps(pkg, indent=2) + "\n")
@@ -233,7 +230,8 @@ pkg = {
     "`autoreconf`, `autoscan`, `autoupdate`, `ifnames`. Its dependencies,\n"
     "`@ai-ecoverse/wasix-perl` and `@ai-ecoverse/wasix-m4`, are all `autoconf`\n"
     "itself needs. With `@ai-ecoverse/wasix-automake`, `aclocal`, `autoconf` and\n"
-    "`automake --add-missing` run with those alone (plus a shell and coreutils).\n\n"
+    "`automake --add-missing` run with those alone (plus a shell and coreutils).\n"
+    "It needs slicc-kernel 1.206.0 or later.\n\n"
     "## Running `configure`\n\n"
     "The `configure` script Autoconf writes is a shell script that needs a POSIX\n"
     "userland, as on any system: `sh` (wasm-bash), coreutils, and **grep, sed\n"
@@ -247,6 +245,25 @@ pkg = {
     "Before 2.72.0-7, `autom4te` (and `aclocal`, `autoreconf`, `automake` through\n"
     "it) needed grep too, and without it failed with a misleading\n"
     "`autom4te: error: need GNU m4 1.4 or later: m4`.\n\n"
+    "## Coming from 2.72\n\n"
+    "**Old C code.** `AC_PROG_CC` now asks the compiler for C23, which no longer\n"
+    "accepts old-style (K&R) function definitions. If a project stops compiling\n"
+    "after `autoreconf`, configure it without C23:\n\n"
+    "```bash\n"
+    "./configure ac_cv_prog_cc_c23=no\n"
+    "```\n\n"
+    "**Your own `config.h.in`.** `autoreconf` and `autoheader` now keep a\n"
+    "`config.h.in` that you wrote by hand, or that a very old autoheader wrote, and\n"
+    "they don't say so. A new `AC_DEFINE` is then missing from `config.h`. To have\n"
+    "the file replaced:\n\n"
+    "```bash\n"
+    "autoreconf -fi --replace-handwritten\n"
+    "```\n\n"
+    "`AC_PROG_CXX` now leaves the C++ standard to the compiler, and\n"
+    "`autoreconf -fi --exclude=autoheader` runs everything but `autoheader` (other\n"
+    "tools work the same way).\n\n"
+    "To stay on the last version before 2.73:\n"
+    "`pnpm add -g @ai-ecoverse/wasix-autoconf@2.72.0-13`.\n\n"
     "## Licence\n\n"
     "GPL-3.0-or-later. Parts of the m4 sources carry the Autoconf Configure Script\n"
     "Exception (it covers the `configure` scripts Autoconf writes), and the\n"

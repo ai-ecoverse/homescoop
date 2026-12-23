@@ -13,10 +13,19 @@ if [[ -n "${FORCE:-}" ]]; then rm -rf "$SRC"; fi
 homescoop_extract "$TB" "$SRC"
 homescoop_apply_patches "$SRC"
 
+source "$ROOT/scripts/emscripten-6-env.sh" jq "$WORK/jq-em"
+
+LEVELS=1800
+DEPTH_LIMITS=""
+for limit in PARSING PRINT CMP PATH EQUAL CONTAINS OBJECT_MERGE; do
+  grep -rq "^#ifndef MAX_${limit}_DEPTH$" "$SRC/src" || { echo "jq: jq $VER has no MAX_${limit}_DEPTH to set" >&2; exit 1; }
+  DEPTH_LIMITS+=" -DMAX_${limit}_DEPTH=$LEVELS"
+done
+
 SLICC_A="$WORK/libslicc-cli.a"
 homescoop_slicc_archive "$SLICC_A" cli
 
-export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=2097152 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain -lnodefs.js -sINITIAL_MEMORY=${WASM_INITIAL_MEMORY:?recipe.yaml wasm.initial-memory}"
+export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=8388608 -sEXECUTABLE=0 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain -lnodefs.js -sINITIAL_MEMORY=${WASM_INITIAL_MEMORY:?recipe.yaml wasm.initial-memory}"
 CLI_LDFLAGS="$(homescoop_em_cli_ldflags) $(homescoop_slicc_keep_exports) $SLICC_A"
 
 if [[ ! -f "$SRC/jq" && ! -f "$SRC/jq.js" || -n "${FORCE:-}" ]]; then
@@ -34,7 +43,8 @@ if [[ ! -f "$SRC/jq" && ! -f "$SRC/jq.js" || -n "${FORCE:-}" ]]; then
       --build=x86_64-pc-linux-gnu --host=wasm32-unknown-emscripten \
       --with-oniguruma=builtin \
       --disable-shared --enable-static \
-      --disable-docs --disable-maintainer-mode
+      --disable-docs --disable-maintainer-mode \
+      CPPFLAGS="$DEPTH_LIMITS"
     homescoop_fix_darwin_ar Makefile
     # Also fix AR in vendor oniguruma if present.
     [[ -f vendor/oniguruma/Makefile ]] && homescoop_fix_darwin_ar vendor/oniguruma/Makefile
@@ -46,7 +56,8 @@ if [[ ! -f "$SRC/jq" && ! -f "$SRC/jq.js" || -n "${FORCE:-}" ]]; then
   )
 fi
 if [[ -f "$SRC/jq.js" && ! -f "$SRC/jq" ]]; then mv "$SRC/jq.js" "$SRC/jq"; fi
-test -f "$SRC/jq.wasm" || test -f "$SRC/jq"
+test -f "$SRC/jq.wasm"
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$SRC/jq.wasm"
 homescoop_stage_cli "$SRC" jq
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE "$SRC"/COPYING.MIT
 homescoop_notices_begin "jq.wasm statically links the following. (decNumber and the dtoa code are covered by jq's own LICENSE.)"

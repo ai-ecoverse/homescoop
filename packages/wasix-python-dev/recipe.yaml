@@ -2,6 +2,7 @@ name: wasix-python-dev
 builder: host
 inputs:
   - packages/wasix-python/**
+  - packages/sqlite3/fts5-cve-fixes.patch
   - scripts/install-wasixcc.sh
 # renovate: datasource=python-version
 version: "3.15.3"

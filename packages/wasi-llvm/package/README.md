@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasi-llvm
 
-LLVM 21.1.8, clang and lld built by homescoop as **static libraries for a
+LLVM 22.1.8, clang and lld built by homescoop as **static libraries for a
 `wasm32-wasip1-threads` host**. This isn't a command package: it's the build
 input that the LLVM-enabled `@ai-ecoverse/wasi-rustc` and `@ai-ecoverse/wasi-zig`
 link. Their homescoop recipes fetch this tarball by sha256, so their builds
@@ -8,14 +8,14 @@ take an attested LLVM.
 
 - `lib/`: `libLLVM*.a`, `libclang*.a`, `liblld*.a` (WebAssembly target only;
   threads on, assertions off, no PIC), plus `lib/cmake` and clang's resource
-  headers in `lib/clang/21`.
+  headers in `lib/clang/22`.
 - `include/`: the LLVM, clang and lld headers.
 - `bin/llvm-config`: a **python3** script that answers as `llvm-config` would
   (`--version`, `--libs`, `--cxxflags`, `--targets-built`, …). The real one
   would be a wasm program, and consumers run it on the build machine. It finds
   its prefix from its own location.
 
-Built from the upstream `llvm-project-21.1.8.src.tar.xz` (sha256-pinned) with
+Built from the upstream `llvm-project-22.1.8.src.tar.xz` (sha256-pinned) with
 two documented patches (`patches/` in the recipe), using wasi-sdk 34.0 (the
 recipe's `toolchain.wasi-sdk`). Link it with the same wasi-sdk, so libc++ and
 wasi-libc agree:

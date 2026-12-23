@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe procps
 homescoop_load_recipe procps --source lgpl21
+source "$ROOT/scripts/emscripten-6-env.sh" procps "$WORK/procps-em"
 
 # Dist dir is procps-ng-<ver>/ (recipe name is procps).
 TB="$WORK/procps-ng-$VERSION.tar.xz"
@@ -35,6 +36,8 @@ if [[ ! -f "$STUB_O" || -n "${FORCE:-}" ]]; then
   echo "== procps: emcc wasm-stubs.c"
   emcc -O2 -c "$HOMESCOOP_PKG/wasm-stubs.c" -o "$STUB_O"
 fi
+REGCOMP_O="$WORK/musl-regcomp.o"
+bash "$ROOT/scripts/musl-regcomp.sh" build "$REGCOMP_O"
 
 need_build=0
 if [[ ! -f "$SRC/src/ps/pscommand" && ! -f "$SRC/src/ps/pscommand.js" ]] || [[ -n "${FORCE:-}" ]]; then
@@ -68,10 +71,14 @@ if [[ "$need_build" -eq 1 ]]; then
     emmake make -j"$jobs" \
       -o library/libproc2.la -o library/.libs/libproc2.a \
       LDFLAGS="$CLI_LDFLAGS" \
-      LIBS="$CLI_LIBS $STUB_O" \
+      LIBS="$CLI_LIBS $STUB_O $REGCOMP_O" \
       src/ps/pscommand src/free src/pgrep src/pkill src/kill src/uptime src/pidof
   )
 fi
+
+for c in pgrep pkill; do
+  bash "$ROOT/scripts/musl-regcomp.sh" check "$SRC/src/$c.wasm"
+done
 
 stage_one() {
   local srcdir="$1" name="$2" destname="${3:-$2}"
@@ -91,6 +98,8 @@ for c in free pgrep pkill kill uptime pidof; do
   stage_one "$SRC/src" "$c"
 done
 
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG/package/bin/kill.wasm" "$HOMESCOOP_PKG/package/bin/pgrep.wasm" "$HOMESCOOP_PKG/package/bin/pkill.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_licenses "$SRC"/COPYING
 test -s "$SRC/COPYING.LIB" || { echo "procps-licences: FAIL the source has no COPYING.LIB (homescoop#1878)" >&2; exit 1; }
 cp "$SRC/COPYING.LIB" "$HOMESCOOP_PKG/package/COPYING.LIB"

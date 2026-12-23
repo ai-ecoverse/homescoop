@@ -263,6 +263,33 @@ test('a dashed upstream (ImageMagick 7.1.2-34) goes -1 … -9, then -9.1, -9.2, 
   assert.equal(nextRevision('7.1.2-34-9'), '7.1.2-34-9.1');
   assert.equal(nextRevision('7.1.2-34-9.1'), '7.1.2-34-9.2');
   assert.equal(nextRevision('7.1.2-34-9.9'), '7.1.2-34-9.10');
+  assert.equal(nextRevision('4.0.0-alpha3-8'), '4.0.0-alpha3-9', 'websocat');
+  assert.equal(nextRevision('4.0.0-alpha3-9'), '4.0.0-alpha3-9.1');
+  assert.equal(nextRevision('4.0.0-alpha3-9.1'), '4.0.0-alpha3-9.2');
   assert.equal(classify('7.1.2-34-9.1', { latest: '7.1.2-34-9', versions: ['7.1.2-34-9'] }).kind, 'new');
   assert.equal(classify('7.1.2-34-10', { latest: '7.1.2-34-9', versions: ['7.1.2-34-9'] }).kind, 'behind');
+});
+
+test('nextRevision counts -stable.N up, and it sorts above alpha, beta, rc and our revisions of them, below the next patch (#2965)', () => {
+  assert.equal(nextRevision('4.0.0-stable.1'), '4.0.0-stable.2');
+  assert.equal(nextRevision('4.0.0-stable.9'), '4.0.0-stable.10');
+  const order = ['4.0.0-1', '4.0.0-alpha3-9', '4.0.0-alpha3-9.2', '4.0.0-beta1-1', '4.0.0-rc.1', '4.0.0-stable.1', '4.0.0-stable.9', '4.0.0-stable.10', '4.0.1-1'];
+  for (let i = 1; i < order.length; i++) assert.equal(compareVersions(order[i - 1], order[i]), -1, `${order[i - 1]} < ${order[i]}`);
+});
+
+test('npm-parity takes -stable.N only for a release whose prereleases are on npm, and calls its -N behind (#2965)', (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'npm-parity-stable-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const tgz = (o) => readFileSync(pack(dir, o));
+  const run = (version, versions) => npmParity(tgz({ version }), { registry: () => ({ latest: versions.at(-1), versions }), pack: () => tgz({ version }) });
+  assert.equal(run('4.0.0-stable.1', ['4.0.0-alpha3-9']).verdict, 'new');
+  assert.equal(run('4.0.0-stable.2', ['4.0.0-alpha3-9', '4.0.0-stable.1']).verdict, 'new');
+  assert.equal(run('4.0.0-stable.1', ['4.0.0-alpha3-9', '4.0.0-stable.1']).verdict, 'same');
+  assert.equal(run('4.0.0-1', ['4.0.0-alpha3-9']).verdict, 'behind');
+  for (const versions of [['3.9.0-4'], ['4.0.0-2'], ['4.0.0-post0.1'], ['3.9.0-rc1-1']]) {
+    const r = run('4.0.0-stable.1', versions);
+    assert.deepEqual([r.verdict, r.level], ['needless-stable', 'error'], versions[0]);
+    assert.match(r.message, /takes 4\.0\.0-N/);
+  }
+  assert.equal(npmParity(tgz({ version: '4.0.0-stable.1' }), { registry: () => null }).verdict, 'needless-stable');
 });

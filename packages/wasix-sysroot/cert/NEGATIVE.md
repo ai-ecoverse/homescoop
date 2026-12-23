@@ -1,5 +1,17 @@
 # Negative proof (wasix-sysroot)
 
+## 2025.9.30-48: execv and execl start the new program with the old environment (-49, #2991)
+
+CI builds `cert/r49.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-48` (`slicc.libc` exactly `wasix-sysroot 2025.9.30-48`) and runs it on slicc-kernel 1.195.29 and 1.217.1. The run starts with `R49_CHANGE=old` and `R49_GONE=secret`; the program changes the first, removes the second and adds others. These rows must give the child exactly the environment the run started with, `R49_GONE=secret` included: `execv` and `execl` after any change; `execvp`, `execlp` and `popen` after `clearenv()` or `environ = NULL`; `execve`, `execle`, `posix_spawn` and `posix_spawnp` with a null environment. A forked `execl("/bin/sh", "sh", "-c", ...)`, which is what Perl's `system` does, prints `shell: [old] [kept] [secret] []`. Calls to `execvpe` must trap (exit 134). Every other row must match the candidate's, so a program that doesn't build or start fails the control.
+
+## 2025.9.30-47: pselect and ppoll without a timeout miss the signal their mask unblocks (-48, #2866)
+
+CI builds `cert/r48.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-47` (`slicc.libc` exactly `wasix-sysroot 2025.9.30-47`) and runs it on the cert kernel 1.132.1 and on 1.209.1. With a NULL timeout, an empty pipe and a mask that unblocks SIGUSR1, a signal pending at the call or sent during it doesn't end the call. A helper process writes a byte 3 s later, so that the run ends: `pselect forever during empty open: 1 handled=0 pending=1 total=1 helper=yes`, where Linux and -48 give `-1 EINTR handled=1 pending=0 total=1 helper=no`. With a NULL timeout and a mask that blocks SIGUSR1 while the process has it unblocked, -47 ends the call with EINTR (`held by the call's mask: -1 EINTR`), where Linux and -48 wait for the byte. The spec requires exactly these six rows to differ and the other 122 to match.
+
+## 2025.9.30-47: iconv and UTF-8 in the C locale, invalid EUC-KR input (-48)
+
+CI builds `cert/r48text.c` against the published -47 on the cert kernel and requires these rows to differ from the candidate's. In a program that never calls `setlocale`: EUC-KR and Latin-1 to UTF-8, and the UTF-8 comparison with `wcrtomb` and `mbrtowc`. In both locales: the invalid pair `c8 41`, which must give EILSEQ. In regcomp: `\(a\1\)`, which must give "Invalid back reference". With the C.UTF-8 locale set, valid EUC-KR and Latin-1 text and the comparison must match. Every qsort row passes on -47 too, so those are coverage, not a negative.
+
 ## 2025.9.30-46: a SERVFAIL or a resolver timeout is EAI_NONAME, not EAI_AGAIN (-47, #2606)
 
 CI builds `cert/r47.c` against both the candidate and the published `@ai-ecoverse/wasix-sysroot@2025.9.30-46` and runs both on slicc-kernel 1.195.29, booted with an uplink whose nameserver the spec answers. The -46 binary's `slicc.libc` section must read exactly `wasix-sysroot 2025.9.30-46`. For the name the nameserver answers SERVFAIL, -46 gives `getaddrinfo inet servfail.cert.test: EAI_NONAME Name does not resolve`, the same for AF_UNSPEC, and `gethostbyname servfail.cert.test: HOST_NOT_FOUND`. For the name it never answers, -46 gives EAI_NONAME after the kernel's 10 s resolver timeout (10010 ms in a local run, default variant, 2026-12-19). The NXDOMAIN, NOERROR and healed rows must match the candidate's, so the run shows the lost EAI_AGAIN and not a broken harness. The candidate gives `EAI_AGAIN Try again` and `TRY_AGAIN` for those rows.

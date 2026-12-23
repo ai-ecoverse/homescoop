@@ -126,3 +126,24 @@ Against the published 5.42.0-21 on slicc-kernel 1.132.1 (the cert kernel), users
 ## 5.42.0-24: signal handlers in CPU-bound loops (homescoop#1634; 2026-12-21)
 
 Against the published 5.42.0-23 on slicc-kernel 1.206.0's Node entry, with wasm-bash and wasm-coreutils, `busy-signals.mjs`: FAIL at the first row, `the alarm one-liner in a busy loop prints got=t within 10 s (homescoop#1634): hung: still running after 10 s, killed`. -23's `perl` command has no `loopSignals`, so the kernel runs `perl.wasm` unchanged and the ALRM handler waits for a WASI call that `$i++ while 1` never makes. A busy loop's `$SIG{TERM}` handler isn't reached either: `kill -TERM` leaves it running, and only `kill -KILL` ends it (137). cert/meta.json's `negatives` runs this row on CI. With `"loopSignals": true` the same files print `got=t` after about 1.1 s and the TERM handler's `exit 7` ends the loop.
+
+## 5.42.3-1: the security fixes of 5.42.2 and 5.42.3 (homescoop#2848; 2026-12-23)
+
+`fixes.mjs` against the published 5.42.0-24: FAIL at its first row, `perl and its fixed modules: perl 5.42.0, Archive::Tar 3.04, Compress::Raw::Bzip2 2.213, Compress::Raw::Zlib 2.213, HTTP::Tiny 0.090, IO::Compress 2.213, Socket 2.038, Storable 3.37, zlib 1.3.1`. cert/meta.json's `negatives` runs it on CI. The spec stops there on purpose, so the other rows never run on the old perl.
+
+By hand, on slicc-kernel 1.216.3's Node entry, 5.42.0-24 also fails these rows, without a crash:
+- **redirect:** HTTP::Tiny sends `Authorization` and `Cookie` on to the other server.
+- **tar:** both links that leave the directory are created, and the hard link is missing.
+- **alternatives:** the pattern matches 56 of the 100 words.
+- **strftime:** both hours are `EST` when the clock goes back.
+- **pairs:** `Can't use an undefined value as an ARRAY reference`.
+
+## 5.44.0-1: Perl 5.44, PERL5LIB and %ENV (homescoop#2848; 2026-12-23)
+
+cert/meta.json's `negatives` runs four specs against the published 5.42.3-1 on CI:
+- **`fixes.mjs`** fails at its first row, the versions: CPAN 2.38, CPAN::Meta::YAML 0.020, File::Path 2.18, JSON::PP 4.16, Module::Load 0.36, Net::FTP 3.15, Pod::Text v6.0.2, Storable 3.37_01 and zlib 1.3.2. The spec stops there on purpose, so no other row runs on the old modules.
+- **`changes.mjs`** fails in all its rows: `goto names words classes order named unicode`.
+- **`library.mjs`** fails at `the perl command sets no environment`. By hand on slicc-kernel 1.216.3's Node entry, 5.42.3-1 with a `PERL5LIB` of the user's stops with `Can't locate strict.pm in @INC`, and so does `perl -T`.
+- **`child-env.mjs`** fails for every command that goes through a shell: backticks, `open`, `exec` and `system` with a shell character get `,before,${HS_GONE-unset},kept` instead of `new,after,unset,kept`.
+
+`cpan.mjs` fails on 5.42.3-1 too: local::lib's own `t/shell.t` fails 14 of 48 tests because of `%ENV`, so `cpan` stops before it installs anything. It isn't in `negatives`, because `child-env.mjs` already proves the cause.

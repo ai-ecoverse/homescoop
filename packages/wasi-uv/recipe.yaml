@@ -4,12 +4,12 @@
 name: wasi-uv
 builder: host
 # renovate: datasource=github-releases depName=astral-sh/uv
-version: "0.13.15"
+version: "0.13.16"
 npm: "@ai-ecoverse/wasi-uv"
 summary: "uv 0.13 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
 source:
   url: "https://github.com/astral-sh/uv/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "e1ea147eebb12721387d42b5c12f6179b9369c23bf7975ccd7dc53273abd7b61"
+  sha256: "770640858dd13799d06beba1abf4c6c49b1c573038330fd9b062498de4821686"
   epoch: "1792457197"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#675).
 reproducible: true
@@ -19,6 +19,7 @@ toolchain:
   wasi-sdk: "34.0"
 inputs:
   - scripts/rust-wasm-refresh-alloc.rs
+  - scripts/wasi-libc-paths.c
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 64MiB
@@ -45,9 +46,7 @@ about:
            locks via slicc.fcntl_lock (#706), no modes/dup, chmod +x via
            the kernel's slicc_fs.fd_chmod
       0004 Os::Wasi, wheel tag wasi_0_0_0_wasm32
-      0005 start: chdir to the working directory (PWD when it is .'s
-           device and inode, else the walk up ..; 0.13.6-3: not a stale
-           PWD), 16 blocking threads, 2 ms tick (no tokio IO waker on
+      0005 start: 16 blocking threads, 2 ms tick (no tokio IO waker on
            WASI)
       0006 homescoop's allocator refresh (scripts/rust-wasm-refresh-alloc.rs)
            as the global allocator on wasm (#1287)
@@ -235,3 +234,28 @@ about:
     (memory), then wasm-opt -Oz (binaryen 133). SOURCE_DATE_EPOCH is the
     0.13.3 tag's commit time (source.epoch, 2026-10-20T00:46:37Z). New package →
     human cert.
+    0.13.15-6: /name and name are different files (slicc-kernel#2704).
+    The linked copy of the toolchain gets a wasi-libc with homescoop's path
+    lookup (scripts/wasi-libc-paths.sh), whose getcwd names the real working
+    directory, so 0005 no longer changes into it. "preopenRoot": true, set
+    since before, now takes effect for names in /.
+    0.13.15-7: @ai-ecoverse/wasix-python 3.15.3-8, npm latest, for 3.15.3-7
+    (an exact pin; the cert's needsInstall and the README's floor sentence
+    move with it). 3.15.3-8 links SQLite 3.55.0, xz 5.8.5 and zlib 1.4 on
+    wasix-sysroot -48 (homescoop#2848) and is still CPython 3.15.3. Its
+    floor is >= 1.195.29, so engines.slicc-kernel and the cert kernel stay.
+    A rebuild, not a repack; uv.wasm's source and Cargo.lock are as in
+    0.13.15-6.
+    0.13.16-1: uv 0.13.16. 0002's run_to_completion hunk has new context
+    lines (upstream's Ctrl+Break handling on Windows sits where WASI waits
+    for the child); 0001, 0003, 0005 and 0007 are re-anchored (no offset,
+    the same changes). lock.json and the crate patches are unchanged.
+    Upstream's Ctrl-C fix (astral-sh/uv 23602) is in unix-only code: on
+    WASI uv looks up no process group. cert/norecord.mjs: a wheel without
+    RECORD installs; cert/pyvenv.mjs: pyvenv.cfg's python-version.
+    wasix-python 3.15.3-8 and engines.slicc-kernel >= 1.195.29 stay.
+    0.13.16-2: @ai-ecoverse/wasix-python 3.15.3-9, npm latest, for 3.15.3-8.
+    Its os.execv and os.execl pass the current environment
+    (homescoop#2991), and it links ncurses 6.6 on wasix-sysroot -49. The
+    floor stays >= 1.195.29. The README's install line names no version. A
+    rebuild; uv.wasm's source and Cargo.lock are as in 0.13.16-1.

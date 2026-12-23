@@ -6,19 +6,12 @@ builder: host
 # AWS CLI v2 tags are plain versions (2.40.4); v1 tags (1.x) are in the same
 # repo, and renovate.json keeps this pin on 2.x.
 # renovate: datasource=github-tags depName=aws/aws-cli
-version: "2.44.0"
+version: "2.44.2"
 npm: "@ai-ecoverse/aws-cli"
 summary: "The AWS Command Line Interface v2: aws, to manage AWS services from slicc."
 source:
-  # AWS's source distribution, what `pip install` of the GitHub tag builds
-  # from. requirements/download-deps/system-sandbox-lock.txt in it pins every
-  # dependency with its sha256; build.sh checks each wheel below against it.
   url: "https://awscli.amazonaws.com/awscli-{{version}}.tar.gz"
-  sha256: "1050577b314b28fbabda9f0c1e7e7ddc053ba5d5708cdcd5589798cbf948ecd1"
-# The pure-Python dependencies (the .whl sources), the versions the source
-# distribution's lock file pins (awscrt and ruamel.yaml.clib are native; see
-# about.notes). A version bump whose lock moves one of them fails the build
-# until these follow it.
+  sha256: "939b52e311386ed89ad24f099845d95c7ce00736461cd3ef6b7740a1b74d443d"
 sources:
   colorama:
     url: "https://files.pythonhosted.org/packages/py2.py3/c/colorama/colorama-0.4.6-py2.py3-none-any.whl"
@@ -27,8 +20,8 @@ sources:
     url: "https://files.pythonhosted.org/packages/py3/d/distro/distro-1.8.0-py3-none-any.whl"
     sha256: "99522ca3e365cac527b44bde033f64c6945d90eb9f769703caaec52b09bbd3ff"
   docutils:
-    url: "https://files.pythonhosted.org/packages/py3/d/docutils/docutils-0.19-py3-none-any.whl"
-    sha256: "5e1de4d849fee02c63b040a4a3fd567f4ab104defd8a5511fbbc24a8a017efbc"
+    url: "https://files.pythonhosted.org/packages/py3/d/docutils/docutils-0.23.1-py3-none-any.whl"
+    sha256: "08633ce67a7bf227823a363043f0b0e7b6d731e473276349f3a44f5cba39b0e4"
   jmespath:
     url: "https://files.pythonhosted.org/packages/py3/j/jmespath/jmespath-1.0.1-py3-none-any.whl"
     sha256: "02e2e4cc71b5bcab88332eebf907519190dd9e6e82107fa7f83b1003a6252980"
@@ -45,8 +38,8 @@ sources:
     url: "https://files.pythonhosted.org/packages/py2.py3/s/six/six-1.17.0-py2.py3-none-any.whl"
     sha256: "4721f391ed90541fddacab5acf947aa0d3dc7d27b2e1e8eda2be8970586c3274"
   urllib3:
-    url: "https://files.pythonhosted.org/packages/py3/u/urllib3/urllib3-2.6.3-py3-none-any.whl"
-    sha256: "bf272323e553dfb2e87d9bfd225ca7b0f467b919d7bbd355436d3fd37cb0acd4"
+    url: "https://files.pythonhosted.org/packages/py3/u/urllib3/urllib3-2.8.1-py3-none-any.whl"
+    sha256: "12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435"
   wcwidth:
     url: "https://files.pythonhosted.org/packages/py2.py3/w/wcwidth/wcwidth-0.2.14-py2.py3-none-any.whl"
     sha256: "a7bb560c8aee30f9957e5f9895805edd20602f2d7f720186dfd906e82b4982e1"
@@ -70,11 +63,15 @@ about:
     plus the autocomplete index (awscli/data/ac.index) that backend
     generates, generated here the same way with the build machine's python3.
     Its dependencies are the pure-Python wheels of the versions its lock file
-    pins, unpacked beside it in lib/aws-cli with their dist-info (licenses,
-    and the metadata prompt_toolkit reads its version from), without their
-    .data scripts. Not included: awscrt (the AWS Common Runtime, a native
-    extension with no WASIX build) and ruamel.yaml.clib (optional C speedups;
-    ruamel.yaml falls back to pure Python).
+    (requirements/download-deps/system-sandbox-lock.txt) pins; build.sh
+    compares versions and hashes. Two are ahead of it, urllib3 and docutils,
+    because AWS holds them at releases with published vulnerabilities; the
+    build fails once the lock overtakes them. The wheels are unpacked beside
+    it in lib/aws-cli with their dist-info (licenses, and the metadata
+    prompt_toolkit reads its version from), without their .data scripts. Not
+    included: awscrt (the AWS Common Runtime, a native extension with no WASIX
+    build) and ruamel.yaml.clib (optional C speedups; ruamel.yaml falls back
+    to pure Python).
     awscrt-optional.patch makes awscrt optional again, as it is in standalone
     botocore (botocore.compat.HAS_CRT): CRC32C and CRC64NVME checksums are
     pure Python (botocore/crc.py), the default request checksum is CRC32

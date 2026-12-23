@@ -6,7 +6,12 @@ runner: pool
 version: "16.0.0"
 npm: "@ai-ecoverse/wasi-ripgrep"
 toolchain:
-  rust: "1.98.1"
+  rust: "1.100.1"
+  wasi-sdk: "34.0"
+  wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
+  wasi_sdk_sha256_macos_arm64: "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9"
+inputs:
+  - scripts/wasi-libc-paths.c
 summary: "ripgrep 16 for slicc WASI preview1 (command rg)"
 source:
   url: "https://static.crates.io/crates/ripgrep/ripgrep-{{version}}.crate"
@@ -38,3 +43,13 @@ about:
     path, which fails on WASI (rg: unsupported platform; --files panics in
     thread::spawn). Both patches apply with --fuzz=0, and
     GIT_CEILING_DIRECTORIES keeps a checkout's git rev out of rg --version.
+    16.0.0-2: /name and name are different files (slicc-kernel#2704).
+    scripts/wasi-libc-paths.sh replaces the path lookup in a copy of Rust's
+    wasi-libc (wasi-sdk 34's clang), which rg.wasm links with -L native. An
+    absolute name uses the longest matching preopened folder and otherwise
+    fails with "Capabilities insufficient", also when .. would leave that
+    folder; a relative name uses the working directory. The command sets
+    "preopenRoot": true for files in /, new top-level folders and /.ignore.
+    16.0.0-3: the kernel floor is 1.195.3 (#2976): kernels before 1.95.0
+    ignore the flag when rg.wasm is started by its path, and those before
+    1.195.3 don't ask for search permission on a folder before .. leaves it.

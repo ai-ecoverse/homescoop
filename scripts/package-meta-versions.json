@@ -10,9 +10,10 @@
     "wasix-automake": ["GNU m4 "],
     "wasix-ruby": ["ruby/"],
     "wasi-buf": ["Go ", "≥ "],
-    "wasi-protoc-gen-*": ["Go "]
+    "wasi-protoc-gen-*": ["Go "],
+    "wasi-zig": ["Coming from Zig ", "go back to Zig ", "written for ", "ziglang.org/download/"]
   },
   "spellings": {
-    "wasix-openssh": { "10.6.0": "10.6p1" }
+    "wasix-openssh": { "10.6.0": "10.6p2" }
   }
 }

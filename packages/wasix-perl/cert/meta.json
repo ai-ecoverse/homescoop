@@ -1,28 +1,73 @@
 {
   "harness": "slicc-kernel",
   "users": "enforce",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.206.0",
+  "runTimeoutMs": 300000,
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils",
-    "@ai-ecoverse/wasm-mount"
+    "@ai-ecoverse/wasm-mount",
+    "@ai-ecoverse/wasix-autoconf",
+    "@ai-ecoverse/wasix-automake",
+    "@ai-ecoverse/wasix-m4",
+    "@ai-ecoverse/wasm-grep",
+    "@ai-ecoverse/wasm-sed",
+    "@ai-ecoverse/wasm-gawk",
+    "@ai-ecoverse/wasm-gmake"
   ],
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-25",
-    "@ai-ecoverse/wasm-coreutils",
-    "@ai-ecoverse/wasm-mount@1.0.0-1"
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19",
+    "@ai-ecoverse/wasm-mount@1.0.0-1",
+    "@ai-ecoverse/wasix-autoconf@2.73.0-2",
+    "@ai-ecoverse/wasix-automake@1.20.0-2",
+    "@ai-ecoverse/wasix-m4@1.4.21-1",
+    "@ai-ecoverse/wasm-grep@3.12.0-8",
+    "@ai-ecoverse/wasm-sed@4.10.0-7",
+    "@ai-ecoverse/wasm-gawk@5.4.1-7",
+    "@ai-ecoverse/wasm-gmake@4.4.1-11"
   ],
   "extra_kernels": [
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.206.0",
-      "why": "slicc-kernel 1.206.0 (slicc-kernel#2736) runs a caught signal's handler in a loop that makes no WASI calls for a command with loopSignals: cert/busy-signals.mjs, the alarm one-liner, a $SIG{TERM} handler and a #!/usr/bin/env perl script in a busy loop, each under a 10 s limit (homescoop#1634)",
-      "specs": [
-        "busy-signals.mjs"
-      ],
+      "kernel": "@ai-ecoverse/slicc-kernel@1.216.3",
+      "why": "the kernel seven runs today; the cert kernel, 1.206.0, is the floor itself",
+      "specs": true,
       "users": "enforce"
     }
   ],
   "negatives": [
+    {
+      "version": "5.42.3-1",
+      "specs": [
+        "fixes.mjs"
+      ],
+      "expect": "perl and its fixed modules: perl 5.42.3, Archive::Tar 3.12, CPAN 2.38, CPAN::Meta::YAML 0.020, Compress::Raw::Bzip2 2.218, Compress::Raw::Zlib 2.222, File::Path 2.18, HTTP::Tiny 0.096, IO::Compress 2.223, JSON::PP 4.16, Module::Load 0.36, Net::FTP 3.15, Pod::Text v6.0.2, Socket 2.041, Storable 3.37_01, zlib 1.3.2",
+      "why": "5.42.3-1 has the modules and the zlib that perl brings. The spec stops at the versions, so none of its other rows runs on the old modules"
+    },
+    {
+      "version": "5.42.3-1",
+      "specs": [
+        "changes.mjs"
+      ],
+      "expect": "failed rows: goto names words classes order named unicode",
+      "why": "every row is something that perl 5.44 changed"
+    },
+    {
+      "version": "5.42.3-1",
+      "specs": [
+        "library.mjs"
+      ],
+      "expect": "the perl command sets no environment",
+      "why": "up to 5.42.3-1 package.json set PERL5LIB, so a PERL5LIB of the user's hid perl's own library"
+    },
+    {
+      "version": "5.42.3-1",
+      "specs": [
+        "child-env.mjs"
+      ],
+      "expect": "a child sees what the script changed in %ENV, through a shell or not",
+      "why": "up to wasix-sysroot 2025.9.30-48 execl hands a child the environment the process started with, so commands that need a shell miss every change of %ENV"
+    },
     {
       "version": "5.42.0-23",
       "specs": [
@@ -34,10 +79,10 @@
     }
   ],
   "checklist": [
-    "perl -e: $^V is v5.42.0",
+    "perl -e: $^V is v5.44.0",
     "static XS: List::Util, POSIX, Digest::SHA, MIME::Base64",
     "fork (asyncify): the child's exit status reaches waitpid",
-    "@INC as in 5.42.0-6 (flat lib/perl5 and lib/perl5/wasm32-wasix from the manifest PERL5LIB, site_perl, /usr/lib/perl5/site_perl/5.42.0); List::Util loads from lib/perl5; installsitelib; a pure-Perl module written into the site dir loads from there; a caller's PERL5LIB is prepended",
+    "cert/library.mjs (5.44.0-1): no command sets an environment, except cpan, which gets SHELL=/bin/bash when the user has none: CPAN.pm stops at its first run without one, and a terminal in seven exports none. A SHELL of the user's wins. @INC is PERL5LIB, the site directory /usr/lib/perl5/site_perl/5.44.0, then the package's own library, which perl finds from /proc/self/exe (userelocatableinc in hints/wasix). As root and as a user: a PERL5LIB hides nothing, for perl, a child started through $^X and prove; perl starts with an empty PERL5LIB, with env -i, after %ENV = () and with -T, which ignores PERL5LIB; $^X is the program's full path. Through a symbolic link, by a relative path and as a #!/usr/bin/perl script. A core module in the site directory comes before the package's own",
     "64-bit integer formats: XS Data::Dumper (Useperl=0) of [1,{a=>2},-3,2**40], Dumper(1) and IV_MIN+1; printf/sprintf %d %u %x %o %vd of 2**62 / 2**40 / UV_MAX; $Config{ivdformat} uvuformat sPRId64 are lld/llu/lld (pinned in hints: perl-cross took Ld from a glibc host)",
     "file write/read; open -| to a child; perl -ne on stdin; die → non-zero rc and the message",
     "cert/regex.mjs (static ext/re next to the core engine; re_top.h renames perl 5.42's split regcomp helpers instead of --allow-multiple-definition): perl -Mre=debug prints the Compiling/Final program/Matching/Match successful/Freeing trace; use re 'eval' with (?{ }); qr// named captures, %+, re::regname/regnames; \\K; lookbehind split; /g list; the same patterns agree with and without re debug; Text::Balanced extract_bracketed; Pod::Simple::Text parse",
@@ -69,7 +114,13 @@
     "cert/config-paths.mjs (homescoop#848; fixed since 5.42.0-19, #850): no %Config value names a build path (/home/runner, /Users/, /work/, homescoop-rebuild or an absolute packages/wasix-perl/ path), and ccflags and config_args include the stubs header as packages/wasix-perl/wasix-posix-stubs.h",
     "cert/heap.mjs (5.42.0-22, homescoop#1287, slicc-kernel#1172): perl.wasm is a threaded bulk-memory module (shared memory, memory.fill/copy). Built on wasix-sysroot 2025.9.30-42 (build.sh's HOMESCOOP_WASIX_SYSROOT_VERSION/SHA override; -40's dlmalloc uses the initial pages) with recipe.yaml wasm.initial-memory 64MiB over a measured 44 MiB peak. 3 rounds, under SLICC_WASM_BACKTRACE=1, of loading 14 core modules, a 100000-key hash, an automake-style parse of 30000 Makefile.am lines, a fork child's 4 MiB s///g and a 4.5 MiB configure-script rewrite: rc 0, the right output, 0 wasm traps; VmSize stays at 65,536 kB (no memory.grow) for all but the rewrite, which grows past it (84 MiB) through the allocator refresh. 5.42.0-21 (13 MiB initial memory, sysroot -39) grows to 17-44 MiB (NEGATIVE.md). check-threaded-heap: PASS; off scripts/threaded-heap-allowlist.txt",
     "cert/users.mjs (5.42.0-22, homescoop#819): cert/meta.json has users: enforce, so every spec runs with the kernel's permission checks; as kernel.users.add cone, opening /root/cone-was-here for writing is 'Permission denied' and -w /root is false, while a file cone writes into /home/cone is owned by uid 1000",
-    "cert/busy-signals.mjs (5.42.0-24, homescoop#1634, slicc-kernel#2736): package.json's perl command sets loopSignals: true; on slicc-kernel >= 1.206.0 (the extra_kernels leg) perl -e 'eval { local $SIG{ALRM} = sub { die \"t\\n\" }; alarm 1; my $i = 0; $i++ while 1 }; print \"got=$@\"' prints got=t in under 5 s, kill -TERM reaches a busy loop's $SIG{TERM} handler (rc 7 from the handler's exit), and a #!/usr/bin/env perl script (as prove and cpan are) gets the alarm too, each under a 10 s limit; on every kernel kill -TERM with the default action ends a busy perl with 143 and kill -KILL with 137. On the cert kernel 1.132.1 the handler rows don't run (it ignores loopSignals; older kernels run a handler at the next WASI call). 5.42.0-23 on 1.206.0: the one-liner hangs until killed after 10 s (negatives)"
+    "cert/busy-signals.mjs (5.42.0-24, homescoop#1634, slicc-kernel#2736): package.json's perl command sets loopSignals: true; on slicc-kernel >= 1.206.0 (the extra_kernels leg) perl -e 'eval { local $SIG{ALRM} = sub { die \"t\\n\" }; alarm 1; my $i = 0; $i++ while 1 }; print \"got=$@\"' prints got=t in under 5 s, kill -TERM reaches a busy loop's $SIG{TERM} handler (rc 7 from the handler's exit), and a #!/usr/bin/env perl script (as prove and cpan are) gets the alarm too, each under a 10 s limit; on every kernel kill -TERM with the default action ends a busy perl with 143 and kill -KILL with 137. On the cert kernel 1.132.1 the handler rows don't run (it ignores loopSignals; older kernels run a handler at the next WASI call). 5.42.0-23 on 1.206.0: the one-liner hangs until killed after 10 s (negatives)",
+    "cert/fixes.mjs (5.42.3-1, 5.44.0-1): perl, its modules with security fixes since 5.42.0 and Compress::Raw::Zlib's zlib have the fixed versions; seven modules are newer than the ones in perl's own release (recipe.yaml sources), and zlib is wasix-zlib. Then, as root and as a user: HTTP::Tiny drops Authorization and Cookie on a redirect to another server and keeps them on the same one; it follows a redirect from https to http only with allow_downgrade; Archive::Tar extracts no link that leaves the directory, and a hard link as a copy; Net::FTP takes the data from the server it is connected to, whatever address the PASV reply names; File::Path, JSON::PP, Module::Load, CPAN::Meta::YAML and Pod::Text do their ordinary work; deflate, gzip, bzip2, zip and a gzip glob read back what they write; an alternation of all 17576 three-letter words matches 100 of them and none in capitals (CVE-2026-13221); POSIX::strftime names EDT and EST in the two hours when the clock goes back; a two-variable for loop over a method call compiles, and both branches of ?: autovivify. Inputs that can hang or crash an older version have no row",
+    "cert/upgrade.mjs (5.42.3-1, 5.44.0-1): modules installed with 5.42.0 and 5.42.3 load: from /usr/lib/perl5/site_perl/<version> and its wasm32-wasix directory (inc_version_list in hints/wasix), and from ~/.local/share/perl5 with PERL5LIB, perl -I, PERL5OPT=-I (INSTALL_BASE) and use lib. 5.42.3's copy comes before 5.42.0's, and one in 5.44.0's own site directory before both",
+    "cert/changes.mjs (5.44.0-1): what perl 5.44 changed, as upstream has it: goto into a loop is an error; a circled letter in a group name is an error; a backslash before a space in qw() warns; an unescaped # in a character class under /xx is deprecated; warnings about two undefined operands come from left to right; signatures take named parameters; Unicode 17.0",
+    "cert/child-env.mjs (5.44.0-1, wasix-sysroot 2025.9.30-49): what a script changes, adds or deletes in %ENV reaches backticks, open, exec and system, with and without a shell, and local restores it. After %ENV = () a command starts with an empty environment, and with one variable left it gets that one. Up to 5.42.3-1 (sysroot -48) execl passed on the environment the process started with, and so did execvp once %ENV was empty",
+    "cert/cpan.mjs (5.44.0-1): cpan as a normal user, from a mirror in the kernel: it installs local::lib 2.000029 from CPAN (three of its own test files run), then a module with a dependency into ~/perl5. They load with local::lib's environment and with use local::lib, and a core module that cpan updated is the one that loads",
+    "cert/autotools.mjs (5.44.0-1): autoreconf -fi, configure and make on one project with wasix-autoconf and wasix-automake, and automake again after an edit of Makefile.am, without a warning from perl. Both take a range of perl versions, so a new perl has to pass here before it is published"
   ],
   "patches": {
     "patches/0002-userhints-tryhints-arg.patch": "perl-cross 1.6.5's --hints=wasix loads hints/wasix (the d_* sweep, usedl=undef, dlsrc=dl_none.xs, the ll integer formats): checklist.mjs's 64-bit printf/Data::Dumper/Config ivdformat cases and every static XS case; without it configure ignores the hints",
@@ -78,6 +129,9 @@
     "patches/0006-perl-cross-static-dynaloader.patch": "the real DynaLoader (dl_none.xs) in the static perl: cert/static-xs.mjs (dl_error, the 'dynamic loading not available' croak), checklist.mjs (boot_DynaLoader, Fcntl->bootstrap), regex.mjs and cwd.mjs (re.pm and Cwd.pm load their XS only when boot_DynaLoader exists); replaces patches/0004",
     "patches/0007-perl-cross-static-subext.patch": "Encode's XS sub-extensions (Unicode, Byte, Symbol, EBCDIC, CN, JP, KR, TW) built, booted from perlmain.c and linked: cert/static-xs.mjs's encode/decode and find_encoding cases; without it Unknown encoding 'UTF-16LE'",
     "patches/0008-socket-unpack-sockaddr-un-wasi.patch": "cpan/Socket/Socket.xs takes the short sockaddr_un lengths (family + path + NUL) that wasix-sysroot >= -31 returns, as on Linux; cert/unix-socket.mjs runs IO::Socket::UNIX hostpath/peerpath and unpack_sockaddr_un through it (5.42.0-17: 'Bad arg length for Socket::unpack_sockaddr_un, length is 22, should be 112', homescoop#767)",
-    "patches/0009-stat-linux-file-type-bits-wasi.patch": "pp_sys.c's stat/lstat report Linux's file-type bits for FIFOs and sockets, and Fcntl's S_IFMT/S_IFIFO/S_IFSOCK are Linux's: cert/file-type-bits.mjs"
+    "patches/0009-stat-linux-file-type-bits-wasi.patch": "pp_sys.c's stat/lstat report Linux's file-type bits for FIFOs and sockets, and Fcntl's S_IFMT/S_IFIFO/S_IFSOCK are Linux's: cert/file-type-bits.mjs",
+    "patches/0010-regex-superlinear-cache-countdown-unsigned.patch": "perl's own fix for CVE-2026-15534, first part (blead 568e6fd2), verbatim: cert/regex.mjs runs patterns with nested quantifiers through the cache it changes. The overflow itself needs a subject of hundreds of megabytes and has no row",
+    "patches/0011-regex-superlinear-cache-64-bit-clean.patch": "perl's own fix for CVE-2026-15534, second part (blead 54cf3d44), verbatim: the same rows of cert/regex.mjs",
+    "patches/0012-regex-superlinear-cache-off-when-it-does-not-fit.patch": "on 32-bit builds the super-linear cache stays off when its size doesn't fit (after 0011): cert/regex.mjs's patterns with nested quantifiers and the super-linear cache in the re debug trace give the same results"
   }
 }

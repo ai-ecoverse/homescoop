@@ -20,7 +20,13 @@ try:
     pp.Word(pp.nums).parse_string("abc", parse_all=True)
 except pp.ParseException as e:
     bad = [e.loc, e.lineno, e.col]
-print(json.dumps({"calc": ev(expr.parse_string("2 + 3 * (4 - 1) / 2", parse_all=True)[0]), "kv": kv.parse_string("a=1 b=x2 c=3").as_dict(), "bad": bad}))
+nested = pp.nested_expr()
+nested.ignore(pp.c_style_comment)
+try:
+    ignored = nested.parse_string("(a /* x */ (b c) /* y */)").as_list()
+except pp.ParseException as e:
+    ignored = str(e)
+print(json.dumps({"ignored": ignored, "calc": ev(expr.parse_string("2 + 3 * (4 - 1) / 2", parse_all=True)[0]), "kv": kv.parse_string("a=1 b=x2 c=3").as_dict(), "bad": bad}))
 `;
 
 export default async function (ctx) {
@@ -34,5 +40,6 @@ export default async function (ctx) {
   assert.equal(out.calc, 6.5, o);
   assert.deepEqual(out.kv, { a: '1', b: 'x2', c: '3' }, o);
   assert.deepEqual(out.bad, [0, 1, 1], o);
+  assert.deepEqual(out.ignored, [['a', ['b', 'c']]], `nested_expr skips the comments it is told to ignore: ${o}`);
   console.log(`pyparsing on wasix-python ${python}: infix_notation arithmetic, Dict of Groups, ParseException location`);
 }

@@ -49,3 +49,15 @@ about:
     resolver timeout as EAI_AGAIN/TRY_AGAIN, as musl does; NXDOMAIN stays
     EAI_NONAME. Prelinked commands that resolve names get it at their next
     relink.
+    Since -48, pselect and ppoll without a timeout return EINTR for a signal
+    their mask unblocks, as they already did with one, and iconv converts to
+    and from UTF-8 in a program that never calls setlocale. iconv.c,
+    codepages.h, gb18030utf.h, qsort.c and regcomp.c take musl's current
+    code, git master 7813e9119eb5fe681b6750b8a033a0490bca0941 (patches/). No
+    new import: the floor stays >=1.195.29. Prelinked commands get it at
+    their next relink.
+    Since -49, execv and execl pass the current environment, as musl does
+    (before, the new program got the one the process had started with), and a
+    null environment is an empty one in every exec function and posix_spawn.
+    No new import: the floor stays >=1.195.29. Prelinked commands get it at
+    their next relink.

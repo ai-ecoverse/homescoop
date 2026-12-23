@@ -1,0 +1,70 @@
+{
+  "@ai-ecoverse/wasm-bash": {},
+  "@ai-ecoverse/wasm-binaryen": {
+    "bin/wasm-as.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.emscripten_random","env.llvm_eh_typeid_for"],
+    "bin/wasm-ctor-eval.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_find_matching_catch_5","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.emscripten_random","env.llvm_eh_typeid_for"],
+    "bin/wasm-dis.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_find_matching_catch_4","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.emscripten_random","env.llvm_eh_typeid_for"],
+    "bin/wasm-emscripten-finalize.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_find_matching_catch_4","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.emscripten_random","env.llvm_eh_typeid_for"],
+    "bin/wasm-metadce.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.emscripten_random","env.llvm_eh_typeid_for"],
+    "bin/wasm-opt.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_find_matching_catch_5","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.emscripten_random","env.llvm_eh_typeid_for"],
+    "bin/wasm-split.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_find_matching_catch_4","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.emscripten_random","env.llvm_eh_typeid_for"],
+    "bin/wasm2js.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_find_matching_catch_4","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.emscripten_random","env.llvm_eh_typeid_for"]
+  },
+  "@ai-ecoverse/wasm-binutils": {},
+  "@ai-ecoverse/wasm-bzip2": {},
+  "@ai-ecoverse/wasm-clang": {
+    "bin/llvm.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_rethrow","env.__cxa_rethrow_primary_exception","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.__syscall_connect","env.__syscall_sendmsg","env.__syscall_socket","env._munmap_js","env.emscripten_random"]
+  },
+  "@ai-ecoverse/wasm-cmake": {
+    "bin/cmake.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_find_matching_catch_4","env.__cxa_find_matching_catch_5","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.__syscall_fstatfs64","env.llvm_eh_typeid_for"]
+  },
+  "@ai-ecoverse/wasm-coreutils": {},
+  "@ai-ecoverse/wasm-curl": {},
+  "@ai-ecoverse/wasm-diffutils": {},
+  "@ai-ecoverse/wasm-file": {},
+  "@ai-ecoverse/wasm-findutils": {},
+  "@ai-ecoverse/wasm-gawk": {},
+  "@ai-ecoverse/wasm-git": {},
+  "@ai-ecoverse/wasm-gmake": {},
+  "@ai-ecoverse/wasm-graphviz": {},
+  "@ai-ecoverse/wasm-grep": {},
+  "@ai-ecoverse/wasm-gzip": {},
+  "@ai-ecoverse/wasm-imagemagick": {
+    "bin/magick.wasm": ["env.__cxa_find_matching_catch_2","env.__resumeException","env.__syscall_fallocate","env._munmap_js"]
+  },
+  "@ai-ecoverse/wasm-imagemagick-heif": {
+    "bin/magick.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_find_matching_catch_6","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.__syscall_fallocate","env._munmap_js","env.llvm_eh_typeid_for"]
+  },
+  "@ai-ecoverse/wasm-jq": {},
+  "@ai-ecoverse/wasm-less": {},
+  "@ai-ecoverse/wasm-libheif": {
+    "bin/heif-dec.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_find_matching_catch_6","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.llvm_eh_typeid_for"],
+    "bin/heif-info.wasm": ["env.__cxa_begin_catch","env.__cxa_end_catch","env.__cxa_find_matching_catch_2","env.__cxa_find_matching_catch_3","env.__cxa_find_matching_catch_6","env.__cxa_rethrow","env.__cxa_throw","env.__cxa_uncaught_exceptions","env.__resumeException","env.llvm_eh_typeid_for"]
+  },
+  "@ai-ecoverse/wasm-mount": {
+    "bin/mount.wasm": ["env.slicc_mount_js"],
+    "bin/umount.wasm": ["env.slicc_umount2_js"]
+  },
+  "@ai-ecoverse/wasm-nano": {},
+  "@ai-ecoverse/wasm-ncurses-utils": {
+    "bin/tput.wasm": ["env._emscripten_system"],
+    "bin/tset.wasm": ["env._emscripten_system"]
+  },
+  "@ai-ecoverse/wasm-patch": {},
+  "@ai-ecoverse/wasm-picocom": {},
+  "@ai-ecoverse/wasm-pkgconf": {},
+  "@ai-ecoverse/wasm-poppler": {},
+  "@ai-ecoverse/wasm-procps": {},
+  "@ai-ecoverse/wasm-qpdf": {},
+  "@ai-ecoverse/wasm-rsync": {},
+  "@ai-ecoverse/wasm-screen": {},
+  "@ai-ecoverse/wasm-sed": {},
+  "@ai-ecoverse/wasm-sqlite3": {},
+  "@ai-ecoverse/wasm-tar": {},
+  "@ai-ecoverse/wasm-tree": {},
+  "@ai-ecoverse/wasm-util-linux": {},
+  "@ai-ecoverse/wasm-which": {},
+  "@ai-ecoverse/wasm-xxd": {},
+  "@ai-ecoverse/wasm-xz": {},
+  "@ai-ecoverse/wasm-zip": {}
+}

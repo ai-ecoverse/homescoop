@@ -3,11 +3,11 @@
 Pillow 13.0.0 for slicc WASIX CPython 3.15 (`cp315-wasix_wasm32`): JPEG, PNG (zlib) and FreeType text. Since the Python 3.15 flip (homescoop#761) this is `latest`; the cp314 builds stay on npm by exact version ([release notes](https://github.com/ai-ecoverse/homescoop/blob/main/docs/release-notes/python-3.15.md)).
 
 - **Side modules:**
-  - `_imaging`, with libjpeg-turbo 3.1.2 linked in statically; zlib comes from `python.wasm`;
-  - `_imagingft`, with FreeType linked in statically;
+  - `_imaging`, with libjpeg-turbo 3.2.1 linked in statically; zlib comes from `python.wasm`;
+  - `_imagingft`, with FreeType 2.15.0 linked in statically;
   - `_imagingmath` and `_imagingmorph`.
   There's no `_imagingtk` (no Tk on WASIX), `_imagingcms`, `_webp` or `_avif`.
-- **Build:** in homescoop's CI from the PyPI sdist against wasix-python 3.15.0-1 (wasix-sysroot 2025.9.30-38).
+- **Build:** in homescoop's CI from the PyPI sdist against wasix-python 3.15.0-1 (wasix-sysroot 2025.9.30-48).
 - **Python range:** `>=3.15.0-1 <3.15.1 || … || >=3.15.29-1 <3.15.30` (3.15.0-1 or any later 3.15 patch release, homescoop#1939).
 - **Pillow 13 removals** (see also "What changes for your code" below):
   - Python 3.10 support;

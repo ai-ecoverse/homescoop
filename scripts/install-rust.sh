@@ -22,6 +22,14 @@ pin() {
     rust-std-1.98.1-aarch64-apple-darwin) echo 2de831ef563ce772519a4d18ba2659f0f7428d497ef66dad24b5a35e8f8cd177 ;;
     rust-std-1.98.1-wasm32-wasip1) echo b5e91be9ed75c632a4c576d3c4c725ab143cd48c27c345133b97ccdf217b23e7 ;;
     rust-std-1.98.1-wasm32-wasip1-threads) echo d4bbde929a1a0bc2c36049222c2ed8ea2e3e52b3a73392e597bca1818c8ab3d5 ;;
+    rustc-1.100.1-x86_64-unknown-linux-gnu) echo e8e8f0a79da23a7526aea34f2da59e96ea8f51e4ef5e5a3831f71f41e63a495e ;;
+    cargo-1.100.1-x86_64-unknown-linux-gnu) echo f0a81f7ea2e3238e85fadb3b9f5bc03111ed368697a04dd350567f6ed836d638 ;;
+    rust-std-1.100.1-x86_64-unknown-linux-gnu) echo 27c6ff8ce7d6a968dc98c74e0c214a92a1e7b61d7c2b027189040bc649a4bdc1 ;;
+    rustc-1.100.1-aarch64-apple-darwin) echo 48a4996564c1abca4cc127fb6c4a074fa3f30a5a4e28541352410507dd994201 ;;
+    cargo-1.100.1-aarch64-apple-darwin) echo cac3f5071773bce283547d7077c6503762d416f30eaf6cfdb0fca7664bd1887f ;;
+    rust-std-1.100.1-aarch64-apple-darwin) echo 8095a1b29a4ea8cc9233515a47aacc7708c2ff79a5b9b914242ce4dff1627b84 ;;
+    rust-std-1.100.1-wasm32-wasip1) echo e5510b89296c6a546228f5b7355226774cb25591109682249b649215e844760f ;;
+    rust-std-1.100.1-wasm32-wasip1-threads) echo b6db019e62a8a68d7a2a248d99ada147c5b1d70a7ba1dffeb7790beb3a8a9f0e ;;
     *) return 1 ;;
   esac
 }

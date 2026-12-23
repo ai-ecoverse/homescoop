@@ -88,7 +88,8 @@ function sidemodsPure(src) {
 function sidemodsGaps(meta, pure) {
   const listed = (list) => new Set((list || []).map((n) => n.replace(/^(@ai-ecoverse\/[^@]+)@.*$/, '$1')));
   const needs = listed(meta.needs);
-  const install = listed(meta.needsInstall);
+  const built = (meta.needsTarballScripts || []).map((f) => /peerTarball\('([^']+)'\)/.exec(readFileSync(join(root, f), 'utf8'))?.[1]).filter(Boolean);
+  const install = new Set([...listed(meta.needsInstall), ...built.map((p) => `@ai-ecoverse/${p}`)]);
   return pure.flatMap((p) => [
     ...(needs.has(`@ai-ecoverse/${p}`) ? [] : [`needs ${p}`]),
     ...(meta.needsInstall && !install.has(`@ai-ecoverse/${p}`) ? [`needsInstall ${p}`] : []),
@@ -107,6 +108,6 @@ test('a cert that runs wasix-python cert/sidemods.mjs installs every pure py-* i
   const bad = users.flatMap((p) => sidemodsGaps(JSON.parse(readFileSync(join(root, 'packages', p, 'cert', 'meta.json'), 'utf8')), pure).map((g) => `packages/${p}/cert/meta.json: ${g}`));
   assert.deepEqual(bad, []);
   const mpl = JSON.parse(readFileSync(join(root, 'packages', 'py-matplotlib', 'cert', 'meta.json'), 'utf8'));
-  const withoutPytz = { ...mpl, needs: mpl.needs.filter((n) => n !== '@ai-ecoverse/py-pytz'), needsInstall: mpl.needsInstall.filter((n) => !n.startsWith('@ai-ecoverse/py-pytz@')) };
+  const withoutPytz = { ...mpl, needs: mpl.needs.filter((n) => n !== '@ai-ecoverse/py-pytz'), needsInstall: mpl.needsInstall.filter((n) => !n.startsWith('@ai-ecoverse/py-pytz@')), needsTarballScripts: (mpl.needsTarballScripts || []).filter((f) => !f.endsWith('/pytz-tarball.mjs')) };
   assert.deepEqual(sidemodsGaps(withoutPytz, pure), ['needs py-pytz', 'needsInstall py-pytz']);
 });

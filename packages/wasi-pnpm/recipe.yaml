@@ -92,3 +92,6 @@ about:
     once it can, or names it again (#1532).
     12.9.1-22's 0013: package-import-method=auto falls back to copy when
     OPFS refuses a hard link with EPERM, as on unix (#2570).
+    12.9.1-23's 0015: global commands no longer read the current folder's
+    workspace file. 0016: the search for a workspace stops below `/`, so
+    `pnpm -C` no longer takes `/` for the workspace.

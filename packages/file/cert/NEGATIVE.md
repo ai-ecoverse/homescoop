@@ -74,3 +74,31 @@ The expected bytes are native file 5.46, built from the recipe's tarball (sha256
 ## Rebuilt and compared (homescoop#1842, #808; 2026-12-21)
 
 file is off `scripts/reproducible-pending.json`, so ladder-build's `rebuild` job builds it a second time from another directory, WORK and user, and `reproducible` compares the two `package.tgz`. No `same_path:` and no `reproducible:` key: the default (the whole tarball, from a different path) applies. On #2745, `host-build (file)` and `rebuild (file)` (from `/home/runner/work/homescoop-rebuild/homescoop`, WORK `/tmp/homescoop-rebuild-work`) both gave `package.tgz` sha256 `7f54731ae3082c8997bfa2a453724b888fde17861ca76a968dabea67ea7019c5`, and npm-parity found it byte-identical to the published 5.46.0-11, so nothing publishes. `reproducible (file)` is the check: it fails when the two tarballs differ. The published 5.46.0-8 to 5.46.0-11 have the same `share/misc/magic.mgc` and `bin/file.wasm` bytes, and their `lib/libmagic.a` differ only in the nested `libslicc-cli.a` (the shim drift of -9, -10 and -11), with no build path in any file. The program, the recipe and the build are unchanged, so the specs are too.
+
+## 5.48.0-1: file 5.48 and zlib 1.4 (2026-12-22)
+
+The published 5.46.0-11 fails `checklist.mjs` and `users.mjs` at `file --version`, and with that row left out at the first wasm description. Native file 5.46 and 5.48 on the same fixtures differ in these rows:
+
+| row | 5.46 | 5.48 |
+| --- | --- | --- |
+| `file mod.wasm` | `WebAssembly (wasm) binary module version 0x1 (MVP)` | `WebAssembly (wasm) binary version 0x1 (MVP module)` |
+| `file --mime-type mod.wasm` | `application/wasm` | `application/octet-stream` |
+| `file --extension mod.wasm` | `wasm` | `???` |
+| `file comp.wasm` (a component) | `WebAssembly (wasm) binary module version 0x1000d` | `WebAssembly (wasm) binary version 0x1000d (component)` |
+| `file --mime-type comp.wasm` | `application/octet-stream` | `application/wasm` |
+| `file -b -z data.gz` | `ASCII text (gzip compressed data, from Unix)` | `ASCII text (gzip compressed data, from Unix, original size modulo 2^32 8)` |
+| `cat arch.zip \| file -b -` | `data` | `Zip archive data, …` |
+
+The MIME type and extension of a module are upstream's bug, shipped as it is: in `magic/Magdir/webassembly`, `!:mime` and `!:ext` belong to the line above them, which is now the component's. The rows for them fail once upstream fixes it.
+
+## 5.48.0-2: musl's current regcomp, liblzma 5.8.5 (2026-12-22)
+
+5.48.0-2 uses musl's current regcomp, and the published 5.48.0-1 the one from Emscripten 4.0.23's libc. The build tells them apart in file.wasm. `scripts/musl-regcomp.sh check` on the published 5.48.0-1 fails:
+
+```text
+musl-regcomp: FAIL file.wasm: musl current regcomp 0 time(s), want 1; Emscripten libc regcomp 1 time(s), want 0
+```
+
+`cert/regex.mjs` passes on both. It guards regex tests that must not change, so it has no `negatives` row.
+
+`cert/compressed.mjs` against 5.48.0-1 is a `negatives` row in `cert/meta.json`. The `file -z` rows pass there, and the last one fails: THIRD-PARTY-NOTICES.md names liblzma 5.8.4, not 5.8.5. wasm-bzip2 1.0.8-7 has the same `libbz2.a` as 1.0.8-4, byte for byte.

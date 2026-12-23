@@ -13,13 +13,13 @@ sources:
   # build.sh puts them in subprojects/packagecache and meson runs with
   # --wrap-mode=nodownload.
   freetype:
-    url: "https://download.savannah.nongnu.org/releases/freetype/freetype-2.14.3.tar.xz"
-    sha256: "36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f"
+    url: "https://download.savannah.nongnu.org/releases/freetype/freetype-2.15.0.tar.xz"
+    sha256: "93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5"
     mirrors:
-      - "https://downloads.sourceforge.net/project/freetype/freetype2/2.14.3/freetype-2.14.3.tar.xz"
-      - "https://mirror.csclub.uwaterloo.ca/nongnu/freetype/freetype-2.14.3.tar.xz"
-      - "https://mirror.netcologne.de/savannah/freetype/freetype-2.14.3.tar.xz"
-      - "https://distfiles.macports.org/freetype/freetype-2.14.3.tar.xz"
+      - "https://downloads.sourceforge.net/project/freetype/freetype2/2.15.0/freetype-2.15.0.tar.xz"
+      - "https://mirror.csclub.uwaterloo.ca/nongnu/freetype/freetype-2.15.0.tar.xz"
+      - "https://mirror.netcologne.de/savannah/freetype/freetype-2.15.0.tar.xz"
+      - "https://distfiles.macports.org/freetype/freetype-2.15.0.tar.xz"
   harfbuzz:
     url: "https://github.com/harfbuzz/harfbuzz/releases/download/14.1.0/harfbuzz-14.1.0.tar.xz"
     sha256: "ee0eb3a1da2c5a28147f12dff55f6c7d60aeeeb29ac7ef334eabe84c8476c105"
@@ -70,5 +70,7 @@ about:
     Built from the PyPI sdist in CI since 3.11.2-10 (homescoop#211 A5): meson 1.9.1
     on the host python, matplotlib's own subprojects (FreeType, HarfBuzz, libraqm,
     SheenBidi, Qhull; sha256-pinned, no download), pybind11 3.0.1 headers, wasixcc
-    side modules (sysroot-ehpic, legacy EH, PIC) against wasix-python 3.15.0-1.
-    Agg backend.
+    side modules (sysroot-ehpic, legacy EH, PIC) against wasix-python 3.15.0-1 on
+    wasix-sysroot 2025.9.30-48. Agg backend. freetype-2.15.0-wrap.patch moves the
+    FreeType subproject from 2.14.3 to 2.15.0 for its security fixes; drop it when
+    matplotlib's own wrap has 2.15.0 or later.

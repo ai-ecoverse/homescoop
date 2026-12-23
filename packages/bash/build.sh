@@ -104,9 +104,11 @@ PRLIMIT_O="$WORK/slicc-prlimit.o"
 emcc -O2 -Wall -Wextra -Werror -c "$HOMESCOOP_PKG/slicc_prlimit.c" -o "$PRLIMIT_O"
 SIGACTION_O="$WORK/slicc-sigaction.o"
 emcc -O2 -Wall -Wextra -Werror -c "$HOMESCOOP_PKG/slicc_sigaction.c" -o "$SIGACTION_O"
+REGCOMP_O="$WORK/musl-regcomp.o"
+bash "$ROOT/scripts/musl-regcomp.sh" build "$REGCOMP_O"
 
 export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain,sliccRunMain,sliccForkChild -lnodefs.js $(homescoop_slicc_fork_js_flags) --js-library $HOMESCOOP_PKG/slicc-prlimit.js"
-LINK="$PRLIMIT_O $SIGACTION_O -Wl,--wrap=__syscall_prlimit64 -Wl,--wrap=prlimit -Wl,--wrap=__sigaction -Wl,--wrap=sigaction $(homescoop_slicc_link_archive "$SLICC_A") $(homescoop_em_cli_ldflags)"
+LINK="$PRLIMIT_O $SIGACTION_O $REGCOMP_O -Wl,--wrap=__syscall_prlimit64 -Wl,--wrap=prlimit -Wl,--wrap=__sigaction -Wl,--wrap=sigaction $(homescoop_slicc_link_archive "$SLICC_A") $(homescoop_em_cli_ldflags)"
 
 export bash_cv_wexitstatus_offset=8 bash_cv_dev_fd=standard bash_cv_dev_stdin=absent \
   bash_cv_signal_vintage=posix bash_cv_getcwd_malloc=yes ac_cv_header_sys_random_h=no
@@ -135,6 +137,7 @@ if [[ ! -f "$SRC_DIR/bash" && ! -f "$SRC_DIR/bash.js" || -n "${FORCE:-}" ]]; the
   )
 fi
 test -f "$SRC_DIR/bash" || test -f "$SRC_DIR/bash.js"
+bash "$ROOT/scripts/musl-regcomp.sh" check "$SRC_DIR/bash.wasm"
 homescoop_stage_cli "$SRC_DIR" bash
 homescoop_stage_license "$SRC_DIR"/COPYING "$SRC_DIR"/LICENSE
 homescoop_notices_begin "bash.wasm statically links the following. (readline and history are part of bash, under bash's own GPL-3.0-or-later.)"

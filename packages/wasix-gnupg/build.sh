@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Cross-build GnuPG 2.4 and its libraries for slicc WASIX via wasixcc.
+# Cross-build GnuPG 2.5 and its libraries for slicc WASIX via wasixcc.
 #
 # - npth needs pthreads and gpg-agent is a threaded daemon on an AF_UNIX
 #   socket: WASIX (real threads), not Emscripten.
 # - No Asyncify anywhere: every spawn is posix_spawn (proc_spawn3) and
-#   gpg-agent --daemon detaches by spawning itself (gnupg-*-wasi.patch).
+#   gpg-agent --daemon detaches by spawning itself (patches/).
 # - Needs wasix-sysroot >= 2025.9.30-17: its libc reports files as the realm
 #   user's (st_uid/st_gid = getuid()), which GnuPG's homedir checks require
 #   (-15), and sets and reads file modes through slicc-kernel's slicc_fs
@@ -29,13 +29,15 @@ BUILD="$WORK/build"
 PREFIX="$WORK/prefix"
 JOBS="${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
 
-# name version sha256 url-dir
+for source in libgpg_error npth libgcrypt libassuan libksba; do
+  homescoop_load_recipe wasix-gnupg --source "$source"
+done
 LIBS=(
-  "libgpg-error 1.61 7a85413f2bc354f4f8aa832b718af122e48965e9e0eb9012ee659c13c6385c93"
-  "npth 1.8 8bd24b4f23a3065d6e5b26e98aba9ce783ea4fd781069c1b35d149694e90ca3e"
-  "libgcrypt 1.12.4 d77f68f48879510e79a2f65977ccc68981781ea0923e5bdffac2a193ea3d660e"
-  "libassuan 3.0.2 d2931cdad266e633510f9970e1a2f346055e351bb19f9b78912475b8074c36f6"
-  "libksba 1.8.1 c2f84393011827219ae117131dba8e7684c2bed0961eed11b0642c2acba440b5"
+  "libgpg-error $LIBGPG_ERROR_VER $LIBGPG_ERROR_SHA $LIBGPG_ERROR_URL"
+  "npth $NPTH_VER $NPTH_SHA $NPTH_URL"
+  "libgcrypt $LIBGCRYPT_VER $LIBGCRYPT_SHA $LIBGCRYPT_URL"
+  "libassuan $LIBASSUAN_VER $LIBASSUAN_SHA $LIBASSUAN_URL"
+  "libksba $LIBKSBA_VER $LIBKSBA_SHA $LIBKSBA_URL"
 )
 
 export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-43
@@ -83,20 +85,19 @@ LIBCONF=("${CROSS[@]}" --prefix="$PREFIX" --disable-shared --enable-static)
 mkdir -p "$SRCS" "$BUILD" "$PREFIX"
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$SRCS/gnupg-$VER.tar.bz2"
 for lib in "${LIBS[@]}"; do
-  read -r name ver sha <<<"$lib"
-  homescoop_fetch "https://gnupg.org/ftp/gcrypt/$name/$name-$ver.tar.bz2" "$sha" \
-    "$SRCS/$name-$ver.tar.bz2"
+  read -r name ver sha url <<<"$lib"
+  homescoop_fetch "$url" "$sha" "$SRCS/$name-$ver.tar.bz2"
 done
 
-# Fresh source tree with the recipe's patch for it (if any) applied.
 unpack() {
-  local dir="$1"
+  local name="$1" dir="$1-$2" file
   rm -rf "${BUILD:?}/$dir"
   tar xjf "$SRCS/$dir.tar.bz2" -C "$BUILD"
-  if [[ -f "$PKG/patches/$dir-wasi.patch" ]]; then
-    echo "== patch $dir-wasi.patch"
-    patch -d "$BUILD/$dir" -p1 < "$PKG/patches/$dir-wasi.patch"
-  fi
+  for file in "$PKG/patches/$name"-*.patch; do
+    [[ -f "$file" ]] || continue
+    echo "== patch $(basename "$file") ($dir)"
+    patch -d "$BUILD/$dir" -p1 -F0 < "$file"
+  done
 }
 
 build_lib() {
@@ -106,7 +107,7 @@ build_lib() {
     echo "== $dir already installed"
     return 0
   fi
-  unpack "$dir"
+  unpack "$name" "$ver"
   (
     cd "$BUILD/$dir"
     "$@"
@@ -126,19 +127,19 @@ gpgerr_prep() {
   printf '#!/bin/sh\nexit 0\n' > src/gpg-error-config-test.sh.in
 }
 EXTRA=(--sysconfdir=/etc --disable-doc --disable-tests --disable-languages --disable-nls --enable-threads=posix)
-build_lib libgpg-error 1.61 gpgerr_prep
+build_lib libgpg-error "$LIBGPG_ERROR_VER" gpgerr_prep
 EXTRA=()
-build_lib npth 1.8 true
+build_lib npth "$NPTH_VER" true
 EXTRA=(--with-libgpg-error-prefix="$PREFIX" --disable-asm --disable-jent-support
   --enable-random=getentropy --disable-doc --disable-instrumentation-munging)
-build_lib libgcrypt 1.12.4 true
+build_lib libgcrypt "$LIBGCRYPT_VER" true
 EXTRA=(--with-libgpg-error-prefix="$PREFIX" --disable-doc)
-build_lib libassuan 3.0.2 true
-build_lib libksba 1.8.1 true
+build_lib libassuan "$LIBASSUAN_VER" true
+build_lib libksba "$LIBKSBA_VER" true
 
 
 GDIR="gnupg-$VER"
-unpack "$GDIR"
+unpack gnupg "$VER"
 (
   cd "$BUILD/$GDIR"
   # /usr/bin: gpg starts /usr/bin/gpg-agent, which slicc resolves to the
@@ -168,19 +169,24 @@ homescoop_stage_license "$BUILD/$GDIR/COPYING"
 for f in COPYING COPYING.LGPL21 COPYING.LGPL3 COPYING.other; do
   cp "$BUILD/$GDIR/$f" "$DEST/licenses/gnupg-$f"
 done
-cp "$BUILD/libgpg-error-1.61/COPYING.LIB" "$DEST/licenses/libgpg-error-COPYING.LIB"
-cp "$BUILD/libgcrypt-1.12.4/COPYING.LIB" "$DEST/licenses/libgcrypt-COPYING.LIB"
-cp "$BUILD/libgcrypt-1.12.4/LICENSES" "$DEST/licenses/libgcrypt-LICENSES"
-cp "$BUILD/libassuan-3.0.2/COPYING.LIB" "$DEST/licenses/libassuan-COPYING.LIB"
-cp "$BUILD/libksba-1.8.1/COPYING.LGPLv3" "$DEST/licenses/libksba-COPYING.LGPLv3"
-cp "$BUILD/libksba-1.8.1/COPYING.GPLv2" "$DEST/licenses/libksba-COPYING.GPLv2"
-cp "$BUILD/npth-1.8/COPYING.LIB" "$DEST/licenses/npth-COPYING.LIB"
+cp "$BUILD/libgpg-error-$LIBGPG_ERROR_VER/COPYING.LIB" "$DEST/licenses/libgpg-error-COPYING.LIB"
+cp "$BUILD/libgcrypt-$LIBGCRYPT_VER/COPYING.LIB" "$DEST/licenses/libgcrypt-COPYING.LIB"
+cp "$BUILD/libgcrypt-$LIBGCRYPT_VER/LICENSES" "$DEST/licenses/libgcrypt-LICENSES"
+cp "$BUILD/libassuan-$LIBASSUAN_VER/COPYING.LIB" "$DEST/licenses/libassuan-COPYING.LIB"
+cp "$BUILD/libksba-$LIBKSBA_VER/COPYING.LGPLv3" "$DEST/licenses/libksba-COPYING.LGPLv3"
+cp "$BUILD/libksba-$LIBKSBA_VER/COPYING.GPLv2" "$DEST/licenses/libksba-COPYING.GPLv2"
+cp "$BUILD/npth-$NPTH_VER/COPYING.LIB" "$DEST/licenses/npth-COPYING.LIB"
 cp "$PKG"/patches/* "$DEST/patches/"
 
 # The libraries' licences are in licenses/ (above). The wasix libc is linked
 # in too; its licence files are pinned by tag (the sysroot is a 2025-09-30
 # snapshot of wasix-libc, so this is the nearest earlier tag).
-homescoop_notices_begin "The gpg, gpgv, gpg-agent, gpgconf and gpg-connect-agent wasm modules statically link libgpg-error 1.61, libgcrypt 1.12.4, libassuan 3.0.2, libksba 1.8.1 and npth 1.8 (licences in licenses/, sources in SOURCES.md) and the following."
+homescoop_notices_begin "The gpg, gpgv, gpg-agent, gpgconf and gpg-connect-agent wasm modules statically link the following (sources in SOURCES.md; the licences are in licenses/ too)."
+homescoop_notice "libgpg-error $LIBGPG_ERROR_VER (LGPL-2.1-or-later)" "$DEST/licenses/libgpg-error-COPYING.LIB" -
+homescoop_notice "libgcrypt $LIBGCRYPT_VER (LGPL-2.1-or-later)" "$DEST/licenses/libgcrypt-COPYING.LIB" - "$DEST/licenses/libgcrypt-LICENSES" -
+homescoop_notice "libassuan $LIBASSUAN_VER (LGPL-2.1-or-later)" "$DEST/licenses/libassuan-COPYING.LIB" -
+homescoop_notice "libksba $LIBKSBA_VER (LGPL-3.0-or-later OR GPL-2.0-or-later)" "$DEST/licenses/libksba-COPYING.LGPLv3" - "$DEST/licenses/libksba-COPYING.GPLv2" -
+homescoop_notice "npth $NPTH_VER (LGPL-2.1-or-later)" "$DEST/licenses/npth-COPYING.LIB" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \
@@ -198,7 +204,7 @@ homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files fro
   echo "| --- | --- |"
   echo "| gnupg-$VER.tar.bz2 | \`$SRC_SHA\` |"
   for lib in "${LIBS[@]}"; do
-    read -r name ver sha <<<"$lib"
+    read -r name ver sha _ <<<"$lib"
     echo "| $name-$ver.tar.bz2 | \`$sha\` |"
   done
   echo

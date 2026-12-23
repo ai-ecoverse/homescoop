@@ -13,7 +13,7 @@ It runs on the Python 3.15 series, the one seven's catalog and the
 older Python (homescoop#2431).
 
 It needs slicc-kernel 1.195.29 or later, the floor of the
-`@ai-ecoverse/wasix-python` 3.15.3-7 it depends on: `engines.slicc-kernel`
+`@ai-ecoverse/wasix-python` 3.15.3-9 it depends on: `engines.slicc-kernel`
 says so since 0.13.12-1. 0.13.10-2 still declared 1.104.1, uv's own floor,
 so on a kernel between the two it claimed support its Python doesn't
 (homescoop#2440, homescoop#2441).
@@ -49,6 +49,10 @@ Limits in seven:
   cryptography, PyNaCl or bcrypt from source, also when another package
   pulls them in, and name the `@ai-ecoverse/py-*` package to install
   instead.
+- **Files in `/`:** uv also reads `/pyproject.toml` and `/uv.toml`, as in any
+  parent folder, so one you may not read stops uv with `Permission denied`
+  (`--no-config` skips `/uv.toml`; a `[tool.uv.workspace]` table in your
+  project keeps uv from looking for `/pyproject.toml`).
 - **No git dependencies** (uv spawns git through code that cannot spawn on
   WASI yet), no `uv python install`, no `uv self update`.
 - **File locks are record locks** (since 0.13.1-2, homescoop#706): uv's locks
@@ -79,7 +83,7 @@ Limits in seven:
 `uvx` (since 0.13.1-4, homescoop#771) is the same `uv.wasm` with `tool uvx`
 in front, as upstream's `uvx` binary does: `uvx <command>` and
 `uvx --from <package> <command>` run a package's command in a cached tool
-environment, and `uvx --version` prints `uvx 0.13.15`. Only tools that are
+environment, and `uvx --version` prints `uvx 0.13.16`. Only tools that are
 pure Python (or have a `wasi_0_0_0_wasm32` build) run: ruff, for example,
 ships native wheels and a Rust sdist only, so `uvx ruff` can't install it
 (homescoop#1486).

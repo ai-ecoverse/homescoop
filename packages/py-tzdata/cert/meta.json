@@ -4,13 +4,24 @@
     "@ai-ecoverse/wasix-python"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasix-python@3.14.2-24"
+    "@ai-ecoverse/wasix-python@3.15.3-7"
   ],
   "checklist": [
     "cert/import.mjs: import tzdata from /node_modules/@ai-ecoverse/py-tzdata, found by discovery without PYTHONPATH (no wasix-python dependency: a pure package, accepted under any python)",
-    "cert/tzdata.mjs: zoneinfo with an empty system tzpath reads Europe/Berlin (CEST/CET) and Asia/Kolkata (IST) from the package; fold 0/1 at 2026-10-25 02:30; the TZif file; available_timezones; IANA 2026d",
-    "cert/record.mjs (homescoop#625): the package is PyPI's tzdata-2026.4-py2.py3-none-any.whl: every file in its dist-info RECORD is there with its sha256, none missing and none unlisted, and every .pyc is unchecked-hash on its source; a self-test flips one byte in a copy and must see both the RECORD mismatch and the stale .pyc",
+    "cert/tzdata.mjs: zoneinfo with an empty system tzpath reads Europe/Berlin (CEST/CET) and Asia/Kolkata (IST) from the package; fold 0/1 at 2026-10-25 02:30; the TZif file; available_timezones; IANA 2026f",
+    "cert/record.mjs (homescoop#625): the package is PyPI's tzdata-2026.6-py2.py3-none-any.whl: every file in its dist-info RECORD is there with its sha256, none missing and none unlisted, and every .pyc is unchecked-hash on its source; a self-test flips one byte in a copy and must see both the RECORD mismatch and the stale .pyc",
     "2026.4.0-4 (homescoop#761): a rebuild because scripts/stage-pure-wheel.sh changed (it now takes the python line from sitePackages; output for 3.14 unchanged). CI's host CPython 3.14.2 writes different .pyc bytes than the build behind 2026.4.0-3 (npm-parity drift in the .pyc only; the wheel's files are the same); every spec as before",
-    "2026.4.0-5 (homescoop#1283): staged into the version-neutral lib/python3/site-packages (was lib/python3.14/site-packages) and ships no __pycache__/*.cpython-314.pyc: the package is py3-none and serves 3.14 and 3.15 alike; discovery adds the declared sitePackages for any line. cert/record.mjs: every file is the wheel's and there is no .pyc; every spec as before"
+    "2026.4.0-5 (homescoop#1283): staged into the version-neutral lib/python3/site-packages (was lib/python3.14/site-packages) and ships no __pycache__/*.cpython-314.pyc: the package is py3-none and serves 3.14 and 3.15 alike; discovery adds the declared sitePackages for any line. cert/record.mjs: every file is the wheel's and there is no .pyc; every spec as before",
+    "2026.6.0-1 (homescoop#2848): tzdata 2026.6 (IANA 2026f). cert/tzdata.mjs: 2026-12-15 12:00 UTC is 08:00 CDT -0400 in America/Havana (2026f: Cuba stays on UTC-4) and 07:00 EST -0500 in America/Winnipeg (2026e: Manitoba stays on UTC-5). 2026.4.0-5 gives 07:00 and 06:00 (negatives). The certs run on wasix-python 3.15.3-7"
+  ],
+  "negatives": [
+    {
+      "version": "2026.4.0-5",
+      "specs": [
+        "tzdata.mjs"
+      ],
+      "expect": "\"America/Havana\":\"07:00 CST -0500\",\"America/Winnipeg\":\"06:00 CST -0600\"",
+      "why": "2026d has Cuba back on UTC-5 from 2026-11-01 and Manitoba on UTC-6 (homescoop#2848)"
+    }
   ]
 }

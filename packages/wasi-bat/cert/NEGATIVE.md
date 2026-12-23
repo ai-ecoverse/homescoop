@@ -1,5 +1,25 @@
 # Negative proof (wasi-bat)
 
+## 0.27.0-2: `/name` and `name` (slicc-kernel#2704, 2026-12-22)
+
+wasi-libc drops the leading slash before it chooses a preopened folder, so `/name` and `name` were the same file. The published 0.27.0-1 fails 24 of `cert/root-names.mjs`'s 132 rows and 6 of `cert/root-writes.mjs`'s 8 (slicc-kernel 1.208.0, users enforce, run on `createNodeKernel()`; `cert/meta.json` `negatives` runs them in the browser). From a folder below `/`:
+
+| Command | 0.27.0-1 | Expected |
+| --- | --- | --- |
+| `bat /name` | the working directory's text | the root's |
+| `bat /name`, only in the working directory | its text, rc 0 | No such file or directory, rc 1 |
+| `bat /name`, only in `/` | No such file or directory | its text |
+| `bat /name` (root's, 0600), as a user | the working directory's text | Permission denied |
+| `bat tmp/name` | `/tmp/name`'s text | the working directory's |
+| `BAT_CONFIG_PATH=/name bat --generate-config-file`, `BAT_CACHE_PATH=/name bat cache --build` | written into the working directory, reported as `/name` | written to `/`; for a user, an error and no file |
+| `BAT_CACHE_PATH=tmp/name bat cache --build` | written into `/tmp` | written into the working directory's `tmp` |
+
+### Kernels
+
+The floor is slicc-kernel 1.195.3 since 0.27.0-3 (#2976): the first kernel on which `cert/root-names.mjs` has no wrong row. Older ones let a user leave a folder it may not search through `..` (slicc-kernel#1975), and before 1.95.0 `bat.wasm` started by its path doesn't get `"preopenRoot"`.
+
+As root, a config or cache named `/name` is written to `/` since 0.27.0-2. For a user it is refused, and nothing is written elsewhere.
+
 ## 0.27.0-1
 
 **Date:** 2026-12-05. slicc-kernel 1.167.1 (the browser harness,

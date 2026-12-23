@@ -90,3 +90,7 @@ gawk 5.4.2's ChangeLog: "Fix problems with indirect calls." `cert/checklist.mjs`
 - **5.4.2** prints `0` twice.
 
 `emscripten-no-fork-popen.patch` has 5.4.2's line numbers now and applies with no offset and `-F0`. The patched source is the same as with the old line numbers.
+
+## 5.4.2-2: a current Emscripten and libc (2026-12-23)
+
+gawk is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 5.4.2-1, which fails with `musl-qsort: FAIL bin/gawk.wasm: … musl current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc. `scripts/test/gawk-build.test.mjs` fails on main, where `build.sh` uses emsdk 4.0.23.

@@ -1,6 +1,6 @@
 --- a/src/Compilation/Config.zig
 +++ b/src/Compilation/Config.zig
-@@ -370,6 +370,14 @@
+@@ -366,6 +366,14 @@
          // At this point we would prefer to use our own self-hosted backend,
          // because the compilation speed is better than LLVM. But only do it if
          // we are confident in the robustness of the backend.

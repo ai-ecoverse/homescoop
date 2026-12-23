@@ -12,6 +12,56 @@
     "@ai-ecoverse/wasm-tls-engine@4.2.0-8"
   ],
   "network": "ctx.serve() responder behind the kernel's realm proxy (http_proxy/https_proxy, 127.0.0.1:3128); wasm-tls-engine lets the proxy terminate CONNECT with the kernel CA, which OpenSSL in php verifies through SSL_CERT_FILE. php -S and its clients use loopback directly (no_proxy).",
+  "belowImportFloor": {
+    "slicc.posix_spawn1": "libc's posix_spawn calls it only for a spawn with attributes. PHP's proc_open and libc's popen (exec, system, shell_exec, passthru, popen, mail) pass none, and php.wasm has no other caller, so every spawn goes through proc_spawn3, as in 8.5.13-2 (cert/process.mjs)"
+  },
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.130.2",
+      "why": "a kernel without slicc.posix_spawn1 (1.195.29), and the oldest one the cert's wasm-bash 5.3.0-23 runs on: processes, users, SQLite and encodings",
+      "specs": [
+        "process.mjs",
+        "users.mjs",
+        "sqlite.mjs",
+        "libraries.mjs",
+        "legacy-encodings.mjs"
+      ],
+      "users": "enforce"
+    },
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.120.0",
+      "why": "the engines floor: processes, users and encodings on the kernel's Node entry",
+      "ci": [
+        "node packages/wasix-php/test/floor.mjs --tarball .homescoop-out/package.tgz --kernel \"$HOMESCOOP_CERT_KERNEL\""
+      ]
+    }
+  ],
+  "negatives": [
+    {
+      "version": "8.5.13-2",
+      "specs": [
+        "libraries.mjs"
+      ],
+      "expect": "phpinfo's library versions: zlib 1.3.1, SQLite 3.54.0",
+      "why": "8.5.13-2 links zlib 1.3.1 and SQLite 3.54.0"
+    },
+    {
+      "version": "8.5.13-2",
+      "specs": [
+        "euc-kr.mjs"
+      ],
+      "expect": "EUC-KR c8 41, which is no character, is refused as root: rc 134 Possible integer overflow in memory allocation",
+      "why": "CVE-2025-26519 in the libc of wasix-sysroot 2025.9.30-43: PHP's allocator ends the process"
+    },
+    {
+      "version": "8.5.13-2",
+      "specs": [
+        "legacy-encodings.mjs"
+      ],
+      "expect": "legacy encodings: ISO-8859-1 as root after setlocale(LC_ALL, \"C\")",
+      "why": "before wasix-sysroot 2025.9.30-48, iconv converts only ASCII correctly in the C locale"
+    }
+  ],
   "checklist": [
     "cert/checklist.mjs: php -v is 'PHP 8.5.13 (cli) (built: Nov 17 2026 14:30:51) (NTS)', 'Built by homescoop', Zend Engine v4.5.13 and Zend OPcache v8.5.13 (built: is main/php_version.h's mtime in the release tarball, SOURCE_DATE_EPOCH); php -m lists exactly bcmath, calendar, Core, ctype, date, dom, exif, fileinfo, filter, hash, iconv, json, lexbor, libxml, mbstring, openssl, pcntl, pcre, PDO, pdo_sqlite, Phar, posix, random, Reflection, session, SimpleXML, SPL, sqlite3, standard, tokenizer, uri, xml, xmlreader, xmlwriter, Zend OPcache, zlib; PHP_OS WASI, PHP_OS_FAMILY Unknown, PHP_INT_SIZE 4; php_uname('s') is the kernel's wasi; php --ini names /etc/php and /etc/php/conf.d; php -i's Build System is homescoop's and its Configure Command names no build machine (no --build, no pkg-config paths); -r, a script with arguments, a script on stdin, -R and php -l; exit(7) is rc 7, fatal and parse errors rc 255 with PHP's messages; then json, pcre (with Unicode properties), mbstring, iconv, hash (sha256, crc32b, md5, hmac, xxh3), openssl (sha512, an AES-256-CBC round trip next to OPENSSL_VERSION_TEXT 'OpenSSL 3.5.10 1 Dec 2026', an EC P-384 key from an empty file in the config option, its SHA-384 signature verified), zlib, bcmath, date with Europe/Berlin DST, random (mt_srand(42)'s sequence), ctype, filter, tokenizer, calendar, posix, session, enums, readonly classes and 8.5's pipe operator and array_first/array_last",
     "cert/openssl.mjs (homescoop#1690, #2461): OPENSSL_VERSION_TEXT is 'OpenSSL 3.5.10 1 Dec 2026' and OPENSSL_VERSION_NUMBER 0x305000a0, and php -i's OpenSSL Library Version (the linked libcrypto's OpenSSL_version) and Header Version are the same string (wasix-openssl 3.5.10-1); with no settings, OPENSSL_CONF is the package's etc/openssl.cnf (slicc.commands.php.env), readable and with the shipped text; openssl_pkey_new() gives an RSA 2048 key (default_bits) and an EC secp384r1 key (384 bits), and for each openssl_csr_new with a DN, openssl_csr_sign self-signed with serial 7 and sha256 (default_md: RSA-SHA256, ecdsa-with-SHA256), openssl_x509_parse's subject and issuer, openssl_x509_verify 1 and openssl_x509_check_private_key true; a caller's own OPENSSL_CONF wins, through kernel.run's env (default_bits 1024) and through bash, as a prefix assignment (1536) and exported (1024, seen by php's getenv); a caller's OPENSSL_CONF naming a missing file fails 'no such file'; the config option wins over the default (1536) and over a caller's OPENSSL_CONF (1024), and a missing one fails; a php started by shell_exec inherits the package's OPENSSL_CONF",
@@ -24,13 +74,17 @@
     "cert/fd.mjs (patches/0006): php://fd/1 and php://fd/2 reach stdout and stderr (file_put_contents and fopen); php://fd/-1 fails with 'The file descriptors must be non-negative numbers smaller than 2147483647'; a closed fd 77 fails. (fds from 3 up are the kernel's preopened directories in a WASI program, so a descriptor a shell opens for php isn't checked)",
     "cert/http.mjs (patches/0007): http_proxy and https_proxy are the kernel's 127.0.0.1:3128; file_get_contents over http and https (CONNECT + TLS against the kernel CA) returns the body and HTTP/1.1 200 OK with the server's headers (http_get_last_response_headers); POST with a stream context sends the method, form body, headers and query; a 3-hop redirect is followed and max_redirects 1 stops it ('Redirection limit reached'); 404 is false with its status line, ignore_errors returns a 500's body; a 300000-byte binary body; OpenSSL verifies the kernel's certificate through SSL_CERT_FILE, a cafile with a decoy CA fails 'certificate verify failed' and verify_peer false accepts it; a mixed-case HTTPS:// URL is TLS too (PHP 8.5.13, GHSA-f6gg-rchx-xw8j): it goes through https_proxy and CONNECT, returns the body, and fails 'certificate verify failed' against the decoy CA. The patch's rules: no_proxy example.test, .test, a list with EXAMPLE.test, and * go direct (getaddrinfo for example.test fails), test.example, xample.test and 127.0.0.0/8 don't; a dead http_proxy (127.0.0.1:9) is Connection refused, as is a bare-host:port HTTPS_PROXY; HTTP_PROXY alone is ignored (httpoxy); all_proxy is used; a context proxy wins over the environment; a socks5:// proxy is ignored; loopback (php -S on 127.0.0.1) goes direct through the kernel's no_proxy",
     "cert/server.mjs: php -S 127.0.0.1:18282 with a router script: JSON with $_GET (arrays), $_POST, REQUEST_METHOD and PHP_SAPI cli-server, custom headers; static files as text/plain; charset=UTF-8 and image/svg+xml; a 404 from the router; a PHPSESSID cookie counts visits 1, 2, 3 (session files in /tmp); four concurrent clients all answered; a raw HTTP/1.0 request over stream_socket_client; the server exits when killed",
-    "cert/sqlite.mjs: SQLite 3.54.0 through SQLite3 and PDO (driver sqlite): a database file, prepared inserts with a blob, querySingle, a rolled back delete, json_extract, sqrt (math functions), journal_mode delete (no WAL), an FTS5 MATCH; PDO prepared queries with FETCH_KEY_PAIR, a committed transaction, a PDOException 'no such table'; a 100000-row recursive CTE in :memory:; a second php process reads the committed row",
+    "cert/sqlite.mjs: SQLite 3.55.0 through SQLite3 and PDO (driver sqlite): a database file, prepared inserts with a blob, querySingle, a rolled back delete, json_extract, sqrt (math functions), journal_mode delete (no WAL), an FTS5 MATCH; PDO prepared queries with FETCH_KEY_PAIR, a committed transaction, a PDOException 'no such table'; a 100000-row recursive CTE in :memory:; a second php process reads the committed row",
+    "cert/libraries.mjs (homescoop#2810, #2848): php -i names zlib 1.4 (compiled and linked) and SQLite 3.55.0 (sqlite3 and pdo_sqlite); ZLIB_VERSION, ZLIB_VERNUM 0x1400, SQLite3::version() and PDO's server version agree; THIRD-PARTY-NOTICES.md has a section for each with its version",
+    "cert/legacy-encodings.mjs, legacy encodings, as root and as cone, each in the locale PHP starts in (LC_CTYPE C.UTF-8) and after setlocale(LC_ALL, \"C\"): ISO-8859-1, Shift_JIS and KOI8-R in both directions through iconv and mb_convert_encoding, and Big5 and EUC-KR (iconv reads them, and refuses them as a target with 'Wrong encoding'; mb_convert_encoding does both directions), each to known bytes, over 1 MiB of text, at every length from 1 to 300 characters and through the convert.iconv stream filter; DOMDocument, SimpleXML and XMLReader read an XML document that declares the encoding (text, attribute and 1 MiB of text), and saveXML writes it back. Invalid and cut-off UTF-8, Shift_JIS, Big5 and EUC-KR, alone and after 200000 good bytes: iconv gives false with 'Detected an illegal character' or 'Detected an incomplete multibyte character', mb_check_encoding is false, mb_convert_encoding puts '?' there, and loadXML is false",
+    "cert/euc-kr.mjs (CVE-2025-26519), as root and as cone, in PHP's own locale and after setlocale(LC_ALL, \"C\"): iconv refuses the EUC-KR bytes c8 41 with 'Detected an illegal character'; for 11 lead bytes with every second byte, alone and after 60 good bytes, it gives valid UTF-8 of at most two characters or false with its warning, and the same text as mb_convert_encoding wherever mbstring accepts the sequence",
     "cert/xml.mjs: libxml 2.15.4; DOMDocument with XPath over a namespace (sum 42.5), building and saveXML with an escaped &; SimpleXML with attributes and namespaced children; the xml parser's element handler; XMLReader streaming attributes; XMLWriter escaping and UTF-8; libxml_use_internal_errors with 'Opening and ending tag mismatch'; Dom\\HTMLDocument (Lexbor) parses HTML5 with implied tags and querySelector; Dom\\XMLDocument",
     "cert/users.mjs (users: enforce): root is 0|0|root|/root; kernel.users.add cone is 1000|1000|cone|/home/cone with HOME; cone can't write /root (is_writable false, 'Permission denied') and owns what it writes in /home/cone (1000:1000); umask 027 gives 640, mkdir 0700, chmod 0755 (is_executable), tempnam 600, and coreutils' stat agrees",
     "cert/workflow.mjs (homescoop#1691, users: enforce): as cone, a notes app copied into ~/app (lib/helpers.php through set_include_path and require_once, config.php through require, the classes under src/ through an spl_autoload_register loader) adds and lists notes, run from ~/app and from /tmp, with ids from random_bytes, and lists its autoloaded classes and get_included_files under ~; its data directory (mkdir 0700) and files are cone's (users.json chmod 600); register stores a cost-10 bcrypt hash and login's password_verify accepts the right password and refuses a wrong one (rc 2); password_get_info, password_needs_rehash against PASSWORD_DEFAULT (cost 12), password_algos() only 2y, and the PHP manual's rasmuslerdorf hash verifies; random_bytes of 32 bytes twice differ, 65536 bytes take all 256 values, random_int, Random\\Randomizer over Engine\\Secure (getBytes, shuffleArray), and two php processes draw different bytes; php -B, -R and -E with $argn and $argi in a bash pipe between cat, sort and tr, every PIPESTATUS 0; 20 pcntl_fork children at once, each writing its uid, ppid and random_bytes into ~, all reaped by pcntl_wait with statuses 1 to 20, then pcntl_wait is -1 with PCNTL_ECHILD, no child is left in /proc, and the 20 random_bytes are distinct; a fork 100 array_map levels deep, whose child catches the stack Error and exits 3 and whose parent returns back up; php -a prints 'Interactive shell (-a) requires the readline extension.' with rc 1, through kernel.run and in a terminal; php -S run by cone answers 200 after each request that hits the uncaught stack Error (PHP's message in the page) and after one that catches it, and its log has no RangeError; with the default OPENSSL_CONF and under env -i, an EC P-384 key, a CSR and a self-signed certificate (serial 9, ecdsa-with-SHA256) saved in ~/.ssl (the key 600), openssl_sign and openssl_verify with SHA-384 through file:// paths; without a config (OPENSSL_CONF empty, or naming a missing file) openssl_pkey_new is false with 'configuration file routines::no such file', and the config option makes it work (ecdsa-with-SHA384); the README's paths without a check end php with rc 70 and 'RangeError: Maximum call stack size exceeded', nothing on stdout: print_r of 5000 levels (print_hash), unserialize of 4000 (php_var_unserialize_internal, under unserialize_max_depth's 4096), array_merge_recursive of 5000 string-keyed levels (php_array_merge_recursive) and freeing a 5000-deep array (zend_array_destroy)",
     "cert/licence.mjs: package.json license PHP-3.01 AND Zend-2.0; package/LICENSE has 'The PHP License, version 3.01' and 'The Zend Engine License, Version 2.00'; licenses/ has PHP's, Zend's, libmbfl's, libbcmath's, Lexbor's, uriparser's and libxml2's texts and README.REDIST.BINS; SOURCES.md names php-8.5.13.tar.xz with its sha256; patches/ has all nine patches",
     "cert/notices.mjs: THIRD-PARTY-NOTICES.md has a section with the licence text for PCRE2 (README.REDIST.BINS), libmbfl and libbcmath (LGPL-2.1), timelib, libmagic, Lexbor, uriparser, libavifinfo, zlib, OpenSSL, libxml2, SQLite's blessing and wasix-libc",
-    "cert/heap.mjs (homescoop#1287, slicc-kernel#1172): php.wasm is a threaded bulk-memory module linked with recipe.yaml's wasm.initial-memory; 3 rounds, under SLICC_WASM_BACKTRACE=1, of hello, a 60000-record json_encode/json_decode, a shuffled and sorted range(1, 1000000) with array_flip, 200000 lines through preg_replace, 100000 PDO SQLite inserts, a 40000-element DOM with XPath, a fork child's str_replace over 8 MiB, and a 400000-entry array of arrays: rc 0, the right output, 0 wasm traps; VmSize (polled from /proc/<pid>/status) stays at the initial memory for all but the last, which grows past it through the allocator refresh"
+    "cert/heap.mjs (homescoop#1287, slicc-kernel#1172): php.wasm is a threaded bulk-memory module linked with recipe.yaml's wasm.initial-memory; 3 rounds, under SLICC_WASM_BACKTRACE=1, of hello, a 60000-record json_encode/json_decode, a shuffled and sorted range(1, 1000000) with array_flip, 200000 lines through preg_replace, 100000 PDO SQLite inserts, a 40000-element DOM with XPath, a fork child's str_replace over 8 MiB, and a 400000-entry array of arrays: rc 0, the right output, 0 wasm traps; VmSize (polled from /proc/<pid>/status) stays at the initial memory for all but the last, which grows past it through the allocator refresh",
+    "test/floor.mjs (ci, slicc-kernel 1.120.0, the engines floor, with wasm-bash 5.3.0-20, the last that runs there): cert/process.mjs, cert/users.mjs and cert/legacy-encodings.mjs on the kernel's Node entry, users enforce"
   ],
   "patches": {
     "patches/0001-configure-wasi-host.patch": "configure on a wasi* host defines ZEND_FIBER_UNAVAILABLE instead of failing 'fibers not available on this platform', and sets PHP_OS WASI: cert/fibers.mjs, cert/checklist.mjs (PHP_OS); without it configure stops",

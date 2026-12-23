@@ -8,6 +8,8 @@ Rust 1.98.1), built for wasm32-wasip1-threads. cargo.wasm links, statically:
   linking exception, plus the licenses of the code libgit2 bundles. Its
   full COPYING file follows.
 - SQLite 3.53.2 (via libsqlite3-sys 0.38.1, bundled): public domain.
+- homescoop's path lookup for wasi-libc (scripts/wasi-libc-paths.c):
+  Apache-2.0, https://github.com/ai-ecoverse/homescoop/blob/main/LICENSE
 
 It contains no curl, OpenSSL or C zlib (compression is zlib-rs).
 

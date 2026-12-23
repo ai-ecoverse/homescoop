@@ -13,7 +13,7 @@ can link it. `@ai-ecoverse/wasm-imagemagick-heif` does.
 > patent-encumbered**: depending on where and how you use it, decoding HEVC
 > may need a patent licence. That's why this package is never part of a base
 > set: install it only if you want it. AVIF is decoded by
-> [dav1d](https://code.videolan.org/videolan/dav1d) 1.5.4 (AV1, royalty-free).
+> [dav1d](https://code.videolan.org/videolan/dav1d) 1.5.5 (AV1, royalty-free).
 > There are no encoders (no x265, no aom).
 
 ```bash
@@ -54,7 +54,7 @@ heif-convert --list-decoders
 | --- | --- | --- |
 | libheif 1.23.7 (`lib/libheif.a`) | LGPL-3.0-or-later | `LICENSE` |
 | libde265 1.1.3 (`lib/libde265.a`) | LGPL-3.0-or-later | `LICENSE` |
-| dav1d 1.5.4 (`lib/libdav1d.a`) | BSD-2-Clause | `LICENSE` |
+| dav1d 1.5.5 (`lib/libdav1d.a`) | BSD-2-Clause | `LICENSE` |
 | heif-dec, heif-info, heifio (libheif examples) | MIT | `LICENSE` |
 | zlib, libjpeg-turbo, libpng, Emscripten runtime | see notices | `THIRD-PARTY-NOTICES.md` |
 
@@ -77,7 +77,7 @@ everything you need to relink them against your own build of either library:
   `libslicc_cred.a`), the slicc link flags (`ldflags.txt`, with every
   `--js-library` they name in `js/`) and `relink.sh`.
 
-With Emscripten 4.0.23 (`emcc` on PATH):
+With Emscripten 6.0.9 (`emcc` on PATH):
 
 ```bash
 cd node_modules/@ai-ecoverse/wasm-libheif

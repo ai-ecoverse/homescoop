@@ -1,0 +1,39 @@
+regex: leave the super-linear cache off when its size doesn't fit (homescoop)
+
+0011 doesn't start the cache when the calculation of its size would not fit
+into STRLEN, and leaves poscache_maxiter at 0. The code below it looked only
+at poscache_iter. It now looks at both, so without a size there is no cache.
+This makes a difference only where STRLEN has 32 bits.
+
+Drop this with 0010 and 0011, when perl's own release no longer has this
+code (its main branch has rewritten the cache).
+
+--- a/regexec.c
++++ b/regexec.c
+@@ -9147,7 +9147,7 @@
+                     }
+                 }
+ 
+-                if (reginfo->poscache_iter == 1) {
++                if (reginfo->poscache_maxiter && reginfo->poscache_iter == 1) {
+                     reginfo->poscache_iter--;
+                     /* initialise cache */
+                     const STRLEN size = (reginfo->poscache_maxiter + 7)/8;
+@@ -9169,7 +9169,7 @@
+                     );
+                 }
+ 
+-                if (reginfo->poscache_iter == 0) {
++                if (reginfo->poscache_maxiter && reginfo->poscache_iter == 0) {
+                     /* have we already failed at this position? */
+                     SSize_t offset, mask;
+ 
+@@ -9188,7 +9188,7 @@
+                     ST.cache_offset = offset;
+                     ST.cache_mask   = mask;
+                 }
+-                else
++                else if (reginfo->poscache_maxiter)
+                     reginfo->poscache_iter--;
+             }
+ 

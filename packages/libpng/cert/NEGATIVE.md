@@ -23,3 +23,7 @@ fatal error: 'zlib.h' file not found
 The published 1.6.59-3 also has 30 occurrence(s) of the CI build directory `/tmp/homescoop-work` in lib/libpng16.a, lib/libpng.a (`__FILE__` strings and DWARF), so the bytes depend on where it was built.
 
 1.6.59-4 is built with `-ffile-prefix-map` (the checkout as `/src`, WORK as `/build`, PREFIX as `/prefix`), and host-run strips every wasm module, archive and object with `llvm-objcopy --strip-debug`. The name section stays, and check-no-debug asserts that no other section is lost. The package code is unchanged, so its specs pass on 1.6.59-3 too; the negative is the #908 check.
+
+## 1.6.59-5: zlib 1.4 (homescoop#2810; 2026-12-23)
+
+The library is compiled with wasm-zlib 1.4.0-1's headers. The `cert` job also runs the cert on the published 1.6.59-4, which must fail with `libpng is built with the pinned zlib`: its `pnglibconf.h` has `PNG_ZLIB_VERNUM 0x1310`. The rows that write and read a PNG pass on both.
