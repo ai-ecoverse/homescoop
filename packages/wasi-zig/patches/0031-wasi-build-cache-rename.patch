@@ -1,6 +1,14 @@
 --- a/lib/compiler/Maker/Step/Compile.zig
 +++ b/lib/compiler/Maker/Step/Compile.zig
-@@ -902,7 +902,7 @@
+@@ -1,5 +1,7 @@
+ const Compile = @This();
+ 
++const builtin = @import("builtin");
++
+ const std = @import("std");
+ const Allocator = std.mem.Allocator;
+ const mem = std.mem;
+@@ -902,7 +904,7 @@
          const args_file = "args" ++ Dir.path.sep_str ++ args_hex_hash;
          local_cache_root.handle.access(io, args_file, .{}) catch {
              var af = local_cache_root.handle.createFileAtomic(io, args_file, .{
@@ -9,7 +17,7 @@
                  .make_path = true,
              }) catch |e| return step.fail(maker, "failed creating tmp args file {f}{s}: {t}", .{
                  local_cache_root, args_file, e,
-@@ -917,7 +917,8 @@
+@@ -917,7 +919,8 @@
              // Note we can't clean up this file, not even after build
              // success, because that might interfere with another build
              // process that needs the same file.
