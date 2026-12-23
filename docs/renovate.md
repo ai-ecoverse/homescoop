@@ -302,6 +302,11 @@ other repack is left to a person. So a Go security release needs no hands:
 Renovate opens it at once, and the refresh finishes it.
 `scripts/test/go-toolchain-refresh.test.mjs` runs a bump end to end.
 
+**A Zig bump brings the host compiler's checksums.** wasi-zig and wasi-zig-libc-src
+build with the host Zig of the same version, pinned as `toolchain.zig_sha256_*`. When
+`version:` moves, `refresh-recipe-sha.mjs` takes both sha256 from ziglang.org's
+`index.json`, downloads the archives, and writes the pins only if they match (#2938).
+
 **A bundled source's bump gets the next `-N` too.** When a source that Renovate
 follows in `sources:` or `build.sh` moves against main (ncurses in less, PCRE2 in
 grep, libgcrypt in wasix-gnupg), `refresh-source-meta.mjs` gives the package its

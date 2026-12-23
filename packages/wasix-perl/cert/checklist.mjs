@@ -12,7 +12,7 @@ export default async function (ctx) {
     return r.stdout;
   };
 
-  assert.equal(await perl('print "$^V\\n"'), 'v5.42.0\n');
+  assert.equal(await perl('print "$^V\\n"'), 'v5.42.3\n');
   assert.equal(await perl('use List::Util qw(sum max); use POSIX qw(floor); print sum(1..4), " ", max(3,9,2), " ", floor(2.7), "\\n"'), '10 9 2\n');
   assert.equal(await perl('use Digest::SHA qw(sha256_hex); use MIME::Base64; print sha256_hex("abc"), " ", encode_base64("hi", ""), "\\n"'),
     'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad aGk=\n');
@@ -26,15 +26,15 @@ export default async function (ctx) {
   const P = '/node_modules/@ai-ecoverse/wasix-perl/lib/perl5';
   assert.deepEqual(inc.slice(0, 6), [
     `${P}/wasm32-wasix`, P, `${P}/wasm32-wasix`, `${P}/site_perl`, `${P}/site_perl/wasm32-wasix`,
-    '/usr/lib/perl5/site_perl/5.42.0/wasm32-wasix',
+    '/usr/lib/perl5/site_perl/5.42.3/wasm32-wasix',
   ], inc.join('\n'));
-  assert.ok(inc.includes('/usr/lib/perl5/site_perl/5.42.0'), 'site_perl in @INC');
+  assert.ok(inc.includes('/usr/lib/perl5/site_perl/5.42.3'), 'site_perl in @INC');
   // XS modules may sit in archlib (lib/perl5/wasm32-wasix): both are in @INC.
   assert.match(await perl('require List::Util; print $INC{"List/Util.pm"}, "\\n"'), new RegExp(`^${P}(/wasm32-wasix)?/List/Util\\.pm\\n$`));
   // Static perl: the "not miniperl" marker core modules test before loading XS.
   assert.equal(await perl('print defined &DynaLoader::boot_DynaLoader ? "yes" : "no"'), 'yes');
   assert.equal(await perl('use Cwd; print defined &Cwd::getcwd && Cwd::getcwd() eq "${cwd}" ? "ok" : "no", "\\n"'.replace('${cwd}', cwd)), 'ok\n');
-  assert.equal(await perl('use Config; print "$Config{installsitelib}\\n"'), '/usr/lib/perl5/site_perl/5.42.0\n');
+  assert.equal(await perl('use Config; print "$Config{installsitelib}\\n"'), '/usr/lib/perl5/site_perl/5.42.3\n');
   // Integer printf formats (IVs are 64-bit): XS Data::Dumper and every
   // my_snprintf path. 5.42.0-7 (formats probed on a glibc host: %Ld)
   // panicked with "snprintf buffer overflow" on Dumper(1).
@@ -62,8 +62,8 @@ export default async function (ctx) {
   assert.equal(await perl('use Digest::SHA qw(sha1_hex); print sha1_hex("abc"), "\\n"'), 'a9993e364706816aba3e25717850c26c9cd0d89d\n');
 
   // A pure-Perl module installed into the site dir loads from there.
-  const site = await run(['bash', '-c', 'mkdir -p /usr/lib/perl5/site_perl/5.42.0/HSCert && printf "package HSCert::Site; sub hi { \\"site ok\\" } 1;\\n" > /usr/lib/perl5/site_perl/5.42.0/HSCert/Site.pm && perl -MHSCert::Site -e \'print HSCert::Site::hi(), " ", $INC{"HSCert/Site.pm"}, "\\n"\''], { cwd });
-  assert.equal(site.stdout, 'site ok /usr/lib/perl5/site_perl/5.42.0/HSCert/Site.pm\n', `site install stderr=${site.stderr}`);
+  const site = await run(['bash', '-c', 'mkdir -p /usr/lib/perl5/site_perl/5.42.3/HSCert && printf "package HSCert::Site; sub hi { \\"site ok\\" } 1;\\n" > /usr/lib/perl5/site_perl/5.42.3/HSCert/Site.pm && perl -MHSCert::Site -e \'print HSCert::Site::hi(), " ", $INC{"HSCert/Site.pm"}, "\\n"\''], { cwd });
+  assert.equal(site.stdout, 'site ok /usr/lib/perl5/site_perl/5.42.3/HSCert/Site.pm\n', `site install stderr=${site.stderr}`);
   // PERL5LIB from the caller is prepended.
   const p5 = await run(['bash', '-c', 'mkdir -p /home/p5lib/HSCert && printf "package HSCert::Lib; 1;\\n" > /home/p5lib/HSCert/Lib.pm && PERL5LIB=/home/p5lib perl -MHSCert::Lib -e \'print $INC{"HSCert/Lib.pm"}, "\\n"\''], { cwd });
   assert.equal(p5.stdout, '/home/p5lib/HSCert/Lib.pm\n', `PERL5LIB stderr=${p5.stderr}`);

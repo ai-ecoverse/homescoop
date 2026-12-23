@@ -9,6 +9,7 @@ published as a **packaging revision** `X.Y.Z-N`.
 | First publish of upstream X | `X-1` (e.g. `1.3.1-1`) — **never** a plain `X` |
 | Packaging / rebuild fix, same upstream | `X-N` with N ≥ 2 (e.g. `1.3.1-2`) |
 | New upstream | `Y-1` from the recipe (Renovate + sync) |
+| Final release of an upstream whose prereleases we published | `X-stable.1`, then `X-stable.2` (e.g. websocat's `4.0.0-stable.1`) |
 
 ## Why never publish plain `X.Y.Z`
 
@@ -41,6 +42,15 @@ restarts at `-1` (`7.1.2-35-1` sorts above every `7.1.2-34-9.N`).
 `sync-package-version.mjs --check` accepts exactly that shape and refuses
 `-10` and up, and npm-parity's suggested next revision follows it. npm also
 has the older `7.1.2-31.1`.
+
+A release whose prereleases we have published can't take `-1`: `4.0.0-1` sorts
+**below** `4.0.0-alpha3-9`, because in a semver prerelease a number is lower than
+text. It becomes `4.0.0-stable.1`, then `.2`, `.3` and so on, which sort above
+alpha, beta and rc; the next upstream is back at `-1` (`4.0.1-1`).
+`sync-package-version.mjs` picks it by itself when it moves from a prerelease, and
+npm-parity refuses it when npm has no prerelease of that release (#2965).
+A new prerelease that sorts below ours (`4.0.0-alpha10` after `alpha3`) is
+refused by `sync-package-version.mjs`; its version needs a decision.
 
 If upstream is two-component (e.g. GNU which `2.23`, lcms2 `2.17`),
 `sync-package-version.mjs` **pads** to a three-part npm base (`2.23.0-1`).
@@ -243,6 +253,9 @@ node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash@5.3.0-29        #
 node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash@5.3.0-29 --yes
 node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash @ai-ecoverse/wasm-sed --placeholders --yes
 ```
+
+Without `--yes` it only prints what it would do. Read that first, then run it
+again with `--yes`.
 
 pnpm passes over versions younger than a day and prefers one that isn't
 deprecated. With a fix from today and every older version deprecated, only the

@@ -411,13 +411,16 @@ d_suidsafe='undef'
 libswanted='m pthread wasi-emulated-getpid wasi-emulated-process-clocks wasi-emulated-mman'
 
 # Site lib for CPAN (baked into @INC — avoid fragile PERL5LIB+HOME)
-sitelib='/usr/lib/perl5/site_perl/5.42.0'
-sitearch='/usr/lib/perl5/site_perl/5.42.0/wasm32-wasix'
-sitelibexp='/usr/lib/perl5/site_perl/5.42.0'
-sitearchexp='/usr/lib/perl5/site_perl/5.42.0/wasm32-wasix'
+sitelib='/usr/lib/perl5/site_perl/@VERSION@'
+sitearch='/usr/lib/perl5/site_perl/@VERSION@/wasm32-wasix'
+sitelibexp='/usr/lib/perl5/site_perl/@VERSION@'
+sitearchexp='/usr/lib/perl5/site_perl/@VERSION@/wasm32-wasix'
 # Also allow ~/.local/share/perl5 via installsitelib path users can mkdir
-installsitelib='/usr/lib/perl5/site_perl/5.42.0'
-installsitearch='/usr/lib/perl5/site_perl/5.42.0/wasm32-wasix'
+installsitelib='/usr/lib/perl5/site_perl/@VERSION@'
+installsitearch='/usr/lib/perl5/site_perl/@VERSION@/wasm32-wasix'
+d_inc_version_list='define'
+inc_version_list='5.42.0/wasm32-wasix 5.42.0'
+inc_version_list_init='"5.42.0/wasm32-wasix","5.42.0",0'
 
 # WASM32 sizes (match wasi-sdk / wasix)
 charsize='1'
