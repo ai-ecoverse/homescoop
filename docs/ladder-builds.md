@@ -41,7 +41,7 @@ rebuilds when it changes.
 
 Everything CI does is in [`.github/workflows/ladder-build.yml`](../.github/workflows/ladder-build.yml),
 except for two files that publish nothing: `wasi-pnpm-cargo-test.yml` runs the patched pnpm crates' own tests (below),
-and the weekly `renovate-audit.yml` only checks Renovate's pins and files an issue ([renovate.md](renovate.md)).
+and the daily `renovate-audit.yml` only checks Renovate's pins and files an issue ([renovate.md](renovate.md)).
 npm trusted publishing is bound to that file name (`fledgling.workflow`,
 and the provenance check's `PUBLISH_WORKFLOWS` in
 `scripts/cert-review/repack-input.mjs`), so there is one publishing file and nothing to
@@ -710,7 +710,7 @@ scripts/
   host-run.sh      # npm deps → build.sh → npm pack
 .github/workflows/
   ladder-build.yml # everything but the audit: selective PR builds, the pipeline, OIDC publish
-  renovate-audit.yml # weekly: can Renovate follow every pin?
+  renovate-audit.yml # daily: can Renovate follow every pin?
 ```
 
 ## Higher rungs

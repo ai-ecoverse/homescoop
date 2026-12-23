@@ -1,6 +1,6 @@
 --- file.c
 +++ file.c
-@@ -5385,6 +5385,13 @@
+@@ -5386,6 +5386,13 @@
      struct timeval time;
  
      op[1] = op1 = NUM2INT(operation);
@@ -14,7 +14,7 @@
      GetOpenFile(obj, fptr);
      op[0] = fptr->fd;
  
-@@ -5402,7 +5409,11 @@
+@@ -5403,7 +5410,11 @@
              if (op1 & LOCK_NB) return Qfalse;
  
              time.tv_sec = 0;
@@ -28,7 +28,7 @@
              continue;
 --- io.c
 +++ io.c
-@@ -11558,6 +11558,23 @@
+@@ -11654,6 +11654,23 @@
      arg.cmd = cmd;
      arg.narg = narg;
  

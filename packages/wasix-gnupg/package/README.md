@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasix-gnupg`
 
-GnuPG 2.4 for the slicc wasm realm (WASIX): `gpg` (also `gpg2`), `gpgv`,
+GnuPG 2.5 for the slicc wasm realm (WASIX): `gpg` (also `gpg2`), `gpgv`,
 `gpg-agent`, `gpgconf` and `gpg-connect-agent`. libgpg-error, libgcrypt,
 libassuan, libksba and npth are linked in statically.
 
@@ -21,6 +21,22 @@ git config --global gpg.program gpg && git commit -S -m signed
   `--pinentry-mode loopback` and asks on the terminal (`/dev/tty`), also
   when git runs it with its stdio piped. Without a terminal (the agent's
   `bash` tool), use unprotected keys or `--batch --passphrase-fd`.
+
+## 2.5.25-1
+
+GnuPG ended its 2.4 series on 30 June 2026, so this version moves to 2.5, the stable series. Your keys and settings carry over.
+
+**Before you update**, check whether one of these applies to you. GnuPG 2.5 no longer does them. You can go back to 2.4.9-18 with the same `~/.gnupg`: install that version as root, then run `gpgconf --kill gpg-agent`, so that the 2.5 agent stops too.
+
+- **secp256k1 keys:** 2.5 can't decrypt messages encrypted to a secp256k1 key, or encrypt to one (`Unknown algorithm`). Signing with such a key works. If you have one, decrypt what you still need with 2.4.9-18 first.
+- **Some RSA secret keys made by other programs:** 2.5 can't import a key whose two primes are in the other order. It says `Bad secret key` and stops, so keys after it in the same file aren't imported either. Import the file with 2.4.9-18 and sign or decrypt something with the key once: from then on it works in 2.5. Backups that contain such a key have to be restored with 2.4.9-18, too.
+- **Clear-text signatures made with `--not-dash-escaped`** are reported as `BAD signature`. To check one, add `--compatibility-flags allow-not-dash-escaped`.
+
+What else is different:
+
+- **Signatures carry a short note**, for example `manu=2,2.5+1.12,0,0`: made by GnuPG 2.5 with libgcrypt 1.12. The last two numbers stand for the CPU and the operating system, and are 0 (unknown) in this package. To leave the note out, put `compatibility-flags no-manu` in `~/.gnupg/gpg.conf`.
+- **Decrypting with `-o FILE`** needs write access to FILE's folder, not just to FILE. If FILE is a symbolic link, the decrypted file replaces the link.
+- **Kyber and v6 keys** are new, and older versions can't use them. With a v6 key in your keyring, `gpg -k` fails in older versions. They also don't find about 1 in 85 of the Ed448 signing keys made with 2.5; the key is still there and works again in 2.5.
 
 ## 2.4.9-18
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 /**
  * Sync scripts/ci-certified.json → renovate.json matchFileNames for the
- * CI-certified automerge rule, and every `builder: retired` recipe → the rule
- * that turns Renovate off for it (retired recipes are built, if at all, by
- * their own workflows from pinned sources; a recipe bump would build nothing).
+ * CI-certified automerge rule, and every `builder: retired` recipe →
+ * ignorePaths (retired recipes are built, if at all, by their own workflows
+ * from pinned sources; a bump would build nothing).
  * Run after adding a package to ci-certified.json or retiring a recipe.
  *
  *   node scripts/sync-ci-certified-renovate.mjs
@@ -35,17 +35,8 @@ const retired = readdirSync(join(root, 'packages'))
   })
   .sort()
   .map((p) => `packages/${p}/**`);
-const RETIRED = 'Retired recipes (builder: retired)';
-renovate.packageRules = renovate.packageRules.filter(
-  (r) => !String(r.description || '').startsWith(RETIRED),
-);
-if (retired.length) {
-  renovate.packageRules.push({
-    description: `${RETIRED}: no Renovate PRs for any file in their package directory (recipe pins, Cargo.toml, go.mod). They are built, if at all, by their own workflows from pinned sources (e.g. wasi-rustc-stable.yml), so a recipe bump builds nothing. Synced by scripts/sync-ci-certified-renovate.mjs.`,
-    matchFileNames: retired,
-    enabled: false,
-  });
-}
+const inPackage = /^packages\/[^/*]+\/\*\*$/;
+renovate.ignorePaths = [...renovate.ignorePaths.filter((p) => !inPackage.test(p)), ...retired];
 writeFileSync(renovatePath, `${JSON.stringify(renovate, null, 2)}\n`);
 console.log(
   files.length

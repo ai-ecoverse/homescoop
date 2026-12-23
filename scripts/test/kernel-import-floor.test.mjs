@@ -81,6 +81,8 @@ test('the committed table: slicc.posix_spawn1 needs slicc-kernel 1.195.29, and t
   assert.throws(() => parseTable(JSON.stringify([{ ...row, kernel: '1.2.3-1' }])), /not a release version/);
   assert.throws(() => parseTable(JSON.stringify([{ ...row, why: '' }])), /why must be a non-empty string/);
   assert.throws(() => parseTable(JSON.stringify([{ ...row, issue: 1 }])), /has the keys/);
+  assert.deepEqual(parseTable(JSON.stringify([{ ...row, mode: 'kernel' }])), [{ ...row, mode: 'kernel' }]);
+  assert.throws(() => parseTable(JSON.stringify([{ ...row, mode: 'glue' }])), /mode is "glue", not "kernel"/);
 });
 
 test('the import reader agrees with V8 on a hand-built module with function, table, memory and global imports', () => {
@@ -90,7 +92,7 @@ test('the import reader agrees with V8 on a hand-built module with function, tab
     [...str('env'), ...str('g'), 3, 0x7f, 0],
   ];
   const buf = wasm([WRITE, SPAWN], extra);
-  const v8 = WebAssembly.Module.imports(new WebAssembly.Module(buf)).map((i) => ({ module: i.module, name: i.name }));
+  const v8 = WebAssembly.Module.imports(new WebAssembly.Module(buf)).map(({ module, name, kind }) => ({ module, name, kind }));
   assert.deepEqual(wasmImports(buf), v8);
   assert.equal(v8.length, 5);
   assert.equal(wasmKind(buf), 'module');
@@ -291,6 +293,18 @@ test('wasm-bash declares both imports it can run without, and its cert runs it o
   assert.equal(run(null).problems.length, 2);
 });
 
+test('an import with a floor in kernel mode only, env.__syscall_pipe2, asks nothing of engines.slicc-kernel', (t) => {
+  assert.deepEqual(
+    loadTable().filter((e) => e.mode).map(({ name, kernel, mode }) => ({ name, kernel, mode })),
+    [{ name: '__syscall_pipe2', kernel: '1.209.3', mode: 'kernel' }],
+  );
+  for (const engines of [undefined, '>=1.130.2']) {
+    const r = run(stage(join(scratch(t), 'x'), { engines, imports: [WRITE, ['env', '__syscall_pipe2']] }));
+    assert.equal(r.status, 0, `${engines}: ${r.stdout}${r.stderr}`);
+    assert.match(r.stdout, /^kernel-import-floor: PASS .* none imports a pair in scripts\/kernel-import-floors\.json$/m);
+  }
+});
+
 test('a package with no listed import passes whatever its engines', (t) => {
   for (const engines of [undefined, '>=1.0.0', '*', '>=1.195.0 <2', 'latest']) {
     const r = run(stage(join(scratch(t), 'x'), { engines, imports: [WRITE] }));
@@ -320,7 +334,7 @@ test('NEGATIVE: the packed tarball is read the same way, and a module whose impo
   assert.deepEqual(check({ manifest: {}, modules: [], table: loadTable() }).problems, []);
 });
 
-const FILES = ['host-run.sh', 'build-common.sh', 'read-recipe.mjs', 'recipe-env.mjs', 'check-exact-pins.mjs', 'gate.mjs', 'sync-package-version.mjs', 'check-package-meta.mjs', 'shim-notice.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json', 'check-no-debug.mjs', 'check-no-debug-allowlist.txt', 'check-slicc-cred.mjs', 'command-modes.mjs', 'kernel-import-floor.mjs', 'kernel-import-floors.json', 'cert-kernel-floor.mjs'];
+const FILES = ['host-run.sh', 'build-common.sh', 'read-recipe.mjs', 'recipe-env.mjs', 'check-exact-pins.mjs', 'gate.mjs', 'sync-package-version.mjs', 'check-package-meta.mjs', 'shim-notice.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json', 'check-no-debug.mjs', 'check-no-debug-allowlist.txt', 'check-slicc-cred.mjs', 'command-modes.mjs', 'kernel-import-floor.mjs', 'kernel-import-floors.json', 'kernel-mode-imports.mjs', 'kernel-mode-imports.json', 'cert-kernel-floor.mjs'];
 
 function hostRun(t, engines) {
   const dir = scratch(t);
@@ -352,6 +366,7 @@ test('NEGATIVE: host-run.sh fails a build whose packed command imports slicc.pos
   const good = hostRun(t, '>=1.195.29');
   assert.equal(good.status, 0, good.stdout + good.stderr);
   assert.match(good.stdout, /^kernel-import-floor: PASS @ai-ecoverse\/homescoop-test-not-published@1\.2\.3-1: of 1 wasm module\(s\), 1 import slicc\.posix_spawn1/m);
+  assert.match(good.stdout, /^kernel-mode-imports: PASS @ai-ecoverse\/homescoop-test-not-published@1\.2\.3-1: no Emscripten programs$/m);
 });
 
 test('host-run.sh runs the gate on package.tgz in the repack path too, before it reports the tarball', () => {

@@ -92,7 +92,7 @@ When the upstream moves, `sync-package-version.mjs <pkg> --write` sets
 - each replacement and each kept match is logged to stderr.
 
 A stale `homescoop.upstream` is repaired even when `version` already
-matches the recipe. An allowed spelling (`10.6p1` for 10.6.0) or padding
+matches the recipe. An allowed spelling (`10.6p2` for 10.6.0) or padding
 (`3.0` for 3.0.0) is not a move: sync leaves it and the text alone.
 
 `package.json` is edited in place (one line per field) rather than
@@ -118,7 +118,7 @@ The allow-list is `scripts/package-meta-versions.json`:
 {
   "historical": ["since", "before", "until"],
   "leads": { "*": ["slicc-kernel ≥ "], "libheif": ["libde265 ", "dav1d "] },
-  "spellings": { "wasix-openssh": { "10.6.0": "10.6p1" } }
+  "spellings": { "wasix-openssh": { "10.6.0": "10.6p2" } }
 }
 ```
 
@@ -230,6 +230,28 @@ re-release is still in flight; an entry that is already exact fails.
 Moving a pin is a packaging-only release (`X-N+1`): set `repack.from` in
 the recipe so the published tarball is reused byte for byte
 ([ladder-builds.md](ladder-builds.md#packaging-only-repack)).
+
+## Deprecating old versions
+
+After a security fix, deprecate the older versions with the script, never with a
+bare `npm deprecate`
+([#2947](https://github.com/ai-ecoverse/homescoop/issues/2947)):
+
+```bash
+npm ci
+node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash@5.3.0-29        # what it would do
+node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash@5.3.0-29 --yes
+node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash @ai-ecoverse/wasm-sed --placeholders --yes
+```
+
+pnpm passes over versions younger than a day and prefers one that isn't
+deprecated. With a fix from today and every older version deprecated, only the
+empty `0.0.0` was left, so `pnpm add @ai-ecoverse/wasm-git` installed that as
+its bash. The script therefore waits until the fix is a day old, deprecates the
+placeholders first, and afterwards checks with pnpm that the package and
+everything of ours that depends on it still install; if not, it takes the change
+back. It writes through `npm-2fa`, which only the maintainer's Mac has. Versions
+in `scripts/deprecate-keep.json` are never touched.
 
 ## Cleaning up historical plain versions
 

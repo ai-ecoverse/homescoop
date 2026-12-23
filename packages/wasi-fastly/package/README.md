@@ -7,7 +7,7 @@ through `slicc.commands.fastly.imports`) sends its HTTP requests through the
 kernel's network and sets the modes of its config files.
 
 `bin/fastly.wasm` is built by homescoop from Fastly's source (v17.3.0,
-commit `ad78ade`) with Go 1.27.3 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
+commit `ad78ade`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
 -trimpath`) and upstream's release ldflags, then `wasm-opt -Oz`, so it is not
 an upstream release. The patches:
 

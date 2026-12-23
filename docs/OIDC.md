@@ -18,7 +18,8 @@ A former `release.yml` (metadata-only republish) was retired; use
 
 ## One-time setup
 
-1. Stubs: `npm run reserve` (publish token).
+1. Stubs: `npm run reserve` (publish token). It prints the command that
+   deprecates each stub; run it after the package's first real release.
 2. `npm login` with 2FA (bypass-2FA GATs cannot run `npm trust`).
 3. `npm run trust` (or `FLEDGLING_OTP_SECRET=… npm run trust`).
 4. Optional: `SLICC_CONE_CONFIG` / `SLICC_SECRETS_ENV` repo secrets for the cone.

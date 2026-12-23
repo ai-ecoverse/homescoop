@@ -42,7 +42,7 @@ the cache on its first run; after a later change, run `bat cache --build`.
 `--no-custom-assets` ignores them. Without `$HOME`, the home directory
 is the user's `/etc/passwd` entry (from `$USER`), as on Linux.
 
-Certified on slicc-kernel 1.167.1 with users enforced: highlighting, styles,
+Certified on slicc-kernel 1.208.0 with users enforced: highlighting, styles,
 line ranges, stdin, errors, the "IO circle" check (`bat f >> f` is refused),
 paging falling back to stdout, the config file, custom syntaxes and the
 cache bat builds for them, the

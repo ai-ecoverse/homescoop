@@ -68,6 +68,9 @@ esac
 SDK="$WORK/wasi-sdk-$WASI_SDK"
 HOMESCOOP_WASI_SDK_VERSION="$WASI_SDK" HOMESCOOP_WASI_SDK_SHA="$WASI_SDK_SHA" \
   bash "$ROOT/scripts/install-wasi-sdk.sh" "$SDK"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$SDK" "$TARGET" \
+  "$SYSROOT/lib/rustlib/$TARGET/lib/self-contained/libc.a" "rust-$RUST" "$WORK/wasi-uv-libc"
+cp "$WORK/wasi-uv-libc/libc.a" "$TC/lib/rustlib/$TARGET/lib/self-contained/libc.a"
 export CC_wasm32_wasip1_threads="$SDK/bin/clang" AR_wasm32_wasip1_threads="$SDK/bin/llvm-ar"
 export CFLAGS_wasm32_wasip1_threads="--target=$TARGET --sysroot=$SDK/share/wasi-sysroot -Wno-deprecated"
 
@@ -110,6 +113,8 @@ echo "== wasi-uv: cargo build --bin uv ($TARGET, Rust $RUST with patched std)"
 )
 WASM="$SRC_DIR/target/$TARGET/release/uv.wasm"
 test -f "$WASM"
+grep -qaF /proc/self/cwd "$WASM" \
+  || { echo "wasi-uv: uv.wasm did not link $WORK/wasi-uv-libc/libc.a" >&2; exit 1; }
 
 DEST="$HOMESCOOP_PKG/package"
 mkdir -p "$DEST/bin"
@@ -123,9 +128,10 @@ echo "== wasi-uv: wasm-opt $before → $(wc -c <"$DEST/bin/uv.wasm" | tr -d ' ')
 
 homescoop_stage_licenses "$SRC_DIR/LICENSE-MIT" "$SRC_DIR/LICENSE-APACHE"
 
-homescoop_notices_begin "uv.wasm (astral-sh/uv, MIT OR Apache-2.0, see LICENSE, with homescoop's patches; homescoop's crates/wasix-command, MIT OR Apache-2.0) statically links these crates, Rust's standard library (with homescoop's rust/ patch) and wasi-libc. Crates under homescoop-crates/ are the crates.io releases named, with homescoop's patches (packages/wasi-uv/crates/)."
+homescoop_notices_begin "uv.wasm (astral-sh/uv, MIT OR Apache-2.0, see LICENSE, with homescoop's patches; homescoop's crates/wasix-command, MIT OR Apache-2.0) statically links these crates, Rust's standard library (with homescoop's rust/ patch) and wasi-libc (with homescoop's path lookup). Crates under homescoop-crates/ are the crates.io releases named, with homescoop's patches (packages/wasi-uv/crates/)."
 HOMESCOOP_CARGO_ARR=(env RUSTC_BOOTSTRAP=1 "${CARGO[@]}")
 HOMESCOOP_CARGO=HOMESCOOP_CARGO_ARR homescoop_notice_rust "$SRC_DIR" "$TARGET" "$RUST" --root uv
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)" "$HOMESCOOP_ROOT/LICENSE" -
 
 if strings "$DEST/bin/uv.wasm" | grep -E '/Users/|/home/runner/|/var/folders/|/private/(tmp|var)/' >/dev/null; then
   echo "homescoop: host path leaked into uv.wasm" >&2

@@ -1,3 +1,13 @@
+## libraries.mjs, stdlib.mjs and sysroot.mjs: 3.15.3-7 links SQLite 3.54.0, zlib 1.3.1, xz 5.8.4 and wasix-sysroot -47 (3.15.3-8; homescoop#2848, #2810; 2026-12-22)
+
+npm `@ai-ecoverse/wasix-python@3.15.3-7` (sha256 `6a8f5de2…`) with wasm-bash 5.3.0-10 and wasm-coreutils 9.12.0-4, on slicc-kernel 1.195.29's Node entry (users enforce, as root):
+
+- **`cert/libraries.mjs`:** `python.wasm links SQLite 3.54.0, zlib 1.3.1 (header 1.3.1), xz 5.8.4, bzip2 1.0.8`, where 3.15.3-8 has 3.55.0, 1.4 and 5.8.5. `cert/meta.json` `negatives` runs this row in CI. SQLite 3.55.0 is the release that fixes CVE-2026-156327 to -156335; no spec feeds python an input for them.
+- **`cert/stdlib.mjs`:** `zlib.ZLIB_RUNTIME_VERSION` is `1.3.1`, not `1.4`.
+- **`cert/sysroot.mjs`:** both binaries' `slicc.libc` section is `wasix-sysroot 2025.9.30-47`, not build.sh's `2025.9.30-48`.
+
+`test/libraries.mjs` runs 3.15.3-7 itself, as the other side of each exchange. Its rows are coverage: 3.15.3-7 reads and writes the same data, and its python.wasm passes the same tests of CPython's.
+
 ## loop-alarm.mjs, loop-sigint.mjs and loop-sigterm.mjs: 3.15.3-6's busy loops never run a signal handler (3.15.3-7; homescoop#1634; 2026-12-21)
 
 npm `@ai-ecoverse/wasix-python@3.15.3-6` (sha256 `f87dbaf3…`) with wasm-bash 5.3.0-10 and wasm-coreutils 9.12.0-4, on slicc-kernel 1.206.0's Node entry (users enforce, as root). Its command entries set no `loopSignals`, so the kernel runs `python.wasm` unchanged and a signal waits for the loop's next WASI call, which `while True: pass` never makes. Each spec fails at its first row, after its 10 s limit:
