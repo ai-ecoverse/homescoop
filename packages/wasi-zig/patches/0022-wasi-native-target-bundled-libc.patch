@@ -1,6 +1,6 @@
 --- a/lib/std/zig/LibCDirs.zig
 +++ b/lib/std/zig/LibCDirs.zig
-@@ -46,7 +46,11 @@
+@@ -37,7 +37,11 @@
  
      // If linking system libraries and targeting the native abi, default to
      // using the system libc installation.
