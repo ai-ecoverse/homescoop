@@ -55,6 +55,10 @@ export default async function (ctx) {
   const { run, write, assert } = ctx;
   await write('/tmp/exec_environ.py', SCRIPT);
   const wrong = [];
+  const kernel = parse((await run(['env', '-0'], { cwd: '/tmp', env: START })).stdout);
+  assert.ok(kernel.PATH && kernel.HOME && kernel.USER, `the kernel sets PATH, HOME and USER: ${Object.keys(kernel).join(' ')}`);
+  const FILLED_IN_BY_ENV = new Set(['PWD', 'LANG', '_']);
+  const kept = (seen, want) => Object.keys(seen).filter((key) => !FILLED_IN_BY_ENV.has(key) && !(key in want) && seen[key] === kernel[key]);
   let rows = 0;
   for (const fork of [false, true]) {
     const binary = fork ? 'python-fork.wasm' : 'python.wasm';
@@ -72,10 +76,10 @@ export default async function (ctx) {
       const row = `${binary}: ${name}, ${state}`;
       if (r.status !== 0) wrong.push(`${row}: rc=${r.status} ${r.stderr}`);
       else if (JSON.stringify(mine(seen)) !== JSON.stringify(mine(want))) wrong.push(`${row}: the new program got ${JSON.stringify(mine(seen))}, not ${JSON.stringify(mine(want))}`);
-      else if ((given || state === 'cleared') && Object.keys(seen).some((key) => key !== 'PWD' && !(key in want))) wrong.push(`${row}: also ${Object.keys(seen).join(' ')}`);
-      else if (!given && state !== 'cleared' && !(seen.PATH && seen.HOME)) wrong.push(`${row}: PATH or HOME is missing: ${Object.keys(seen).join(' ')}`);
+      else if ((given || state === 'cleared') && kept(seen, want).length) wrong.push(`${row}: also python's own ${kept(seen, want).join(' ')}`);
+      else if (!given && state !== 'cleared' && (seen.HOME !== kernel.HOME || seen.USER !== kernel.USER || !seen.PATH)) wrong.push(`${row}: HOME, USER or PATH is not python's: ${seen.HOME} ${seen.USER} ${seen.PATH}`);
     }
   }
   assert.deepEqual(wrong, [], `${wrong.length} of ${rows} rows\n${wrong.join('\n')}`);
-  console.log(`exec-environ: ${rows} rows on python.wasm and python-fork.wasm: ${[...BARE, ...FORKS].join(', ')} subprocess and posix_spawn(..., None) start the new program with os.environ as it is, a changed, an added and a deleted variable included, and with nothing after os.environ.clear(); ${GIVES.join(', ')} and spawnve with the mapping they are given`);
+  console.log(`exec-environ: ${rows} rows on python.wasm and python-fork.wasm: ${[...BARE, ...FORKS, 'subprocess'].join(', ')} and posix_spawn(..., None) start the new program with os.environ as it is, a changed, an added and a deleted variable included, and with nothing after os.environ.clear(); ${GIVES.join(', ')} and spawnve with the mapping they are given`);
 }
