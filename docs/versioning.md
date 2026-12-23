@@ -244,6 +244,9 @@ node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash@5.3.0-29 --yes
 node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash @ai-ecoverse/wasm-sed --placeholders --yes
 ```
 
+Without `--yes` it only prints what it would do. Read that first, then run it
+again with `--yes`.
+
 pnpm passes over versions younger than a day and prefers one that isn't
 deprecated. With a fix from today and every older version deprecated, only the
 empty `0.0.0` was left, so `pnpm add @ai-ecoverse/wasm-git` installed that as
