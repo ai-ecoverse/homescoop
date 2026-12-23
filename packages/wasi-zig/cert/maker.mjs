@@ -1,9 +1,10 @@
 const LIB = '/node_modules/@ai-ecoverse/wasi-zig/lib';
 const LIMIT_S = 600;
 const LIMIT_MIB = 2048;
+const PROBE = 'm=0; for d in /proc/[0-9]*; do read -r c < $d/comm || continue; [ "$c" = zig ] || continue; while read -r k v u; do [ "$k" = VmSize: ] && [ $v -gt $m ] && m=$v; done < $d/status; done 2>/dev/null; echo $m';
 
 export default async function (ctx) {
-  const { run, write, read, assert, addUser } = ctx;
+  const { run, write, read, readBytes, assert, addUser } = ctx;
   const ida = await addUser({ name: 'ida' });
   const H = '/home/ida';
   const L = `${H}/lib`;
@@ -12,17 +13,18 @@ export default async function (ctx) {
   const sh = (cmd) => run(['bash', '-c', cmd], { cwd: H, user: 'ida' });
   const compiled = async () => (await sh('shopt -s nullglob; set -- .cache/zig/o/*/maker.wasm; echo $#')).stdout.trim();
   const init = async (tag, env = '', limitS = LIMIT_S) => {
-    const start = await sh(`mkdir ${tag} && cd ${tag} && bash -c 'HOMESCOOP_WASM_PEAK=${H}/${tag}.peak ${env} zig init --minimal >../${tag}.out 2>../${tag}.err; echo $? > ../${tag}.rc' </dev/null >/dev/null 2>&1 &`);
+    const start = await sh(`mkdir ${tag} && cd ${tag} && bash -c '${env} zig init --minimal >../${tag}.out 2>../${tag}.err; echo $? > ../${tag}.rc' </dev/null >/dev/null 2>&1 &`);
     assert.equal(start.status, 0, `${tag}: start: ${out(start)}`);
     const t0 = Date.now();
+    let memory = 0;
     for (;;) {
       await new Promise((r) => setTimeout(r, 250));
+      memory = Math.max(memory, Math.round(Number((await sh(PROBE)).stdout.trim() || 0) / 1024));
       const s = (Date.now() - t0) / 1000;
       if ((await sh(`[ -s ${tag}.rc ] && echo y`)).stdout.trim() === 'y') {
         const file = async (ext) => (await read(`home/ida/${tag}.${ext}`)) ?? '';
-        const [, memory] = (await file('peak')).trim().split(' ').map((n) => Math.round(Number(n) / 1048576));
         const r = { status: Number(await file('rc')), stdout: await file('out'), stderr: await file('err'), s, memory, compiled: await compiled() };
-        console.log(`maker: ${tag} rc ${r.status} in ${s.toFixed(1)} s, zig's memory ${memory ?? '?'} MiB, ${r.compiled} compiled maker(s) in the cache`);
+        console.log(`maker: ${tag} rc ${r.status} in ${s.toFixed(1)} s, zig's memory up to ${memory} MiB, ${r.compiled} compiled maker(s) in the cache`);
         return r;
       }
       assert.ok(s < limitS, `${tag}: no exit within ${limitS} s`);
@@ -48,9 +50,11 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `0032 with a maker of another zig version (its digest has the version in it), zig compiles its own: ${out(r)}`);
   assert.equal(r.compiled, '1', `0032 into the cache: ${out(r)}`);
   assert.equal(await named('otherversion'), 'otherversion', '0032 which works the same');
-  assert.ok(r.memory > 0 && r.memory <= LIMIT_MIB, `0032 the compile stays within ${LIMIT_MIB} MiB: ${r.memory} MiB`);
-  r = await sh(`for f in .cache/zig/o/*/maker.wasm; do cmp $f ${LIB}/prebuilt/tools/maker.wasm && echo the same; stat -c %s $f; done`);
-  console.log(`maker: compiled in the kernel, compared with the prebuilt one: ${`${r.stdout}${r.stderr}`.trim().split('\n').join(', ')}`);
+  assert.ok(r.memory > 256, `the whole zig process is measured while it compiles, not only LLVM's malloc: ${r.memory} MiB`);
+  assert.ok(r.memory <= LIMIT_MIB, `0032 the compile stays within ${LIMIT_MIB} MiB: ${r.memory} MiB`);
+  const own = (await sh('echo .cache/zig/o/*/maker.wasm')).stdout.trim();
+  const [here, shipped] = [await readBytes(`home/ida/${own}`), await readBytes(`${LIB}/prebuilt/tools/maker.wasm`.slice(1))];
+  console.log(`maker: the one compiled in the kernel (${here?.length} bytes) and the prebuilt one (${shipped?.length} bytes) are ${here && shipped && here.equals(shipped) ? 'identical' : 'different'}`);
 
   await write(`${T}/maker.files`, files);
   r = await sh('truncate -s 1000 lib/prebuilt/tools/maker.wasm');

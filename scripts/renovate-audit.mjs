@@ -77,7 +77,6 @@ export const NOT_TRACKED = {
   '*/toolchain.wasix_sysroot': 'our own package; its builder moves the pin',
   '*/toolchain.zig': 'the cross-compiler of two small native modules, moved by hand',
   'boxedwine/toolchain.emsdk_release': 'the hash of the tracked toolchain.emsdk',
-  'wasi-zig/toolchain.libc-src': 'our own wasi-zig-libc-src; build.sh refuses one of another Zig version',
   'kido/toolchain.rust': 'the Rust that built kido-wasm\'s own release',
   'kido-guest-agent/toolchain.rust': 'only for rust-lld, a build tool',
   'wasi-biome/toolchain.rust': 'the version biome\'s rust-toolchain.toml names',
