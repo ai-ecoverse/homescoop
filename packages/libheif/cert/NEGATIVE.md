@@ -154,3 +154,7 @@ the first one in the browser from `negatives` in cert/meta.json.
   emscripten-decode.patch gets 64,815 samples of rainbow-451x461.heic wrong
   (above), so it fails at `root's heif-dec rainbow-451x461.heic: pixels equal
   host libheif 1.23.6's`.
+
+## 1.23.7-3: zlib 1.4, and a current Emscripten and libc (homescoop#2810, #3011; 2026-12-23)
+
+`cert/inputs.mjs` fails on the published 1.23.7-2 at `bin/heif-dec.wasm and its libpng have the pinned zlib`, which the `cert` job checks (`negatives` in `meta.json`): that release links zlib 1.3.1. The decoder's output does not change, so the pixel specs pass on both.
