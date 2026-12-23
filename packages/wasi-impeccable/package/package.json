@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-impeccable",
-  "version": "0.1.51-1",
+  "version": "0.1.54-1",
   "description": "The Impeccable design engine for SLICC, to check web pages for design problems and run Impeccable's skill commands.",
   "license": "Apache-2.0",
   "repository": {
@@ -26,15 +26,19 @@
   "publishConfig": {
     "access": "public"
   },
+  "engines": {
+    "slicc-kernel": ">=1.195.3"
+  },
   "homescoop": {
     "recipe": "wasi-impeccable",
-    "upstream": "0.1.51"
+    "upstream": "0.1.54"
   },
   "slicc": {
     "abi": "wasi",
     "commands": {
       "impeccable": {
-        "wasm": "bin/impeccable.wasm"
+        "wasm": "bin/impeccable.wasm",
+        "preopenRoot": true
       }
     }
   }

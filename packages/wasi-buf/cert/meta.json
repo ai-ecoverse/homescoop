@@ -5,7 +5,16 @@
   "needs": [
     "@ai-ecoverse/wasi-protoc-gen-go",
     "@ai-ecoverse/wasi-protoc-gen-go-grpc",
-    "@ai-ecoverse/wasi-protoc-gen-connect-go"
+    "@ai-ecoverse/wasi-protoc-gen-connect-go",
+    "@ai-ecoverse/wasm-bash",
+    "@ai-ecoverse/wasm-coreutils"
+  ],
+  "needsInstall": [
+    "@ai-ecoverse/wasi-protoc-gen-go",
+    "@ai-ecoverse/wasi-protoc-gen-go-grpc",
+    "@ai-ecoverse/wasi-protoc-gen-connect-go",
+    "@ai-ecoverse/wasm-bash@5.3.0-19",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-8"
   ],
   "network": "ctx.serve() is files.test, serving the image buf built in the kernel (read from OPFS); every other host answers 502, so buf.build is unreachable",
   "checklist": [
@@ -17,6 +26,7 @@
     "generate with protoc-gen-go, protoc-gen-go-grpc and protoc-gen-connect-go as local: plugins → pet.pb.go, kind.pb.go, pet_grpc.pb.go, petv1connect/pet.connect.go",
     "an unreachable registry (buf.build/…) → rc 1 'the server hosted at that remote is unavailable'; a git input without git → 'exec: \"git\": executable file not found in $PATH'; beta registry plugin push → 'buf on wasip1 cannot reach a Docker engine'",
     "buf format --stdin-filepath formats stdin and leaves the file alone; generate with types writes only the file that defines the type, not the ones it refers to; two inputs of one buf.gen.yaml that name the same HTTP image fetch it once (inputs.mjs)",
+    "a file in edition 2026 (editions.mjs, homescoop#2891): buf build gives an image with EDITION_2026 and the field's IMPLICIT presence, lint and format -d --exit-code pass, and generate hands the file to a local plugin (a shell script that says it takes editions 2023 to 2026) as edition 2026 and writes the plugin's file",
     "test/e2e/buf.test.mjs (Node entry, slicc-kernel 1.30.0): convert, config init, a git input over smart HTTP through wasm-git, and the commands without the host module"
   ],
   "patches": {
@@ -33,6 +43,14 @@
       ],
       "expect": "unknown flag: --stdin-filepath",
       "why": "buf format reads stdin since 1.74.0"
+    },
+    {
+      "version": "1.73.0-4",
+      "specs": [
+        "editions.mjs"
+      ],
+      "expect": "unrecognized `edition` declaration value",
+      "why": "buf knows edition 2026 since 1.76.0"
     }
   ]
 }
