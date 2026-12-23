@@ -56,6 +56,14 @@ test('audit skips disabled pins, passes the resolved ignoreUnstable on, and neve
   assert.deepEqual((await audit([], look)).findings, [{ name: 'renovate.json', problem: 'no pin was checked' }]);
 });
 
+test('a pin Renovate may not move, such as those of the numpy stack, is not checked as a pin, but its newer releases still count for the advisories (#2846)', async () => {
+  const dep = { depName: 'freetype', currentValue: '2.14.3', packageFile: 'packages/py-matplotlib/recipe.yaml' };
+  const later = new Map();
+  const report = await audit([dep], async () => ({ disabled: true, later: ['2.15.0'] }), { later });
+  assert.deepEqual([report.checked, report.waiting], [0, []]);
+  assert.deepEqual([...later], [[pinKey(dep), ['2.15.0']]]);
+});
+
 test('audit looks failing pins up again, one by one after all the others, so one dropped connection files nothing', async () => {
   const deps = ['a', 'b', 'c'].map((name) => ({ depName: name, packageFile: `packages/${name}/recipe.yaml`, currentValue: '1.0' }));
   const calls = [];
@@ -141,7 +149,7 @@ test('plan keeps one issue: it files, updates and closes it, and an audit that d
   assert.match(plan({ ...good, waiting: line }, [], 'RUN').body, /^## Updates that have waited for a tick for more than 30 days\n\n- \*\*a \(x\/y\)\*\*: 1\.1 is ready\n/);
   assert.match(plan({ ...bad, security: line }, [], 'RUN').body, /^## Security fixes we don't ship yet\n[\s\S]*## Pins Renovate can't follow\n/);
   for (const kind of ['security', 'unfixed']) assert.equal(plan({ ...good, [kind]: line }, open, 'RUN').action, 'edit');
-  assert.match(plan({ ...bad, security: line, unfixed: line }, [], 'RUN').body, /^## Security fixes we don't ship yet\n[\s\S]*## Pins Renovate can't follow\n[\s\S]*## Known vulnerabilities that no release fixes yet, so there is nothing to update to\n\n- \*\*a \(x\/y\)\*\*/);
+  assert.match(plan({ ...bad, security: line, unfixed: line }, [], 'RUN').body, /^## Security fixes we don't ship yet\n[\s\S]*## Pins Renovate can't follow\n[\s\S]*## Known vulnerabilities without a release that we know fixes them\n\n- \*\*a \(x\/y\)\*\*/);
   assert.match(plan(null, [], 'RUN').body, /didn't finish.*RUN$/);
   assert.equal(plan(null, open, 'RUN').action, 'edit');
 });

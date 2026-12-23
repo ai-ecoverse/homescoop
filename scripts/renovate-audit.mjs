@@ -329,9 +329,9 @@ export async function audit(deps, look, { width = 8, now = Date.now(), again = a
   let next = 0;
   const check = async (at) => {
     const seen = await look(deps[at]);
+    if (seen.later) later.set(pinKey(deps[at]), seen.later);
     if (seen.disabled) return false;
     problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
-    if (seen.later) later.set(pinKey(deps[at]), seen.later);
     if (!problems[at]) waiting[at] = held(seen.newer, now);
     return true;
   };
@@ -364,7 +364,7 @@ export function plan(report, open, run, prs = []) {
   const idle = (list = []) => list.filter((f) => !workedOn(f, prs).length);
   const going = new Map([...(report?.security ?? []), ...(report?.waiting ?? []), ...(report?.crates ?? [])].map((f) => [f.name, workedOn(f, prs)]).filter(([, by]) => by.length));
   const body = report
-    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${section('Known vulnerabilities that no release fixes yet, so there is nothing to update to', report.unfixed)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${section('Known vulnerabilities without a release that we know fixes them', report.unfixed)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -425,16 +425,18 @@ async function renovate(dir) {
       let depConfig = mergeChildConfig(config, dep);
       depConfig.versioning ??= getDefaultVersioning(depConfig.datasource);
       depConfig = await applyPackageRules(depConfig, 'pre-lookup');
-      if (depConfig.enabled === false) return { disabled: true };
+      const disabled = depConfig.enabled === false;
       const versioning = versionings.get(depConfig.versioning);
       const seen = { config: { ignoreUnstable: depConfig.ignoreUnstable }, versioning };
       try {
         const res = await getPkgReleases(depConfig);
-        const newer = res?.releases?.length ? await newerThan(depConfig, res, versioning) : [];
+        const newer = !disabled && res?.releases?.length ? await newerThan(depConfig, res, versioning) : [];
         const { currentValue } = depConfig;
         const later = (res?.releases ?? []).filter((r) => r.isStable !== false && versioning.isVersion(r.version) && versioning.isStable(r.version) && versioning.isVersion(currentValue) && versioning.isGreaterThan(r.version, currentValue)).map((r) => r.version).sort((a, b) => versioning.sortVersions(a, b));
+        if (disabled) return { disabled, ...(res?.releases?.length && { later }) };
         return { ...seen, newer, later, releases: res?.releases, archived: await archivedRepo(depConfig) };
       } catch (err) {
+        if (disabled) return { disabled };
         return { ...seen, error: String(err.err?.message ?? err.message).split('\n')[0] };
       }
     },
