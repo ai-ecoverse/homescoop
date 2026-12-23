@@ -41,6 +41,8 @@ Since 2025.9.30-18:
     `sleep` early with the seconds left.
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
+Since **2025.9.30-49**, `execv` and `execl` pass the current environment to the new program, as musl does. Before, the new program got the environment the calling program had started with, so changes were lost and a variable removed with `unsetenv` came back. A null environment, also after `clearenv()`, is now an empty one in every `exec` function and in `posix_spawn`. `fexecve` still fails with `EINVAL`. A prelinked command gets the fix when it is relinked against -49.
+
 Since **2025.9.30-48**, `pselect` and `ppoll` called with a signal mask and no timeout return `EINTR` when a signal arrives that the mask unblocks. Before, only calls with a timeout did, and the others kept waiting for a descriptor. `iconv` now converts to and from UTF-8 in a program that never calls `setlocale`, as musl's does. A prelinked command gets both when it is relinked against -48.
 
 Since **2025.9.30-47**, `getaddrinfo` returns `EAI_AGAIN` ("Try again") and `gethostbyname` sets `h_errno` to `TRY_AGAIN` when the resolver fails or times out, for example on a SERVFAIL, as musl does. Before -47 both said the name does not exist (`EAI_NONAME`, `HOST_NOT_FOUND`), so programs that retry on `EAI_AGAIN` gave up at once. A name that does not exist (NXDOMAIN) is still `EAI_NONAME`. A prelinked command that resolves names gets this when it is relinked against -47.
