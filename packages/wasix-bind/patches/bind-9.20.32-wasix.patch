@@ -22,7 +22,7 @@
  fi
 --- a/bin/dig/dighost.c
 +++ b/bin/dig/dighost.c
-@@ -2696,10 +2696,13 @@
+@@ -2709,10 +2709,13 @@
  		 * lookup, then treat the situation as an error,
  		 * cancel and clear the lookup.
  		 */
@@ -40,7 +40,7 @@
  			}
  
  			cancel_lookup(l);
-@@ -2758,9 +2761,42 @@
+@@ -2771,9 +2774,42 @@
  		return;
  	} else if (eresult != ISC_R_SUCCESS) {
  		debug("send failed: %s", isc_result_totext(eresult));
@@ -84,7 +84,7 @@
  		nssearch_next(l, query);
  	} else {
  		query_detach(&query);
-@@ -3211,6 +3247,30 @@
+@@ -3224,6 +3260,30 @@
  		lookup_detach(&l);
  		clear_current_lookup();
  		return;

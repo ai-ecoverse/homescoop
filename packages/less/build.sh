@@ -85,6 +85,8 @@ homescoop_extract "$LESS_TB" "$LESS_SRC"
 homescoop_apply_patches "$LESS_SRC"
 SLICC_A="$WORK/libslicc-cli.a"
 homescoop_slicc_archive "$SLICC_A" cli
+REGCOMP_O="$WORK/musl-regcomp.o"
+bash "$ROOT/scripts/musl-regcomp.sh" build "$REGCOMP_O"
 
 export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain"
 CLI_LDFLAGS="$(homescoop_em_cli_ldflags)"
@@ -102,10 +104,11 @@ if [[ ! -f "$LESS_SRC/less" && ! -f "$LESS_SRC/less.js" || -n "${FORCE:-}" ]]; t
         --with-regex=posix --with-secure
     homescoop_fix_darwin_ar Makefile
     emmake make -j"${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}" \
-      LIBS="-lncursesw $(homescoop_slicc_link_archive "$SLICC_A") $CLI_LDFLAGS" less
+      LIBS="-lncursesw $REGCOMP_O $(homescoop_slicc_link_archive "$SLICC_A") $CLI_LDFLAGS" less
   )
 fi
 test -f "$LESS_SRC/less" || test -f "$LESS_SRC/less.js"
+bash "$ROOT/scripts/musl-regcomp.sh" check "$LESS_SRC/less.wasm"
 homescoop_stage_cli "$LESS_SRC" less
 homescoop_stage_license "$LESS_SRC"/LICENSE "$LESS_SRC"/COPYING "$LESS_SRC"/LICENSE.LESS
 homescoop_notices_begin "less.wasm statically links the following."

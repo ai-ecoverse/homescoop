@@ -99,3 +99,31 @@ Cert only: the published 4.0.0-alpha3-8 is certified as is. The older versions b
 
 - **`alloc-refresh.mjs`** reads the installed `bin/websocat.wasm` on the host. Run against the npm tarballs' wasm with a stub context: 4.0.0-alpha3-4 and -5 have 0 sites of `i32.const 0; memory.grow 0; drop` and fail (`0004's allocator refresh is linked: 0 sites …, at least 32`). -6 has 58 in 14 functions, -7 68 and -8 67, in 17 functions, and they pass. binaryen's `wasm-dis` agrees: -8 has 68 `memory.grow`, 67 of them `(i32.const 0)`, and -5 one, which isn't. Every site is followed by `drop`, and every function with one also reads `memory.size`.
 - **`rust-log.mjs`** on slicc-kernel 1.134.3's Node entry, users enforce, with the cert's wasm-bash and wasm-coreutils pins: -8 passes all five rows. -7 fails all five (`rust-log: failed rows: error-level, per-target, unparsable, binary-debug, binary-trace`): its level is fixed at INFO, so `RUST_LOG=error` and both per-target directives still print the WARN and ERROR lines, `RUST_LOG=websocat=loud` prints them too instead of the `Ignoring` line, and `-b` under debug or trace logs nothing on stderr. -6 fails them too. Its failing `readfile:` exits 0, and its log lines go to stdout. Under `-b`, the 1 MiB sent comes back as 1,071,011 bytes with 79 log lines with `RUST_LOG=debug`, and as 1,246,423 bytes with 1,114 lines with `RUST_LOG=trace`.
+
+## 4.0.0-alpha3-9: current TLS crates (homescoop#2848, 2026-12-22)
+
+rustls-webpki 0.103.15 → 0.103.16, webpki-roots 1.0.9 → 1.0.12 and serde_json 1.0.154 → 1.0.157, in `Cargo.lock` only. The first two decide which servers websocat trusts for `wss://`: the private keys of eight emSign intermediates are public (RUSTSEC-2026-0381, -0382).
+
+- **`tls-trust.mjs`** reads the installed package on the host. The published 4.0.0-alpha3-8 fails it on the three crate versions, on the emSign ECC Root CA - G3 key in its root store, and on all eight compromised keys missing from the distrust list (`negatives` in `meta.json`). ISRG Root X2, which must be there, is found in -8 too, so the search works. 
+- **The compromised key over `wss://` (`test/uplink.mjs`, offline):** the server sends a throwaway leaf that names `EM DV TLS CA - G3B` as its issuer, followed by that intermediate's real certificate. rustls-webpki looks at the key before it checks signatures and dates, so the row needs neither the leaf keys, which aren't public, nor a leaf that expires. The three rows below want `CertDistrusted`. The first two chains are from `chains.zip` on emudhra.we-have-a-problem.com, without their leaves (`test/emsign-dv-g3b*.pem`).
+
+  | Who issued the intermediate | 4.0.0-alpha3-8 | 4.0.0-alpha3-9 |
+  | --- | --- | --- |
+  | emSign, up to emSign ECC Root CA - G3 | `BadSignature`: it accepts the issuer and fails only on the throwaway leaf | `CertDistrusted` |
+  | AAA Certificate Services | `UnknownIssuer` | `CertDistrusted` |
+  | a CA in the root store (the copy with the test CA's key) | `BadSignature`, as in the first row | `CertDistrusted` |
+
+  AAA Certificate Services isn't in webpki-roots 1.0.9 to 1.0.12, because Mozilla doesn't trust it for websites any more. So -8 refused those chains too. The third row shows that the key alone is enough when the root is trusted.
+- **A trusted certificate (`test/uplink.mjs`):** websocat has no option for a private CA, and it doesn't read `SSL_CERT_FILE`. The good case therefore runs a copy of the wasm in which the test CA's public key replaces ISRG Root X2's (97 bytes). The rest of the file is the shipped one. That copy accepts the test CA's certificate without `-k`, and refuses another CA's and another host name. The unchanged wasm refuses the same certificate. -8 passes these rows as well: they guard the crate update, they aren't a negative.
+
+### DigiCert Trusted Root G4
+
+websocat is stricter than Firefox here until about April 2027. Mozilla ended this root's trust for websites on 2026-11-05 (bug 2088266), webpki-roots 1.0.12 followed on 2026-11-10, and on 2026-11-13 Mozilla restored it for certificates issued up to 2026-09-14 (bug 2092662). webpki-roots is generated from the CCADB report, which still lists the root for email only. A server with such an older certificate is refused with `UnknownIssuer`. The other roots that 1.0.10 to 1.0.12 drop are gone from Mozilla's website list as well.
+
+### Advisories that stay in the lockfile
+
+Checked against OSV on 2026-12-22, for all 202 packages in `Cargo.lock`.
+
+- **tokio 1.47.0+wasix.1** (RUSTSEC-2026-0386, `AsyncFd::new` and its variants): not reachable. websocat uses `AsyncFd` only for `async-fd:` and `open-fd:`, in `unix2.rs`, which is `cfg(unix)`; so is tokio's `AsyncFd` itself. The WASIX target isn't `unix`, and both specifiers exit 1 with `Function not found: async_fd`. No WASIX fork of tokio is newer.
+- **lru 0.16.4** (RUSTSEC-2026-0253, `pop()` with a key whose `Drop` panics): not reachable. Only websocat's `udp-server:` uses it, with `SocketAddr` keys, which have no `Drop`. The fix is in 0.18.2, which websocat's `lru = "0.16.0"` doesn't accept.
+- **openssl 0.10.72+wasix.1** and **rustix 1.1.5+wasix.1**: never compiled. both come with websocat's `ssl` feature (native-tls), which is off. The WASIX registry has no newer fork of either.

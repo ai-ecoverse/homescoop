@@ -1,5 +1,13 @@
 # Negative proof (wasix-openssh)
 
+## 10.6.0-15: an idle session ignores SIGTERM, SIGHUP and ^C (homescoop#2866)
+
+`cert/idle.mjs` runs the published 10.6.0-15 next to the candidate, in the same kernel and against the same sshd. ssh blocks SIGHUP, SIGINT, SIGQUIT and SIGTERM and waits in `ppoll` without a timeout, with a mask that unblocks them. On wasix-sysroot -45 that wait didn't see them: 5 s after each signal, and after ^C and ^\ at the terminal, -15 is still running and needs SIGKILL. A resize does reach an idle -15, because ssh doesn't block SIGWINCH, so the resize rows are coverage.
+
+`cert/prompt.mjs`: when the calling shell ignores SIGINT, -15 (OpenSSH 10.6p1) stays at a passphrase prompt after ^C. 10.6p2 ends it.
+
+`cert/portable.mjs`: -15 says OpenSSH 10.6p1 and has no `ssh-mldsa44-ed25519` in its default CA signature algorithms.
+
 ## 10.6.0-15: OpenSSL 3.5.10, a spec that grows the heap (homescoop#2461, #1606; 2026-12-19)
 
 The published 10.6.0-14 was run with `cert/ci.sh` against this branch's `grow.mjs`, `heap.mjs` and `openssl.mjs` and its `recipe.yaml`. The host was a macOS sshd on slicc-kernel 1.195.29, with `HOME` set to a `mktemp -d` directory.

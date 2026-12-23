@@ -12,6 +12,7 @@ export default async function ({ read, run, assert, npmName }) {
   assert.match(text, /^## Rust 1\.99\.1 standard library \(MIT OR Apache-2\.0\)$/m);
   const libc = text.match(/^## wasi-libc .*$/gm) || [];
   assert.deepEqual(libc, ["## wasi-libc (wasi-sdk-33; Rust's self-contained wasm32-wasip1 libc)"]);
+  assert.match(text, /^## homescoop: wasi-libc path lookup \(scripts\/wasi-libc-paths\.c, Apache-2\.0\)\n\n```text\n\s*Apache License\s+Version 2\.0/m, "homescoop's path lookup, with its licence");
   const onig = text.match(/^## Oniguruma 6\.9\.\d+ \(BSD-2-Clause; bundled in onig_sys-69\.9\.3, oniguruma\/COPYING\)\n([\s\S]*?)\n## /m);
   assert.ok(onig, 'an Oniguruma section');
   assert.match(onig[1], /Copyright \(c\) 2002-2021 {2}K\.Kosako/);

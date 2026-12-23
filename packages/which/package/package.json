@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-which",
-  "version": "2.23.0-5",
+  "version": "2.26.0-1",
   "description": "GNU which, which shows the full path of a command.",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -27,7 +27,7 @@
   },
   "homescoop": {
     "recipe": "which",
-    "upstream": "2.23"
+    "upstream": "2.26"
   },
   "slicc": {
     "abi": "emscripten",

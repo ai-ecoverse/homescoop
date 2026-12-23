@@ -35,7 +35,7 @@ STAGE="$WORK/stage"
 DEPS="$WORK/deps"
 OPENSSL_PREFIX="${WASIX_OPENSSL_PREFIX:-$DEPS/wasix-openssl/package}"
 ZLIB_PREFIX="${WASIX_ZLIB_PREFIX:-$DEPS/wasix-zlib/package}"
-YAML_VER="0.2.5"
+YAML_VER="0.2.7"
 YAML_SRC="$WORK/yaml-$YAML_VER"
 
 export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-45
@@ -89,7 +89,7 @@ YAML_PREFIX="$WORK/yaml-prefix"
 if [[ ! -f "$YAML_PREFIX/lib/libyaml.a" ]]; then
   echo "== wasix-ruby: hand-compile libyaml $YAML_VER (autoconf host=wasi is unrecognized)"
   mkdir -p "$YAML_PREFIX/include" "$YAML_PREFIX/lib" "$WORK/yaml-objs"
-  cat > "$YAML_PREFIX/include/config.h" <<'EOF'
+  cat > "$YAML_PREFIX/include/config.h" <<EOF
 #define HAVE_DLFCN_H 1
 #define HAVE_INTTYPES_H 1
 #define HAVE_MEMORY_H 1
@@ -102,14 +102,14 @@ if [[ ! -f "$YAML_PREFIX/lib/libyaml.a" ]]; then
 #define HAVE_UNISTD_H 1
 #define PACKAGE "yaml"
 #define PACKAGE_NAME "yaml"
-#define PACKAGE_STRING "yaml 0.2.5"
+#define PACKAGE_STRING "yaml $YAML_VER"
 #define PACKAGE_TARNAME "yaml"
-#define PACKAGE_VERSION "0.2.5"
-#define VERSION "0.2.5"
-#define YAML_VERSION_MAJOR 0
-#define YAML_VERSION_MINOR 2
-#define YAML_VERSION_PATCH 5
-#define YAML_VERSION_STRING "0.2.5"
+#define PACKAGE_VERSION "$YAML_VER"
+#define VERSION "$YAML_VER"
+#define YAML_VERSION_MAJOR $(cut -d. -f1 <<<"$YAML_VER")
+#define YAML_VERSION_MINOR $(cut -d. -f2 <<<"$YAML_VER")
+#define YAML_VERSION_PATCH $(cut -d. -f3 <<<"$YAML_VER")
+#define YAML_VERSION_STRING "$YAML_VER"
 EOF
   cp "$YAML_SRC/include/yaml.h" "$YAML_PREFIX/include/yaml.h"
   cp "$YAML_PREFIX/include/config.h" "$YAML_SRC/include/config.h"
@@ -189,7 +189,7 @@ apply_wasix_patch() {
     echo "== wasix-ruby: $patch already applied"
     return 0
   fi
-  patch -p0 -d "$SRC" < "$PKG/patches/$patch"
+  patch -p0 --fuzz=0 -d "$SRC" < "$PKG/patches/$patch"
   echo "== wasix-ruby: applied $patch"
 }
 apply_wasix_patch process-posix-spawn-wasi.patch "$SRC/process.c"
@@ -285,6 +285,9 @@ if [[ -f "$ZLIB_PREFIX/lib/libz.a" ]]; then
     "--with-zlib-lib=${ZLIB_PREFIX}/lib"
   )
 fi
+ZLIB_PKG_VER="$(node -p "require('${ZLIB_PREFIX}/package.json').version")"
+ZLIB_UPSTREAM_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$ZLIB_PREFIX/include/zlib.h")"
+[[ -n "$ZLIB_PKG_VER" && -n "$ZLIB_UPSTREAM_VER" ]] || { echo "wasix-ruby: no wasix-zlib version" >&2; exit 1; }
 
 RUBY_CPPFLAGS="-I${ZLIB_PREFIX}/include -I${YAML_PREFIX}/include"
 RUBY_LDFLAGS="-L${ZLIB_PREFIX}/lib -L${YAML_PREFIX}/lib"
@@ -740,7 +743,7 @@ echo "ruby-notices: PASS LICENSE is COPYING and BSDL, LEGAL ships with the Onigm
 homescoop_notices_begin "bin/ruby statically links the following (ext/openssl, ext/zlib, ext/psych, and wasix-libc). It also compiles in third-party code that Ruby's LEGAL lists (Onigmo and the encodings, dtoa, mt19937, st.c, strftime, vsnprintf, setproctitle, memcmp, the md5, rmd160, sha1 and sha2 digests, psych, ccan and the asyncify coroutine); LEGAL is the first section below and also ships as its own file."
 homescoop_notice "Ruby $VER bundled third-party code (upstream LEGAL)" "$DEST/LEGAL" -
 homescoop_notice "OpenSSL ${OPENSSL_UPSTREAM_VER} (@ai-ecoverse/wasix-openssl ${OPENSSL_PKG_VER}), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
-homescoop_notice "zlib 1.3.1 (@ai-ecoverse/wasix-zlib 1.3.1-3)" "$ZLIB_PREFIX/LICENSE" -
+homescoop_notice "zlib ${ZLIB_UPSTREAM_VER} (@ai-ecoverse/wasix-zlib ${ZLIB_PKG_VER})" "$ZLIB_PREFIX/LICENSE" -
 homescoop_notice "libyaml $YAML_VER, MIT" "$YAML_SRC/License" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \

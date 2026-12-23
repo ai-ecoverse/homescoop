@@ -1,0 +1,40 @@
+{
+  "boxedwine-fs": [
+    {
+      "file": "cert/boot.mjs",
+      "text": "filesystem revision 48",
+      "why": "Renovate doesn't track the filesystem's revision, and the same line has it as the start of 4811.0TinyCore15"
+    },
+    {
+      "file": "cert/licence.mjs",
+      "text": "boxedwine.filesystem, 48",
+      "why": "Renovate doesn't track the filesystem's revision, and 48 here is a plain number"
+    }
+  ],
+  "py-numpy": [
+    {
+      "file": "cert/workflow.mjs",
+      "negatives": true,
+      "why": "the spec reports every wrong row at once, so 2.5.4-3 still fails with the two rows its negative expects"
+    }
+  ],
+  "wasix-autoconf": [
+    {
+      "file": "cert/tools.mjs",
+      "negatives": true,
+      "why": "2.72.0-2 fails at the spec's first autoreconf, before the row with the version"
+    }
+  ],
+  "wine64-fs": [
+    {
+      "file": "cert/check.mjs",
+      "text": "Microsoft Windows 10\\.0",
+      "why": "the Windows version that Wine reports, not Wine's own 10.0"
+    },
+    {
+      "file": "cert/meta.json",
+      "text": "Microsoft Windows 10.0",
+      "why": "the same line has Wine's own version and the Windows version that Wine reports"
+    }
+  ]
+}

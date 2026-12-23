@@ -22,7 +22,7 @@
  #include <cstdint>
  #include <cstdio>
  #include <cstring>
-@@ -340,7 +343,11 @@
+@@ -339,7 +342,11 @@
  static GenericValue lle_X_abort(FunctionType *FT, ArrayRef<GenericValue> Args) {
    //FIXME: should we report or raise here?
    //report_fatal_error("Interpreted program raised SIGABRT");
@@ -121,7 +121,7 @@
    llvm::sys::unregisterHandlers();
 --- a/llvm/lib/Support/LockFileManager.cpp
 +++ b/llvm/lib/Support/LockFileManager.cpp
-@@ -94,7 +94,7 @@
+@@ -95,7 +95,7 @@
    StringRef UUIDRef(UUIDStr);
    HostID.append(UUIDRef.begin(), UUIDRef.end());
  
@@ -130,7 +130,7 @@
    char HostName[256];
    HostName[255] = 0;
    HostName[0] = 0;
-@@ -111,7 +111,7 @@
+@@ -112,7 +112,7 @@
  }
  
  bool LockFileManager::processStillExecuting(StringRef HostID, int PID) {
@@ -186,7 +186,7 @@
  #include "llvm/Support/FileSystem.h"
  #include "llvm/Support/FileUtilities.h"
  #include "llvm/Support/Format.h"
-@@ -349,7 +350,25 @@
+@@ -353,7 +354,25 @@
  }
  
  // Include the platform-specific parts of this class.
@@ -215,7 +215,7 @@
  #ifdef _WIN32
 --- a/llvm/lib/Support/Unix/Path.inc
 +++ b/llvm/lib/Support/Unix/Path.inc
-@@ -28,7 +28,9 @@
+@@ -31,7 +31,9 @@
  #endif
  
  #include <dirent.h>
@@ -225,7 +225,7 @@
  
  #ifdef __APPLE__
  #include <copyfile.h>
-@@ -127,7 +129,7 @@
+@@ -130,7 +132,7 @@
      defined(__CYGWIN__) || defined(__DragonFly__) || defined(_AIX) ||          \
      defined(__GNU__) ||                                                        \
      (defined(__sun__) && defined(__svr4__) || defined(__HAIKU__)) ||           \
@@ -234,7 +234,7 @@
  static int test_dir(char ret[PATH_MAX], const char *dir, const char *bin) {
    struct stat sb;
    char fullpath[PATH_MAX];
-@@ -282,6 +284,8 @@
+@@ -287,6 +289,8 @@
    // Fall back to the classical detection.
    if (getprogpath(exe_path, argv0))
      return exe_path;
@@ -243,7 +243,7 @@
  #elif defined(__OpenBSD__) || defined(__HAIKU__)
    char exe_path[PATH_MAX];
    // argv[0] only
-@@ -551,6 +555,8 @@
+@@ -560,6 +564,8 @@
  
    // vmount entry not found; "remote" is the conservative answer.
    return false;
@@ -252,7 +252,7 @@
  #elif defined(__MVS__)
    // The file system can have an arbitrary structure on z/OS; must go with the
    // conservative answer.
-@@ -673,6 +679,10 @@
+@@ -697,6 +703,10 @@
      return;
    }
  
@@ -263,7 +263,7 @@
    // This is a string of the form ~username/, look up this user's entry in the
    // password database.
    std::unique_ptr<char[]> Buf;
-@@ -694,6 +704,7 @@
+@@ -718,6 +728,7 @@
    Path.clear();
    Path.append(Entry->pw_dir, Entry->pw_dir + strlen(Entry->pw_dir));
    llvm::sys::path::append(Path, Storage);
@@ -271,7 +271,7 @@
  }
  
  void expand_tilde(const Twine &path, SmallVectorImpl<char> &dest) {
-@@ -770,11 +781,15 @@
+@@ -798,11 +809,15 @@
  }
  
  unsigned getUmask() {
@@ -287,7 +287,7 @@
  }
  
  std::error_code setPermissions(const Twine &Path, perms Permissions) {
-@@ -880,7 +895,7 @@
+@@ -916,7 +931,7 @@
    assert(Mode == mapped_file_region::readonly);
    if (!Mapping)
      return;
@@ -296,34 +296,45 @@
      // If we don't have madvise, or it isn't beneficial, treat this as a no-op.
  #elif defined(POSIX_MADV_DONTNEED)
    ::posix_madvise(Mapping, Size, POSIX_MADV_DONTNEED);
-@@ -1225,6 +1240,11 @@
- }
+@@ -929,7 +944,7 @@
+   assert(Mode == mapped_file_region::readonly);
+   if (!Mapping)
+     return;
+-#if defined(__MVS__) || defined(_AIX)
++#if defined(__MVS__) || defined(_AIX) || defined(__wasi__)
+   // If we don't have madvise, or it isn't beneficial, treat this as a no-op.
+ #elif defined(POSIX_MADV_WILLNEED)
+   ::posix_madvise(Mapping, Size, POSIX_MADV_WILLNEED);
+@@ -1292,6 +1307,12 @@
  
- std::error_code tryLockFile(int FD, std::chrono::milliseconds Timeout) {
+ std::error_code tryLockFile(int FD, std::chrono::milliseconds Timeout,
+                             LockKind Kind) {
 +#if defined(__wasi__)
 +  (void)FD;
 +  (void)Timeout;
++  (void)Kind;
 +  return std::make_error_code(std::errc::function_not_supported);
 +#else
    auto Start = std::chrono::steady_clock::now();
    auto End = Start + Timeout;
    do {
-@@ -1242,9 +1262,14 @@
+@@ -1318,9 +1339,15 @@
      usleep(1000);
    } while (std::chrono::steady_clock::now() < End);
    return make_error_code(errc::no_lock_available);
 +#endif
  }
  
- std::error_code lockFile(int FD) {
+ std::error_code lockFile(int FD, LockKind Kind) {
 +#if defined(__wasi__)
 +  (void)FD;
++  (void)Kind;
 +  return std::make_error_code(std::errc::function_not_supported);
 +#else
    struct flock Lock;
    memset(&Lock, 0, sizeof(Lock));
-   Lock.l_type = F_WRLCK;
-@@ -1254,9 +1279,13 @@
+   switch (Kind) {
+@@ -1337,9 +1364,13 @@
    if (::fcntl(FD, F_SETLKW, &Lock) != -1)
      return std::error_code();
    return errnoAsErrorCode();
@@ -337,7 +348,7 @@
    struct flock Lock;
    Lock.l_type = F_UNLCK;
    Lock.l_whence = SEEK_SET;
-@@ -1265,6 +1294,7 @@
+@@ -1348,6 +1379,7 @@
    if (::fcntl(FD, F_SETLK, &Lock) != -1)
      return std::error_code();
    return errnoAsErrorCode();
@@ -345,7 +356,7 @@
  }
  
  std::error_code closeFile(file_t &F) {
-@@ -1336,11 +1366,15 @@
+@@ -1423,11 +1455,15 @@
  }
  
  std::error_code changeFileOwnership(int FD, uint32_t Owner, uint32_t Group) {
@@ -361,7 +372,7 @@
  }
  
  } // end namespace fs
-@@ -1350,6 +1384,7 @@
+@@ -1437,6 +1473,7 @@
  bool home_directory(SmallVectorImpl<char> &result) {
    std::unique_ptr<char[]> Buf;
    char *RequestedDir = getenv("HOME");
@@ -369,7 +380,7 @@
    if (!RequestedDir) {
      long BufSize = sysconf(_SC_GETPW_R_SIZE_MAX);
      if (BufSize <= 0)
-@@ -1361,6 +1396,7 @@
+@@ -1448,6 +1485,7 @@
      if (pw && pw->pw_dir)
        RequestedDir = pw->pw_dir;
    }
@@ -485,18 +496,18 @@
      Columns = ws.ws_col;
 --- a/llvm/lib/Support/Unix/Program.inc
 +++ b/llvm/lib/Support/Unix/Program.inc
-@@ -29,8 +29,10 @@
- #include "llvm/Support/SystemZ/zOSSupport.h"
+@@ -28,8 +28,10 @@
+ #include "llvm/Support/StringSaver.h"
  #include "llvm/Support/raw_ostream.h"
- #include <sys/stat.h>
-+#if !defined(__wasi__)
- #include <sys/resource.h>
- #include <signal.h>
-+#endif
  #include <fcntl.h>
++#if !defined(__wasi__)
+ #include <signal.h>
+ #include <sys/resource.h>
++#endif
+ #include <sys/stat.h>
  #if HAVE_UNISTD_H
  #include <unistd.h>
-@@ -98,6 +100,7 @@
+@@ -97,6 +99,7 @@
    else
      File = std::string(*Path);
  
@@ -504,7 +515,7 @@
    // Open the file
    int InFD = open(File.c_str(), FD == 0 ? O_RDONLY : O_WRONLY | O_CREAT, 0666);
    if (InFD == -1) {
-@@ -113,6 +116,7 @@
+@@ -112,6 +115,7 @@
      return true;
    }
    close(InFD); // Close the original FD
@@ -512,7 +523,7 @@
    return false;
  }
  
-@@ -138,6 +142,7 @@
+@@ -137,6 +141,7 @@
  static void TimeOutHandler(int Sig) {}
  
  static void SetMemoryLimits(unsigned size) {
@@ -520,7 +531,7 @@
    struct rlimit r;
    __typeof__(r.rlim_cur) limit = (__typeof__(r.rlim_cur))(size)*1048576;
  
-@@ -151,6 +156,7 @@
+@@ -150,6 +155,7 @@
    r.rlim_cur = limit;
    setrlimit(RLIMIT_RSS, &r);
  #endif
@@ -528,7 +539,7 @@
  }
  
  static std::vector<const char *>
-@@ -168,6 +174,11 @@
+@@ -167,6 +173,11 @@
                      ArrayRef<std::optional<StringRef>> Redirects,
                      unsigned MemoryLimit, std::string *ErrMsg,
                      BitVector *AffinityMask, bool DetachProcess) {
@@ -540,7 +551,7 @@
    assert(!AffinityMask && "Starting a process with an affinity mask is "
                            "currently not supported on Unix!");
  
-@@ -330,6 +341,7 @@
+@@ -329,6 +340,7 @@
    PI.Process = child;
  
    return true;
@@ -548,7 +559,7 @@
  }
  
  namespace llvm {
-@@ -337,7 +349,7 @@
+@@ -336,7 +348,7 @@
  
  #if defined(_AIX)
  static pid_t(wait4)(pid_t pid, int *status, int options, struct rusage *usage);
@@ -557,7 +568,7 @@
  using ::wait4;
  #endif
  
-@@ -383,6 +395,13 @@
+@@ -382,6 +394,13 @@
                              std::string *ErrMsg,
                              std::optional<ProcessStatistics> *ProcStat,
                              bool Polling) {
@@ -571,7 +582,7 @@
    struct sigaction Act, Old;
    assert(PI.Pid && "invalid pid to wait on, process not started?");
  
-@@ -500,6 +519,7 @@
+@@ -499,6 +518,7 @@
      WaitResult.ReturnCode = -2;
    }
    return WaitResult;
@@ -581,7 +592,7 @@
  std::error_code llvm::sys::ChangeStdinMode(fs::OpenFlags Flags) {
 --- a/llvm/lib/Support/Unix/Unix.h
 +++ b/llvm/lib/Support/Unix/Unix.h
-@@ -30,7 +30,9 @@
+@@ -29,7 +29,9 @@
  #include <cstring>
  #include <string>
  #include <sys/types.h>

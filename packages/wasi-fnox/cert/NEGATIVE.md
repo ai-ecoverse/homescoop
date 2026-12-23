@@ -2,6 +2,29 @@
 
 Each run below is a build with patches removed, checked against the cert. Every one fails in the case that maps to the removed patches (`meta.json` `patches`). The full series (0001–0013) passes both `cert/checklist.mjs` and `test/sealed.mjs`. All runs were on slicc-kernel 1.83.0 (Node entry, macOS arm64, 2026-10-14).
 
+## 1.53.0-2: `/name` and `name` (slicc-kernel#2704, 2026-12-22)
+
+wasi-libc drops the leading slash before it chooses a preopened folder, so `/name` and `name` were the same file. The published 1.53.0-1 fails 27 of `cert/root-names.mjs`'s 140 rows (slicc-kernel 1.175.0, users enforce, run on `createNodeKernel()`; `cert/meta.json` `negatives` runs it in the browser). From a folder below `/`:
+
+| Command | 1.53.0-1 | Expected |
+| --- | --- | --- |
+| `fnox -c /name.toml get KEY` | the working directory's value | the root's |
+| the same, the file only in the working directory | its value | No such file or directory |
+| the same, the root's file 0600, as a user | the working directory's value | Permission denied |
+| `fnox -c /name.toml set KEY v`, `fnox export -o /name` | written into the working directory, reported as done | written to `/`; for a user, Permission denied and nothing written |
+| `fnox get KEY`, only `/fnox.toml` has it | No configuration file found | its value |
+
+**One command that worked can stop:** with a `/fnox.toml` the user may not read, `fnox get` in the user's own project is Permission denied. 1.53.0-1 never looked at `/fnox.toml`. fnox does the same with an unreadable `fnox.toml` in any other parent folder, in 1.53.0-1 too. fnox creates `fnox.toml` readable (0644), and `root = true` in the project's file stops the search.
+
+**Known result before slicc-kernel 1.195.3, not a passed permission check:** a user may leave a folder it may not search through `..`, as in `/locked/../name.toml` (slicc-kernel#1975): 6 rows on 1.175.0, the same in 1.53.0-1. The spec records them on 1.175.0 and requires Permission denied on 1.208.0.
+
+178 further rows, the controls of wasi-ripgrep and wasi-bat run as `fnox -c <name> get`, on three kernels:
+
+| slicc-kernel | 1.53.0-1 wrong, with or without `"preopenRoot"` | 1.53.0-2 wrong | Right in 1.53.0-1, wrong in 1.53.0-2 | Permission denied in 1.53.0-1, readable in 1.53.0-2 |
+| --- | --- | --- | --- | --- |
+| 1.175.0 | 30 | 6 | 0 | 0 |
+| 1.195.3, 1.208.0 | 24 | 0 | 0 | 0 |
+
 ## Shared build only (0001–0005, no seven patches)
 
 `cert/checklist.mjs` fails at its first seven-specific assertion. 0003 compiles the proxy command out on WASI and 0009 brings it back, so `fnox --help` has no `proxy` command:

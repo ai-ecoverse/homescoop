@@ -19,6 +19,19 @@ homescoop_fetch "$SRC_URL" "$SRC_SHA" "$TARBALL"
 homescoop_fetch "$NCURSES_URL" "$NCURSES_SHA" "$NC_TB"
 if [[ -n "${FORCE:-}" ]]; then rm -rf "$SRC_DIR"; fi
 homescoop_extract "$TARBALL" "$SRC_DIR"
+OFFICIAL=()
+while read -r p; do OFFICIAL+=("$p"); done < <(sed -nE 's/^  (bash53-[0-9]{3}):$/\1/p' "$HOMESCOOP_PKG/recipe.yaml")
+for p in "${OFFICIAL[@]}"; do
+  homescoop_load_recipe bash --source "$p"
+  key="$(tr 'a-z-' 'A-Z_' <<<"$p")"
+  url="${key}_URL" sha="${key}_SHA"
+  homescoop_fetch "${!url}" "${!sha}" "$WORK/$p"
+  [[ -f "$SRC_DIR/.homescoop-patched-$p" ]] && continue
+  echo "== patch $p"
+  patch -d "$SRC_DIR" -p0 -F0 <"$WORK/$p"
+  touch "$SRC_DIR/.homescoop-patched-$p"
+done
+grep -qx "#define PATCHLEVEL ${#OFFICIAL[@]}" "$SRC_DIR/patchlevel.h"
 homescoop_apply_patches "$SRC_DIR"
 
 # Cap parallelism: bash's recursive make + emcc can exhaust macOS job pipes
@@ -91,9 +104,11 @@ PRLIMIT_O="$WORK/slicc-prlimit.o"
 emcc -O2 -Wall -Wextra -Werror -c "$HOMESCOOP_PKG/slicc_prlimit.c" -o "$PRLIMIT_O"
 SIGACTION_O="$WORK/slicc-sigaction.o"
 emcc -O2 -Wall -Wextra -Werror -c "$HOMESCOOP_PKG/slicc_sigaction.c" -o "$SIGACTION_O"
+REGCOMP_O="$WORK/musl-regcomp.o"
+bash "$ROOT/scripts/musl-regcomp.sh" build "$REGCOMP_O"
 
 export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,ENV,callMain,sliccRunMain,sliccForkChild -lnodefs.js $(homescoop_slicc_fork_js_flags) --js-library $HOMESCOOP_PKG/slicc-prlimit.js"
-LINK="$PRLIMIT_O $SIGACTION_O -Wl,--wrap=__syscall_prlimit64 -Wl,--wrap=prlimit -Wl,--wrap=__sigaction -Wl,--wrap=sigaction $(homescoop_slicc_link_archive "$SLICC_A") $(homescoop_em_cli_ldflags)"
+LINK="$PRLIMIT_O $SIGACTION_O $REGCOMP_O -Wl,--wrap=__syscall_prlimit64 -Wl,--wrap=prlimit -Wl,--wrap=__sigaction -Wl,--wrap=sigaction $(homescoop_slicc_link_archive "$SLICC_A") $(homescoop_em_cli_ldflags)"
 
 export bash_cv_wexitstatus_offset=8 bash_cv_dev_fd=standard bash_cv_dev_stdin=absent \
   bash_cv_signal_vintage=posix bash_cv_getcwd_malloc=yes ac_cv_header_sys_random_h=no
@@ -122,6 +137,7 @@ if [[ ! -f "$SRC_DIR/bash" && ! -f "$SRC_DIR/bash.js" || -n "${FORCE:-}" ]]; the
   )
 fi
 test -f "$SRC_DIR/bash" || test -f "$SRC_DIR/bash.js"
+bash "$ROOT/scripts/musl-regcomp.sh" check "$SRC_DIR/bash.wasm"
 homescoop_stage_cli "$SRC_DIR" bash
 homescoop_stage_license "$SRC_DIR"/COPYING "$SRC_DIR"/LICENSE
 homescoop_notices_begin "bash.wasm statically links the following. (readline and history are part of bash, under bash's own GPL-3.0-or-later.)"
@@ -131,8 +147,13 @@ homescoop_notice_emscripten
 # build applied (homescoop_apply_patches), so the list cannot drift.
 {
   printf '\n## Modifications to GNU bash %s (GPL-3.0-or-later)\n\n' "$VERSION"
-  printf 'bash.wasm is GNU bash %s with these patches, applied in this order; their\n' "$VERSION"
-  printf 'sources are in https://github.com/ai-ecoverse/homescoop/tree/main/packages/bash.\n\n'
+  printf 'bash.wasm is GNU bash %s with these patches, applied in this order: the\n' "$VERSION"
+  printf 'official ones from GNU, then the ones whose sources are in\n'
+  printf 'https://github.com/ai-ecoverse/homescoop/tree/main/packages/bash.\n\n'
+  for p in "${OFFICIAL[@]}"; do
+    files="$(sed -nE 's/^--- ([^[:space:]]+)[[:space:]].*[0-9]{2}:[0-9]{2}:[0-9]{2}.*/\1/p' "$WORK/$p" | sort -u | paste -sd ',' - | sed 's/,/, /g')"
+    printf -- '- `%s` (%s): %s\n' "$p" "https://ftp.gnu.org/gnu/bash/bash-5.3-patches/$p" "$files"
+  done
   for p in "$HOMESCOOP_PKG"/*.patch; do
     files="$(grep -E '^\+\+\+ b/' "$p" | sed 's|^+++ b/||; s|[[:space:]].*||' | sort -u | paste -sd ',' - | sed 's/,/, /g')"
     printf -- '- `%s`: %s\n' "$(basename "$p")" "$files"

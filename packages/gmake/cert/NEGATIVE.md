@@ -43,3 +43,21 @@ The link maps of the two builds differ only in `execve` (now `slicc_exec.o`) and
 `test/old-kernel.mjs` runs the same rows on slicc-kernel 1.17.0, the last one without an `execve` of its own. 4.4.1-10 fails there with the same message.
 
 `check-exec-imports.mjs` fails on the published 4.4.1-10's `make.wasm`: `exec-imports: FAIL … lacks env.slicc_execve_js, env.slicc_exec_wait_js`.
+
+## --output-sync prints every line once, from slicc-kernel 1.209.1 (homescoop#2817; 2026-12-22)
+
+**On slicc-kernel before 1.209.1, `make --output-sync` (`-O`, `-Oline`, `-Otarget`, `-Orecurse`) prints lines twice or more.** Without `-O`, or with `-Onone`, each line comes once. make still runs each recipe once; only the output is repeated. The package has no `engines.slicc-kernel` and gains none for this.
+
+make sends a target's output to a temporary file, copies the file to stdout when the target is done, and empties it with `ftruncate(fd, 0)`. Before 1.209.1 that call returned 0 but left the contents once a recipe had written to the file (slicc-kernel#2766), so make copied the file again when it closed it. gmake and the slicc shims are unchanged, so this is cert-only: the published 4.4.1-11 is certified as is.
+
+The cert kernel moves from 1.206.4 to 1.209.1, and `cert/output-sync.mjs` is new.
+
+The negative is the kernel: `negatives` in `cert/meta.json` runs `output-sync.mjs` with the published 4.4.1-10 on slicc-kernel 1.206.4, where it fails with `root: make -Oline -j4, stdout: every line once`. It names 4.4.1-10 because a negative has to be older than the pull request's own version, which stays 4.4.1-11. Checked on the kernel's Node entry, users enforce:
+
+| wasm-gmake | slicc-kernel | `output-sync.mjs` |
+| --- | --- | --- |
+| 4.4.1-10 and 4.4.1-11 | 1.206.4 | fails with that text |
+| 4.4.1-11 | 1.209.0 | fails with that text |
+| 4.4.1-10 and 4.4.1-11 | 1.209.1 | passes |
+
+The spec also passes on native GNU make 4.4.1, as one ordinary user.

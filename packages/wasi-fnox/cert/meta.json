@@ -15,6 +15,7 @@
     "fnox --version → the recipe's version; --help lists exec/get/set/proxy and no daemon, tui, mcp, plugin; provider add --help offers sealed",
     "with /etc/fnox/config.toml (default_provider seven, type sealed) via FNOX_CONFIG_DIR: get, export and env print the stored placeholder; no device needed",
     "discovery from a subdirectory of the project (cwd from PWD)",
+    "cert/root-names.mjs (1.53.0-2, slicc-kernel#2704), as root and as a user, in /fnnames/a/b, /fnnames and /, with a configuration of the same name in each: fnox -c name reads the working directory's and -c /name the root's; ../../name from two folders down is the top-level folder's and ../../../name the root's; /tmp/../name, a symlink, a file and a missing folder before .. behave as on Linux; a root 0600 configuration and one in a root 0700 folder are Permission denied for the user; leaving that folder through .. too, from slicc-kernel 1.195.3 on (on the 1.175.0 cert kernel its 6 rows are recorded as a known result and not as passed permission checks); set and export -o write /name to / as root and nowhere as the user; /fnox.toml is found from below, a project's fnox.toml wins over it, root = true stops before it, and one the user may not read stops fnox, as one in any parent folder does",
     "cert/cwd.mjs (1.46.0-2): fnox get from /home/fnoxcwd/sub/dir finds the project's fnox.toml with PWD the cwd, /tmp, /nonexistent, dir, the cwd spelt with .., and /; with the cwd / and PWD naming the subdirectory, no configuration is found",
     "without a vault: set from a pipe, exec with a sealed secret and check --all fail closed (`not running in seven: /dev/sealed is missing` on kernels without the device; `ENOTCONN: no vault is connected` from 1.68.0 without the sealed hook)",
     "set NAME value (a value on the command line) is refused for a sealed secret; --key-name is refused",
@@ -58,7 +59,8 @@
     "0001-build-gate-non-WASI-dependencies-by-target.patch": "the build: wasm32-wasip1 links at all (no cloud SDKs, reqwest, keyring, TUI, and from 1.40.0 no kube or mlua's vendored Lua); from 1.51.0 fnox-core's libc and google-cloud-kms-v1 are in the non-WASI table too",
     "0002-providers-build-only-age-and-plain-for-WASI.patch": "age set encrypts; provider types outside the allowlist fail when used; proxy run removes a configured disabled provider's env_dependencies() from the child (NEGATIVE.md: 1.39.0-2 hands FNOX_OP_SERVICE_ACCOUNT_TOKEN through); 1.40.0's kubernetes and lua providers fail when used and proxy run removes FNOX_K8S_CONTEXT and KUBECONFIG; 1.41.0's gopass provider fails when used and proxy run removes GNUPGHOME, GOPASS_HOMEDIR and GOPASS_CONFIG_NOWRAP; from 1.47.0 named age recipients (string_list) stay; passphrase-protected identity decryption stays native-only; from 1.48.0 keychain's env_dependencies() is read from keychain/provider.rs; from 1.50.0 the provider modules keep upstream's Cargo feature gates under the WASI gate, the generated module uses skip disabled providers, and enpass's list is read through super::ENPASS_PASSWORD_ENV_VARS (azure's gains AZURE_FEDERATED_TOKEN_FILE); from 1.51.0 the passage provider fails when used and proxy run removes PASSAGE_DIR, FNOX_PASSAGE_DIR, PASSAGE_IDENTITIES_FILE and FNOX_PASSAGE_IDENTITIES_FILE, and azure_shared's tenant CLI credential is compiled out (an azure-sm tenant_id parses, the provider fails when used); from 1.52.0 provider_layers' lua plugin-path arm (merge = true) is native-only, as the lua provider is; from 1.53.0 the vault provider's saved login (resolver.rs, providers/mod.rs) is native-only: cert/native-only.mjs shows that its credential_command never runs and nothing is written back",
     "0003-cli-compile-out-modules-that-cannot-run-on-WASI.patch": "--help lists no daemon, tui, mcp, plugin or push; fnox plugin list fails without a trap; an azure-token lease with managed identity fails exec and get with \"leases are not available in the WASI build of fnox\", no trap; from 1.45.0 also gates local_http, secret_session and mcp request_secret; from 1.46.0 also push and push_targets; from 1.47.0-1 an opaque targets map on WASI so [targets] parses and is ignored (homescoop#2009); azure-container-apps stays with push_targets; from 1.48.0 fnox_core::browser is compiled out and fnox set --open is refused (the url field and set --url work); from 1.53.0 stored_secret and child_stdin's async write_all are compiled out (cert/native-only.mjs)",
-    "0004-wasi-take-the-working-directory-and-home-from-the-en.patch": "get from a subdirectory of the project; cert/cwd.mjs: the process's working directory (PWD when it is `.`'s device and inode, else the walk up `..`), not a stale PWD",
+    "0004-wasi-take-the-working-directory-and-home-from-the-en.patch": "HOME_DIR and the config, state and data directories from the environment: the global configuration and FNOX_CONFIG_DIR rows of cert/checklist.mjs and cert/users.mjs. It no longer changes into the working directory (1.53.0-2)",
+    "scripts/wasi-libc-paths.c": "cert/cwd.mjs: the process's working directory with PWD the cwd, stale, missing, relative or / (fnox.wasm has no code of its own for that since 1.53.0-2); cert/root-names.mjs (the published 1.53.0-1 fails 27 of 140 rows: NEGATIVE.md)",
     "0005-wasi-spawn-fnox-exec-children-through-wasix-command.patch": "plain exec: the child runs and gets the value",
     "0006-providers-add-the-sealed-provider-for-seven-s-vault.patch": "get/export print the stored placeholder; the missing-device error; test/sealed.mjs: seal, rotation, placeholder {name}, the caller stamp; provider add --help offers sealed; from 1.52.0 provider add's sealed entry sets upstream's new merge field",
     "0007-set-seal-piped-values-and-ask-seven-s-vault-on-a-ter.patch": "set refuses argv values and --key-name; test/sealed.mjs: seal from a pipe (the dialog is 0019's from 1.45.0-2)",
@@ -80,6 +82,14 @@
   },
   "negatives": [
     {
+      "version": "1.53.0-1",
+      "specs": [
+        "root-names.mjs"
+      ],
+      "expect": "root in /fnnames/a/b: fnox -c /fnn.toml get WHO: got {\"status\":0,\"stdout\":\"b\"",
+      "why": "1.53.0-1 links the stock wasi-libc (slicc-kernel#2704): fnox reads and writes the working directory's file for /name and never finds /fnox.toml; 27 of 140 rows are wrong"
+    },
+    {
       "version": "1.52.0-2",
       "specs": [
         "checklist.mjs"
@@ -91,11 +101,12 @@
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.208.0",
-      "why": "a current kernel beside the 1.175.0 floor: the modes of the files fnox writes, what another user can read, and 1.53.0's rows",
+      "why": "a current kernel beside the 1.175.0 floor: the modes of the files fnox writes, what another user can read, 1.53.0's rows, and absolute and relative names (a locked folder that .. leaves is enforced from 1.195.3)",
       "specs": [
         "modes.mjs",
         "users.mjs",
-        "native-only.mjs"
+        "native-only.mjs",
+        "root-names.mjs"
       ]
     }
   ],

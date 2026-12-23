@@ -51,6 +51,8 @@ export function stubReadme(pkg, recipe) {
   return `# ${pkg.name}\n\nThis 0.0.0 only reserves the name. The package is built from\n[homescoop/packages/${recipe}](https://github.com/ai-ecoverse/homescoop/tree/main/packages/${recipe})\nand published there by CI; install a later version.\n`;
 }
 
+export const nextStep = (name) => `After its first real release, deprecate this placeholder: node scripts/deprecate-old-versions.mjs ${name} --placeholders --yes`;
+
 /** Write the stub into a new temporary directory and return its path. */
 export function writeStub(pkg, recipe, parent = tmpdir()) {
   const dir = mkdtempSync(join(parent, 'homescoop-reserve-'));
@@ -128,7 +130,7 @@ async function main(argv) {
         console.error(pub.stderr || pub.stdout);
         process.exit(1);
       }
-      console.log(`published a ${STUB_VERSION} stub`);
+      console.log(`published a ${STUB_VERSION} stub\n  ${nextStep(pkg.name)}`);
       claimed++;
     }
   } finally {

@@ -15,6 +15,21 @@ if ! command -v rustup >/dev/null 2>&1; then
 fi
 rustup toolchain install "$RUST" --profile minimal --target wasm32-wasip1
 CARGO=(cargo "+$RUST")
+SYSROOT="$(rustc "+$RUST" --print sysroot)"
+
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) sdk_host=linux_x64 ;;
+  Darwin-arm64) sdk_host=macos_arm64 ;;
+  *) echo "wasi-ripgrep: no wasi-sdk pin for $(uname -sm)" >&2; exit 1 ;;
+esac
+field() { node "$HOMESCOOP_ROOT/scripts/read-recipe.mjs" wasi-ripgrep --field "$1"; }
+HOMESCOOP_WASI_SDK_VERSION="$(field toolchain.wasi-sdk)"
+HOMESCOOP_WASI_SDK_SHA="$(field "toolchain.wasi_sdk_sha256_$sdk_host")"
+export HOMESCOOP_WASI_SDK_VERSION HOMESCOOP_WASI_SDK_SHA
+eval "$(bash "$ROOT/scripts/install-wasi-sdk.sh" "$WORK/$(bash "$ROOT/scripts/install-wasi-sdk.sh" --name)")"
+LIBC="$WORK/wasi-ripgrep-libc"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$WASI_SDK_PATH" wasm32-wasip1 \
+  "$SYSROOT/lib/rustlib/wasm32-wasip1/lib/self-contained/libc.a" "rust-$RUST" "$LIBC"
 
 OUT="$WORK/wasi-ripgrep-${VER}"
 SRC="$WORK/ripgrep-${VER}"
@@ -46,7 +61,7 @@ if [[ ! -f "$OUT/bin/rg.wasm" || -n "${FORCE:-}" ]]; then
   # Keep host paths out of the wasm (panic and log locations).
   (cd "$SRC" && CARGO_TARGET_DIR="$WORK/ripgrep-target" \
     GIT_CEILING_DIRECTORIES="$WORK" \
-    RUSTFLAGS="--remap-path-prefix=$VENDOR=/vendor --remap-path-prefix=$SRC=/ripgrep --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$(rustc "+$RUST" --print sysroot)=/rustc" \
+    RUSTFLAGS="-L native=$LIBC --remap-path-prefix=$VENDOR=/vendor --remap-path-prefix=$SRC=/ripgrep --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$SYSROOT=/rustc" \
     CARGO_PROFILE_RELEASE_DEBUG=0 CARGO_PROFILE_RELEASE_STRIP=true \
     "${CARGO[@]}" build --release --locked --offline --target wasm32-wasip1 \
       --config 'source.crates-io.replace-with="vendored-sources"' \
@@ -54,6 +69,8 @@ if [[ ! -f "$OUT/bin/rg.wasm" || -n "${FORCE:-}" ]]; then
   cp "$WORK/ripgrep-target/wasm32-wasip1/release/rg.wasm" "$OUT/bin/rg.wasm"
 fi
 test -f "$OUT/bin/rg.wasm"
+grep -qaF /proc/self/cwd "$OUT/bin/rg.wasm" \
+  || { echo "wasi-ripgrep: rg.wasm did not link $LIBC/libc.a" >&2; exit 1; }
 
 homescoop_wasm_opt "$OUT/bin/rg.wasm" wasi-ripgrep --enable-bulk-memory
 
@@ -80,10 +97,11 @@ else
   exit 1
 fi
 
-homescoop_notices_begin "rg.wasm (ripgrep $VER, MIT OR Unlicense, see LICENSE) statically links these crates, Rust's standard library and wasi-libc."
+homescoop_notices_begin "rg.wasm (ripgrep $VER, MIT OR Unlicense, see LICENSE) statically links these crates, Rust's standard library and wasi-libc (with homescoop's path lookup)."
 HOMESCOOP_CARGO=CARGO homescoop_notice_rust "$SRC" wasm32-wasip1 "$RUST" -- --offline \
   --config 'source.crates-io.replace-with="vendored-sources"' \
   --config "source.vendored-sources.directory=\"$VENDOR\""
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)" "$HOMESCOOP_ROOT/LICENSE" -
 
 # Refuse host paths in the wasm.
 if strings "$DEST/rg.wasm" | grep -E '/Users/|/home/[^/]+/\.cargo' | grep -v 'crate' >/dev/null

@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/py-pyparsing",
-  "version": "3.3.3-11",
-  "description": "pyparsing for slicc WASIX CPython",
+  "version": "3.3.4-1",
+  "description": "pyparsing, a library for writing parsers in Python.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -30,7 +30,7 @@
   },
   "homescoop": {
     "recipe": "py-pyparsing",
-    "upstream": "3.3.3"
+    "upstream": "3.3.4"
   },
   "slicc": {
     "python": {

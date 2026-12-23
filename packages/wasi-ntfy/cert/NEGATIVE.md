@@ -192,3 +192,11 @@ against the README of the published
 it fails with `The input was expected to not match the regular expression
 /the vault doesn't fill a\s+placeholder sent there/`; against this README it
 passes.
+
+## 2.38.4-1 against 2.32.0-6
+
+ntfy's `client/` directory is byte for byte the same in v2.32.0 and v2.38.4,
+and so are `cmd/publish.go` and `cmd/subscribe.go`, so the three patches apply
+unchanged and no behaviour of `ntfy pub` or `ntfy sub` moves. The only row that
+2.32.0-6 fails is the version in `checklist.mjs`, so `cert/meta.json` lists no
+`negatives` for it.

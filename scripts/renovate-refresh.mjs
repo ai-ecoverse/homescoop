@@ -37,6 +37,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MANIFEST as AZURE_MANIFEST, lockNeeded, writes as azureLockWrites } from './refresh-azure-cli-lock.mjs';
 import { RECIPES as CACERT_RECIPES, writes as cacertWrites } from './refresh-cacert-meta.mjs';
+import { LOCK as WEBPKI_LOCK } from './refresh-webpki-roots.mjs';
 import { RECIPES as UNKERNEL_RECIPES, writes as unkernelWrites } from './refresh-unkernel-meta.mjs';
 import { parseRecipe } from './repack-inputs.mjs';
 
@@ -44,9 +45,9 @@ export const MARKER = '<!-- homescoop:renovate-refresh -->';
 export const AUTHOR = { name: 'homescoop renovate-refresh', email: 'renovate-refresh@homescoop.invalid' };
 const RENOVATE_LOGIN = /^(app\/)?renovate(\[bot\])?$/;
 const RENOVATE_EMAIL = /^29139614\+renovate\[bot\]@users\.noreply\.github\.com$/;
-const RECIPE = /^packages\/([^/]+)\/recipe\.ya?ml$/;
+const RECIPE = /^packages\/([^/]+)\/(?:recipe\.ya?ml|build\.sh|Cargo\.(?:toml|lock))$/;
 
-/** The recipes a PR touches, or null when it touches anything but recipe.yaml files. */
+/** The recipes a PR touches, or null when it touches anything but recipe.yaml, build.sh and Cargo files. */
 export function packagesOf(files) {
   const pkgs = new Set();
   for (const f of files) {
@@ -71,6 +72,8 @@ export function allowedPaths(pkgs) {
   return out;
 }
 
+export const movedIn = (notes) => new Set(notes.map((l) => (/^cert-version: moved (.+?):\d+: /.exec(l) ?? /^go-meta: moved (packages\/[^/]+\/cert\/(?:notices\.mjs|meta\.json))$/.exec(l) ?? /^source-meta: moved (packages\/[^/]+\/(?:README\.md|build\.sh|(?:cert|test)\/.+))$/.exec(l) ?? /^sources-md: moved (packages\/[^/]+\/package\/SOURCES\.md)$/.exec(l))?.[1]).filter(Boolean));
+
 export const touchesUnkernel = (pkgs) => pkgs.some((p) => UNKERNEL_RECIPES.includes(p));
 
 export function azureLockNeeded(wt, pkgs) {
@@ -89,9 +92,11 @@ const README_ONLY = new Set(['from', 'files']);
 export function repackBump(name, recipe, base) {
   const repack = recipe?.repack;
   if (!repack?.from || !base) return null;
-  const was = String(base.version ?? '');
-  const now = String(recipe.version ?? '');
-  if (was === now) return null;
+  const labels = (r) => [String(r.version ?? ''), `Go ${r.toolchain?.go ?? ''}`, ...Object.entries(r.sources ?? {}).map(([key, s]) => `${key} ${s?.version ?? s?.url ?? ''}`)];
+  const [old, next] = [base, recipe].map(labels);
+  const at = next.findIndex((label, i) => label !== old[i]);
+  if (at < 0) return null;
+  const [was, now] = [old[at] ?? 'nothing', next[at]];
   const files = repack.files ?? [];
   const carried = [
     ...Object.keys(repack).filter((k) => !README_ONLY.has(k)).map((k) => `repack.${k}`),
@@ -155,7 +160,7 @@ export function skipReason(pr) {
   if (pr.isDraft) return 'draft (held by hand)';
   if (pr.isCrossRepository) return 'head in a fork';
   if (!String(pr.headRefName || '').startsWith('renovate/')) return 'not a renovate/ branch';
-  if (!packagesOf(pr.files || [])) return 'touches more than recipe.yaml files (hand work)';
+  if (!packagesOf(pr.files || [])) return 'touches more than recipe.yaml, build.sh and Cargo files (hand work)';
   const commits = pr.commits || [];
   if (!commits.length || !commits.every(byRenovate)) return 'a commit not by Renovate (refreshed or hand-edited)';
   const sha = recipeSha(pr.statusCheckRollup);
@@ -223,6 +228,7 @@ export function refresh(root, pr, { dryRun }) {
     logs.push(r.log);
     return r.ok;
   };
+  const notes = [];
   try {
     const f = run('git', ['fetch', '-q', 'origin', '+refs/heads/main:refs/remotes/origin/main', `+refs/heads/${pr.headRefName}:refs/remotes/origin/${pr.headRefName}`], { cwd: root });
     if (!f.ok) return { hand: null, log: f.log, error: 'fetch failed' };
@@ -243,6 +249,15 @@ export function refresh(root, pr, { dryRun }) {
         dropped.push(`  dropped repack: (from ${u.from}) from packages/${p}/recipe.yaml: the upstream moved ${u.was} → ${u.now}, so it rebuilds`);
         logs.push(dropped[dropped.length - 1].trim());
       }
+    }
+    if (!step(process.execPath, ['scripts/gate.mjs', 'source-meta', '--', process.execPath, 'scripts/refresh-source-meta.mjs', ...pkgs], { env })) {
+      const why = /^source-meta: FAIL (.*)$/m.exec(logs.at(-1))?.[1];
+      return { hand: `refresh-source-meta.mjs failed${why ? `: ${why}` : ''}`, log: logs.join('\n') };
+    }
+    const sourceNotes = logs.at(-1).split('\n').filter((l) => /^source-meta: (?:moved|left|PASS) /.test(l));
+    const sourceMoved = sourceNotes.some((l) => l.startsWith('source-meta: moved '));
+    if (sourceMoved) notes.push(...sourceNotes);
+    for (const p of pkgs) {
       if (!step(process.execPath, ['scripts/refresh-recipe-sha.mjs', p], { env })) return { hand: `refresh-recipe-sha.mjs ${p} failed`, log: logs.join('\n') };
       if (!step(process.execPath, ['scripts/sync-package-version.mjs', p, '--write'])) return { hand: `sync-package-version.mjs ${p} --write failed`, log: logs.join('\n') };
     }
@@ -258,13 +273,31 @@ export function refresh(root, pr, { dryRun }) {
     if (cacert && !step(process.execPath, ['scripts/gate.mjs', 'cacert-meta', '--', process.execPath, 'scripts/refresh-cacert-meta.mjs'], { env })) {
       return { hand: 'refresh-cacert-meta.mjs failed', log: logs.join('\n') };
     }
+    const roots = pr.files.some((f) => f.path === WEBPKI_LOCK);
+    if (roots && !step(process.execPath, ['scripts/gate.mjs', 'webpki-roots', '--', process.execPath, 'scripts/refresh-webpki-roots.mjs'], { env })) {
+      return { hand: 'refresh-webpki-roots.mjs failed', log: logs.join('\n') };
+    }
+    if (!step(process.execPath, ['scripts/gate.mjs', 'go-meta', '--', process.execPath, 'scripts/refresh-go-meta.mjs', ...pkgs], { env })) return { hand: 'refresh-go-meta.mjs failed', log: logs.join('\n') };
+    const goMoved = logs.at(-1).split('\n').filter((l) => l.startsWith('go-meta: moved '));
+    notes.push(...goMoved);
+    for (const p of pkgs) {
+      if (!step(process.execPath, ['scripts/gate.mjs', 'cert-version', '--', process.execPath, 'scripts/refresh-cert-version.mjs', p], { env })) return { hand: `refresh-cert-version.mjs ${p} failed`, log: logs.join('\n') };
+      notes.push(...logs.at(-1).split('\n').filter((l) => l.startsWith('cert-version: ')));
+    }
+    if (!step(process.execPath, ['scripts/gate.mjs', 'sources-md', '--', process.execPath, 'scripts/refresh-sources-md.mjs', ...pkgs], { env })) {
+      const why = /^sources-md: FAIL (.*)$/m.exec(logs.at(-1))?.[1];
+      return { hand: `refresh-sources-md.mjs failed${why ? `: ${why}` : ''}`, log: logs.join('\n') };
+    }
+    const sourcesMoved = logs.at(-1).split('\n').filter((l) => l.startsWith('sources-md: moved '));
+    notes.push(...sourcesMoved);
     if (!step(process.execPath, ['scripts/readme-table.mjs', '--write'])) return { hand: 'readme-table.mjs --write failed', log: logs.join('\n') };
     const changed = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: wt, encoding: 'utf8' })
       .split('\n')
       .filter(Boolean)
       .map((l) => l.slice(3));
     if (!changed.length) return { hand: 'the refresh changed nothing, so recipe-sha failed for another reason', log: logs.join('\n') };
-    const stray = strayPaths(changed, pkgs);
+    const moved = new Set([...movedIn(notes), ...pr.files.map((f) => f.path)]);
+    const stray = strayPaths(changed.filter((p) => !moved.has(p)), pkgs);
     if (stray.length) return { hand: `the refresh wrote files outside the recipe's metadata (${stray.join(', ')})`, log: logs.join('\n') };
     if (!step('git', ['add', '--', ...changed])) return { hand: null, error: 'git add failed', log: logs.join('\n') };
     const msg = [
@@ -272,20 +305,27 @@ export function refresh(root, pr, { dryRun }) {
       '',
       `scripts/renovate-refresh.mjs ran, after rebasing onto main:`,
       ...dropped,
+      ...(sourceMoved ? [`  node scripts/refresh-source-meta.mjs ${pkgs.join(' ')}`] : []),
       ...pkgs.map((p) => `  node scripts/refresh-recipe-sha.mjs ${p} && node scripts/sync-package-version.mjs ${p} --write`),
       ...(unkernel ? ['  node scripts/refresh-unkernel-meta.mjs'] : []),
       ...(lock ? ['  node scripts/refresh-azure-cli-lock.mjs'] : []),
       ...(cacert ? ['  node scripts/refresh-cacert-meta.mjs'] : []),
+      ...(roots ? ['  node scripts/refresh-webpki-roots.mjs'] : []),
+      ...(goMoved.length ? [`  node scripts/refresh-go-meta.mjs ${pkgs.join(' ')}`] : []),
+      ...pkgs.map((p) => `  node scripts/refresh-cert-version.mjs ${p}`),
+      ...(sourcesMoved.length ? [`  node scripts/refresh-sources-md.mjs ${pkgs.join(' ')}`] : []),
       '  node scripts/readme-table.mjs --write',
+      '',
+      ...notes.filter((l) => /^(?:cert-version|source-meta): PASS /.test(l)),
       '',
       `Signed-off-by: ${AUTHOR.name} <${AUTHOR.email}>`,
     ].join('\n');
     if (!step('git', [...GIT_ID, 'commit', '-q', '-m', msg], { env: ID_ENV })) return { hand: null, error: 'git commit failed', log: logs.join('\n') };
     const sha = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: wt, encoding: 'utf8' }).trim();
-    if (dryRun) return { pushed: false, sha, log: logs.join('\n') };
+    if (dryRun) return { pushed: false, sha, notes, log: logs.join('\n') };
     const p = run('git', ['push', '-q', `--force-with-lease=refs/heads/${pr.headRefName}:${head}`, 'origin', `HEAD:refs/heads/${pr.headRefName}`], { cwd: wt });
     if (!p.ok) return { hand: null, error: 'push refused (queued, or the head moved)', log: p.log };
-    return { pushed: true, sha };
+    return { pushed: true, sha, notes };
   } finally {
     spawnSync('git', ['worktree', 'remove', '--force', wt], { cwd: root, stdio: 'ignore' });
     rmSync(dir, { recursive: true, force: true });
@@ -314,7 +354,7 @@ async function main() {
     }
     done++;
     const r = refresh(root, pr, o);
-    if (r.pushed) console.log(`renovate-refresh: PASS #${pr.number} pushed ${r.sha.slice(0, 8)} (${packagesOf(pr.files).join(', ')})`);
+    if (r.pushed) console.log(`renovate-refresh: PASS #${pr.number} pushed ${r.sha.slice(0, 8)} (${packagesOf(pr.files).join(', ')})\n${r.notes.join('\n')}`);
     else if (r.sha) console.log(`renovate-refresh: PASS #${pr.number} would push ${r.sha.slice(0, 8)} (--dry-run)\n${r.log}`);
     else if (r.hand) {
       console.log(`renovate-refresh: HAND #${pr.number}: ${r.hand}`);

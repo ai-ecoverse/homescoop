@@ -15,9 +15,9 @@ source:
   commit: "ad78ade66c9e4d2c6c58bae98003e83ac085fe46"
   tree: "de6a9ef26f57b2f603f0ed667e6d2a5fbb1c4795"
 toolchain:
-  go: "1.27.3"
-  go_sha256_linux_x64: "65efbc80fdc1fa2cd2631cad5b481777a68e8725f34e89f50fc6ac714e379b40"
-  go_sha256_macos_arm64: "dd3908cf20959d798c1e06ebe5b72213f0505ce01373b40ce3110975a6cd99c2"
+  go: "1.27.5"
+  go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+  go_sha256_macos_arm64: "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
 dependencies:
   build: []
   host: []

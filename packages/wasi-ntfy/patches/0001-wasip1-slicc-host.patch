@@ -1,6 +1,6 @@
 Build the ntfy client for GOOS=wasip1 and reach slicc-kernel for HTTP and commands.
 
-Reason: ntfy v2.32.0's client (-tags noserver) does not build for wasip1:
+Reason: ntfy v2.38.4's client (-tags noserver) does not build for wasip1:
 cmd/subscribe_unix.go and cmd/publish_unix.go omit wasip1, so
 scriptLauncher, processExists and the help suffix are undefined, and
 client/config_unix.go leaves the default config path empty. wasip1 also
