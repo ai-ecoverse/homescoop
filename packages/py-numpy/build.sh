@@ -58,7 +58,7 @@ unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS WASIXCC_MODULE_KIND
 WASIXCC="$(command -v wasixcc)"
 WASIXCXX="$(command -v wasixcc++)"
 
-fetch_src wasix_python_dev
+fetch_src wasix_python
 PYDEV="$B/wasix-python"
 rm -rf "$PYDEV" && mkdir -p "$PYDEV"
 tar xzf "$SRC_FILE" -C "$PYDEV" package/include package/package.json

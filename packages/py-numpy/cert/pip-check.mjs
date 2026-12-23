@@ -4,7 +4,7 @@ export default async function (ctx) {
   const list = await run(['python3', '-m', 'pip', 'list', '--format=freeze'], { cwd: '/tmp', env });
   assert.equal(list.status, 0, `pip list: rc=${list.status} ${list.stderr}`);
   const upstream = ctx.installed[0].homescoop.upstream;
-  assert.ok(list.stdout.split('\n').includes(`numpy==${upstream}`), `pip sees NumPy ${upstream}: ${list.stdout}`);
+  assert.ok(list.stdout.toLowerCase().split('\n').includes(`numpy==${upstream}`), `pip sees numpy ${upstream}: ${list.stdout}`);
   const r = await run(['python3', '-m', 'pip', 'check'], { cwd: '/tmp', env });
   assert.equal(r.status, 0, `pip check is clean with py-numpy installed (homescoop#2605): rc=${r.status} ${r.stdout}${r.stderr}`);
   assert.match(r.stdout, /^No broken requirements found\.$/m, r.stdout);

@@ -16,9 +16,9 @@ sources:
   cython:
     url: "https://files.pythonhosted.org/packages/bf/77/67b0b24e45073a699610e50f00c18474ff9b09ea29ecc95083bdf5e60acd/cython-3.3.0-py3-none-any.whl"
     sha256: "9b24b5c8cd536946b62086fcafee6d5509d3f549f72d553d2336af87ffbe0da1"
-  wasix_python_dev:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-python-dev/-/wasix-python-dev-3.15.3-9.tgz"
-    sha256: "9839e7fe8b22459f6bb66bcdd83a98271527205418571d9b81a2282609a0bea4"
+  wasix_python:
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-python/-/wasix-python-3.15.0-1.tgz"
+    sha256: "f96dde95f183dbc4b48a46bf70f6f616b823f5b9bafa75fa5e1334d1f96f4481"
   cpython:
     url: "https://www.python.org/ftp/python/3.15.0/Python-3.15.0.tgz"
     sha256: "438596cac081036d3c1d532ab7e7335eeb35567bc961749a0d5797176db0db68"
