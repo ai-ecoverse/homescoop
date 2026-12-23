@@ -3,7 +3,7 @@
 ## 0.18.0-4: / below a folder that can't be listed (homescoop#2953), 2026-12-23
 
 The published 0.18.0-3 fails `root-names.mjs`, 36 of 150 rows, on slicc-kernel
-1.195.3 and 1.221.0: as a user in `/qjsshut/sub` with `/qjsshut` root's and
+1.196.0 and 1.221.0: as a user in `/qjsshut/sub` with `/qjsshut` root's and
 mode 711, and `PWD` empty, `/`, `/tmp` or a missing folder, `os.getcwd()` is
 `/`, and reading, writing, renaming or removing `/name` uses the working
 directory's file, with no error. CI runs this (`negatives` in `meta.json`).

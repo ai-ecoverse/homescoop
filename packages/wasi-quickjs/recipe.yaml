@@ -38,8 +38,8 @@ about:
     tmp/f in /home/u was /tmp/f. Up to 0.18.0-3 a patch 0001 changed
     directory at start instead, and below a folder that can't be listed took
     the working directory for / (homescoop#2953). The kernel floor is
-    1.195.3, the first that asks for search permission on a folder before it
-    follows .. out of it (slicc-kernel#1975).
+    1.196.0, the first on which os.getcwd() names a directory below a folder
+    that can't be listed when PWD doesn't.
     0002-qjs-run-stdin-as-a-script-when-it-is-not-a-terminal.patch: with
     no file argument qjs started its REPL on any stdin, so qjs < f.js and
     a pipe into qjs echoed the script into the line editor and never

@@ -4,7 +4,7 @@
   "description": "QuickJS-NG, a small JavaScript interpreter (qjs).",
   "license": "MIT",
   "engines": {
-    "slicc-kernel": ">=1.195.3"
+    "slicc-kernel": ">=1.196.0"
   },
   "repository": {
     "type": "git",
