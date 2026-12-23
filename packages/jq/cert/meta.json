@@ -10,7 +10,29 @@
     "stdin filter",
     "invalid JSON non-zero",
     "--version identifies jq",
-    "cert/heap.mjs (1.8.2-6, homescoop#1287, slicc-kernel#1172): jq.wasm is a threaded bulk-memory module (an Emscripten -pthread build: 58 memory.fill, 82 memory.copy), linked with recipe.yaml wasm.initial-memory 64MiB (measured peak 48 MiB). 4 rounds of jq -n generating 25,000 objects (2.7 MB), select, group_by, sort_by and --stream over them: rc 0, the right output, 0 wasm traps, and VmSize stays at 65,536 kB, with no memory.grow. 1.8.2-5 grows from 16 MiB to 48 MiB (NEGATIVE.md). check-threaded-heap: PASS; off scripts/threaded-heap-allowlist.txt",
-    "cert/filters.mjs (homescoop#1637): 46 rows, each the output of upstream jq 1.8.2 (the jq manual, tests/manonig.test, onig.test, base64.test and jq.test, checked against a native build of the same tarball): the vendored Oniguruma's test, match, capture with named groups, sub / gsub, splits, split and scan, a combining codepoint's offsets, and the Unicode classes \\p{Lu}, \\p{Ll}, \\p{Greek} and [^\\p{L}] on a file written with ctx.write; file arguments, input_filename, inputs and -s over files, a missing file (rc 2), --arg and $ARGS.named, --argjson, --slurpfile and a missing one (rc 2), @csv, @base64 / @base64d, and the exit codes of -e (0, 1, 4), halt_error(3), a runtime error (5) and a compile error (3). A native build with --without-oniguruma fails its 21 regex rows (NEGATIVE.md)"
+    "cert/heap.mjs (1.8.2-6, homescoop#1287, slicc-kernel#1172): jq.wasm is a threaded bulk-memory module (an Emscripten -pthread build: 58 memory.fill, 82 memory.copy), linked with recipe.yaml's wasm.initial-memory (64 MiB). 4 rounds of jq -n generating 25,000 objects (2.7 MB), select, group_by, sort_by and --stream over them: rc 0, the right output, 0 wasm traps, and VmSize stays at that size, with no memory.grow. 1.8.2-5 grows from 16 MiB to 48 MiB (NEGATIVE.md). check-threaded-heap: PASS; off scripts/threaded-heap-allowlist.txt",
+    "cert/filters.mjs (homescoop#1637): 46 rows, each the output of upstream jq 1.8.2 (the jq manual, tests/manonig.test, onig.test, base64.test and jq.test, checked against a native build of the same tarball): the vendored Oniguruma's test, match, capture with named groups, sub / gsub, splits, split and scan, a combining codepoint's offsets, and the Unicode classes \\p{Lu}, \\p{Ll}, \\p{Greek} and [^\\p{L}] on a file written with ctx.write; file arguments, input_filename, inputs and -s over files, a missing file (rc 2), --arg and $ARGS.named, --argjson, --slurpfile and a missing one (rc 2), @csv, @base64 / @base64d, and the exit codes of -e (0, 1, 4), halt_error(3), a runtime error (5) and a compile error (3). A native build with --without-oniguruma fails its 21 regex rows (NEGATIVE.md)",
+    "cert/libc.mjs (1.8.2-7): the installed jq.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too)",
+    "cert/dates.mjs (1.8.2-7): 14 rows from upstream's jq.test, shtest and manual for strftime, strptime, mktime, gmtime, todate and fromdate, 67 years of days among them. 1.8.2-6 passes them too: they cover the move to a current libc",
+    "cert/deep.mjs (1.8.2-7): 1,800 nested arrays and 900 nested objects are read, printed, converted with tojson and fromjson, compared, sorted, searched with contains and paths, and merged; one level more is jq's own parse error, rc 5. Of the 550 rows in upstream's jq.test, 544 pass (slicc-kernel 1.217.0 on Node, both ways to run Emscripten programs). The other six need 10,000 levels and don't apply: lines 2558, 2563, 2573, 2581, 2589 and 2607",
+    "cert/links.mjs (1.8.2-7): jq reads a file behind 40 symbolic links and reports 41 as an error, rc 2, as on Linux"
+  ],
+  "negatives": [
+    {
+      "version": "1.8.2-6",
+      "specs": [
+        "deep.mjs"
+      ],
+      "expect": "1800 nested arrays: jq -c . /tmp/jqdeep/in.json: stderr",
+      "why": "1.8.2-7 reads and prints JSON nested up to 1,800 levels"
+    },
+    {
+      "version": "1.8.2-6",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/jq\\.wasm: .*current qsort 0 time/",
+      "why": "1.8.2-7 is built with a current Emscripten and libc"
+    }
   ]
 }
