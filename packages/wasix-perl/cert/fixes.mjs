@@ -1,11 +1,18 @@
 const MODULES = {
   'Archive::Tar': '3.12',
+  CPAN: '2.43',
+  'CPAN::Meta::YAML': '0.022',
   'Compress::Raw::Bzip2': '2.218',
   'Compress::Raw::Zlib': '2.222',
+  'File::Path': '2.24',
   'HTTP::Tiny': '0.096',
   'IO::Compress': '2.223',
+  'JSON::PP': '4.19',
+  'Module::Load': '0.40',
+  'Net::FTP': '3.18',
+  'Pod::Text': 'v6.1.1',
   Socket: '2.041',
-  Storable: '3.37_01',
+  Storable: '3.41',
 };
 const VERSIONS = String.raw`
 print "perl ", $^V =~ s/^v//r, "\n";
@@ -50,6 +57,24 @@ kill TERM => @pids; waitpid $_, 0 for @pids;
     ],
     what: 'HTTP::Tiny keeps Authorization and Cookie on a redirect to the same server and drops them on one to another',
   },
+  downgrade: {
+    code: String.raw`
+use strict; use warnings; use HTTP::Tiny;
+{ package HSHandle; our @asked;
+  sub new { my ($c, $scheme) = @_; bless { scheme => $scheme }, $c }
+  sub write_request { push @asked, "$_[0]{scheme}:$_[1]{uri}" }
+  sub read_response_header { my ($s) = @_; my $to = $s->{scheme} eq "https" ? $asked[-1] =~ /plain/ ? "http://host.example/end" : "https://host.example/end" : ""; $to = "" if $asked[-1] =~ /end/; { status => $to ? 302 : 200, reason => "", headers => { $to ? (location => $to) : () }, protocol => "HTTP/1.1" } }
+  sub read_body { 1 } sub connected { 0 } sub close { 1 } }
+{ no warnings "redefine"; *HTTP::Tiny::_open_handle = sub { HSHandle->new($_[2]) } }
+for (["secure"], ["plain"], ["plain", allow_downgrade => 1]) {
+  my ($path, @options) = @$_; @HSHandle::asked = ();
+  my $r = HTTP::Tiny->new(@options)->get("https://host.example/$path");
+  print "$path ", scalar(@options) / 2, " $r->{status} @HSHandle::asked\n";
+}
+`,
+    want: ['secure 0 200 https:/secure https:/end', 'plain 0 302 https:/plain', 'plain 1 200 https:/plain http:/end'],
+    what: 'HTTP::Tiny follows a redirect from https to http only with allow_downgrade',
+  },
   tar: {
     code: String.raw`
 use strict; use warnings; use Archive::Tar; use Archive::Tar::Constant; use File::Temp "tempdir"; use Cwd;
@@ -93,6 +118,50 @@ chdir "/";
     want: ['deflate same crc cbf43926', 'memGzip same', 'gzip same', 'bzip2 same', 'zip same', 'glob a.gz b.gz'],
     what: 'the updated compression modules read back what they write',
   },
+  ftp: {
+    code: String.raw`
+use strict; use warnings; use IO::Socket::INET; use Net::FTP;
+my $listen = IO::Socket::INET->new(Listen => 5, LocalAddr => "127.0.0.1") or die "listen: $!";
+my $pid = fork // die "fork: $!";
+if (!$pid) {
+  my $c = $listen->accept; $c->autoflush(1); my $data;
+  print $c "220 ready\r\n";
+  while (my $l = <$c>) {
+    my ($cmd) = $l =~ /^(\w+)/;
+    if ($cmd eq "PASV") {
+      $data = IO::Socket::INET->new(Listen => 1, LocalAddr => "127.0.0.1") or die "data: $!";
+      my $p = $data->sockport; print $c "227 Entering Passive Mode (192,0,2,1,", $p >> 8, ",", $p & 255, ")\r\n";
+    } elsif ($cmd eq "NLST") {
+      print $c "150 list\r\n"; my $d = $data->accept; print $d "a.txt\r\nb.txt\r\n"; close $d; print $c "226 done\r\n";
+    } elsif ($cmd eq "QUIT") { print $c "221 bye\r\n"; last }
+    else { my %say = (USER => "331 password", PASS => "230 in"); print $c $say{$cmd} // "200 ok", "\r\n" }
+  }
+  exit;
+}
+my $ftp = Net::FTP->new("127.0.0.1", Port => $listen->sockport, Passive => 1, Timeout => 20) or die "connect: $@";
+$ftp->login("anonymous", "me") or die $ftp->message;
+print "list ", join(" ", $ftp->ls), "\n"; $ftp->quit; waitpid $pid, 0;
+`,
+    want: ['list a.txt b.txt'],
+    what: 'Net::FTP takes the data from the server it is connected to, not from the address in the PASV reply',
+  },
+  modules: {
+    code: String.raw`
+use strict; use warnings; use File::Temp "tempdir"; use File::Path qw(make_path remove_tree);
+use JSON::PP; use Module::Load; use CPAN::Meta::YAML; use Pod::Text;
+chdir tempdir(CLEANUP => 1) or die $!;
+my @made = make_path("a/b/c", "a/d", { mode => 0750 }); printf "made %s %o", join(",", @made), (stat "a/b")[2] & 07777;
+print " removed ", remove_tree("a"), -e "a" ? " left\n" : "\n";
+my $json = JSON::PP->new->canonical; my $text = q({"a":[1,2.5,true,null],"b":"\u20ac"});
+print "json ", $json->ascii->encode($json->decode($text)), "\n";
+load "Text::Abbrev"; autoload "Text::Wrap"; print "load ", join(",", sort keys %{ Text::Abbrev::abbrev("ab") }), " ", defined &wrap ? "wrap" : "none", "\n";
+my $yaml = CPAN::Meta::YAML->read_string("---\nname: x\nlist:\n  - one\n  - 'two three'\n"); print "yaml $yaml->[0]{name} $yaml->[0]{list}[1]\n";
+my $pod = Pod::Text->new(width => 40); $pod->output_string(\my $out); $pod->parse_string_document("=over 4\n\n=item one\n\nText\n\n=back\n"); print "pod", $out =~ s/\s+/ /gr, "\n";
+chdir "/";
+`,
+    want: ['made a,a/b,a/b/c,a/d 750 removed 4', 'json {"a":[1,2.5,true,null],"b":"\\u20ac"}', 'load a,ab wrap', 'yaml x two three', 'pod one Text'],
+    what: 'the modules that are newer than perl\'s own work',
+  },
   alternatives: {
     code: String.raw`
 my ($x, $y) = map { join "|", @$_ } ["aaa" .. "mzz"], ["naa" .. "zzz"]; my $re = qr/(?:$x)|(?:$y)/;
@@ -133,7 +202,7 @@ export default async function (ctx) {
     return r;
   };
   const got = (await perl(VERSIONS, Object.keys(MODULES))).stdout.trim().split('\n').join(', ');
-  const want = [`perl ${upstream}`, ...Object.entries(MODULES).map((e) => e.join(' ')), 'zlib 1.3.2'].join(', ');
+  const want = [`perl ${upstream}`, ...Object.entries(MODULES).map((e) => e.join(' ')), 'zlib 1.4'].join(', ');
   assert.equal(got, want, `perl and its fixed modules: ${got}`);
 
   await ctx.addUser({ name: 'cone' });
