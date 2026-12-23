@@ -1,0 +1,8 @@
+{
+  "harness": "slicc-kernel",
+  "users": "enforce",
+  "needs": [],
+  "checklist": [
+    "select.mjs, run by test/browser-rows.mjs (cert/meta.json ci) on a tarball of small programs linked on the host with the package's emcc: poll, ppoll, select and pselect on a pipe with a timeout, with none, for a child, and with data ready at once; the same for select in an object compiled by 6.0.9-34 and linked by this release; a stack overflow stops the program, with the default stack, with -sSTACK_SIZE=1048576 and in a 6.0.9-34 object. NEGATIVE in the same run: linked by 6.0.9-34, select returns at once and the overflow changes the program's data"
+  ]
+}

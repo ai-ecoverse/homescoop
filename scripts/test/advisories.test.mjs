@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, network, nvdAffects, nvdRanges, osvAffects, patchedIn, spelled } from '../advisories.mjs';
+import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, moduleFix, network, nvdAffects, nvdRanges, osvAffects, patchedIn, spelled } from '../advisories.mjs';
 import { ISSUE_TITLE, pins, plan } from '../renovate-audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -43,14 +43,15 @@ const down = (host) => async () => { throw new Error(`${host} answered 503`); };
 test('perl 5.42.0: the audit names the CVEs of all three sources and the patch release of our series, although 5.44.0 is newer', async () => {
   const got = await run();
   assert.deepEqual(got.unchecked, []);
-  assert.deepEqual(got.security, [{ name: 'wasix-perl (perl)', problem: '5.42.0 has CVE-2026-8376, CVE-2026-9538, CVE-2026-57432 (fixed in 5.42.3); CVE-2026-15534, CVE-2026-139841 (no release fixes it yet)' }]);
+  assert.deepEqual(got.security, [{ name: 'wasix-perl (perl)', problem: '5.42.0 has CVE-2026-8376, CVE-2026-9538, CVE-2026-57432 (fixed in 5.42.3)' }]);
+  assert.deepEqual(got.unfixed, [{ name: 'wasix-perl (perl)', problem: '5.42.0 has CVE-2026-15534, CVE-2026-139841 (no release fixes it yet)' }]);
   assert.deepEqual((await run({ later: () => [] })).unfixed.length, 1);
   assert.match((await run({ later: () => undefined })).unfixed[0].problem, /the audit knows no release that fixes it/);
   assert.match((await run({ later: () => ['5.44.0'] })).security[0].problem, /CVE-2026-8376.*\(fixed in 5\.44\.0\)/);
   const commit = structuredClone(VULNS['CVE-2026-15534']);
   commit.affected[0].ranges[0].events = [{ introduced: '0' }, { fixed: 'a'.repeat(40) }];
   const said = await run({ net: net({ vuln: async (id) => (id === commit.id ? commit : VULNS[id] ?? null) }) });
-  assert.match(said.security[0].problem, /CVE-2026-15534 \(fixed upstream, but in none of its releases\); CVE-2026-139841 \(no release fixes it yet\)$/);
+  assert.match(said.unfixed[0].problem, /CVE-2026-15534 \(fixed upstream, but in none of its releases\); CVE-2026-139841 \(no release fixes it yet\)$/);
   const fixed = await run({}, [{ ...perl, version: '5.42.3' }]);
   assert.deepEqual(fixed.security, []);
   assert.match(fixed.unfixed[0].problem, /^5\.42\.3 has CVE-2026-15534, CVE-2026-139841 \(/);
@@ -80,13 +81,22 @@ test('NEGATIVE: a source that no longer lists a vulnerability we know, as OSV do
   assert.deepEqual((await run({ net: net({ debian: async () => ({}) }) })).unchecked.map((u) => u.name), ['Debian']);
 });
 
+test('a CVE in a module that perl bundles names the module release with the fix', async () => {
+  const module = { id: 'CVE-2026-15534', summary: 'File::Path versions before 2.21 for Perl change the mode of arbitrary files', affected: [{ ranges: [{ type: 'GIT', repo: 'https://github.com/jkeenan/file-path', database_specific: { extracted_events: [{ range: [{ introduced: '0' }, { fixed: '2.21' }] }] } }, { type: 'GIT', repo: PERL, database_specific: { extracted_events: [{ range: [{ introduced: '0' }, { last_affected: '5.45.5' }] }] } }] }] };
+  assert.equal(moduleFix(module, [PERL]), 'File::Path 2.21');
+  assert.equal(moduleFix({ ...module, summary: 'Perl versions through 5.45.1 have a bug' }, [PERL]), null);
+  assert.equal(moduleFix(VULNS['CVE-2026-8376'], [PERL]), null);
+  const got = await run({ net: net({ vuln: async (id) => (id === module.id ? module : VULNS[id] ?? null) }) });
+  assert.match(got.unfixed[0].problem, /CVE-2026-15534 \(fixed in File::Path 2\.21, but in no release that bundles it\)/);
+});
+
 test('an accepted advisory, one a patch of the recipe names, and one outside the part we ship are left out', async () => {
   const entry = { package: 'wasix-perl', component: 'perl', version: '5.42.0', advisories: ['CVE-2026-15534', 'CVE-2026-139841'], reason: 'r' };
   const got = await run({ accepted: [entry] });
   assert.deepEqual([got.accepted, got.stale], [2, []]);
-  assert.doesNotMatch(got.security[0].problem, /15534|139841/);
+  assert.deepEqual(got.unfixed, []);
   const other = await run({ accepted: [{ ...entry, version: '5.42.1' }] });
-  assert.match(other.security[0].problem, /15534/);
+  assert.match(other.unfixed[0].problem, /15534/);
   assert.match(other.stale[0].problem, /^CVE-2026-15534, CVE-2026-139841 no longer applies/);
   assert.deepEqual((await run({ accepted: [{ ...entry, version: '5.42.1' }], net: net({ debian: down('x') }) })).stale, [], 'nothing is stale while a source is down');
   assert.doesNotMatch((await run({ patched: () => new Set(['CVE-2026-8376']) })).security[0].problem, /8376/);

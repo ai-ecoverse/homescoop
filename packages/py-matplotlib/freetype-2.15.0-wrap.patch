@@ -1,0 +1,29 @@
+CVE-2026-50811 and CVE-2026-95512 are fixed in FreeType 2.15.0. matplotlib
+3.11.2 and its main branch still pin 2.14.3, for the baseline images of its
+own tests. Its two FreeType patches (diff_files) apply to 2.15.0 as they are.
+
+lib/matplotlib/__init__.py keeps LOCAL_FREETYPE_VERSION = '2.14.3': it only
+makes matplotlib's image tests say that this is another FreeType than their
+baselines were drawn with, which is true.
+
+Drop this patch when matplotlib's wrap has 2.15.0 or later.
+
+--- a/subprojects/freetype2.wrap
++++ b/subprojects/freetype2.wrap
+@@ -2,11 +2,11 @@
+ # the `LOCAL_FREETYPE_VERSION` value in `lib/matplotlib/__init__.py`. Bump the cache key
+ # in `.circleci/config.yml` when changing requirements.
+ [wrap-file]
+-directory = freetype-2.14.3
+-source_url = https://download.savannah.nongnu.org/releases/freetype/freetype-2.14.3.tar.xz
+-source_fallback_url = https://downloads.sourceforge.net/project/freetype/freetype2/2.14.3/freetype-2.14.3.tar.xz
+-source_filename = freetype-2.14.3.tar.xz
+-source_hash = 36bc4f1cc413335368ee656c42afca65c5a3987e8768cc28cf11ba775e785a5f
++directory = freetype-2.15.0
++source_url = https://download.savannah.nongnu.org/releases/freetype/freetype-2.15.0.tar.xz
++source_fallback_url = https://downloads.sourceforge.net/project/freetype/freetype2/2.15.0/freetype-2.15.0.tar.xz
++source_filename = freetype-2.15.0.tar.xz
++source_hash = 93cd47eb719c325107f2d3cf087d06299e944c3b48a40b55537302304dea1dd5
+ 
+ # First patch allows using our bundled HarfBuzz.
+ # Second patch fixes symbol problems on wasm.

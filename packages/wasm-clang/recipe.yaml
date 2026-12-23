@@ -9,9 +9,9 @@ source:
   sha256: "8b0a0da5d7bea4ef6dc3e5b6c23b241d34819018cfbb7dd26719e8fad25d17e2"
 sources:
   wasix_sysroot:
-    version: "2025.9.30-38"
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-sysroot/-/wasix-sysroot-2025.9.30-38.tgz"
-    sha256: "1fb57c95d84e7b33a5a535561a0d536c943c40fefd70991f9570db8e27994574"
+    version: "2025.9.30-49"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-sysroot/-/wasix-sysroot-2025.9.30-49.tgz"
+    sha256: "d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95"
 inputs:
   - "packages/wasm-emscripten/patches/**"
   - "packages/wasm-emscripten/package-patches/**"
@@ -33,6 +33,8 @@ about:
     stage E) against today's shims/slicc, with the patched emscripten 6.0.9
     tree on emsdk 6.0.9's prebuilt compilers (scripts/emscripten-tree.sh)
     plus wasm-emscripten's package-patches (0014 libfs symloop, 0015).
+    Since 24.0.0-28 the pinned wasix-sysroot needs slicc-kernel
+    >=1.195.29 for system() and spawn attributes, and so does this package.
     The resource dir is llvm-emscripten's lib/clang/24 plus the pinned
     wasix-sysroot's libclang_rt.builtins for wasip1/wasi. Drivers are
     #!/bin/sh wasixcc-compatible wrappers; the sysroot is wasix-sysroot, and
