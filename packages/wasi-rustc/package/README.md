@@ -28,6 +28,11 @@ two different files, as on Linux, and `std::env::current_dir()` is the folder it
 runs in. Programs built with an older version still open `name` in the working
 directory for `/name`, so build them again.
 
+If you ship the program as a command of a package, give that command
+`"preopenRoot": true` in its `package.json`. Without it SLICC doesn't grant `/`,
+and the program follows upstream's rules: `/name` is `name` in the working
+directory, and `current_dir()` is `/`.
+
 Elsewhere the program behaves as one from upstream's rustc, with one exception:
 if the host grants `/` first and then `.`, as `wasmtime --dir / --dir .` does,
 `/name` is the file in `/` there too. Such a host doesn't say where `.` is, so

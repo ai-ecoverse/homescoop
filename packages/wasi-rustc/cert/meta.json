@@ -29,7 +29,7 @@
     "cert/hygiene.mjs (homescoop#1074): rustc -O -C lto=fat and -C lto=thin exit 1 with 0017's reason on stderr and leave only hi.rs in their own folder (1.98.1-6: rc 1, nothing on stderr); an undefined extern exits 1 with rust-lld's `undefined symbol: nope` and `linking with rust-lld failed`, and leaves only link.rs (1.98.1-8: link.*.rcgu.o and rustcXXXXXX); a -C lto=fat rlib (liblto.rlib) links into a program that prints add=42 (1.98.1-8 refuses the rlib); --crate-type rlib,cdylib -C lto=fat, rlib,staticlib -C lto=thin and rlib,cdylib -C lto=fat --emit=metadata,link exit 1 with 0017's reason and leave only lib.rs (1.98.1-9: rmetaXXXXXX, rmetaXXXXXX, liblt.rmeta)",
     "cert/heap.mjs (homescoop#1074): a new 1000-function BTreeMap program, compiled debug and -O under SLICC_WASM_BACKTRACE=1, exits 0, runs, gives 0 wasm traps, and grows the heap past the 192 MiB initial heap (HOMESCOOP_WASM_PEAK; about 540 MiB and 910 MiB on slicc-kernel 1.134.3), so the malloc refresh is exercised",
     "cert/root-names.mjs (1.98.1-11, slicc-kernel#2704), as root and as a user, in /rsnames/a/b, /rsnames and /, with a source file of the same name in each: rustc name reads the working directory's and rustc /name the root's; ../../name from two folders down is the top-level folder's and ../../../name the root's; /tmp/../name, a symlink, a file and a missing folder before .. behave as on Linux; a root 0600 source, one in a root 0700 folder and leaving that folder through .. are Permission denied for the user; -o /name and --out-dir /name write to / as root and nowhere as the user, and -o name and --out-dir name to the working directory; rustc -g names the real working directory in the debug info with PWD another folder, /, missing or empty (bin/rustc's shell corrects PWD)",
-    "cert/compiled-names.mjs (1.98.1-12, slicc-kernel#2704): a program that rustc builds in the kernel, run as root and as a user in /cpnames/a/b, /cpnames and /, with a file of the same name in each: name is the working directory's and /name the root's; ../../name from two folders down is the top-level folder's; /tmp/../name and a name through a symlink; a root 0600 file and one in a root 0700 folder are PermissionDenied for the user; current_dir is the real working directory with a right, a stale, a missing and an empty PWD, and after set_current_dir; fs::write, create_dir and rename to /name land in / as root and are refused for the user, with nothing left in the working directory"
+    "cert/compiled-names.mjs (1.98.1-12, slicc-kernel#2704): a program that rustc builds in the kernel, run as root and as a user in /cpnames/a/b, /cpnames and /, with a file of the same name in each: name is the working directory's and /name the root's; ../../name from two folders down is the top-level folder's; /tmp/../name and a name through a symlink; a root 0600 file and one in a root 0700 folder are PermissionDenied for the user; current_dir is the real working directory with a right, a stale, a missing and an empty PWD, and after set_current_dir; fs::write, create_dir and rename to /name land in / as root and are refused for the user, with nothing left in the working directory; as a package command without \"preopenRoot\" the program follows upstream's rules (/name is the working directory's, current_dir is /), and with it the new ones"
   ],
   "patches": {
     "0003-rust-1.98-wasi-host-paths.patch": "PATH splitting, TMPDIR and HOME in the WASI host std: the driver's PATH and the corpus runs",
@@ -48,7 +48,7 @@
     "0017-rust-1.98-wasi-lto-refused-early.patch": "-C lto=fat and -C lto=thin refused with the reason (LLVM 21 can't read std's LLVM 22 bitcode): cert/hygiene.mjs, rustc -O -C lto=fat/thin exits 1 with that message",
     "0018-rust-1.98-wasi-lto-rlib-link-error-cleanup.patch": "a failed link is a plain error, so link_binary cleans up, and -C lto on an rlib builds: cert/hygiene.mjs, an undefined extern leaves only link.rs, and a -C lto=fat rlib builds and links into a program that runs",
     "0019-rust-1.98-wasi-lto-refused-before-metadata.patch": "the -C lto refusal before metadata is written: cert/hygiene.mjs, rlib,cdylib -C lto=fat, rlib,staticlib -C lto=thin and rlib,cdylib -C lto=fat --emit=metadata,link leave only lib.rs",
-    "scripts/wasi-libc-paths.c": "in rustc.wasm: cert/root-names.mjs (1.98.1-10 fails 26 of 135 rows). In the libc that compiled programs link, with --for-programs: cert/compiled-names.mjs (1.98.1-11 fails 47 of 188 rows). NEGATIVE.md has both"
+    "scripts/wasi-libc-paths.c": "in rustc.wasm: cert/root-names.mjs (1.98.1-10 fails 26 of 135 rows). In the libc that compiled programs link, with --for-programs: cert/compiled-names.mjs (1.98.1-11 fails 49 of 194 rows). NEGATIVE.md has both"
   },
   "negatives": [
     {
@@ -57,7 +57,7 @@
         "compiled-names.mjs"
       ],
       "expect": "root in /cpnames/a/b: a program reads /cpn: got b, want root",
-      "why": "1.98.1-11 links compiled programs with the stock wasi-libc (slicc-kernel#2704), and its std takes current_dir from PWD unchecked: 47 of 188 rows are wrong"
+      "why": "1.98.1-11 links compiled programs with the stock wasi-libc (slicc-kernel#2704), and its std takes current_dir from PWD unchecked: 49 of 194 rows are wrong"
     },
     {
       "version": "1.98.1-10",

@@ -106,7 +106,8 @@ The `rustc --test` and std::thread rows moved from procmacro.mjs into `cert/thre
 
 - **What was wrong:** programs built with 1.98.1-11 link the stock wasi-libc. In slicc they open the working directory's `x` for `/x`, open `/tmp/x` for `tmp/x`, and write `/x` into the working directory. `current_dir` answers whatever folder `PWD` names, and `/` when it names none.
 - **The change:** the libc in `lib/rustlib/wasm32-wasip1` gets homescoop's path lookup with `--for-programs`, and patch 0013 is gone. A program decides once, at its start, from what the host grants. The new rules hold only if `/` is granted and `.` comes after it, which is slicc's order; that is where upstream's lookup opens the working directory's file for `/name`. Everywhere else it follows upstream's rules.
-- **Negative:** 1.98.1-11 fails `cert/compiled-names.mjs` with 47 of 188 rows wrong (slicc-kernel 1.195.3, users enforced).
-- **Both parts are needed:** 1.98.1-11 with only the libc replaced still fails 12 rows, all of them `current_dir`.
+- **Negative:** 1.98.1-11 fails `cert/compiled-names.mjs` with 49 of 194 rows wrong (slicc-kernel 1.195.3, users enforced).
+- **Both parts are needed:** 1.98.1-11 with only the libc replaced still fails 13 rows, all of them `current_dir`.
+- **A package command without `"preopenRoot"`:** slicc doesn't grant it `/`, so a program built with 1.98.1-12 follows upstream's rules there: `/name` is the working directory's, and `current_dir` is `/`. With 1.98.1-11 it was the folder in `PWD`. The README says what to set.
 - **Other hosts:** the pull request has the table for wasmtime, wasmer and Node. A host that grants `/` and then `.` gets the new rules too; there `current_dir` fails unless `PWD` names the folder.
 - **wasi-cargo** still builds with 0013, now `patches/rust-std-cwd-from-pwd.patch` in its own folder, so `cargo.wasm` doesn't change.
