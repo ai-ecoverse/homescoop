@@ -4,14 +4,14 @@
 name: wasix-bind
 builder: host
 # Renovate: manual. 9.20 is ISC's stable branch (9.21 is development).
-version: "9.20.29"
+version: "9.20.32"
 npm: "@ai-ecoverse/wasix-bind"
 summary: "BIND 9.20 dig, host and nslookup for slicc WASIX"
 # ladder-pr builds it twice and compares the package.tgz sha256.
 reproducible: true
 source:
   url: "https://downloads.isc.org/isc/bind9/{{version}}/bind-{{version}}.tar.xz"
-  sha256: "587029508b3b1b43229fae416c97e5543aba45809cefaca98a5004a02a5736c1"
+  sha256: "309b1acdd82cf7da0d43c2d4b6d995a41f8764dec9df7f214acdd741199bbf3c"
 sources:
   libuv:
     version: "6fe6259894375cef3a7289d7dcc0a35e539191b3"
@@ -52,7 +52,7 @@ about:
     default memb flavour, which falls back to memory barriers when the
     membarrier syscall is missing. wasix-openssl 3.5.10-1 (OpenSSL 3.5.10,
     #2461) by pkg-config.
-    patches/bind-9.20.29-wasix.patch: configure allows the static build on
+    patches/bind-9.20.32-wasix.patch: configure allows the static build on
     WASI (there is no shared linking on this target, so no dlopen to lose)
     and dighost.c retries a query over TCP at once when UDP can't leave
     the machine: ENETUNREACH/EHOSTUNREACH at UDP setup (an address no
