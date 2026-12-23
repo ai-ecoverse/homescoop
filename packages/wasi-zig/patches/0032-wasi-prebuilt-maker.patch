@@ -1,0 +1,79 @@
+--- /dev/null
++++ b/src/homescoop_prebuilt.zig
+@@ -0,0 +1,50 @@
++const std = @import("std");
++const Allocator = std.mem.Allocator;
++const Cache = std.Build.Cache;
++const Io = std.Io;
++
++const dir = "prebuilt" ++ std.fs.path.sep_str ++ "tools" ++ std.fs.path.sep_str;
++
++pub fn find(arena: Allocator, io: Io, dirs: *const std.zig.Directories, version: []const u8, name: []const u8) !?[]const u8 {
++    const files_path = try arena.print(dir ++ "{s}.files", .{name});
++    const list = dirs.zig_lib.handle.readFileAlloc(io, files_path, arena, .limited(1 << 20)) catch |err| switch (err) {
++        error.OutOfMemory, error.Canceled => |e| return e,
++        else => return null,
++    };
++    const eol = std.mem.findScalar(u8, list, '\n') orelse return null;
++    var manifest_dir = dirs.global_cache.handle.createDirPathOpen(io, "h", .{}) catch |err| switch (err) {
++        error.Canceled => |e| return e,
++        else => return null,
++    };
++    defer manifest_dir.close(io);
++    const actual = digest(arena, io, dirs.zig_lib, manifest_dir, dirs.cwd, version, list[eol + 1 ..]) catch |err| switch (err) {
++        error.OutOfMemory, error.Canceled => |e| return e,
++        else => return null,
++    };
++    if (!std.mem.eql(u8, &actual, list[0..eol])) return null;
++    return try dirs.zig_lib.join(arena, &.{try arena.print(dir ++ "{s}.wasm", .{name})});
++}
++
++pub fn digest(
++    arena: Allocator,
++    io: Io,
++    zig_lib: Cache.Directory,
++    manifest_dir: Io.Dir,
++    cwd: []const u8,
++    version: []const u8,
++    files: []const u8,
++) !Cache.HexDigest {
++    var cache: Cache = .{ .gpa = arena, .io = io, .manifest_dir = manifest_dir, .cwd = cwd };
++    cache.addPrefix(zig_lib);
++    cache.hash.addBytes("homescoop prebuilt");
++    cache.hash.addBytes(version);
++    var man = cache.obtain();
++    defer man.deinit();
++    var it = std.mem.tokenizeScalar(u8, files, '\n');
++    while (it.next()) |sub_path| _ = try man.addInputPath(.{ .root_dir = zig_lib, .sub_path = sub_path }, .{});
++    var diagnostic: Cache.Manifest.CheckDiagnostic = undefined;
++    if (try man.checkProgressless(&diagnostic) == .hit) return man.hitDigestHex();
++    const hex = man.missDigestHex();
++    try man.finalize();
++    return hex;
++}
+--- a/src/main.zig
++++ b/src/main.zig
+@@ -32,6 +32,7 @@
+ const Zcu = @import("Zcu.zig");
+ const mingw = @import("libs/mingw.zig");
+ const dev = @import("dev.zig");
++const homescoop_prebuilt = @import("homescoop_prebuilt.zig");
+ const Module = @import("Module.zig");
+ 
+ test {
+@@ -5086,9 +5087,14 @@
+     var child_argv: std.ArrayList([]const u8) = .empty;
+     try child_argv.ensureUnusedCapacity(arena, (args.len - args_i) + 6);
+ 
++    const prebuilt_path: ?[]const u8 = if (native_os == .wasi and optimize_mode == options.release_mode)
++        try homescoop_prebuilt.find(arena, io, &dirs, build_options.version, options.cmd_name)
++    else
++        null;
++
+     // We want to release all the locks before executing the child process, so we make a nice
+     // big block here to ensure the cleanup gets run when we extract out our argv.
+-    {
++    if (prebuilt_path) |path| child_argv.appendAssumeCapacity(path) else {
+         const main_mod_paths: Module.CreateOptions.Paths = .{
+             .root = try .fromRoot(arena, dirs, .zig_lib, "compiler"),
+             .root_src_path = options.root_src_path,
