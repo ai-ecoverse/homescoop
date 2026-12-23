@@ -109,3 +109,10 @@ CI runs these on the published 8.22.0-10 (`negatives` in `meta.json`) and fails 
 `ca.mjs` and `test/tls.mjs` pass on 8.22.0-10 as well. They show that certificate verification did not change.
 
 The first build of this release on the emscripten 6.0.9 tree didn't link: `wasm-ld: error: duplicate symbol: setpwent`, from `slicc_pwd.o` and the tree's own musl `getpwent.o`. The build now leaves `slicc_pwd.o` out. `scripts/test/curl-build.test.mjs` checks that, and fails on main, where curl still builds with emsdk 4.0.23.
+
+## 8.24.0-2: zlib 1.4, and files behind symbolic links (homescoop#2810, #2816; 2026-12-23)
+
+The `cert` job runs both on older releases (`negatives` in `meta.json`):
+
+- `zlib.mjs` fails on 8.24.0-1 in 1 of 4 rows: `curl --version` ends in `zlib/1.3.1`. The rows with compressed bodies pass there too.
+- `symlinks.mjs` fails on 8.22.0-2 in 3 of 6 rows: a file behind 40 symbolic links gives `curl: (37) Could not open file`. 8.24.0-1 passes it, so this row is coverage for the patch in the build's Emscripten tree.

@@ -12,6 +12,8 @@ source:
   url: "https://boxedwine.org/v2/{{version}}/TinyCore15Wine11.0-web.zip"
   sha256: "be55b078d6937d4ad5d0fb45d152307121b193a6e51c43d7cab3ae26e001d64e"
   size: 96629131
+  mirrors:
+    - "https://github.com/ai-ecoverse/homescoop/releases/download/boxedwine-fs-{{version}}/TinyCore15Wine11.0-web.zip"
 sources:
   # Boxedwine at the commit whose tools/buildWine builds revision 48 (the
   # same archive and tree as packages/boxedwine): the patches and build
@@ -178,7 +180,9 @@ about:
   notes: |
     A repackage: build.sh fetches the published zip (sha256- and
     size-pinned), checks its version.txt and wineVersion.txt, and ships it
-    byte for byte as fs/TinyCore15Wine11.0-web.zip. Upstream builds it with
+    byte for byte as fs/TinyCore15Wine11.0-web.zip. boxedwine.org has removed
+    revision 48 (homescoop#2844); source.mirrors is our release boxedwine-fs-48,
+    the zip from the npm tarball of 48.0.0-1. Upstream builds it with
     tools/buildWine (filesystem_wine11.json, revision 48) from the pinned
     TinyCore 15 base (boxedwine.org/v2/37/TinyCore15WineBase.zip), Wine 11.0
     (db11d0fe) with Boxedwine's patches, and the addons that profile pins.

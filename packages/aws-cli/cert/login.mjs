@@ -21,7 +21,7 @@ import { verifySigV4 } from './lib/sigv4.mjs';
 //    the key comes back from the cache (EC.new_key_from_der_data) and signs
 //    the refresh's DPoP proof, the same jwk; STS is then signed with the new
 //    credentials. The call after that uses them without a refresh.
-const DRIVER = `
+export const DRIVER = `
 import base64, os, re, subprocess, sys, threading
 p = subprocess.Popen(sys.argv[1:], stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
 # No prompt in 90 s (the same-device flow waits for its callback): stop it.
