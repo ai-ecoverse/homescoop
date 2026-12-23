@@ -174,7 +174,7 @@ export async function awsResponder(req) {
       tokenType: 'aws_sigv4',
       expiresIn: t.grantType === 'authorization_code' ? (login.expiresIn || 900) : 900,
       refreshToken: `cert-refresh-${n}`,
-      idToken: jwt({ sub: 'arn:aws:sts::123456789012:assumed-role/Admin/cert' }),
+      idToken: jwt({ sub: 'arn:aws:sts::123456789012:assumed-role/Admin/cert', ...(login.homeRegion && { aws_home_region: login.homeRegion }) }),
     });
   }
 

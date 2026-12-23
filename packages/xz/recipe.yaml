@@ -9,6 +9,12 @@ summary: "xz / lzma tools and liblzma for slicc"
 source:
   url: "https://github.com/tukaani-project/xz/releases/download/v{{version}}/xz-{{version}}.tar.xz"
   sha256: "753b33d20371fc0765e202763ef7771000b255fcb0b73951cf8c2baa86be47d2"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []

@@ -390,7 +390,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 
 | package | upstream | notes |
 | --- | --- | --- |
-| aws-cli | `aws/aws-cli` | github-tags, `2.x` only (renovate.json: the repo tags v1 too); the recipe pins AWS's source distribution, and build.sh checks the recipe's wheels against its `system-sandbox-lock.txt`, so a bump that moves a dependency fails until the wheel `sources:` follow |
+| aws-cli | `aws/aws-cli` | github-tags, `2.x` only (renovate.json: the repo tags v1 too); the recipe pins AWS's source distribution, and build.sh checks the recipe's wheels against its `system-sandbox-lock.txt`, so a bump that moves a dependency fails until the wheel `sources:` follow. urllib3 and docutils may be newer than the lock (`AHEAD` in build.sh), because AWS holds them at versions with known vulnerabilities; Renovate follows these two on PyPI, like the bundled sources below |
 | azure-cli | PyPI `azure-cli` | `pypi`; the recipe pins upstream's `requirements.py3.Linux.txt` and `trim_sdk.py` at the release tag (the sha256 refresh fills both). A bump also needs `wheels.lock` rewritten by `src/lock.py` (uv and the network): build.sh refuses a lock made for another release, and the refresh runs it (`scripts/refresh-azure-cli-lock.mjs`, #2453, above). The native packages (cryptography, PyNaCl, bcrypt, pyOpenSSL, cffi, pycparser) are the `@ai-ecoverse/py-*` pins in its `package.json`, not PyPI files: the lock names them, so a bump fetches no wheel for them, and moving one of those pins needs `lock.py` again too. `can-launch-browser-wasi.patch` may need a refresh |
 | bash | savannah `bash.git` | tags `bash-X.Y`; upstream's official patches have no tags, so the audit (below) reports them |
 | cmake | `Kitware/CMake` | github-releases |
@@ -450,10 +450,10 @@ wasix-libc and emscripten majors. A new recipe gets a `# renovate:` line.
 **Don't rely on Renovate for security updates of these sources.**
 `osvVulnerabilityAlerts` opens a fix at once, without a tick or a wait, but only
 where Renovate can look the package up in OSV: PyPI, crates.io, npm and Go
-itself. Of the pins that wait for a tick, that is the eight `py-*` wheels and the
-Go that builds a program. For ruby, openssh, sqlite, Rust, the C libraries and the
-rest it knows nothing. The audit (below) looks for their known vulnerabilities
-every day.
+itself. Of the pins that wait for a tick, that is the eight `py-*` wheels, urllib3 and
+docutils in aws-cli, and the Go that builds a program. For ruby, openssh, sqlite, Rust,
+the C libraries and the rest it knows nothing. The audit (below) looks for their known
+vulnerabilities every day.
 
 **Rust crates.** Renovate updates a `Cargo.lock` by running cargo in the
 repository, so every `path` dependency has to exist there. `build.sh` copies

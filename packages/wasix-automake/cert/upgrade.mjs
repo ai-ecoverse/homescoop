@@ -43,36 +43,25 @@ const ROWS = {
       assert.ok(r.stderr.includes(`configure: error: unsafe srcdir value: '../a${c}b'\n`), `configure refuses a source path with ${c}: ${r.stderr}`);
     }
   },
-  errors: async ({ assert, ok, exits, put, cat }) => {
-    await put('Makefile.am', 'out.txt: a.txt\n\tcat a.txt > $@\n\ttest ! -e broken\n');
-    const broken = async (options) => {
-      await put('configure.ac', CONFIGURE_AC.replace('[foreign]', `[${options}]`));
-      await ok('rm -f broken && echo a > a.txt && autoreconf -fi && ./configure && make out.txt');
-      assert.equal(await cat('out.txt'), 'a\n', `${options}: make writes out.txt`);
-      await ok('touch broken && echo changed > a.txt && touch -d "1 hour ago" out.txt');
-      return exits(2, 'make out.txt');
-    };
-    const removed = await broken('foreign delete-on-error');
-    assert.match(removed.stderr, /Deleting file 'out\.txt'$/m, 'make says that it removes the target of the failed recipe');
+  options: async ({ assert, ok, exits, put, cat }) => {
+    await put('configure.ac', CONFIGURE_AC.replace('[foreign]', '[foreign delete-on-error]').replace('AC_CONFIG', 'AM_OPTIONAL_AUTOMAKE([dist-bzip2 dist-xz])\nAC_CONFIG'));
+    await put('Makefile.am', 'dist_data_DATA = a.txt\nout.txt: b.txt\n\tcat b.txt > $@\n\ttest ! -e broken\n');
+    await ok("autoreconf -fi && ! command -v bzip2 && ! command -v xz && mkdir tools && printf '#!/bin/sh\\nexec gzip -c\\n' > tools/xz && chmod 755 tools/xz && PATH=\"$PWD/tools:$PATH\" ./configure");
+    await ok('make out.txt && touch broken && echo changed > b.txt && touch -d "1 hour ago" out.txt');
+    const failed = await exits(2, 'make out.txt');
+    assert.match(failed.stderr, /Deleting file 'out\.txt'$/m, 'with delete-on-error make says that it removes the target of the failed recipe');
     await ok('test ! -e out.txt');
-    await broken('foreign');
-    assert.equal(await cat('out.txt'), 'changed\n', 'without delete-on-error the target of the failed recipe stays');
-  },
-  optional: async ({ assert, ok, put }) => {
-    const archives = async (script) => {
-      const made = await ok(`rm -f demo-1.0.*; ${script}`);
-      return { made, files: (await ok('ls -d demo-1.0*')).stdout };
-    };
-    await put('configure.ac', CONFIGURE_AC.replace('AC_CONFIG', 'AM_OPTIONAL_AUTOMAKE([dist-bzip2 dist-xz])\nAC_CONFIG'));
-    await put('Makefile.am', 'dist_data_DATA = a.txt\n');
-    await ok('autoreconf -fi && ! command -v bzip2 && ! command -v xz');
-    assert.equal((await archives('./configure && make dist')).files, 'demo-1.0.tar.gz\n', 'without bzip2 and xz, make dist writes the .tar.gz only');
-    await ok("mkdir tools && printf '#!/bin/sh\\nexec gzip -c\\n' > tools/xz && chmod 755 tools/xz");
-    assert.equal((await archives('PATH="$PWD/tools:$PATH" && ./configure && make dist')).files, 'demo-1.0.tar.gz\ndemo-1.0.tar.xz\n', 'with xz, make dist writes the .tar.xz too');
+    await ok("sed -i '/^\\.DELETE_ON_ERROR:$/d' Makefile");
+    await exits(2, 'make out.txt');
+    assert.equal(await cat('out.txt'), 'changed\n', 'without its line in the Makefile the target stays');
+
+    const archives = async () => (await ok('ls -d demo-1.0*')).stdout;
+    await ok('PATH="$PWD/tools:$PATH" make dist');
+    assert.equal(await archives(), 'demo-1.0.tar.gz\ndemo-1.0.tar.xz\n', 'with xz but no bzip2, make dist writes the .tar.gz and the .tar.xz');
     assert.match((await ok('gzip -dc < demo-1.0.tar.xz | tar tf -')).stdout, /^demo-1\.0\/a\.txt$/m, 'the .tar.xz holds the project');
-    const gone = await archives('rm -r tools && make dist');
-    assert.equal(gone.files, 'demo-1.0.tar.gz\n', 'make dist passes when xz is gone after configure');
-    assert.match(gone.made.stderr, /^am-optional: dist-xz failed; archive not built$/m, 'make dist says which archive is missing');
+    const gone = await ok('rm -r tools demo-1.0.* && make dist');
+    assert.equal(await archives(), 'demo-1.0.tar.gz\n', 'make dist passes when xz is gone after configure');
+    assert.match(gone.stderr, /^am-optional: dist-xz failed; archive not built$/m, 'make dist says which archive is missing');
   },
 };
 

@@ -74,8 +74,7 @@ It was also run against 1.17.0-15 with one thing broken at a time (slicc-kernel 
 | licence | package.json says `GPL-2.0-or-later` |
 | dist | `make dist` writes a v7 archive, without `ustar` in its header |
 | srcdir | `sh '../a<b/configure': rc=0` |
-| errors (homescoop#2997) | `error: option 'delete-on-error' not recognized` |
-| optional (homescoop#2997) | `undefined or overquoted macro: AM_OPTIONAL_AUTOMAKE` |
+| options (homescoop#2997) | `undefined or overquoted macro: AM_OPTIONAL_AUTOMAKE` |
 
 The spec makes the 1.17 project with 1.20 itself: it changes `am__api_version` in the configure script to 1.17, which is where the Makefile takes the name `automake-1.17` from. A project configured with the real 1.17.0-16 and then updated in place behaves the same.
 

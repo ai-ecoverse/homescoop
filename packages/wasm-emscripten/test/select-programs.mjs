@@ -219,6 +219,45 @@ export const HANGUP_WANT = [
   'efds, 20 ms, the time is up: poll(0, left) poll(-1, 0) = 0, hung-up 0, other 0',
 ];
 
+export const PAUSE = `#include <errno.h>
+#include <signal.h>
+#include <spawn.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <time.h>
+#include <unistd.h>
+extern char **environ;
+static volatile sig_atomic_t got;
+static void on_signal(int sig) { got = sig; }
+static int now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return (int)(t.tv_sec * 1000 + t.tv_nsec / 1000000); }
+int main(int argc, char **argv) {
+  if (argc > 1) {
+    usleep(600000);
+    return kill(atoi(argv[1]), SIGUSR1);
+  }
+  char self[16];
+  snprintf(self, sizeof self, "%d", (int)getpid());
+  char *av[] = {argv[0], self, NULL};
+  pid_t pid;
+  signal(SIGUSR1, on_signal);
+  int t = now();
+  int e = posix_spawnp(&pid, argv[0], NULL, NULL, av, environ);
+  if (e) {
+    printf("spawn %s\\n", strerror(e));
+    return 4;
+  }
+  errno = 0;
+  int r = pause(), err = errno, d = now() - t, sig = got;
+  waitpid(pid, NULL, 0);
+  printf("pause %d %s %s %s\\n", r, err == EINTR ? "EINTR" : "other", d >= 500 ? "waited" : "at-once", sig == SIGUSR1 ? "SIGUSR1" : "none");
+  return 0;
+}
+`;
+
+export const PAUSED = /^pause -1 EINTR waited SIGUSR1\n$/;
+export const NO_PAUSE = /^pause -?\d+ \w+ at-once none\n$/;
 export const CALLS = ['poll', 'ppoll', 'select', 'pselect'];
 export const GOOD = ['timeout 0 waited', 'ready 1 at-once', 'child 1 waited hi', 'forever 1 waited hi'];
 export const NOW = ['timeout 0 at-once', 'ready 1 at-once', 'child 0 at-once -', 'forever 0 at-once -'];

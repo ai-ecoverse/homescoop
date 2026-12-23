@@ -440,6 +440,18 @@
     },
     {
       "customType": "regex",
+      "description": "The two wheels in aws-cli that are newer than AWS's lock file pins, because AWS holds them at versions with published vulnerabilities. AWS moves the others (NOT_TRACKED in scripts/renovate-audit.mjs).",
+      "managerFilePatterns": [
+        "/(^|/)packages/aws-cli/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "https://files\\.pythonhosted\\.org/packages/py3/[a-z]/(?<depName>docutils|urllib3)/[a-z0-9]+-(?<currentValue>\\d[\\d.]*)-py3-none-any\\.whl"
+      ],
+      "datasourceTemplate": "pypi",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
       "description": "bzip2 in python.",
       "managerFilePatterns": [
         "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"

@@ -93,3 +93,7 @@ xz 5.8.5's NEWS: `lzma_alone_decoder()` failed with `LZMA_DATA_ERROR` "if all in
 - **Other lengths** (8186 to 8193 and 8198 to 8202 bytes) decode with 5.8.4-8 too, so the row checks the length first.
 
 `cert/licence.mjs` takes the version `xz --version` must print from the package's `homescoop.upstream`, so a version bump doesn't fail it.
+
+## 5.8.5-2: a current Emscripten and libc (2026-12-23)
+
+xz is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 5.8.5-1, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.
