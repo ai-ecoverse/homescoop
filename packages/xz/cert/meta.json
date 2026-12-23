@@ -10,7 +10,8 @@
     "cert/scripts.mjs (5.8.4-5, homescoop#537; xzless 5.8.4-7, homescoop#1487): xzgrep, xzdiff and xzless are slicc.commands (script entries; #!/bin/sh) and run with only the package's declared peerDependencies installed: xzgrep beta / -c / -H and a no-match rc 1; xzdiff of equal files rc 0 with no output, of different ones rc 1 with '< beta' and '> gamma'; xzless a.txt.xz prints 'alpha\\nbeta\\n' through wasm-less 668.0.0-7's LESSOPEN pipe, two files back to back, an empty .xz as nothing, and xzless -F -X on a pty shows the text with no 'may be a binary file'. 5.8.4-4: 'xzgrep: command not found', rc 127; 5.8.4-6: 'xzless: command not found', rc 127 (NEGATIVE.md)",
     "cert/deps.mjs (5.8.4-8, slicc-bios#939; 5.8.4-7, homescoop#1487): package.json's peerDependencies are wasm-bash, wasm-coreutils, wasm-grep, wasm-sed, wasm-diffutils and wasm-less, each \"*\" and none optional, which cover every tool xzgrep, xzdiff and xzless call; package.json has no @ai-ecoverse dependencies, so npm and pnpm install those peers once at the top level (auto-installed when missing) and never nest a second, older copy under wasm-xz; cert/meta.json's needs are exactly the peers and needsInstall pins each one once, so the scripts are certified with the current top-level versions; bash, grep, sed, diff, less, mktemp and expr are on PATH. 5.8.4-7 pins them as exact dependencies (wasm-coreutils 9.12.0-13 nests under wasm-xz next to a top-level 9.12.0-15); 5.8.4-6 declares none (NEGATIVE.md)",
     "cert/users.mjs (homescoop#1216): alice runs xz -k, xzcat, xz -t, xzgrep, xzless and xzdiff in her home; bob's xz -d, xz -c and xzcat on her files in her 0700 home, xz -c and xz -d of her 0600 files, and xz -d / xz into her 0755 dir give 'Permission denied', rc 1 (xzgrep rc 2); in sticky /tmp alice decompresses and tests root's .xz, but xz -d -k -f over root's file is 'Cannot remove: Operation not permitted', rc 1, and xz of root's file warns (Cannot set the file group, Cannot remove; rc 2) and leaves it intact. --users off fails 26 of its 49 assertions (NEGATIVE.md)",
-    "cert/scripts.mjs (homescoop#1216): xzgrep on stdin (plain, -H, -c with -), xzgrep and xzdiff of .lzma files, xzgrep -H / -l, xzdiff and xzless on names with spaces, xzless of a plain file and a .lzma, xzless of a missing file (less 668's message and rc 0, with xz's error), and xzless long.txt.xz on a pty paged with space, /250, G and q (status 0, 250 highlighted, 500 and (END) shown)"
+    "cert/scripts.mjs (homescoop#1216): xzgrep on stdin (plain, -H, -c with -), xzgrep and xzdiff of .lzma files, xzgrep -H / -l, xzdiff and xzless on names with spaces, xzless of a plain file and a .lzma, xzless of a missing file (less 668's message and rc 0, with xz's error), and xzless long.txt.xz on a pty paged with space, /250, G and q (status 0, 250 highlighted, 500 and (END) shown)",
+    "cert/libc.mjs (5.8.5-2): THIRD-PARTY-NOTICES.md names Emscripten 6.0.9, whose libc the package links; xz -6e, -l and --robot -l; .xz, .lzma, --x86 and SHA-256 through -dc"
   ],
   "needs": [
     "@ai-ecoverse/wasm-bash",
@@ -21,14 +22,22 @@
     "@ai-ecoverse/wasm-less"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-23",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-15",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19",
     "@ai-ecoverse/wasm-grep@3.12.0-8",
     "@ai-ecoverse/wasm-sed@4.10.0-6",
     "@ai-ecoverse/wasm-diffutils@3.12.0-4",
     "@ai-ecoverse/wasm-less@668.0.0-7"
   ],
   "negatives": [
+    {
+      "version": "5.8.5-1",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/THIRD-PARTY-NOTICES.md names Emscripten 4\\.0\\.23, not 6\\.0\\.9/",
+      "why": "5.8.5-2 is built with a current Emscripten and libc"
+    },
     {
       "version": "5.8.4-8",
       "specs": ["roundtrip.mjs"],

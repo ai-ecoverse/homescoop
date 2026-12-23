@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe tree
+source "$ROOT/scripts/emscripten-6-env.sh" tree "$WORK/tree-em"
 
 TB="$WORK/tree-$VERSION.tgz"
 SRC="$WORK/tree-$VERSION"
@@ -41,6 +42,8 @@ fi
 if [[ -f "$SRC/tree.js" ]]; then mv "$SRC/tree.js" "$SRC/tree"; fi
 test -f "$SRC/tree.wasm"
 homescoop_stage_cli "$SRC" tree
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG/package/bin/tree.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC"/LICENSE
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten

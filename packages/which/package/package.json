@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-which",
-  "version": "2.26.0-1",
+  "version": "2.26.0-2",
   "description": "GNU which, which shows the full path of a command.",
   "license": "GPL-3.0-or-later",
   "repository": {
