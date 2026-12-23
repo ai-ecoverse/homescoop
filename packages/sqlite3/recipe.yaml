@@ -32,3 +32,7 @@ about:
     WAL-format database made on a host fails with "file is not a database
     (26)" and is switched with journal_mode=delete on the host first; one
     process per database at a time (slicc-kernel#665). build.sh is unchanged.
+    3.55.0-2 takes upstream's fixes for CVE-2026-152923, CVE-2026-154739,
+    CVE-2026-154740, CVE-2026-154741 and CVE-2026-154742 in FTS5
+    (fts5-cve-fixes.patch, which names the commits). No release has them
+    yet. The patch goes with the first one that does.

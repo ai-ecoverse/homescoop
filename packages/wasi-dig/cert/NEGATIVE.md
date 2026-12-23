@@ -1,5 +1,19 @@
 # Negative proof (wasi-dig)
 
+## 0.1.0-6: Rust 1.100.1, url 2.5.9 (RUSTSEC-2026-0592)
+
+**Date:** 2026-12-23. The published 0.1.0-5 against `notices.mjs`: FAIL.
+
+```text
+Rust       '## Rust 1.98.1 standard library (MIT OR Apache-2.0)'                      want 1.100.1
+wasi-libc  "## wasi-libc (wasi-sdk-31; Rust's self-contained wasm32-wasip1 libc)"    want wasi-sdk-34
+url        '## url 2.5.8 (MIT OR Apache-2.0)'                                        want 2.5.9
+```
+
+The wasi-sdk-31 heading was wrong for 0.1.0-5 too: Rust 1.98.1 builds its
+wasi-libc from wasi-sdk-33. `homescoop_notice_rust` now checks it.
+`checklist.mjs` and `users.mjs` pass on both versions.
+
 ## 0.1.0-4: the root rule, #573/#574/#599, users enforce (#864, #819)
 
 **Date:** 2026-10-17.
