@@ -16,8 +16,8 @@ sources:
     url: "https://static.crates.io/crates/target-lexicon/target-lexicon-0.13.5.crate"
     sha256: "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca"
   wasix_python:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-python/-/wasix-python-3.15.0-8.tgz"
-    sha256: "351288012d82e8bfb41317322600deb69defe915f751febd1bc8f14f0c976444"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-python/-/wasix-python-3.15.3-9.tgz"
+    sha256: "e2d96aaf410deeda7d415415c33a9e6840f11d243cec25ea64e2d2767da0391e"
   cpython:
     url: "https://www.python.org/ftp/python/3.15.0/Python-3.15.0.tgz"
     sha256: "438596cac081036d3c1d532ab7e7335eeb35567bc961749a0d5797176db0db68"

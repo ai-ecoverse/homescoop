@@ -54,8 +54,8 @@ fi
 export WASIX_PYTHON_HOST_PY="$HOSTPY"
 
 # --- WASIX toolchain (as py-cryptography) ------------------------------------
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-40
-export HOMESCOOP_WASIX_SYSROOT_SHA=9960846c81c78d40a8dfdd58009e66d5ad671a6469947517661b486a4a3d3336
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
+export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS
 homescoop_rust_pyext_toolchain "$B/rust"
@@ -107,7 +107,7 @@ DI="$SITE/bcrypt-$VERSION.dist-info"
 mkdir -p "$DI/licenses"
 cp "$SRC/PKG-INFO" "$DI/METADATA"
 cp "$SRC/LICENSE" "$DI/licenses/"
-printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-bcrypt/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasix_wasm32\n\n' >"$DI/WHEEL"
+printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-bcrypt/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasi_0_0_0_wasm32\n\n' >"$DI/WHEEL"
 printf 'bcrypt\n' >"$DI/top_level.txt"
 homescoop_rust_pyext_record "$HOSTPY" "$SITE" bcrypt "bcrypt-$VERSION.dist-info"
 homescoop_stage_license "$SRC/LICENSE"
