@@ -263,6 +263,9 @@ test('a dashed upstream (ImageMagick 7.1.2-34) goes -1 … -9, then -9.1, -9.2, 
   assert.equal(nextRevision('7.1.2-34-9'), '7.1.2-34-9.1');
   assert.equal(nextRevision('7.1.2-34-9.1'), '7.1.2-34-9.2');
   assert.equal(nextRevision('7.1.2-34-9.9'), '7.1.2-34-9.10');
+  assert.equal(nextRevision('4.0.0-alpha3-8'), '4.0.0-alpha3-9', 'websocat');
+  assert.equal(nextRevision('4.0.0-alpha3-9'), '4.0.0-alpha3-9.1');
+  assert.equal(nextRevision('4.0.0-alpha3-9.1'), '4.0.0-alpha3-9.2');
   assert.equal(classify('7.1.2-34-9.1', { latest: '7.1.2-34-9', versions: ['7.1.2-34-9'] }).kind, 'new');
   assert.equal(classify('7.1.2-34-10', { latest: '7.1.2-34-9', versions: ['7.1.2-34-9'] }).kind, 'behind');
 });

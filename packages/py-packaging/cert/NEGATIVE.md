@@ -1,5 +1,9 @@
 # py-packaging: negative proof
 
+## packaging.mjs: 26.3.0-11 takes a no-break space inside a requirement's URL (26.4.0-1; homescoop#2848)
+
+`Requirement("x @ https://example.test/a\u00a0b")` on npm's 26.3.0-11 gives the URL with the no-break space in it (`negatives` in `cert/meta.json`, run by the `cert` job). 26.4.0-1 raises `InvalidRequirement`. PyPI's 26.3 and 26.4 wheels do the same on CPython 3.14.
+
 ## python-range.mjs: 26.3.0-10 nests a second python under a later 3.15 patch release (26.3.0-11; homescoop#1939; 2026-11-18)
 
 npm `@ai-ecoverse/py-packaging@26.3.0-10` takes wasix-python as the patch-line range. `npm install --package-lock-only` of its tarball beside a stand-in `@ai-ecoverse/wasix-python` 3.15.2-1 (a package.json-only tarball, `python-range.mjs`'s `fakePython`) resolves a second python from the registry: `node_modules/@ai-ecoverse/py-packaging/node_modules/@ai-ecoverse/wasix-python` 3.15.0-10. `_slicc_site` refuses a py-\* whose python isn't the one running, so on wasix-python 3.15.2-1 its import would fail. 26.3.0-11's repack, with the series range, resolves one python, at the top level, with 3.15.1-1, 3.15.2-1 and 3.15.29-1 stand-ins and with the floor and newest from npm.

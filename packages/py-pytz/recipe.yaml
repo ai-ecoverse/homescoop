@@ -1,10 +1,10 @@
 name: py-pytz
 builder: host
-version: "2026.4"
+version: "2026.6"
 npm: "@ai-ecoverse/py-pytz"
 source:
   url: "https://files.pythonhosted.org/packages/py2.py3/p/pytz/pytz-{{version}}-py2.py3-none-any.whl"
-  sha256: "9d514388fbc89ca0833203464272ac485b8828568ab73532f5020f17e892a0ff"
+  sha256: "7fed3fee8fd6bd4a2b7b75a8d56021d0624127bf69bd5691f115db929ac570b3"
 inputs:
   - scripts/stage-pure-wheel.sh
 summary: "pytz for slicc WASIX CPython"

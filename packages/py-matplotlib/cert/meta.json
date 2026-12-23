@@ -24,26 +24,30 @@
     "@ai-ecoverse/wasm-coreutils@9.12.0-4",
     "@ai-ecoverse/wasix-python@3.15.0-3",
     "@ai-ecoverse/py-numpy@2.5.4-2",
-    "@ai-ecoverse/py-pandas@3.0.6-3",
     "@ai-ecoverse/py-scipy@1.18.1-3",
     "@ai-ecoverse/py-contourpy@1.4.0-11",
     "@ai-ecoverse/py-kiwisolver@1.5.1-11",
     "@ai-ecoverse/py-pillow@13.0.0-2",
-    "@ai-ecoverse/py-fonttools@4.66.1-10",
     "@ai-ecoverse/py-cycler@0.12.1-10",
-    "@ai-ecoverse/py-packaging@26.3.0-10",
-    "@ai-ecoverse/py-pyparsing@3.3.3-10",
     "@ai-ecoverse/py-python-dateutil@2.9.0-post0.5",
-    "@ai-ecoverse/py-pytz@2026.4.0-5",
-    "@ai-ecoverse/py-six@1.17.0-5",
-    "@ai-ecoverse/py-tzdata@2026.4.0-5"
+    "@ai-ecoverse/py-six@1.17.0-5"
+  ],
+  "needsTarballScripts": [
+    "packages/py-matplotlib/test/fonttools-tarball.mjs",
+    "packages/py-matplotlib/test/packaging-tarball.mjs",
+    "packages/py-matplotlib/test/pyparsing-tarball.mjs",
+    "packages/py-matplotlib/test/pytz-tarball.mjs",
+    "packages/py-matplotlib/test/tzdata-tarball.mjs"
+  ],
+  "needsRepack": [
+    "py-pandas"
   ],
   "checklist": [
     "py-matplotlib is the tarball under test; every other py-* is the published release (needsInstall), no needsRepack",
     "discovery.mjs: py-* found without PYTHONPATH in the flat npm /node_modules, one pnpm project, and pnpm 12 `pnpm add -g` (one project per package); a py-* built for wasix-python 3.14.2-13 is skipped and python -v names it; discover() cost logged",
     "sidemods.mjs: numpy linalg + fft, pandas read_csv + groupby, scipy optimize + integrate, matplotlib Agg PNG, PIL open/resize/save, contourpy, kiwisolver, the pure-Python packages import; no PYTHONPATH",
     "constrained.mjs (3.11.2-8, homescoop#197): py-kiwisolver's cert/matplotlib.mjs with this package: plt.subplots(2, 2, layout='constrained') with titles, y labels and a colorbar saves a PNG through ConstrainedLayoutEngine and moves the left column right of the default layout's. 3.11.2-7 pins py-kiwisolver 1.5.1-6, whose strength getters trap: rc 134 (NEGATIVE.md)",
-    "3.11.2-10 (homescoop#211 A5): built from the PyPI sdist (matplotlib-3.11.2.tar.gz, sha256 cec59631\u2026) in CI with meson 1.9.1, matplotlib's own subprojects (FreeType 2.14.3, HarfBuzz 14.1.0, libraqm 0.10.5, SheenBidi 3.0.0, Qhull 8.0.2: pinned in recipe.yaml, checked against the wraps' source_hash, --wrap-mode=nodownload) and pybind11 3.0.1, against wasix-python 3.14.2-27; no repack. test/py-vs-sdist.mjs (ci): 291 of the 292 shipped .py files equal the sdist's lib/ byte for byte, matplotlib/_version.py is generated, and 3 sdist test files aren't in matplotlib's meson install list. The test suites' baseline images are left out, as in -9. Dependencies take py-numpy, py-contourpy, py-kiwisolver and py-pillow as ranges from their -34-wave releases; the pure ones at their -8/-3 releases",
+    "3.11.2-10 (homescoop#211 A5): built from the PyPI sdist (matplotlib-3.11.2.tar.gz, sha256 cec59631…) in CI with meson 1.9.1, matplotlib's own subprojects (FreeType 2.14.3, HarfBuzz 14.1.0, libraqm 0.10.5, SheenBidi 3.0.0, Qhull 8.0.2: pinned in recipe.yaml, checked against the wraps' source_hash, --wrap-mode=nodownload) and pybind11 3.0.1, against wasix-python 3.14.2-27; no repack. test/py-vs-sdist.mjs (ci): 291 of the 292 shipped .py files equal the sdist's lib/ byte for byte, matplotlib/_version.py is generated, and 3 sdist test files aren't in matplotlib's meson install list. The test suites' baseline images are left out, as in -9. Dependencies take py-numpy, py-contourpy, py-kiwisolver and py-pillow as ranges from their -34-wave releases; the pure ones at their -8/-3 releases",
     "cert/notices.mjs: THIRD-PARTY-NOTICES.md names FreeType (FTL text), HarfBuzz, libraqm, SheenBidi, Qhull, Agg, pybind11 and the BaKoMa/DejaVu/STIX/Last Resort fonts with their licence texts, plus matplotlib's other LICENSE/ files (homescoop#743)",
     "python-range.mjs (homescoop#702): the tarball takes wasix-python >=3.15.0-1 <3.15.1",
     "3.11.2-11 (homescoop#761, the cp315 wave; npm-tag python3.15): the 3.11.2-10 recipe for CPython 3.15: wasix-python 3.15.0-1, wasix-sysroot -38 with the sysroot's libc++ headers (phase B), sitecustomize get_paths/LIBPC as the other cp315 meson builds; discovery.mjs and sidemods.mjs run on the published cp315 set (numpy 2.5.4-1, pandas 3.0.6-1, scipy 1.18.1-2, contourpy 1.4.0-10, kiwisolver 1.5.1-10, pillow 13.0.0-1, cycler/fonttools/packaging/pyparsing -9); discovery.mjs imports no pytz (pandas 3 dropped it; wasix-python's shared sidemods.mjs still imports it, so py-pytz 2026.4.0-4 is installed); constrained.mjs on py-kiwisolver 1.5.1-10; test/py-vs-sdist.mjs",
@@ -56,7 +60,8 @@
     "cert/discovery.mjs (homescoop#1153, as wasix-python's in #1652): the cost bounds are relative to the same run: python -c pass medians of 9 interleaved starts with discovery on, off, off + the same PYTHONPATH, and on without its cache (XDG_CACHE_HOME unwritable). Discovery may cost a start at most half of its cacheless cost, the cacheless start must cost at least half a cold scan, and the median of 5 warm discover() calls must be at most half the median of 3 cold scans (the cold scans remove the per-user cache from _slicc_site._cache_path, not the pre-3.14.2-17 <python>/.slicc-site-cache). The PYTHONPATH comparison is logged, no longer asserted. With _cache_path returning None the spec fails (NEGATIVE.md)",
     "3.11.2-15 (homescoop#1939): packaging-only repack of 3.11.2-14 (repack.from) with @ai-ecoverse/wasix-python as the series range pythonSeries('3.15.0-1'), the 3.15.0-1 line and every 3.15.Z-1 line through 3.15.29, instead of >=3.15.0-1 <3.15.1. scripts/browser-cert/python-range.mjs: the tarball resolves one python with 3.15.0-1, with the newest in needsInstall and with stand-ins 3.15.1-1 and 3.15.29-1 (cert/meta.json peers py-numpy, py-contourpy, py-cycler, py-fonttools, py-kiwisolver, py-packaging, py-pillow, py-pyparsing: this run's series re-pins). 3.11.2-14 nests a second python under the 3.15.1-1 stand-in (NEGATIVE.md)",
     "3.11.2-16 (homescoop#2556): built from source again, no repack.from (a repack can't drop files). build.sh removes every tests directory after the __pycache__ prune and before RECORD is written, as py-scipy does: matplotlib/tests and mpl_toolkits/{axes_grid1,axisartist,mplot3d}/tests, with their data and the baseline images (the separate baseline_images prune of 3.11.2-9 went with it). matplotlib.testing isn't named tests and stays; nothing outside the four suites imports them, and each suite's __init__.py already raised OSError without its baseline images. build.sh's wasix-python pin check compares package.json with pythonSeries() of the wasix-python it builds against, as py-bcrypt's and py-cryptography's do (scripts/test/build-python-pin.test.mjs); the pythonRange() floor check it replaces reads the series range as no floor (''), so a full build would stop there. Same sources and build otherwise, and every other spec runs on this build: cert/sidemods.mjs, cert/render.mjs, cert/constrained.mjs, cert/backend.mjs, cert/discovery.mjs and cert/notices.mjs",
-    "test/py-vs-sdist.mjs and cert/no-tests.mjs (homescoop#2556): no */tests/* path ships. py-vs-sdist.mjs (ci): no tarball entry and no dist-info RECORD row is under a tests/ directory, the sdist's .py files under tests/ are left out of the comparison, and every other sdist .py ships byte for byte. no-tests.mjs in the kernel: importlib finds none of matplotlib.tests and mpl_toolkits.{axes_grid1,axisartist,mplot3d}.tests, site-packages has no tests directory, every RECORD row (importlib.metadata files) names a file that is there and none is under tests/, matplotlib.testing.decorators imports and matplotlib.testing.compare.compare_images finds two saves of one figure equal, and the three toolkits whose suites went still work: an mplot3d plot_surface (Axes3D, Poly3DCollection), an axes_grid1 make_axes_locatable colorbar and an axisartist Axes save one PNG (homescoop#1332's 3D surface). 3.11.2-15 ships 237 files under tests/ and fails both (NEGATIVE.md)"
+    "test/py-vs-sdist.mjs and cert/no-tests.mjs (homescoop#2556): no */tests/* path ships. py-vs-sdist.mjs (ci): no tarball entry and no dist-info RECORD row is under a tests/ directory, the sdist's .py files under tests/ are left out of the comparison, and every other sdist .py ships byte for byte. no-tests.mjs in the kernel: importlib finds none of matplotlib.tests and mpl_toolkits.{axes_grid1,axisartist,mplot3d}.tests, site-packages has no tests directory, every RECORD row (importlib.metadata files) names a file that is there and none is under tests/, matplotlib.testing.decorators imports and matplotlib.testing.compare.compare_images finds two saves of one figure equal, and the three toolkits whose suites went still work: an mplot3d plot_surface (Axes3D, Poly3DCollection), an axes_grid1 make_axes_locatable colorbar and an axisartist Axes save one PNG (homescoop#1332's 3D surface). 3.11.2-15 ships 237 files under tests/ and fails both (NEGATIVE.md)",
+    "3.11.2-17 (homescoop#2848): packaging-only repack of 3.11.2-16 (repack.from) with py-fonttools >=4.69.1-1 <4.69.2, py-packaging >=26.4.0-1 <26.4.1 and py-pyparsing >=3.3.4-1 <3.3.5. Those three, py-pytz and py-tzdata come from this pull request's builds, or from npm when it has none (needsTarballScripts), and py-pandas is this checkout's repack (needsRepack). cert/deps.mjs: every installed @ai-ecoverse dependency is in this package's range; 3.11.2-16's ranges refuse the three (negatives). Every other spec runs on the new versions: render.mjs draws text and mathtext (pyparsing) and embeds fonts in PDF, PS and SVG (fontTools), sidemods.mjs and discovery.mjs import all of them"
   ],
   "ci": [
     "node scripts/browser-cert/python-range.mjs py-matplotlib",
@@ -114,5 +119,26 @@
       "text": "SIL Open Font License"
     }
   ],
-  "peers": ["py-numpy", "py-contourpy", "py-cycler", "py-fonttools", "py-kiwisolver", "py-packaging", "py-pillow", "py-pyparsing"]
+  "peers": [
+    "py-numpy",
+    "py-contourpy",
+    "py-cycler",
+    "py-fonttools",
+    "py-kiwisolver",
+    "py-packaging",
+    "py-pillow",
+    "py-pyparsing",
+    "py-pytz",
+    "py-tzdata"
+  ],
+  "negatives": [
+    {
+      "version": "3.11.2-16",
+      "specs": [
+        "deps.mjs"
+      ],
+      "expect": "/takes @ai-ecoverse\\/py-fonttools >=4\\.66\\.1-10 <4\\.66\\.2, not the installed .*py-packaging >=26\\.3\\.0-10 <26\\.3\\.1, not the installed .*py-pyparsing >=3\\.3\\.3-10 <3\\.3\\.4, not the installed/",
+      "why": "3.11.2-16 holds its users on fontTools 4.66.1, before GHSA-868m-5w35-h9cq's fix (homescoop#2848)"
+    }
+  ]
 }

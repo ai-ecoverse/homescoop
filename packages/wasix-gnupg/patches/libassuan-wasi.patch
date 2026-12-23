@@ -1,0 +1,15 @@
+--- a/src/assuan-socket-connect.c
++++ b/src/assuan-socket-connect.c
+@@ -111,6 +111,12 @@
+   ctx->engine.receivefd = NULL;
+   ctx->finish_handler = _assuan_client_finish;
+   ctx->inbound.fd = fd;
++#ifdef __wasi__
++  ctx->inbound.eof = 0;
++  ctx->inbound.linelen = 0;
++  ctx->inbound.attic.linelen = 0;
++  ctx->inbound.attic.pending = 0;
++#endif
+   ctx->outbound.fd = fd;
+   ctx->max_accepts = -1;
+ 

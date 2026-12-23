@@ -1,5 +1,9 @@
 # py-matplotlib: negative proof
 
+## deps.mjs: 3.11.2-16 refuses the new fontTools, packaging and pyparsing (3.11.2-17; homescoop#2848)
+
+npm's 3.11.2-16 takes py-fonttools `>=4.66.1-10 <4.66.2`, py-packaging `>=26.3.0-10 <26.3.1` and py-pyparsing `>=3.3.3-10 <3.3.4`. Beside 4.69.1-1, 26.4.0-1 and 3.3.4-1, `cert/deps.mjs` fails on it and names all three (`negatives` in `cert/meta.json`, run by the `cert` job). npm would install the old three for it, fontTools without the fix for GHSA-868m-5w35-h9cq among them.
+
 ## py-vs-sdist.mjs and no-tests.mjs: 3.11.2-15 ships the test suites (3.11.2-16; homescoop#2556; 2026-12-17)
 
 npm `@ai-ecoverse/py-matplotlib@3.11.2-15` has 914 files, 35,351,947 bytes unpacked (`tar tzvf`). 237 of them, 6,154,721 bytes, are under `matplotlib/tests/` (205), `mpl_toolkits/axisartist/tests/` (16), `mpl_toolkits/mplot3d/tests/` (10) and `mpl_toolkits/axes_grid1/tests/` (6); 112 of those are `__pycache__` `.pyc` files.

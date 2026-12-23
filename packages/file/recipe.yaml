@@ -8,11 +8,14 @@ summary: "file(1) + magic.mgc for slicc"
 source:
   url: "https://astron.com/pub/file/file-{{version}}.tar.gz"
   sha256: "ed14656883b23a364b4057c05595d93252da9bc473d30106519519d0da141283"
+inputs:
+  - scripts/musl-regcomp.sh
+  - "scripts/musl-patches/**"
 dependencies:
   build:
     - "@ai-ecoverse/wasm-zlib@1.4.0-1"
-    - "@ai-ecoverse/wasm-bzip2@1.0.8-4"
-    - "@ai-ecoverse/wasm-xz@5.8.4-2"
+    - "@ai-ecoverse/wasm-bzip2@1.0.8-7"
+    - "@ai-ecoverse/wasm-xz@5.8.5-1"
   host: []
   run: []
 about:
