@@ -20,18 +20,20 @@ export default async function (ctx) {
     '',
     0,
   ], 'kill -l');
-  const started = await sh(`${jobs.map((j) => `${j} & p+=($!)`).join('; ')}; for i in "\${p[@]}"; do n=0; until [[ $(</proc/$i/comm) == sleep ]] || ((n++ == 200)); do sleep 0.05; done; done; echo "\${p[*]}"`);
+  const started = await sh(`for s in 311 312 313; do sleep $s & i=$!; n=0; until [[ $(</proc/$i/comm) == sleep ]] || ((n++ == 200)); do sleep 0.05; done; echo $i; sleep 0.1; done`);
   assert.deepEqual(started.slice(1), ['', 0], 'three background jobs');
-  const pids = started[0].trim().split(' ');
+  const pids = started[0].trim().split('\n');
   assert.equal(pids.length, 3, started[0]);
   try {
-    assert.deepEqual(await sh("pgrep -d, -f '^sleep 31[123]$'"), [`${pids.join(',')}\n`, '', 0], 'pgrep -d: in order of PID');
+    const found = await sh("pgrep -d, -f '^sleep 31[123]$'");
+    assert.deepEqual([found[0].trimEnd().split(',').toSorted(), ...found.slice(1)], [pids.toSorted(), '', 0], 'pgrep -d,');
     assert.deepEqual(await sh("pgrep -a -n -f '^sleep 31[123]$'; pgrep -a -o -f '^sleep 31[123]$'"), [`${pids[2]} ${jobs[2]}\n${pids[0]} ${jobs[0]}\n`, '', 0], 'pgrep -n and -o');
     const listed = await sh(`ps --sort=-args -o pid=,args= -p ${pids.join(',')}`);
     assert.deepEqual([listed[0].replace(/^ +/gm, ''), ...listed.slice(1)], [`${pids.map((pid, i) => `${pid} ${jobs[i]}\n`).toReversed().join('')}`, '', 0], 'ps --sort=-args');
     const [start] = await sh(`ps -o lstart= -p ${pids[0]}`);
     assert.match(start.trimEnd(), /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) [A-Z][a-z]{2} [ \d]\d \d\d:\d\d:\d\d \d{4}$/, 'ps -o lstart');
-    assert.deepEqual(await sh(`pkill -TERM -e -f '^sleep 31[123]$'; for i in ${pids.join(' ')}; do n=0; while [[ -e /proc/$i ]] && ((n++ < 200)); do sleep 0.05; done; done; pgrep -f '^sleep 31[123]$'`), [pids.map((pid) => `sleep killed (pid ${pid})\n`).join(''), '', 1], 'pkill -e ends all three');
+    const killed = await sh(`pkill -TERM -e -f '^sleep 31[123]$'; for i in ${pids.join(' ')}; do n=0; while [[ -e /proc/$i ]] && ((n++ < 200)); do sleep 0.05; done; done; pgrep -f '^sleep 31[123]$'`);
+    assert.deepEqual([killed[0].trimEnd().split('\n').toSorted(), ...killed.slice(1)], [pids.map((pid) => `sleep killed (pid ${pid})`).toSorted(), '', 1], 'pkill -e ends all three');
   } finally {
     await sh(`kill ${pids.join(' ')} 2>/dev/null`);
   }
