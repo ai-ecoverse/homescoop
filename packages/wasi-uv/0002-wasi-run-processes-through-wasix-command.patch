@@ -99,10 +99,11 @@ index ae5f0c7..de3f845 100644
  use tracing::debug;
  use uv_fs::Simplified;
  use uv_warnings::warn_user;
-@@ -364,7 +364,11 @@ pub async fn run_to_completion(mut handle: Child) -> anyhow::Result<ExitStatus>
+@@ -371,8 +371,12 @@ pub async fn run_to_completion(mut handle: Child) -> anyhow::Result<ExitStatus>
  
-     // On Windows, we just ignore the console CTRL_C_EVENT and assume it will always be sent to the
-     // child by the console. There's not a clear programmatic way to forward the signal anyway.
+     // On Windows, we just ignore the console CTRL_C_EVENT and CTRL_BREAK_EVENT and assume they will
+     // always be sent to the child by the console. There's not a clear programmatic way to forward
+     // the signals anyway.
 -    #[cfg(not(unix))]
 +    // WASI has no signals to forward.
 +    #[cfg(target_os = "wasi")]
@@ -110,8 +111,8 @@ index ae5f0c7..de3f845 100644
 +
 +    #[cfg(windows)]
      let status = {
-         let _ctrl_c_handler =
-             tokio::spawn(async { while tokio::signal::ctrl_c().await.is_ok() {} });
+         let mut ctrl_c = tokio::signal::windows::ctrl_c()
+             .inspect_err(|err| debug!("Failed to listen for Ctrl+C: {err}"))
 diff --git a/crates/uv-installer/src/compile.rs b/crates/uv-installer/src/compile.rs
 index 10886e0..68e3ea5 100644
 --- a/crates/uv-installer/src/compile.rs
