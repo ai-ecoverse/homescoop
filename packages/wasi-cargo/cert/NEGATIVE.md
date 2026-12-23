@@ -63,6 +63,7 @@ This is a cert-only change, and the published 0.99.0-6 is certified as it is.
 
 - **What was wrong:** wasi-libc and Rust's std drop the leading slash, so the published 0.99.0-6 reads the working directory's `x.toml` for `--config /x.toml`, and `cargo new /app` creates `app` in the working directory and exits 0.
 - **The change:** cargo.wasm links a wasi-libc with homescoop's path lookup (`scripts/wasi-libc-paths.sh`), and the `cargo.wasm` command has `"preopenRoot": true`. No patch changes.
-- **Negative:** 0.99.0-6 fails `cert/root-names.mjs` with 19 of 106 rows wrong (slicc-kernel 1.195.3, users enforced): 14 `--config /name`, 2 `cargo new /name` and 3 for `/Cargo.toml`.
+- **Negative:** 0.99.0-6 fails `cert/root-names.mjs` with 21 of 112 rows wrong (slicc-kernel 1.195.3, users enforced): 14 `--config /name`, 2 `cargo new /name`, 3 for `/Cargo.toml` and 2 builds into `/name`.
+- **With which rustc:** 0.99.0-6 with wasi-rustc 1.98.1-10 builds `--target-dir /name` into the working directory; with 1.98.1-11 that build fails, because only rustc looks in `/`. This version builds into `/name` with either. A project in `/src` needs wasi-rustc 1.98.1-11.
 - **The kernel floor:** `>=1.195.3`, the package's first. `bin/cargo` starts cargo.wasm by its path in `node_modules`, and kernels before 1.95.0 don't apply `"preopenRoot"` to that: there, 0.99.0-7 can't open `/root/.cargo/.package-cache` and no build starts.
 - **New for users:** cargo finds a `/Cargo.toml`, as on Linux. Its workspace search looks there from every project without a `[workspace]` table, so one that a user may not read stops cargo in that user's projects.

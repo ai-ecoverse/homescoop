@@ -98,6 +98,29 @@ export default async function (ctx) {
   } finally {
     await sh('rm -f /Cargo.toml /lib.rs');
   }
+  const main = 'fn main() { println!("hi"); }\n';
+  const app = (name) => `[package]\nname = "${name}"\nversion = "0.1.0"\nedition = "2021"\n`;
+  await write('/cgbuild/p/Cargo.toml', `${app('cghi')}[workspace]\n`);
+  await write('/cgbuild/p/src/main.rs', main);
+  await write('/src/Cargo.toml', `${app('cghi')}[workspace]\n`);
+  await write('/src/src/main.rs', main);
+  await write('/cgapp/Cargo.toml', '[workspace]\nmembers = ["cgapp"]\nresolver = "2"\n');
+  await write('/cgapp/cgapp/Cargo.toml', app('cghi'));
+  await write('/cgapp/cgapp/src/main.rs', main);
+  await sh(`chown -R ${uid}:${gid} /cgbuild/p`);
+  const wasm = 'wasm32-wasip1/debug/cghi.wasm';
+  for (const [what, cwd, args, env, target, user] of [
+    ['cargo build --target-dir /cgtd', '/cgbuild/p', ['--target-dir', '/cgtd'], {}, '/cgtd'],
+    ['CARGO_TARGET_DIR=/cgtarget cargo build', '/cgbuild/p', [], { CARGO_TARGET_DIR: '/cgtarget' }, '/cgtarget'],
+    ['cargo build --target-dir cgrel', '/cgbuild/p', ['--target-dir', 'cgrel'], {}, '/cgbuild/p/cgrel'],
+    ['cargo build', '/src', [], {}, '/src/target'],
+    ['cargo build', '/cgapp', [], {}, '/cgapp/target'],
+    ['cargo build --target-dir /cgdenied', '/cgbuild/p', ['--target-dir', '/cgdenied'], {}, '', 'cgname'],
+  ]) {
+    const r = await cargo(['build', '--offline', ...args], { cwd, user, env });
+    const landed = await sh(`for d in /cgtd /cgtarget /cgrel /cgdenied /src/target /src/src/target /cgapp/target /cgapp/cgapp/target /cgbuild/p/{cgtd,cgtarget,cgrel,cgdenied,target}; do if [[ -e "$d/${wasm}" ]]; then echo "$d"; fi; done; rm -rf /cgbuild/p/{cgtd,cgtarget,cgrel,cgdenied,target} {/cgtd,/cgtarget,/src/target,/cgapp/target}/*`);
+    expect(`${user ?? 'root'} in ${cwd}: ${what}`, `rc ${r.status} ${landed.replace(/\s+/g, ' ')}`.trim(), target ? `rc 0 ${target}` : 'rc 101', r.text);
+  }
   assert.equal(wrong.length, 0, `${wrong.length} of ${checked} rows wrong\n${wrong.join('\n')}`);
-  console.log(`root-names: ${checked} rows: cargo reads and writes /name in / and name in the working directory, and finds /Cargo.toml`);
+  console.log(`root-names: ${checked} rows: cargo reads and writes /name in / and name in the working directory, finds /Cargo.toml, and builds into /name and in /src`);
 }
