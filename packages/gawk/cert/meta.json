@@ -8,7 +8,7 @@
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "checklist": [
@@ -16,6 +16,7 @@
     "getline from pipe",
     "print | cmd",
     "an unset variable passed twice to a built-in through an indirect call, @f(n), is 0 both times (5.4.2). 5.4.1-7 aborts on an assertion, rc 70 (negatives)",
+    "cert/traditional.mjs: with --traditional, an empty FS splits a record into its characters (5.4.2, homescoop#2815). 5.4.1-7 keeps the record as one field (negatives)",
     "/inet/tcp via the socket shim (clinet): realm-proxy round trip on 127.0.0.1:3128, tailnet name via the uplink, Connection refused, Name does not resolve (cert/inet.mjs)",
     "cert/extensions.mjs (5.4.1-5, homescoop#681): built --disable-extensions --disable-mpfr, as the README says; gawk -i inplace is rc 2 with \"cannot open source file `inplace'\" and leaves the file alone; -l filefuncs is rc 2 with \"cannot open shared library `filefuncs'\"; -M warns \"-M ignored: MPFR/GMP support not compiled in\"; the README's replacement (gawk … f > f.new && mv f.new f) doubles the file's numbers",
     "cert/users.mjs (users enforce, homescoop#1221): as cone (kernel.users.add), gawk writes nums (print > file), reads it, writes doubled and reads it back (getline < file) in ~, and both files are cone's; root reads its 0600 secret, cone's gawk '{ print }' secret is rc 2 with \"gawk: fatal: cannot open file `secret' for reading: Permission denied\"",
@@ -33,6 +34,14 @@
       ],
       "expect": "/an unset variable passed twice through an indirect call: rc=70 [\\s\\S]*Assertion failed: r->valref > 0/",
       "why": "gawk 5.4.1 frees an unset variable passed through an indirect call"
+    },
+    {
+      "version": "5.4.1-7",
+      "specs": [
+        "traditional.mjs"
+      ],
+      "expect": "an empty FS with --traditional: '1 ",
+      "why": "gawk 5.4.1 ignores an empty FS in traditional mode"
     },
     {
       "version": "5.4.2-1",
