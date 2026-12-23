@@ -57,11 +57,15 @@ test('the CLI exits 2 on a usage or --expect error, before it fetches or builds 
   assert.equal(bad.stdout, '');
 });
 
-test("openjpeg's ci runs the 2.5.4-1 NEGATIVE with an --expect that check.mjs's Cflags row prints", () => {
+test("openjpeg's ci runs its two NEGATIVEs with an --expect that check.mjs prints", () => {
   const meta = JSON.parse(readFileSync(join(root, 'packages/openjpeg/cert/meta.json'), 'utf8'));
   const neg = meta.ci.filter((c) => c.includes('--expect'));
-  assert.deepEqual(neg, ["node scripts/em-lib-cert.mjs openjpeg --tarball @ai-ecoverse/wasm-openjpeg@2.5.4-1 --expect 'pkg-config --cflags libopenjp2 names include/openjpeg-2.5'"]);
+  assert.deepEqual(neg, [
+    "node scripts/em-lib-cert.mjs openjpeg --tarball @ai-ecoverse/wasm-openjpeg@2.5.4-1 --expect 'pkg-config --cflags libopenjp2 names include/openjpeg-2.5'",
+    "node scripts/em-lib-cert.mjs openjpeg --tarball @ai-ecoverse/wasm-openjpeg@2.5.4-2 --expect 'the library is built with the fixes that no OpenJPEG release has'",
+  ]);
   assert.ok(meta.ci.includes('node scripts/em-lib-cert.mjs openjpeg --tarball .homescoop-out/package.tgz'), 'the PR tarball is still certified first');
   const check = readFileSync(join(root, 'packages/openjpeg/test/check.mjs'), 'utf8');
   assert.match(check, /`pkg-config --cflags libopenjp2 names include\/\$\{sub\}, upstream's header directory`/);
+  assert.ok(check.includes("'the library is built with the fixes that no OpenJPEG release has'"));
 });
