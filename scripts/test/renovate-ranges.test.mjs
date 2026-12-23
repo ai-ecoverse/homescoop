@@ -412,13 +412,20 @@ const DATED = {
   crate: 'pubtime in the crates.io index, or created_at from its API',
   'golang-version': 'the release\'s Date in golang/website',
   'python-version': 'release_date in python.org\'s downloads API',
+  'ruby-version': 'the release\'s date on ruby-lang.org',
+  'rust-version': 'the date in the release manifest\'s path',
+  'custom.bind': 'the release directory\'s time in ISC\'s listing',
   'custom.binutils': 'the tarball\'s file time in the kernel.org mirror\'s listing',
   'custom.curl': 'published_at of the GitHub release',
   'custom.curl-cacert': 'the day in the file name',
   'custom.file': 'the tarball\'s file time in astron.com\'s listing',
   'custom.freetype': 'created_at of the tag, from the GitLab API',
   'custom.git': 'the tarball\'s file time in kernel.org\'s listing',
+  'custom.gnu': 'the tarball\'s file time in the kernel.org mirror\'s listing',
+  'custom.gnupg': 'the tarball\'s file time in gnupg.org\'s listing',
   'custom.google-cloud-sdk': 'timeCreated of the archive in Google\'s bucket',
+  'custom.openssh': 'the day in the release notes',
+  'custom.sqlite': 'the day in SQLite\'s release history',
   'custom.tzdata': 'the tarball\'s file time in IANA\'s listing',
   'custom.which': 'the tarball\'s file time in the kernel.org mirror\'s listing',
   'custom.zig': 'the release\'s date in ziglang.org\'s index',
@@ -477,9 +484,68 @@ test('the rule for datasources without dates comes after every overrideDatasourc
   assert.ok(undatedRule > renovate.packageRules.findLastIndex((r) => 'overrideDatasource' in r));
 });
 
+test('a pin without a # renovate: line waits for a tick on the dashboard and never automerges, and the toolchain waits whatever its package\'s rule says', () => {
+  const added = recipes.filter((d) => d.depType);
+  assert.ok(added.length > 50, `${added.length} pins from the managers without a # renovate: line`);
+  const approval = (d, updateType, config = renovate) => config.packageRules.filter((r) => matches(r, { ...d, updateType }) && 'dependencyDashboardApproval' in r).at(-1)?.dependencyDashboardApproval ?? false;
+  for (const d of added) for (const updateType of ['patch', 'minor', 'major']) {
+    assert.equal(approval(d, updateType), true, `${d.file} ${d.name} ${updateType}`);
+    assert.equal(resolve({ ...d, updateType }).automerge, false, `${d.file} ${d.name} ${updateType}`);
+  }
+  for (const d of recipes.filter((x) => !x.depType)) assert.equal(approval(d, 'minor'), false, `${d.file} ${d.name}`);
+  const own = renovate.packageRules.findIndex((r) => r.matchDepTypes?.includes('bundled-source') && r.additionalBranchPrefix);
+  const on = { ...renovate, packageRules: renovate.packageRules.toSpliced(own + 1, 0, { matchFileNames: ['packages/wasm-*/recipe.yaml', 'packages/wasix-ruby/recipe.yaml'], dependencyDashboardApproval: false }) };
+  const held = (name, updateType) => approval(added.find((d) => d.name === name && d.depType === 'recipe-source'), updateType, on);
+  assert.deepEqual([held('ruby', 'patch'), held('WebAssembly/binaryen', 'major'), held('emscripten-core/emscripten', 'patch'), held('emscripten-core/emscripten', 'major')], [false, true, false, true]);
+});
+
+const PROTOC = ['connect-go', 'go', 'go-grpc'].map((name) => `packages/wasi-protoc-gen-${name}/recipe.yaml`);
+
+test('Go, Rust, wasi-sdk and Emscripten are tracked where a program is built with them, and the protoc plugins stay on their Go line (#2793)', () => {
+  const toolchains = recipes.filter((d) => d.depType === 'toolchain');
+  for (const name of ['go', 'rust', 'WebAssembly/wasi-sdk', 'emscripten-core/emscripten', 'wasix-org/rust']) assert.ok(toolchains.some((d) => d.name === name), name);
+  assert.ok(toolchains.some((d) => d.file === 'scripts/install-emsdk.sh'));
+  for (const d of toolchains.filter((x) => x.name === 'go')) {
+    const enabled = ['patch', 'minor', 'major'].map((updateType) => resolve({ ...d, updateType }).enabled);
+    assert.deepEqual(enabled, PROTOC.includes(d.file) ? [true, false, false] : [true, true, true], d.file);
+  }
+});
+
+test('Renovate finds Go in OSV only for golang-version, the name go and depType toolchain, so a Go security release opens at once', () => {
+  const go = recipes.filter((d) => d.depType === 'toolchain' && d.name === 'go');
+  assert.ok(go.length > 0);
+  for (const d of go) assert.deepEqual([d.datasource, d.packageName, d.depType], ['golang-version', 'go', 'toolchain'], d.file);
+});
+
+test('a fix for a vulnerability Renovate knows about never waits: osvVulnerabilityAlerts is on, and no rule holds it back', () => {
+  assert.equal(renovate.osvVulnerabilityAlerts, true);
+  assert.equal(renovate.vulnerabilityAlerts, undefined, 'the preset takes security updates at once, and Renovate turns the dashboard approval off for them');
+});
+
+test('git patch releases automerge; a minor or major waits for a worker', () => {
+  const git = recipes.find((d) => d.name === 'git/git');
+  const automerge = (config) => ['patch', 'minor', 'major'].map((updateType) => resolve({ ...git, updateType }, config).automerge);
+  assert.deepEqual(automerge(renovate), [true, false, false]);
+  assert.deepEqual(automerge(mainBeforeDates), [true, true, false]);
+});
+
 test('wasi-zig waits for a worker at any version: it builds on a matching wasi-llvm', () => {
   const zig = recipes.find((d) => d.name === 'ziglang/zig');
   for (const updateType of ['patch', 'minor', 'major']) assert.equal(resolve({ ...zig, updateType }).automerge, false, updateType);
+});
+
+test('a wasi-pnpm bump waits for someone to read wasi-pnpm-cargo-test, which ci can\'t see; without its rule it would automerge (#2641)', () => {
+  const file = 'packages/wasi-pnpm/recipe.yaml';
+  const own = (rule) => rule.matchFileNames?.includes(file);
+  const rules = renovate.packageRules.filter(own);
+  assert.equal(rules.length, 1);
+  assert.match(rules[0].description, /read wasi-pnpm-cargo-test before queueing/);
+  const without = { ...renovate, packageRules: renovate.packageRules.filter((rule) => !own(rule)) };
+  for (const datasource of ['github-releases', 'npm']) {
+    const pnpm = { manager: 'regex', file, name: 'pnpm/pnpm', packageName: 'pnpm/pnpm', datasource, value: '12.9.1' };
+    for (const updateType of ['patch', 'minor', 'major']) assert.equal(resolve({ ...pnpm, updateType }).automerge, false, `${datasource} ${updateType}`);
+    for (const updateType of ['patch', 'minor']) assert.equal(resolve({ ...pnpm, updateType }, without).automerge, true, `${datasource} ${updateType} without the rule`);
+  }
 });
 
 test('NEGATIVE: main\'s renovate.json before this change requires a date from datasources that have none, so their updates never got a PR (#2787)', () => {

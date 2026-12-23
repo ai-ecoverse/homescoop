@@ -1,6 +1,6 @@
 --- io.c	2026-09-23 07:32:40.000000000 +0200
 +++ io.c	2026-10-01 16:02:27.279087937 +0200
-@@ -7386,7 +7386,7 @@
+@@ -7469,7 +7469,7 @@
  static void
  pipe_finalize(rb_io_t *fptr, int noraise)
  {
@@ -9,7 +9,7 @@
      int status = 0;
      if (fptr->stdio_file) {
          status = pclose(fptr->stdio_file);
-@@ -7457,7 +7457,7 @@
+@@ -7540,7 +7540,7 @@
  #define spawn(mode, cmd) rb_w32_uspawn((mode), (cmd), 0)
  #endif
  
@@ -18,7 +18,7 @@
  struct popen_arg {
      VALUE execarg_obj;
      struct rb_execarg *eargp;
-@@ -7591,7 +7591,7 @@
+@@ -7674,7 +7674,7 @@
  # endif
  #endif
  
@@ -27,7 +27,7 @@
  static VALUE
  rb_execarg_fixup_v(VALUE execarg_obj)
  {
-@@ -7617,8 +7617,10 @@
+@@ -7700,8 +7700,10 @@
  #if defined(HAVE_WORKING_FORK)
      int status;
      char errmsg[80] = { '\0' };
@@ -39,7 +39,7 @@
      int state;
      struct popen_arg arg;
  #endif
-@@ -7653,13 +7655,13 @@
+@@ -7736,13 +7738,13 @@
          cmd = StringValueCStr(prog);
  #endif
  
@@ -55,7 +55,7 @@
      if (eargp && !eargp->use_shell) {
          args = ARGVSTR2ARGV(eargp->invoke.cmd.argv_str);
      }
-@@ -7707,6 +7709,13 @@
+@@ -7790,6 +7792,13 @@
  
  # if defined(HAVE_WORKING_FORK)
          pid = rb_fork_async_signal_safe(&status, popen_exec, &arg, arg.eargp->redirect_fds, errmsg, sizeof(errmsg));

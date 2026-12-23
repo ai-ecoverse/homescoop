@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-ncurses-utils",
-  "version": "6.5.0-6",
+  "version": "6.6.0-1",
   "description": "ncurses clear, tput, tset and reset, with a terminfo database.",
   "license": "X11-distribute-modifications-variant",
   "repository": {
@@ -16,7 +16,7 @@
   },
   "homescoop": {
     "recipe": "ncurses-utils",
-    "upstream": "6.5"
+    "upstream": "6.6"
   },
   "slicc": {
     "abi": "emscripten",

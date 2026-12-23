@@ -17,6 +17,7 @@
   "dependencyDashboard": {
     "enabled": true
   },
+  "osvVulnerabilityAlerts": true,
   "prHourlyLimit": 4,
   "ignorePaths": [
     "**/node_modules/**",
@@ -28,9 +29,20 @@
     "**/tests/**",
     "**/__fixtures__/**",
     "**/fixtures/**",
-    "crates/wasix-net/**"
+    "crates/wasix-net/**",
+    "packages/ffmpeg/**",
+    "packages/uv-shim/**",
+    "packages/wasi-hf/**"
   ],
   "customDatasources": {
+    "bind": {
+      "description": "BIND 9 releases in ISC's directory; the directory time (UTC) on a release's line is its date.",
+      "defaultRegistryUrlTemplate": "https://downloads.isc.org/isc/bind9/",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /href=\"(9\\.\\d+\\.\\d+)\\/\">[^<]*<\\/a><\\/td><td[^>]*>\\s*(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d)/).{\"version\": groups[0], \"releaseTimestamp\": $replace(groups[1], \" \", \"T\") & \"Z\"}]}"
+      ]
+    },
     "binutils": {
       "description": "GNU binutils release tarballs (git tags are binutils-2_47, which no versioning reads as 2.47). plain reads the directory listing line by line; the file time (UTC) on a tarball's line is its release date.",
       "defaultRegistryUrlTemplate": "https://mirrors.kernel.org/gnu/binutils/",
@@ -45,30 +57,6 @@
       "format": "json",
       "transformTemplates": [
         "{\"releases\": [$[prerelease = false and draft = false and $contains(tag_name, /^curl-\\d+_\\d+_\\d+$/)].{\"version\": \"/download/curl-\" & $replace($substringAfter(tag_name, \"curl-\"), \"_\", \".\") & \".tar.xz\", \"releaseTimestamp\": published_at}]}"
-      ]
-    },
-    "freetype": {
-      "description": "FreeType's release tags on gitlab.freedesktop.org, dated by the tag. The tag VER-2-13-3 becomes freetype-2.13.3.tar.gz, the tarball's name, which the recipe's extractVersion reads.",
-      "defaultRegistryUrlTemplate": "https://gitlab.freedesktop.org/api/v4/projects/freetype%2Ffreetype/repository/tags?per_page=100",
-      "format": "json",
-      "transformTemplates": [
-        "{\"releases\": [$[$contains(name, /^VER-\\d+-\\d+-\\d+$/)].{\"version\": \"freetype-\" & $replace($substringAfter(name, \"VER-\"), \"-\", \".\") & \".tar.gz\", \"releaseTimestamp\": created_at}]}"
-      ]
-    },
-    "tzdata": {
-      "description": "IANA time zone database releases (tzdata2026f.tar.gz). IANA's release directory is the source of truth; the tz repo's tags carry no release files. plain reads the directory listing line by line; the file time (UTC) on a tarball's line is its release date. versioning=loose orders 2026e < 2026f < 2027a. A bump also needs the tzdata and tzcode sha256 in packages/tzdata/recipe.yaml (scripts/refresh-recipe-sha.mjs fills both for the new URLs).",
-      "defaultRegistryUrlTemplate": "https://data.iana.org/time-zones/releases/",
-      "format": "plain",
-      "transformTemplates": [
-        "{\"releases\": [releases.$match(version, /href=\"(tzdata\\d{4}[a-z]+\\.tar\\.gz)\">[^<]*<\\/a><\\/td><td[^>]*>\\s*(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d)/).{\"version\": groups[0], \"releaseTimestamp\": $replace(groups[1], \" \", \"T\") & \"Z\"}]}"
-      ]
-    },
-    "google-cloud-sdk": {
-      "description": "The Google Cloud CLI releases in Google's public archive bucket, gs://cloud-sdk-release, dated by Cloud Storage's own timeCreated, minutes after each release reaches the rapid channel. The channel's manifest, components-2.json, can't be used: it names only the current release, which the next weekly one replaces before a major's 14 days are over, and its revision is the build time, up to four days before the release. The recipe pins components-v<version>.json, Google's manifest for that release, whose sha256 scripts/refresh-recipe-sha.mjs refreshes for the new URL; build.sh checks every component tarball against the sha256 that manifest gives it, so a bump needs no other edit.",
-      "defaultRegistryUrlTemplate": "https://storage.googleapis.com/storage/v1/b/cloud-sdk-release/o?matchGlob=google-cloud-cli-*-linux-x86_64.tar.gz&fields=items(name,timeCreated)",
-      "format": "json",
-      "transformTemplates": [
-        "{\"releases\": [items[$contains(name, /^google-cloud-cli-\\d+\\.\\d+\\.\\d+-linux-x86_64\\.tar\\.gz$/)].{\"version\": $substringBefore($substringAfter(name, \"google-cloud-cli-\"), \"-linux-\"), \"releaseTimestamp\": timeCreated}]}"
       ]
     },
     "curl-cacert": {
@@ -87,12 +75,68 @@
         "{\"releases\": [releases.$match(version, /href=\"file-(\\d+\\.\\d+)\\.tar\\.gz\">[^<]*<\\/a>\\s+(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d)/).{\"version\": \"FILE\" & groups[0], \"releaseTimestamp\": $replace(groups[1], \" \", \"T\") & \"-05:00\"}]}"
       ]
     },
+    "freetype": {
+      "description": "FreeType's release tags on gitlab.freedesktop.org, dated by the tag. The tag VER-2-13-3 becomes freetype-2.13.3.tar.gz, the tarball's name, which the recipe's extractVersion reads.",
+      "defaultRegistryUrlTemplate": "https://gitlab.freedesktop.org/api/v4/projects/freetype%2Ffreetype/repository/tags?per_page=100",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [$[$contains(name, /^VER-\\d+-\\d+-\\d+$/)].{\"version\": \"freetype-\" & $replace($substringAfter(name, \"VER-\"), \"-\", \".\") & \".tar.gz\", \"releaseTimestamp\": created_at}]}"
+      ]
+    },
     "git": {
       "description": "Git release tarballs on kernel.org, where the recipe downloads them; git/git on GitHub has tags but no releases. The file time (UTC) is the day a release went public. The tag's date isn't: 2.55.1, a security release, was tagged a week before it was published, so by its tag the 7-day wait would have been over on release day (#2800).",
       "defaultRegistryUrlTemplate": "https://www.kernel.org/pub/software/scm/git/",
       "format": "plain",
       "transformTemplates": [
         "{\"releases\": [releases.$match(version, /href=\"git-(\\d+\\.\\d+\\.\\d+)\\.tar\\.xz\">[^<]*<\\/a>\\s+(\\d\\d-[A-Z][a-z][a-z]-\\d{4} \\d\\d:\\d\\d)/).{\"version\": \"v\" & groups[0], \"releaseTimestamp\": $fromMillis($toMillis(groups[1], \"[D01]-[MNn,3-3]-[Y0001] [H01]:[m01]\"))}]}"
+      ]
+    },
+    "gnu": {
+      "description": "Release tarballs of the GNU program packageName on kernel.org's mirror. plain reads the directory listing line by line; the file time (UTC) on a tarball's line is its release date.",
+      "defaultRegistryUrlTemplate": "https://mirrors.kernel.org/gnu/{{packageName}}/",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /href=\"{{packageName}}-(\\d+(?:\\.\\d+)+)\\.tar\\.(?:gz|xz)\">[^<]*<\\/a>\\s+(\\d\\d-[A-Z][a-z][a-z]-\\d{4} \\d\\d:\\d\\d)/).{\"version\": groups[0], \"releaseTimestamp\": $fromMillis($toMillis(groups[1], \"[D01]-[MNn,3-3]-[Y0001] [H01]:[m01]\"))}]}"
+      ]
+    },
+    "gnupg": {
+      "description": "GnuPG and its libraries in gnupg.org's release directory, each file with its time in UTC.",
+      "defaultRegistryUrlTemplate": "https://gnupg.org/ftp/gcrypt/{{packageName}}/",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /href=\"{{packageName}}-(\\d+(?:\\.\\d+)+)\\.tar\\.bz2\">[^<]*<\\/a><\\/td><td[^>]*><abbr title=\"(\\d{4}-\\d\\d-\\d\\d)&nbsp;(\\d\\d:\\d\\d:\\d\\d) UTC\"/).{\"version\": groups[0], \"releaseTimestamp\": groups[1] & \"T\" & groups[2] & \"Z\"}]}"
+      ]
+    },
+    "google-cloud-sdk": {
+      "description": "The Google Cloud CLI releases in Google's public archive bucket, gs://cloud-sdk-release, dated by Cloud Storage's own timeCreated, minutes after each release reaches the rapid channel. The channel's manifest, components-2.json, can't be used: it names only the current release, which the next weekly one replaces before a major's 14 days are over, and its revision is the build time, up to four days before the release. The recipe pins components-v<version>.json, Google's manifest for that release, whose sha256 scripts/refresh-recipe-sha.mjs refreshes for the new URL; build.sh checks every component tarball against the sha256 that manifest gives it, so a bump needs no other edit.",
+      "defaultRegistryUrlTemplate": "https://storage.googleapis.com/storage/v1/b/cloud-sdk-release/o?matchGlob=google-cloud-cli-*-linux-x86_64.tar.gz&fields=items(name,timeCreated)",
+      "format": "json",
+      "transformTemplates": [
+        "{\"releases\": [items[$contains(name, /^google-cloud-cli-\\d+\\.\\d+\\.\\d+-linux-x86_64\\.tar\\.gz$/)].{\"version\": $substringBefore($substringAfter(name, \"google-cloud-cli-\"), \"-linux-\"), \"releaseTimestamp\": timeCreated}]}"
+      ]
+    },
+    "openssh": {
+      "description": "OpenSSH portable releases with the day in the release notes, at its end, so the wait is never short.",
+      "defaultRegistryUrlTemplate": "https://www.openssh.com/releasenotes.html",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /id='(\\d+\\.\\d+p\\d+)'>[^<]*<\\/a> \\((\\d{4}-\\d\\d-\\d\\d)\\)/).{\"version\": groups[0], \"releaseTimestamp\": groups[1] & \"T23:59:59Z\"}]}"
+      ]
+    },
+    "sqlite": {
+      "description": "SQLite releases as the amalgamation's file name spells them (3550000 is 3.55.0), from the release history, with the day at its end. Date and version are on two lines, so the lines are joined first.",
+      "defaultRegistryUrlTemplate": "https://www.sqlite.org/chronology.html",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [$match($join(releases.version, \" \"), /'>(\\d{4}-\\d\\d-\\d\\d)<\\/a><\\/td> <td[^>]*data-sortkey='(\\d{7})'/).{\"version\": groups[1], \"releaseTimestamp\": groups[0] & \"T23:59:59Z\"}]}"
+      ]
+    },
+    "tzdata": {
+      "description": "IANA time zone database releases (tzdata2026f.tar.gz). IANA's release directory is the source of truth; the tz repo's tags carry no release files. plain reads the directory listing line by line; the file time (UTC) on a tarball's line is its release date. versioning=loose orders 2026e < 2026f < 2027a. A bump also needs the tzdata and tzcode sha256 in packages/tzdata/recipe.yaml (scripts/refresh-recipe-sha.mjs fills both for the new URLs).",
+      "defaultRegistryUrlTemplate": "https://data.iana.org/time-zones/releases/",
+      "format": "plain",
+      "transformTemplates": [
+        "{\"releases\": [releases.$match(version, /href=\"(tzdata\\d{4}[a-z]+\\.tar\\.gz)\">[^<]*<\\/a><\\/td><td[^>]*>\\s*(\\d{4}-\\d\\d-\\d\\d \\d\\d:\\d\\d)/).{\"version\": groups[0], \"releaseTimestamp\": $replace(groups[1], \" \", \"T\") & \"Z\"}]}"
       ]
     },
     "which": {
@@ -133,6 +177,363 @@
       "matchStrings": [
         "# renovate: datasource=(?<datasource>[a-z-]+?) depName=(?<depName>\\S+?)(?: extractVersion=(?<extractVersion>\\S+?))?\\s+WASI_SDK_MAJOR=\"(?<currentValue>[^\"]+)\""
       ]
+    },
+    {
+      "customType": "regex",
+      "description": "A # renovate: line in recipe.yaml would make a package publishable, so recipes without one are read here. These build a commit of a GitHub repository; the repository in source.url names the releases to follow. A bump moves only version:, so scripts/refresh-recipe-sha.mjs fails it until someone moves source.url, commit: and tree: too, or gives the source a tag:.",
+      "managerFilePatterns": [
+        "/(^|/)packages/(boxedwine|wasi-buf|wasi-gh|wasi-ntfy|wasi-pnpm|wasi-protoc-gen-connect-go|wasi-protoc-gen-go|wasm-binaryen|wasm-emscripten)/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)version: \"(?<currentValue>[^\"]+)\"",
+        "\\nsource:\\n(?:  #[^\\n]*\\n)*  url: \"https://github\\.com/(?<depName>[^/\"]+/[^/\"]+)/archive/"
+      ],
+      "matchStringsStrategy": "combination",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^(?:[A-Za-z]+[-_])?v?(?<version>\\d[\\w.+-]*)$",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "grpc-go tags its protoc plugin apart from the library.",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasi-protoc-gen-go-grpc/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)version: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "grpc/grpc-go",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^cmd/protoc-gen-go-grpc/v(?<version>.+)$",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "GNU programs, by the name in source.url (customDatasources.gnu).",
+      "managerFilePatterns": [
+        "/(^|/)packages/(nano|ncurses-utils|screen|wasix-autoconf|wasix-automake|wasix-m4)/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)version: \"(?<currentValue>[^\"]+)\"",
+        "\\nsource:\\n(?:  #[^\\n]*\\n)*  url: \"https://(?:mirrors\\.kernel\\.org/gnu|www\\.nano-editor\\.org/dist/[^/\"]+)/(?<depName>[a-z0-9]+)[-/]"
+      ],
+      "matchStringsStrategy": "combination",
+      "datasourceTemplate": "custom.gnu",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "Pure Python wheels, by the project in source.url.",
+      "managerFilePatterns": [
+        "/(^|/)packages/py-(?:cycler|fonttools|packaging|pyparsing|python-dateutil|pytz|six|tzdata)/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)version: \"(?<currentValue>[^\"]+)\"",
+        "\\nsource:\\n(?:  #[^\\n]*\\n)*  url: \"https://files\\.pythonhosted\\.org/packages/[^/\"]+/[a-z]/(?<depName>[^/\"]+)/"
+      ],
+      "matchStringsStrategy": "combination",
+      "datasourceTemplate": "pypi",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "BIND, from ISC's release directory (customDatasources.bind).",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-bind/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)version: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "bind9",
+      "datasourceTemplate": "custom.bind",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "GnuPG, from gnupg.org's release directory (customDatasources.gnupg).",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-gnupg/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)version: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "gnupg",
+      "datasourceTemplate": "custom.gnupg",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "Ruby.",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-ruby/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)version: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "ruby",
+      "datasourceTemplate": "ruby-version",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "Rust. wasi-cargo and wasi-rustc-names move with it.",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasi-rustc/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)version: \"(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "rust",
+      "datasourceTemplate": "rust-version",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "OpenSSH portable. Its version is 10.6p1 in source.url and 10.6.0 in version:, so a bump moves the URL and a person moves version:.",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-openssh/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "/openssh-(?<currentValue>\\d+\\.\\d+p\\d+)\\.tar\\.gz"
+      ],
+      "depNameTemplate": "openssh",
+      "datasourceTemplate": "custom.openssh",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)p(?<patch>\\d+)$",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "wasix-libc's dated releases, which wasix-sysroot builds.",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-sysroot/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "https://github\\.com/(?<depName>wasix-org/wasix-libc)/archive/refs/tags/v(?<currentValue>\\d{4}-\\d{2}-\\d{2}\\.\\d+)\\.tar\\.gz"
+      ],
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v(?<version>\\d{4}-\\d{2}-\\d{2}\\.\\d+)$",
+      "versioningTemplate": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})\\.(?<build>\\d+)$",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "kido's Darwin image, by its dated tag. A bump also moves the digests under source: and sources:.",
+      "managerFilePatterns": [
+        "/(^|/)packages/kido-darwin/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\nimage:\\n  ref: \"(?<depName>[^\"]+)\"\\n  release: \"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)-(?<patch>\\d{8})(?:\\.(?<build>\\d+))?$",
+      "depTypeTemplate": "recipe-source"
+    },
+    {
+      "customType": "regex",
+      "description": "Bundled sources that name a GitHub release in their URL (libyaml in ruby, xz in python, libde265 in libheif). A version: above the URL moves with it.",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\n(?:  [\\w-]+|source):\\n(?:    version: \"[^\"]+\"\\n)?  (?:  )?url: \"https://github\\.com/(?<depName>[^/\"]+/[^/\"]+)/releases/download/v?(?<currentValue>\\d[^/\"{]*)/[^\"]+\""
+      ],
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^(?:[A-Za-z]+[-_])?v?(?<version>\\d[\\w.+-]*)$",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
+      "description": "Bundled GNU sources: ncurses and readline (customDatasources.gnu). Not the ones in a build.sh: imagemagick fetches libiconv there only for the licence text of our own wasm-libiconv, at the version its recipe pins (#2912).",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\n  [\\w-]+:\\n    version: \"(?<currentValue>[^\"]+)\"\\n    url: \"https://mirrors\\.kernel\\.org/gnu/(?<depName>[^/\"]+)/",
+        "https://(?:ftp\\.gnu\\.org|mirrors\\.kernel\\.org)/gnu/(?<depName>[^/\"\\s]+)/[^/\"\\s{]+-(?<currentValue>\\d+(?:\\.\\d+)+)\\.tar\\.[a-z0-9]+"
+      ],
+      "datasourceTemplate": "custom.gnu",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
+      "description": "The libraries GnuPG needs, in recipe.yaml or in build.sh's LIBS (customDatasources.gnupg).",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-gnupg/recipe\\.yaml$/",
+        "/(^|/)packages/wasix-gnupg/build\\.sh$/"
+      ],
+      "matchStrings": [
+        "\\n  [\\w-]+:\\n    version: \"(?<currentValue>[^\"]+)\"\\n    url: \"https://(?:www\\.)?gnupg\\.org/ftp/gcrypt/(?<depName>[^/\"]+)/",
+        "\\n  \"(?<depName>libgpg-error|npth|libgcrypt|libassuan|libksba) (?<currentValue>\\d[\\d.]*) [0-9a-f]{64}\""
+      ],
+      "datasourceTemplate": "custom.gnupg",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
+      "description": "dav1d in libheif. imagemagick-heif's build.sh fetches it only for the licence text of the dav1d in our own wasm-libheif (#2912).",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "(?:    version: \"[^\"]+\"\\n)?    url: \"https://downloads\\.videolan\\.org/pub/videolan/dav1d/(?<currentValue>\\d[\\d.]*)/dav1d-[^\"\\s]+"
+      ],
+      "depNameTemplate": "videolan/dav1d",
+      "datasourceTemplate": "gitlab-tags",
+      "registryUrlTemplate": "https://code.videolan.org",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
+      "description": "FreeType in py-pillow.",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "https://download\\.savannah\\.(?:non)?gnu\\.org/releases/freetype/freetype-(?<currentValue>\\d[\\d.]*\\d)\\.tar\\.[a-z0-9]+"
+      ],
+      "depNameTemplate": "freetype",
+      "datasourceTemplate": "custom.freetype",
+      "extractVersionTemplate": "^freetype-(?<version>\\d+\\.\\d+\\.\\d+)\\.tar\\.gz$",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
+      "description": "The SQLite amalgamation in python and php (customDatasources.sqlite). The year in the URL moves by hand.",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "https://www\\.sqlite\\.org/\\d{4}/sqlite-amalgamation-(?<currentValue>\\d{7})\\.zip"
+      ],
+      "depNameTemplate": "sqlite-amalgamation",
+      "datasourceTemplate": "custom.sqlite",
+      "versioningTemplate": "regex:^(?<major>\\d)(?<minor>\\d{2})(?<patch>\\d{2})(?<build>\\d{2})$",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
+      "description": "libxml2 in php.",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\n  [\\w-]+:\\n    version: \"(?<currentValue>[^\"]+)\"\\n    url: \"https://download\\.gnome\\.org/sources/libxml2/"
+      ],
+      "depNameTemplate": "GNOME/libxml2",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
+      "description": "userspace-rcu in bind.",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\n  [\\w-]+:\\n    version: \"(?<currentValue>[^\"]+)\"\\n    url: \"https://lttng\\.org/files/urcu/"
+      ],
+      "depNameTemplate": "urcu/userspace-rcu",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
+      "description": "bzip2 in python.",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "https://sourceware\\.org/pub/bzip2/bzip2-(?<currentValue>\\d[\\d.]*\\d)\\.tar\\.gz"
+      ],
+      "depNameTemplate": "https://sourceware.org/git/bzip2.git",
+      "datasourceTemplate": "git-tags",
+      "extractVersionTemplate": "^bzip2-(?<version>.*)$",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
+      "description": "The Go that builds a program; its standard library ships inside it. depType toolchain is what makes Renovate look Go up in OSV, so a Go security release opens at once. The refresh moves go_sha256_* and the package's -N (scripts/refresh-go-meta.mjs).",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\n  go: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "go",
+      "datasourceTemplate": "golang-version",
+      "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "The Rust that builds a program; its std ships inside it. Recipes whose upstream names the Rust version are in NOT_TRACKED (scripts/renovate-audit.mjs). A bump also needs the version's sha256 in scripts/install-rust.sh.",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasi-(bat|dig|eza|fnox|impeccable|ripgrep|uv)/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\n  rust: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "rust",
+      "datasourceTemplate": "rust-version",
+      "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "wasi-sdk, whose libc and C++ library ship in what it builds. Its releases are wasi-sdk-34 and the recipes say 34.0. A bump also moves wasi_sdk_sha256_*.",
+      "managerFilePatterns": [
+        "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "\\n  wasi-sdk: \"(?<currentValue>\\d+)\\.\\d+\""
+      ],
+      "depNameTemplate": "WebAssembly/wasi-sdk",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^wasi-sdk-(?<version>\\d+)$",
+      "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "Emscripten, whose libc ships in what it builds: scripts/install-emsdk.sh for most wasm-* packages, and boxedwine's own. A bump also moves the release hash and the sha256 pins.",
+      "managerFilePatterns": [
+        "/(^|/)scripts/install-emsdk\\.sh$/",
+        "/(^|/)packages/boxedwine/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "# emscripten-releases hash for (?<currentValue>\\d+\\.\\d+\\.\\d+) ",
+        "\\n  emsdk: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "emscripten-core/emscripten",
+      "datasourceTemplate": "github-tags",
+      "extractVersionTemplate": "^(?:[A-Za-z]+[-_])?v?(?<version>\\d[\\w.+-]*)$",
+      "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "wasix-org's Rust, whose std ships in wasix-websocat.",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-websocat/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "\\n  wasix_rust: \"v(?<currentValue>[^\"]+)\""
+      ],
+      "depNameTemplate": "wasix-org/rust",
+      "datasourceTemplate": "github-releases",
+      "extractVersionTemplate": "^v(?<version>.+)$",
+      "versioningTemplate": "regex:^(?<major>\\d{4})-(?<minor>\\d{2})-(?<patch>\\d{2})\\.(?<build>\\d+)\\+rust-\\d+\\.\\d+$",
+      "depTypeTemplate": "toolchain"
+    },
+    {
+      "customType": "regex",
+      "description": "The certificate authorities wasix-websocat trusts. Any release can remove one, and no advisory says so (#2942). Renovate needs a Cargo.toml to read a Cargo.lock, and wasix-websocat has none. The refresh moves the checksum, the README's date and the -N (scripts/refresh-webpki-roots.mjs).",
+      "managerFilePatterns": [
+        "/(^|/)packages/wasix-websocat/Cargo\\.lock$/"
+      ],
+      "matchStrings": [
+        "\\nname = \"(?<depName>webpki-roots)\"\\nversion = \"(?<currentValue>[^\"]+)\""
+      ],
+      "datasourceTemplate": "crate",
+      "versioningTemplate": "semver"
     }
   ],
   "packageRules": [
@@ -382,6 +783,13 @@
       "enabled": false
     },
     {
+      "description": "wasi-pnpm's upstream version never automerges: read wasi-pnpm-cargo-test before queueing. That workflow runs the patched pnpm crates' own tests, and ci, the one required check, can't see it, so a red run would not stop a bump that merges by itself (#2641).",
+      "matchFileNames": [
+        "packages/wasi-pnpm/recipe.yaml"
+      ],
+      "automerge": false
+    },
+    {
       "description": "Renovate has no perl-version datasource: wasix-perl's pin reads Perl's release tags (stable 5.even.N) instead, without touching the recipe.",
       "matchDatasources": [
         "perl-version"
@@ -397,6 +805,17 @@
         "git/git"
       ],
       "overrideDatasource": "custom.git"
+    },
+    {
+      "description": "git's patch releases automerge; a minor or major waits for a worker. Our build has its own certs for fork emulation and the transports, and a new command needs a WASI check before it ships.",
+      "matchDepNames": [
+        "git/git"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "automerge": false
     },
     {
       "description": "GNU which has no tags on Savannah, so the recipe's git-tags found no version. Read its release directory instead.",
@@ -430,12 +849,12 @@
       "allowedVersions": ">=713"
     },
     {
-      "description": "LLVM's tags are llvmorg-21.1.8, which reads as a prerelease without extractVersion, so no update was ever offered. Stay on 21.x until wasi-zig moves: wasi-llvm is the LLVM that wasi-zig and wasi-rustc link, and Zig 0.16 needs LLVM 21.",
+      "description": "LLVM's tags are llvmorg-21.1.8, which reads as a prerelease without extractVersion, so no update was ever offered. Stay on 22.x until wasi-zig moves: wasi-llvm is the LLVM that wasi-zig links, and Zig 0.17 needs LLVM 22.",
       "matchDepNames": [
         "llvm/llvm-project"
       ],
       "extractVersion": "^llvmorg-(?<version>\\d+\\.\\d+\\.\\d+)$",
-      "allowedVersions": "/^21\\./"
+      "allowedVersions": "/^22\\./"
     },
     {
       "description": "microsoft/typescript-go is archived: TypeScript 7.1 and later are developed in microsoft/TypeScript and published as typescript on npm, as 7.0.2 was. A bump also has to move the recipe's source.url to that repository, so its refresh fails until a person does.",
@@ -477,25 +896,91 @@
       ]
     },
     {
-      "description": "Datasources without a release date: git-tags reads git ls-remote, which has none. Since Renovate 42 an update without a date never passes minimumReleaseAge (minimumReleaseAgeBehaviour is timestamp-required by default), so these sat under Pending Status Checks for good (#2787). timestamp-optional opens their PR without the wait, so automerge is off: the homescoop coordinator checks the release's age (7 days, 14 for a major) before queueing it. Repositories on gitlab.com (procps) are left out: Renovate reads their tags through GitLab's API, with dates, so they keep the wait and automerge. Keep this rule after every rule that turns automerge on. scripts/test/renovate-ranges.test.mjs checks that every datasource in packages/*/recipe.yaml has dates or is covered here.",
+      "description": "Recipes and bundled sources without a # renovate: line, and toolchains whose library ships in what they build (depType recipe-source, bundled-source and toolchain, from the custom managers above). Their updates wait on the dashboard under Pending Approval until the homescoop coordinator ticks them, and none automerges: their bumps have never been tried. The coordinator turns both on per package, in a rule below this one, once its cert has carried a bump or two. A fix for a vulnerability Renovate knows about opens at once (osvVulnerabilityAlerts), but Renovate knows none for most of these, Go being the exception, so renovate-audit.yml asks OSV about them and lists what has waited for more than 30 days. Branch and title name the package: ncurses is built into six, and py-tzdata's dependency has the same name as tzdata's, which would put both in one pull request.",
+      "matchDepTypes": [
+        "recipe-source",
+        "bundled-source",
+        "toolchain"
+      ],
+      "dependencyDashboardApproval": true,
+      "automerge": false,
+      "addLabels": [
+        "homescoop-recipe"
+      ],
+      "additionalBranchPrefix": "{{{parentDir}}}-",
+      "commitMessageTopic": "dependency {{{depName}}} in {{{parentDir}}}"
+    },
+    {
+      "description": "The three protoc plugins follow the Go of their upstream's release binaries (#2793), so they take only patch releases of the Go line they are on. When upstream changes lines, so do they, by hand.",
+      "matchFileNames": [
+        "packages/wasi-protoc-gen-connect-go/recipe.yaml",
+        "packages/wasi-protoc-gen-go/recipe.yaml",
+        "packages/wasi-protoc-gen-go-grpc/recipe.yaml"
+      ],
+      "matchDepNames": [
+        "go"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "major"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "The toolchain moves by hand: every binaryen and wasix-libc release, and LLVM for the WASIX sysroot. They keep waiting on the dashboard whatever a rule for their package says.",
+      "matchDepTypes": [
+        "recipe-source",
+        "bundled-source"
+      ],
+      "matchDepNames": [
+        "WebAssembly/binaryen",
+        "wasix-org/wasix-libc",
+        "wasix-org/llvm-project"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "An emscripten major moves the whole tree, by hand, so it keeps waiting on the dashboard as above. emscripten-cache moves with wasm-emscripten.",
+      "matchDepNames": [
+        "emscripten-core/emscripten"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    },
+    {
+      "description": "wasix-gnupg stays below libgcrypt 1.12.5, which names the key files of some Curve448 keys (cv448 and ed448) differently: gpg then lists such a key, made with an earlier libgcrypt, as missing. A newer libgcrypt needs a step that finds the old names first (homescoop#2893).",
+      "matchDepNames": [
+        "libgcrypt"
+      ],
+      "allowedVersions": "<1.12.5"
+    },
+    {
+      "description": "BIND 9.20 is the stable line; 9.21 is the development line.",
+      "matchDepNames": [
+        "bind9"
+      ],
+      "allowedVersions": "/^9\\.20\\./"
+    },
+    {
+      "description": "wasix-ruby builds Ruby 3.4. A new series is a port of its own and moves by hand.",
+      "matchDepNames": [
+        "ruby"
+      ],
+      "allowedVersions": "/^3\\.4\\./"
+    },
+    {
+      "description": "Datasources without a release date: git-tags reads git ls-remote, which has none, and ghcr.io, where kido-darwin's image is, gives none for a tag. Since Renovate 42 an update without a date never passes minimumReleaseAge (minimumReleaseAgeBehaviour is timestamp-required by default), so these sat under Pending Status Checks for good (#2787). timestamp-optional opens their PR without the wait, so automerge is off: the homescoop coordinator checks the release's age (7 days, 14 for a major) before queueing it. Repositories on gitlab.com (procps) are left out: Renovate reads their tags through GitLab's API, with dates, so they keep the wait and automerge. Keep this rule after every rule that turns automerge on. scripts/test/renovate-ranges.test.mjs checks that every datasource in packages/*/recipe.yaml has dates or is covered here.",
       "matchDatasources": [
-        "git-tags"
+        "git-tags",
+        "docker"
       ],
       "matchPackageNames": [
         "!https://gitlab.com/**"
       ],
       "minimumReleaseAgeBehaviour": "timestamp-optional",
       "automerge": false
-    },
-    {
-      "description": "Retired recipes (builder: retired): no Renovate PRs for any file in their package directory (recipe pins, Cargo.toml, go.mod). They are built, if at all, by their own workflows from pinned sources (e.g. wasi-rustc-stable.yml), so a recipe bump builds nothing. Synced by scripts/sync-ci-certified-renovate.mjs.",
-      "matchFileNames": [
-        "packages/ffmpeg/**",
-        "packages/uv-shim/**",
-        "packages/wasi-hf/**",
-        "packages/wasi-rustc/**"
-      ],
-      "enabled": false
     }
   ]
 }

@@ -35,6 +35,8 @@ if [[ ! -f "$STUB_O" || -n "${FORCE:-}" ]]; then
   echo "== procps: emcc wasm-stubs.c"
   emcc -O2 -c "$HOMESCOOP_PKG/wasm-stubs.c" -o "$STUB_O"
 fi
+REGCOMP_O="$WORK/musl-regcomp.o"
+bash "$ROOT/scripts/musl-regcomp.sh" build "$REGCOMP_O"
 
 need_build=0
 if [[ ! -f "$SRC/src/ps/pscommand" && ! -f "$SRC/src/ps/pscommand.js" ]] || [[ -n "${FORCE:-}" ]]; then
@@ -68,10 +70,14 @@ if [[ "$need_build" -eq 1 ]]; then
     emmake make -j"$jobs" \
       -o library/libproc2.la -o library/.libs/libproc2.a \
       LDFLAGS="$CLI_LDFLAGS" \
-      LIBS="$CLI_LIBS $STUB_O" \
+      LIBS="$CLI_LIBS $STUB_O $REGCOMP_O" \
       src/ps/pscommand src/free src/pgrep src/pkill src/kill src/uptime src/pidof
   )
 fi
+
+for c in pgrep pkill; do
+  bash "$ROOT/scripts/musl-regcomp.sh" check "$SRC/src/$c.wasm"
+done
 
 stage_one() {
   local srcdir="$1" name="$2" destname="${3:-$2}"

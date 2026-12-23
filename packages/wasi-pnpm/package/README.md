@@ -46,6 +46,11 @@ starts, such as `/opt2/.store`, fails with "No such file or directory (os error
 44)" (ai-ecoverse/slicc-kernel#2704). Create that directory first, or keep the
 store under one that exists, such as your home.
 
+`pnpm add -g` and the other `-g` commands read your own settings (your
+`.npmrc`, `pnpm config set` and `PNPM_CONFIG_*` variables), not the
+`pnpm-workspace.yaml` of the folder you run them in. A `pnpm-workspace.yaml` in
+`/` counts only for a command that works on `/` itself.
+
 `slicc.env` also points `PNPM_WASM_EXECUTABLE` at the package's own
 `bin/pnpm.wasm`, which `pnpm add -g` / `pnpm remove -g` need to link global
 bins. It sets `PNPM_CONFIG_UPDATE_NOTIFIER=false` too: pnpm's daily "Update

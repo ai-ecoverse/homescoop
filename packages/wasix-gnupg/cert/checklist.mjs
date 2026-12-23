@@ -6,6 +6,13 @@
  * homedir passes GnuPG's ownership check (st_uid == getuid(), the reason
  * for sysroot -15).
  */
+import { readFileSync } from 'node:fs';
+
+const recipe = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8');
+const pinned = (re) => re.exec(recipe)[1].replaceAll('.', '\\.');
+const GNUPG = pinned(/^version: "([\d.]+)"$/m);
+const LIBGCRYPT = pinned(/^ {2}libgcrypt:\n(?: {4}.*\n)*? {4}version: "([\d.]+)"$/m);
+
 export default async function (ctx) {
   const { run, assert } = ctx;
   const G = '/home/gnupg-cert';
@@ -18,8 +25,8 @@ export default async function (ctx) {
   const P = 'gpg --batch --pinentry-mode loopback --passphrase ""';
 
   const ver = await ok('gpg --version');
-  assert.match(ver.stdout, /^gpg \(GnuPG\) 2\.4\.9$/m);
-  assert.match(ver.stdout, /^libgcrypt 1\.12\.4$/m);
+  assert.match(ver.stdout, new RegExp(`^gpg \\(GnuPG\\) ${GNUPG}$`, 'm'));
+  assert.match(ver.stdout, new RegExp(`^libgcrypt ${LIBGCRYPT}$`, 'm'));
   assert.match(ver.stdout, /^Pubkey: .*EDDSA/m);
 
   // Fresh homedir: no ownership complaint (sysroot -15 slicc_stat_owner).

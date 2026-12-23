@@ -12,12 +12,16 @@
   ],
   "ci": ["bash packages/wasix-ruby/cert/spawn-baseline.sh", "bash packages/wasix-ruby/cert/openssl-baseline.sh"],
   "checklist": [
+    "3.4.13-1 (homescoop#2848): Ruby 3.4.13 with wasix-zlib 1.4.0-1 and libyaml 0.2.7. cert/checklist.mjs wants ruby 3.4.13 and Zlib::ZLIB_VERSION 1.4, cert/licence.mjs the notices headings Ruby 3.4.13, zlib 1.4 (@ai-ecoverse/wasix-zlib 1.4.0-1) and libyaml 0.2.7. Every earlier spec passes on the rebuild",
+    "cert/regexp-search.mjs (3.4.13-1), rows of upstream's test/ruby/test_regexp.rb, as root and cone: String#index finds the first match of a pattern whose leading .* follows ^, $, \\b, a lookahead or an alternation of them, String#rindex the last match of a leading .* in multiline mode, and a # comment in an extended Emacs-Mule pattern leaves the same groups and the same matches for an ASCII and an Emacs-Mule string; UTF-16 and UTF-32 patterns match a code point given by number and are a RegexpError for a surrogate or one past U+10FFFF. npm 3.4.11-28 returns nil for these index and rindex calls and takes those patterns (negatives)",
+    "cert/regexp-case.mjs (3.4.13-1), rows of upstream's test/ruby/enc/test_case_mapping.rb and test_regexp.rb, as root and cone: upcase, downcase(:fold), swapcase, capitalize and casecmp? of 1 to 64 sharp s in 14 single-byte encodings; UTF-8 case mapping (sharp s, ligatures, digraphs, Turkic, ASCII only, 5,000 characters, invalid bytes are an ArgumentError); ignore-case matching and backreferences in UTF-8, UTF-16, UTF-32 and Emacs-Mule; Regexp#to_s; and a RegexpError or SyntaxError for half a surrogate pair, an undefined group in a condition, an unclosed group, and patterns with too many repeats, loops or ranges",
+    "cert/yaml.mjs (3.4.13-1), as root and cone: Psych::LIBYAML_VERSION is 0.2.7; [ ? ] loads as [{nil => nil}]; 100 nested sequences parse and 1,500 are a Psych::SyntaxError, since libyaml 0.2.6 stops at 1,000 nested levels. npm 3.4.11-28 has libyaml 0.2.5 (negatives)",
     "3.4.11-28 (homescoop#2461): links wasix-openssl 3.5.10-1. cert/checklist.mjs: OpenSSL::OPENSSL_LIBRARY_VERSION and OpenSSL::OPENSSL_VERSION are OpenSSL 3.5.10 and OPENSSL_VERSION_NUMBER is 0x305000a0; cert/licence.mjs: THIRD-PARTY-NOTICES.md has the heading OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1), Apache-2.0. npm 3.4.11-27 reports OpenSSL 3.5.9 and fails both; cert/openssl-baseline.sh runs the same probe and notices check against it as a negative control (NEGATIVE.md)",
     "3.4.11-27: cert/spawn-attributes.mjs checks the child’s process group for pgroup: true, zero, an existing group and ordinary inheritance, and checks Kernel#system output and status. The same probe runs against npm 3.4.11-26 as a negative control.",
-    "ruby -v 3.4.11 [wasm32-wasi]; numerics, bignum, format %d/%x/%o/%f/%e of 2**62 etc, pack q/Q",
-    "zlib (wasix-zlib 1.3.1, the build THIRD-PARTY-NOTICES.md names): crc32/adler32 vectors, deflate/inflate, gzip file round trip (1f8b), ZLIB_VERSION",
+    "ruby -v 3.4.13 [wasm32-wasi]; numerics, bignum, format %d/%x/%o/%f/%e of 2**62 etc, pack q/Q",
+    "zlib (wasix-zlib 1.4, the build THIRD-PARTY-NOTICES.md names): crc32/adler32 vectors, deflate/inflate, gzip file round trip (1f8b), ZLIB_VERSION",
     "openssl (wasix-openssl 3.5.10, thread-safe; the build THIRD-PARTY-NOTICES.md and homescoop.openssl name): OPENSSL_LIBRARY_VERSION and OPENSSL_VERSION 3.5.10, SHA256, HMAC-SHA256 vector, AES-256-GCM (GCM spec case 16), EC P-384 SHA-384 sign/verify + tampered, random bytes",
-    "psych (libyaml 0.2.5) safe_load / to_yaml, json generate/parse",
+    "psych (libyaml 0.2.7) safe_load / to_yaml, json generate/parse",
     "backticks, system, Process.spawn + wait exit status, IO.popen (posix_spawn); fork raises NotImplementedError",
     "Fiber resume/yield, Thread value, Queue; Etc.getpwuid, uid 1000, Socket constants",
     "gem --version; an uncaught exception exits 1 with the message",
@@ -62,5 +66,19 @@
     "patches/rdoc-ri-pack-wasi.patch": "RDoc::Store reads a store's ri files from its ri.pack when there is one: cert/ri.mjs (every ri row), and build.sh's check that the packed store loads String#upcase, JSON.parse and Gem::Specification",
     "patches/rubygems-rdoc-hook-wasi.patch": "RubyGems registers rdoc's default-gem install hook (RDoc::RubygemsHook.generation_hook) when rdoc is 6.9.0 or later but has no rubygems_plugin.rb: cert/gem-ri.mjs (every row)",
     "patches/rubygems-no-document-default-wasi.patch": "lib/rubygems/defaults/operating_system.rb sets gem: --no-document as the lowest-priority default, so ri data is opt-in: cert/gem-ri.mjs (a plain gem install writes none, ~/.gemrc and --document ri override it)"
-  }
+  },
+  "negatives": [
+    {
+      "version": "3.4.11-28",
+      "specs": ["regexp-search.mjs"],
+      "expect": "index=[nil, nil, nil, nil, nil, nil, nil, 2]\nrindex=[nil, nil, nil, 0, 3]\ngroups=[3, 5]\ncomment=[true, false, false]\ncode-points=[[true, true, false, false, false]]",
+      "why": "Ruby 3.4.11 misses these matches and takes these patterns (fixed in 3.4.13)"
+    },
+    {
+      "version": "3.4.11-28",
+      "specs": ["yaml.mjs"],
+      "expect": "libyaml=0.2.5\nempty-key=Psych::SyntaxError\nnested=[Psych::Nodes::Document, Psych::Nodes::Document]",
+      "why": "3.4.11-28 links libyaml 0.2.5"
+    }
+  ]
 }

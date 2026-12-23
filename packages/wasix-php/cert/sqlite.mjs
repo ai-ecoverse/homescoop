@@ -1,5 +1,5 @@
 /**
- * SQLite (3.54, built by build.sh) through the sqlite3 and pdo_sqlite
+ * SQLite (3.55, built by build.sh) through the sqlite3 and pdo_sqlite
  * extensions: a database file, prepared statements, transactions and
  * rollback, FTS5, JSON and math functions, blobs, and a second process
  * reading what the first committed (rollback journal; WAL is compiled out).
@@ -31,7 +31,7 @@ $mem = new PDO("sqlite::memory:"); $mem->exec("CREATE TABLE m (x)"); $mem->exec(
 echo $mem->query("SELECT sum(x) FROM m")->fetchColumn(), "\\n";
 `);
   assert.equal(out, [
-    '3.54.0|sqlite',
+    '3.55.0|sqlite',
     '3|alpha,beta,gamma|6.75|6',
     '3',
     '3|1.414214|delete',

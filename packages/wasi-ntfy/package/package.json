@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-ntfy",
-  "version": "2.32.0-6",
+  "version": "2.38.4-1",
   "description": "The ntfy client: ntfy, to send push notifications and run a command for each message you receive.",
   "license": "Apache-2.0 OR GPL-2.0-only",
   "repository": {
@@ -34,8 +34,8 @@
   },
   "homescoop": {
     "recipe": "wasi-ntfy",
-    "upstream": "2.32.0",
-    "source": "binwiederhier/ntfy@9d0b6d933d6a6ddc5265bfecadaec1fb1538d89b",
+    "upstream": "2.38.4",
+    "source": "binwiederhier/ntfy@69eb1dca47729c30849bb688e521f7c95dd2aba9",
     "patches": [
       "0001-wasip1-slicc-host.patch",
       "0002-gateway-contract.patch",

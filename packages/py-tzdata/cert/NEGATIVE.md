@@ -1,5 +1,9 @@
 # py-tzdata: negative proof
 
+## 2026.6.0-1: two zones 2026.4.0-5 gets wrong (homescoop#2848)
+
+`cert/tzdata.mjs` on npm's 2026.4.0-5 (`negatives` in `cert/meta.json`, run by the `cert` job) fails: 2026-12-15 12:00 UTC is `07:00 CST -0500` in America/Havana and `06:00 CST -0600` in America/Winnipeg. IANA 2026e moved Manitoba to UTC-5 for good and 2026f keeps Cuba on UTC-4 until November 2027, so 2026.6.0-1 gives `08:00 CDT -0400` and `07:00 EST -0500`. PyPI's tzdata 2026.4 and 2026.6 wheels give the same four values on CPython 3.14.
+
 ## 2026.4.0-5, rebuilt and compared (homescoop#1856, #808)
 
 py-tzdata is rebuilt and compared from 2026.4.0-5, with no release. homescoop#2766 took it off `scripts/reproducible-pending.json`, so a pull request that touches the recipe makes ladder-build build it twice, the second time from another directory, WORK and user, and `reproducible` requires both `package.tgz` to be byte-identical. `npm-parity` compares the build with npm's 2026.4.0-5. `scripts/stage-pure-wheel.sh` extracts tzdata-2026.4-py2.py3-none-any.whl into `lib/python3/site-packages` with no .pyc and sets every mode (755 for directories, 644 for files), and `npm pack` writes fixed mtimes, so neither the build path nor the build time reaches the tarball, and no `same_path:` is needed.

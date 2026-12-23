@@ -1,10 +1,10 @@
 # `@ai-ecoverse/slicc-alpine`
 
-The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.2.0-261128-df6d726's alpine.erofs.
+The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's alpine.erofs.
 
 [unkernel](https://github.com/pithings/unkernel)'s Alpine Linux 3.24.4 image, a
 read-only erofs file system (zstd), from the GitHub release
-`v0.2.0-261128-df6d726`, byte for byte. `@ai-ecoverse/slicc-linux` boots it as
+`v0.3.0-261211-8c60aa6`, byte for byte. `@ai-ecoverse/slicc-linux` boots it as
 the root of its Linux box (under an overlay, so the guest can write) to run
 dynamically linked musl programs: an aarch64 ELF whose `PT_INTERP` is
 `/lib/ld-musl-aarch64.so.1`. It has apk (`doas` for root). Nothing in it is a slicc command.
@@ -23,11 +23,11 @@ dynamically linked musl programs: an aarch64 ELF whose `PT_INTERP` is
 {
   "distro": "alpine",
   "image": "rootfs/alpine.erofs",
-  "abi": 4,
-  "base": "base-3d0b295ec4a7926a",
-  "id": "alpine-3.24.4-67cbd790ef2e3107",
+  "abi": 7,
+  "base": "base-58433386540cfb09",
+  "id": "alpine-3.24.4-7709c4a26075de90",
   "size": 4046848,
-  "sha256": "9d6c94d4bede21d514c1648d82a148b9033445de5e9cf2016ac1ba272b8ce961"
+  "sha256": "562fe5903b78ff621cb06ba89c16a07a62eb951fbbad3a2873975a09541c28bc"
 }
 ```
 

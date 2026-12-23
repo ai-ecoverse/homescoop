@@ -13,14 +13,13 @@ Needs slicc-kernel 1.95.0 or later (WASIX epoll and eventfd, slicc-kernel#674).
 
 ## Networking
 
-websocat v4 opens its own TCP connections and does its own TLS, with rustls and the bundled Mozilla roots (webpki-roots), so `wss://` needs no CA setup. It has **no HTTP or SOCKS proxy support**, so it never goes through the kernel's `https_proxy`.
+websocat v4 opens its own TCP connections and does its own TLS (rustls). It brings its own list of trusted certificate authorities, Mozilla's as of 10 November 2026, so `wss://` needs no CA setup. It has **no HTTP or SOCKS proxy support**, so it never goes through the kernel's `https_proxy`.
 
 - **Kernel loopback** (`127.0.0.1`, `localhost`) always works.
 - **Other hosts** (`ws://example.com/`, `wss://…`) need an exit that gives programs raw TCP: in seven, a linked slicc CLI or a Tailscale exit node (the kernel's uplink). Without one:
   - a name fails with `No such file or directory (os error 44)`;
   - an address fails with `Network unreachable`.
 - **No TLS server:** websocat v4 can't serve `wss://`.
-- **What the cert covers through an uplink:** `ws://` echo, and `wss://` with `-k`. That's the TLS handshake and framing against a throwaway CA. Chain verification uses the embedded webpki roots, and is covered by slicc-bios end to end.
 
 ## Limits on WASIX
 

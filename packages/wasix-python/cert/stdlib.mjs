@@ -3,7 +3,7 @@
  * known answers. hashlib/hmac (HACL* and OpenSSL 3.5.10), zlib/bz2/lzma
  * round trips, a TLS 1.3 handshake between two ssl.SSLObjects over memory
  * BIOs (self-signed P-384 cert below, ecdsa-with-SHA384, valid to 2126), RAND, sqlite3
- * (3.54.0, -11's compile options plus MAX_SCHEMA), threads, subprocess (posix_spawn),
+ * (3.55.0, -11's compile options plus MAX_SCHEMA), threads, subprocess (posix_spawn),
  * select on a pipe, time.tzset with POSIX TZ rules and strftime('%Z')
  * (3.14.2-13). `_ctypes` is covered by cert/ctypes.mjs (slicc-kernel#306).
  */
@@ -137,13 +137,13 @@ export default async function (ctx) {
     '5881092dd818bf5cf8a3ddb793fbcba7',
   ]);
   assert.equal(o.hmac, 'f7bc83f430538424b13298e6aa6fb143ef4d59a14946175997479dbc2d1a3cd8');
-  assert.deepEqual(o.crc, [891568578, 38600999, '1.3.1']);
+  assert.deepEqual(o.crc, [891568578, 38600999, '1.4']);
   assert.deepEqual(o.round, [true, true, true, true, true]);
   assert.deepEqual(o.tls, ['3.5.10', 'TLSv1.3', 'TLS_AES_256_GCM_SHA384', 'pong:ping', 'localhost']);
   assert.match(o.openssl[0], /^OpenSSL 3\.5\.10 /, `ssl.OPENSSL_VERSION names OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1, homescoop#2461): ${JSON.stringify(o.openssl)}`);
   assert.deepEqual(o.openssl.slice(1), [[3, 5, 0, 10, 0], '0x305000a0'], `ssl.OPENSSL_VERSION_NUMBER is 3.5.10's, and ssl.OPENSSL_VERSION_INFO CPython's reading of it (major, minor, 0, patch, status): ${JSON.stringify(o.openssl)}`);
   assert.deepEqual(o.rand, [16, true]);
-  assert.deepEqual(o.sqlite.slice(0, 4), ['3.54.0', 3, 'hello wasix world', [2, 4.0]]);
+  assert.deepEqual(o.sqlite.slice(0, 4), ['3.55.0', 3, 'hello wasix world', [2, 4.0]]);
   assert.deepEqual(o.sqlite[4], SQLITE_OPTS, 'sqlite compile options differ from 3.14.2-11 plus 3.54.0\'s MAX_SCHEMA');
   assert.deepEqual(o.threads, [8000, 328350]);
   assert.deepEqual(o.subprocess, ['hi\n', 'through cat', '/tmp', 'envok', 3, `(${PYV.replace('.', ', ')})`]);

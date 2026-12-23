@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-which`
 
-[GNU which](https://www.gnu.org/software/which/) 2.23 for
+[GNU which](https://www.gnu.org/software/which/) 2.26 for
 [slicc](https://github.com/ai-ecoverse/slicc)'s wasm realm.
 
 ```bash
