@@ -3,7 +3,7 @@
 Perl 5.44 for slicc WASIX (`perl`, `prove`, `pod2man`, `cpan`, `perldoc`).
 
 - Cross-built with [perl-cross](https://github.com/arsv/perl-cross) + wasixcc against wasix-sysroot
-- Built on wasix-sysroot 2025.9.30-48 (the asyncify tree, for real fork)
+- Built on wasix-sysroot 2025.9.30-49 (the asyncify tree, for real fork)
 - Needs slicc-kernel ≥ 1.206.0. User ids, `%SIG` (inherited IGNORE too), signal masks, `flock` (per open file description) and `fcntl` record locks, `mkfifo`, times and file modes are the kernel's; DynaLoader and all of Encode are statically linked
 - `%SIG` handlers, such as an `alarm` timeout or a `$SIG{TERM}` handler, also run while perl is busy in a loop that makes no system calls (such loops run a few percent slower)
 - Core XS (POSIX, Fcntl, Cwd, Digest::*, Encode, Socket, …) statically linked
@@ -26,7 +26,7 @@ Perl 5.44 no longer lets `goto` jump into a loop or another block, and it warns 
 - **Your modules keep working.** Those installed with the previous series are still found.
 - **`PERL5LIB` is yours.** Up to 5.42.3-1, setting it hid perl's own library, and perl stopped with "Can't locate strict.pm". `cpan` as a normal user (through local::lib) works now, too.
 - **A core module that you update with `cpan` is the one that loads.** Up to 5.42.3-1 the package's own copy always came first.
-- **`%ENV`:** commands that perl runs through a shell now see the changes your script made.
+- **`%ENV`:** commands that perl runs through a shell now see the changes your script made, and after `%ENV = ()` a command starts with an empty environment.
 - **Newer modules:** CPAN, CPAN::Meta::YAML, File::Path, JSON::PP, Module::Load, libnet and podlators are newer than the ones in Perl 5.44.0, for their security fixes.
 
 ## 5.42.3-1: security fixes

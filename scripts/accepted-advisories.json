@@ -89,5 +89,12 @@
     "version": "6.0",
     "advisories": ["CVE-2018-18384", "TEMP-1142906-2C6C79", "TEMP-1153750-98581D"],
     "reason": "Patched here: unzip-debian-07 (the longer cfactorstr), unzip-debian-34 (CAN-2026-2034442) and unzip-unipath-short.patch (the short Unicode Path field)."
+  },
+  {
+    "package": "wasix-perl",
+    "component": "perl-version",
+    "version": "5.44.0",
+    "advisories": ["CVE-2026-40558", "CVE-2026-82560", "CVE-2026-139841", "CVE-2026-139842", "CVE-2026-139843", "CVE-2026-139845", "CVE-2026-148636", "CVE-2026-151128", "CVE-2026-151129"],
+    "reason": "They are in modules that perl 5.44.0 bundles. The package has their fixed releases from CPAN instead (recipe.yaml sources), and cert/fixes.mjs checks the versions."
   }
 ]

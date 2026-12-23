@@ -21,11 +21,9 @@ for my $left (0, 1) {
   my $all = 'print join(",", grep { /^HS_/ } sort keys %ENV) || "none", "\n"';
   my $some = 'echo "$HS_ONE,$HS_SET,$HS_CHANGED,$HS_KEPT"';
   my $name = $left ? "one-left" : "emptied";
-  if ($left) {
-    print "$name-system-list: "; system $^X, "-e", $all;
-    row("$name-exec-list:", forked($^X, "-e", $all));
-    row("$name-open-list:", piped("-|", $^X, "-e", $all));
-  }
+  print "$name-system-list: "; system $^X, "-e", $all;
+  row("$name-exec-list:", forked($^X, "-e", $all));
+  row("$name-open-list:", piped("-|", $^X, "-e", $all));
   print "$name-system-string: "; system "$some; true";
   row("$name-backticks:", ` + '`$some; true`' + String.raw`);
 }
@@ -37,7 +35,7 @@ export default async function (ctx) {
   const seen = 'new,after,unset,kept';
   const want = ['backticks:', 'open-string:', 'open-list:', 'exec-string:', 'exec-list:', 'system-string:', 'system-list:'].map((n) => `${n} ${seen}`);
   want.push('local: inner,after,unset,kept', `restored: ${seen}`);
-  want.push('emptied-system-string: ,,,', 'emptied-backticks: ,,,');
+  want.push('emptied-system-list: none', 'emptied-exec-list: none', 'emptied-open-list: none', 'emptied-system-string: ,,,', 'emptied-backticks: ,,,');
   want.push('one-left-system-list: HS_ONE', 'one-left-exec-list: HS_ONE', 'one-left-open-list: HS_ONE', 'one-left-system-string: one,,,', 'one-left-backticks: one,,,');
   for (const user of ['root', 'cone']) {
     const r = await run(['perl', '-e', CODE], { cwd: '/tmp', user, env: { HS_CHANGED: 'before', HS_GONE: 'here', HS_KEPT: 'kept' } });

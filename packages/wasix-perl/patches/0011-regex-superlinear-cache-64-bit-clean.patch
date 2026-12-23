@@ -1,3 +1,5 @@
+CVE-2026-15534: the second of perl's two commits, unchanged.
+
 From 54cf3d44cbbedd17d774e9a37921963e8fd5d0cb Mon Sep 17 00:00:00 2001
 From: David Mitchell <davem@iabyn.com>
 Date: Tue, 30 Jun 2026 12:14:52 +0100

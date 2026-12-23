@@ -117,7 +117,4 @@ static inline int homescoop_setpriority(int which, int who, int prio) {
 }
 #define setpriority(w, who, prio) homescoop_setpriority((w), (who), (prio))
 
-#undef execl
-#define execl(path, ...) execve((path), (char *const[]){__VA_ARGS__}, environ ? environ : (char *const[]){NULL})
-
 #endif /* HOMESCOOP_WASIX_POSIX_STUBS_H */
