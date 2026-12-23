@@ -68,13 +68,14 @@ for s in zig_llvm zig_llvm-ar zig_clang_driver zig_clang_cc1_main zig_clang_cc1a
 done
 "$SDK/bin/llvm-ar" rcs "$OBJ/cmake/zigcpp/libzigcpp.a" "$OBJ"/zig_*.o
 
+IFS=. read -r VERSION_MAJOR VERSION_MINOR VERSION_PATCH <<< "$VERSION"
 libs() { ls "$LLVM_PREFIX"/lib/"$1"*.a | tr '\n' ';' | sed 's/;$//'; }
 cat > "$OBJ/cmake/config.h" <<EOF
 #ifndef ZIG_CONFIG_H
 #define ZIG_CONFIG_H
-#define ZIG_VERSION_MAJOR 0
-#define ZIG_VERSION_MINOR 16
-#define ZIG_VERSION_PATCH 0
+#define ZIG_VERSION_MAJOR $VERSION_MAJOR
+#define ZIG_VERSION_MINOR $VERSION_MINOR
+#define ZIG_VERSION_PATCH $VERSION_PATCH
 #define ZIG_VERSION_STRING "$VERSION"
 #define ZIG_CLANG_LIBRARIES "$(libs libclang)"
 #define ZIG_CMAKE_BINARY_DIR "$OBJ/cmake"
@@ -97,16 +98,16 @@ EOF
 echo "== wasi-zig (LLVM): zig build (module + options resolution)"
 ZIG_BUILD_FLAGS=(-Dtarget=wasm32-wasi -Dcpu=generic+atomics+bulk_memory -Doptimize=ReleaseSmall
   -Denable-llvm "-Dconfig_h=$OBJ/cmake/config.h" -Dsingle-threaded=true -Duse-llvm=true
-  -Dno-langref -Dno-lib)
-( cd "$ZSRC" && zig build "${ZIG_BUILD_FLAGS[@]}" --prefix "$OBJ/zig-build-prefix" \
-    --global-cache-dir "$PKG_WORK/host-cache" --verbose ) > "$OBJ/zig-build.log" 2>&1 || {
+  -Dno-langref -Dno-lib -Dno-bin)
+( cd "$ZSRC" && ZIG_GLOBAL_CACHE_DIR="$PKG_WORK/host-cache" ZIG_LIB_DIR="$ZSRC/lib" zig build "${ZIG_BUILD_FLAGS[@]}" \
+    --prefix "$OBJ/zig-build-prefix" --verbose ) > "$OBJ/zig-build.log" 2>&1 || {
   tail -40 "$OBJ/zig-build.log" >&2; exit 1; }
 
 echo "== wasi-zig (LLVM): compiler object without libc"
 python3 - "$OBJ/zig-build.log" "$ZSRC/lib" > "$OBJ/build-obj.args" <<'PY'
 import sys
 log, lib = sys.argv[1:3]
-line = next(l for l in open(log) if " build-exe " in l and "-Mroot=" in l and "main.zig" in l)
+line = next(l for l in open(log) if " build-exe " in l and "-Mbuild_options=" in l and "src/main.zig" in l)
 toks = line.split()
 toks = toks[toks.index("build-exe") + 1:]
 out, i = [], 0
@@ -115,7 +116,7 @@ while i < len(toks):
     if t in ("--stack", "--zig-lib-dir", "--listen"):
         i += 2
         continue
-    if t in ("-lc", "-fallow-so-scripts", "-flld") or t.startswith("--listen=") or t.endswith(".a"):
+    if t in ("-lc", "-fallow-so-scripts", "-flld", "-fno-emit-bin") or t.startswith("--listen=") or t.endswith(".a"):
         i += 1
         continue
     out.append(t)
@@ -160,6 +161,12 @@ for f in crt1-command.o crt1-reactor.o libc.a libc++.a libc++abi.a libcompiler_r
   cp "$(printf '%s\n' "$src" | head -1)" "$PRE/out/$f"
 done
 
+echo "== wasi-zig (LLVM): prebuilt maker, as zig compiles it on first use (0032)"
+( cd "$PRE" && printf '\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0' | zig build-exe -Osafe -fstrip -target wasm32-wasi \
+    -Mroot="$PRE/lib/compiler/Maker.zig" --name maker --zig-lib-dir "$PRE/lib" \
+    --cache-dir "$PRE/maker" --global-cache-dir "$PRE/gc" --listen=- > "$PRE/maker.out" )
+test "$(find "$PRE/maker/o" -name maker.wasm | wc -l | tr -d ' ')" = 1 || { strings "$PRE/maker.out" | tail -20 >&2; echo "homescoop: no maker.wasm" >&2; exit 1; }
+
 echo "== wasi-zig (LLVM): link zig.wasm (wasi-sdk, threads, imported shared memory)"
 "$SDK/bin/clang++" "${TARGET_FLAGS[@]}" -O2 "$OBJ/zig-main.o" "$OBJ/llvm-shims.o" "$OBJ/wasm-refresh-malloc.o" \
   "$OBJ/cmake/zigcpp/libzigcpp.a" "$LLVM_PREFIX"/lib/*.a "$OBJ/libzigrt.a" \
@@ -197,18 +204,26 @@ find "$PKG/lib/compiler_rt" -name '*_test.zig' -exec sh -c \
   for h in *.h; do
     case "$h" in
       wasm_simd128.h | builtins.h | float.h | inttypes.h | iso646.h | limits.h | std*.h | \
-        tgmath.h | unwind.h | varargs.h | __stdarg_* | __stddef_*) ;;
+        tgmath.h | unwind.h | varargs.h | __float_* | __stdarg_* | __stddef_*) ;;
       *) rm "$h" ;;
     esac
   done )
 mkdir -p "$PKG/lib/prebuilt/wasm32-wasi"
 cp "$PRE"/out/* "$PKG/lib/prebuilt/wasm32-wasi/"
-rm -rf "$PRE"
 cp -a "$L/libc/include/wasm-wasi-musl" "$L/libc/include/generic-musl" "$PKG/lib/libc/include/"
 find "$PKG/lib" -type l -exec sh -c 'for l; do t=$(readlink -f "$l"); rm "$l"; cp -a "$t" "$l"; done' _ {} +
+mkdir -p "$PKG/lib/prebuilt/tools"
+cp "$(find "$PRE/maker/o" -name maker.wasm)" "$PKG/lib/prebuilt/tools/maker.wasm"
+chmod 755 "$PKG/lib/prebuilt/tools/maker.wasm"
+zig run --dep prebuilt -Mroot="$HOMESCOOP_PKG/prebuilt-files.zig" -Mprebuilt="$ZSRC/src/homescoop_prebuilt.zig" \
+  --zig-lib-dir "$ZSRC/lib" --cache-dir "$PRE/list" --global-cache-dir "$PKG_WORK/host-cache" -- \
+  list "$PKG/lib" "$PRE/check" compiler/Maker.zig prebuilt/tools/maker.wasm "$VERSION" "$PRE/maker/h" > "$OBJ/maker.files"
+mv "$OBJ/maker.files" "$PKG/lib/prebuilt/tools/maker.files"
+echo "maker: $(wc -c < "$PKG/lib/prebuilt/tools/maker.wasm") bytes from $(($(wc -l < "$PKG/lib/prebuilt/tools/maker.files") - 2)) source files"
+rm -rf "$PRE"
 cp "$SRC/LICENSE" "$PKG/LICENSE"
 cp "$LLVM_PREFIX/LICENSE" "$PKG/LICENSE-LLVM.TXT"
-homescoop_notices_begin "zig.wasm is Zig $VERSION's compiler (MIT) linked with LLVM, clang and lld from @ai-ecoverse/wasi-llvm and wasi-sdk 34's libc and libc++. lib/prebuilt holds wasi-libc, libc++ and Zig's runtimes built from Zig's own lib/."
+homescoop_notices_begin "zig.wasm is Zig $VERSION's compiler (MIT) linked with LLVM, clang and lld from @ai-ecoverse/wasi-llvm and wasi-sdk 34's libc and libc++. lib/prebuilt holds wasi-libc, libc++, Zig's runtimes and its build system's maker, built from Zig's own lib/."
 homescoop_notice "wasi_llvm: @ai-ecoverse/wasi-llvm $("$LLVM_PREFIX/bin/llvm-config" --version) (LLVM, clang and lld; Apache-2.0 WITH LLVM-exception)" \
   "$LLVM_PREFIX/LICENSE" -
 # libLLVMSupport's third-party code (homescoop#1046), from wasi-llvm's

@@ -32,7 +32,7 @@
   "homescoop": {
     "recipe": "wasi-zig",
     "upstream": "0.17.1",
-    "llvm": "21.1.8"
+    "llvm": "22.1.8"
   },
   "slicc": {
     "abi": "wasi",
