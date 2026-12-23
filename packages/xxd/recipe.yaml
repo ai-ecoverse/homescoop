@@ -8,6 +8,12 @@ summary: "xxd from vim 9.2.1531 for slicc wasm realm"
 source:
   url: "https://raw.githubusercontent.com/vim/vim/v{{version}}/src/xxd/xxd.c"
   sha256: "f4f9812f9b83651e30040c83bd722651cc4656eb95b86a852edd1cd60e9b2fcd"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []
