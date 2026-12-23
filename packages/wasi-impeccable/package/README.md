@@ -58,6 +58,9 @@ carries and, with `--write`, moves the original to
 `.impeccable/design-full.md`; `design-lookup <term>` finds a token, a
 component (since 0.1.40 in any spelling: `alert-dialog` finds
 `AlertDialog`) or a section in either.
+`design-sidecar stamp` (since 0.1.54) records in `.impeccable/design.json` which
+DESIGN.md it was written for, and `doctor` says when that file has changed
+since.
 `font-fetch "<Family>"` (since 0.1.27) downloads a Google font's latin and
 latin-ext WOFF2 files into the project through the kernel's proxy and
 prints their `@font-face` rules.
