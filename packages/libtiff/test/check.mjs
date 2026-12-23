@@ -2,8 +2,13 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { inflateSync } from 'node:zlib';
 
-export default async function ({ assert, dir, stdout, version }) {
+const zlibIn = (file) => [...new Set([...readFileSync(file, 'latin1').matchAll(/([\s\S])(1(?:\.\d+)+)\0/g)].filter(([, size, text]) => size.charCodeAt(0) === text.length + 1).map(([, , text]) => text))];
+
+export default async function ({ assert, dir, stdout, version, pkg, pkgConfig }) {
   assert.match(stdout, new RegExp(`^LIBTIFF, Version ${version.replaceAll('.', '\\.')}$`, 'm'), 'TIFFGetVersion is the recipe version');
+  const zlib = pkgConfig('--modversion', 'zlib');
+  assert.match(stdout, new RegExp(`^zlib ${zlib.replaceAll('.', '\\.')}$`, 'm'), "zlibVersion is the pinned wasm-zlib's");
+  assert.deepEqual(zlibIn(join(pkg, 'lib/libtiff.a')), [zlib], 'libtiff is built with the pinned zlib');
   assert.match(stdout, /^jpeg max diff \d+$/m);
   const tif = readFileSync(join(dir, 'probe.tif'));
   assert.equal(tif.toString('latin1', 0, 4), 'II*\0', 'little-endian classic TIFF');

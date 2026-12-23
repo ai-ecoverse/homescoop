@@ -30,6 +30,9 @@ done
 case "$url" in
   https://crates.io/*) printf '{"version":{"num":"%s","checksum":"${'c'.repeat(64)}","created_at":"2099-02-03T04:05:06Z","yanked":false}}' "\${url##*/}"; exit ;;
 esac
+case "$url" in
+  *.whl) printf 'PK\\003\\004%s' "$url" > "$out"; exit ;;
+esac
 printf '\\037\\213%s' "$url" > "$out"
 `;
 
@@ -156,6 +159,24 @@ test('a bundled source in recipe.yaml: one push with its sha256, the next -N and
   assert.match(message, /^ {2}node scripts\/refresh-source-meta\.mjs less$/m);
   assert.match(message, /^ {2}node scripts\/refresh-sources-md\.mjs less$/m);
   assert.match(message, /^source-meta: PASS less: ncurses 6\.5 → 6\.6; left for a person to read: recipe\.yaml:\d+, build\.sh:1, cert\/meta\.json:\d+$/m);
+});
+
+const WHEEL = (v) => `https://files.pythonhosted.org/packages/py3/u/urllib3/urllib3-${v}-py3-none-any.whl`;
+const zipSha = (url) => createHash('sha256').update(Buffer.concat([Buffer.from('PK\x03\x04', 'latin1'), Buffer.from(url)])).digest('hex');
+
+test('urllib3 in aws-cli: Renovate moves the wheel\'s URL, the refresh its sha256, its notice and the next -N', (t) => {
+  const files = {
+    'recipe.yaml': LESS['recipe.yaml'].split('sources:')[0].replaceAll('less', 'aws-cli').replaceAll(/sha256: ".*"/g, `sha256: "${sha('https://example.org/aws-cli-6.68.0.tar.gz')}"`).replace('ncurses 6.5', 'wheels') + `sources:\n  urllib3:\n    url: "${WHEEL('2.8.1')}"\n    sha256: "${zipSha(WHEEL('2.8.1'))}"\n`,
+    'build.sh': readFileSync(join(root, 'packages/aws-cli/build.sh'), 'utf8').match(/^homescoop_notice "urllib3 .*$/m)[0].replaceAll(/\b\d+\.\d+\.\d+(?= |\.dist)/g, '2.8.1') + '\n',
+    'package/package.json': manifest('aws-cli'),
+    'package/README.md': '# aws-cli\n',
+  };
+  const r = repo(t, 'aws-cli', files, ['recipe.yaml', 'urllib3-2.8.1-', 'urllib3-2.8.2-']);
+  const got = r.run();
+  assert.equal(got.pushed, true, `${got.hand || got.error}\n${got.log || ''}`);
+  assert.equal(r.show(got.sha, 'recipe.yaml'), files['recipe.yaml'].replace(WHEEL('2.8.1'), WHEEL('2.8.2')).replace(zipSha(WHEEL('2.8.1')), zipSha(WHEEL('2.8.2'))));
+  assert.equal(r.show(got.sha, 'build.sh'), files['build.sh'].replaceAll('2.8.1', '2.8.2'));
+  assert.equal(JSON.parse(r.show(got.sha, 'package/package.json')).version, '6.68.0-10');
 });
 
 test('a bundled source in build.sh: the recipe-sha check fails it, and the refresh finishes it', (t) => {
