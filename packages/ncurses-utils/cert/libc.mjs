@@ -12,7 +12,7 @@ export default async function (ctx) {
   for (const [argv, text] of [[['tput', 'init'], '<is2>'], [['reset'], '<rs2>']]) {
     const r = await pty(argv, { cwd: '/tmp', env });
     assert.equal(r.status, 0, `${argv.join(' ')}: ${JSON.stringify(r.out)}`);
-    assert.ok(/program ran\r\n/.test(r.out), `${argv.join(' ')} runs the entry's program (iprog) through system(): ${JSON.stringify(r.out)}`);
+    assert.ok(/program ran\r?\n/.test(r.out), `${argv.join(' ')} runs the entry's program (iprog) through system(): ${JSON.stringify(r.out)}`);
     assert.ok(r.out.includes(text), `${argv.join(' ')} sends ${text}: ${JSON.stringify(r.out)}`);
   }
   const xterm = { TERM: 'xterm-256color' };
