@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe pkgconf
+source "$ROOT/scripts/emscripten-6-env.sh" pkgconf "$WORK/pkgconf-em"
 SRC_DIR="$WORK/pkgconf-$VERSION"
 TARBALL="$WORK/pkgconf-$VERSION.tar.gz"
 
@@ -47,6 +48,7 @@ if [[ -f "$HOMESCOOP_PKG/package/bin/pkgconf.js" || -f "$HOMESCOOP_PKG/package/b
   printf '#!/usr/bin/env node\nrequire("./pkgconf");\n' > "$HOMESCOOP_PKG/package/bin/pkg-config"
   chmod +x "$HOMESCOOP_PKG/package/bin/pkg-config"
 fi
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC_DIR"/LICENSE "$SRC_DIR"/COPYING "$SRC_DIR"/COPYING.LIB "$SRC_DIR"/license.txt "$SRC_DIR"/LICENSE.md
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten
