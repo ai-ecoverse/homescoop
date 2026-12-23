@@ -42,3 +42,7 @@ The published 4.10.0-3 also has 1 occurrence(s) of the CI build directory `/tmp/
 ## 4.10.0-7: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 4.10.0-7 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 4.10.0-6 in `bin/sed.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## 4.10.0-8: a current Emscripten and libc (2026-12-23)
+
+sed is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 4.10.0-7, which fails with `musl-qsort: FAIL bin/sed.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.

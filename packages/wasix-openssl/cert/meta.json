@@ -6,7 +6,7 @@
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "host": "node scripts/wasix-lib-cert.mjs wasix-openssl --tarball <package.tgz>: links test/sslprobe.c against lib/ (static-main) and lib-pic/ (dynamic-main) with the pinned wasixcc and runs cert/*.mjs on the kernel's Node entry. A dev package has no commands of its own.",
