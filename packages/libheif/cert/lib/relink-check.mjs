@@ -29,7 +29,7 @@ try {
   if (!jsLibs.length) throw new Error('relink kit ldflags.txt names no --js-library');
   const missing = [...jsLibs, ...words.filter((w) => w.endsWith('.a'))].filter((f) => !existsSync(join(kit, f)));
   if (missing.length) throw new Error(`relink kit lacks ${missing.join(', ')}, which its ldflags.txt names (homescoop#398)`);
-  sh(`eval "$(bash '${root}/scripts/install-emsdk.sh')" && bash '${work}/package/share/libheif/relink/relink.sh' '${work}/relinked'`);
+  sh(`source '${root}/scripts/emscripten-6-env.sh' libheif '${work}/em' && bash '${work}/package/share/libheif/relink/relink.sh' '${work}/relinked'`);
   copyFileSync(join(here, '../fixtures/rainbow-451x461.heic'), join(work, 'rainbow.heic'));
   const run = (tool, args) => sh(`node '${root}/scripts/run-wasm-cli.mjs' '${work}/relinked/${tool}' -- ${args}`, { env: { ...process.env, SMOKE_WORKDIR: work } });
   const v = run('heif-info', '--version');
