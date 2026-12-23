@@ -57,7 +57,7 @@ export default async function (ctx) {
   assert.match(all.get('package/README.md') ?? '', /## Licence/, 'README has no Licence section');
   const r = await run(['autoconf', '--version'], { cwd: '/tmp' });
   assert.equal(r.status, 0, `autoconf --version: rc=${r.status} ${r.stderr}`);
-  assert.match(r.stdout, /^autoconf \(GNU Autoconf\) 2\.72\n/, r.stdout);
+  assert.match(r.stdout, /^autoconf \(GNU Autoconf\) 2\.73\n/, r.stdout);
   assert.match(r.stdout, /License GPLv3\+\/Autoconf: GNU GPL version 3 or later/, r.stdout);
   console.log(`licence: ${pkg.license}; files name ${seen.join(', ')}; LICENSE has COPYINGv3, COPYING.EXCEPTION and COPYING`);
 }

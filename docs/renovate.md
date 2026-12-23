@@ -201,6 +201,13 @@ that isn't the version:
 | wasix-php | `cert/checklist.mjs`, and its line in `cert/meta.json`: "built:" is the time of `main/php_version.h` in the tarball, in UTC, and Zend Engine's version (4.5.13 in PHP 8.5.13); `cert/licence.mjs`: the first eight digits of `source.sha256` |
 | wasix-python | `cert/cpython-3153.mjs`: the version as numbers (`[3, 15, 3]` and `micro`), and the pip and expat versions the release bundles |
 
+**webpki-roots in wasix-websocat has its own refresh.** It is the list of
+certificate authorities websocat trusts, and a release that removes one has no
+advisory. Renovate moves its version in `Cargo.lock`. The refresh then runs
+`scripts/refresh-webpki-roots.mjs`, which writes the crate's checksum and the
+date in the README, both from crates.io, and the package gets its next `-N`. The
+WASIX forks in that lockfile (tokio, mio, ring, libc, socket2) stay manual.
+
 **An unkernel bump refreshes the release's metadata too.** wasm-unkernel,
 slicc-alpine and slicc-debian carry values from the unkernel release itself,
 which their builds check (`packages/unkernel/build.sh`,
@@ -416,7 +423,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-newrelic | `newrelic/newrelic-cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
-| wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 21.x only until wasi-zig moves |
+| wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 22.x only until wasi-zig moves |
 | wasi-typescript | npm `typescript` | microsoft/typescript-go is archived; a bump also moves `source.url` to microsoft/TypeScript |
 | wasi-zig | `ziglang.org/download/index.json` | `custom.zig`: Zig left GitHub after 0.15; no automerge |
 | which | `mirrors.kernel.org/gnu/which/` | `custom.which` (directory listing): savannah has no tags |
@@ -523,10 +530,16 @@ updates it, when
 - a crate in one of our own `Cargo.lock` files (`crates/`, and each recipe's that
   isn't retired) has a vulnerability OSV knows, also one that another crate brings
   in, which Renovate doesn't follow. Lockfiles inside upstream tarballs aren't
-  read. If OSV doesn't answer, the lockfile is listed as not checked.
+  read. If OSV doesn't answer, the lockfile is listed as not checked;
+- an entry in `scripts/accepted-advisories.json` matches nothing any more.
 
-While an open pull request changes the package's `recipe.yaml` or `Cargo.lock`, the
-last three are listed separately, with its number. The audit doesn't check that the pull request
+An advisory that our build can't reach goes into that file, with the lockfile,
+the crate, its version as the lockfile has it, the ids and the reason. It is
+accepted only for exactly these, so another version or a new advisory shows up
+again.
+
+While an open pull request changes the package's `recipe.yaml` or `Cargo.lock`, its
+waiting updates and vulnerable crates are listed separately, with its number. The audit doesn't check that the pull request
 carries the fix: if it merges without it, the update is back the next morning.
 
 It closes the issue once everything is fine. It can't see an upstream that moved

@@ -1,0 +1,8 @@
+{
+  "@ai-ecoverse/wasix-gnupg": {
+    "2.4.9-18": "The package README names it as the way back from GnuPG 2.5."
+  },
+  "@ai-ecoverse/wasm-git": {
+    "2.55.1-1": "A Chrome test in slicc-bios pins it."
+  }
+}
