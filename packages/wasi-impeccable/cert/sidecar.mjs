@@ -50,5 +50,5 @@ export default async function ({ run, write, read, assert }) {
 
   await says(['detect', '--element', '.hero', 'http://localhost:5173'], 'site', { status: 1, stdout: '', stderr: 'Error: this build cannot measure a rendered element (--element)\n' });
   await says(['detect', '--element=.hero', '--cdp', '9222'], 'site', { status: 1, stdout: '', stderr: 'Error: this build cannot measure a rendered element on an attached page (--element --cdp)\n' });
-  console.log('sidecar: 0.1.54: design-sidecar stamp and doctor\'s stale check, the platform from an Xcode project, the design hook for Pi; detect --element refuses');
+  console.log('sidecar: design-sidecar stamp and doctor\'s stale check, the platform from an Xcode project, the design hook for Pi; detect --element refuses');
 }
