@@ -263,3 +263,12 @@ test('zlib and wasix-zlib: the GitHub release first, zlib.net only as a mirror, 
     assert.deepEqual(mirrors?.split('\n'), [`https://zlib.net/fossils/zlib-${version}.tar.gz`], out);
   }
 });
+
+test('boxedwine-fs: its zip, gone from boxedwine.org, has a copy in our releases for its pin (homescoop#2844)', () => {
+  const out = execFileSync(process.execPath, [join(scripts, 'recipe-env.mjs'), 'boxedwine-fs'], { encoding: 'utf8', env });
+  const [, version] = /^export VERSION='([^']+)'$/m.exec(out) || [];
+  const [, url] = /^export SRC_URL='([^']+)'$/m.exec(out) || [];
+  const [, pin] = /^export SRC_SHA='([0-9a-f]{64})'$/m.exec(out) || [];
+  const [, mirrors] = new RegExp(`^export HOMESCOOP_MIRRORS_${pin}='([^']+)'$`, 'm').exec(out) || [];
+  assert.deepEqual(mirrors?.split('\n'), [`https://github.com/ai-ecoverse/homescoop/releases/download/boxedwine-fs-${version}/${url.split('/').at(-1)}`], out);
+});

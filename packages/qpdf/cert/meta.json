@@ -23,7 +23,7 @@
     "zlib-flate -compress | -uncompress round trip, 78 9c header, garbage -uncompress fails",
     "garbage PDF rc 2 (can't find PDF header), truncated PDF rc 3 (file is damaged), missing file rc 2",
     "12.4.2-2 (#459, #625): bin/qpdf.wasm, fix-qdf.wasm and zlib-flate.wasm link the slicc shims and the credential library. host-run's check-slicc-cred.mjs gates it, and 12.4.2-1, linked at -O3, had none of them (NEGATIVE.md)",
-    "users (users enforce, #723): bob's e.pdf 0600 in his 0755 home: alice's qpdf --check / qpdf IN OUT / fix-qdf on it, qpdf --empty /home/bob/new.pdf and --replace-input in bob's home \u2192 rc 2, '<tool>: open <path>: Permission denied', nothing left behind; root's --show-npages, fix-qdf and a zlib-flate -compress | -uncompress round trip read it; alice's qpdf, fix-qdf and zlib-flate outputs in her home are 1000:1000 644 and root reads them",
+    "users (users enforce, #723): bob's e.pdf 0600 in his 0755 home: alice's qpdf --check / qpdf IN OUT / fix-qdf on it, qpdf --empty /home/bob/new.pdf and --replace-input in bob's home → rc 2, '<tool>: open <path>: Permission denied', nothing left behind; root's --show-npages, fix-qdf and a zlib-flate -compress | -uncompress round trip read it; alice's qpdf, fix-qdf and zlib-flate outputs in her home are 1000:1000 644 and root reads them",
     "libjpeg-turbo (homescoop#918, cert/dct.mjs): --optimize-images (with every minimum at 0) re-encodes a 64x64 DeviceRGB ASCIIHex image as /DCTDecode, --check is clean, and --show-object --filtered-stream-data --decode-level=all decodes it to 64*64*3 bytes with pixels within 12 of (80, 40, 128)",
     "foreign pages (homescoop#918, cert/foreign.mjs): interleaved --pages from two files keep their order and copy one font per source file; repeated pages from one file (b.pdf 2,2,1,2 then b.pdf 1) copy its font once; '.' mixed with a second file; --compress-streams=y writes /FlateDecode streams that decode to the same texts (qpdf.wasm links zlib); a dangling /XObject reference copies quietly, rc 0, --check clean; a truncated --pages source rc 3 'file is damaged' with the good page written; garbage rc 2 'unable to find trailer dictionary' and a missing source rc 2 'No such file or directory', no output; no trap anywhere",
     "manifest (homescoop#918, cert/manifest.mjs): slicc.commands is qpdf, fix-qdf and zlib-flate; fix-qdf has \"helper\": true and the other two don't; the description names no wasm, emscripten or slicc. The published 12.4.2-5 fails it (NEGATIVE.md)",
@@ -31,7 +31,18 @@
     "reproducible (homescoop#1354 C2, #808): qpdf is off scripts/reproducible-pending.json, so ladder-build's reproducible job rebuilds and compares it (scripts/test/reproducible-optin.test.mjs)",
     "licence (homescoop#1750, cert/licence.mjs): the tarball ships upstream NOTICE.md (qpdf's copyright, the Rijndael public-domain note, and sphlib 3.0's Projet RNRT SAPHIR copyright with its MIT permission notice), package.json files[] lists it, LICENSE is the Apache License 2.0, and THIRD-PARTY-NOTICES.md carries libqpdf/sha2.c's sphlib notice and libqpdf/MD5_native.cc's RSA Data Security MD5 notice. The published 12.4.2-9 fails it (NEGATIVE.md)",
     "SOURCE_DATE_EPOCH (12.4.3, homescoop#2517, cert/source-date-epoch.mjs): with SOURCE_DATE_EPOCH=1700000000, qpdf --empty writes the same bytes a second later and under another output name, the same bytes as --deterministic-id; unset or empty, the /ID still comes from the clock; SOURCE_DATE_EPOCH=soon is rc 2, 'invalid value for SOURCE_DATE_EPOCH: soon', with an empty output file left as upstream leaves it; --add-attachment's default /CreationDate and /ModDate are D:20231114221320Z. The published 12.4.2-10 fails it (NEGATIVE.md)",
-    "toolchain (homescoop#1354, scripts/test/qpdf-toolchain.test.mjs, build.sh): qpdf builds with the patched emscripten 6.0.9 tree (scripts/emscripten-tree.sh), whose LLVM has fd76c9bdf103 (CFG Stackify iterates a MapVector); build.sh prints qpdf-toolchain: PASS only when emcc is the tree's and reports 6.0.9. On emsdk 4.0.23, QPDF.cc compiled 32 times gave two objects (15 and 17); on the tree, one (32 of 32)"
+    "toolchain (homescoop#1354, scripts/test/qpdf-toolchain.test.mjs, build.sh): qpdf builds with the patched emscripten 6.0.9 tree (scripts/emscripten-tree.sh), whose LLVM has fd76c9bdf103 (CFG Stackify iterates a MapVector); build.sh prints qpdf-toolchain: PASS only when emcc is the tree's and reports 6.0.9. On emsdk 4.0.23, QPDF.cc compiled 32 times gave two objects (15 and 17); on the tree, one (32 of 32)",
+    "cert/zlib.mjs (12.4.3-2, homescoop#2810): qpdf.wasm and zlib-flate.wasm link the wasm-zlib that recipe.yaml pins, and THIRD-PARTY-NOTICES.md names it; zlib-flate reads stored, fixed and dynamic blocks and a 512-byte window from Node's zlib for empty, text and random data, and Node reads zlib-flate's levels 1, 6 and 9 for text and random data. NEGATIVE: 12.4.3-1 links zlib 1.3.1"
   ],
-  "users": "enforce"
+  "users": "enforce",
+  "negatives": [
+    {
+      "version": "12.4.3-1",
+      "specs": [
+        "zlib.mjs"
+      ],
+      "expect": "bin/qpdf.wasm links the pinned zlib",
+      "why": "links zlib 1.3.1"
+    }
+  ]
 }
