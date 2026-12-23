@@ -28,7 +28,7 @@ test('HOMESCOOP_LOCAL_TIME links em6/slicc_tz.c, only where it is set, and only 
     const [archive] = local.stdout.match(/ \S+\/slicc-tz-[0-9a-f]{16}\/libslicc_tz\.a(?= )/) ?? [];
     assert.ok(archive, local.stdout);
     assert.equal(local.stdout.replace(archive, ''), plain.stdout);
-    assert.match(readFileSync(join(dir, 'compiled'), 'utf8'), /shims\/slicc\/em6\/slicc_tz\.c -o /);
+    assert.match(readFileSync(join(dir, 'compiled'), 'utf8'), /shims\/slicc\/em6\/slicc_tz\.c -o [\s\S]*shims\/slicc\/em6\/slicc_timegm\.c -o /);
     const old = flags({ HOMESCOOP_LOCAL_TIME: '1' });
     assert.notEqual(old.status, 0, 'the 4.0.23 tree has another _gmtime_js');
     assert.match(old.stderr, /HOMESCOOP_LOCAL_TIME needs scripts\/emscripten-6-env\.sh/);

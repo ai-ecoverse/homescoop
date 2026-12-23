@@ -314,18 +314,20 @@ homescoop_slicc_cred_archive() {
 }
 
 homescoop_slicc_tz_archive() {
-  local src key dir out
+  local src key dir out name
   [[ -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]] || { echo "homescoop_slicc_tz_archive: HOMESCOOP_LOCAL_TIME needs scripts/emscripten-6-env.sh" >&2; return 1; }
-  src="$(homescoop_slicc_dir)/em6/slicc_tz.c"
-  key="$({ cat "$src"; command -v emcc; printf '%s' "${EM_CACHE:-}"; } | shasum -a 256 | cut -c1-16)"
+  src="$(homescoop_slicc_dir)/em6"
+  key="$({ cat "$src"/slicc_tz.c "$src"/slicc_timegm.c; command -v emcc; printf '%s' "${EM_CACHE:-}"; } | shasum -a 256 | cut -c1-16)"
   dir="$WORK/slicc-tz-$key"
   out="$dir/libslicc_tz.a"
   if [[ ! -s "$out" ]]; then
     mkdir -p "$dir"
-    emcc -O2 -c "$src" -o "$dir/slicc_tz.$$.o" >&2 || return 1
-    mv "$dir/slicc_tz.$$.o" "$dir/slicc_tz.o"
+    for name in slicc_tz slicc_timegm; do
+      emcc -O2 -c "$src/$name.c" -o "$dir/$name.$$.o" >&2 || return 1
+      mv "$dir/$name.$$.o" "$dir/$name.o"
+    done
     rm -f "$dir/libslicc_tz.$$.a"
-    emar rcs "$dir/libslicc_tz.$$.a" "$dir/slicc_tz.o" >&2 || return 1
+    emar rcs "$dir/libslicc_tz.$$.a" "$dir/slicc_tz.o" "$dir/slicc_timegm.o" >&2 || return 1
     mv "$dir/libslicc_tz.$$.a" "$out"
     echo "== slicc shim: $out (local time)" >&2
   fi
