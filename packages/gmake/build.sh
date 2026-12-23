@@ -6,6 +6,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe gmake
 source "$ROOT/scripts/emscripten-6-env.sh" gmake "$WORK/gmake-em"
+export HOMESCOOP_LOCAL_TIME=1
 SRC_DIR="$WORK/make-$VERSION"
 TARBALL="$WORK/make-$VERSION.tar.gz"
 
