@@ -228,6 +228,24 @@ test('network reads every page, asks NVD one request at a time, and takes a miss
   await assert.rejects(network({ get: async () => ({ totalResults: 2, vulnerabilities: [] }), gap: 0 }).nvd('a:b'), /only a part of the CVEs/);
 });
 
+test('a slow NVD gets 35 minutes; what is left is not checked, and the other sources still count (#2846)', async () => {
+  let clock = 0;
+  const asked = [];
+  const slow = async (url, body, { timeout }) => {
+    asked.push(timeout);
+    clock += 20 * 60000;
+    return { totalResults: 0, vulnerabilities: [] };
+  };
+  const n = network({ get: slow, gap: 0, now: () => clock });
+  assert.deepEqual([await n.nvd('a:a'), await n.nvd('a:b')], [[], []]);
+  await assert.rejects(n.nvd('a:c'), /too slow, and its 35 minutes were used up/);
+  await assert.rejects(n.nvd('a:d'), /too slow/);
+  assert.deepEqual(asked, [60000, 60000], 'nothing is asked once the time is used up');
+  const got = await run({ net: net({ nvd: n.nvd }) });
+  assert.match(got.unchecked[0].problem, /^not checked: services\.nvd\.nist\.gov was too slow.*: perl:perl$/);
+  assert.match(got.security[0].problem, /CVE-2026-8376/);
+});
+
 test('every component we ship has a source with a vulnerability to test it by, or a reason why none can see it', () => {
   const list = components(pins(json('renovate.json')));
   const missing = list.filter((c) => !c.ecosystem && !sources.components[c.dep] && !sources.none[c.dep]).map((c) => `${c.owner} (${c.dep})`);

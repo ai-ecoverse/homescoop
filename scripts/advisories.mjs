@@ -115,10 +115,10 @@ export function nvdAffects(cve, product, version) {
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
 
-async function json(url, body, { tries = 4, wait = 15000 } = {}) {
+async function json(url, body, { tries = 4, wait = 15000, timeout = 180000 } = {}) {
   for (let i = 1; ; i++) {
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(180000), ...(body && { method: 'POST', body: JSON.stringify(body) }) });
+      const res = await fetch(url, { signal: AbortSignal.timeout(timeout), ...(body && { method: 'POST', body: JSON.stringify(body) }) });
       if (!res.ok) throw Object.assign(new Error(`${new URL(url).host} answered ${res.status}`), { status: res.status });
       return await res.json();
     } catch (err) {
@@ -128,13 +128,18 @@ async function json(url, body, { tries = 4, wait = 15000 } = {}) {
   }
 }
 
-export function network({ get = json, gap = 6500 } = {}) {
+export function network({ get = json, gap = 6500, budget = 35 * 60000, now = Date.now } = {}) {
   let debian;
   const vulns = {};
   let turn = Promise.resolve();
+  let since;
   const slowly = (url) => {
-    const mine = turn.then(() => get(url));
-    const free = turn.then(() => pause(gap));
+    const mine = turn.then(() => {
+      since ??= now();
+      if (now() - since > budget) throw new Error(`services.nvd.nist.gov was too slow, and its ${budget / 60000} minutes were used up`);
+      return get(url, undefined, { timeout: 60000 });
+    });
+    const free = turn.then(() => pause(now() - (since ?? now()) > budget ? 0 : gap));
     turn = Promise.all([mine.catch(() => {}), free]);
     return mine;
   };

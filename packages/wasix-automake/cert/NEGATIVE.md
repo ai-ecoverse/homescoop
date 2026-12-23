@@ -78,3 +78,13 @@ It was also run against 1.17.0-15 with one thing broken at a time (slicc-kernel 
 The spec makes the 1.17 project with 1.20 itself: it changes `am__api_version` in the configure script to 1.17, which is where the Makefile takes the name `automake-1.17` from. A project configured with the real 1.17.0-16 and then updated in place behaves the same.
 
 `cert/project.mjs` now expects autoconf 2.73's wording for an undefined macro, `undefined or overquoted macro: DEMO_AUDIENCE` (2.72: `possibly undefined macro`).
+
+## 1.20.0-2: a range of perls (2026-12-23)
+
+1.20.0-2 takes wasix-perl as `perlSeries('5.42.3-1')`, as the wasix-autoconf 2.73.0-2 it pins does, and declares `engines.slicc-kernel` `>=1.206.0`. Automake's scripts and data are the same build as 1.20.0-1.
+
+**`cert/floor.mjs`** fails on the published 1.20.0-1, run with the wasix-autoconf 2.73.0-1 it pins (`negatives` in cert/meta.json, so the `cert` job runs it):
+
+```text
+the tarball takes @ai-ecoverse/wasix-perl 5.42.0-24, not the 5.42.3-1 beside it, so an install gets a second perl
+```

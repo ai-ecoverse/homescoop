@@ -132,6 +132,8 @@ function iccProfile() {
   return Buffer.concat([header, count, ...table, ...data]);
 }
 
+const JP2 = Buffer.from('AAAADGpQICANCocKAAAAFGZ0eXBqcDIgAAAAAGpwMiAAAAAtanAyaAAAABZpaGRyAAAACgAAABQAAwcHAAAAAAAPY29scgEAAAAAABAAAAGDanAyY/9P/1EALwAAAAAAFAAAAAoAAAAAAAAAAAAAABQAAAAKAAAAAAAAAAAAAwcBAQcBAQcBAf9SAAwAAAABAQIEBAAB/1wACkBASEhQSEhQ/2QAJQABQ3JlYXRlZCBieSBPcGVuSlBFRyB2ZXJzaW9uIDIuNS40/5AACgAAAAABBQAB/5PPtDwf7QgcAwAgQxoYJx73FLvfgIgMs/EyYFFGVo73k7a7KMps0t+AiATYKEmNbO9OyITidc9i4vtdw+oHh9QRAfIEGdRH+vGv3hfyb63QmMPHFAqmv8/AIj7QqD6gYBs5IjdIm4kvCzjg/23eHrLYvxTMAy3en8/AIj7QmH2g4BbPwiECHC65DBbE1FyVVf9BFBhW7CaKP8PqB4fUEwHyAyoCXwQKsysy8QIroOTL1y0oGG/PwCY+0Mg+oEApR4RHx2lUk78Jx0PNPqkobK+9hFcoxHA/z8AiPtDIfaCAJyp0RjEhRM8HFxY9vU1PdDZQDT8oFyOv/9k=', 'base64');
+
 export default async function inputs(ctx) {
   const { run } = ctx;
   const cwd = '/home/ppin';
@@ -175,6 +177,22 @@ export default async function inputs(ctx) {
   const dct = pngPixels(await bytes('dct-1.png'));
   near(dct.at(50, 50), [255, 0, 0], 24, 'the DCT image renders red');
   near(dct.at(150, 50), [0, 0, 255], 24, 'and blue');
+
+  await put('jpx.pdf', pdf([...page('q 200 0 0 100 0 0 cm /Im1 Do Q', '/XObject << /Im1 5 0 R >>'), { dict: '/Type /XObject /Subtype /Image /Width 20 /Height 10 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /JPXDecode', stream: JP2 }]));
+  assert.match((await ok(['pdfimages', '-list', 'jpx.pdf'])).stdout, /\bjpx\b/, 'pdfimages -list sees a JPEG 2000 image');
+  await ok(['pdfimages', '-jp2', 'jpx.pdf', 'jpx']);
+  assert.deepEqual(await bytes('jpx-000.jp2'), JP2, 'pdfimages -jp2 returns the embedded file byte for byte');
+  await ok(['pdfimages', '-png', 'jpx.pdf', 'jpx']);
+  const jpx = pngPixels(await bytes('jpx-000.png'));
+  assert.deepEqual([jpx.w, jpx.h], [20, 10]);
+  await ok(['pdftoppm', '-png', '-r', '72', 'jpx.pdf', 'jpxpage']);
+  const jpxPage = pngPixels(await bytes('jpxpage-1.png'));
+  for (const [x, y, colour] of [[4, 2, [200, 30, 30]], [15, 2, [30, 160, 60]], [4, 7, [30, 60, 200]], [15, 7, [230, 200, 40]]]) {
+    assert.deepEqual(jpx.at(x, y), colour, `OpenJPEG: pixel ${x},${y} of the lossless image`);
+    assert.deepEqual(jpxPage.at(x * 10, y * 10), colour, `OpenJPEG: the same colour on the page, at ${x * 10},${y * 10}`);
+  }
+  const notices = await ctx.read(`/node_modules/${ctx.npmName}/THIRD-PARTY-NOTICES.md`);
+  assert.match(notices, /^## OpenJPEG \S+ \(@ai-ecoverse\/wasm-openjpeg 2\.5\.4-3, with fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63\)$/m, 'the OpenJPEG that is linked has the fixes no release has');
 
   const icc = iccProfile();
   const pixels = Buffer.from([255, 0, 0, 128, 128, 128, 0, 255, 0]);

@@ -44,7 +44,7 @@
                      log.debug("queuing a job to build libzigc", .{});
                      comp.queued_jobs.zigc_lib = true;
                  },
-@@ -7280,6 +7283,32 @@
+@@ -7280,6 +7283,38 @@
      return true;
  }
  
@@ -65,13 +65,19 @@
 +        return;
 +    };
 +    const pkg = fs.path.dirname(lib) orelse lib;
-+    const src = try comp.arena.print("{s}-libc-src" ++ fs.path.sep_str ++ "lib", .{pkg});
-+    const probe = try fs.path.join(comp.arena, &.{ src, sub });
-+    if (Io.Dir.cwd().access(io, probe, .{})) |_| {
-+        comp.homescoop_libc_src = src;
-+    } else |_| {
-+        comp.homescoop_libc_src_missing = true;
++    const scope = fs.path.dirname(pkg) orelse "";
++    const name = try comp.arena.print("{s}-libc-src", .{fs.path.basename(pkg)});
++    for ([_][]const u8{
++        try fs.path.join(comp.arena, &.{ pkg, "node_modules", fs.path.basename(scope), name, "lib" }),
++        try fs.path.join(comp.arena, &.{ scope, name, "lib" }),
++    }) |src| {
++        const probe = try fs.path.join(comp.arena, &.{ src, sub });
++        if (Io.Dir.cwd().access(io, probe, .{})) |_| {
++            comp.homescoop_libc_src = src;
++            return;
++        } else |_| {}
 +    }
++    comp.homescoop_libc_src_missing = true;
 +}
 +
  fn get_libc_crt_file(comp: *Compilation, arena: Allocator, basename: []const u8) !Cache.Path {
@@ -84,8 +90,8 @@
      }
  
 +    if (comp.homescoop_libc_src_missing) {
-+        comp.lockAndSetMiscFailure(.wasi_libc_crt_file, "wasi-libc for this target builds from its C sources, which are not installed; " ++
-+            "install them with: pnpm add -g @ai-ecoverse/wasi-zig-libc-src@" ++ @embedFile("../homescoop_libc_src_version"), .{});
++        comp.lockAndSetMiscFailure(.wasi_libc_crt_file, "wasi-libc for this target builds from its C sources, which are missing; " ++
++            "they come with zig, so install it again: pnpm add -g @ai-ecoverse/wasi-zig@" ++ @embedFile("../homescoop_version"), .{});
 +        return error.AlreadyReported;
 +    }
 +

@@ -100,6 +100,10 @@ describe('the filers', () => {
     assert.match(prompt, /`\[cert\] <recipe>: cert coverage gaps`/);
   });
 
+  it('the pipeline reviewers are told never to publish an input that triggers a vulnerability', () => {
+    assert.match(job('pipeline'), /\n\n {8}Security fixes: .*never put such an input, or how to make one, into a review, a comment or an issue: they are public\..*\n\n {8}Severity /);
+  });
+
   it('the labeller (issues opened, plus an hourly sweep for GITHUB_TOKEN filers) runs this script with issues: write only', () => {
     assert.match(text, /\n {2}issues:\n {4}types: \[opened\]\n/);
     assert.match(text, /\n {2}schedule:\n {4}- cron: '[^']+'\n/);
