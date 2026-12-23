@@ -96,7 +96,7 @@ describe('the filers', () => {
 
   it('the pipeline reviewers file only bugs that users can run into, titled [cert] <recipe>: …', () => {
     const prompt = job('pipeline');
-    assert.match(prompt, /titled `\[cert\] <recipe>: …`/);
+    assert.match(prompt, /Title it `\[cert\] <recipe>: …`/);
     assert.doesNotMatch(prompt, /coverage gaps/);
     assert.match(prompt, /\n\n {8}What goes into `issues`: only a bug that somebody who uses the package can run into, .*Never open an issue for a missing test or cert row, /);
   });
