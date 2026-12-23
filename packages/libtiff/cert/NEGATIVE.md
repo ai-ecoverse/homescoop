@@ -31,3 +31,7 @@ homescoop#2766 took libtiff off `scripts/reproducible-pending.json`, and `script
 On this PR both builds gave `package.tgz` sha256 `6d0cbc1c31ebe8e973a288b8a7227494c40beb91431a4759a302d7e245fdb574`, and `npm-parity: PASS same @ai-ecoverse/wasm-libtiff@4.7.2-4`: CI's build is the published 4.7.2-4, which is certified as is.
 
 The negative is the `reproducible` job itself: it fails as soon as the two builds' tarballs differ, and with libtiff back on the pending list, `reproducible-optin.test.mjs` fails with `libtiff is still in scripts/reproducible-pending.json`.
+
+## 4.7.2-5: zlib 1.4 (homescoop#2810; 2026-12-23)
+
+The library is compiled with wasm-zlib 1.4.0-1's headers. The `cert` job also runs the cert on the published 4.7.2-4, which must fail with `libtiff is built with the pinned zlib`: its archive names zlib 1.3.1. The rows that write and read the four TIFF pages pass on both.
