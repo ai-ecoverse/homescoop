@@ -8,7 +8,7 @@ Perl 5.42 for slicc WASIX (`perl`, `prove`, `pod2man`, `cpan`, `perldoc`).
 - On slicc-kernel ≥ 1.206.0 `%SIG` handlers, such as an `alarm` timeout or a `$SIG{TERM}` handler, also run while perl is busy in a loop that makes no system calls (such loops run a few percent slower); older kernels run them at the loop's next system call
 - Core XS (POSIX, Fcntl, Cwd, Digest::*, Encode, Socket, …) statically linked
 - `fork` / `system` / backticks via WASIX `proc_fork` (asyncify)
-- `@INC` has the package's own `lib/perl5` and `/usr/lib/perl5/site_perl`; for modules in your home, set `PERL5LIB`, for example to `~/.local/share/perl5`
+- `@INC` has the package's own `lib/perl5` and `/usr/lib/perl5/site_perl`; for modules in your home, use `perl -I ~/.local/share/perl5` or `export PERL5OPT=-I$HOME/.local/share/perl5` (a `PERL5LIB` of your own hides perl's own modules)
 - `use re 'debug'` / `'eval'` and XS `Cwd` (`getcwd`, `abs_path`) work since
   5.42.0-7: these modules only load their XS when `DynaLoader::boot_DynaLoader`
   exists (-7 to -12 provided a no-op one; -13 links the real DynaLoader). In -6,

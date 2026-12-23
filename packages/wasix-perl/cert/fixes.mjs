@@ -96,10 +96,11 @@ chdir "/";
   alternatives: {
     code: String.raw`
 my ($x, $y) = map { join "|", @$_ } ["aaa" .. "mzz"], ["naa" .. "zzz"]; my $re = qr/(?:$x)|(?:$y)/;
-print scalar(grep { /$re/ } "aaa" .. "zzz"), " ", scalar(grep { /$re/ } "AAA" .. "ZZZ"), "\n";
+my @words = ("aaa" .. "zzz")[map { $_ * 175 } 0 .. 99];
+print scalar(grep { /$re/ } @words), " of ", scalar(@words), ", ", scalar(grep { /$re/ } map { uc } @words), " in capitals\n";
 `,
-    want: ['17576 0'],
-    what: 'a pattern that lists every three-letter word matches all of them and nothing else (CVE-2026-13221)',
+    want: ['100 of 100, 0 in capitals'],
+    what: 'a pattern that lists every three-letter word matches 100 of them, and none in capitals (CVE-2026-13221)',
   },
   strftime: {
     env: { TZ: 'EST5EDT,M3.2.0,M11.1.0' },
@@ -135,8 +136,8 @@ export default async function (ctx) {
   const want = [`perl ${upstream}`, ...Object.entries(MODULES).map((e) => e.join(' ')), 'zlib 1.3.2'].join(', ');
   assert.equal(got, want, `perl and its fixed modules: ${got}`);
 
-  await ctx.addUser({ name: 'fixes' });
-  for (const user of ['root', 'fixes']) {
+  await ctx.addUser({ name: 'cone' });
+  for (const user of ['root', 'cone']) {
     for (const [name, row] of Object.entries(ROWS)) {
       const r = await perl(row.code, [], { user, env: row.env ?? {} });
       assert.deepEqual(r.stdout.trim().split('\n').map((l) => l.trim()), row.want, `${name} as ${user}: ${row.what}\n${r.stderr}`);

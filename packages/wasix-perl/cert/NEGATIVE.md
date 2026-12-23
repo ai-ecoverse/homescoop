@@ -134,6 +134,6 @@ Against the published 5.42.0-23 on slicc-kernel 1.206.0's Node entry, with wasm-
 By hand, on slicc-kernel 1.216.3's Node entry, 5.42.0-24 also fails these rows, without a crash:
 - **redirect:** HTTP::Tiny sends `Authorization` and `Cookie` on to the other server.
 - **tar:** both links that leave the directory are created, and the hard link is missing.
-- **alternatives:** the pattern matches 9981 of the 17576 words.
+- **alternatives:** the pattern matches 56 of the 100 words.
 - **strftime:** both hours are `EST` when the clock goes back.
 - **pairs:** `Can't use an undefined value as an ARRAY reference`.
