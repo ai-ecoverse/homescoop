@@ -27,6 +27,10 @@ about:
     2.72.0-12 bumps wasix-perl to 5.42.0-22;
     2.72.0-13 bumps wasix-perl to 5.42.0-24 and declares engines.slicc-kernel
     >=1.120.0, that perl's floor (homescoop#2441).
+    2.73.0-2 takes wasix-perl as perlSeries('5.42.3-1') (scripts/check-exact-pins.mjs),
+    so perl's security releases reach it without a release of its own, pins
+    wasix-m4 1.4.21-1, and declares engines.slicc-kernel >=1.206.0, the floor
+    wasix-perl 5.44.0-1 will have.
     2.73.0-1 is upstream 2.73, unpatched: C23 from AC_PROG_CC, a hand-written
     config.h.in is kept (cert/upgrade.mjs, README "Coming from 2.72").
     autom4te's GNU m4 probe matches m4 --help in Perl, not through grep, so
