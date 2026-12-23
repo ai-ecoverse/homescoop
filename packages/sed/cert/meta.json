@@ -17,7 +17,18 @@
     "-z: printf 'a\\0b\\0' | sed -z s/b/B/ → a\\0B\\0 (od -c)",
     "-i keeps a 0640 mode; -i --follow-symlinks edits the link's target and keeps the link, plain -i replaces the link with a regular file and leaves the target",
     "users (users enforce): cone's sed -i on /etc/passwd → rc 4 \"couldn't open temporary file /etc/sedXXXXXX: Permission denied\", /etc/passwd byte-identical; cone's sed -i on its own 0600 file keeps 600 1000:1000; cone's sed p on root's 0600 → rc 2 \"can't read …: Permission denied\"",
-    "exit statuses: sed s/a/ → rc 1 (\"-e expression #1, char 4: unterminated 's' command\"); sed p /nonexistent → rc 2 \"can't read /nonexistent: No such file or directory\""
+    "exit statuses: sed s/a/ → rc 1 (\"-e expression #1, char 4: unterminated 's' command\"); sed p /nonexistent → rc 2 \"can't read /nonexistent: No such file or directory\"",
+    "cert/libc.mjs (4.10.0-8): the installed sed.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); back-references, intervals, case conversion, classes, y and the hold space"
   ],
-  "users": "enforce"
+  "users": "enforce",
+  "negatives": [
+    {
+      "version": "4.10.0-7",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/sed\\.wasm: .*current qsort 0 time/",
+      "why": "4.10.0-8 is built with a current Emscripten and libc"
+    }
+  ]
 }
