@@ -43,7 +43,7 @@ function withRepo(fn, { version = '6.0.9-git', edit = () => {}, tree = '' } = {}
     chmodSync(join(dir, 'em/llvm/clang'), 0o755);
     writeFileSync(join(dir, 'scripts/emscripten-tree.sh'), tree || `printf 'export EMSCRIPTEN_TREE=%q\\nexport EMSCRIPTEN_TREE_CONFIG=%q\\nexport EMSDK_RELEASE_LLVM=%q\\n' "$1/emscripten" "$1/config.py" "$1/llvm"\n`);
     edit(em, dir);
-    const run = (args = ['jq', join(dir, 'em')]) => spawnSync('bash', ['-c', 'set -euo pipefail; EM_CACHE=/old; script="$1"; shift; source "$script" "$@"; printf "%s\\n" "emcc=$(command -v emcc)" "config=$EM_CONFIG" "cache=${EM_CACHE-unset}" built', 'build.sh', join(dir, 'scripts/emscripten-6-env.sh'), ...args], { encoding: 'utf8' });
+    const run = (args = ['jq', join(dir, 'em')]) => spawnSync('bash', ['-c', 'set -euo pipefail; EM_CACHE=/old; script="$1"; shift; source "$script" "$@"; printf "%s\\n" "emcc=$(command -v emcc)" "config=$EM_CONFIG" "cache=${EM_CACHE-unset}" "exported=$(env | grep "^HOMESCOOP_EMSCRIPTEN_6=")" built', 'build.sh', join(dir, 'scripts/emscripten-6-env.sh'), ...args], { encoding: 'utf8' });
     fn({ dir, em, run });
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -55,7 +55,7 @@ test('sourcing it patches the tree and puts its tools first', () => {
     const r = run();
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /^jq-toolchain: PASS emscripten 6\.0\.9-git on clang version 24$/m);
-    assert.deepEqual(r.stdout.trim().split('\n').slice(1), [`emcc=${em}/emcc`, `config=${dir}/em/config.py`, 'cache=unset', 'built']);
+    assert.deepEqual(r.stdout.trim().split('\n').slice(1), [`emcc=${em}/emcc`, `config=${dir}/em/config.py`, 'cache=unset', 'exported=HOMESCOOP_EMSCRIPTEN_6=1', 'built']);
     assert.match(readFileSync(join(em, 'src/lib/libfs.js'), 'utf8'), /nlinks <= \{\{\{ cDefs\.SYMLOOP_MAX \}\}\}/);
     assert.match(readFileSync(join(em, 'tools/link.py'), 'utf8'), /^ {2}if 'GLOBAL_BASE' not in user_settings and not settings\.USE_ASAN:$/m);
   });
