@@ -31,7 +31,7 @@ list all changes.
   (compiler_rt, ubsan_rt, zigc) ship prebuilt for the baseline CPU; another
   CPU or mode (e.g. `-mcpu=generic+simd128`) builds wasi-libc from its C
   sources, in the optional `@ai-ecoverse/wasi-zig-libc-src` package
-  (`pnpm add -g @ai-ecoverse/wasi-zig-libc-src`).
+  (`pnpm add -g @ai-ecoverse/wasi-zig-libc-src@0.17.1-1`).
 - Backends: Debug builds of pure-Zig wasm32 code use Zig's self-hosted wasm
   backend (fast compiles, as in the no-LLVM package); Release modes, programs
   that link libc and C/C++ sources use LLVM. `-fllvm` / `-fno-llvm` (or

@@ -151,3 +151,5 @@ A rebuild with 0031, which changes only `lib/std`. `cert/options.mjs` runs as ro
 `test/prebuilt.mjs` is the host's half. For the next patch and minor version, for 0.16.0 and for one changed source file, the digest is another. `cert/maker.mjs` is the kernel's half. It checks that the shipped maker runs, and that zig compiles its own when the list or a source file doesn't match.
 
 **A stale PWD** gives another name than in 0.16.0-25: `zig init` and `zig fetch --save` now name the project after the real directory instead of `foo`. They run in maker, a child process, and the kernel sets a child's PWD to its real directory. Given a stale PWD directly, maker still falls back to `foo` (0028's check).
+
+**The error for missing libc sources** now names the version that matches. CI's previous build of this PR against `cert/libcsrc.mjs`: **FAIL**, its command ends in `wasi-zig-libc-src`, so it would install npm's latest, whatever the zig.
