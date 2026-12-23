@@ -4,12 +4,12 @@
 name: wasi-uv
 builder: host
 # renovate: datasource=github-releases depName=astral-sh/uv
-version: "0.13.15"
+version: "0.13.16"
 npm: "@ai-ecoverse/wasi-uv"
 summary: "uv 0.13 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
 source:
   url: "https://github.com/astral-sh/uv/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "e1ea147eebb12721387d42b5c12f6179b9369c23bf7975ccd7dc53273abd7b61"
+  sha256: "770640858dd13799d06beba1abf4c6c49b1c573038330fd9b062498de4821686"
   epoch: "1792457197"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#675).
 reproducible: true
@@ -246,3 +246,11 @@ about:
     floor is >= 1.195.29, so engines.slicc-kernel and the cert kernel stay.
     A rebuild, not a repack; uv.wasm's source and Cargo.lock are as in
     0.13.15-6.
+    0.13.16-1: uv 0.13.16. 0002's run_to_completion hunk has new context
+    lines (upstream's Ctrl+Break handling on Windows sits where WASI waits
+    for the child); 0001, 0003, 0005 and 0007 are re-anchored (no offset,
+    the same changes). lock.json and the crate patches are unchanged.
+    Upstream's Ctrl-C fix (astral-sh/uv 23602) is in unix-only code: on
+    WASI uv looks up no process group. cert/norecord.mjs: a wheel without
+    RECORD installs; cert/pyvenv.mjs: pyvenv.cfg's python-version.
+    wasix-python 3.15.3-8 and engines.slicc-kernel >= 1.195.29 stay.

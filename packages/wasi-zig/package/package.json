@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-zig",
-  "version": "0.16.0-25",
+  "version": "0.17.1-1",
   "description": "The Zig compiler with LLVM, to build Zig, C and C++ programs in SLICC.",
   "license": "MIT AND Apache-2.0 WITH LLVM-exception",
   "repository": {
@@ -31,8 +31,8 @@
   },
   "homescoop": {
     "recipe": "wasi-zig",
-    "upstream": "0.16.0",
-    "llvm": "21.1.8"
+    "upstream": "0.17.1",
+    "llvm": "22.1.8"
   },
   "slicc": {
     "abi": "wasi",

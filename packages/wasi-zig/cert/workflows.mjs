@@ -37,7 +37,8 @@ const KIT = {
     'pub fn build(b: *std.Build) void {',
     '    const target = b.standardTargetOptions(.{});',
     '    const optimize = b.standardOptimizeOption(.{});',
-    '    const word = b.build_root.handle.readFileAlloc(b.graph.io, "assets/word.txt", b.allocator, .limited(64)) catch @panic("assets/word.txt");',
+    '    b.dependOnFileContents(b.path("assets/word.txt"));',
+    '    const word = b.root.root_dir.handle.readFileAlloc(b.graph.io, "assets/word.txt", b.allocator, .limited(64)) catch @panic("assets/word.txt");',
     '    const mod = b.createModule(.{ .root_source_file = b.path("src/main.zig"), .target = target, .optimize = optimize });',
     '    mod.addAnonymousImport("word", .{ .root_source_file = b.path("assets/word.txt") });',
     '    const exe = b.addExecutable(.{ .name = std.mem.trim(u8, word, "\\n"), .root_module = mod });',
@@ -45,7 +46,7 @@ const KIT = {
     '    b.installFile("assets/word.txt", "share/word.txt");',
     '    const run = b.addRunArtifact(exe);',
     '    run.addFileArg(b.path("assets/word.txt"));',
-    '    if (b.args) |args| run.addArgs(args);',
+    '    run.addPassthruArgs();',
     '    b.step("run", "Run in the current directory").dependOn(&run.step);',
     '    for ([_][]const u8{ ".", "assets" }, [_][]const u8{ "run-root", "run-assets" }) |dir, name| {',
     '        const there = b.addRunArtifact(exe);',
@@ -146,12 +147,12 @@ export default async function (ctx) {
     }
   };
 
-  let r = await run(['mkdir', '-p', `${R}/hello`, `${R}/noinit`, `${R}/my-app.2`, `${R}/stale`], { cwd: R });
+  let r = await run(['mkdir', '-p', `${R}/hello`, `${R}/noinit`, `${R}/my-app.2`, `${R}/stale`, `${R}/guard`], { cwd: R });
   assert.equal(r.status, 0, out(r));
   r = await detached('init', 'zig init', `${R}/hello`);
-  assert.equal(r.status, 0, `0020 zig init: ${out(r)}`);
-  assert.doesNotMatch(r.stderr, /self exe path|unable to find zig installation directory/, `0020 zig init finds its templates in ZIG_LIB_DIR: ${out(r)}`);
-  for (const f of ['build.zig', 'build.zig.zon', 'src/main.zig', 'src/root.zig']) assert.ok(await read(`home/zw/hello/${f}`), `0020 zig init wrote ${f}`);
+  assert.equal(r.status, 0, `zig init: ${out(r)}`);
+  assert.doesNotMatch(r.stderr, /self exe path|unable to find zig installation directory/, `zig init finds its templates in ZIG_LIB_DIR: ${out(r)}`);
+  for (const f of ['build.zig', 'build.zig.zon', 'src/main.zig', 'src/root.zig']) assert.ok(await read(`home/zw/hello/${f}`), `zig init wrote ${f}`);
   const zon = (await read('home/zw/hello/build.zig.zon')) ?? '';
   assert.match(zon, /\.name = \.hello,/, `#2715 zig init in /home/zw/hello names the project hello, after its directory (0028: the cwd from PWD, the same directory as .): ${named(zon)}`);
   assert.match((await read('home/zw/hello/src/main.zig')) ?? '', /@import\("hello"\)/, '#2715 main.zig imports the module by that name');
@@ -160,11 +161,6 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `#2715 bash cd my-app.2, then zig init --minimal: ${out(r)}`);
   const mini = (await read('home/zw/my-app.2/build.zig.zon')) ?? '';
   assert.match(mini, /\.name = \.my_app_2,/, `#2715 after bash's cd, the name is the new directory's, made a Zig name as upstream does (my-app.2 is my_app_2): ${named(mini)}`);
-
-  r = await detached('initstale', 'env PWD=/home/zw/hello zig init --minimal', `${R}/stale`);
-  assert.equal(r.status, 0, `#2715 control: zig init --minimal with a stale PWD: ${out(r)}`);
-  const stale = (await read('home/zw/stale/build.zig.zon')) ?? '';
-  assert.match(stale, /\.name = \.foo,/, `#2715 control: a PWD that names another directory than . is not taken, so zig init keeps upstream's fallback name, foo, not hello: ${named(stale)}`);
 
   const erin = await addUser({ name: 'erin' });
   for (const { who, uid, H, user } of [{ who: 'root', uid: 0, H: R }, { who: 'erin', uid: erin.uid, H: '/home/erin', user: 'erin' }]) {
@@ -196,7 +192,7 @@ export default async function (ctx) {
     r = await k('link', '(cd decoy/deep && zig build run)', H);
     assert.equal(r.stderr, 'word kit\nin deep\nfile word.txt\n', `#2725 ${who}: through a symlink, the parents are the real directory's, as on Linux, not decoy/build.zig: ${out(r)}`);
     r = await k('substale', `env PWD=${D} zig build`, `${H}/nobuild`);
-    assert.equal(r.status, 1, `#2725 ${who} control: a PWD that names another directory than . is not taken: ${out(r)}`);
+    assert.equal(r.status, 1, `#2725 ${who} control: a stale PWD that names a project is not taken: ${out(r)}`);
     assert.match(r.stderr, /no build\.zig file found, in the current directory or any parent directories/, `#2725 ${who} control: and zig build says so, as before: ${out(r)}`);
 
     r = await k('dep', 'zig init --minimal', `${H}/dep_kit`);
@@ -212,34 +208,44 @@ export default async function (ctx) {
     r = await k('fetchstale', `env PWD=${H}/fetch-kit.2 zig fetch --save ../dep_kit`, `${H}/fetch-stale`);
     assert.equal(r.status, 0, `#2725 ${who} control: zig fetch --save with a stale PWD: ${out(r)}`);
     const unnamed = (await read(`${H}/fetch-stale/build.zig.zon`)) ?? '';
-    assert.match(unnamed, /\.name = \.foo,/, `#2725 ${who} control: a PWD that names another directory keeps upstream's fallback name, foo: ${named(unnamed)}`);
+    assert.match(unnamed, /\.name = \.fetch_stale,/, `#2725 ${who} control: the new build.zig.zon has the real directory's name, not the stale PWD's: ${named(unnamed)}`);
   }
 
+  r = await detached('initstale', 'env PWD=/home/zw/hello zig init --minimal', `${R}/stale`);
+  assert.equal(r.status, 0, `#2715 zig init --minimal with a stale PWD: ${out(r)}`);
+  const stale = (await read('home/zw/stale/build.zig.zon')) ?? '';
+  assert.match(stale, /\.name = \.stale,/, `#2715 a stale PWD doesn't matter: the name is the real directory's, as on Linux: ${named(stale)}`);
+
+  r = await detached('initguard', `(cd guard && env PWD=${R}/hello ${LIB}/prebuilt/tools/maker.wasm init --zig-lib=${LIB} --zig=zig --global-cache=${R}/.cache/zig --seed=0x1 --minimal)`, R);
+  assert.equal(r.status, 0, `#2715 control: maker itself with a stale PWD: ${out(r)}`);
+  const guard = (await read('home/zw/guard/build.zig.zon')) ?? '';
+  assert.match(guard, /\.name = \.foo,/, `#2715 control: maker doesn't take a PWD that names another directory than ., and keeps upstream's fallback name, foo: ${named(guard)}`);
+
   r = await hidden(`${LIB}/init`, 'noinit', 'zig init', `${R}/noinit`);
-  assert.notEqual(r.status, 0, `0020 control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
-  assert.match(r.stderr, /unable to open zig project template directory '\/node_modules\/@ai-ecoverse\/wasi-zig\/lib\/init'/, `0020 control: zig init looks for its templates in ZIG_LIB_DIR (the package's lib/): ${out(r)}`);
-  assert.ok(!(await read('home/zw/noinit/build.zig')), '0020 control: and writes nothing');
+  assert.notEqual(r.status, 0, `control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
+  assert.match(r.stderr, /unable to open zig project template directory \/node_modules\/@ai-ecoverse\/wasi-zig\/lib\/init: FileNotFound/, `control: zig init looks for its templates in ZIG_LIB_DIR (the package's lib/): ${out(r)}`);
+  assert.ok(!(await read('home/zw/noinit/build.zig')), 'control: and writes nothing');
 
   r = await detached('build', 'zig build', `${R}/hello`);
-  assert.equal(r.status, 0, `0020 zig build of the template: ${out(r)}`);
+  assert.equal(r.status, 0, `zig build of the template: ${out(r)}`);
   const app = await program('init-app', `${R}/hello/zig-out/bin/hello.wasm`);
   assert.ok(app.exports.includes('_start'), 'init-app: exports _start');
 
   r = await detached('buildrun', 'zig build run -- alpha beta', `${R}/hello`);
-  assert.equal(r.status, 0, `0020 zig build run: ${out(r)}`);
-  assert.match(r.stderr, /All your codebase are belong to us\./, `0020 zig build run runs the template: ${out(r)}`);
-  assert.match(r.stderr, /info: arg: alpha\n[\s\S]*info: arg: beta\n/, `0020 with the arguments after --: ${out(r)}`);
-  assert.equal(r.stdout, 'Run `zig build test` to run the tests.\n', `0020 and its stdout: ${out(r)}`);
+  assert.equal(r.status, 0, `zig build run: ${out(r)}`);
+  assert.match(r.stderr, /All your codebase are belong to us\./, `zig build run runs the template: ${out(r)}`);
+  assert.match(r.stderr, /info: arg: alpha\n[\s\S]*info: arg: beta\n/, `with the arguments after --: ${out(r)}`);
+  assert.equal(r.stdout, 'Run `zig build test` to run the tests.\n', `and its stdout: ${out(r)}`);
 
   r = await detached('buildtest', 'zig build test --summary all', `${R}/hello`);
-  assert.equal(r.status, 0, `0020 zig build test of the template: ${out(r)}`);
+  assert.equal(r.status, 0, `zig build test of the template: ${out(r)}`);
   const sum = /Build Summary: (\d+)\/(\d+) steps succeeded[^\n]*; (\d+)\/(\d+) tests passed([^\n]*)/.exec(r.stderr);
-  assert.ok(sum, `0020 zig build test --summary all reports the template's tests: ${out(r)}`);
+  assert.ok(sum, `zig build test --summary all reports the template's tests: ${out(r)}`);
   if (sum) {
     console.log(`workflows: zig build test: ${sum[0]}`);
-    assert.equal(sum[1], sum[2], `0020 every step succeeded: ${sum[0]}`);
-    assert.ok(Number(sum[3]) >= 2, `0020 the template's tests ran and passed: ${sum[0]}`);
-    assert.doesNotMatch(sum[5], /failed|crashed|timed out/, `0020 none failed: ${sum[0]}`);
+    assert.equal(sum[1], sum[2], `every step succeeded: ${sum[0]}`);
+    assert.ok(Number(sum[3]) >= 2, `the template's tests ran and passed: ${sum[0]}`);
+    assert.doesNotMatch(sum[5], /failed|crashed|timed out/, `none failed: ${sum[0]}`);
   }
 
   r = await detached('run', 'zig run hello.zig -- a bc', `${R}/run`);

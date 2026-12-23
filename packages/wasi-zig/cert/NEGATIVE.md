@@ -141,3 +141,15 @@ A rebuild with 0031, which changes only `lib/std`. `cert/options.mjs` runs as ro
 - **The published 0.16.0-24**: **FAIL** at the first row, on both kernels, with `failed to link temporary file into '.zig-cache/c/…/options.zig': PermissionDenied` (`cert/meta.json`'s `negatives`).
 - **0031 in `Options.zig` only**: **FAIL** at the long arguments, with `failed linking tmp file .zig-cache/args/…: PermissionDenied`.
 - **The published 0.16.0-24 with 0031's `lib/std`**: PASS on both kernels.
+
+## 0.17.1-1: Zig 0.17.1 with LLVM 22 (homescoop#2930, 2026-12-23)
+
+**The published 0.16.0-25 against `cert/speed.mjs`: FAIL** after the five timed programs, which compile on both versions. It has no `@backingInt` (`cert/meta.json`'s `negatives`). All eight negatives, back to 0.16.0-11, fail as `cert/meta.json` expects with this version's specs.
+
+**The prebuilt maker (0032), as CI first built it: FAIL in `cert/maker.mjs`.** The first `zig init` compiled its own maker instead: 55 s on slicc-kernel's Node entry, over 60 s in CI. The digest in `maker.files` was made on a 64-bit host with `HashHelper.addBytes`, which also hashes the length as a `usize`, and zig.wasm's `usize` has 32 bits. Zig therefore never took the shipped maker. The digest now hashes the bytes only, and a wasm32-wasi build of the same code gives the listed digest in the kernel, in 0.3 to 0.4 s for 728 files.
+
+`test/prebuilt.mjs` is the host's half. For the next patch and minor version, for 0.16.0 and for one changed source file, the digest is another. `cert/maker.mjs` is the kernel's half. It checks that the shipped maker runs, and that zig compiles its own when the list or a source file doesn't match.
+
+**A stale PWD** gives another name than in 0.16.0-25: `zig init` and `zig fetch --save` now name the project after the real directory instead of `foo`. They run in maker, a child process, and the kernel sets a child's PWD to its real directory. Given a stale PWD directly, maker still falls back to `foo` (0028's check).
+
+**The error for missing libc sources** now names the version that matches. CI's previous build of this PR against `cert/libcsrc.mjs`: **FAIL**, its command ends in `wasi-zig-libc-src`, so it would install npm's latest, whatever the zig.

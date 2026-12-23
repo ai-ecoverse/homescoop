@@ -61,11 +61,11 @@ export default async function (ctx) {
     assert.match(r.stdout, /^\d+\n$/, `#2818 ${who}: one argument file, no temporary file left: ${out(r)}`);
     assert.ok(Number(r.stdout) > 30 * 1024, `#2818 ${who}: with more than 30 KB: ${out(r)}`);
 
-    r = await sh('rm -r .zig-cache/c .zig-cache/args zig-out');
+    r = await sh('rm -r .zig-cache zig-out');
     assert.equal(r.status, 0, out(r));
     r = await detached('pair', '{ for i in 1 2; do (zig build install long; echo "build $i rc=$?") & done; wait; }');
     assert.deepEqual(r.stdout.trim().split('\n').sort(), ['build 1 rc=0', 'build 2 rc=0'], `#2818 ${who}: two concurrent builds sharing one cache: ${out(r)}`);
-    r = await sh('zig-out/bin/app.wasm; zig-out/bin/long.wasm; ls .zig-cache/c/*; stat -c %s .zig-cache/args/*');
+    r = await sh('zig-out/bin/app.wasm; zig-out/bin/long.wasm; basename -a .zig-cache/o/*/options.zig; stat -c %s .zig-cache/args/*; ls -A .zig-cache/tmp');
     assert.equal(r.stderr, 'hi from options, fast=true\nlong\n', `#2818 ${who}: both programs run: ${out(r)}`);
     assert.match(r.stdout, /^options\.zig\n\d+\n$/, `#2818 ${who}: one options.zig and one argument file, no temporary files left: ${out(r)}`);
   }

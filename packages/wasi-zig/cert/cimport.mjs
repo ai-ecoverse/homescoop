@@ -1,24 +1,12 @@
-/**
- * C headers and C++ exceptions (0.16.0-18, patches/0027), as root:
- * - homescoop#1061: `@cImport(@cInclude("stdio.h"))` in a program built with
- *   -lc, and `zig translate-c` of a header. Both run zig's translate-c as a
- *   JIT command, which asked std for its own path (unsupported on WASI) and
- *   failed with "unable to find self exe path"; 0027 takes it from ZIG_EXE
- *   (the package's command env), as zig build and zig run already did.
- * - homescoop#1062: `zig c++` without -fno-exceptions, using std::map::at,
- *   links and prints 1. The wasm32-wasi libc++ has no exception support, so
- *   0027 defaults C++ to -fno-exceptions there, as wasi-sdk's clang does.
- * Each zig runs detached and is polled with short runs: the first
- * translate-c compiles the tool, which can take minutes.
- */
 export default async function (ctx) {
   const { run, write, assert } = ctx;
   const R = '/home/zi';
-  await write('home/zi/c/ci.zig', 'const c = @cImport(@cInclude("stdio.h"));\npub fn main() void {\n    _ = c.printf("hi from cimport %d\\n", @as(c_int, 42));\n}\n');
+  await write('home/zi/c/io.h', '#include <stdio.h>\n');
+  await write('home/zi/c/ci.zig', 'const c = @import("io.zig");\npub fn main() void {\n    _ = c.printf("hi from stdio.h %d\\n", @as(c_int, 42));\n}\n');
+  await write('home/zi/c/old.zig', 'const c = @cImport(@cInclude("stdio.h"));\npub fn main() void {\n    _ = c.printf("hi\\n");\n}\n');
   await write('home/zi/c/api.h', 'int add_two(int a, int b);\nstruct point { int x; int y; };\n#define LIMIT 10\n');
   await write('home/zi/x/e.cpp', '#include <map>\n#include <string>\n#include <cstdio>\nint main() { std::map<std::string, int> m{{"a", 1}}; std::printf("%d\\n", m.at("a")); return 0; }\n');
   const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-2500)}`;
-  // Runs `cmd` detached in `cwd`; its stdout/stderr land in <tag>.out/.err.
   const detached = async (tag, cmd, cwd, limitS = 1500) => {
     const start = await run(['bash', '-c', `rm -f ${tag}.rc; bash -c '${cmd} >${tag}.out 2>${tag}.err; echo $? > ${tag}.rc' </dev/null >/dev/null 2>&1 &`], { cwd });
     assert.equal(start.status, 0, `${tag}: start: ${out(start)}`);
@@ -35,12 +23,19 @@ export default async function (ctx) {
     }
   };
 
-  let r = await detached('ci', 'zig build-exe ci.zig -lc -target wasm32-wasi', `${R}/c`);
-  assert.equal(r.status, 0, `#1061 zig build-exe of an @cImport program: ${out(r)}`);
+  let r = await detached('io', 'zig translate-c -lc -target wasm32-wasi io.h', `${R}/c`);
+  assert.equal(r.status, 0, `#1061 zig translate-c of stdio.h: ${out(r)}`);
   assert.doesNotMatch(r.stderr, /self exe path/, `#1061 ${out(r)}`);
+  r = await run(['mv', 'io.out', 'io.zig'], { cwd: `${R}/c` });
+  assert.equal(r.status, 0, out(r));
+  r = await detached('ci', 'zig build-exe ci.zig -lc -target wasm32-wasi', `${R}/c`);
+  assert.equal(r.status, 0, `#1061 zig build-exe of a program that imports the translated stdio.h: ${out(r)}`);
   r = await run([`${R}/c/ci.wasm`], { cwd: `${R}/c` });
   assert.equal(r.status, 0, out(r));
-  assert.equal(r.stdout, 'hi from cimport 42\n', `#1061 the @cImport program runs: ${out(r)}`);
+  assert.equal(r.stdout, 'hi from stdio.h 42\n', `#1061 and it runs: ${out(r)}`);
+  r = await detached('old', 'zig build-exe old.zig -lc -target wasm32-wasi', `${R}/c`);
+  assert.equal(r.status, 1, `Zig 0.17 has no @cImport: ${out(r)}`);
+  assert.match(r.stderr, /old\.zig:1:11: error: invalid builtin function: '@cImport'/, `and says so: ${out(r)}`);
 
   r = await detached('tc', 'zig translate-c -target wasm32-wasi api.h', `${R}/c`);
   assert.equal(r.status, 0, `#1061 zig translate-c: ${out(r)}`);
@@ -54,9 +49,6 @@ export default async function (ctx) {
   r = await run([`${R}/x/e.wasm`], { cwd: `${R}/x` });
   assert.equal(r.status, 0, out(r));
   assert.equal(r.stdout, '1\n', `#1062 std::map::at works: ${out(r)}`);
-  // homescoop#1428 (0.16.0-20, README): with exceptions off by default,
-  // user code with throw doesn't compile (it doesn't abort at run time), and
-  // a throw inside libc++ (std::map::at out of range) aborts the program.
   await write('home/zi/x/t.cpp', 'int main() { throw 1; }\n');
   r = await detached('throw', 'zig c++ -target wasm32-wasi t.cpp -o t.wasm', `${R}/x`);
   assert.notEqual(r.status, 0, `#1428 throw in user code doesn't compile: ${out(r)}`);
@@ -68,5 +60,5 @@ export default async function (ctx) {
   assert.notEqual(r.status, 0, `#1428 an exception inside libc++ aborts: ${out(r)}`);
   assert.equal(r.stdout, 'before\n', `#1428 the program ran up to the throw: ${out(r)}`);
 
-  console.log('cimport: @cImport and translate-c work; zig c++ links without -fno-exceptions; throw doesn\'t compile, a libc++ throw aborts');
+  console.log('cimport: translate-c works, @cImport is refused; zig c++ links without -fno-exceptions; throw doesn\'t compile, a libc++ throw aborts');
 }
