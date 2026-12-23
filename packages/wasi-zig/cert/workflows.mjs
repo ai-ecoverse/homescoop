@@ -150,9 +150,9 @@ export default async function (ctx) {
   let r = await run(['mkdir', '-p', `${R}/hello`, `${R}/noinit`, `${R}/my-app.2`, `${R}/stale`], { cwd: R });
   assert.equal(r.status, 0, out(r));
   r = await detached('init', 'zig init', `${R}/hello`);
-  assert.equal(r.status, 0, `0020 zig init: ${out(r)}`);
-  assert.doesNotMatch(r.stderr, /self exe path|unable to find zig installation directory/, `0020 zig init finds its templates in ZIG_LIB_DIR: ${out(r)}`);
-  for (const f of ['build.zig', 'build.zig.zon', 'src/main.zig', 'src/root.zig']) assert.ok(await read(`home/zw/hello/${f}`), `0020 zig init wrote ${f}`);
+  assert.equal(r.status, 0, `zig init: ${out(r)}`);
+  assert.doesNotMatch(r.stderr, /self exe path|unable to find zig installation directory/, `zig init finds its templates in ZIG_LIB_DIR: ${out(r)}`);
+  for (const f of ['build.zig', 'build.zig.zon', 'src/main.zig', 'src/root.zig']) assert.ok(await read(`home/zw/hello/${f}`), `zig init wrote ${f}`);
   const zon = (await read('home/zw/hello/build.zig.zon')) ?? '';
   assert.match(zon, /\.name = \.hello,/, `#2715 zig init in /home/zw/hello names the project hello, after its directory (0028: the cwd from PWD, the same directory as .): ${named(zon)}`);
   assert.match((await read('home/zw/hello/src/main.zig')) ?? '', /@import\("hello"\)/, '#2715 main.zig imports the module by that name');
@@ -217,30 +217,30 @@ export default async function (ctx) {
   }
 
   r = await hidden(`${LIB}/init`, 'noinit', 'zig init', `${R}/noinit`);
-  assert.notEqual(r.status, 0, `0020 control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
-  assert.match(r.stderr, /unable to open zig project template directory '\/node_modules\/@ai-ecoverse\/wasi-zig\/lib\/init'/, `0020 control: zig init looks for its templates in ZIG_LIB_DIR (the package's lib/): ${out(r)}`);
-  assert.ok(!(await read('home/zw/noinit/build.zig')), '0020 control: and writes nothing');
+  assert.notEqual(r.status, 0, `control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
+  assert.match(r.stderr, /unable to open zig project template directory '\/node_modules\/@ai-ecoverse\/wasi-zig\/lib\/init'/, `control: zig init looks for its templates in ZIG_LIB_DIR (the package's lib/): ${out(r)}`);
+  assert.ok(!(await read('home/zw/noinit/build.zig')), 'control: and writes nothing');
 
   r = await detached('build', 'zig build', `${R}/hello`);
-  assert.equal(r.status, 0, `0020 zig build of the template: ${out(r)}`);
+  assert.equal(r.status, 0, `zig build of the template: ${out(r)}`);
   const app = await program('init-app', `${R}/hello/zig-out/bin/hello.wasm`);
   assert.ok(app.exports.includes('_start'), 'init-app: exports _start');
 
   r = await detached('buildrun', 'zig build run -- alpha beta', `${R}/hello`);
-  assert.equal(r.status, 0, `0020 zig build run: ${out(r)}`);
-  assert.match(r.stderr, /All your codebase are belong to us\./, `0020 zig build run runs the template: ${out(r)}`);
-  assert.match(r.stderr, /info: arg: alpha\n[\s\S]*info: arg: beta\n/, `0020 with the arguments after --: ${out(r)}`);
-  assert.equal(r.stdout, 'Run `zig build test` to run the tests.\n', `0020 and its stdout: ${out(r)}`);
+  assert.equal(r.status, 0, `zig build run: ${out(r)}`);
+  assert.match(r.stderr, /All your codebase are belong to us\./, `zig build run runs the template: ${out(r)}`);
+  assert.match(r.stderr, /info: arg: alpha\n[\s\S]*info: arg: beta\n/, `with the arguments after --: ${out(r)}`);
+  assert.equal(r.stdout, 'Run `zig build test` to run the tests.\n', `and its stdout: ${out(r)}`);
 
   r = await detached('buildtest', 'zig build test --summary all', `${R}/hello`);
-  assert.equal(r.status, 0, `0020 zig build test of the template: ${out(r)}`);
+  assert.equal(r.status, 0, `zig build test of the template: ${out(r)}`);
   const sum = /Build Summary: (\d+)\/(\d+) steps succeeded[^\n]*; (\d+)\/(\d+) tests passed([^\n]*)/.exec(r.stderr);
-  assert.ok(sum, `0020 zig build test --summary all reports the template's tests: ${out(r)}`);
+  assert.ok(sum, `zig build test --summary all reports the template's tests: ${out(r)}`);
   if (sum) {
     console.log(`workflows: zig build test: ${sum[0]}`);
-    assert.equal(sum[1], sum[2], `0020 every step succeeded: ${sum[0]}`);
-    assert.ok(Number(sum[3]) >= 2, `0020 the template's tests ran and passed: ${sum[0]}`);
-    assert.doesNotMatch(sum[5], /failed|crashed|timed out/, `0020 none failed: ${sum[0]}`);
+    assert.equal(sum[1], sum[2], `every step succeeded: ${sum[0]}`);
+    assert.ok(Number(sum[3]) >= 2, `the template's tests ran and passed: ${sum[0]}`);
+    assert.doesNotMatch(sum[5], /failed|crashed|timed out/, `none failed: ${sum[0]}`);
   }
 
   r = await detached('run', 'zig run hello.zig -- a bc', `${R}/run`);
