@@ -35,7 +35,7 @@ test('wasix-gnupg: Renovate reads GnuPG and each library from gnupg.org\'s relea
 test('wasix-gnupg: libgcrypt has no version ceiling, because the patch keeps the names of Curve448 key files', () => {
   assert.deepEqual(renovate.packageRules.filter((r) => r.allowedVersions && r.matchDepNames?.includes('libgcrypt')), []);
   const patch = readFileSync(join(pkg, 'patches/libgcrypt-wasi.patch'), 'utf8');
-  assert.match(patch, /^-  if \(dialect == ECC_DIALECT_SAFECURVE\)\n\+  if \(dialect == ECC_DIALECT_SAFECURVE && mpi_get_nbits \(values\[0\]\) != 448\)$/m);
+  assert.match(patch, /^   if \(dialect == ECC_DIALECT_SAFECURVE\)\n     \{\n-      maybe_uncompress = 0;\n\+      maybe_uncompress = mpi_get_nbits \(values\[0\]\) == 448;$/m);
 });
 
 test('wasix-gnupg: patch names carry no version, so an upstream bump can not leave one out', () => {

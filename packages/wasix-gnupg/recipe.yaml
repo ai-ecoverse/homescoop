@@ -49,5 +49,5 @@ about:
     Passphrases: pinentry-mode loopback by default (no pinentry program).
     Helpers (gpg-agent, gpg-connect-agent, gpg): a program that isn't root's
     starts the ones beside its own file (/proc/self/exe) (homescoop#2926).
-    libgcrypt names Ed448 and X448 key files as it did up to 1.12.4, so that
-    every version finds them (homescoop#2893).
+    libgcrypt names Ed448 and X448 key files as GnuPG 2.5 did with libgcrypt
+    1.12.4, so that every version finds them (homescoop#2893).
