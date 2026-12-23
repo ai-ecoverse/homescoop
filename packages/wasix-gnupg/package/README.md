@@ -25,6 +25,9 @@ git config --global gpg.program gpg && git commit -S -m signed
 ## 2.5.25-2
 
 - **Installing it for yourself works.** After `npm install -g @ai-ecoverse/wasix-gnupg` as a normal user, `gpg` and `gpgconf` use the `gpg-agent` from your own installation, also when root has another version. Before, making a key failed with `failed to start gpg-agent '/usr/bin/gpg-agent'` when root didn't have the package, and used root's `gpg-agent` when it did.
+- **Several `gpg` at once** in one `~/.gnupg` no longer stop now and then with `can't read random_seed`.
+- **Ed448 keys from a backup:** if 2.5.25-1 lists one as missing (`#`), import the backup once more.
+- If you copy `private-keys-v1.d` by hand from a computer whose GnuPG has libgcrypt 1.12.5 or later, `gpg` here doesn't find about 1 in 128 of its Ed448 and X448 keys, so use `gpg --export-secret-keys` and `gpg --import` instead.
 
 ## 2.5.25-1
 

@@ -155,3 +155,11 @@ Run on slicc-kernel's Node entry (1.208.0 and 1.196.0, users enforce, in-memory 
 - **`agent-signals.mjs` without the main loop's timeout:** FAIL: the agent ignores SIGHUP and SIGTERM (homescoop#2866).
 - **`legacy.mjs` on a build with libgcrypt 1.12.5:** FAIL: the two cv448 keys whose public keys start with 02 and 03 are listed as missing (`#`) under another keygrip. Their files are still there. With 1.12.4 nothing is missing. The same goes for ed448 keys: that build misses 11 of 800 ed448 keys made by 2.5.25 with libgcrypt 1.12.4 (homescoop#2893).
 - **`heap.mjs` with the default 8 MiB stack for the agent's two monitor threads:** FAIL: gpg-agent's memory grows to 72.1 MiB in the rounds with 5 clients.
+
+## 2.5.25-2: a user's own install, libgcrypt 1.12.5, the seed file's lock (homescoop#2926, #2893; 2026-12-23)
+
+Run on slicc-kernel's Node entry (1.222.0, users enforce, in-memory root) against the published 2.5.25-1. CI runs all three through `negatives` in `cert/meta.json`.
+
+- **`own-install.mjs` on 2.5.25-1:** FAIL: with the package installed only by a user, `--quick-gen-key` says `failed to start gpg-agent '/usr/bin/gpg-agent': No such file or directory`.
+- **`curve448.mjs` on 2.5.25-1:** FAIL: ed448 keys that start with 02, 03 or 40 are still listed as missing after their backup is imported again. libgcrypt 1.12.4 names such a key differently when the s-expression has `(flags eddsa)`, which the agent's copy has and gpg's doesn't.
+- **`random-seed.mjs` on 2.5.25-1:** FAIL: gpg doesn't wait for the lock on `random_seed`. With several gpg at once, one sometimes stops with `Fatal: can't read random_seed`, because another one has just truncated the file. That happened in one of three runs of `upgrade.mjs`, so the row checks the lock instead.
