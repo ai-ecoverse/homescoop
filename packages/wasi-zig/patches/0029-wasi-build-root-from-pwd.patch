@@ -1,46 +1,45 @@
---- a/src/main.zig
-+++ b/src/main.zig
-@@ -5282,6 +5282,7 @@
-     const build_root = try findBuildRoot(arena, io, .{
-         .cwd_path = cwd_path,
-         .build_file = build_file,
-+        .environ_map = environ_map,
-     });
- 
-     // This `init` calls `fatal` on error.
-@@ -7206,6 +7207,7 @@
- 
+--- a/lib/compiler/Maker.zig
++++ b/lib/compiler/Maker.zig
+@@ -606,6 +606,7 @@
      var build_root = try findBuildRoot(arena, io, .{
          .cwd_path = cwd_path,
-+        .environ_map = environ_map,
+         .build_file = build_file,
++        .environ_map = &graph.environ_map,
      });
      defer build_root.deinit(io);
  
-@@ -7295,7 +7297,8 @@
+@@ -1764,7 +1765,7 @@
+     const local_storage_ptr = switch (save) {
+         .no => null,
+         .yes, .exact => ls: {
+-            build_root = try findBuildRoot(arena, io, .{ .cwd_path = cwd_path });
++            build_root = try findBuildRoot(arena, io, .{ .cwd_path = cwd_path, .environ_map = environ_map });
+             build_root_initialized = true;
+ 
+             local_storage = .{
+@@ -1861,7 +1862,7 @@
      };
  
      // The name to use in case the manifest file needs to be created now.
--    const init_root_name = fs.path.basename(build_root.directory.path orelse cwd_path);
-+    const build_root_path = build_root.directory.path orelse cwd_path;
-+    const init_root_name = fs.path.basename(if (native_os == .wasi and mem.eql(u8, build_root_path, ".")) wasiCwdPath(arena, environ_map) else build_root_path);
+-    const init_root_name = Dir.path.basename(build_root.directory.path orelse cwd_path);
++    const init_root_name = Dir.path.basename(build_root.directory.path orelse if (native_os == .wasi) wasiCwdPath(arena, environ_map) else cwd_path);
      var manifest, var ast = try loadManifest(gpa, arena, io, .{
          .root_name = try sanitizeExampleName(arena, init_root_name),
          .dir = build_root.directory.handle,
-@@ -7502,6 +7505,7 @@
+@@ -4107,6 +4108,7 @@
  const FindBuildRootOptions = struct {
      build_file: ?[]const u8 = null,
-     cwd_path: ?[]const u8 = null,
+     cwd_path: []const u8,
 +    environ_map: *const process.Environ.Map,
  };
  
  fn findBuildRoot(arena: Allocator, io: Io, options: FindBuildRootOptions) !BuildRoot {
-@@ -7555,7 +7559,8 @@
+@@ -4157,7 +4159,7 @@
              };
          } else |err| switch (err) {
              error.FileNotFound => {
--                dirname = fs.path.dirname(dirname) orelse {
-+                const searched = if (native_os == .wasi and dirname.len == 0) wasiCwdPath(arena, options.environ_map) else dirname;
-+                dirname = fs.path.dirname(searched) orelse {
-                     std.log.info("initialize {s} template file with 'zig init'", .{
-                         Package.build_zig_basename,
-                     });
+-                dirname = Dir.path.dirname(dirname orelse options.cwd_path) orelse {
++                dirname = Dir.path.dirname(dirname orelse if (native_os == .wasi) wasiCwdPath(arena, options.environ_map) else options.cwd_path) orelse {
+                     log.info("initialize {s} template file with \"zig init\"", .{std.zig.build_zig_basename});
+                     log.info("see \"zig --help\" for more options", .{});
+                     fatal("no build.zig file found, in the current directory or any parent directories", .{});

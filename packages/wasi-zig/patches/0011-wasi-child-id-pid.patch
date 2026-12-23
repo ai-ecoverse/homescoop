@@ -20,5 +20,5 @@
 +    signal: if (native_os == .wasi) std.os.wasi.signal_t else std.posix.SIG,
 +    stopped: if (native_os == .wasi) std.os.wasi.signal_t else std.posix.SIG,
      unknown: u32,
- };
  
+     pub fn success(t: Term) bool {

@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasi-zig-libc-src
 
-The C sources of Zig 0.16.0's wasi-libc (lib/libc/wasi and lib/libc/musl), for
+The C sources of Zig 0.17.1's wasi-libc (lib/libc/wasi and lib/libc/musl), for
 @ai-ecoverse/wasi-zig in slicc. Install it next to wasi-zig, at the same
 version, to link libc for a wasm32-wasi CPU or mode other than the baseline
 (for example `-mcpu=generic+simd128`, threads or PIC). The baseline target

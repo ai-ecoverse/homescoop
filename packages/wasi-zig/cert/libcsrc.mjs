@@ -1,3 +1,7 @@
+import { execFileSync } from 'node:child_process';
+
+const recipe = (name, field) => execFileSync(process.execPath, [new URL('../../../scripts/read-recipe.mjs', import.meta.url).pathname, name, '--field', field], { encoding: 'utf8' }).trim();
+
 export default async function (ctx) {
   const { run, write, assert } = ctx;
   const R = '/home/zl';
@@ -25,8 +29,10 @@ export default async function (ctx) {
   r = await detached('simd', 'zig cc -target wasm32-wasi -mcpu=generic+simd128 hello.c -o hello.wasm', R);
   assert.notEqual(r.status, 0, `#2436 a non-baseline CPU needs wasi-libc's C sources: ${out(r)}`);
   assert.match(r.stderr, /wasi-libc for this target builds from its C sources, which are not installed/, `#2436 zig says why: ${out(r)}`);
-  assert.match(r.stderr, /install them with: pnpm add -g @ai-ecoverse\/wasi-zig-libc-src/, `#2436 and how to install them in SLICC 7: ${out(r)}`);
+  const version = recipe('wasi-zig', 'toolchain.libc-src');
+  assert.equal(version.replace(/-\d+$/, ''), recipe('wasi-zig', 'version'), 'the libc sources named are this Zig version\'s');
+  assert.ok(r.stderr.includes(`install them with: pnpm add -g @ai-ecoverse/wasi-zig-libc-src@${version}\n`), `#2436 and how to install the ones that match, ${version}: ${out(r)}`);
   assert.doesNotMatch(r.stderr, /ipk/, `#2436 not with SLICC 6's ipk: ${out(r)}`);
 
-  console.log('libcsrc: zig cc -mcpu=generic+simd128 without wasi-zig-libc-src says to pnpm add -g @ai-ecoverse/wasi-zig-libc-src');
+  console.log('libcsrc: zig cc -mcpu=generic+simd128 without wasi-zig-libc-src says to pnpm add -g @ai-ecoverse/wasi-zig-libc-src at the version that matches');
 }

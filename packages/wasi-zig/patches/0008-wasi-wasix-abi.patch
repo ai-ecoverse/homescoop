@@ -1,6 +1,5 @@
 --- /dev/null
 +++ b/lib/std/os/wasix.zig
-+++ b/lib/std/os/wasix.zig
 @@ -0,0 +1,138 @@
 +//! WASIX process ABI (`wasix_32v1`) for homescoop / SLICC.
 +//! Layouts match wasix-libc `api_wasix.h` (witx). Wasm imports use ptr+len
@@ -51,10 +50,10 @@
 +    }
 +
 +    pub fn close(fd: i32) SpawnFdOp {
-+        return .{ .cmd = @intFromEnum(SpawnFdOpCmd.close), .fd = fd };
++        return .{ .cmd = @backingInt(SpawnFdOpCmd.close), .fd = fd };
 +    }
 +    pub fn dup2(src_fd: i32, fd: i32) SpawnFdOp {
-+        return .{ .cmd = @intFromEnum(SpawnFdOpCmd.dup2), .fd = fd, .src_fd = src_fd };
++        return .{ .cmd = @backingInt(SpawnFdOpCmd.dup2), .fd = fd, .src_fd = src_fd };
 +    }
 +};
 +
