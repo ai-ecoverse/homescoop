@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-autoconf",
-  "version": "2.72.0-13",
+  "version": "2.73.0-1",
   "description": "GNU Autoconf, which writes the configure scripts that build software.",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -19,7 +19,7 @@
   },
   "homescoop": {
     "recipe": "wasix-autoconf",
-    "upstream": "2.72"
+    "upstream": "2.73"
   },
   "slicc": {
     "abi": "wasi",
