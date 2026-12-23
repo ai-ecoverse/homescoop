@@ -55,6 +55,7 @@ export async function awsResponder(req) {
       const { objects, ...state } = JSON.parse(new TextDecoder().decode(req.body || new Uint8Array(0)));
       for (const [id, o] of Object.entries(objects || {})) g.awsCertObjects[id] = { checksums: {}, type: 'FULL_OBJECT', meta: [], ...o };
       Object.assign(g.awsCertState, state);
+      if (state.login) g.awsCertLoginTokens = 0;
       return json(200, g.awsCertState);
     }
     if (req.method === 'DELETE') {
