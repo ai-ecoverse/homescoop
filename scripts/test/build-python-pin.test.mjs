@@ -11,7 +11,6 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PY = '@ai-ecoverse/wasix-python';
 const FLOOR = '3.15.0-8';
 const STALE = new Map([
-  ['py-cffi', '#2536'],
   ['py-kiwisolver', '#2536'],
 ]);
 
@@ -62,6 +61,10 @@ test('py-matplotlib/build.sh checks its wasix-python pin with pythonSeries (home
 
 test('py-pillow/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
   assert.ok(guarded().has('py-pillow'), 'py-pillow: no pin guard found in build.sh');
+});
+
+test('py-cffi/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-cffi'), 'py-cffi: no pin guard found in build.sh');
 });
 
 test('a build.sh pin guard takes the series range package.json declares (homescoop#1939), and nothing else', () => {
