@@ -1,5 +1,11 @@
 # Negative proof (py-pandas, cp315 line)
 
+## deps.mjs: 3.0.6-6 refuses every newer time zone release (3.0.6-7; homescoop#2848)
+
+npm's 3.0.6-6 takes py-tzdata as `>=2026.4.0-5 <2026.4.1`. Beside py-tzdata 2026.6.0-1, `cert/deps.mjs` fails on it (`negatives` in `cert/meta.json`, run by the `cert` job): `@ai-ecoverse/py-pandas@3.0.6-6 takes @ai-ecoverse/py-tzdata >=2026.4.0-5 <2026.4.1, not the installed 2026.6.0-1`. npm would install 2026.4.0-5 for it, with Cuba and Manitoba an hour off from November 2026.
+
+`scripts/test/tzdata-series.test.mjs` with 3.0.6-6's range in `package/package.json`: FAIL, `py-pandas takes py-tzdata >=2026.4.0-5 <2026.4.1, which leaves out this checkout's 2026.6.0-1`.
+
 ## py-vs-sdist.mjs: 3.0.6-5 ships pandas/tests (3.0.6-6; homescoop#2556; 2026-12-17)
 
 `node packages/py-pandas/test/py-vs-sdist.mjs --tarball` npm's `@ai-ecoverse/py-pandas@3.0.6-5` fails: `AssertionError [ERR_ASSERTION]: 2244 tarball paths under a tests/ directory, e.g. package/lib/python3.15/site-packages/pandas/tests/__init__.py, package/lib/python3.15/site-packages/pandas/tests/api/__init__.py, package/lib/python3.15/site-packages/pandas/tests/apply/__init__.py`. Those are 2,244 of its 2,946 files (1,122 `.py` and their `.pyc`). The same tarball with `pandas/tests` deleted but 3.0.6-5's RECORD kept fails too (`RECORD rows that aren't the shipped file: pandas/tests/__init__.py …`), so the prune has to come before RECORD is written. With RECORD rewritten after the prune, as build.sh now does, it passes: 299 pandas `.py` files, the sdist's 1,122 under `tests/` not shipped, RECORD lists the 398 files.

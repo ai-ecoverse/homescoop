@@ -1,5 +1,9 @@
 # py-pyparsing: negative proof
 
+## pyparsing.mjs: 3.3.3-11's nested_expr trips over ignored comments (3.3.4-1; homescoop#2848)
+
+`nested_expr()` told to ignore C comments, on `(a /* x */ (b c) /* y */)`: npm's 3.3.3-11 raises `ParseException: Expected ')', found ' '` (`negatives` in `cert/meta.json`, run by the `cert` job), and 3.3.4-1 gives `[['a', ['b', 'c']]]`. It is a regression of 3.3.3 that 3.3.4 fixes. PyPI's 3.3.3 and 3.3.4 wheels do the same on CPython 3.14.
+
 ## python-range.mjs: 3.3.3-10 nests a second python under a later 3.15 patch release (3.3.3-11; homescoop#1939; 2026-11-18)
 
 npm `@ai-ecoverse/py-pyparsing@3.3.3-10` takes wasix-python as the patch-line range. `npm install --package-lock-only` of its tarball beside a stand-in `@ai-ecoverse/wasix-python` 3.15.2-1 (a package.json-only tarball, `python-range.mjs`'s `fakePython`) resolves a second python from the registry: `node_modules/@ai-ecoverse/py-pyparsing/node_modules/@ai-ecoverse/wasix-python` 3.15.0-10. `_slicc_site` refuses a py-\* whose python isn't the one running, so on wasix-python 3.15.2-1 its import would fail. 3.3.3-11's repack, with the series range, resolves one python, at the top level, with 3.15.1-1, 3.15.2-1 and 3.15.29-1 stand-ins and with the floor and newest from npm.

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -92,4 +92,21 @@ test('pinErrors, diff-published and the CLI accept the series and still refuse *
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
+});
+
+const root = fileURLToPath(new URL('../../', import.meta.url));
+const manifest = (name) => JSON.parse(readFileSync(join(root, 'packages', name, 'package', 'package.json'), 'utf8'));
+
+function leftOut(manifests, version) {
+  return manifests
+    .filter((m) => m.dependencies?.[TZDATA] && !satisfies(version, m.dependencies[TZDATA]))
+    .map((m) => `${m.name.split('/')[1]} takes py-tzdata ${m.dependencies[TZDATA]}, which leaves out this checkout's ${version}`);
+}
+
+test("every package takes this checkout's py-tzdata, so new time zones reach its users (#2848)", () => {
+  const { version } = manifest('py-tzdata');
+  const users = readdirSync(join(root, 'packages')).filter((n) => existsSync(join(root, 'packages', n, 'package', 'package.json'))).map(manifest).filter((m) => m.dependencies?.[TZDATA]);
+  assert.ok(users.some((m) => m.name === '@ai-ecoverse/py-pandas'));
+  assert.deepEqual(leftOut(users, version), []);
+  assert.deepEqual(leftOut([pandas(PATCH_LINE)], '2026.6.0-1'), [`py-pandas takes py-tzdata ${PATCH_LINE}, which leaves out this checkout's 2026.6.0-1`]);
 });

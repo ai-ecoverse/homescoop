@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/py-pytz",
-  "version": "2026.4.0-5",
-  "description": "pytz for slicc WASIX CPython",
+  "version": "2026.6.0-1",
+  "description": "pytz, the IANA time zone database for Python.",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -28,7 +28,7 @@
   "dependencies": {},
   "homescoop": {
     "recipe": "py-pytz",
-    "upstream": "2026.4"
+    "upstream": "2026.6"
   },
   "slicc": {
     "python": {

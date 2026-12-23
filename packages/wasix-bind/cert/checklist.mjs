@@ -190,9 +190,9 @@ export default async function (ctx) {
     },
   });
 
-  assert.equal((await cmd(['dig', '-v'])).stdout, 'DiG 9.20.29\n');
-  assert.equal((await cmd(['host', '-V'])).stdout, 'host 9.20.29\n');
-  assert.equal((await cmd(['nslookup', '-version'])).stdout, 'nslookup 9.20.29\n');
+  assert.equal((await cmd(['dig', '-v'])).stdout, 'DiG 9.20.32\n');
+  assert.equal((await cmd(['host', '-V'])).stdout, 'host 9.20.32\n');
+  assert.equal((await cmd(['nslookup', '-version'])).stdout, 'nslookup 9.20.32\n');
 
   // UDP can't leave: dig says so once and asks over TCP, well inside one
   // +time (the unpatched dig waits out +time=5 per try, then gives up).
@@ -200,7 +200,7 @@ export default async function (ctx) {
   const full = (await cmd(['dig', '+tries=1', `@${NS}`, 'example.test'])).stdout;
   assert.ok(Date.now() - t0 < 4000, `dig took ${Date.now() - t0} ms`);
   assert.match(full, /^;; UDP network unreachable, retrying in TCP mode\.$/m);
-  assert.match(full, /^; <<>> DiG 9\.20\.29 <<>> \+tries=1 @100\.100\.100\.100 example\.test$/m);
+  assert.match(full, /^; <<>> DiG 9\.20\.32 <<>> \+tries=1 @100\.100\.100\.100 example\.test$/m);
   assert.match(full, /^;; ->>HEADER<<- opcode: QUERY, status: NOERROR, id: \d+$/m);
   assert.match(full, /^;; flags: qr rd ra; QUERY: 1, ANSWER: 1, AUTHORITY: 0, ADDITIONAL: 1$/m);
   assert.ok(full.includes(';; ANSWER SECTION:\nexample.test.\t\t300\tIN\tA\t192.0.2.10\n\n'), full);

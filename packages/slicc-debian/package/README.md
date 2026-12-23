@@ -1,10 +1,10 @@
 # `@ai-ecoverse/slicc-debian`
 
-The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.2.0-261128-df6d726's debian.erofs.
+The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's debian.erofs.
 
 [unkernel](https://github.com/pithings/unkernel)'s Debian 13.7 image, a
 read-only erofs file system (zstd), from the GitHub release
-`v0.2.0-261128-df6d726`, byte for byte. `@ai-ecoverse/slicc-linux` boots it as
+`v0.3.0-261211-8c60aa6`, byte for byte. `@ai-ecoverse/slicc-linux` boots it as
 the root of its Linux box (under an overlay, so the guest can write) to run
 dynamically linked glibc programs: an aarch64 ELF whose `PT_INTERP` is
 `/lib/ld-linux-aarch64.so.1`. It has apt and dpkg (`sudo` for root). Nothing in it is a slicc command.
@@ -13,7 +13,7 @@ dynamically linked glibc programs: an aarch64 ELF whose `PT_INTERP` is
 
 | Path | What |
 | --- | --- |
-| `rootfs/debian.erofs` | The image, 77,783,040 bytes (78 MB, 216 MB of files) |
+| `rootfs/debian.erofs` | The image, 77,791,232 bytes (78 MB, 216 MB of files) |
 | `THIRD-PARTY-NOTICES.md` | The image's packages, from its own package database |
 | `LICENSE` | What the image's licences are, and where the sources are |
 
@@ -23,11 +23,11 @@ dynamically linked glibc programs: an aarch64 ELF whose `PT_INTERP` is
 {
   "distro": "debian",
   "image": "rootfs/debian.erofs",
-  "abi": 4,
-  "base": "base-3d0b295ec4a7926a",
-  "id": "debian-13.7-d52108f96c62d403",
-  "size": 77783040,
-  "sha256": "220c005af53267f26ab23afe540ca1ae8416463012f9ed1b7de2d19f0e055ab9"
+  "abi": 7,
+  "base": "base-58433386540cfb09",
+  "id": "debian-13.7-f690ed220a14dcec",
+  "size": 77791232,
+  "sha256": "15c80aff5089bf6cbcd82964bcecafa1bea5086aa526170bcbd4974b947cdf78"
 }
 ```
 
