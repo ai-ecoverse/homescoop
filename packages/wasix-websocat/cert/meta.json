@@ -15,7 +15,7 @@
     "no subprocesses on WASIX (homescoop#689, 4.0.0-alpha3-2): `-s <port> cmd:…`, `ws-l:… exec:cat` and `sh-c:cat` exit non-zero with 'exec:, cmd: and sh-c: are not supported on WASIX', never 'panicked at'; --exec-after-listen exits non-zero with '--exec-after-listen is not supported on WASIX' without running the command; -x scripts calling execute(), execute_for_status() or system() exit non-zero (not 134) with 'subprocesses are not supported on WASIX' (homescoop#709, 4.0.0-alpha3-3)",
     "no exit or tailnet: a hostname fails with rc 21 (os error 44) and an outer address with rc 14 'Network unreachable', quickly (no hang)",
     "outer ws:// and wss:// through a kernel uplink (test/uplink.mjs, slicc-kernel's Node entry, users enforce, the uplink dials host-side echo servers; echo.test resolves through the uplink): two text messages and a ~3.9 MB binary message echo byte-equal over ws://; wss:// with -k echoes (the TLS handshake and framing, rustls); wss:// without -k refuses the throwaway CA with rc 8 (UnknownIssuer), nothing on stdout and no request at the server. websocat can't be given a CA, so the good case runs a copy of the wasm with the test CA's public key in place of ISRG Root X2's: a chain to it echoes without -k, while another CA, another host name, and the same chain against the unchanged wasm are refused with rc 8; a chain through a compromised emSign intermediate is refused for its key (CertDistrusted, 4.0.0-alpha3-9), with the public certificates that emSign and AAA Certificate Services issued for it, and with one from a CA in the root store; a refused uplink port is rc 14 (needs mio/0003), a name the uplink doesn't know rc 21; the servers see Host and SNI echo.test",
-    "cert/stress.mjs (4.0.0-alpha3-6, homescoop#1287): a mirror: server and 6 × websocat -b piping 16 MiB through it under SLICC_WASM_BACKTRACE=1: rc 0 and a byte-equal round trip (sha256) each time, the server still serving, 0 wasm traps in client and server; 0004 (the allocator refresh). The memory is logged, not checked: the package isn't sized (wasix-libc's dlmalloc doesn't use the initial pages)",
+    "cert/stress.mjs (4.0.0-alpha3-6, homescoop#1287): a mirror: server and 6 × websocat -b piping 16 MiB through it under SLICC_WASM_BACKTRACE=1: rc 0 and a byte-equal round trip (sha256) each time, the server still serving, 0 wasm traps in client and server; 0004 (the allocator refresh). 4.0.0-alpha3-9.1 (homescoop#1882): the server's memory and that of at least 4 of the 6 clients stays at the 64 MiB initial heap, so malloc uses it",
     "cert/exit-codes.mjs (4.0.0-alpha3-7, 0005; homescoop#696, #1023, #868) as cone: a second websocat -s on a port a server holds exits 15 with \"Address in use\" on stderr and nothing on stdout; readfile: of a missing file and writefile: into a 555 directory exit 16 with the open error on stderr; a refused connect exits 14 with \"Connection refused\" on stderr and stdout empty; a good round trip exits 0 with only its data on stdout; the first server keeps serving. 4.0.0-alpha3-5 fails 10 of its 14 assertions",
     "4.0.0-alpha3-8 (0006, homescoop#1421), cert/exit-codes.mjs: RUST_LOG=debug logs DEBUG lines to stderr while stdout stays the data, and RUST_LOG=off prints nothing on a failing readfile: (exit 16 kept); -7 fails both (its log level was fixed at INFO)",
     "cert/alloc-refresh.mjs (homescoop#1359, 0004), read on the host from the installed bin/websocat.wasm: it imports a shared memory and has bulk-memory memory.fill and memory.copy, and its code section has at least 32 sites of `i32.const 0; memory.grow 0; drop` (the allocator refresh's memory.grow(0), inlined where Rust allocates), each in a function that also reads memory.size (4.0.0-alpha3-6: 58 in 14 functions, -7: 68, -8: 67 in 17). The published 4.0.0-alpha3-5, without 0004, has 0 and fails it",
@@ -38,6 +38,14 @@
     }
   ],
   "negatives": [
+    {
+      "version": "4.0.0-alpha3-9",
+      "specs": [
+        "stress.mjs"
+      ],
+      "expect": "/the server stays in its 64 MiB initial heap: 1728 KiB/",
+      "why": "4.0.0-alpha3-9 has no initial heap: its libc's malloc couldn't use one (homescoop#1882)"
+    },
     {
       "version": "4.0.0-alpha3-8",
       "specs": [
