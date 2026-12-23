@@ -7,9 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
 import { createServer } from 'node:http';
 import { compare } from '../cert-kernel-floor.mjs';
+import { inPerlRange, perlRange, perlSeries } from '../check-exact-pins.mjs';
 
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..');
-const FILES = ['check-package-meta.mjs', 'shim-notice.mjs', 'read-recipe.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json'];
+const FILES = ['check-package-meta.mjs', 'check-exact-pins.mjs', 'shim-notice.mjs', 'read-recipe.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json'];
 const REPOSITORY = 'git+https://github.com/ai-ecoverse/homescoop.git';
 const LICENSE = 'Permission is hereby granted, free of charge, to any person obtaining a copy of this software.\n';
 
@@ -185,7 +186,7 @@ for (const [dir, lower] of [
   ['wasix-autoconf', ['>=1.44.0', '>=1.119.2', undefined]],
   ['wasix-automake', ['>=1.44.0', '>=1.119.2', undefined]],
 ]) {
-  test(`this checkout's ${dir} meets the highest floor of its exact dependencies and passes with no ENGINES_FLOOR_KNOWN entry`, async (t) => {
+  test(`this checkout's ${dir} meets the highest floor of its dependencies and passes with no ENGINES_FLOOR_KNOWN entry`, async (t) => {
     const own = checkoutManifest(dir);
     assert.doesNotMatch(readFileSync(join(scripts, 'check-package-meta.mjs'), 'utf8'), new RegExp(`\\['${dir}', \\{`));
     const { packages: published } = JSON.parse(readFileSync(join(scripts, 'cert-kernel-floor-snapshot.json'), 'utf8'));
@@ -196,13 +197,19 @@ for (const [dir, lower] of [
       const checkout = checkoutManifest(name.replace('@ai-ecoverse/', ''));
       tree[name.replace('@ai-ecoverse/', '')] = checkout;
       let engines = checkout.engines?.['slicc-kernel'];
-      if (pin !== checkout.version) {
+      let what = `its exact dependencies["${name}"] = "${pin}"`;
+      const range = perlRange(pin);
+      if (range) {
+        assert.ok(inPerlRange(checkout.version, pin), `${dir} takes ${name} from ${range.floor}: not this checkout's ${checkout.version}`);
+        what = `${name}@${checkout.version} (packages/wasix-perl/package/package.json), which its dependencies range takes`;
+        onNpm[`/${name.replace('/', '%2f')}`] = { name, versions: { [checkout.version]: checkout } };
+      } else if (pin !== checkout.version) {
         const known = published[name]?.versions[pin];
         assert.ok(known, `${dir} pins ${name} ${pin}: neither this checkout's ${checkout.version} nor a version in scripts/cert-kernel-floor-snapshot.json`);
         engines = known.engines;
         onNpm[`/${name.replace('/', '%2f')}/${pin}`] = { name, version: pin, ...(engines ? { engines: { 'slicc-kernel': engines } } : {}) };
       }
-      if (engines) floors.push({ name, pin, engines });
+      if (engines) floors.push({ what, engines });
     }
     const top = floors.sort((a, b) => compare(a.engines.slice(2), b.engines.slice(2))).at(-1);
     assert.ok(top, `${dir} pins a dependency with a kernel floor`);
@@ -227,7 +234,7 @@ for (const [dir, lower] of [
     for (const engines of lower) {
       const bad = await run(fixture(t, { ...tree, [dir]: { ...own, engines: engines ? { 'slicc-kernel': engines } : undefined } }), args, env);
       assert.equal(bad.status, 1, `${engines}: ${bad.stdout}${bad.stderr}`);
-      assert.ok(bad.stderr.includes(`is below "${top.engines}", the floor of its exact dependencies["${top.name}"] = "${top.pin}"`), bad.stderr);
+      assert.ok(bad.stderr.includes(`is below "${top.engines}", the floor of ${top.what}`), bad.stderr);
     }
   });
 }
@@ -315,6 +322,51 @@ test('--npm reads the deferred pins: a wasix-autoconf 2.72.0-12 that ENGINES_FLO
   assert.match(r.stdout, /^package-meta: known: wasix-autoconf 2\.72\.0-12 \(homescoop#2441\): .*is below ">=1\.120\.0", the floor of its exact dependencies\["@ai-ecoverse\/wasix-perl"\] = "5\.42\.0-22" \(npm\)/m);
   assert.match(r.stdout, /^package-meta: PASS 1 packages: .*, 2 known violation\(s\) listed in ENGINES_FLOOR_KNOWN$/m);
   assert.deepEqual(npm.seen, ['/@ai-ecoverse%2fwasix-perl/5.42.0-22']);
+});
+
+test('a wasix-perl range: the highest floor among the perls it takes today counts, in this checkout and on npm (NEGATIVE: the check skipped every range)', async (t) => {
+  const PERL = '@ai-ecoverse/wasix-perl';
+  const perl = (version, floor) => ({ name: PERL, version, ...(floor && { engines: { 'slicc-kernel': floor } }) });
+  const autoconf = (floor) => ({ name: '@ai-ecoverse/wasix-autoconf', version: '2.73.0-2', ...(floor && { engines: { 'slicc-kernel': floor } }), dependencies: { [PERL]: perlSeries('5.42.3-1') } });
+  const repo = (floor, here) => fixture(t, { 'wasix-autoconf': autoconf(floor), 'wasix-perl': here });
+  const packument = (...perls) => registry(t, { '/@ai-ecoverse%2fwasix-perl': { name: PERL, versions: Object.fromEntries(perls.map((p) => [p.version, p])) } });
+  const check = (root, npm) => run(root, ['--engines-floor', ...(npm ? ['--npm'] : []), 'wasix-autoconf'], npm ? { npm_config_registry: npm.url } : {});
+  const old = perl('5.42.0-24', '>=1.300.0');
+  const lowest = perl('5.42.3-1', '>=1.120.0');
+  const later = perl('5.44.0-1', '>=1.206.0');
+
+  let r = await check(repo('>=1.120.0', later));
+  assert.equal(r.status, 1, r.stdout + r.stderr);
+  assert.match(r.stderr, /engines\.slicc-kernel ">=1\.120\.0" is below ">=1\.206\.0", the floor of @ai-ecoverse\/wasix-perl@5\.44\.0-1 \(packages\/wasix-perl\/package\/package\.json\), which its dependencies range takes: raise it to ">=1\.206\.0" or later/);
+
+  r = await check(repo('>=1.206.0', old));
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /^package-meta: deferred: wasix-autoconf: dependencies\["@ai-ecoverse\/wasix-perl"\] is a range, so the engines\.slicc-kernel floors of the published versions it takes are read from npm/m);
+
+  const npm = await packument(old, lowest, later, perl('5.42.4-1'), perl('5.46.0-1', '>=1.400.0'));
+  for (const here of [lowest, old]) {
+    r = await check(repo('>=1.120.0', here), npm);
+    assert.equal(r.status, 1, r.stdout + r.stderr);
+    assert.match(r.stderr, /is below ">=1\.206\.0", the floor of @ai-ecoverse\/wasix-perl@5\.44\.0-1 \(npm\)/);
+  }
+  r = await check(repo(undefined, lowest), npm);
+  assert.match(r.stderr, /engines\.slicc-kernel \(none\) is below ">=1\.206\.0"/);
+  r = await check(repo('1.206.0', lowest), npm);
+  assert.match(r.stderr, /engines\.slicc-kernel "1\.206\.0" is not a ">=X\.Y\.Z" floor to compare with @ai-ecoverse\/wasix-perl@5\.44\.0-1's ">=1\.206\.0"/);
+  r = await check(repo('>=1.206.0', lowest), npm);
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  assert.doesNotMatch(r.stdout, /deferred/);
+  assert.deepEqual([...new Set(npm.seen)], ['/@ai-ecoverse%2fwasix-perl'], 'one request for all versions');
+
+  r = await check(repo('>=1.206.0', old), await packument(old));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /its dependencies\["@ai-ecoverse\/wasix-perl"\] range takes no version that is in this checkout or on npm/);
+  r = await check(repo('>=1.206.0', lowest), await packument(perl('5.44.0-1', '^1.206.0')));
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /@ai-ecoverse\/wasix-perl@5\.44\.0-1 engines\.slicc-kernel "\^1\.206\.0" \(npm\) is not a ">=X\.Y\.Z" floor/);
+  r = await check(repo('>=1.206.0', lowest), { url: 'http://127.0.0.1:9/' });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /cannot read which @ai-ecoverse\/wasix-perl its dependencies range takes: GET http:\/\/127\.0\.0\.1:9\/@ai-ecoverse%2fwasix-perl: /);
 });
 
 test('--manifest checks the built package.json in place of the checkout\'s', async (t) => {

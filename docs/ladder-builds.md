@@ -819,7 +819,9 @@ npm for each built package, runs the full check on the built tarball's
 package.json: `check-package-meta.mjs --engines-floor --npm <pkg> --manifest
 <package.json>` reads each other pin's floor from that version's npm manifest
 (`npm_config_registry`, or registry.npmjs.org), once per version per run, and
-fails when it can't. Ranges aren't compared
+fails when it can't. The wasix-perl range of wasix-autoconf and wasix-automake
+is compared with the highest floor among the perls it takes today: this
+checkout's, and with `--npm` every published one. Other ranges aren't compared
 (py-* packages and wasm-emscripten take wasix-python as `>=X.Y.Z-N <…`), since
 npm installs the newest match. Today's violations are listed in
 `ENGINES_FLOOR_KNOWN`, each at its exact version and dependencies
