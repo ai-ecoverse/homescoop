@@ -137,3 +137,13 @@ By hand, on slicc-kernel 1.216.3's Node entry, 5.42.0-24 also fails these rows, 
 - **alternatives:** the pattern matches 56 of the 100 words.
 - **strftime:** both hours are `EST` when the clock goes back.
 - **pairs:** `Can't use an undefined value as an ARRAY reference`.
+
+## 5.44.0-1: Perl 5.44, PERL5LIB and %ENV (homescoop#2848; 2026-12-23)
+
+cert/meta.json's `negatives` runs four specs against the published 5.42.3-1 on CI:
+- **`fixes.mjs`** fails at its first row, the versions: CPAN 2.38, CPAN::Meta::YAML 0.020, File::Path 2.18, JSON::PP 4.16, Module::Load 0.36, Net::FTP 3.15, Pod::Text v6.0.2, Storable 3.37_01 and zlib 1.3.2. The spec stops there on purpose, so no other row runs on the old modules.
+- **`changes.mjs`** fails in all its rows: `goto names words classes order named unicode`.
+- **`library.mjs`** fails at `the perl command sets no environment`. By hand on slicc-kernel 1.216.3's Node entry, 5.42.3-1 with a `PERL5LIB` of the user's stops with `Can't locate strict.pm in @INC`, and so does `perl -T`.
+- **`child-env.mjs`** fails for every command that goes through a shell: backticks, `open`, `exec` and `system` with a shell character get `,before,${HS_GONE-unset},kept` instead of `new,after,unset,kept`.
+
+`cpan.mjs` fails on 5.42.3-1 too: local::lib's own `t/shell.t` fails 14 of 48 tests because of `%ENV`, so `cpan` stops before it installs anything. It isn't in `negatives`, because `child-env.mjs` already proves the cause.

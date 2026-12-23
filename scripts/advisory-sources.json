@@ -555,6 +555,29 @@
         "openssl": ["3.6.4", "CVE-2026-124709"]
       }
     },
+    "CPAN": {
+      "osv": {
+        "https://github.com/andk/cpanpm": ["2.34", "CVE-2023-31484"]
+      }
+    },
+    "CPAN::Meta::YAML": {
+      "osv": {
+        "https://github.com/perl-toolchain-gang/cpan-meta-yaml": ["0.020", "CVE-2026-148636"]
+      },
+      "debian": {
+        "libcpan-meta-yaml-perl": ["0.020", "CVE-2026-148636"]
+      }
+    },
+    "File::Path": {
+      "osv": {
+        "https://github.com/jkeenan/file-path": ["2.18", "CVE-2026-139841"]
+      }
+    },
+    "Module::Load": {
+      "osv": {
+        "https://github.com/jib/module-load": ["0.36", "CVE-2026-151128"]
+      }
+    },
     "perl-version": {
       "osv": {
         "https://github.com/perl/perl5": ["5.45.5", "CVE-2026-148636"]
@@ -862,6 +885,9 @@
     "libgpg-error": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "npth": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "libassuan": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "JSON::PP": "only Debian has its CVEs, and it writes 4.19 as 4.19000, which counts as newer than ours",
+    "Net::FTP": "OSV has libnet's CVEs only under perl's own repository, by perl's versions",
+    "Pod::Text": "OSV has podlators' CVEs only under perl's own repository, by perl's versions",
     "arsv/perl-cross": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "vi/websocat": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "pulseaudio/webrtc-audio-processing": "no advisory exists for it in OSV, NVD or Debian's tracker",

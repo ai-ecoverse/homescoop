@@ -18,6 +18,8 @@ if find "$EMSCRIPTEN_TREE" -name '*.rej' -o -name '*.orig' | grep -q .; then
 fi
 export EM_CONFIG="$EMSCRIPTEN_TREE_CONFIG"
 unset EM_CACHE
+export HOMESCOOP_EMSCRIPTEN_6=1
+export ac_cv_host=wasm32-unknown-emscripten
 export PATH="$EMSCRIPTEN_TREE:$PATH"
 for em6_tool in emcc em++ emar emconfigure emmake emcmake; do
   [[ "$(command -v "$em6_tool")" == "$EMSCRIPTEN_TREE/$em6_tool" ]] || {
