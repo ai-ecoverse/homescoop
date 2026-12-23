@@ -151,3 +151,27 @@ test('a dashed upstream takes -1 … -9 and then -9.N; -10 is refused because it
   assert.equal(moved.status, 0, moved.stderr);
   assert.match(moved.after, /"version": "7\.1\.2-35-1"/);
 });
+
+test('websocat goes from 4.0.0-alpha3-9 to 4.0.0-stable.1, stays on -stable.N, and is back to -1 with 4.0.1 (#2965)', () => {
+  const write = (recipe, version, upstream) => check(recipe, xxdPkg(version, upstream), ['--write']);
+  const final = write('4.0.0', '4.0.0-alpha3-9', '4.0.0-alpha3');
+  assert.equal(final.status, 0, final.stderr);
+  assert.equal(final.stdout, '4.0.0-stable.1\n');
+  assert.equal(final.after, xxdPkg('4.0.0-stable.1', '4.0.0'));
+  for (const v of ['4.0.0-stable.1', '4.0.0-stable.10']) {
+    const same = check('4.0.0', xxdPkg(v, '4.0.0'));
+    assert.deepEqual([same.status, same.stdout], [0, `${v}\n`], same.stderr);
+  }
+  assert.equal(write('4.0.1', '4.0.0-stable.3', '4.0.0').stdout, '4.0.1-1\n');
+  assert.equal(write('4.0.0-beta1', '4.0.0-alpha3-9', '4.0.0-alpha3').stdout, '4.0.0-beta1-1\n');
+  assert.equal(write('9.2.1192', '9.2.1186-4', '9.2.1186').stdout, '9.2.1192-1\n', 'every other package stays at X.Y.Z-N');
+});
+
+test('a prerelease that would sort below the one we ship, such as alpha10 after alpha3, is refused and writes nothing (#2965)', () => {
+  for (const [recipe, version, upstream] of [['4.0.0-alpha10', '4.0.0-alpha3-9', '4.0.0-alpha3'], ['7.1.2-100', '7.1.2-38-2', '7.1.2-38']]) {
+    const r = check(recipe, xxdPkg(version, upstream), ['--write']);
+    assert.equal(r.status, 1, r.stdout);
+    assert.match(r.stderr, new RegExp(`${recipe}-1 would sort below ${version}`));
+    assert.equal(r.after, xxdPkg(version, upstream));
+  }
+});
