@@ -34,7 +34,7 @@ try {
   const digest = (version) => execFileSync(join(work, 'host/zig'), ['run', '--dep', 'prebuilt', `-Mroot=${join(root, 'packages/wasi-zig/prebuilt-files.zig')}`, `-Mprebuilt=${join(work, 'prebuilt.zig')}`,
     '--cache-dir', join(work, 'lc'), '--global-cache-dir', join(work, 'gc'), '--', 'digest', lib, join(work, 'check'), 'prebuilt/tools/maker.files', version], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
   check(list[1] === 'prebuilt/tools/maker.wasm' && list.includes('compiler/Maker.zig') && list.includes('std/std.zig'), `maker.files lists maker.wasm and its ${list.length - 2} source files`);
-  check(digest(v) === list[0], `for zig ${v}, the package's maker matches its sources (${list[0]})`);
+  check(digest(v) === list[0], `for zig ${v} the package's maker matches its sources (${list[0]})`);
   const [major, minor, patchLevel] = v.split('.').map(Number);
   for (const other of [`${major}.${minor}.${patchLevel + 1}`, `${major}.${minor + 1}.0`, '0.16.0']) check(digest(other) !== list[0], `zig ${other} doesn't take it`);
   appendFileSync(join(lib, 'std/std.zig'), '\n');

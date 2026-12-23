@@ -39,8 +39,8 @@
 +) !Cache.HexDigest {
 +    var cache: Cache = .{ .gpa = arena, .io = io, .manifest_dir = manifest_dir, .cwd = cwd };
 +    cache.addPrefix(zig_lib);
-+    cache.hash.addBytes("homescoop prebuilt");
-+    cache.hash.addBytes(version);
++    cache.hash.hasher.update("homescoop prebuilt ");
++    cache.hash.hasher.update(version);
 +    var man = cache.obtain();
 +    defer man.deinit();
 +    var it = std.mem.tokenizeScalar(u8, files, '\n');

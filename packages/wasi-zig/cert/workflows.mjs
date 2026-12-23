@@ -147,7 +147,7 @@ export default async function (ctx) {
     }
   };
 
-  let r = await run(['mkdir', '-p', `${R}/hello`, `${R}/noinit`, `${R}/my-app.2`, `${R}/stale`], { cwd: R });
+  let r = await run(['mkdir', '-p', `${R}/hello`, `${R}/noinit`, `${R}/my-app.2`, `${R}/stale`, `${R}/guard`], { cwd: R });
   assert.equal(r.status, 0, out(r));
   r = await detached('init', 'zig init', `${R}/hello`);
   assert.equal(r.status, 0, `zig init: ${out(r)}`);
@@ -161,11 +161,6 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `#2715 bash cd my-app.2, then zig init --minimal: ${out(r)}`);
   const mini = (await read('home/zw/my-app.2/build.zig.zon')) ?? '';
   assert.match(mini, /\.name = \.my_app_2,/, `#2715 after bash's cd, the name is the new directory's, made a Zig name as upstream does (my-app.2 is my_app_2): ${named(mini)}`);
-
-  r = await detached('initstale', 'env PWD=/home/zw/hello zig init --minimal', `${R}/stale`);
-  assert.equal(r.status, 0, `#2715 control: zig init --minimal with a stale PWD: ${out(r)}`);
-  const stale = (await read('home/zw/stale/build.zig.zon')) ?? '';
-  assert.match(stale, /\.name = \.foo,/, `#2715 control: a PWD that names another directory than . is not taken, so zig init keeps upstream's fallback name, foo, not hello: ${named(stale)}`);
 
   const erin = await addUser({ name: 'erin' });
   for (const { who, uid, H, user } of [{ who: 'root', uid: 0, H: R }, { who: 'erin', uid: erin.uid, H: '/home/erin', user: 'erin' }]) {
@@ -197,7 +192,7 @@ export default async function (ctx) {
     r = await k('link', '(cd decoy/deep && zig build run)', H);
     assert.equal(r.stderr, 'word kit\nin deep\nfile word.txt\n', `#2725 ${who}: through a symlink, the parents are the real directory's, as on Linux, not decoy/build.zig: ${out(r)}`);
     r = await k('substale', `env PWD=${D} zig build`, `${H}/nobuild`);
-    assert.equal(r.status, 1, `#2725 ${who} control: a PWD that names another directory than . is not taken: ${out(r)}`);
+    assert.equal(r.status, 1, `#2725 ${who} control: a stale PWD that names a project is not taken: ${out(r)}`);
     assert.match(r.stderr, /no build\.zig file found, in the current directory or any parent directories/, `#2725 ${who} control: and zig build says so, as before: ${out(r)}`);
 
     r = await k('dep', 'zig init --minimal', `${H}/dep_kit`);
@@ -213,12 +208,22 @@ export default async function (ctx) {
     r = await k('fetchstale', `env PWD=${H}/fetch-kit.2 zig fetch --save ../dep_kit`, `${H}/fetch-stale`);
     assert.equal(r.status, 0, `#2725 ${who} control: zig fetch --save with a stale PWD: ${out(r)}`);
     const unnamed = (await read(`${H}/fetch-stale/build.zig.zon`)) ?? '';
-    assert.match(unnamed, /\.name = \.foo,/, `#2725 ${who} control: a PWD that names another directory keeps upstream's fallback name, foo: ${named(unnamed)}`);
+    assert.match(unnamed, /\.name = \.fetch_stale,/, `#2725 ${who} control: the new build.zig.zon has the real directory's name, not the stale PWD's: ${named(unnamed)}`);
   }
+
+  r = await detached('initstale', 'env PWD=/home/zw/hello zig init --minimal', `${R}/stale`);
+  assert.equal(r.status, 0, `#2715 zig init --minimal with a stale PWD: ${out(r)}`);
+  const stale = (await read('home/zw/stale/build.zig.zon')) ?? '';
+  assert.match(stale, /\.name = \.stale,/, `#2715 a stale PWD doesn't matter: the name is the real directory's, as on Linux: ${named(stale)}`);
+
+  r = await detached('initguard', `(cd guard && env PWD=${R}/hello ${LIB}/prebuilt/tools/maker.wasm init --zig-lib=${LIB} --zig=zig --global-cache=${R}/.cache/zig --seed=0x1 --minimal)`, R);
+  assert.equal(r.status, 0, `#2715 control: maker itself with a stale PWD: ${out(r)}`);
+  const guard = (await read('home/zw/guard/build.zig.zon')) ?? '';
+  assert.match(guard, /\.name = \.foo,/, `#2715 control: maker doesn't take a PWD that names another directory than ., and keeps upstream's fallback name, foo: ${named(guard)}`);
 
   r = await hidden(`${LIB}/init`, 'noinit', 'zig init', `${R}/noinit`);
   assert.notEqual(r.status, 0, `control: without ZIG_LIB_DIR's init/, zig init fails: ${out(r)}`);
-  assert.match(r.stderr, /unable to open zig project template directory '\/node_modules\/@ai-ecoverse\/wasi-zig\/lib\/init'/, `control: zig init looks for its templates in ZIG_LIB_DIR (the package's lib/): ${out(r)}`);
+  assert.match(r.stderr, /unable to open zig project template directory \/node_modules\/@ai-ecoverse\/wasi-zig\/lib\/init: FileNotFound/, `control: zig init looks for its templates in ZIG_LIB_DIR (the package's lib/): ${out(r)}`);
   assert.ok(!(await read('home/zw/noinit/build.zig')), 'control: and writes nothing');
 
   r = await detached('build', 'zig build', `${R}/hello`);
