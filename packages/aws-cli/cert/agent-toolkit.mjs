@@ -54,7 +54,7 @@ export default async function (ctx) {
   const skillText = () => ok(ctx, 'cat ~/.claude/skills/cert-skill/SKILL.md ~/.cursor/skills/cert-skill/SKILL.md ~/.agents/skills/cert-skill/SKILL.md').then((r) => r.stdout);
 
   const first = await configure('--yes');
-  assert.match(first, /Automatic skill updates enabled\./, first);
+  assert.match(first, /Automatic skill updates enabled\./, `the first run turns automatic updates on:\n${first}`);
   assert.equal((first.match(/: hook installed$/gm) ?? []).length, 3, first);
   assert.deepEqual(await hooks(), installed, 'the three agents get the hook, and the user\'s own hook and settings stay');
   assert.equal(await autoUpdate(), true);
