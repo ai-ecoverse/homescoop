@@ -6,6 +6,11 @@ const COUNT = 200;
 const TEXT = 'curve 448';
 const LIST = 'gpg --batch --with-colons --with-keygrip -K 2>/dev/null';
 const RESTORED = [2, 3, 0x40].map((first) => ({ name: `ed448-${first}`, first }));
+const X25519 = {
+  grip: 'CD21175D39E6DBDDEFC1FDBBBDE55E02629E94A9',
+  secret: 'Key: (private-key (ecc (curve ietf25)(q #03FB77113CB156C0DABF4EBB9BD5C8EFC5C1F1CD816F7CC2AB847ED3885BE60A#)\n (d #F8EC30C457636DE1A48E29D9AECB0B450CA6B9FBDF6D889E1CE412FC2A5CE453#)))\n',
+  pub: 'xioGayxQWBsAAAAg25m7WRG+Ndxr6hmU2SWx2NZYzlMwCx4m7fKOC5HKCf20GngyNTUxOSB2NiA8djZAZXhhbXBsZS5vcmc+wrAGExsIAAAAYSIhBqb/jA4LLHWpc9sHsyXZHH1/ABDRpXuTGSxMTuET+CJsBQJrLFBYGxSAAAAAAAQADm1hbnUyLDIuNSsxLjEyLDAsMAIbAwULCQgHAgIiAgYVCgkICwICFgACHgcCF4AAAAAAZLMAzyK2pYcnHdJcv2aLiqTiReBkRrjcRAXSE2qZtOLf1Jr9XdDNZx4Nt+Fh+eEaWc6ZhTSRz+hBfrCXAPpY3qALBM4qBmssULoZAAAAIAP7dxE8sVbA2r9Ou5vVyO/FwfHNgW98wquEftOIW+YKwpcGGBsIAAAASCIhBqb/jA4LLHWpc9sHsyXZHH1/ABDRpXuTGSxMTuET+CJsBQJrLFC6GxSAAAAAAAQADm1hbnUyLDIuNSsxLjEyLDAsMAIbDAAAAACeNQDNsNzIkoXjnJnOJfKz5P6wcd0QJRwr43BKMil9FoEnT4kx5Tz89UtgHktq8e+FEk636TGT9JNDFj1sN+ACsGYN',
+};
 const gpg = 'gpg --batch --yes --no-tty --trust-model always --pinentry-mode loopback --passphrase ""';
 const block = (i) => ['Key-Type: eddsa', 'Key-Curve: ed448', 'Key-Usage: sign,cert', 'Subkey-Type: ecdh', 'Subkey-Curve: cv448', 'Subkey-Usage: encrypt', `Name-Real: made ${i}`, `Name-Email: made${i}@example.org`, 'Expire-Date: 0', '%commit'];
 
@@ -71,8 +76,28 @@ export default async function curve448(ctx) {
     await again.ok('gpgconf --kill gpg-agent');
     await v.old();
     await sign(`back on ${PREVIOUS}, it`);
-    await again.ok('gpgconf --kill gpg-agent; rm -rf $GNUPGHOME ~/*.key ~/s ~/t');
-    console.log(`curve448: ${v.upstream} and then ${PREVIOUS} again find ${COUNT} ed448 and ${COUNT} cv448 keys made by ${PREVIOUS}, and use the ${special.length} whose public keys start with 02, 03 or 40; restored ed448 keys of that kind work, too`);
+    await again.ok('gpgconf --kill gpg-agent; rm -rf $GNUPGHOME ~/*.key ~/s');
+
+    const six = shell(ctx, user, `${user.home}/six`);
+    const v6 = `${gpg} --allow-9980`;
+    const read = () => six.sh(`${v6} -o - -d ~/six.gpg; r=$?; gpgconf --kill gpg-agent; exit $r`);
+    const reads = async (what) => {
+      const r = await read();
+      assert.deepEqual([r.status, r.stdout], [0, TEXT], `${what} decrypts with a v6 X25519 key whose public key starts with 03: ${r.stderr}`);
+    };
+    await v.now();
+    await six.ok('mkdir -m 700 $GNUPGHOME $GNUPGHOME/private-keys-v1.d');
+    await ctx.write(`${user.home}/six.pub`, Buffer.from(X25519.pub, 'base64'));
+    await ctx.write(`${user.home}/six.key`, X25519.secret);
+    await six.ok(`install -m 600 ~/six.key $GNUPGHOME/private-keys-v1.d/${X25519.grip}.key && ${v6} --import ~/six.pub 2>/dev/null && ${v6} -r v6@example.org -o ~/six.gpg -e ~/t`);
+    await reads(v.upstream);
+    await v.old();
+    const refused = await read();
+    assert.deepEqual([refused.status, /error computing keygrip/.test(refused.stderr)], [2, true], `${PREVIOUS}, with libgcrypt 1.12.4, can't use that key: ${refused.stderr}`);
+    await v.now();
+    await reads(`${v.upstream} again`);
+    await six.ok('rm -rf $GNUPGHOME ~/six.* ~/t');
+    console.log(`curve448: ${v.upstream} and then ${PREVIOUS} again find ${COUNT} ed448 and ${COUNT} cv448 keys made by ${PREVIOUS}, and use the ${special.length} whose public keys start with 02, 03 or 40; restored ed448 keys of that kind work, too; a v6 X25519 key that starts with 03 works, except back on ${PREVIOUS}`);
   } finally {
     await v.now();
   }
