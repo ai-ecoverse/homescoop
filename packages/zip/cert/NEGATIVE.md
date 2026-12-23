@@ -228,7 +228,7 @@ macOS's unzip 6.0 without Debian's `29` does the same on that archive ("reported
 
 `unzip-ubuntu-cve-2021-4217.patch` is the fix from Ubuntu's unzip 6.0-29ubuntu1. The `cert` job runs `hostile.mjs` on the published 3.0.0-12, which fails at the first new case:
 
-- **An entry with a Unicode Path and no name.** 3.0.0-12 takes the checksum of the missing name from address 0, finds an empty string there and lists the entry as `uni.txt`. A native unzip crashes. 3.0.0-13 leaves the field out.
+- **An entry with a Unicode Path and no name.** 3.0.0-12 takes the checksum of the missing name from address 0, finds an empty string there and lists the entry as `uni.txt`. On other systems that is the crash the CVE describes. 3.0.0-13 leaves the field out.
 - **An extra field longer than the file.** 3.0.0-12 goes on with memory it never filled: `unzip -t` says `t.txt OK` and then ends with rc 51. 3.0.0-13 says `bad extra field length (central)`, rc 2.
 
 zip and unzip are built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. `libc.mjs` fails on 3.0.0-12 with `musl-qsort: FAIL bin/zip.wasm: … current qsort 0 time(s), want 1`.
