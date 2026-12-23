@@ -102,3 +102,7 @@ musl-regcomp: FAIL file.wasm: musl current regcomp 0 time(s), want 1; Emscripten
 `cert/regex.mjs` passes on both. It guards regex tests that must not change, so it has no `negatives` row.
 
 `cert/compressed.mjs` against 5.48.0-1 is a `negatives` row in `cert/meta.json`. The `file -z` rows pass there, and the last one fails: THIRD-PARTY-NOTICES.md names liblzma 5.8.4, not 5.8.5. wasm-bzip2 1.0.8-7 has the same `libbz2.a` as 1.0.8-4, byte for byte.
+
+## 5.48.0-3: a current Emscripten and libc (2026-12-23)
+
+file is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 5.48.0-2, which fails with `musl-qsort: FAIL bin/file.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.

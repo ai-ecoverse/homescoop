@@ -4,6 +4,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe file
+source "$ROOT/scripts/emscripten-6-env.sh" file "$WORK/file-em"
 
 TB="$WORK/file-$VER.tar.gz"
 SRC="$WORK/file-$VER"
@@ -53,7 +54,7 @@ if [[ ! -f "$SRC/src/file" && ! -f "$SRC/src/file.js" || -n "${FORCE:-}" ]]; the
         tar xzf "$NTB" -C "$NF_ROOT/src"
         (
           cd "$NF_ROOT/src/file-$VER"
-          ./configure --disable-shared --enable-static --prefix="$NF_ROOT/prefix"
+          env -u ac_cv_host ./configure --disable-shared --enable-static --prefix="$NF_ROOT/prefix"
           make -j"${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
           make install
         )
@@ -90,6 +91,8 @@ test -f "$MGC"
 mkdir -p "$HOMESCOOP_PKG/package/share/misc"
 cp "$MGC" "$HOMESCOOP_PKG/package/share/misc/magic.mgc"
 
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG/package/bin/file.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "file.wasm and lib/libmagic.a statically link the following."
 ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
