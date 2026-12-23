@@ -26,13 +26,15 @@ export default async function (ctx) {
     assert.ok((await jq(what, ['tojson', FILE])) === `${JSON.stringify(text)}\n`, `${what}: tojson`);
     assert.equal(await jq(what, ['(tojson|fromjson) == .', FILE]), 'true\n', `${what}: tojson, fromjson and ==`);
     assert.equal(await jq(what, ['[., .] | sort | length', FILE]), '2\n', `${what}: sort`);
-    assert.equal(await jq(what, ['delpaths([[]])', FILE]), 'null\n', `${what}: delpaths`);
+    assert.equal(await jq(what, ['. as $x | tojson | fromjson | contains($x)', FILE]), 'true\n', `${what}: contains`);
+    assert.equal(await jq(what, ['last(paths) as $p | getpath($p) == (delpaths([$p]) | getpath($p))', FILE]), 'false\n', `${what}: getpath and delpaths of the deepest value`);
   }
+  assert.equal(await jq('objects merged', ['(. * (tojson | fromjson)) == .', FILE]), 'true\n');
   for (const { what, text, column } of OVER) {
     await write(FILE.slice(1), `${text}\n`);
     const r = await run(['jq', '.', FILE]);
     assert.equal(r.stderr, `jq: parse error: Exceeds depth limit for parsing at line 1, column ${column}\n`, `${what}: jq's own error`);
     assert.equal(r.status, 5, `${what}: rc`);
   }
-  console.log(`deep: ${TEXTS.map((t) => t.what).join(' and ')} are read, printed, converted with tojson and fromjson, compared and sorted; deeper files are jq's own parse error`);
+  console.log(`deep: ${TEXTS.map((t) => t.what).join(' and ')} are read, printed, converted with tojson and fromjson, compared, sorted, searched and merged; deeper files are jq's own parse error`);
 }

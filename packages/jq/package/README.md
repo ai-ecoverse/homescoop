@@ -8,4 +8,4 @@ pnpm add -g @ai-ecoverse/wasm-jq
 echo '{"a":1}' | jq '.a'
 ```
 
-It handles JSON nested up to 1,800 levels (upstream: 10,000); a deeper file ends in jq's own error.
+It handles JSON nested up to 1,800 levels (upstream: 10,000), fewer in Safari-based apps; a deeper file ends in an error.
