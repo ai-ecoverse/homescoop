@@ -11,6 +11,17 @@
     "pkgconf 3: --variable over several modules, PKG_CONFIG_<MODULE>_<VAR>, --newlines, Conflicts enforced",
     "pkgconf 3 traversal depth (cert/depth.mjs, 3.0.9-2, homescoop#532): a 260-level Requires chain gives exactly 256 levels of --libs and --cflags by default, exit 0, nothing on stderr; --maximum-traverse-depth=-1, =300 and PKG_CONFIG_MAXIMUM_TRAVERSE_DEPTH=-1 give all 260. 2.5.1-1 gives all 260 by default (NEGATIVE.md)",
     "pkgconf 3.0.11 GHSA-qcp5-98c5-hvh7 (cert/requires-path.mjs, homescoop#2208): a path in Requires or Requires.private is refused, exit 1 and nothing on stdout, with \"Package '<path>', required by '<module>', not found\" on stderr (a .pc requiring itself by absolute path, ../outside/hidden, ${pcfiledir}/../outside/hidden.pc, /alias ./alias; --exists fails silently), while a path on the command line still loads (--cflags /home/pr/outside/hidden.pc hidden-sibling, --modversion). 3.0.10-1 follows every path (NEGATIVE.md)",
-    "pkgconf 3.0.11 GHSA-fr7f-m8jv-4qcm (cert/selfref.mjs, homescoop#2208): a variable redefined as 64 copies of itself grows once, to 1024 characters, and every further such line is refused with \"warning: variable 'x' could not be redefined in terms of itself (the limit is 64KB), keeping its previous definition\" under --validate (2 of upstream's 3 lines, 11 of 12); --variable=x and --cflags give the 1024 characters. 3.0.10-1 truncates x at 64KB (NEGATIVE.md)"
+    "pkgconf 3.0.11 GHSA-fr7f-m8jv-4qcm (cert/selfref.mjs, homescoop#2208): a variable redefined as 64 copies of itself grows once, to 1024 characters, and every further such line is refused with \"warning: variable 'x' could not be redefined in terms of itself (the limit is 64KB), keeping its previous definition\" under --validate (2 of upstream's 3 lines, 11 of 12); --variable=x and --cflags give the 1024 characters. 3.0.10-1 truncates x at 64KB (NEGATIVE.md)",
+    "cert/libc.mjs (3.0.11-2): THIRD-PARTY-NOTICES.md names Emscripten 6.0.9, whose libc the package links; --cflags --libs through Requires, --list-all, --print-requires and a version that is too old"
+  ],
+  "negatives": [
+    {
+      "version": "3.0.11-1",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/THIRD-PARTY-NOTICES.md names Emscripten 4\\.0\\.23, not 6\\.0\\.9/",
+      "why": "3.0.11-2 is built with a current Emscripten and libc"
+    }
   ]
 }

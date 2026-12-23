@@ -76,3 +76,7 @@ With `--soft`, row by row on 3.0.10-1:
 | `--cflags` | `-DX=` and the 1024 characters | an empty line |
 
 `alias` comes last in requires-path.mjs, so a run without `--soft` stops before it on a version without the fix.
+
+## 3.0.11-2: a current Emscripten and libc (2026-12-23)
+
+pkgconf is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 3.0.11-1, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.
