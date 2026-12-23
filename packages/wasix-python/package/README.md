@@ -2,6 +2,13 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-9
+
+- **`os.execv`, `os.execl`, `os.execvp` and `os.execlp` pass your environment on**, with what you set, changed or deleted in `os.environ`. Before, the new program got the environment Python had started with, so changes were lost and a deleted variable came back. With `PYTHON_FORK=true` the same goes for `os.spawnv`, `os.spawnl`, `os.spawnvp` and `os.spawnlp`.
+- **After `os.environ.clear()`, a new program starts with an empty environment.** Before, `subprocess` without `env=`, `os.popen` and the calls above brought the whole old one back.
+- **Security fixes for full-text search in `sqlite3`.** SQLite's FTS5 takes upstream's fixes for CVE-2026-152923, CVE-2026-154739, CVE-2026-154740, CVE-2026-154741 and CVE-2026-154742. No SQLite release has them yet.
+- **`readline` uses ncurses 6.6.** It fixes CVE-2025-6141, which the ncurses 6.5 in earlier releases wasn't exposed to as we build it.
+
 ## Since 3.15.3-8
 
 **Security updates for three built-in libraries:** `sqlite3` (3.55.0), `lzma` (xz 5.8.5), and `zlib` and `gzip` (zlib 1.4). Databases and compressed files from earlier releases work as before, and the other way round.
@@ -152,9 +159,9 @@ Use `subprocess.Popen(..., start_new_session=True)` for a new session, `process_
 
 ## Features
 
-- PIE dynamic-main (`dylink.0`) on wasix-sysroot 2025.9.30-48's `sysroot-ehpic` (-47 in 3.15.3-6 and -7, -45 in 3.15.2-2 through 3.15.3-5, -44 in 3.15.0-9 through 3.15.2-1, -40 in 3.15.0-5 to -8, -38 in 3.15.0-1 to -3, -39 in -4, -34 up to 3.14.2-28) (legacy wasm EH), SOABI `cpython-315-wasm32-wasix` (3.14.2-N: `cpython-314-wasm32-wasix`); native side modules (py-numpy, py-scipy, py-pandas, …) load by `dlopen`
+- PIE dynamic-main (`dylink.0`) on wasix-sysroot 2025.9.30-49's `sysroot-ehpic` (-48 in 3.15.3-8, -47 in 3.15.3-6 and -7, -45 in 3.15.2-2 through 3.15.3-5, -44 in 3.15.0-9 through 3.15.2-1, -40 in 3.15.0-5 to -8, -38 in 3.15.0-1 to -3, -39 in -4, -34 up to 3.14.2-28) (legacy wasm EH), SOABI `cpython-315-wasm32-wasix` (3.14.2-N: `cpython-314-wasm32-wasix`); native side modules (py-numpy, py-scipy, py-pandas, …) load by `dlopen`
 - **File modes** (3.14.2-12, on slicc-kernel ≥ 1.35.1; older kernels keep the no-op modes): `os.umask`, `open()`/`os.mkdir` create modes, `os.chmod`, `tempfile.mkstemp` 600 / `mkdtemp` 700, pip console scripts 755
-- Built in: `ssl`/`hashlib` (OpenSSL 3.5.10, `@ai-ecoverse/wasix-openssl`), `zlib` 1.4, `bz2`, `lzma` (xz 5.8.5), `sqlite3` (3.55.0; FTS5, JSON, math, R*Tree; no WAL, no extensions), `readline` 8.3 (ncurses 6.5 terminfo compiled in: xterm, screen, tmux, vt100, linux), `ctypes` / `_ctypes` (wasix-org/libffi; needs slicc-kernel#306 step 1 for `call_dynamic` + `closure_{allocate,free}`), `mmap`, `fcntl`, `termios`, `resource`, `pwd`, `grp`, `select`
+- Built in: `ssl`/`hashlib` (OpenSSL 3.5.10, `@ai-ecoverse/wasix-openssl`), `zlib` 1.4, `bz2`, `lzma` (xz 5.8.5), `sqlite3` (3.55.0; FTS5, JSON, math, R*Tree; no WAL, no extensions), `readline` 8.3 (ncurses 6.6 terminfo compiled in: xterm, screen, tmux, vt100, linux), `ctypes` / `_ctypes` (wasix-org/libffi; needs slicc-kernel#306 step 1 for `call_dynamic` + `closure_{allocate,free}`), `mmap`, `fcntl`, `termios`, `resource`, `pwd`, `grp`, `select`
 - Two binaries (since 3.14.2-25): the default has no `fork`/`vfork`; `PYTHON_FORK=true` selects the fork-capable one (below). `subprocess` uses `os.posix_spawn` in both
 - `os.getuid()`/`getgid()`/`getgroups()` and `pwd`/`grp` come from slicc-kernel's process credentials and its `/etc/passwd`/`/etc/group` (3.14.2-13, wasix-sysroot -20; slicc-kernel ≥ 1.44.0, no fallback: ids are -1 on older kernels). Root is uid 0 with home `/root`.
 - Record locks (`fcntl` F_SETLK*, `lockf`) go through slicc-kernel (since -21, below). Since 3.14.2-26 `fcntl.flock` is real: per open file description, on any descriptor (`slicc.flock`, slicc-kernel ≥ 1.117.0). On older kernels it's a whole-file record lock, and up to -25 it was a no-op.

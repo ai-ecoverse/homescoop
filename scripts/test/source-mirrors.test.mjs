@@ -241,13 +241,13 @@ test('wasix-python: ncurses, pinned on mirrors.kernel.org, has mirrors on other 
   const out = execFileSync(process.execPath, [join(scripts, 'recipe-env.mjs'), 'wasix-python', '--source', 'ncurses'], { encoding: 'utf8', env });
   const url = /^export NCURSES_URL='([^']+)'$/m.exec(out)?.[1];
   const pin = /^export NCURSES_SHA='([0-9a-f]{64})'$/m.exec(out)?.[1];
-  assert.match(url || '', /^https:\/\/mirrors\.kernel\.org\/.*\/ncurses-6\.5\.tar\.gz$/, out);
+  assert.match(url || '', /^https:\/\/mirrors\.kernel\.org\/.*\/ncurses-6\.6\.tar\.gz$/, out);
   const mirrors = new RegExp(`^export HOMESCOOP_MIRRORS_${pin}='([^']+)'$`, 'm').exec(out)?.[1]?.split('\n') || [];
   const hosts = new Set(mirrors.map((m) => new URL(m).host));
   assert.ok(mirrors.length >= 2, `ncurses's mirrors: ${mirrors.join(' ')}`);
   assert.equal(hosts.size, mirrors.length, `one mirror per host: ${mirrors.join(' ')}`);
   for (const m of mirrors) {
-    assert.match(m, /^https:\/\/[^/]+\/.*\/ncurses-6\.5\.tar\.gz$/, m);
+    assert.match(m, /^https:\/\/[^/]+\/.*\/ncurses-6\.6\.tar\.gz$/, m);
     assert.notEqual(new URL(m).host, 'mirrors.kernel.org', m);
   }
 });
