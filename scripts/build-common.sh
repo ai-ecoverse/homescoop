@@ -290,7 +290,7 @@ homescoop_em_cli_ldflags() {
   # slicc-env.js: the environment is only what the kernel passes (no web_user).
   local cred
   cred="$(homescoop_slicc_cred_archive)" || return 1
-  printf '%s' "-sENVIRONMENT=web,worker,node -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sFORCE_FILESYSTEM=1 --js-library $(homescoop_slicc_dir)/slicc-writev.js --js-library $(homescoop_slicc_dir)/slicc-linkat.js --js-library $(homescoop_slicc_dir)/slicc-uname.js --js-library $(homescoop_slicc_dir)/slicc-env.js -Wl,-u,slicc_cred_euid ${cred}${extra:+ ${extra}}"
+  printf '%s' "-sENVIRONMENT=web,worker,node -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sFORCE_FILESYSTEM=1 --js-library $(homescoop_slicc_dir)/slicc-writev.js --js-library $(homescoop_slicc_dir)/slicc-linkat.js --js-library $(homescoop_slicc_dir)/slicc-uname.js --js-library $(homescoop_slicc_dir)/slicc-env.js -Wl,-u,slicc_cred_euid ${cred}${extra:+ ${extra}}${HOMESCOOP_EMSCRIPTEN_6:+ -sEXECUTABLE=0}"
 }
 
 homescoop_slicc_cred_archive() {
@@ -342,6 +342,9 @@ homescoop_slicc_archive() {
   _homescoop_slicc_compile() {
     src="$1"
     base=$(basename "$src" .c)
+    if [[ "$base" == slicc_pwd && -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]]; then
+      return 0
+    fi
     local -a sep=()
     [[ "$base" == slicc_libc_gaps ]] && sep=(-DSLICC_CRED_SEPARATE)
     echo "== slicc shim: emcc -c $(basename "$src")"
@@ -496,6 +499,7 @@ homescoop_slicc_link_archive() {
 # slicc_pwd.c: getpwuid/getpwnam/getpwent are strong in Emscripten's libc
 # stubs, so the shim defines __wrap_* and the link redirects to them.
 homescoop_slicc_wrap_pwd() {
+  [[ -z "${HOMESCOOP_EMSCRIPTEN_6:-}" ]] || return 0
   printf '%s' "-Wl,--wrap=getpwuid -Wl,--wrap=getpwnam -Wl,--wrap=getpwent"
 }
 
