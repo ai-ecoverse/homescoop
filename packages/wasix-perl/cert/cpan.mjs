@@ -22,7 +22,7 @@ for my $m (sort keys %module) {
   my $prereq = join ", ", map { "'$_' => '$needs->{$_}'" } sort keys %$needs;
   my $t = Archive::Tar->new;
   $t->add_data("$top/Makefile.PL", "use ExtUtils::MakeMaker; WriteMakefile(NAME => '$m', VERSION_FROM => 'lib/$file.pm', PREREQ_PM => { $prereq });\n");
-  $t->add_data("$top/lib/$file.pm", "package $m; our \$VERSION = '$version'; $code 1;\n");
+  $t->add_data("$top/lib/$file.pm", "package $m;\nour \$VERSION = '$version';\n$code\n1;\n");
   $t->add_data("$top/t/load.t", "use Test::More tests => 1; use_ok('$m');\n");
   $t->add_data("$top/MANIFEST", "MANIFEST\nMakefile.PL\nlib/$file.pm\nt/load.t\n");
   make_path("$mirror/authors/id/H/HS/HSCERT");
@@ -64,10 +64,12 @@ export default async function (ctx) {
   const env = { PERL_MM_USE_DEFAULT: '1' };
 
   await sh(config);
-  const first = await sh('cpan HSGreeting 2>&1', { env });
-  assert.match(first, /Attempting to bootstrap local::lib/, `cpan offers a normal user local::lib\n${first.slice(-3000)}`);
-  assert.match(first, /HSCERT\/HSGreeting-1\.00\.tar\.gz\n.* install +-- OK/, `cpan installs a module with its dependency\n${first.slice(-3000)}`);
+  const setup = await sh('cpan -J 2>&1', { env });
+  assert.match(setup, /^Installing \/home\/cone\/perl5\/lib\/perl5\/local\/lib\.pm$/m, `the first run sets up local::lib for a normal user\n${setup.slice(-3000)}`);
+  assert.match(setup, /'shell' => .*\/bin\/bash/, 'cpan has a shell although the environment names none');
   const activate = 'eval "$(perl -I ~/perl5/lib/perl5 -Mlocal::lib)"';
+  const first = await sh(`${activate}; cpan HSGreeting 2>&1`, { env });
+  assert.match(first, /HSCERT\/HSGreeting-1\.00\.tar\.gz\n.* install +-- OK/, `cpan installs a module with its dependency\n${first.slice(-3000)}`);
   assert.equal(await sh(`${activate}; perl -MHSGreeting -e 'print HSGreeting::hi(), " $INC{q(HSGreeting.pm)}"'`), 'hi cpan /home/cone/perl5/lib/perl5/HSGreeting.pm', 'the module loads with local::lib\'s environment');
   assert.equal(await sh('perl -I ~/perl5/lib/perl5 -Mlocal::lib -MHSGreeting -e \'print HSGreeting::hi()\''), 'hi cpan', 'and with use local::lib');
   await sh(`${activate}; cpan Text::Abbrev`, { env });

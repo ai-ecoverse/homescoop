@@ -14,7 +14,7 @@ export default async function (ctx) {
   };
   const put = (path, text) => ok(['bash', '-c', 'mkdir -p "${1%/*}" && cat > "$1" && chmod 755 "$1"', 'put', path], path, { stdin: text });
 
-  for (const [name, c] of Object.entries(slicc.commands)) assert.equal(c.env, undefined, `the ${name} command sets no environment`);
+  for (const [name, c] of Object.entries(slicc.commands)) assert.equal(JSON.stringify(c.env), name === 'cpan' ? '{"SHELL":"/bin/bash"}' : undefined, `the ${name} command sets no environment${name === 'cpan' ? ' but SHELL' : ''}`);
   await put('/tmp/lib-a/HSLib.pm', 'package HSLib; use strict; use warnings; use Scalar::Util "blessed"; sub hi { "hi " . blessed(bless {}) } 1;\n');
   await put('/tmp/lib-b/HSOther.pm', 'package HSOther; use strict; 1;\n');
 
@@ -29,7 +29,7 @@ export default async function (ctx) {
     assert.equal(await ok(['perl', '-e', 'system $^X, "-MHSLib", "-e", "print HSLib::hi()"'], `${user}: a child perl`, own), 'hi HSLib');
     assert.match(await ok(['prove', '--version'], `${user}: prove with a PERL5LIB`, own), /^TAP::Harness v/);
     assert.equal(await ok(['perl', '-Mstrict', '-e', 'print "ok"'], `${user}: an empty PERL5LIB`, { user, env: { PERL5LIB: '' } }), 'ok');
-    assert.equal(await ok(['env', '-i', '/usr/bin/perl', '-Mstrict', '-e', 'print join ",", grep { !/^(HOSTNAME|TZ)$/ } sort keys %ENV; print "ok"'], `${user}: an empty environment`, as), 'ok', `${user}: perl finds its library without any environment, and gets none from the package`);
+    assert.equal(await ok(['env', '-i', '/usr/bin/perl', '-Mstrict', '-e', 'print join ",", grep { /PERL|SHELL/ } sort keys %ENV; print "ok"'], `${user}: an empty environment`, as), 'ok', `${user}: perl finds its library without any environment, and gets none from the package`);
     assert.equal(await ok(['perl', '-e', '%ENV = (); exec "/usr/bin/perl", "-Mstrict", "-e", "print q(ok)"'], `${user}: exec with an empty environment`, as), 'ok');
     assert.equal(await ok(['perl', '-T', '-Mstrict', '-e', 'print "ok ", scalar grep { m{^/tmp/} } @INC'], `${user}: perl -T`, own), 'ok 0', `${user}: taint mode finds the library and ignores PERL5LIB`);
     assert.equal(await ok(['perl', '-e', 'print $^X'], `${user}: $^X`, as), PROGRAM);

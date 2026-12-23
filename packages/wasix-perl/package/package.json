@@ -48,7 +48,10 @@
         "script": "bin/pod2man"
       },
       "cpan": {
-        "script": "bin/cpan"
+        "script": "bin/cpan",
+        "env": {
+          "SHELL": "/bin/bash"
+        }
       },
       "perldoc": {
         "script": "bin/perldoc"
