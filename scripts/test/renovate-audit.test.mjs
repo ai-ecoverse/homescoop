@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ISSUE_TITLE, MISSING_OK, NOT_TRACKED, PRERELEASE_OK, TRACKED_SINCE, audit, auditCrates, blocked, held, judge, lockedCrates, lockfiles, missingPatches, osvQuery, pins, pinsIn, plan, untracked, waits } from '../renovate-audit.mjs';
+import { ISSUE_TITLE, MISSING_OK, NOT_TRACKED, PRERELEASE_OK, TRACKED_SINCE, audit, auditCrates, blocked, held, judge, lockedCrates, lockfiles, missingPatches, pins, pinsIn, plan, untracked, waits } from '../renovate-audit.mjs';
+import { pinKey } from '../advisories.mjs';
 import { recipePins } from './renovate-pins.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -51,7 +52,7 @@ test('audit skips disabled pins, passes the resolved ignoreUnstable on, and neve
     less: { disabled: true },
     jq: { versioning, releases: releases('1.0-1'), config: { ignoreUnstable: false } },
   })[depName];
-  assert.deepEqual(await audit(deps, look), { checked: 2, findings: [{ name: 'git (git)', problem: 'Renovate finds no releases' }], security: [], waiting: [] });
+  assert.deepEqual(await audit(deps, look), { checked: 2, findings: [{ name: 'git (git)', problem: 'Renovate finds no releases' }], waiting: [] });
   assert.deepEqual((await audit([], look)).findings, [{ name: 'renovate.json', problem: 'no pin was checked' }]);
 });
 
@@ -82,33 +83,21 @@ test('waits counts from the day the oldest waiting release was old enough, and n
   assert.equal(waits([], start), null);
 });
 
-test('held reports a wait of more than 30 days, and a vulnerability the waiting version fixes at once, at any age', async () => {
-  const dep = { depName: 'yaml/libyaml', datasource: 'github-releases', currentValue: '0.2.5' };
+test('held reports a wait of more than 30 days', () => {
   const newer = [{ version: '0.2.7', date: '2026-11-24T00:00:00Z', days: 7 }];
-  const none = async () => [];
-  assert.deepEqual(await held(dep, newer, start + 30 * DAY, none), { security: null, waiting: null });
-  assert.match((await held(dep, newer, start + 31 * DAY, none)).waiting, /^0\.2\.7 is ready; an update has waited 31 days/);
-  const ask = async ({ version }) => (version === '0.2.5' ? ['CVE-1', 'CVE-2'] : ['CVE-2']);
-  assert.match((await held(dep, newer, start, ask)).security, /^0\.2\.5 has CVE-1; 0\.2\.7 doesn't/);
-  assert.deepEqual(await held(dep, [], start, ask), {});
-  assert.equal((await held({ ...dep, datasource: 'custom.gnu' }, newer, start, ask)).security, null);
+  assert.equal(held(newer, start + 30 * DAY), null);
+  assert.match(held(newer, start + 31 * DAY), /^0\.2\.7 is ready; an update has waited 31 days/);
+  assert.equal(held(undefined, start), null);
 });
 
-test('osvQuery names the GitHub repository and spells the version as its tags do', () => {
-  assert.deepEqual(osvQuery({ depName: 'cli/cli', datasource: 'github-releases' }, '2.102.0'), { version: '2.102.0', package: { name: 'https://github.com/cli/cli', ecosystem: 'GIT' } });
-  assert.deepEqual(osvQuery({ depName: 'sqlite-amalgamation', datasource: 'custom.sqlite' }, '3530700'), { version: '3.53.7', package: { name: 'https://github.com/sqlite/sqlite', ecosystem: 'GIT' } });
-  assert.equal(osvQuery({ depName: 'ncurses', datasource: 'custom.gnu' }, '6.5'), null);
-});
-
-test('audit lists what waits for a tick, one line per package and version', async () => {
-  const deps = ['a', 'a'].map((name) => ({ depName: 'x/y', datasource: 'github-releases', packageFile: `packages/${name}/recipe.yaml`, currentValue: '1.0' }));
-  const look = async () => ({ versioning, releases: releases('1.0'), newer: [{ version: '1.1', date: '2026-01-01T00:00:00Z', days: 7 }] });
-  const report = await audit(deps, look, { now: start + 40 * DAY, ask: async ({ version }) => (version === '1.0' ? ['CVE-1'] : []) });
+test('audit lists what waits for a tick, one line per package and version, and keeps every newer release for the advisories', async () => {
+  const deps = ['a', 'a'].map((name) => ({ depName: 'x/y', datasource: 'github-releases', currentValue: '1.0', packageFile: `packages/${name}/recipe.yaml` }));
+  const look = async () => ({ versioning, releases: releases('1.0'), later: ['1.1'], newer: [{ version: '1.1', date: '2026-01-01T00:00:00Z', days: 7 }] });
+  const later = new Map();
+  const report = await audit(deps, look, { now: start + 40 * DAY, later });
   assert.deepEqual(report.findings, []);
-  assert.deepEqual(report.security.map((f) => f.name), ['a (x/y)']);
   assert.deepEqual(report.waiting.map((f) => f.name), ['a (x/y)']);
-  const down = await audit(deps.slice(1), look, { now: start, ask: async () => { throw new Error('503'); } });
-  assert.match(down.findings[0].problem, /couldn't ask OSV about its vulnerabilities: 503/);
+  assert.deepEqual([...later], [[pinKey(deps[0]), ['1.1']]]);
 });
 
 const DASHBOARD = `## PR Edited (Blocked)
@@ -150,8 +139,9 @@ test('plan keeps one issue: it files, updates and closes it, and an audit that d
   assert.deepEqual(plan(good, [], 'RUN'), { action: 'none' });
   const line = [{ name: 'a (x/y)', problem: '1.1 is ready' }];
   assert.match(plan({ ...good, waiting: line }, [], 'RUN').body, /^## Updates that have waited for a tick for more than 30 days\n\n- \*\*a \(x\/y\)\*\*: 1\.1 is ready\n/);
-  assert.match(plan({ ...bad, security: line }, [], 'RUN').body, /^## Security fixes that wait for a tick\n[\s\S]*## Pins Renovate can't follow\n/);
-  assert.equal(plan({ ...good, security: line }, open, 'RUN').action, 'edit');
+  assert.match(plan({ ...bad, security: line }, [], 'RUN').body, /^## Security fixes we don't ship yet\n[\s\S]*## Pins Renovate can't follow\n/);
+  for (const kind of ['security', 'unfixed']) assert.equal(plan({ ...good, [kind]: line }, open, 'RUN').action, 'edit');
+  assert.match(plan({ ...bad, security: line, unfixed: line }, [], 'RUN').body, /^## Security fixes we don't ship yet\n[\s\S]*## Pins Renovate can't follow\n[\s\S]*## Known vulnerabilities that no release fixes yet, so there is nothing to update to\n\n- \*\*a \(x\/y\)\*\*/);
   assert.match(plan(null, [], 'RUN').body, /didn't finish.*RUN$/);
   assert.equal(plan(null, open, 'RUN').action, 'edit');
 });
@@ -161,7 +151,7 @@ test('a waiting update moves to its own section, without its CVEs, while an open
   const pr = (number, path, login = 'someone', title = 'a 1.1-1') => ({ number, title, author: { login }, files: [{ path }] });
   const recipe = 'packages/a/recipe.yaml';
   const body = plan(report, [], 'RUN', [pr(1, recipe), pr(2, recipe, 'app/renovate', 'update dependency x/y to v1.1 in a'), pr(3, recipe, 'app/renovate', 'update dependency z to v2 in a'), pr(4, 'packages/b/cert/meta.json')]).body;
-  assert.match(body, /^## Security fixes that wait for a tick\n\n- \*\*b \(x\/y\)\*\*: 1\.0 has CVE-1\n\n## Security fixes and old updates whose package has an open pull request\n\n- \*\*a \(x\/y\)\*\*: #1, #2\n\nWhat to do/);
+  assert.match(body, /^## Security fixes we don't ship yet\n\n- \*\*b \(x\/y\)\*\*: 1\.0 has CVE-1\n\n## Security fixes and old updates whose package has an open pull request\n\n- \*\*a \(x\/y\)\*\*: #1, #2\n\nWhat to do/);
   assert.match(plan(report, [], 'RUN').body, /- \*\*a \(x\/y\)\*\*: 1\.0 has CVE-1\n/);
 });
 
@@ -245,7 +235,7 @@ test('an accepted advisory counts only for its lockfile, crate, version and id, 
 test('each accepted advisory names a lockfile the audit reads, a crate, a version and a reason', () => {
   const list = JSON.parse(readFileSync(join(root, 'scripts/accepted-advisories.json'), 'utf8'));
   const read = lockfiles().map((l) => l.file);
-  for (const a of list) {
+  for (const a of list.filter((a) => a.lockfile)) {
     assert.deepEqual(Object.keys(a), ['lockfile', 'crate', 'version', 'advisories', 'reason']);
     assert.ok(read.includes(a.lockfile), a.lockfile);
     assert.ok(a.crate && /^\d/.test(a.version) && a.reason.length > 20, a.crate);

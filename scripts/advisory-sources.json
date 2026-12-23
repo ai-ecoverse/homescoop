@@ -1,0 +1,878 @@
+{
+  "ecosystems": {
+    "PyPI:pillow": ["12.1.0", "GHSA-22hg-r758-rrw9"],
+    "npm:pnpm": ["12.9.1", "GHSA-jg5c-8mvg-5wph"],
+    "crates.io:mio": ["0.8.10", "RUSTSEC-2024-0019"],
+    "Go:stdlib": ["1.24.0", "GO-2025-3503"]
+  },
+  "untracked": [
+    {
+      "owner": "zip",
+      "dep": "zip",
+      "file": "recipe.yaml",
+      "version": "^version: \"(3\\.0)"
+    },
+    {
+      "owner": "zip",
+      "dep": "unzip",
+      "file": "recipe.yaml",
+      "version": "unzip_(\\d[\\d.]*)\\.orig"
+    },
+    {
+      "owner": "webrtc-audio-processing",
+      "dep": "abseil",
+      "file": "recipe.yaml",
+      "version": "version: \"(\\d{8}\\.\\d+)\""
+    },
+    {
+      "owner": "wasix-bind",
+      "dep": "libuv",
+      "file": "recipe.yaml",
+      "version": "(?:^|\\()libuv (\\d[\\d.]*)"
+    },
+    {
+      "owner": "wasix-python",
+      "dep": "libffi",
+      "file": "build.sh",
+      "version": "\\blibffi (\\d[\\d.]*)"
+    }
+  ],
+  "components": {
+    "GNOME/libxml2": {
+      "osv": {
+        "https://gitlab.gnome.org/gnome/libxml2": ["2.15.4", "CVE-2026-156182"],
+        "https://github.com/gnome/libxml2": ["2.15.3", "CVE-2026-86144"]
+      },
+      "nvd": {
+        "xmlsoft:libxml2": ["2.15.3", "CVE-2026-86144"]
+      },
+      "debian": {
+        "libxml2": ["2.15.3", "CVE-2026-86144"]
+      }
+    },
+    "ImageMagick/ImageMagick": {
+      "osv": {
+        "https://github.com/imagemagick/imagemagick": ["7.1.2-37", "CVE-2026-151767"]
+      },
+      "nvd": {
+        "imagemagick:imagemagick": ["7.1.1", "CVE-2023-5341"]
+      },
+      "debian": {
+        "imagemagick": ["7.1.2.37", "CVE-2026-151767"]
+      }
+    },
+    "Kitware/CMake": {
+      "osv": {
+        "https://gitlab.kitware.com/cmake/cmake": ["2.8.12", "CVE-2025-9301"]
+      }
+    },
+    "Mbed-TLS/mbedtls": {
+      "osv": {
+        "https://github.com/mbed-tls/mbedtls": ["4.2.0", "CVE-2026-116375"],
+        "https://github.com/Mbed-TLS/mbedtls": ["2.26.0", "CVE-2025-59438"]
+      },
+      "nvd": {
+        "arm:mbed_tls": ["4.0.0", "CVE-2025-66442"],
+        "trustedfirmware:mbed_tls": ["2.19.0", "CVE-2026-34877"]
+      },
+      "debian": {
+        "mbedtls": ["3.6.6", "CVE-2026-73064"]
+      }
+    },
+    "OpenMathLib/OpenBLAS": {
+      "osv": {
+        "https://github.com/openmathlib/openblas": ["0.2.20", "CVE-2021-4048"]
+      },
+      "nvd": {
+        "openblas_project:openblas": ["0.3.17", "CVE-2021-4048"]
+      },
+      "debian": {
+        "openblas": ["0.3.17", "CVE-2021-4048"]
+      }
+    },
+    "PCRE2Project/pcre2": {
+      "osv": {
+        "https://github.com/pcre2project/pcre2": ["10.45", "CVE-2025-58050"]
+      },
+      "nvd": {
+        "pcre:pcre2": ["10.45", "CVE-2026-89162"]
+      },
+      "debian": {
+        "pcre2": ["10.47", "CVE-2026-103111"]
+      }
+    },
+    "RsyncProject/rsync": {
+      "osv": {
+        "https://github.com/rsyncproject/rsync": ["3.2.7", "CVE-2026-70454"],
+        "https://git.samba.org/rsync.git/": ["3.2.7", "CVE-2026-119741"]
+      },
+      "nvd": {
+        "samba:rsync": ["3.5.1", "CVE-2026-119741"]
+      },
+      "debian": {
+        "rsync": ["3.5.1", "CVE-2026-119741"]
+      }
+    },
+    "WebAssembly/binaryen": {
+      "osv": {
+        "https://github.com/webassembly/binaryen": ["117", "CVE-2026-8257"]
+      },
+      "nvd": {
+        "webassembly:binaryen": ["117", "CVE-2026-8257"]
+      },
+      "debian": {
+        "binaryen": ["67", "CVE-2020-18382"]
+      }
+    },
+    "abseil": {
+      "debian": {
+        "abseil": ["20240116.0", "CVE-2025-0838"]
+      }
+    },
+    "astral-sh/uv": {
+      "osv": {
+        "https://github.com/astral-sh/uv": ["0.13.9", "CVE-2026-149508"],
+        "PyPI:uv": ["0.9.7", "PYSEC-2026-4321"],
+        "crates.io:uv": ["0.12.7", "GHSA-2cv4-cqwr-gwf7"]
+      }
+    },
+    "automake": {
+      "nvd": {
+        "gnu:automake": ["1.11.5", "CVE-2012-3386"]
+      }
+    },
+    "aws/aws-cli": {
+      "osv": {
+        "https://github.com/aws/aws-cli": ["1.46.2", "CVE-2026-149930"],
+        "PyPI:awscli": ["1.9.7", "PYSEC-2026-3627"]
+      },
+      "nvd": {
+        "amazon:aws_command_line_interface": ["1.45.27", "CVE-2026-18654"]
+      }
+    },
+    "bind9": {
+      "osv": {
+        "https://github.com/isc-projects/bind9": ["9.18.50", "CVE-2026-12617"],
+        "https://gitlab.isc.org/isc-projects/bind9": ["9.18.50", "CVE-2026-12617"]
+      },
+      "nvd": {
+        "isc:bind": ["9.18.50", "CVE-2026-13321"]
+      },
+      "debian": {
+        "bind9": ["9.20.29", "CVE-2026-97313"]
+      }
+    },
+    "binutils": {
+      "osv": {
+        "https://sourceware.org/git/binutils-gdb.git": ["2.47", "CVE-2026-91782"]
+      },
+      "nvd": {
+        "gnu:binutils": ["2.47", "CVE-2026-91782"]
+      },
+      "debian": {
+        "binutils": ["2.30.90.20180626", "CVE-2018-10535"]
+      }
+    },
+    "binwiederhier/ntfy": {
+      "osv": {
+        "https://github.com/binwiederhier/ntfy": ["2.38.1", "CVE-2026-150763"],
+        "Go:heckel.io/ntfy/v2": ["1.0.0", "GO-2026-5551"]
+      }
+    },
+    "cli/cli": {
+      "osv": {
+        "https://github.com/cli/cli": ["2.96.0", "CVE-2026-64655"],
+        "Go:github.com/cli/cli/v2": ["2.10.0", "GO-2026-7034"]
+      },
+      "nvd": {
+        "github:cli": ["1.6.0", "CVE-2026-45803"]
+      }
+    },
+    "curl": {
+      "osv": {
+        "https://github.com/curl/curl": ["8.21.0", "CVE-2026-125701"],
+        "https://github.com/curl/curl.git": ["8.23.0", "CURL-CVE-2026-111480"]
+      },
+      "nvd": {
+        "haxx:curl": ["7.46.0", "CVE-2026-82209"]
+      },
+      "debian": {
+        "curl": ["8.24.0~rc0", "CVE-2026-125701"]
+      }
+    },
+    "evanw/esbuild": {
+      "osv": {
+        "npm:esbuild": ["0.27.3", "GHSA-g7r4-m6w7-qqqr"]
+      }
+    },
+    "file/file": {
+      "osv": {
+        "https://github.com/file/file": ["5.41", "CVE-2022-48554"]
+      },
+      "nvd": {
+        "file_project:file": ["5.41", "CVE-2022-48554"]
+      },
+      "debian": {
+        "file": ["5.43", "CVE-2022-48554"]
+      }
+    },
+    "freetype": {
+      "osv": {
+        "https://gitlab.freedesktop.org/freetype/freetype": ["2-9", "CVE-2018-6942"],
+        "https://github.com/freetype/freetype": ["2-9", "CVE-2018-6942"]
+      },
+      "nvd": {
+        "freetype:freetype": ["2.13.3", "CVE-2026-23865"]
+      },
+      "debian": {
+        "freetype": ["2.14.2", "CVE-2026-95512"]
+      }
+    },
+    "git/git": {
+      "osv": {
+        "https://github.com/git/git": ["2.56.0", "CVE-2026-111760"]
+      },
+      "nvd": {
+        "git-scm:git": ["2.43.6", "CVE-2025-48384"]
+      },
+      "debian": {
+        "git": ["2.50.0", "CVE-2025-48385"]
+      }
+    },
+    "gnupg": {
+      "osv": {
+        "https://github.com/gpg/gnupg": ["2.5.18", "CVE-2026-105712"]
+      },
+      "nvd": {
+        "gnupg:gnupg": ["2.5.13", "CVE-2026-24883"]
+      },
+      "debian": {
+        "gnupg2": ["2.4.8", "CVE-2026-105712"]
+      }
+    },
+    "graphviz/graphviz": {
+      "osv": {
+        "https://gitlab.com/graphviz/graphviz": ["16.1.0", "CVE-2023-54428"]
+      },
+      "nvd": {
+        "graphviz:graphviz": ["2.36.0", "CVE-2023-46045"]
+      },
+      "debian": {
+        "graphviz": ["2.42.1", "CVE-2020-18032"]
+      }
+    },
+    "gwsw/less": {
+      "osv": {
+        "https://github.com/gwsw/less": ["712", "CVE-2026-145754"]
+      },
+      "nvd": {
+        "greenwoodsoftware:less": ["653", "CVE-2024-32487"],
+        "gnu:less": ["566", "CVE-2022-46663"]
+      },
+      "debian": {
+        "less": ["589", "CVE-2024-32487"]
+      }
+    },
+    "harfbuzz/harfbuzz": {
+      "osv": {
+        "https://github.com/harfbuzz/harfbuzz": ["14.6.0", "CVE-2026-113680"]
+      },
+      "nvd": {
+        "harfbuzz_project:harfbuzz": ["10.0.1", "CVE-2024-56732"]
+      },
+      "debian": {
+        "harfbuzz": ["1.2.5", "CVE-2016-2052"]
+      }
+    },
+    "https://git.savannah.gnu.org/git/bash.git": {
+      "nvd": {
+        "gnu:bash": ["5.1", "CVE-2022-3715"]
+      },
+      "debian": {
+        "bash": ["5.1", "CVE-2022-3715"]
+      }
+    },
+    "https://git.savannah.gnu.org/git/coreutils.git": {
+      "osv": {
+        "https://github.com/coreutils/coreutils": ["9.11", "CVE-2026-56391"]
+      },
+      "nvd": {
+        "gnu:coreutils": ["9.11", "CVE-2026-56392"]
+      },
+      "debian": {
+        "coreutils": ["9.4", "CVE-2024-0684"]
+      }
+    },
+    "https://git.savannah.gnu.org/git/findutils.git": {
+      "nvd": {
+        "gnu:findutils": ["4.0", "CVE-2007-2452"]
+      },
+      "debian": {
+        "findutils": ["4.2.30", "CVE-2007-2452"]
+      }
+    },
+    "https://git.savannah.gnu.org/git/gawk.git": {
+      "nvd": {
+        "gnu:gawk": ["5.1.0", "CVE-2023-4156"]
+      },
+      "debian": {
+        "gawk": ["5.2.0", "CVE-2023-4156"]
+      }
+    },
+    "https://git.savannah.gnu.org/git/grep.git": {
+      "nvd": {
+        "gnu:grep": ["2.19", "CVE-2015-1345"]
+      },
+      "debian": {
+        "grep": ["2.19", "CVE-2015-1345"]
+      }
+    },
+    "https://git.savannah.gnu.org/git/gzip.git": {
+      "nvd": {
+        "gnu:gzip": ["1.14", "CVE-2026-41992"]
+      },
+      "debian": {
+        "gzip": ["1.13", "CVE-2026-41992"]
+      }
+    },
+    "https://git.savannah.gnu.org/git/make.git": {
+      "nvd": {
+        "gnu:make": ["3.77.44", "CVE-2000-0151"]
+      }
+    },
+    "https://git.savannah.gnu.org/git/patch.git": {
+      "osv": {
+        "https://https.git.savannah.gnu.org/git/patch.git/": ["2.7.6", "CVE-2018-20969"]
+      },
+      "nvd": {
+        "gnu:patch": ["2.8.0", "CVE-2026-56289"]
+      },
+      "debian": {
+        "patch": ["2.8.0", "CVE-2026-115207"]
+      }
+    },
+    "https://git.savannah.gnu.org/git/sed.git": {
+      "nvd": {
+        "gnu:sed": ["4.2.2", "CVE-2026-9155"]
+      },
+      "debian": {
+        "sed": ["4.8", "CVE-2026-5958"]
+      }
+    },
+    "https://git.savannah.gnu.org/git/tar.git": {
+      "osv": {
+        "https://cgit.git.savannah.gnu.org/cgit/tar.git": ["1.33", "CVE-2023-39804"]
+      },
+      "nvd": {
+        "gnu:tar": ["1.35", "CVE-2026-18477"]
+      },
+      "debian": {
+        "tar": ["1.33", "CVE-2023-39804"]
+      }
+    },
+    "https://gitlab.com/procps-ng/procps.git": {
+      "osv": {
+        "https://gitlab.com/procps-ng/procps": ["3.3.0", "CVE-2023-4016"]
+      },
+      "nvd": {
+        "procps-ng_project:procps-ng": ["3.3.14", "CVE-2018-1125"]
+      },
+      "debian": {
+        "procps": ["4.0.3", "CVE-2023-4016"]
+      }
+    },
+    "https://sourceware.org/git/bzip2.git": {
+      "nvd": {
+        "bzip:bzip2": ["1.0.6", "CVE-2019-12900"]
+      },
+      "debian": {
+        "bzip2": ["1.0.7", "CVE-2026-42250"]
+      }
+    },
+    "jedisct1/libsodium": {
+      "osv": {
+        "https://github.com/jedisct1/libsodium": ["1.0.16", "CVE-2025-15444"]
+      },
+      "debian": {
+        "libsodium": ["1.0.17", "CVE-2025-69277"]
+      }
+    },
+    "jqlang/jq": {
+      "osv": {
+        "https://github.com/jqlang/jq": ["1.8.1", "CVE-2026-47770"]
+      },
+      "nvd": {
+        "jqlang:jq": ["1.8.1", "CVE-2026-54679"]
+      },
+      "debian": {
+        "jq": ["1.8.1", "CVE-2026-54679"]
+      }
+    },
+    "libffi": {
+      "osv": {
+        "https://github.com/libffi/libffi": ["3.1", "CVE-2017-1000376"]
+      },
+      "nvd": {
+        "libffi_project:libffi": ["2.0", "CVE-2017-1000376"]
+      },
+      "debian": {
+        "libffi": ["3.2.0", "CVE-2017-1000376"]
+      }
+    },
+    "libgcrypt": {
+      "osv": {
+        "https://github.com/gpg/libgcrypt": ["1.12.1", "CVE-2026-41990"],
+        "git://git.gnupg.org/libgcrypt.git": ["1.12.1", "CVE-2026-41990"]
+      },
+      "nvd": {
+        "gnupg:libgcrypt": ["1.12.0", "CVE-2026-41990"]
+      },
+      "debian": {
+        "libgcrypt20": ["1.12.1", "CVE-2026-41990"]
+      }
+    },
+    "libjpeg-turbo/libjpeg-turbo": {
+      "osv": {
+        "https://github.com/libjpeg-turbo/libjpeg-turbo": ["2.0.90", "CVE-2021-29390"]
+      },
+      "nvd": {
+        "libjpeg-turbo:libjpeg-turbo": ["2.0.90", "CVE-2021-29390"]
+      },
+      "debian": {
+        "libjpeg-turbo": ["2.1.0", "CVE-2021-46822"]
+      }
+    },
+    "libksba": {
+      "osv": {
+        "https://github.com/gpg/libksba": ["1.6.2", "CVE-2022-3515"]
+      },
+      "nvd": {
+        "gnupg:libksba": ["1.6.2", "CVE-2022-3515"]
+      },
+      "debian": {
+        "libksba": ["1.6.2", "CVE-2022-47629"]
+      }
+    },
+    "libsdl-org/libtiff": {
+      "osv": {
+        "https://gitlab.com/libtiff/libtiff": ["4.7.1", "CVE-2026-52491"]
+      },
+      "nvd": {
+        "libtiff:libtiff": ["4.7.1", "CVE-2026-4775"]
+      },
+      "debian": {
+        "tiff": ["4.7.1", "CVE-2026-52490"]
+      }
+    },
+    "libuv": {
+      "osv": {
+        "https://github.com/libuv/libuv": ["1.47.0", "CVE-2024-24806"]
+      },
+      "nvd": {
+        "libuv:libuv": ["1.24.0", "CVE-2024-24806"]
+      }
+    },
+    "llvm/llvm-project": {
+      "osv": {
+        "https://github.com/llvm/llvm-project": ["22.1.0", "CVE-2026-13574"]
+      }
+    },
+    "m4": {
+      "nvd": {
+        "gnu:m4": ["1.4.10", "CVE-2008-1687"]
+      }
+    },
+    "madler/zlib": {
+      "osv": {
+        "https://github.com/madler/zlib": ["1.3.2", "CVE-2026-85091"]
+      },
+      "nvd": {
+        "zlib:zlib": ["1.2.12", "CVE-2026-27171"]
+      },
+      "debian": {
+        "zlib": ["1.3.1", "CVE-2026-85091"]
+      }
+    },
+    "mikefarah/yq": {
+      "osv": {
+        "https://github.com/mikefarah/yq": ["4.55.1", "CVE-2026-155915"]
+      }
+    },
+    "mm2/Little-CMS": {
+      "osv": {
+        "https://github.com/mm2/little-cms": ["2.18", "CVE-2026-41254"]
+      },
+      "nvd": {
+        "littlecms:little_cms": ["2.18", "CVE-2026-41254"],
+        "littlecms:little_cms_color_engine": ["2.9", "CVE-2018-16435"]
+      },
+      "debian": {
+        "lcms2": ["2.19.0", "CVE-2026-42798"]
+      }
+    },
+    "nano": {
+      "nvd": {
+        "gnu:nano": ["8.7", "CVE-2026-6843"]
+      },
+      "debian": {
+        "nano": ["2.2.3", "CVE-2010-1161"]
+      }
+    },
+    "ncurses": {
+      "osv": {
+        "https://github.com/mirror/ncurses": ["6.1", "CVE-2020-19190"]
+      },
+      "nvd": {
+        "invisible-island:ncurses": ["6.4", "CVE-2025-69720"]
+      },
+      "debian": {
+        "ncurses": ["6.6+20251230", "CVE-2025-69720"]
+      },
+      "snapshots": {
+        "6.5": "6.5+20240427",
+        "6.6": "6.6+20251231"
+      }
+    },
+    "openssh": {
+      "osv": {
+        "https://github.com/openssh/openssh-portable": ["9.5p1", "CVE-2026-106583"]
+      },
+      "nvd": {
+        "openbsd:openssh": ["10.5", "CVE-2026-123158"]
+      },
+      "debian": {
+        "openssh": ["10.6p0", "CVE-2026-106587"]
+      }
+    },
+    "openssl/openssl": {
+      "osv": {
+        "https://github.com/openssl/openssl": ["4.1.0", "CVE-2026-123780"]
+      },
+      "nvd": {
+        "openssl:openssl": ["3.4.0", "CVE-2026-84784"]
+      },
+      "debian": {
+        "openssl": ["3.6.4", "CVE-2026-124709"]
+      }
+    },
+    "perl-version": {
+      "osv": {
+        "https://github.com/perl/perl5": ["5.45.5", "CVE-2026-148636"]
+      },
+      "nvd": {
+        "perl:perl": ["5.40.4", "CVE-2026-57432"]
+      },
+      "debian": {
+        "perl": ["5.40.0", "CVE-2026-57433"]
+      }
+    },
+    "php/php-src": {
+      "osv": {
+        "https://github.com/php/php-src": ["8.3.34", "CVE-2026-129289"]
+      },
+      "nvd": {
+        "php:php": ["5.4.0", "CVE-2026-109619"]
+      }
+    },
+    "pillow": {
+      "osv": {
+        "https://github.com/python-pillow/pillow": ["12.3.0", "CVE-2026-128067"]
+      },
+      "debian": {
+        "pillow": ["12.1.0", "CVE-2026-25990"]
+      }
+    },
+    "pkgconf/pkgconf": {
+      "osv": {
+        "https://github.com/pkgconf/pkgconf": ["1.8.0", "CVE-2023-24056"]
+      },
+      "nvd": {
+        "pkgconf:pkgconf": ["1.9.3", "CVE-2023-24056"]
+      },
+      "debian": {
+        "pkgconf": ["1.8.0", "CVE-2023-24056"]
+      }
+    },
+    "pnggroup/libpng": {
+      "osv": {
+        "https://github.com/pnggroup/libpng": ["1.6.56", "CVE-2026-34757"]
+      },
+      "nvd": {
+        "libpng:libpng": ["1.0.9", "CVE-2026-34757"]
+      },
+      "debian": {
+        "libpng1.6": ["1.6.58", "CVE-2026-46675"]
+      }
+    },
+    "pnpm/pnpm": {
+      "osv": {
+        "https://github.com/pnpm/pnpm": ["12.9.1", "CVE-2026-151531"],
+        "npm:pnpm": ["12.0.0", "GHSA-jg5c-8mvg-5wph"]
+      },
+      "nvd": {
+        "pnpm:pnpm": ["10.34.3", "CVE-2026-59196"]
+      }
+    },
+    "poppler/poppler": {
+      "osv": {
+        "https://gitlab.freedesktop.org/poppler/poppler": ["26.11.0", "CVE-2026-131843"]
+      },
+      "nvd": {
+        "freedesktop:poppler": ["24.12.0", "CVE-2024-56378"]
+      },
+      "debian": {
+        "poppler": ["0.22.4", "CVE-2019-12957"]
+      }
+    },
+    "protocolbuffers/protobuf-go": {
+      "osv": {
+        "https://github.com/protocolbuffers/protobuf-go": ["1.29.0", "CVE-2023-24535"],
+        "Go:google.golang.org/protobuf": ["1.0.0", "GHSA-8r3f-844c-mc37"]
+      }
+    },
+    "python-version": {
+      "osv": {
+        "https://github.com/python/cpython": ["3.14.11", "PSF-2026-54"]
+      },
+      "nvd": {
+        "python:python": ["3.10.20", "CVE-2026-15308"]
+      },
+      "debian": {
+        "python3.15": ["3.15.2", "CVE-2026-124249"]
+      }
+    },
+    "qpdf/qpdf": {
+      "osv": {
+        "https://github.com/qpdf/qpdf": ["12.4.2", "CVE-2026-147285"]
+      },
+      "nvd": {
+        "qpdf_project:qpdf": ["11.9.0", "CVE-2024-24246"]
+      },
+      "debian": {
+        "qpdf": ["12.4.2", "CVE-2026-147285"]
+      }
+    },
+    "quickjs-ng/quickjs": {
+      "osv": {
+        "https://github.com/quickjs-ng/quickjs": ["0.15.1", "CVE-2026-120440"]
+      },
+      "nvd": {
+        "quickjs-ng:quickjs": ["0.11.0", "CVE-2026-1145"]
+      },
+      "debian": {
+        "quickjs-ng": ["0.16.1", "CVE-2026-120440"]
+      }
+    },
+    "readline": {
+      "nvd": {
+        "gnu:readline": ["3.0", "CVE-2014-2524"]
+      }
+    },
+    "ruby": {
+      "osv": {
+        "https://github.com/ruby/ruby": ["3.3.13", "CVE-2026-132825"]
+      },
+      "nvd": {
+        "ruby-lang:ruby": ["3.3.0", "CVE-2026-97229"]
+      }
+    },
+    "rust": {
+      "osv": {
+        "https://github.com/rust-lang/rust": ["0.9", "CVE-2024-43402"]
+      },
+      "nvd": {
+        "rust-lang:rust": ["1.60.0", "CVE-2023-40030"]
+      },
+      "debian": {
+        "rustc": ["1.22.0", "CVE-2018-1000657"]
+      }
+    },
+    "screen": {
+      "nvd": {
+        "gnu:screen": ["4.9.0", "CVE-2023-24626"]
+      },
+      "debian": {
+        "screen": ["5.0.1", "CVE-2026-71411"]
+      }
+    },
+    "sqlite-amalgamation": {
+      "osv": {
+        "https://github.com/sqlite/sqlite": ["3.54.0", "CVE-2026-156327"]
+      },
+      "nvd": {
+        "sqlite:sqlite": ["3.54.1", "CVE-2026-119586"]
+      },
+      "debian": {
+        "sqlite3": ["3.54.0", "CVE-2026-145577"]
+      }
+    },
+    "sqlite/sqlite": {
+      "osv": {
+        "https://github.com/sqlite/sqlite": ["3.54.0", "CVE-2026-156327"]
+      },
+      "nvd": {
+        "sqlite:sqlite": ["3.54.1", "CVE-2026-119586"]
+      },
+      "debian": {
+        "sqlite3": ["3.54.0", "CVE-2026-145577"]
+      }
+    },
+    "strukturag/libde265": {
+      "osv": {
+        "https://github.com/strukturag/libde265": ["1.1.1", "CVE-2026-88373"]
+      },
+      "nvd": {
+        "struktur:libde265": ["1.0.19", "CVE-2026-49295"]
+      },
+      "debian": {
+        "libde265": ["1.1.1", "CVE-2026-88373"]
+      }
+    },
+    "strukturag/libheif": {
+      "osv": {
+        "https://github.com/strukturag/libheif": ["1.23.3", "CVE-2026-142493"]
+      },
+      "nvd": {
+        "struktur:libheif": ["1.19.0", "CVE-2026-48029"]
+      },
+      "debian": {
+        "libheif": ["1.23.5", "CVE-2026-142504"]
+      }
+    },
+    "tukaani-project/xz": {
+      "osv": {
+        "https://github.com/tukaani-project/xz": ["5.8.2", "CVE-2026-34743"]
+      },
+      "nvd": {
+        "tukaani:xz": ["5.8.2", "CVE-2026-34743"]
+      },
+      "debian": {
+        "xz-utils": ["5.8.2", "CVE-2026-34743"]
+      }
+    },
+    "uclouvain/openjpeg": {
+      "osv": {
+        "https://github.com/uclouvain/openjpeg": ["2.5.4", "CVE-2026-157917"]
+      },
+      "nvd": {
+        "uclouvain:openjpeg": ["2.5.0", "CVE-2025-50952"]
+      },
+      "debian": {
+        "openjpeg2": ["2.5.3", "CVE-2026-6192"]
+      }
+    },
+    "unzip": {
+      "osv": {
+        "https://github.com/madler/unzip": ["6.0", "CVE-2019-13232"]
+      },
+      "nvd": {
+        "info-zip:unzip": ["6.10c22", "CVE-2018-1000034"],
+        "unzip_project:unzip": ["6.0", "CVE-2021-4217"]
+      },
+      "debian": {
+        "unzip": ["5.51", "CVE-2008-0888"]
+      }
+    },
+    "util-linux/util-linux": {
+      "osv": {
+        "https://github.com/util-linux/util-linux": ["2.41.3", "CVE-2026-53615"]
+      },
+      "nvd": {
+        "kernel:util-linux": ["2.42.1", "CVE-2026-13595"]
+      },
+      "debian": {
+        "util-linux": ["2.42.2", "CVE-2026-78410"]
+      }
+    },
+    "videolan/dav1d": {
+      "nvd": {
+        "videolan:dav1d": ["1.1.0", "CVE-2024-1580"]
+      },
+      "debian": {
+        "dav1d": ["1.2.0", "CVE-2023-32570"]
+      }
+    },
+    "vim/vim": {
+      "osv": {
+        "https://github.com/vim/vim": ["9.2.1544", "CVE-2026-155333"]
+      },
+      "nvd": {
+        "vim:vim": ["9.2.844", "CVE-2026-73073"]
+      },
+      "debian": {
+        "vim": ["9.2.1416", "CVE-2026-134832"]
+      },
+      "only": "\\bxxd\\b"
+    },
+    "webmproject/libwebp": {
+      "osv": {
+        "https://github.com/webmproject/libwebp": ["1.3.2", "CVE-2023-4863"]
+      },
+      "nvd": {
+        "webmproject:libwebp": ["1.0.62681.0", "CVE-2023-4863"]
+      },
+      "debian": {
+        "libwebp": ["1.2.3", "CVE-2023-4863"]
+      }
+    },
+    "wsakernel/picocom": {
+      "debian": {
+        "picocom": ["1.6", "CVE-2015-9059"]
+      }
+    },
+    "yaml/libyaml": {
+      "nvd": {
+        "pyyaml:libyaml": ["0.1.5", "CVE-2014-9130"]
+      },
+      "debian": {
+        "libyaml": ["0.2.5", "CVE-2026-44842"]
+      }
+    },
+    "zip": {
+      "nvd": {
+        "info-zip:zip": ["2.3", "CVE-2004-1010"]
+      },
+      "debian": {
+        "zip": ["2.29", "CVE-2004-1010"]
+      }
+    }
+  },
+  "none": {
+    "danoon2/Boxedwine": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "emscripten-core/emscripten": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "google-cloud-sdk": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "kido-sh/kido-wasm": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "ghcr.io/kido-sh/darwin": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "https://git.savannah.gnu.org/git/libiconv.git": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "OldManProgrammer/unix-tree": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "biomejs/biome": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "bufbuild/buf": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "fastly/cli": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "jdx/fnox": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "JohannesKaufmann/html-to-markdown": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "pbakaus/impeccable": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "newrelic/newrelic-cli": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "okfcli/okf": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "connectrpc/connect-go": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "oxc-project/tsrs": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "microsoft/typescript-go": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "ziglang/zig": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "autoconf": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "urcu/userspace-rcu": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "libgpg-error": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "npth": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "libassuan": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "arsv/perl-cross": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "vi/websocat": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "pulseaudio/webrtc-audio-processing": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "https://git.savannah.gnu.org/git/which.git": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "https://git.savannah.gnu.org/git/diffutils.git": "its one CVE has no list of versions in any source, so nothing can match ours",
+    "curl-cacert": "data, not a program",
+    "tzdata": "data, not a program",
+    "grpc/grpc-go": "grpc's advisories count grpc's versions, not those of protoc-gen-go-grpc",
+    "WebAssembly/wasi-sdk": "a build tool or runtime with no advisories of its own",
+    "wasix-org/wasix-libc": "a build tool or runtime with no advisories of its own",
+    "wasix-org/llvm-project": "a build tool or runtime with no advisories of its own",
+    "wasix-org/rust": "a build tool or runtime with no advisories of its own"
+  }
+}

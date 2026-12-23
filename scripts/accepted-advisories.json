@@ -26,5 +26,68 @@
     "version": "0.10.72+wasix.1",
     "advisories": ["RUSTSEC-2026-0463", "RUSTSEC-2026-0473", "RUSTSEC-2026-0474", "RUSTSEC-2026-0475", "RUSTSEC-2026-0476", "RUSTSEC-2026-0477", "RUSTSEC-2026-0478", "RUSTSEC-2026-0479"],
     "reason": "Never compiled: it comes with websocat's ssl feature (native-tls), which is off."
+  },
+  {
+    "package": "imagemagick",
+    "component": "ImageMagick/ImageMagick",
+    "version": "7.1.2-38",
+    "advisories": ["CVE-2017-5506"],
+    "reason": "Fixed in 2017. NVD's record names no version, so it matches every one."
+  },
+  {
+    "package": "imagemagick-heif",
+    "component": "ImageMagick/ImageMagick",
+    "version": "7.1.2-38",
+    "advisories": ["CVE-2017-5506"],
+    "reason": "Fixed in 2017. NVD's record names no version, so it matches every one."
+  },
+  {
+    "package": "imagemagick-relink",
+    "component": "ImageMagick/ImageMagick",
+    "version": "7.1.2-38",
+    "advisories": ["CVE-2017-5506"],
+    "reason": "Fixed in 2017. NVD's record names no version, so it matches every one."
+  },
+  {
+    "package": "coreutils",
+    "component": "https://git.savannah.gnu.org/git/coreutils.git",
+    "version": "9.12",
+    "advisories": ["CVE-2016-2781"],
+    "reason": "A limit of chroot --userspec from 2016 that Debian rates unimportant. NVD's record names no version, so it matches every one."
+  },
+  {
+    "package": "wasix-openssh",
+    "component": "openssh",
+    "version": "10.6p2",
+    "advisories": ["CVE-2007-2768", "CVE-2008-3844"],
+    "reason": "The first needs PAM with OPIE, and we build without PAM. The second is about Red Hat packages that someone tampered with in 2008."
+  },
+  {
+    "package": "wasix-php",
+    "component": "php/php-src",
+    "version": "8.5.13",
+    "advisories": ["CVE-2007-3205"],
+    "reason": "parse_str without a second argument, which PHP 8 no longer has. NVD's record names no version, so it matches every one."
+  },
+  {
+    "package": "openjpeg",
+    "component": "uclouvain/openjpeg",
+    "version": "2.5.4",
+    "advisories": ["CVE-2026-147812", "CVE-2026-157917", "CVE-2026-157918"],
+    "reason": "Only in OpenJPIP, upstream's streaming server. build.sh doesn't build it."
+  },
+  {
+    "package": "zip",
+    "component": "zip",
+    "version": "3.0",
+    "advisories": ["CVE-2026-130335"],
+    "reason": "zip-test-spawn.patch runs unzip -t without a shell, so a file name can't add a command."
+  },
+  {
+    "package": "zip",
+    "component": "unzip",
+    "version": "6.0",
+    "advisories": ["CVE-2018-18384", "TEMP-1142906-2C6C79", "TEMP-1153750-98581D"],
+    "reason": "Patched here: unzip-debian-07 (the longer cfactorstr), unzip-debian-34 (CAN-2026-2034442) and unzip-unipath-short.patch (the short Unicode Path field)."
   }
 ]
