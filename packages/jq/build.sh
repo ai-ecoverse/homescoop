@@ -14,6 +14,7 @@ homescoop_extract "$TB" "$SRC"
 homescoop_apply_patches "$SRC"
 
 source "$ROOT/scripts/emscripten-6-env.sh" jq "$WORK/jq-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 LEVELS=1800
 DEPTH_LIMITS=""
@@ -58,6 +59,7 @@ fi
 if [[ -f "$SRC/jq.js" && ! -f "$SRC/jq" ]]; then mv "$SRC/jq.js" "$SRC/jq"; fi
 test -f "$SRC/jq.wasm"
 node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$SRC/jq.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$SRC/jq.wasm"
 homescoop_stage_cli "$SRC" jq
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE "$SRC"/COPYING.MIT
 homescoop_notices_begin "jq.wasm statically links the following. (decNumber and the dtoa code are covered by jq's own LICENSE.)"
