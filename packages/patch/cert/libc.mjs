@@ -8,7 +8,7 @@ const ROWS = [
 
 export default async function (ctx) {
   const { run, read, assert } = ctx;
-  const made = await run(['mkdir', '-p', DIR]);
+  const made = await run(['bash', '-c', `rm -rf ${DIR} && mkdir ${DIR}`]);
   assert.equal(made.status, 0, made.stderr);
   for (const { why, script, out } of ROWS) {
     const r = await run(['bash', '-c', script], { cwd: DIR });
