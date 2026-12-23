@@ -171,10 +171,12 @@ Why split and sort say `Function not implemented`: the published `coreutils.wasm
 
 **The C code.** `slicc_tz.c`, compiled natively with its Emscripten names mapped to the host's, ASan and UBSan on: for 33 zones (Dublin, Sydney, Nuuk, Chatham, Troll, Apia, Kathmandu, Lord Howe, Gaza and the like), `localtime_r` of the tzdata package's slim files through `TZ=:/path` matches macOS's own `localtime_r` (tzdata 2026f) every 13 days from 1900 to 2100 and every 30 minutes from 2024 to 2027, and `mktime` matches at noon on the 15th of each month. Dublin differs only in `tm_isdst`, since the package is built from the main data (negative DST: winter GMT is the DST type) and macOS ships the rearguard form. Nuuk and Scoresbysund differ after 2037, where macOS's libc can't read the footer's `/-1` rule time and drops DST. An unset `TZ` matches macOS's `/etc/localtime`. A v1-only file reads, and every prefix of Dublin's file and 400 files with random bytes changed load or fall back to UTC without a sanitizer report.
 
-## 9.12.0-20: tee -p keeps everything; a current Emscripten and libc (2026-12-23)
+## 9.12.0-20: tee -p keeps everything; chmod respects the umask; a current Emscripten and libc (2026-12-23)
 
 `{ echo a; sleep 0.5; echo b; } | tee -p x | cat` on the published 9.12.0-19 prints only `a`, and `x` has only `a`. tee stops with `Assertion failed: 0 < ret, at: src/iopoll.c,127`: it waits with `select()` and no timeout, and that returned 0 at once. The `cert` job runs `waits.mjs` on 9.12.0-19 (`negatives` in `meta.json`).
 
+`umask 077; chmod 600 a; chmod +rx a` on 9.12.0-19 makes `a` 755; it is 700 now, as on Linux. chmod and mkdir ask for the umask, and Emscripten 4.0.23's libc always answered 022, whatever the shell had set. The `cert` job runs `umask.mjs` on 9.12.0-19 too.
+
 coreutils is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`, with the `select()` and `pause()` in `shims/slicc/em6/`. `slicc_tz.c` declares `_gmtime_js` with the result it has in that libc, so a time that JavaScript can't represent is an error, not an old `struct tm`.
 
-`meta.json` runs the specs on slicc-kernel 1.44.0 too, the oldest one the package allows. `tail -f` doesn't show new lines there, in 9.12.0-19 neither, so `waits.mjs` expects only the first line before 1.100.4.
+`meta.json` runs 14 of the 18 specs on slicc-kernel 1.44.0 too, the oldest one the package allows. The other four (`commands`, `limits`, `spawnp-path`, `users`) need a newer kernel and fail there with 9.12.0-19 as well. `tail -f` doesn't show new lines there, in 9.12.0-19 neither, so `waits.mjs` expects only the first line before 1.100.4.
