@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe ncurses-utils
+source "$ROOT/scripts/emscripten-6-env.sh" ncurses-utils "$WORK/ncurses-utils-em"
 
 NC_TB="$WORK/ncurses-$VERSION.tar.gz"
 # Own subdirectory: less and bash extract the same tarball to $WORK/ncurses-6.5.
@@ -34,7 +35,7 @@ if [[ ! -x "$HOST_PREFIX/bin/tic" ]]; then
   tar xzf "$NC_TB" -C "$HOST_SRC"
   (
     cd "$HOST_SRC/ncurses-$VERSION"
-    ./configure --prefix="$HOST_PREFIX" \
+    env -u ac_cv_host ./configure --prefix="$HOST_PREFIX" \
       --without-shared --without-cxx --without-ada --without-tests \
       --without-manpages --enable-widec
     make -j"$JOBS"
@@ -52,9 +53,9 @@ if [[ -f "$MKF" ]] && grep -q 's/\\<short\\>/NCURSES_INT2/g' "$MKF"; then
 fi
 
 SLICC_A="$WORK/libslicc-ncurses-utils.a"
-homescoop_slicc_archive "$SLICC_A" gaps
+homescoop_slicc_archive "$SLICC_A" spawn
 export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=262144 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain"
-CLI_LDFLAGS="$(homescoop_slicc_keep_exports) $(homescoop_em_cli_ldflags) -Wl,--whole-archive $SLICC_A -Wl,--no-whole-archive"
+CLI_LDFLAGS="$(homescoop_slicc_keep_exports) $(homescoop_slicc_keep_spawn) $(homescoop_em_cli_ldflags) -Wl,--whole-archive $SLICC_A -Wl,--no-whole-archive"
 
 PROGS=(clear tput tset)
 if [[ ! -f "$NC_SRC/progs/clear.wasm" || -n "${FORCE:-}" ]]; then
@@ -116,6 +117,7 @@ for t in ${TERMS//,/ }; do
 done
 homescoop_assert_no_package_links "$HOMESCOOP_PKG/package"
 
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$NC_SRC"/COPYING
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten
