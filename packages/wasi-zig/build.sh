@@ -55,9 +55,10 @@ cp -a "$SRC" "$ZSRC"
 for p in "$HOMESCOOP_PKG"/patches/*.patch; do
   patch -d "$ZSRC" -p1 -s < "$p"
 done
-LIBC_SRC="$(field toolchain.libc-src)"
-[[ "$LIBC_SRC" =~ ^"$VERSION"-[1-9][0-9]*$ ]] || { echo "homescoop: toolchain.libc-src is $LIBC_SRC, not wasi-zig-libc-src $VERSION-N" >&2; exit 1; }
-printf '%s' "$LIBC_SRC" > "$ZSRC/src/homescoop_libc_src_version"
+manifest() { node -p "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))$1" "$HOMESCOOP_PKG/package/package.json"; }
+LIBC_SRC="$(manifest ".dependencies['@ai-ecoverse/wasi-zig-libc-src']")"
+[[ "$LIBC_SRC" =~ ^"$VERSION"-[1-9][0-9]*$ ]] || { echo "homescoop: package.json depends on wasi-zig-libc-src $LIBC_SRC, not $VERSION-N" >&2; exit 1; }
+printf '%s' "$(manifest .version)" > "$ZSRC/src/homescoop_version"
 mkdir -p "$OBJ/cmake/zigcpp" "$OBJ/out"
 
 TARGET_FLAGS=(--target=wasm32-wasip1-threads "--sysroot=$SDK/share/wasi-sysroot" -pthread -D_WASI_EMULATED_MMAN "-ffile-prefix-map=$PKG_WORK=/wasi-zig")

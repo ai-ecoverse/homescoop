@@ -180,10 +180,7 @@ committed = dest / "package.json"
 old = json.loads(committed.read_text()) if committed.exists() else {}
 parts = ver.split(".")
 npm_ver = old.get("version") or (f"{ver}.0-1" if len(parts) == 2 else f"{ver}-1")
-deps = old.get("dependencies") or {
-    "@ai-ecoverse/wasix-autoconf": "2.73.0-1",
-    "@ai-ecoverse/wasix-perl": "5.42.0-24",
-}
+deps = old["dependencies"]
 am_env = {
     "AUTOMAKE_LIBDIR": f"${{package}}/share/automake-{ver}",
     "ACLOCAL_AUTOMAKE_DIR": f"${{package}}/share/aclocal-{ver}",
@@ -207,7 +204,7 @@ pkg = {
     "publishConfig": {"access": "public"},
     "homescoop": {"recipe": "wasix-automake", "upstream": ver},
     "slicc": {"abi": "wasi", "commands": commands},
-    "engines": old.get("engines") or {"slicc-kernel": ">=1.120.0"},
+    "engines": old["engines"],
     "dependencies": deps,
 }
 (dest / "package.json").write_text(json.dumps(pkg, indent=2) + "\n")

@@ -590,7 +590,7 @@
       }
     },
     "@ai-ecoverse/wasix-autoconf": {
-      "tags": {"latest":"2.73.0-1"},
+      "tags": {"latest":"2.73.0-2"},
       "versions": {
         "0.0.0-stage": {},
         "2.72.0-1": {},
@@ -606,7 +606,31 @@
         "2.72.0-11": {"dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-7","@ai-ecoverse/wasix-perl":"5.42.0-21"}},
         "2.72.0-12": {"dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-7","@ai-ecoverse/wasix-perl":"5.42.0-22"}},
         "2.72.0-13": {"engines":">=1.120.0","dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-7","@ai-ecoverse/wasix-perl":"5.42.0-24"}},
-        "2.73.0-1": {"engines":">=1.120.0","dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-7","@ai-ecoverse/wasix-perl":"5.42.0-24"}}
+        "2.73.0-1": {"engines":">=1.120.0","dependencies":{"@ai-ecoverse/wasix-m4":"1.4.20-7","@ai-ecoverse/wasix-perl":"5.42.0-24"}},
+        "2.73.0-2": {"engines":">=1.206.0","dependencies":{"@ai-ecoverse/wasix-m4":"1.4.21-1","@ai-ecoverse/wasix-perl":">=5.42.3-1 <5.42.4 || >=5.42.4-1 <5.42.5 || >=5.42.5-1 <5.42.6 || >=5.42.6-1 <5.42.7 || >=5.42.7-1 <5.42.8 || >=5.42.8-1 <5.42.9 || >=5.42.9-1 <5.42.10 || >=5.44.0-1 <5.44.1 || >=5.44.1-1 <5.44.2 || >=5.44.2-1 <5.44.3 || >=5.44.3-1 <5.44.4 || >=5.44.4-1 <5.44.5 || >=5.44.5-1 <5.44.6 || >=5.44.6-1 <5.44.7 || >=5.44.7-1 <5.44.8 || >=5.44.8-1 <5.44.9 || >=5.44.9-1 <5.44.10"}}
+      }
+    },
+    "@ai-ecoverse/wasix-automake": {
+      "tags": {"latest":"1.20.0-1"},
+      "versions": {
+        "0.0.0-stage": {},
+        "1.17.0-1": {},
+        "1.17.0-2": {},
+        "1.17.0-3": {},
+        "1.17.0-4": {"dependencies":{"@ai-ecoverse/wasix-perl":"^5.42.0-2","@ai-ecoverse/wasix-autoconf":"^2.72.0-1"}},
+        "1.17.0-5": {"dependencies":{"@ai-ecoverse/wasix-perl":"^5.42.0-2","@ai-ecoverse/wasix-autoconf":"^2.72.0-3"}},
+        "1.17.0-6": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-8","@ai-ecoverse/wasix-autoconf":"2.72.0-4"}},
+        "1.17.0-7": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-10","@ai-ecoverse/wasix-autoconf":"2.72.0-5"}},
+        "1.17.0-8": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-11","@ai-ecoverse/wasix-autoconf":"2.72.0-6"}},
+        "1.17.0-9": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-11","@ai-ecoverse/wasix-autoconf":"2.72.0-7"}},
+        "1.17.0-10": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-13","@ai-ecoverse/wasix-autoconf":"2.72.0-8"}},
+        "1.17.0-11": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-13","@ai-ecoverse/wasix-autoconf":"2.72.0-8"}},
+        "1.17.0-12": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-18","@ai-ecoverse/wasix-autoconf":"2.72.0-10"}},
+        "1.17.0-13": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-18","@ai-ecoverse/wasix-autoconf":"2.72.0-10"}},
+        "1.17.0-14": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-21","@ai-ecoverse/wasix-autoconf":"2.72.0-11"}},
+        "1.17.0-15": {"dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-22","@ai-ecoverse/wasix-autoconf":"2.72.0-12"}},
+        "1.17.0-16": {"engines":">=1.120.0","dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-24","@ai-ecoverse/wasix-autoconf":"2.72.0-13"}},
+        "1.20.0-1": {"engines":">=1.120.0","dependencies":{"@ai-ecoverse/wasix-perl":"5.42.0-24","@ai-ecoverse/wasix-autoconf":"2.73.0-1"}}
       }
     },
     "@ai-ecoverse/wasix-m4": {

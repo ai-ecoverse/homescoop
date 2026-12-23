@@ -153,3 +153,11 @@ A rebuild with 0031, which changes only `lib/std`. `cert/options.mjs` runs as ro
 **A stale PWD** gives another name than in 0.16.0-25: `zig init` and `zig fetch --save` now name the project after the real directory instead of `foo`. They run in maker, a child process, and the kernel sets a child's PWD to its real directory. Given a stale PWD directly, maker still falls back to `foo` (0028's check).
 
 **The error for missing libc sources** now names the version that matches. CI's previous build of this PR against `cert/libcsrc.mjs`: **FAIL**, its command ends in `wasi-zig-libc-src`, so it would install npm's latest, whatever the zig.
+
+## 0.17.1-2: the libc sources come with zig (2026-12-23)
+
+**The published 0.17.1-1 against `test/global-install.mjs`: FAIL** at the first check: `pnpm add -g` brings `wasi-zig` alone. With both packages in one command, on pnpm 12.9.1-23 and on the 12.29.0-1 build, pnpm makes a folder for each, zig doesn't find the sources, and its error message names the command that was just run. `cert/libcsrc.mjs` fails on 0.17.1-1 at that message (`cert/meta.json`'s `negatives`).
+
+**Without patches/0033**, the same installation, sources removed, zig tried once, then reinstalled: `zig cc -mcpu=generic+simd128` took 212, 200 and 193 s in a row, with nothing new in the cache. With the cache's `h/timestamp` deleted after the reinstall: 319 s for the first build on a busy machine, then 3 and 3 s.
+
+**The memory limit in `cert/maker.mjs`** was blind in 0.17.1-1: it read LLVM's malloc, 96 MiB. It now samples the VmSize of the zig process, which was 1,069 MiB for the same compile.
