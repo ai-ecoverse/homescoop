@@ -1,13 +1,13 @@
 # @ai-ecoverse/wasi-fastly
 
-The [Fastly CLI](https://www.fastly.com/documentation/reference/cli/) 17.3.0
+The [Fastly CLI](https://www.fastly.com/documentation/reference/cli/) 18.0.0
 as a WASI preview1 command for SLICC: `fastly`. On
 `@ai-ecoverse/slicc-kernel` ≥ 1.187.0, `host/fastly-host.mjs` (loaded
 through `slicc.commands.fastly.imports`) sends its HTTP requests through the
 kernel's network and sets the modes of its config files.
 
-`bin/fastly.wasm` is built by homescoop from Fastly's source (v17.3.0,
-commit `ad78ade`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
+`bin/fastly.wasm` is built by homescoop from Fastly's source (v18.0.0,
+commit `5a3dca3`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
 -trimpath`) and upstream's release ldflags, then `wasm-opt -Oz`, so it is not
 an upstream release. The patches:
 
@@ -104,7 +104,8 @@ On slicc-kernel, with the host module:
 - the commands that call the Fastly API: `service` (with its backends, VCL
   and versions), `domain`, `dns`, `tls-*`, `kv-store`, `config-store`,
   `secret-store`, `stats`, `whoami`, `auth` and the rest. Requests go to `https://api.fastly.com` through the
-  kernel's network. The cert covers `service list` and `service create`;
+  kernel's network;
+- `fastly log-tail`, which prints each batch as it arrives;
 - `fastly vcl check` and `fastly vcl run`: they send the VCL to Fastly's
   Fiddle sandbox (`https://fiddle.fastly.dev`), which needs no API token,
   and none is sent there. `~/.config/fastly/vcl-sandbox.json` keeps the
@@ -121,8 +122,7 @@ On slicc-kernel, with the host module:
   `compute hash-files` without `--package` run the project's language
   toolchain and wasm-tools, which are native programs. Build where the
   toolchain is installed, then deploy here with
-  `fastly compute deploy --package pkg/<name>.tar.gz` (not covered by the
-  cert).
+  `fastly compute deploy --package pkg/<name>.tar.gz`.
 - `fastly compute serve` (Viceroy, a native program, on a local port),
   `compute init` (git and the starter kit's scripts) and
   `compute install-tools` (it downloads Viceroy).
