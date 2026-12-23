@@ -342,11 +342,11 @@ homescoop_slicc_archive() {
   _homescoop_slicc_compile() {
     src="$1"
     base=$(basename "$src" .c)
-    if [[ "$base" == slicc_pwd && -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]]; then
-      return 0
-    fi
     local -a sep=()
     [[ "$base" == slicc_libc_gaps ]] && sep=(-DSLICC_CRED_SEPARATE)
+    if [[ "$base" == slicc_pwd && -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]]; then
+      sep=(-D__wrap_getpwuid=getpwuid -D__wrap_getpwnam=getpwnam -D__wrap_getpwent=getpwent)
+    fi
     echo "== slicc shim: emcc -c $(basename "$src")"
     emcc -O2 "${sep[@]}" -c "$src" -o "$odir/$base.o"
     objs+=("$odir/$base.o")
@@ -464,6 +464,16 @@ homescoop_slicc_archive() {
       return 1
       ;;
   esac
+  if [[ -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]]; then
+    local names=" ${objs[*]##*/} " shim
+    local -a em6=(slicc_pause)
+    if [[ "$names" == *" slicc_select.o "* && "$names" != *" slicc_socket.o "* ]]; then em6+=(slicc_select); fi
+    for shim in "${em6[@]}"; do
+      echo "== slicc shim: emcc -c em6/$shim.c"
+      emcc -O2 -c "$dir/em6/$shim.c" -o "$odir/em6-$shim.o"
+      objs+=("$odir/em6-$shim.o")
+    done
+  fi
   rm -f "$out"
   emar rcs "$out" "${objs[@]}"
   HOMESCOOP_SLICC_SHIMS=1
