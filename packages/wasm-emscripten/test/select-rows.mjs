@@ -5,14 +5,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { emHost, link, root, sh } from './em-host.mjs';
-import { CALLS, GOOD, LAYOUT, MORE, NOW, WAITS } from './select-programs.mjs';
+import { CALLS, GOOD, HANGUP, HANGUP_WANT, LAYOUT, MORE, NOW, WAITS } from './select-programs.mjs';
 
 const args = process.argv.slice(2);
 const arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
 const spec = arg('--tarball');
 const expect = arg('--expect') ?? 'current';
 if (!spec || !['current', 'old'].includes(expect)) {
-  console.error('usage: select-rows.mjs --tarball <wasm-emscripten package.tgz | npm spec> [--expect current|old]');
+  console.error('usage: select-rows.mjs --tarball <wasm-emscripten package.tgz | npm spec> [--expect current|old] [--shim <slicc_select.c>]');
   process.exit(2);
 }
 
@@ -38,6 +38,16 @@ try {
   const order = expect === 'current' ? 'stack-first' : 'data-first';
   assert.deepEqual(layouts, Object.fromEntries(Object.keys(layouts).map((f) => [f, `${f.includes('GLOBAL_BASE') ? 'data-first' : order} 42`])), 'where the stack is');
   console.log(`   ok layout: ${order} with ${Object.keys(layouts).filter((f) => !f.includes('GLOBAL_BASE')).join('; ')}; a program that sets -sGLOBAL_BASE links as before`);
+
+  if (expect === 'current') {
+    writeFileSync(join(run, 'hangup.c'), HANGUP);
+    const shim = arg('--shim') ?? join(root, 'shims/slicc/em6/slicc_select.c');
+    link(host, 'slicc_select.c with a stand-in poll', ['-O2', '-Dpoll=stand_in_poll', '-Dselect=shim_select', '-c', shim, '-o', 'shim-select.o']);
+    link(host, 'hangup', ['-O2', 'hangup.c', 'shim-select.o', '-o', 'hangup.js']);
+    const r = host.node(['hangup.js']);
+    assert.deepEqual([r.status, r.stdout.trim().split('\n')], [0, HANGUP_WANT], `a descriptor that only hangs up doesn't end select: ${r.stderr}`);
+    console.log(`   ok hang-up: shims/slicc/em6/slicc_select.c on a poll that reports POLLHUP for a descriptor nobody reads takes it out and goes on waiting: ${HANGUP_WANT.join('; ')}`);
+  }
 
   const meta = JSON.parse(readFileSync(join(root, 'packages/wasm-emscripten/cert/meta.json'), 'utf8'));
   const pinned = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).devDependencies['@ai-ecoverse/slicc-kernel'];
