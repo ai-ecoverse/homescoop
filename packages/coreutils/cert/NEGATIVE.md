@@ -176,3 +176,5 @@ Why split and sort say `Function not implemented`: the published `coreutils.wasm
 `{ echo a; sleep 0.5; echo b; } | tee -p x | cat` on the published 9.12.0-19 prints only `a`, and `x` has only `a`. tee stops with `Assertion failed: 0 < ret, at: src/iopoll.c,127`: it waits with `select()` and no timeout, and that returned 0 at once. The `cert` job runs `waits.mjs` on 9.12.0-19 (`negatives` in `meta.json`).
 
 coreutils is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`, with the `select()` and `pause()` in `shims/slicc/em6/`. `slicc_tz.c` declares `_gmtime_js` with the result it has in that libc, so a time that JavaScript can't represent is an error, not an old `struct tm`.
+
+`meta.json` runs the specs on slicc-kernel 1.44.0 too, the oldest one the package allows. `tail -f` doesn't show new lines there, in 9.12.0-19 neither, so `waits.mjs` expects only the first line before 1.100.4.
