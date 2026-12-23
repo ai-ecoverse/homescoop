@@ -8,14 +8,18 @@ export default async function timeout(ctx) {
   const idle = async (ssh) => {
     const script = [
       'for start in "$@"; do (',
-      '  sleep $start; out=/tmp/timeout.$start; from=${EPOCHREALTIME/./}; login=',
+      '  sleep $start; out=/tmp/timeout.$start; from=${EPOCHREALTIME/./}; ready= first= last=',
       `  ${ssh} -o BatchMode=yes -o ChannelTimeout=session=${LIMIT}s ${peer} 'echo ready; exec sleep 60' > $out 2>&1 & p=$!`,
       '  while read -r stat < /proc/$p/stat; do',
-      '    set -- ${stat##*) }; used=$((${12} + ${13}))',
-      '    [[ $login || $(< $out) != *ready* ]] || login=$used',
+      '    set -- ${stat##*) }; used=$((${12} + ${13})); now=${EPOCHREALTIME/./}',
+      '    [[ $ready || $(< $out) != *ready* ]] || ready=$now',
+      '    if [[ $ready ]]; then',
+      '      (( now - ready < 500000 )) || first=${first:-$used}',
+      `      (( now - ready > ${LIMIT * 1e6 - 200000} )) || last=$used`,
+      '    fi',
       '    sleep 0.05',
       '  done 2> /dev/null',
-      '  wait $p; rc=$?; echo "rc=$rc ms=$(((${EPOCHREALTIME/./} - from) / 1000)) cpu=$(((used - login) * 10)) login=${login:+1}"',
+      '  wait $p; rc=$?; echo "rc=$rc ms=$(((${EPOCHREALTIME/./} - from) / 1000)) cpu=$(((last - first) * 10)) login=${first:+1}"',
       ') & done; wait',
     ].join('\n');
     const r = await run(['bash', '-c', script, 'idle', ...STARTS.map(String)]);
@@ -31,10 +35,10 @@ export default async function timeout(ctx) {
   };
   const before = await published('ssh');
   const pairs = [];
-  const busy = ({ old, now }) => old > 700 && old > 2 * now;
-  while (pairs.length < 3 && !(pairs.at(-1)?.now < 500 && busy(pairs.at(-1)))) pairs.push({ old: await idle(before), now: await idle('ssh') });
-  const text = `CPU time of ${STARTS.length} idle sessions, the published ssh and this build: ${pairs.map(({ old, now }) => `${old} and ${now} ms`).join(', ')}`;
-  assert.ok(pairs.at(-1).now < 500, `an idle session with ChannelTimeout waits for it without a busy loop. ${text}`);
+  const busy = ({ old, now }) => old > 600 && old > 2 * now;
+  while (pairs.length < 3 && !(pairs.at(-1)?.now < 300 && busy(pairs.at(-1)))) pairs.push({ old: await idle(before), now: await idle('ssh') });
+  const text = `CPU time of ${STARTS.length} sessions from 0.5 s after the login to 0.2 s before the timeout, the published ssh and this build: ${pairs.map(({ old, now }) => `${old} and ${now} ms`).join(', ')}`;
+  assert.ok(pairs.at(-1).now < 300, `an idle session with ChannelTimeout waits for it without a busy loop. ${text}`);
   assert.ok(busy(pairs.at(-1)), `the published ssh is busy for up to a second before the timeout. ${text}`);
   console.log(`timeout: ssh closes a session that is idle for ChannelTimeout's ${LIMIT} s and waits without a busy loop. ${text}`);
 }

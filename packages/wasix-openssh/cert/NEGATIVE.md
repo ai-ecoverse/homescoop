@@ -79,5 +79,5 @@ Fill in commands and logs after the first passing CI/host-node run.
 ## 10.6.0-16: ChannelTimeout and ssh-mldsa44-ed25519 host certificates (homescoop#2909; 2026-12-23)
 
 Both rows run the published 10.6.0-15 (OpenSSH 10.6p1) in the same kernel as the build:
-- **`timeout.mjs`:** 10.6p1 cuts the timeout's deadline to a full second and doesn't sleep from there to the timeout, so four idle sessions use between 1.5 and 2.5 s of CPU time. 10.6p2 sleeps until the deadline.
+- **`timeout.mjs`:** 10.6p1 cuts the timeout's deadline to a full second and doesn't sleep from there to the timeout, so four idle sessions use a second or more of CPU time while they wait. 10.6p2 sleeps until the deadline.
 - **`ca.mjs`:** 10.6p1's default CASignatureAlgorithms has no `ssh-mldsa44-ed25519`, so -15 refuses a host certificate that such a CA signed.
