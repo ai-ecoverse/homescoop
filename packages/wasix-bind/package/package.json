@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-bind",
-  "version": "9.20.29-4",
+  "version": "9.20.32-1",
   "description": "BIND 9.20 dig, host and nslookup: DNS lookup tools.",
   "license": "MPL-2.0",
   "engines": {
@@ -37,7 +37,7 @@
   },
   "homescoop": {
     "recipe": "wasix-bind",
-    "upstream": "9.20.29",
+    "upstream": "9.20.32",
     "libuv": "wasix-org/libuv@6fe6259894375cef3a7289d7dcc0a35e539191b3",
     "urcu": "0.15.7",
     "openssl": "@ai-ecoverse/wasix-openssl@3.5.10-1",

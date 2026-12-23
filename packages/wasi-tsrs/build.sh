@@ -16,6 +16,21 @@ if ! command -v rustup >/dev/null 2>&1; then
 fi
 rustup toolchain install "$RUST" --profile minimal --target "$TARGET"
 CARGO=(cargo "+$RUST")
+SYSROOT="$(rustc "+$RUST" --print sysroot)"
+
+field() { node "$HOMESCOOP_ROOT/scripts/read-recipe.mjs" wasi-tsrs --field "$1"; }
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) sdk_host=linux_x64 ;;
+  Darwin-arm64) sdk_host=macos_arm64 ;;
+  *) echo "wasi-tsrs: no wasi-sdk pin for $(uname -sm)" >&2; exit 1 ;;
+esac
+HOMESCOOP_WASI_SDK_VERSION="$(field toolchain.wasi-sdk)"
+HOMESCOOP_WASI_SDK_SHA="$(field "toolchain.wasi_sdk_sha256_$sdk_host")"
+export HOMESCOOP_WASI_SDK_VERSION HOMESCOOP_WASI_SDK_SHA
+eval "$(bash "$ROOT/scripts/install-wasi-sdk.sh" "$WORK/$(bash "$ROOT/scripts/install-wasi-sdk.sh" --name)")"
+LIBC="$WORK/wasi-tsrs-libc"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$WASI_SDK_PATH" "$TARGET" \
+  "$SYSROOT/lib/rustlib/$TARGET/lib/self-contained/libc.a" "rust-$RUST" "$LIBC"
 
 TARBALL="$WORK/tsrs-${VERSION}.tar.gz"
 SRC="$WORK/tsrs-${VERSION}"
@@ -45,7 +60,6 @@ node -e '
   }' "$OUT/Cargo.lock.upstream" "$SRC/Cargo.lock"
 
 echo "== wasi-tsrs: cargo build -p tsrs_wasi ($TARGET, Rust $RUST)"
-SYSROOT="$(rustc "+$RUST" --print sysroot)"
 # Upstream's module settings (tools/wasm/build.sh, OPT=s), scoped to this
 # command; the 80 MiB shadow stack is upstream's measured rule. Panic
 # locations name source files: map the build machine's paths away.
@@ -56,10 +70,12 @@ SYSROOT="$(rustc "+$RUST" --print sysroot)"
   CARGO_PROFILE_RELEASE_PANIC=abort \
   CARGO_PROFILE_RELEASE_DEBUG=false \
   CARGO_PROFILE_RELEASE_STRIP=debuginfo \
-  CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS="-C llvm-args=-inlinehint-threshold=150 -C link-arg=-zstack-size=83886080 --remap-path-prefix=$SRC=/tsrs --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}/registry/src=/cargo --remap-path-prefix=$SYSROOT/lib/rustlib/src/rust=/rustc --remap-path-prefix=$HOME=/home" \
+  CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS="-L native=$LIBC -C llvm-args=-inlinehint-threshold=150 -C link-arg=-zstack-size=83886080 --remap-path-prefix=$SRC=/tsrs --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}/registry/src=/cargo --remap-path-prefix=$SYSROOT/lib/rustlib/src/rust=/rustc --remap-path-prefix=$HOME=/home" \
   "${CARGO[@]}" build --release --locked -p tsrs_wasi --target "$TARGET")
 WASM="$TARGET_DIR/$TARGET/release/tsrs.wasm"
 test -f "$WASM"
+grep -qaF /proc/self/cwd "$WASM" \
+  || { echo "wasi-tsrs: tsrs.wasm did not link $LIBC/libc.a" >&2; exit 1; }
 cp "$WASM" "$OUT/tsrs.wasm"
 
 # The features rustc enabled (its target_features section, kept by stripping
@@ -103,7 +119,8 @@ chmod 755 "$DEST/tsrs.wasm"
 cp "$SRC/LICENSE" "$HOMESCOOP_PKG/package/LICENSE"
 cp "$SRC/NOTICE" "$HOMESCOOP_PKG/package/NOTICE"
 
-homescoop_notices_begin "tsrs.wasm (tsrs $VERSION, Apache-2.0, see LICENSE and NOTICE) statically links these crates, Rust's standard library and wasi-libc."
+homescoop_notices_begin "tsrs.wasm (tsrs $VERSION, Apache-2.0, see LICENSE and NOTICE) statically links these crates, Rust's standard library and wasi-libc (with homescoop's path lookup)."
 (cd "$SRC" && CARGO_TARGET_DIR="$TARGET_DIR" HOMESCOOP_CARGO=CARGO homescoop_notice_rust "$SRC" "$TARGET" "$RUST" --root tsrs_wasi)
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)" "$HOMESCOOP_ROOT/LICENSE" -
 shasum -a 256 "$DEST/tsrs.wasm"
 echo "OK wasi-tsrs $VERSION (tsrs)"
