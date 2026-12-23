@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe patch
 source "$ROOT/scripts/emscripten-6-env.sh" patch "$WORK/patch-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 TB="$WORK/patch-$VER.tar.xz"
 SRC="$WORK/patch-$VER"
