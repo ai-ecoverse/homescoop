@@ -23,7 +23,9 @@ user's `screen -dmS` then failed silently.
 
 `screen -d work` and `screen -d -r work` now take a session away from another
 terminal. Accented letters written with combining characters show up right.
-Programs in a window can set the clipboard, if your terminal allows it.
+Programs in a window can put short texts (up to about 570 bytes) on the
+clipboard, if your terminal allows it. screen sends a window's last copy again
+when you return to that window or reattach.
 
 A session that an older version started keeps running after an update, and
 `-ls`, `-r` and `-X` work on it. `screen -d` can detach it from another
