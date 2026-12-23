@@ -19,8 +19,10 @@ about:
   license: MIT AND Apache-2.0 WITH LLVM-exception
   notes: |
     build.sh fetches the same zig source tarball as wasi-zig (by sha256)
-    and copies lib/libc/wasi and lib/libc/musl into the package, as
-    wasi-zig's build did when it staged this package (wasi-zig's patches
-    don't touch those trees). wasi-zig's zig cc reads them from beside its
+    and copies the files of lib/libc/wasi and lib/libc/musl that Zig's
+    wasi-libc build uses: files.mjs takes the C files that Zig's own
+    src/libs/wasi_libc.zig names, every header in the include directories it
+    passes, what those include, and the licences (wasi-zig's patches don't
+    touch those trees). wasi-zig's zig cc reads them from beside its
     own lib/ for a wasm32-wasi CPU or mode other than the prebuilt baseline
     (wasi-zig patch 0026). Release it at wasi-zig's version.
