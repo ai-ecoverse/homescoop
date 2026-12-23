@@ -30,7 +30,7 @@ On slicc-kernel's Cloudflare kernel (`createCloudflareKernel`), fastly runs in
 a Dynamic Worker, and the kernel calls the host module's
 `createAsyncImports`, whose `fastly_host.call` is async, so JSPI suspends
 fastly.wasm while a request is answered. A Dynamic Worker takes at most
-64 MiB of code. fastly.wasm is about 49.5 MB, and `build.sh` fails a build
+64 MiB of code. fastly.wasm is about 51 MB, and `build.sh` fails a build
 over 62 MiB.
 
 Apache-2.0; see `LICENSE` and `THIRD-PARTY-NOTICES.md`.
