@@ -326,3 +326,11 @@ The shims replaced `poll` and `pselect`, but not `select`. libc's `select` calls
 The same run shows the static data below the stack at `-O1` and up on 6.0.9-34, and the stack first on 6.0.9-35.
 
 `cert/browser/select.mjs` runs both releases' programs in Chromium (`test/browser-rows.mjs`). Linked by 6.0.9-34, `before-select` prints `timeout 0 at-once`, and `before-deep 110`, which overflows its 64 KiB stack, prints `depth 110: data changed` with rc 0. Linked by 6.0.9-35, the second one stops with `RuntimeError: memory access out of bounds`.
+
+## 6.0.9-36: pause() waits, and configure sees the Emscripten host (2026-12-23)
+
+`test/pause-rows.mjs --expect old` on the published 6.0.9-35: a program that calls `pause()` prints `pause 0 other at-once none` with its glue, on slicc-kernel 1.195.29, 1.205.13 and 1.220.0. This libc's `pause()` calls `__syscall_poll`, which only looks, and not `__syscall_pause`, which the shims replace. 6.0.9-36 adds `shims/slicc/em6/slicc_pause.c` as a member of `libslicc_signals.a`. In the kernel's own Emscripten mode, 1.220.0 answers `__syscall_poll` itself and waits. A kernel without it, such as 1.218.0, doesn't start the program linked by 6.0.9-35.
+
+PRESTAGE compares the 35 system calls that `shims/slicc` defines with what this tree's libc and `lib/slicc`'s archives call. Without `slicc_pause.o` it stops: `shims/slicc defines __syscall_pause but neither this libc nor an archive in lib/slicc calls it`.
+
+`test/emconfigure-rows.mjs --expect old` on 6.0.9-35: `emconfigure ./configure --host=wasm32-unknown-emscripten` gives `host x86_64-pc-linux-gnu, assembler x86_64`. Patch 0002 seeds `ac_cv_host` with the build machine, and a cached value wins over `--host`. Package patch 0021 seeds `wasm32-unknown-emscripten`, and leaves out what the caller gives.
