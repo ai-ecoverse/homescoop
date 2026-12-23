@@ -18,10 +18,11 @@ if [[ -n "${FORCE:-}" ]]; then rm -rf "$SRC" "$BLD"; fi
 homescoop_extract "$TB" "$SRC"
 homescoop_apply_patches "$SRC"
 
-OJ_INC="$PREFIX/include/openjpeg-2.5"
-for h in zlib.h jpeglib.h png.h lcms2.h ft2build.h openjpeg-2.5/openjpeg.h; do
+for h in zlib.h jpeglib.h png.h lcms2.h ft2build.h; do
   test -f "$PREFIX/include/$h" || { echo "missing $h in PREFIX=$PREFIX" >&2; exit 1; }
 done
+OJ_INC="$(PKG_CONFIG_LIBDIR="$PREFIX/lib/pkgconfig" PKG_CONFIG_PATH= pkg-config --variable=includedir libopenjp2)"
+test -f "$OJ_INC/openjpeg.h" || { echo "missing openjpeg.h in '$OJ_INC', the includedir of libopenjp2.pc" >&2; exit 1; }
 
 SLICC_A="$WORK/libslicc-poppler.a"
 homescoop_slicc_archive "$SLICC_A" gaps
@@ -104,8 +105,10 @@ cp "$FSRC/README" "$FONTS/README"
 
 homescoop_stage_license "$SRC"/COPYING
 homescoop_notices_begin "poppler-multicall.wasm statically links the following, and share/fonts holds the URW base-14 fonts."
-homescoop_notice "zlib 1.4 (@ai-ecoverse/wasm-zlib)" \
-  https://raw.githubusercontent.com/madler/zlib/v1.4/LICENSE e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
+ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
+: "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
+homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
+  "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
 homescoop_notice "libjpeg-turbo 3.1.2 (@ai-ecoverse/wasm-libjpeg-turbo)" \
   https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/LICENSE.md 2189dc45a8fe96204069f8124caa53a148dfdc193f50f584c6ca7849a6072872 \
   https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/README.ijg 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
