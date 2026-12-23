@@ -63,6 +63,13 @@
     "reason": "The first needs PAM with OPIE, and we build without PAM. The second is about Red Hat packages that someone tampered with in 2008."
   },
   {
+    "package": "wasix-perl",
+    "component": "perl-version",
+    "version": "5.44.0",
+    "advisories": ["CVE-2026-40558", "CVE-2026-82560", "CVE-2026-139841", "CVE-2026-139842", "CVE-2026-139843", "CVE-2026-139845", "CVE-2026-148636", "CVE-2026-151128", "CVE-2026-151129"],
+    "reason": "They are in modules that perl 5.44.0 bundles. The package has their fixed releases from CPAN instead (recipe.yaml sources), and cert/fixes.mjs checks the versions."
+  },
+  {
     "package": "wasix-php",
     "component": "php/php-src",
     "version": "8.5.13",

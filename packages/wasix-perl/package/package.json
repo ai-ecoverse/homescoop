@@ -1,9 +1,9 @@
 {
   "name": "@ai-ecoverse/wasix-perl",
-  "version": "5.42.3-1",
-  "description": "The Perl 5.42 programming language, with prove, perldoc, pod2man and cpan.",
+  "version": "5.44.0-1",
+  "description": "The Perl 5.44 programming language, with prove, perldoc, pod2man and cpan.",
   "engines": {
-    "slicc-kernel": ">=1.120.0"
+    "slicc-kernel": ">=1.206.0"
   },
   "license": "Artistic-1.0-Perl OR GPL-1.0-or-later",
   "repository": {
@@ -32,53 +32,35 @@
   },
   "homescoop": {
     "recipe": "wasix-perl",
-    "upstream": "5.42.3"
+    "upstream": "5.44.0"
   },
   "slicc": {
     "abi": "wasi",
     "commands": {
       "perl": {
         "wasm": "bin/perl.wasm",
-        "loopSignals": true,
-        "env": {
-          "PERL5LIB": "${package}/lib/perl5:${package}/lib/perl5/wasm32-wasix:${package}/lib/perl5/site_perl:${package}/lib/perl5/site_perl/wasm32-wasix"
-        }
+        "loopSignals": true
       },
       "prove": {
-        "script": "bin/prove",
-        "env": {
-          "PERL5LIB": "${package}/lib/perl5:${package}/lib/perl5/wasm32-wasix:${package}/lib/perl5/site_perl:${package}/lib/perl5/site_perl/wasm32-wasix"
-        }
+        "script": "bin/prove"
       },
       "pod2man": {
-        "script": "bin/pod2man",
-        "env": {
-          "PERL5LIB": "${package}/lib/perl5:${package}/lib/perl5/wasm32-wasix:${package}/lib/perl5/site_perl:${package}/lib/perl5/site_perl/wasm32-wasix"
-        }
+        "script": "bin/pod2man"
       },
       "cpan": {
         "script": "bin/cpan",
         "env": {
-          "PERL5LIB": "${package}/lib/perl5:${package}/lib/perl5/wasm32-wasix:${package}/lib/perl5/site_perl:${package}/lib/perl5/site_perl/wasm32-wasix"
+          "SHELL": "/bin/bash"
         }
       },
       "perldoc": {
-        "script": "bin/perldoc",
-        "env": {
-          "PERL5LIB": "${package}/lib/perl5:${package}/lib/perl5/wasm32-wasix:${package}/lib/perl5/site_perl:${package}/lib/perl5/site_perl/wasm32-wasix"
-        }
+        "script": "bin/perldoc"
       },
       "pod2text": {
-        "script": "bin/pod2text",
-        "env": {
-          "PERL5LIB": "${package}/lib/perl5:${package}/lib/perl5/wasm32-wasix:${package}/lib/perl5/site_perl:${package}/lib/perl5/site_perl/wasm32-wasix"
-        }
+        "script": "bin/pod2text"
       },
       "pod2html": {
-        "script": "bin/pod2html",
-        "env": {
-          "PERL5LIB": "${package}/lib/perl5:${package}/lib/perl5/wasm32-wasix:${package}/lib/perl5/site_perl:${package}/lib/perl5/site_perl/wasm32-wasix"
-        }
+        "script": "bin/pod2html"
       }
     }
   }
