@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { LIB, PKG, ok, sh } from './lib/aws.mjs';
 
 // aws --version names the recipe's release and wasix-python's CPython 3.15.
@@ -7,6 +8,9 @@ import { LIB, PKG, ok, sh } from './lib/aws.mjs';
 // without the patch, every command fails with "No module named 'awscrt'"). aws help renders plain text, as
 // there is no groff or mandoc here (help-text.patch), and aws_completer
 // completes from the autocomplete index build.sh generated.
+const recipe = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8');
+const pinned = (name) => new RegExp(`/${name}-([\\d.]+)-py3-none-any\\.whl`).exec(recipe)[1];
+
 export default async function (ctx) {
   const { assert } = ctx;
   const pkg = JSON.parse((await ok(ctx, `cat '${PKG}/package.json'`)).stdout);
@@ -17,6 +21,12 @@ export default async function (ctx) {
 
   const crt = await ok(ctx, `python3 -S -c 'import importlib.util as u, sys; sys.path.insert(0, "${LIB}"); import awscli, awscrt, botocore.compat as c; print(awscrt.__file__, awscrt._HOMESCOOP_CRYPTO_ONLY, [m for m in ("_awscrt", "awscrt.auth", "awscrt.s3", "awscrt.checksums") if u.find_spec(m)], c.HAS_CRT)'`);
   assert.equal(crt.stdout, `${LIB}/awscrt/__init__.py True [] False\n`, `awscrt in the tree, or HAS_CRT: ${crt.stdout}${crt.stderr}`);
+
+  const wheels = await ok(ctx, `python3 -S -c 'import sys; sys.path.insert(0, "${LIB}"); import docutils, urllib3; print(docutils.__version__, urllib3.__version__, urllib3.__file__)'`);
+  const [docutils, urllib3, file] = wheels.stdout.trim().split(' ');
+  assert.equal(urllib3, pinned('urllib3'), `urllib3 is ${urllib3}, not the recipe's ${pinned('urllib3')}`);
+  assert.equal(docutils, pinned('docutils'), `docutils is ${docutils}, not the recipe's ${pinned('docutils')}`);
+  assert.equal(file, `${LIB}/urllib3/__init__.py`);
 
   const help = await ok(ctx, 'aws help');
   assert.match(help.stdout, /^Description\n\*{11}\n/m, help.stdout.slice(0, 500));

@@ -365,6 +365,16 @@ test('GnuPG\'s libraries are tracked in build.sh and, once they move there, in r
   for (const [dep] of [build, moved]) assert.deepEqual([dep.depName, dep.currentValue, dep.datasource], ['libgcrypt', '1.12.4', 'custom.gnupg']);
 });
 
+test('aws-cli\'s urllib3 and docutils are tracked on PyPI, each other wheel says why not, and nothing excuses these two', () => {
+  const text = readFileSync(join(root, 'packages/aws-cli/recipe.yaml'), 'utf8');
+  const found = pinsIn(renovate, 'packages/aws-cli/recipe.yaml', text).filter((p) => p.depType === 'bundled-source');
+  assert.deepEqual(found.map((p) => [p.depName, p.datasource]), [['docutils', 'pypi'], ['urllib3', 'pypi']]);
+  for (const p of found) assert.ok(text.slice(p.at, p.end).includes(`/${p.depName}-${p.currentValue}-`), p.depName);
+  const aws = (config) => untracked(config, [recipe('aws-cli', text)]).filter((f) => f.name.startsWith('aws-cli')).map((f) => f.name);
+  assert.deepEqual(aws(renovate), []);
+  assert.deepEqual(aws(mainBeforeCoverage), ['aws-cli/docutils', 'aws-cli/urllib3'], 'NEGATIVE: the config before this change');
+});
+
 test('a version: above a bundled release\'s URL is inside the text Renovate rewrites, so both move', () => {
   const text = 'sources:\n  libde265:\n    version: "1.1.3"\n    url: "https://github.com/strukturag/libde265/releases/download/v1.1.3/libde265-1.1.3.tar.gz"\n';
   const [dep] = pinsIn(renovate, 'packages/libheif/recipe.yaml', text);
