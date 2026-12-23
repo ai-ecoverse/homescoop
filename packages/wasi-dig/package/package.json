@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasi-dig",
-  "version": "0.1.0-5",
-  "description": "dig for slicc WASI: DNS over HTTPS through the realm proxy and DNS over TCP, with dig-style output",
+  "version": "0.1.0-6",
+  "description": "Look up DNS records with dig, over HTTPS or TCP.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
