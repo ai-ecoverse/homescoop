@@ -30,3 +30,9 @@ A packaging-only repack of 0.16.0-16: README.md is the only new file, and `lib/`
 ## 0.17.1-1: Zig 0.17.1's sources (2026-12-23)
 
 A build from source again, no repack. The published 0.16.0-17 against this version's `test/identity.mjs`: **FAIL**, `2399 files in zig-0.17.1.tar.xz, 2435 in the package; missing 0, extra 36, differing 12`. The 36 are C files that Zig 0.17 replaced with its own libc code, so wasi-zig 0.16.0-25 can't build its libc from this version's sources: the two packages move together.
+
+## 0.17.1-2: only the files the libc build needs (2026-12-23)
+
+wasi-zig 0.17.1-2 depends on this package, so it has to install quickly. The published 0.17.1-1 against this version's `test/identity.mjs`: **FAIL**, 1,575 extra files: 2,399 instead of the 824 that Zig's wasi-libc build needs.
+
+The list is derived, not collected: `files.mjs` reads the C files and the include directories from Zig's own `src/libs/wasi_libc.zig`, so a new Zig version brings its own. Everything that four trial builds read (729 files: simd128, a reactor, threads and `-fPIC`) is on it.

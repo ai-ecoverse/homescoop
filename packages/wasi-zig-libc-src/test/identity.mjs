@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { parseArgs } from 'node:util';
+import { libcFiles } from '../files.mjs';
 
 const { values } = parseArgs({ options: { tarball: { type: 'string' } } });
 const root = new URL('../../../', import.meta.url).pathname;
@@ -23,16 +24,18 @@ try {
   execFileSync('curl', ['-fsSL', '--retry', '3', url, '-o', txz]);
   const got = sha(txz);
   if (got !== recipe.source.sha256) throw new Error(`${url}: sha256 ${got}, recipe pins ${recipe.source.sha256}`);
-  execFileSync('tar', ['-xJf', txz, '-C', work, '--strip-components=1', `zig-${recipe.version}/lib/libc/wasi`, `zig-${recipe.version}/lib/libc/musl`, `zig-${recipe.version}/LICENSE`]);
+  execFileSync('tar', ['-xJf', txz, '-C', work, '--strip-components=1', `zig-${recipe.version}/lib/libc/wasi`, `zig-${recipe.version}/lib/libc/musl`, `zig-${recipe.version}/src/libs/wasi_libc.zig`, `zig-${recipe.version}/LICENSE`]);
   execFileSync('mkdir', ['-p', join(work, 'pkg')]);
   execFileSync('tar', ['-xzf', values.tarball, '-C', join(work, 'pkg')]);
-  const want = walk(join(work, 'lib', 'libc'));
+  const all = walk(join(work, 'lib', 'libc'));
+  const { named, files } = libcFiles(work);
+  const want = new Map(files.map((f) => [f, all.get(f)]));
   const have = walk(join(work, 'pkg', 'package', 'lib', 'libc'));
   const missing = [...want.keys()].filter((k) => !have.has(k));
   const extra = [...have.keys()].filter((k) => !want.has(k));
   const differ = [...want.keys()].filter((k) => have.has(k) && have.get(k) !== want.get(k));
   const licence = sha(join(work, 'LICENSE')) === sha(join(work, 'pkg', 'package', 'LICENSE'));
-  console.log(`lib/libc: ${want.size} files in zig-${recipe.version}.tar.xz, ${have.size} in the package; missing ${missing.length}, extra ${extra.length}, differing ${differ.length}; LICENSE ${licence ? 'same' : 'differs'}`);
+  console.log(`lib/libc: zig ${recipe.version}'s wasi-libc build needs ${want.size} of ${all.size} files (${named.length} C files), ${have.size} in the package; missing ${missing.length}, extra ${extra.length}, differing ${differ.length}; LICENSE ${licence ? 'same' : 'differs'}`);
   if (missing.length || extra.length || differ.length || !licence) {
     console.error(JSON.stringify({ missing: missing.slice(0, 10), extra: extra.slice(0, 10), differ: differ.slice(0, 10) }));
     process.exit(1);

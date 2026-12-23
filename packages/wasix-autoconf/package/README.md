@@ -5,6 +5,7 @@ GNU Autoconf as slicc script commands: `autoconf`, `autoheader`, `autom4te`,
 `@ai-ecoverse/wasix-perl` and `@ai-ecoverse/wasix-m4`, are all `autoconf`
 itself needs. With `@ai-ecoverse/wasix-automake`, `aclocal`, `autoconf` and
 `automake --add-missing` run with those alone (plus a shell and coreutils).
+It needs slicc-kernel 1.206.0 or later.
 
 ## Running `configure`
 

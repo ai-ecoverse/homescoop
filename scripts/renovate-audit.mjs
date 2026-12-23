@@ -10,6 +10,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
 export const ISSUE_TITLE = 'renovate-audit: pins and updates that need someone';
 
+export const UNFIXED_TITLE = 'Known problems without a released fix';
+
 export const TRACKED_SINCE = '2026-12-22';
 const PATIENCE = 30;
 const CRATES_IO = 'registry+https://github.com/rust-lang/crates.io-index';
@@ -329,9 +331,12 @@ export async function audit(deps, look, { width = 8, now = Date.now(), again = a
   let next = 0;
   const check = async (at) => {
     const seen = await look(deps[at]);
-    if (seen.disabled) return false;
-    problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
     if (seen.later) later.set(pinKey(deps[at]), seen.later);
+    if (seen.disabled) {
+      problems[at] = seen.error && `the lookup of its newer releases failed, so a security fix may be missing here: ${seen.error}`;
+      return false;
+    }
+    problems[at] = judge({ ...deps[at], ...seen.config }, seen, seen.versioning);
     if (!problems[at]) waiting[at] = held(seen.newer, now);
     return true;
   };
@@ -350,7 +355,7 @@ export async function audit(deps, look, { width = 8, now = Date.now(), again = a
   return { checked, findings, waiting: named(waiting) };
 }
 
-const count = ({ findings, security = [], unfixed = [], waiting = [], crates = [], stale = [], unchecked = [] }) => findings.length + security.length + unfixed.length + waiting.length + crates.length + stale.length + unchecked.length;
+const count = ({ findings, security = [], waiting = [], crates = [], stale = [], unchecked = [] }) => findings.length + security.length + waiting.length + crates.length + stale.length + unchecked.length;
 
 export function workedOn({ name }, prs) {
   const [, recipe, dep] = /^(\S+) \((.*)\)$/.exec(name) ?? [];
@@ -364,7 +369,7 @@ export function plan(report, open, run, prs = []) {
   const idle = (list = []) => list.filter((f) => !workedOn(f, prs).length);
   const going = new Map([...(report?.security ?? []), ...(report?.waiting ?? []), ...(report?.crates ?? [])].map((f) => [f.name, workedOn(f, prs)]).filter(([, by]) => by.length));
   const body = report
-    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${section('Known vulnerabilities that no release fixes yet, so there is nothing to update to', report.unfixed)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -425,17 +430,18 @@ async function renovate(dir) {
       let depConfig = mergeChildConfig(config, dep);
       depConfig.versioning ??= getDefaultVersioning(depConfig.datasource);
       depConfig = await applyPackageRules(depConfig, 'pre-lookup');
-      if (depConfig.enabled === false) return { disabled: true };
+      const disabled = depConfig.enabled === false;
       const versioning = versionings.get(depConfig.versioning);
       const seen = { config: { ignoreUnstable: depConfig.ignoreUnstable }, versioning };
       try {
         const res = await getPkgReleases(depConfig);
-        const newer = res?.releases?.length ? await newerThan(depConfig, res, versioning) : [];
+        const newer = !disabled && res?.releases?.length ? await newerThan(depConfig, res, versioning) : [];
         const { currentValue } = depConfig;
         const later = (res?.releases ?? []).filter((r) => r.isStable !== false && versioning.isVersion(r.version) && versioning.isStable(r.version) && versioning.isVersion(currentValue) && versioning.isGreaterThan(r.version, currentValue)).map((r) => r.version).sort((a, b) => versioning.sortVersions(a, b));
+        if (disabled) return { disabled, ...(res?.releases?.length && { later }) };
         return { ...seen, newer, later, releases: res?.releases, archived: await archivedRepo(depConfig) };
       } catch (err) {
-        return { ...seen, error: String(err.err?.message ?? err.message).split('\n')[0] };
+        return { ...seen, disabled, error: String(err.err?.message ?? err.message).split('\n')[0] };
       }
     },
   };
@@ -445,14 +451,27 @@ function gh(...args) {
   return execFileSync('gh', args, { encoding: 'utf8' });
 }
 
-function file(report, run) {
-  const open = JSON.parse(gh('issue', 'list', '--state', 'open', '--search', `in:title "${ISSUE_TITLE}"`, '--json', 'number,title'));
-  const prs = JSON.parse(gh('pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number,title,author,files'));
-  const { action, number, body } = plan(report, open, run, prs);
-  if (action === 'create') gh('issue', 'create', '--title', ISSUE_TITLE, '--body', body);
+export function planUnfixed(report, open, run) {
+  const issue = open.find((i) => i.title === UNFIXED_TITLE);
+  if (!report || (!issue && !report.unfixed?.length)) return { action: 'none' };
+  const list = report.unfixed?.length ? report.unfixed.map((f) => `- **${f.name}**: ${f.problem}`).join('\n') : 'None today.';
+  const gaps = report.unchecked?.length ? 'Some sources or packages could not be checked in this run, so the list may be incomplete.\n\n' : '';
+  const body = `Vulnerabilities in what we ship for which the audit knows no release with the fix. Nothing to do until there is one: a line then moves to "${ISSUE_TITLE}" by itself. If our build can't reach the code, an entry in scripts/accepted-advisories.json removes the line.\n\n${gaps}${list}\n\nThis list is rewritten every day and never closed by the audit. More: docs/renovate.md, "The audit".\n\nLast run: ${run}`;
+  return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
+}
+
+function apply(title, { action, number, body }) {
+  if (action === 'create') gh('issue', 'create', '--title', title, '--body', body);
   if (action === 'edit') gh('issue', 'edit', String(number), '--body', body);
   if (action === 'close') gh('issue', 'close', String(number), '--comment', body);
-  console.log(`renovate-audit issue: ${action}${number ? ` #${number}` : ''}`);
+  console.log(`${title}: ${action}${number ? ` #${number}` : ''}`);
+}
+
+function file(report, run) {
+  const open = [ISSUE_TITLE, UNFIXED_TITLE].flatMap((title) => JSON.parse(gh('issue', 'list', '--state', 'open', '--search', `in:title "${title}"`, '--json', 'number,title')));
+  const prs = JSON.parse(gh('pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number,title,author,files'));
+  apply(ISSUE_TITLE, plan(report, open, run, prs));
+  apply(UNFIXED_TITLE, planUnfixed(report, open, run));
 }
 
 async function main(argv) {
@@ -485,6 +504,7 @@ async function main(argv) {
   if (dashboard) report.findings.push(...blocked(readFileSync(dashboard, 'utf8')));
   for (const f of [...report.security, ...report.unfixed, ...report.waiting, ...report.crates, ...report.stale, ...report.unchecked, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `report=${JSON.stringify(report)}\n`);
+  console.log(`renovate-audit: ${report.unfixed.length} package(s) with a known problem and no released fix`);
   if (count(report)) {
     console.log(`renovate-audit: FAIL ${count(report)} problem(s), ${report.checked} pins, ${programs} programs and libraries and ${locked} crates checked, ${accepted + known} advisories accepted`);
     process.exitCode = 1;

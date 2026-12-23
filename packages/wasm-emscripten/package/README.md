@@ -37,7 +37,7 @@ Executable links (not `-c` / `-r` / `-shared`) inject `homescoop_em_cli_ldflags`
 -sFORCE_FILESYSTEM=1`) and
 `lib/slicc/{slicc_spawn,slicc_exec,slicc_signals,slicc_select,slicc_libc_gaps,slicc_jobs}.o`
 and the archives `lib/slicc/libslicc_signals.a` (`kill`),
-`lib/slicc/libslicc_select.a` (`poll`, `pselect`),
+`lib/slicc/libslicc_select.a` (`poll`, `pselect`, `select`),
 `lib/slicc/libslicc_libc_gaps.a` (`nanosleep`, `clock_nanosleep` and the 8 `set*id`),
 `lib/slicc/libslicc_jobs.a` (`tcgetpgrp`, `tcsetpgrp`) and
 `lib/slicc/libslicc_realpath.a`,
@@ -50,6 +50,9 @@ a program that defines its own links and runs it; until 6.0.9-32 these four
 and `clock_nanosleep` gave `duplicate symbol` (homescoop#1743).
 Opt out with **`SLICC_EMCC_PLAIN=1`** for plain web glue.
 
+Since 6.0.9-35, `select()` waits, and a stack overflow stops the program
+instead of damaging its data. Link your program again to get both.
+
 `-sMAIN_MODULE=1` and `-sLINKABLE=1` links (since 6.0.9-30, homescoop#1678)
 wrap every input in `--whole-archive`, so all of `libc.a` is linked, and
 every slicc override of a libc function would be a duplicate symbol. Those
@@ -61,7 +64,7 @@ out (`-D<name>=slicc_linkable_<name>`, so the shim's own calls inside an
 object still reach its version), and without the override archives. Those links
 get libc's versions of these functions and musl's `realpath` (`ELOOP` at 40
 symlink follows): no kernel signals through `kill`, no kernel `poll`,
-`pselect` or credentials, and `tcgetpgrp`/`tcsetpgrp` answer 0 and
+`pselect`, `select` or credentials, and `tcgetpgrp`/`tcsetpgrp` answer 0 and
 `EINVAL` on a terminal. Everything else in the slicc defaults (spawn, exec,
 the signal mask and `raise`, uname, the environment, the kernel's process
 groups and sessions) stays. `-sMAIN_MODULE=2` and `-sSIDE_MODULE` are not

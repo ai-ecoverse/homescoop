@@ -91,6 +91,13 @@
     "reason": "Patched here: unzip-debian-07 (the longer cfactorstr), unzip-debian-34 (CAN-2026-2034442) and unzip-unipath-short.patch (the short Unicode Path field)."
   },
   {
+    "package": "py-matplotlib",
+    "component": "harfbuzz/harfbuzz",
+    "version": "14.1.0",
+    "advisories": ["CVE-2026-113679", "CVE-2026-113680"],
+    "reason": "Only in HarfBuzz's WebAssembly shaper. matplotlib's extern/meson.build sets wasm=disabled, so it isn't compiled in."
+  },
+  {
     "package": "wasix-perl",
     "component": "perl-version",
     "version": "5.44.0",
