@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ISSUE_TITLE, MISSING_OK, NOT_TRACKED, PRERELEASE_OK, TRACKED_SINCE, audit, auditCrates, blocked, held, judge, lockedCrates, lockfiles, missingPatches, pins, pinsIn, plan, untracked, waits } from '../renovate-audit.mjs';
+import { ISSUE_TITLE, UNFIXED_TITLE, MISSING_OK, NOT_TRACKED, PRERELEASE_OK, TRACKED_SINCE, audit, auditCrates, blocked, held, judge, lockedCrates, lockfiles, missingPatches, pins, pinsIn, plan, planUnfixed, untracked, waits } from '../renovate-audit.mjs';
 import { pinKey } from '../advisories.mjs';
 import { recipePins } from './renovate-pins.mjs';
 
@@ -148,10 +148,27 @@ test('plan keeps one issue: it files, updates and closes it, and an audit that d
   const line = [{ name: 'a (x/y)', problem: '1.1 is ready' }];
   assert.match(plan({ ...good, waiting: line }, [], 'RUN').body, /^## Updates that have waited for a tick for more than 30 days\n\n- \*\*a \(x\/y\)\*\*: 1\.1 is ready\n/);
   assert.match(plan({ ...bad, security: line }, [], 'RUN').body, /^## Security fixes we don't ship yet\n[\s\S]*## Pins Renovate can't follow\n/);
-  for (const kind of ['security', 'unfixed']) assert.equal(plan({ ...good, [kind]: line }, open, 'RUN').action, 'edit');
-  assert.match(plan({ ...bad, security: line, unfixed: line }, [], 'RUN').body, /^## Security fixes we don't ship yet\n[\s\S]*## Pins Renovate can't follow\n[\s\S]*## Known vulnerabilities without a release that we know fixes them\n\n- \*\*a \(x\/y\)\*\*/);
+  assert.equal(plan({ ...good, security: line }, open, 'RUN').action, 'edit');
   assert.match(plan(null, [], 'RUN').body, /didn't finish.*RUN$/);
   assert.equal(plan(null, open, 'RUN').action, 'edit');
+});
+
+test('what no release fixes has an issue of its own, which is rewritten and never closed, and does not keep the first one open (#2846)', () => {
+  const open = [{ number: 7, title: ISSUE_TITLE }, { number: 9, title: UNFIXED_TITLE }];
+  const report = { checked: 1, findings: [], unfixed: [{ name: 'jq (jqlang/jq)', problem: '1.8.2 has CVE-1 (no release fixes it yet)' }] };
+  assert.equal(plan(report, open, 'RUN').action, 'close');
+  assert.deepEqual(plan(report, [], 'RUN'), { action: 'none' });
+  assert.doesNotMatch(plan({ ...report, findings: [{ name: 'a', problem: 'b' }] }, open, 'RUN').body, /CVE-1/);
+  assert.equal(planUnfixed(report, [], 'RUN').action, 'create');
+  const { action, number, body } = planUnfixed(report, open, 'RUN');
+  assert.deepEqual([action, number], ['edit', 9]);
+  assert.match(body, /\n- \*\*jq \(jqlang\/jq\)\*\*: 1\.8\.2 has CVE-1[\s\S]*RUN$/);
+  assert.doesNotMatch(body, /may be incomplete/);
+  assert.match(planUnfixed({ ...report, unchecked: [{}] }, open, 'RUN').body, /may be incomplete/);
+  const empty = { checked: 1, findings: [], unfixed: [] };
+  assert.deepEqual([planUnfixed(empty, open, 'RUN').action, planUnfixed(empty, [], 'RUN').action], ['edit', 'none']);
+  assert.match(planUnfixed(empty, open, 'RUN').body, /None today\./);
+  assert.deepEqual(planUnfixed(null, open, 'RUN'), { action: 'none' }, 'an audit that did not finish leaves the list alone');
 });
 
 test('a waiting update moves to its own section, without its CVEs, while an open pull request changes that recipe', () => {

@@ -551,8 +551,12 @@ offered only 5.44.0, held back by its rate limit, and the audit asked only about
 updates that waited for a tick. Now it asks about every version we ship, whatever Renovate
 does, in three places, because each misses some: OSV, NVD, and Debian's
 security tracker, which also counts what a program bundles. It names the newest release of our own series that
-has the fix, even when a newer series is out. What no release fixes yet is in the issue's
-last section, which also says when upstream has a fix that it has not released.
+has the fix, even when a newer series is out.
+
+**Two issues.** The audit's own issue lists only what someone can do today. It closes when that is
+empty, and only its entries make the job red. What no release fixes yet is in "Known problems without
+a released fix". The audit rewrites that list every day and never closes it, and a line
+moves over by itself once there is a release with the fix.
 
 `scripts/advisory-sources.json` says where each component is found. OSV's repository names are
 case-sensitive, and a wrong one answers "no vulnerabilities". So each name comes with
@@ -568,7 +572,7 @@ that is in neither list.
   slicc-debian images, slicc-box64's libraries, Wine, and what upstream tarballs
   bundle, unless the advisory names the program itself. A fix that only a changelog mentions isn't seen either.
 
-It closes the issue once everything is fine. It can't see an upstream that moved
+The audit can't see an upstream that moved
 away and left its old, unarchived repository with the version we ship. To run it
 now: `gh workflow run renovate-audit.yml`. To fix a pin without touching its
 recipe, which would make the package publishable, add a rule to `renovate.json`
