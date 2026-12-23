@@ -58,3 +58,12 @@ This is a cert-only change, and the published 0.99.0-6 is certified as it is.
 - **The new assertion** is per round: every round's VmSize must go above 64 MiB, not just one of 2 to 5. There are now always 2 rounds.
 - **Node entry, 0.99.0-6:** 94 MiB in each of 6 rounds, 2 to 3 s into each build, with 0 traps, at 21 to 23 s a round (the old spec's rounds took 21 to 22 s).
 - **NEGATIVE, the same spec with the log set to 0 lines** (so the old workload): round 1 reached 70 MiB at 16 s, round 2 stayed at 64 MiB, and the spec failed with `round 2: cargo's wasm memory grows past the 64 MiB initial heap`.
+
+## 0.99.0-7: /name and name are different files (slicc-kernel#2704, 2026-12-23)
+
+- **What was wrong:** wasi-libc and Rust's std drop the leading slash, so the published 0.99.0-6 reads the working directory's `x.toml` for `--config /x.toml`, and `cargo new /app` creates `app` in the working directory and exits 0.
+- **The change:** cargo.wasm links a wasi-libc with homescoop's path lookup (`scripts/wasi-libc-paths.sh`), and the `cargo.wasm` command has `"preopenRoot": true`. No patch changes.
+- **Negative:** 0.99.0-6 fails `cert/root-names.mjs` with 21 of 112 rows wrong (slicc-kernel 1.195.3, users enforced): 14 `--config /name`, 2 `cargo new /name`, 3 for `/Cargo.toml` and 2 builds into `/name`.
+- **With which rustc:** 0.99.0-6 with wasi-rustc 1.98.1-10 builds `--target-dir /name` into the working directory; with 1.98.1-11 that build fails, because only rustc looks in `/`. This version builds into `/name` with either. A project in `/src` needs wasi-rustc 1.98.1-11.
+- **The kernel floor:** `>=1.195.3`, the package's first. `bin/cargo` starts cargo.wasm by its path in `node_modules`, and kernels before 1.95.0 don't apply `"preopenRoot"` to that: there, 0.99.0-7 can't open `/root/.cargo/.package-cache` and no build starts.
+- **New for users:** cargo finds a `/Cargo.toml`, as on Linux. Its workspace search looks there from every project without a `[workspace]` table, so one that a user may not read stops cargo in that user's projects.
