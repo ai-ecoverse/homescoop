@@ -30,7 +30,5 @@ export default async function (ctx) {
   } finally {
     await run(['bash', '-c', `kill ${pid}`], { cwd: '/tmp' });
   }
-  const up = await run(['uptime', '-c', '-p'], { cwd: '/tmp' });
-  assert.match(up.stdout, /^up /, `uptime -c -p: ${up.stdout}${up.stderr}`);
   console.log('ps -o etime, etimes and pcpu of a job that just started, and three seconds later');
 }

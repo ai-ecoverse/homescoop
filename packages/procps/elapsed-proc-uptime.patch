@@ -29,27 +29,3 @@
  //#define UNREF_RPTHASH                // report hash details at uref() time
  
  #define STACKS_INIT  1024              // amount of initial stack allocation
---- a/library/uptime.c
-+++ b/library/uptime.c
-@@ -155,6 +155,21 @@
-     return 0;
- }
- 
-+#ifdef __EMSCRIPTEN__
-+static int time_since_boot(struct timespec *ts)
-+{
-+    double up;
-+
-+    ts->tv_sec = ts->tv_nsec = 0;
-+    if (procps_uptime(&up, NULL) < 0)
-+        return -1;
-+    ts->tv_sec = up;
-+    ts->tv_nsec = (up - ts->tv_sec) * 1.0e9;
-+    return 0;
-+}
-+#define clock_gettime(id, ts) time_since_boot(ts)
-+#endif
-+
- /*
-  * procps_container_uptime:
-  *
