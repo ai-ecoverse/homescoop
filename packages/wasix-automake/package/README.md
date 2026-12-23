@@ -1,7 +1,8 @@
 # `@ai-ecoverse/wasix-automake`
 
 GNU Automake scripts for slicc: `automake` and `aclocal` (and their `-1.20`
-names). Needs wasix-perl, wasix-autoconf and wasix-m4.
+names). Needs wasix-perl, wasix-autoconf and wasix-m4, and slicc-kernel 1.206.0
+or later.
 
 With its dependencies alone (plus a shell and coreutils), `aclocal`,
 `autoconf` and `automake --add-missing` write `configure`, `aclocal.m4` and
