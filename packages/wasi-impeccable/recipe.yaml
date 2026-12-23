@@ -49,9 +49,7 @@ about:
     ed25519-dalek (verify_strict) instead of ring, which does not build for
     wasm32-wasip1, against the same compiled-in keys; avoid process::id / thread spawn
     panics; print clear "not available in this build yet" for
-    URL/--cdp/capture/serve-question; Svelte live sessions (node) refuse. Live
-    needs slicc-kernel 1.17.2 or later (#105 clock polls, #106 lookups of
-    files other processes create).
+    URL/--cdp/capture/serve-question; Svelte live sessions (node) refuse.
     --version prints the crate / engine VERSION (0.1.x). wasm-opt -Oz.
     Command impeccable → bin/impeccable.wasm (abi=wasi).
     0.1.14-2 (homescoop#343) pins Rust 1.98.1 and ships
