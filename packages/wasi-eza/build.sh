@@ -15,6 +15,21 @@ if ! command -v rustup >/dev/null 2>&1; then
 fi
 rustup toolchain install "$RUST" --profile minimal --target "$TARGET"
 CARGO=(cargo "+$RUST")
+SYSROOT="$(rustc "+$RUST" --print sysroot)"
+
+field() { node "$HOMESCOOP_ROOT/scripts/read-recipe.mjs" wasi-eza --field "$1"; }
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) sdk_host=linux_x64 ;;
+  Darwin-arm64) sdk_host=macos_arm64 ;;
+  *) echo "wasi-eza: no wasi-sdk pin for $(uname -sm)" >&2; exit 1 ;;
+esac
+HOMESCOOP_WASI_SDK_VERSION="$(field toolchain.wasi-sdk)"
+HOMESCOOP_WASI_SDK_SHA="$(field "toolchain.wasi_sdk_sha256_$sdk_host")"
+export HOMESCOOP_WASI_SDK_VERSION HOMESCOOP_WASI_SDK_SHA
+eval "$(bash "$ROOT/scripts/install-wasi-sdk.sh" "$WORK/$(bash "$ROOT/scripts/install-wasi-sdk.sh" --name)")"
+LIBC="$WORK/wasi-eza-libc"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$WASI_SDK_PATH" "$TARGET" \
+  "$SYSROOT/lib/rustlib/$TARGET/lib/self-contained/libc.a" "rust-$RUST" "$LIBC"
 
 TB="$WORK/eza-${VERSION}.crate"
 SRC="$WORK/eza-${VERSION}"
@@ -33,16 +48,17 @@ VENDORED=(--config 'source.crates-io.replace-with="vendored-sources"'
   --config "source.vendored-sources.directory=\"$VENDOR\"")
 
 echo "== wasi-eza: cargo build ($TARGET, Rust $RUST, no default features)"
-SYSROOT="$(rustc "+$RUST" --print sysroot)"
 # Upstream's release profile (lto, one codegen unit, panic=abort). Strip
 # only debuginfo: the target_features section tells wasm-opt what rustc
 # enabled. Panic locations name source files: map the build machine away.
 (cd "$SRC" && CARGO_TARGET_DIR="$TARGET_DIR" \
   CARGO_PROFILE_RELEASE_DEBUG=false \
   CARGO_PROFILE_RELEASE_STRIP=debuginfo \
-  CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS="--remap-path-prefix=$SRC=/eza --remap-path-prefix=$VENDOR=/vendor --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$SYSROOT=/rustc --remap-path-prefix=$HOME=/home" \
+  CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS="-L native=$LIBC --remap-path-prefix=$SRC=/eza --remap-path-prefix=$VENDOR=/vendor --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$SYSROOT=/rustc --remap-path-prefix=$HOME=/home" \
   "${CARGO[@]}" build --release --locked --offline --no-default-features --bin eza --target "$TARGET" "${VENDORED[@]}")
 cp "$TARGET_DIR/$TARGET/release/eza.wasm" "$OUT/eza.wasm"
+grep -qaF /proc/self/cwd "$OUT/eza.wasm" \
+  || { echo "wasi-eza: eza.wasm did not link $LIBC/libc.a" >&2; exit 1; }
 
 FEATURES=()
 read -r -a FEATURES <<<"$(node -e '
@@ -97,7 +113,8 @@ grep -q 'MIT License' "$SRC/LICENSES/MIT.txt"
   cat "$SRC/LICENSES/MIT.txt"
 } >"$HOMESCOOP_PKG/package/LICENSE"
 
-homescoop_notices_begin "eza.wasm (eza $VERSION, EUPL-1.2 AND MIT, see LICENSE) statically links these crates, Rust's standard library and wasi-libc."
+homescoop_notices_begin "eza.wasm (eza $VERSION, EUPL-1.2 AND MIT, see LICENSE) statically links these crates, Rust's standard library and wasi-libc (with homescoop's path lookup)."
 (cd "$SRC" && HOMESCOOP_CARGO=CARGO homescoop_notice_rust "$SRC" "$TARGET" "$RUST" --root eza -- --offline --no-default-features "${VENDORED[@]}")
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)" "$HOMESCOOP_ROOT/LICENSE" -
 shasum -a 256 "$DEST/eza.wasm"
 echo "OK wasi-eza $VERSION (eza)"
