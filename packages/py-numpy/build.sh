@@ -50,16 +50,15 @@ fi
 export WASIX_PYTHON_HOST_PY="$HOSTPY"
 command -v ninja >/dev/null || { echo "homescoop py-numpy: need ninja" >&2; exit 1; }
 
-# wasix-sysroot -38, as wasix-python 3.15.0-1 (the cp315 wave, #761).
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-38
-export HOMESCOOP_WASIX_SYSROOT_SHA=1fb57c95d84e7b33a5a535561a0d536c943c40fefd70991f9570db8e27994574
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
+export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 export WASIXCC_WASM_EXCEPTIONS=legacy WASIXCC_PIC=yes WASIXCC_RUN_WASM_OPT=no
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS WASIXCC_MODULE_KIND
 WASIXCC="$(command -v wasixcc)"
 WASIXCXX="$(command -v wasixcc++)"
 
-fetch_src wasix_python
+fetch_src wasix_python_dev
 PYDEV="$B/wasix-python"
 rm -rf "$PYDEV" && mkdir -p "$PYDEV"
 tar xzf "$SRC_FILE" -C "$PYDEV" package/include package/package.json
@@ -70,7 +69,6 @@ PIN="$(node -p "require('$DEST/package.json').dependencies['@ai-ecoverse/wasix-p
 WANT="$(PYVER="$PYVER" node --input-type=module -e "import { pythonSeries } from '$ROOT/scripts/check-exact-pins.mjs'; console.log(pythonSeries(process.env.PYVER))")"
 [[ "$PIN" == "$WANT" ]] || { echo "homescoop py-numpy: headers from wasix-python $PYVER, package wants $PIN (expected pythonSeries('$PYVER'): $WANT)" >&2; exit 1; }
 
-# phase B: libc++ headers from the sysroot (-38: the same runtimes and headers python links)
 CXXINC="$WASIXCC_SYSROOT_PREFIX/sysroot-ehpic/include/c++/v1"
 test -f "$CXXINC/vector"
 
@@ -232,7 +230,7 @@ DI="$SITE/numpy-$VERSION.dist-info"
 mkdir -p "$DI/licenses"
 cp "$SRC/PKG-INFO" "$DI/METADATA"
 cp "$SRC/LICENSE.txt" "$DI/licenses/LICENSE.txt"
-printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-numpy/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasix_wasm32\n\n' >"$DI/WHEEL"
+printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-numpy/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasi_0_0_0_wasm32\n\n' >"$DI/WHEEL"
 # numpy 2.3.2's pyproject.toml [project.scripts] and [project.entry-points.*] (#1084).
 printf '[array_api]\nnumpy = numpy\n\n[console_scripts]\nf2py = numpy.f2py.f2py2e:main\nnumpy-config = numpy._configtool:main\n\n[pkg_config]\nnumpy = numpy._core.lib.pkgconfig\n\n[pyinstaller40]\nhook-dirs = numpy:_pyinstaller_hooks_dir\n' >"$DI/entry_points.txt"
 "$HOSTPY" - "$SITE" "numpy-$VERSION.dist-info" <<'PY'

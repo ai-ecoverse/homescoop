@@ -4,7 +4,7 @@ The cp315 build (numpy 2.5.4 for wasix-python 3.15). `build.sh` is the source of
 
 ## Build requirements
 - wasi/wasm32 meson cross (numpy's vendored meson, Cython 3.3.0); wasixcc PIC (`sysroot-ehpic`), libc++ headers from the sysroot.
-- Python headers from the `wasix_python` source (wasix-python 3.15.0-1). The package's wasix-python range must be `pythonSeries()` of that version (`>=3.15.0-1 <3.15.1 || … || >=3.15.29-1 <3.15.30`); `build.sh` fails otherwise.
+- Python headers from the `wasix_python_dev` source (wasix-python-dev 3.15.3-9). The package's wasix-python range must be `pythonSeries()` of that version (`>=3.15.3-9 <3.15.4 || … || >=3.15.29-1 <3.15.30`); `build.sh` fails otherwise.
 - **OpenBLAS:** the `wasix_openblas` source, `@ai-ecoverse/wasix-openblas` 0.3.34-1 (static PIC, C LAPACK, f2c int-return ABI), linked with `-Dblas=openblas -Dlapack=openblas`. `numpy-cblas-int-returns.patch` gives numpy's `cblas_[cz]dot[uc]_sub` declarations the same int return. `tools/build-openblas.sh` is the 0.3.28 build that 2.5.4-2 and earlier used; `build.sh` no longer runs it.
 - `build.sh` writes its own wasixcc wrappers (`$B/tools/bin/wasix-cc`, `wasix-c++`): `-lopenblas` becomes `--whole-archive`, and every `*.cpython-315-wasm32-wasix.so` link gets `-Wl,--fatal-warnings` (a signature mismatch fails the build).
 - `build.sh` also writes `$B/tools/site/sitecustomize.py` on `PYTHONPATH`, so the host python reports the wasix SOABI, EXT_SUFFIX and include dir to meson.
