@@ -102,7 +102,12 @@
         "login-terminal.mjs"
       ],
       "expect": "aws login --profile typed: no /home region for this account is eu-central-1",
-      "why": "2.41.0 is the first to offer the account's home region"
+      "why": "2.41.0 is the first to offer the account's home region",
+      "needsInstall": [
+        "@ai-ecoverse/wasix-python@3.15.0-10",
+        "@ai-ecoverse/py-cffi@2.1.1-2",
+        "@ai-ecoverse/py-cryptography@50.0.2-1"
+      ]
     },
     {
       "version": "2.40.4-2",
@@ -110,7 +115,12 @@
         "agent-toolkit.mjs"
       ],
       "expect": "the first run turns automatic updates on",
-      "why": "2.41.0 is the first with automatic updates: 2.40.4 installs the skill and no hook"
+      "why": "2.41.0 is the first with automatic updates: 2.40.4 installs the skill and no hook",
+      "needsInstall": [
+        "@ai-ecoverse/wasix-python@3.15.0-10",
+        "@ai-ecoverse/py-cffi@2.1.1-2",
+        "@ai-ecoverse/py-cryptography@50.0.2-1"
+      ]
     },
     {
       "version": "2.44.1-1",
