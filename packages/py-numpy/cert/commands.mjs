@@ -4,7 +4,7 @@ export default async function (ctx) {
   const { run, read, assert } = ctx;
   const version = await run(['numpy-config', '--version'], { cwd: '/tmp' });
   assert.equal(version.status, 0, `numpy-config --version: rc=${version.status} stdout=${version.stdout} stderr=${version.stderr}`);
-  assert.equal(version.stdout.trim(), '2.5.4', `numpy-config --version: ${version.stdout}`);
+  assert.equal(version.stdout.trim(), '2.5.5', `numpy-config --version: ${version.stdout}`);
 
   const cflags = await run(['numpy-config', '--cflags'], { cwd: '/tmp' });
   assert.equal(cflags.status, 0, `numpy-config --cflags: rc=${cflags.status} stderr=${cflags.stderr}`);
@@ -17,7 +17,7 @@ export default async function (ctx) {
 
   const f2py = await run(['f2py', '-v'], { cwd: '/tmp' });
   assert.equal(f2py.status, 0, `f2py -v: rc=${f2py.status} stdout=${f2py.stdout} stderr=${f2py.stderr}`);
-  assert.equal(f2py.stdout.trim(), '2.5.4', `f2py -v: ${f2py.stdout}`);
+  assert.equal(f2py.stdout.trim(), '2.5.5', `f2py -v: ${f2py.stdout}`);
 
   const own = JSON.parse(await read(`${PKG}/package.json`));
   assert.deepEqual(Object.keys(own.slicc?.commands ?? {}).sort(), ['f2py', 'numpy-config'], `slicc.commands: ${JSON.stringify(own.slicc?.commands)}`);
