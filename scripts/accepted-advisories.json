@@ -379,27 +379,6 @@
   },
   {
     "package": "wasi-cargo",
-    "component": "crossbeam-epoch",
-    "version": "0.9.18",
-    "advisories": ["RUSTSEC-2026-0204"],
-    "reason": "Needs code that prints one of its pointers as text. No attack is known."
-  },
-  {
-    "package": "wasi-rustc",
-    "component": "crossbeam-epoch",
-    "version": "0.9.18",
-    "advisories": ["RUSTSEC-2026-0204"],
-    "reason": "Needs code that prints one of its pointers as text. No attack is known."
-  },
-  {
-    "package": "wasi-cargo",
-    "component": "orion",
-    "version": "0.17.15",
-    "advisories": ["RUSTSEC-2026-0428"],
-    "reason": "Only resetting a BLAKE2b state with a key of another length is affected. pasetors brings orion here and doesn't do that."
-  },
-  {
-    "package": "wasi-cargo",
     "component": "sized-chunks",
     "version": "0.6.5",
     "advisories": ["RUSTSEC-2026-0255"],
@@ -409,13 +388,6 @@
     "package": "wasi-biome",
     "component": "rand",
     "version": "0.8.5",
-    "advisories": ["GHSA-cq8v-f236-94qc", "RUSTSEC-2026-0097"],
-    "reason": "Needs a logger of the program's own that draws random numbers while it logs. No attack is known."
-  },
-  {
-    "package": "wasi-rustc",
-    "component": "rand",
-    "version": "0.9.2",
     "advisories": ["GHSA-cq8v-f236-94qc", "RUSTSEC-2026-0097"],
     "reason": "Needs a logger of the program's own that draws random numbers while it logs. No attack is known."
   },

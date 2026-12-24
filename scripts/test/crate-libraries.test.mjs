@@ -45,8 +45,9 @@ test('a long run of letters in a big wasm does not stall the search', () => {
 
 test('the Rust packages are found by their build, and each entry says how to read it', () => {
   const names = rustPackages(root).map((p) => p.owner);
-  for (const name of ['wasi-cargo', 'wasi-uv', 'wasi-pnpm', 'wasi-bat', 'wasi-rustc', 'py-cryptography', 'wasix-websocat']) assert.ok(names.includes(name), name);
+  for (const name of ['js-vpod', 'wasi-cargo', 'wasi-uv', 'wasi-pnpm', 'wasi-bat', 'wasi-rustc', 'py-cryptography', 'wasix-websocat']) assert.ok(names.includes(name), name);
   assert.ok(!names.includes('wasi-hf'), 'retired');
+  assert.ok(!names.includes('wasi-zig'), 'it only uses a script of wasi-cargo');
   for (const [name, c] of Object.entries(crates)) {
     if (c.none || c.unversioned) continue;
     assert.ok(c.library && c.mark && /^https:/.test(c.tags), name);
