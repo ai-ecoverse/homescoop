@@ -29,8 +29,6 @@ if [[ ! -f "$SRC/.homescoop-patched" ]]; then
     echo "== rust patch $(basename "$p")"
     (cd "$SRC" && export GIT_CEILING_DIRECTORIES="$PKG_WORK" && git apply --check ${excludes[@]+"${excludes[@]}"} "$p" && git apply ${excludes[@]+"${excludes[@]}"} "$p")
   done
-  echo "== rust patch rust-std-cwd-from-pwd.patch"
-  (cd "$SRC" && export GIT_CEILING_DIRECTORIES="$PKG_WORK" && git apply "$HOMESCOOP_PKG/patches/rust-std-cwd-from-pwd.patch")
   touch "$SRC/.homescoop-patched"
 fi
 

@@ -16,19 +16,19 @@ Default compile target: **wasm32-wasip1**.
 
 ## Build (`build.sh`, ladder host build)
 
-`build.sh` builds Rust 1.98.1 from `rustc-1.98.1-src.tar.xz` (sha256-pinned in
+`build.sh` builds Rust 1.100.1 from `rustc-1.100.1-src.tar.xz` (sha256-pinned in
 `recipe.yaml`; vendored crates, llvm-project and cargo included), so a ladder
 build is an attested root (#876). Steps:
 
 - apply the patches in `patches/` to the Rust tree;
 - install the wasi-sdk `scripts/install-wasi-sdk.sh` pins (34.0);
-- fetch `@ai-ecoverse/wasi-llvm` (LLVM/clang/lld 21.1.8 static for a
+- fetch `@ai-ecoverse/wasi-llvm` (LLVM/clang/lld 22.1.8 static for a
   wasm32-wasip1-threads host) by sha256 (`sources.wasi_llvm`) and check its
   `llvm-config` and libraries;
 - syntax-check rustc's LLVM wrapper against it;
 - `make-stable-config.py` writes the bootstrap config: host
   `wasm32-wasip1-threads` with wasi-llvm's `llvm-config`, targets
-  `wasm32-wasip1` and `wasm32-wasip1-threads`, the in-tree LLVM 22 only for the
+  `wasm32-wasip1` and `wasm32-wasip1-threads`, the in-tree LLVM 23 only for the
   Linux build machine, `remap-debuginfo` so no build path is embedded;
 - `x.py install`, then stage `bin/rustc.wasm` (without its `name` section and
   DWARF, `scripts/split-name-section.py`), `bin/rustc` (`rustc-driver.sh`) and
@@ -41,8 +41,8 @@ users enforce) and `test/imports.mjs` (rustc.wasm's import set).
 `patches/0003-*` adds WASI host paths and environment support, and
 `patches/0004-*` embeds LLD (adding `LLVMDTLTO` only from LLVM 22) and
 configures an in-tree LLVM for the WASI host. `patches/0005-*` through
-`0009-*` port the in-tree LLVM 22 to the threaded WASI host; wasi-llvm carries
-the same guards for 21.
+`0009-*` port the in-tree LLVM 23 to the threaded WASI host; wasi-llvm carries
+the same guards for 22.
 `patches/0010-*` replaces `libloading` with a load error on WASI, which has no
 `dlopen`: codegen-backend dylibs and libEnzyme do not load.
 `patches/0011-*` skips rustc's output-writeable check on WASI: preview1 has no
@@ -96,8 +96,7 @@ a WASI target. Other hosts refuse it, as upstream does, so bootstrap's
 There is no `0013` since 1.98.1-12. It made `env::current_dir` answer `$PWD`
 whenever that named a folder. Both libcs now find the working directory
 themselves (`scripts/wasi-libc-paths.c`): the one in `rustc.wasm`, and the one
-in `lib/rustlib` that compiled programs link (`--for-programs`). wasi-cargo
-still builds with that patch, from its own `patches/`.
+in `lib/rustlib` that compiled programs link (`--for-programs`).
 
 `patches/0014-*`: `set_permissions` succeeds without doing anything on WASI,
 which has no permission bits (wasi-libc's chmod is ENOSYS). Cargo unpacks
