@@ -109,3 +109,19 @@ pgrep: regex error: Out of memory
 With 2^18 `?`, 4.0.8-2 takes the pattern too. The other 22 rows pass on both.
 
 `scripts/musl-regcomp.sh check`, which the build runs on both programs, fails on 4.0.8-2's pgrep.wasm and pkill.wasm with `musl current regcomp 0 time(s), want 1; Emscripten libc regcomp 1 time(s), want 0`. ps, free, kill, uptime and pidof use no regular expressions and hold neither.
+
+## 4.0.8-4: a current Emscripten and libc (2026-12-23)
+
+procps is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 4.0.8-3, which fails with `musl-qsort: FAIL bin/kill.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
+
+`flock.mjs` runs on the cert kernel now, like the other specs. It had a leg of its own on slicc-kernel 1.122.0, the first one with a flock table.
+
+## 4.0.8-5: how long a process has been running (homescoop#3112; 2026-12-23)
+
+libproc2 takes the time since boot from `clock_gettime(CLOCK_BOOTTIME)`. Emscripten doesn't have that clock, the call fails, and libproc2 goes on with a value nothing has set. `ps -o etime,etimes` then shows days for a process that just started, and `%CPU` is divided by the same number. `elapsed-proc-uptime.patch` reads `/proc/uptime` instead.
+
+The `cert` job runs `etime.mjs` on the published 4.0.8-4, which fails with `ps -o etimes of a job that just started is small: 12-03:09:19 1048159  0.0`.
+
+## 4.0.8-6: lstart and uptime follow TZ (homescoop#3117; 2026-12-24)
+
+`ps -o lstart` and `uptime` show the time in TZ, through `shims/slicc/em6/slicc_tz.c`. The published 4.0.8-5 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.

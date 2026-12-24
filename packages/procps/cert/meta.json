@@ -1,15 +1,15 @@
 {
   "harness": "slicc-kernel",
   "users": "enforce",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils",
     "@ai-ecoverse/wasix-perl"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-12",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-4",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19",
     "@ai-ecoverse/wasix-perl@5.42.0-19"
   ],
   "checklist": [
@@ -22,28 +22,45 @@
     "attached-worker process visible in terminal ps (human cert on 1.9.0; kernel cosmetics closed in 1.11/1.12)",
     "bash -c pgrep -f <pattern> does not match itself; exec pkill -f kills sleep, not itself (slicc-kernel#99)",
     "cert/users.mjs (4.0.5-3, H1 homescoop#207, slicc-kernel >= 1.44.0): `ps -o user=,comm=` lists 'root ps' as root and 'cone ps' as a kernel.users.add({name:'cone'}) user; root's `ps aux` shows cone's `sleep 3` under USER cone and its own `ps aux` under root. procps now links slicc_pwd's --wrap (getpwuid/getpwnam/getpwent)",
-    "cert/k122/flock.mjs (4.0.7-4, homescoop#947, on slicc-kernel 1.122.0): while a wasix-perl holds LOCK_EX on a pidfile, pgrep -L -F's flock(LOCK_SH|LOCK_NB) fails with EWOULDBLOCK, so pgrep reads the pidfile and prints the holder's pid. Once the holder exits, pgrep -L refuses the pidfile ('Locking check for pidfile failed', rc 1). 4.0.7-3's flock is Emscripten's stub and always succeeds (NEGATIVE.md)",
+    "cert/flock.mjs (4.0.7-4, homescoop#947, slicc-kernel >= 1.122.0): while a wasix-perl holds LOCK_EX on a pidfile, pgrep -L -F's flock(LOCK_SH|LOCK_NB) fails with EWOULDBLOCK, so pgrep reads the pidfile and prints the holder's pid. Once the holder exits, pgrep -L refuses the pidfile ('Locking check for pidfile failed', rc 1). 4.0.7-3's flock is Emscripten's stub and always succeeds (NEGATIVE.md)",
     "licence (homescoop#1878, cert/licence.mjs): the tarball ships LICENSE (procps-ng's COPYING, GPL-2.0) and COPYING.LIB (the GNU Library General Public License text upstream ships for libproc2, which every command links statically), package.json files[] lists both, and README.md says which licence covers what. build.sh prints procps-licences: PASS only when both are there and libproc2's sources are still LGPL-2.1-or-later. The published 4.0.7-5 fails it (NEGATIVE.md). Since 4.0.8-2 (homescoop#1885) the tarball also ships COPYING.LGPL-2.1, the LGPL-2.1 text libproc2's sources name, from a source pinned by sha256 in recipe.yaml (sources.lgpl21), and the spec and build.sh's gate check it too. The published 4.0.8-1 fails that row (NEGATIVE.md)",
     "reproducible (homescoop#1852, #808): procps is off scripts/reproducible-pending.json, so ladder-build's reproducible job rebuilds it from a second workspace path and compares the two packages",
     "cert/pidof.mjs (4.0.8-1, homescoop#2550): with two sleeps running, `pidof -S '' sleep | od` shows the two bytes 5c 30 (a literal backslash and zero) between PIDs, not the NUL that pidof(1) and the 4.0.8 NEWS advertise, because upstream procps-ng 4.0.8's src/pidof.c writes it with printf(\"\\\\0\"). Shipped as upstream has it (Lars 12-15), so an upstream fix fails this spec on a later bump. The published 4.0.7-6 joins the PIDs with nothing and fails it (NEGATIVE.md)",
-    "cert/regcomp.mjs (4.0.8-3, which uses musl's current regcomp from scripts/musl-regcomp.sh): pgrep -a -f and pkill -0 -f with sleep 201 followed by 2^19 question marks match, rc 0; 4.0.8-2 refuses that pattern with rc 2 (NEGATIVE.md). The other rows expect 4.0.8-2's output: groups, {n,m}, anchors, alternation, classes, -i, -x, a process name, five invalid patterns with their messages for pgrep and pkill (rc 2), and pkill -e -f signalling only the process that matches. The build runs musl-regcomp.sh check on pgrep.wasm and pkill.wasm, which wants the current code once and Emscripten's own copy not at all"
+    "cert/regcomp.mjs (4.0.8-3, which uses musl's current regcomp from scripts/musl-regcomp.sh): pgrep -a -f and pkill -0 -f with sleep 201 followed by 2^19 question marks match, rc 0; 4.0.8-2 refuses that pattern with rc 2 (NEGATIVE.md). The other rows expect 4.0.8-2's output: groups, {n,m}, anchors, alternation, classes, -i, -x, a process name, five invalid patterns with their messages for pgrep and pkill (rc 2), and pkill -e -f signalling only the process that matches. The build runs musl-regcomp.sh check on pgrep.wasm and pkill.wasm, which wants the current code once and Emscripten's own copy not at all",
+    "cert/libc.mjs (4.0.8-4): the installed kill.wasm, pgrep.wasm, pkill.wasm link musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); kill -l by number and name; pgrep -d, -n and -o; ps --sort=-args and lstart; pkill -e ends three jobs",
+    "cert/etime.mjs (4.0.8-5, homescoop#3112): ps -o etime and etimes of a job that just started are small and agree, three seconds later they have grown by that, and pcpu is at most 100 by then; 4.0.8-4 shows days (NEGATIVE.md)",
+    "cert/timezone.mjs (4.0.8-6): ps -o lstart and uptime show the time in TZ, for UTC, Asia/Tokyo, America/New_York and IST-5:30. 4.0.8-5 ignores TZ (NEGATIVE.md)"
   ],
   "needsNote": "needsInstall pulls published coreutils 9.12.0-2 (no stub kill/uptime). Kernel pin 1.14.0 (pnpm global command roots); 1.12.0: real VmSize/VmRSS + meminfo used; 1.11.0: USER/whoami = web_user. coreutils 9.12.0-3 + procps 4.0.5-2 are the exec-pid pair (kernel-execve shim), certified together on slicc-kernel 1.17.3.",
-  "extra_kernels": [
-    {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.122.0",
-      "why": "the __syscall_flock wrapper (slicc-kernel#968, 1.122.0) behind shims/slicc's flock (homescoop#947): cert/k122/flock.mjs, pgrep -L -F sees another process's LOCK_EX (EWOULDBLOCK) and refuses the pidfile once it is released",
-      "specs": [
-        "flock.mjs"
-      ],
-      "cert": "k122",
-      "users": "enforce"
-    }
-  ],
   "patches": {
+    "elapsed-proc-uptime.patch": "etime.mjs: libproc2 reads the time since boot from /proc/uptime, because Emscripten has no CLOCK_BOOTTIME and left the value unset; 4.0.8-4 fails it (NEGATIVE.md)",
     "pgrep-wasm-no-pidfd.patch": "pgrep and pkill without pidfds: pidfd_open, pidfd_send_signal and process_mrelease fail with ENOSYS, so pkill signals with kill()/sigqueue(). cert/checklist.mjs (pkill -f 'sleep 100' rc 0) and cert/exec-pid.mjs (exec pkill -f kills sleep 101, which is then gone) cover it; --mrelease's pidfd_open failure has no spec yet (homescoop#886)"
   },
   "negatives": [
+    {
+      "version": "4.0.8-5",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "/TZ='(UTC|Asia\\/Tokyo)': /",
+      "why": "4.0.8-5 has Emscripten's localtime(), which ignores TZ"
+    },
+    {
+      "version": "4.0.8-4",
+      "specs": [
+        "etime.mjs"
+      ],
+      "expect": "/ps -o etimes of a job that just started is small: .*\\d{5,}/",
+      "why": "4.0.8-4 takes the time since boot from CLOCK_BOOTTIME, which Emscripten doesn't have (homescoop#3112)"
+    },
+    {
+      "version": "4.0.8-3",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/kill\\.wasm: .*current qsort 0 time/",
+      "why": "4.0.8-4 is built with a current Emscripten and libc"
+    },
     {
       "version": "4.0.8-2",
       "specs": ["regcomp.mjs"],

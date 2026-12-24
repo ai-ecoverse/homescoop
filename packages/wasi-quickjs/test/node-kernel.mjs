@@ -21,8 +21,8 @@ const modes = (arg('--modes') ?? 'sync,async').split(',');
 const only = arg('--specs')?.split(',');
 const meta = JSON.parse(readFileSync(join(here, '../cert/meta.json'), 'utf8'));
 const specs = {
-  sync: ['checklist.mjs', 'cwd.mjs', 'cwd-node.mjs', 'limits.mjs', 'repl.mjs', 'deep-eval.mjs', 'deep-bound.mjs', 'deep-proxy.mjs', 'deep-flat.mjs', 'deep-bjson.mjs'],
-  async: ['checklist.mjs', 'cwd.mjs', 'limits.mjs', 'repl.mjs', 'deep-eval.mjs', 'deep-bound.mjs', 'deep-proxy.mjs', 'deep-flat.mjs', 'deep-bjson.mjs'],
+  sync: ['checklist.mjs', 'release.mjs', 'cwd.mjs', 'root-names.mjs', 'cwd-node.mjs', 'limits.mjs', 'repl.mjs', 'deep-eval.mjs', 'deep-bound.mjs', 'deep-proxy.mjs', 'deep-flat.mjs', 'deep-bjson.mjs'],
+  async: ['checklist.mjs', 'release.mjs', 'cwd.mjs', 'root-names.mjs', 'limits.mjs', 'repl.mjs', 'deep-eval.mjs', 'deep-bound.mjs', 'deep-proxy.mjs', 'deep-flat.mjs', 'deep-bjson.mjs'],
 };
 
 const work = mkdtempSync(join(tmpdir(), 'wasi-quickjs-node-kernel-'));
@@ -66,6 +66,7 @@ try {
           assert,
           mode,
           run: (argv, o = {}) => k.run(argv, { cwd: o.cwd || '/home', env: o.env || {}, stdin: o.stdin, ...(o.user !== undefined && { user: o.user }) }),
+          addUser: (user) => k.users.add(user),
           write: (p, data) => k.writeFile(`/${p.replace(/^\//, '')}`, data),
           read: async (p) => {
             try {

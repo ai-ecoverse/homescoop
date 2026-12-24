@@ -1,5 +1,21 @@
 # Negative proof (wasi-quickjs)
 
+## 0.19.0-1: QuickJS-NG 0.19.0, 2026-12-24
+
+The published 0.18.0-4 fails `release.mjs` in four or five rows (`negatives` in
+`meta.json`). Upstream's own tests and test262 (81,827 runs, the files
+that need no host object or threads) ran on both builds: no test262 run fails
+only in 0.19.0, and 28 failed only in 0.18.0.
+
+## 0.18.0-4: / below a folder that can't be listed (homescoop#2953), 2026-12-23
+
+The published 0.18.0-3 fails `root-names.mjs`, 36 of 150 rows, on slicc-kernel
+1.196.0 and 1.221.0: as a user in `/qjsshut/sub` with `/qjsshut` root's and
+mode 711, and `PWD` empty, `/`, `/tmp` or a missing folder, `os.getcwd()` is
+`/`, and reading, writing, renaming or removing `/name` uses the working
+directory's file, with no error. CI runs this (`negatives` in `meta.json`).
+Patch 0001, named below, is gone: `scripts/wasi-libc-paths.sh` does its work.
+
 ## 0.18.0-3
 
 **Date:** 2026-12-21. slicc-kernel 1.206.0 (the root `package.json` pin),

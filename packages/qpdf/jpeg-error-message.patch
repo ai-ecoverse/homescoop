@@ -1,0 +1,72 @@
+--- a/libqpdf/Pl_DCT.cc
++++ b/libqpdf/Pl_DCT.cc
+@@ -38,7 +38,7 @@
+     {
+         struct jpeg_error_mgr pub;
+         jmp_buf jmpbuf;
+-        std::string msg;
++        std::string* msg;
+     };
+ 
+     long const& memory_limit{global::Limits::dct_max_memory()};
+@@ -52,7 +52,7 @@
+     auto* jerr = reinterpret_cast<qpdf_jpeg_error_mgr*>(cinfo->err);
+     char buf[JMSG_LENGTH_MAX];
+     (*cinfo->err->format_message)(cinfo, buf);
+-    jerr->msg = buf;
++    *jerr->msg = buf;
+     longjmp(jerr->jmpbuf, 1);
+ }
+ 
+@@ -61,7 +61,7 @@
+ {
+     if (msg_level == -1) {
+         auto* jerr = reinterpret_cast<qpdf_jpeg_error_mgr*>(cinfo->err);
+-        jerr->msg = "Pl_DCT::decompress: JPEG data is corrupt";
++        *jerr->msg = "Pl_DCT::decompress: JPEG data is corrupt";
+         longjmp(jerr->jmpbuf, 1);
+     }
+ }
+@@ -72,7 +72,7 @@
+     if (cinfo->is_decompressor &&
+         reinterpret_cast<jpeg_decompress_struct*>(cinfo)->input_scan_number > scan_limit) {
+         auto* jerr = reinterpret_cast<qpdf_jpeg_error_mgr*>(cinfo->err);
+-        jerr->msg = "Pl_DCT::decompress: JPEG data has too many scans";
++        *jerr->msg = "Pl_DCT::decompress: JPEG data has too many scans";
+         longjmp(jerr->jmpbuf, 1);
+     }
+ }
+@@ -108,6 +108,7 @@
+ 
+     action_e action;
+     std::string buf;
++    std::string error;
+ 
+     // Used for compression
+     JDIMENSION image_width{0};
+@@ -181,6 +182,7 @@
+     struct jpeg_compress_struct cinfo_compress;
+     struct jpeg_decompress_struct cinfo_decompress;
+     struct qpdf_jpeg_error_mgr jerr;
++    jerr.msg = &m->error;
+ 
+     cinfo_compress.err = jpeg_std_error(&(jerr.pub));
+     cinfo_decompress.err = jpeg_std_error(&(jerr.pub));
+@@ -201,7 +203,7 @@
+         } catch (std::exception& e) {
+             // Record the error and fall through to the cleanup below.
+             // Using longjmp here livelocks on Windows ARM64.
+-            jerr.msg = e.what();
++            m->error = e.what();
+             error = true;
+         }
+     } else {
+@@ -215,7 +217,7 @@
+         jpeg_destroy_decompress(&cinfo_decompress);
+     }
+     if (error) {
+-        throw std::runtime_error(jerr.msg);
++        throw std::runtime_error(m->error);
+     }
+ }
+ 

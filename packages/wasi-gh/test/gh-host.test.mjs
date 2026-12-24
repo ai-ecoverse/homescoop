@@ -51,6 +51,16 @@ function fakeCtx ({ files = [], env = { PATH: '/usr/bin:/bin' }, children = {}, 
       submit: request => {
         const id = next++
         calls.push(['submit', request.op, request.fd])
+        if (request.op.startsWith('net-')) {
+          if (net.silent > 0) return id
+          try {
+            results.set(id, { value: ctx.syscall(request) })
+          } catch (error) {
+            results.set(id, { error: error.code })
+          }
+          ready.push(id)
+          return id
+        }
         const child = pipes.get('child')
         let value
         if (request.op === 'fd-read') {
@@ -64,8 +74,14 @@ function fakeCtx ({ files = [], env = { PATH: '/usr/bin:/bin' }, children = {}, 
         ready.push(id)
         return id
       },
-      wait: () => ready.shift(),
+      wait: ms => {
+        calls.push(['async.wait', ms])
+        if (ready.length > 0) return ready.shift()
+        if (net.silent > 0 && --net.silent === 0) for (let id = 1; id < next; id++) if (!results.has(id)) results.set(id, { value: net.late })
+        return 0
+      },
       take: id => results.get(id),
+      cancel: id => { calls.push(['cancel', id]) },
     },
   }
   return ctx
@@ -112,6 +128,27 @@ test('run inherits process stdin instead of writing the pipe', () => {
   assert.deepEqual(ctx.pipes.get('received') ?? [], [])
 })
 
+test('lock and unlock use the kernel file locks', async () => {
+  const ctx = fakeCtx()
+  const held = new Set()
+  ctx.fds = {
+    tryLock: (fd, exclusive) => {
+      ctx.calls.push(['lock', fd, exclusive])
+      if (held.has(fd)) return 6
+      held.add(fd)
+      return 0
+    },
+    unlock: fd => { held.delete(fd) },
+  }
+  const host = createHost(ctx)
+  assert.equal(host({ op: 'lock', fd: 7 }), true)
+  assert.equal(host({ op: 'lock', fd: 7 }), false)
+  assert.equal(host({ op: 'unlock', fd: 7 }), null)
+  const asyncHost = createAsyncHost(ctx)
+  assert.equal(await asyncHost({ op: 'lock', fd: 7 }), true)
+  assert.deepEqual(ctx.calls, [['lock', 7, true], ['lock', 7, true], ['lock', 7, true]])
+})
+
 test('chmod sets the mode on the kernel file', () => {
   const modes = []
   const ctx = fakeCtx()
@@ -119,6 +156,17 @@ test('chmod sets the mode on the kernel file', () => {
   const host = createHost(ctx)
   assert.equal(host({ op: 'chmod', path: '/home/gh/.config/gh/hosts.yml', mode: 0o600 }), null)
   assert.deepEqual(modes, [['/home/gh/.config/gh/hosts.yml', 0o600]])
+})
+
+test('run with attach gives the child the streams of gh and waits for it', async () => {
+  const ctx = fakeCtx({ children: { '/ext/gh-hello': { status: 3 } } })
+  const request = { op: 'run', argv: ['/ext/gh-hello', 'a'], env: ['A=1'], dir: '', attach: true }
+  assert.deepEqual(createHost(ctx)(request), { status: 3 })
+  assert.deepEqual(ctx.calls, [
+    ['spawn', { argv: ['/ext/gh-hello', 'a'], env: { A: '1' }, cwd: '/home/app', stdin: 'inherit', stdout: 'inherit', stderr: 'inherit' }],
+    ['wait', 42],
+  ])
+  assert.deepEqual(await createAsyncHost(asyncCtx(ctx))(request), { status: 3 })
 })
 
 test('run reports a missing command', () => {
@@ -129,11 +177,30 @@ test('run reports a missing command', () => {
 test('http reads a body and closes the handle', () => {
   const ctx = fakeCtx({ net: { status: 200, headers: [['Content-Type', 'application/json']], chunks: ['{"login":"octocat"}'] } })
   const host = createHost(ctx)
-  const head = host({ op: 'http', method: 'GET', url: 'http://127.0.0.1:9/user', headers: [], body: '' })
+  const { value: head } = host({ op: 'http', method: 'GET', url: 'http://127.0.0.1:9/user', headers: [], body: '', wait: 250 })
   assert.equal(head.status, 200)
-  assert.equal(text(host({ op: 'http.read', handle: head.handle })), '{"login":"octocat"}')
-  assert.equal(text(host({ op: 'http.read', handle: head.handle })), '')
+  assert.equal(text(host({ op: 'http.read', handle: head.handle, wait: 250 }).value), '{"login":"octocat"}')
+  assert.equal(text(host({ op: 'http.read', handle: head.handle }).value), '')
   assert.equal(host({ op: 'http.close', handle: head.handle }), null)
+})
+
+test('http and http.read answer pending while the network is silent, and go on from there', () => {
+  for (const [request, late, want] of [
+    [{ op: 'http', url: 'https://api.github.com/user' }, { handle: 9, status: 200, headers: [] }, { handle: 9, status: 200, headers: [] }],
+    [{ op: 'http.read', handle: 9 }, bytes('data'), b64('data')],
+  ]) {
+    const ctx = fakeCtx({ net: { silent: 2, late } })
+    const host = createHost(ctx)
+    const first = host({ ...request, wait: 0 })
+    assert.deepEqual(first, { pending: 1 })
+    assert.deepEqual(host({ ...request, ...first, wait: 1000 }), { value: want })
+    assert.equal(ctx.calls.filter(([name]) => name === 'submit').length, 1)
+    assert.ok(ctx.calls.filter(([name]) => name === 'async.wait').every(([, ms]) => ms > 0 && ms <= 1000))
+    assert.equal(host({ op: 'http.cancel', pending: 1 }), null)
+    assert.deepEqual(ctx.calls.at(-1), ['cancel', 1])
+    assert.equal(host({ op: 'http.close', handle: 9, reading: true }), null)
+    assert.deepEqual(ctx.calls.findLast(([name]) => name === 'submit').slice(0, 2), ['submit', 'net-close'])
+  }
 })
 
 test('createImports exchanges JSON through call and take', () => {
@@ -190,9 +257,9 @@ test('createAsyncHost answers the same operations over a ctx of promises', async
 
 test('createAsyncHost reads an HTTP body and reports an unreachable host', async () => {
   const host = createAsyncHost(asyncCtx(fakeCtx({ net: { chunks: ['{"full_name":"cli/cli"}'] } })))
-  const head = await host({ op: 'http', method: 'GET', url: 'https://api.github.com/repos/cli/cli', headers: [['Authorization', 'token placeholder']] })
+  const { value: head } = await host({ op: 'http', method: 'GET', url: 'https://api.github.com/repos/cli/cli', headers: [['Authorization', 'token placeholder']] })
   assert.equal(head.status, 200)
-  assert.equal(text(await host({ op: 'http.read', handle: head.handle })), '{"full_name":"cli/cli"}')
+  assert.equal(text((await host({ op: 'http.read', handle: head.handle })).value), '{"full_name":"cli/cli"}')
   assert.equal(await host({ op: 'http.close', handle: head.handle }), null)
   const down = createAsyncHost(asyncCtx(fakeCtx({ net: { fail: 'ENETUNREACH' } })))
   await assert.rejects(down({ op: 'http', url: 'https://api.github.com/' }), /could not reach api\.github\.com \(ENETUNREACH\)/)

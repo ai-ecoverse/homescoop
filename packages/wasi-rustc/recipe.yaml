@@ -32,7 +32,7 @@ about:
   license: (MIT OR Apache-2.0) AND Apache-2.0 WITH LLVM-exception
   notes: |
     build.sh fetches rustc-1.98.1-src.tar.xz (vendored crates, llvm-project
-    and cargo included) by sha256, applies patches/0003-0019, installs
+    and cargo included) by sha256, applies patches/0003-0012 and 0014-0019, installs
     wasi-sdk 34.0 (pinned here, as wasi-llvm does) and fetches the published
     @ai-ecoverse/wasi-llvm by sha256 (#876). make-stable-config.py writes the
     bootstrap config: host wasm32-wasip1-threads against wasi-llvm's
@@ -49,3 +49,8 @@ about:
     "preopenRoot": true lets rustc open files in / by name; the first kernel
     floor is 1.195.3, which applies it to a wasm started by its path, as
     bin/rustc does.
+    1.98.1-12: the same for the programs it compiles. lib/rustlib's
+    wasm32-wasip1 libc gets the path lookup with --for-programs: the new
+    rules hold only where the host grants / and, after it, the working
+    directory, as slicc does; elsewhere a program behaves as upstream's.
+    0013 (std's current_dir from $PWD, unchecked) moved to wasi-cargo.

@@ -4,7 +4,7 @@
  * rollback, FTS5, JSON and math functions, blobs, and a second process
  * reading what the first committed (rollback journal; WAL is compiled out).
  */
-import { phpOk } from './lib/php.mjs';
+import { php, phpOk } from './lib/php.mjs';
 
 export default async function (ctx) {
   const { assert, run } = ctx;
@@ -43,4 +43,46 @@ echo $mem->query("SELECT sum(x) FROM m")->fetchColumn(), "\\n";
   ].join('\n'));
   // Another process sees the committed row.
   assert.equal((await run(['php', '-r', 'echo (new SQLite3("/tmp/sqlite-cert/a.db", SQLITE3_OPEN_READONLY))->querySingle("SELECT name FROM t WHERE score = 4"), "\\n";'], { cwd: '/tmp' })).stdout, 'delta\n');
+
+  assert.equal(await phpOk(ctx, `<?php $db = new PDO("sqlite::memory:"); $db->exec("CREATE VIRTUAL TABLE docs USING fts5(body)"); $db->exec("INSERT INTO docs VALUES ('a row')"); echo $db->query("SELECT typeof(docs) FROM docs")->fetchColumn();`), 'null', "FTS5 has upstream's fixes (packages/sqlite3/fts5-cve-fixes.patch)");
+
+  const ms = Number(await phpOk(ctx, `<?php $db = new PDO("sqlite::memory:"); $db->exec("CREATE TABLE t (a, b)"); $start = hrtime(true);
+$db->beginTransaction(); $st = $db->prepare("INSERT INTO t VALUES (?, ?)"); for ($i = 0; $i < 5000; $i++) $st->execute([$i, "v$i"]); $db->commit();
+$rows = 0; foreach ($db->query("SELECT a, b FROM t") as $row) $rows++;
+echo $rows === 5000 ? (int) ((hrtime(true) - $start) / 1e6) : "rows $rows";`));
+  assert.ok(ms < 5000, `5000 prepared inserts and 5000 fetched rows through PDO take ${ms} ms`);
+  console.log(`sqlite: 5000 prepared inserts and 5000 fetched rows through PDO in ${ms} ms`);
+
+  const own = await php(ctx, `<?php $db = new Pdo\\Sqlite("sqlite::memory:");
+$try = function ($what) { try { $what(); } catch (Error $e) { return $e->getMessage(); } return "no error"; };
+$db->createFunction("again", function () use (&$a, $try) { return $try(fn() => $a->execute()); });
+$a = $db->prepare("SELECT again()"); $a->execute(); echo $a->fetchColumn(), "\\n";
+$db->createFunction("closed", function () use (&$b, $try) { return $try(fn() => $b->closeCursor()); });
+$b = $db->prepare("SELECT closed()"); $b->execute(); echo $b->fetchColumn(), "\\n";
+$db->createFunction("fetched", function ($x) use (&$c, $try) { return $x === 2 ? $try(fn() => $c->fetch()) : "row $x"; });
+$c = $db->prepare("SELECT fetched(value) FROM json_each('[1,2,3]')"); $c->execute(); echo implode("|", $c->fetchAll(PDO::FETCH_COLUMN)), "\\n";
+$calls = 0; $db->createFunction("fatal", function () use (&$calls) { if (!$calls++) @trigger_error("stopped in fatal()", E_USER_ERROR); return "call $calls"; });
+$d = $db->prepare("SELECT fatal()");
+register_shutdown_function(function () use ($d, $a, $try) { echo "shutdown: ", $try(fn() => $d->execute()), ", ", $d->fetchColumn(), "\\n"; $a->execute(); echo "shutdown: ", $a->fetchColumn(), "\\n"; });
+$d->execute(); echo "not reached\\n";`);
+  assert.equal(own.status, 255, `${own.stdout}\n${own.stderr}`);
+  const lines = own.stdout.split('\n');
+  assert.deepEqual([...lines.slice(0, 3), ...lines.slice(-3)], [
+    'Cannot execute a PDOStatement while it is executing',
+    'Cannot close the cursor of a PDOStatement while it is executing',
+    'row 1|Cannot fetch from a PDOStatement while it is executing|row 3',
+    'shutdown: no error, call 2',
+    'shutdown: Cannot execute a PDOStatement while it is executing',
+    '',
+  ], own.stdout);
+
+  const caught = await php(ctx, `<?php class Handler implements SessionHandlerInterface {
+  function open($path, $name): bool { return true; } function read($id): string { return ""; } function write($id, $data): bool { return true; }
+  function destroy($id): bool { return true; } function gc($max): int { return 0; }
+  function close(): bool { @trigger_error("stopped in close()", E_USER_ERROR); return true; } }
+session_set_save_handler(new Handler, false); session_start();
+$db = new Pdo\\Sqlite("sqlite::memory:");
+$db->createFunction("again", function () use (&$st) { session_destroy(); try { $st->execute(); } catch (Error $e) { return $e->getMessage(); } return "no error"; });
+$st = $db->prepare("SELECT again()"); $st->execute(); echo $st->fetchColumn(), "\\n";`, { flags: ['-d', 'session.use_cookies=0', '-d', 'session.cache_limiter='] });
+  assert.equal(caught.stdout.trimEnd().split('\n').at(-1), 'Cannot execute a PDOStatement while it is executing', `the check stays while the statement runs: ${caught.stdout}\n${caught.stderr}`);
 }

@@ -7,3 +7,6 @@ wasm realm (`posix_spawn` / `execve` / `environ` via vendored `shims/slicc`).
 pnpm add -g @ai-ecoverse/wasm-gmake
 make --version
 ```
+
+File times in the output of `make -p` and `make --debug` are in the time zone that
+`TZ` names, since 4.4.1-12. Older versions use the browser's zone.

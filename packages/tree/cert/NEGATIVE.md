@@ -49,3 +49,11 @@ The rows are new, but tree's code hasn't changed since 2.3.2-1. `links.mjs` pass
 - `-X` under `LANG=C`: `tree -X` fails with `<?xml version="1.0"?>`, which has no encoding.
 - The `LANG=C` row without `LANG=C`: it fails with the UTF-8 lines and the name as it is.
 - No `/tmp/tl/bulk`: `tree /: 8782 bytes, too few to overfill a 64 KiB pipe`. Without the bulk, the head row still passed on the Node entry in three runs, but it would rest on timing. The bulk makes tree block on a full pipe, so SIGPIPE is certain.
+
+## 2.3.2-8: a current Emscripten and libc (2026-12-23)
+
+tree is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 2.3.2-7, which fails with `musl-qsort: FAIL bin/tree.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
+
+## 2.3.2-9: dates follow TZ (homescoop#3117; 2026-12-24)
+
+`tree -D` and `--timefmt` show dates in TZ, through `shims/slicc/em6/slicc_tz.c`. The published 2.3.2-8 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.

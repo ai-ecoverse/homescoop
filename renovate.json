@@ -440,6 +440,18 @@
     },
     {
       "customType": "regex",
+      "description": "The two wheels in aws-cli that are newer than AWS's lock file pins, because AWS holds them at versions with published vulnerabilities. AWS moves the others (NOT_TRACKED in scripts/renovate-audit.mjs).",
+      "managerFilePatterns": [
+        "/(^|/)packages/aws-cli/recipe\\.yaml$/"
+      ],
+      "matchStrings": [
+        "https://files\\.pythonhosted\\.org/packages/py3/[a-z]/(?<depName>docutils|urllib3)/[a-z0-9]+-(?<currentValue>\\d[\\d.]*)-py3-none-any\\.whl"
+      ],
+      "datasourceTemplate": "pypi",
+      "depTypeTemplate": "bundled-source"
+    },
+    {
+      "customType": "regex",
       "description": "bzip2 in python.",
       "managerFilePatterns": [
         "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
@@ -950,11 +962,11 @@
       "dependencyDashboardApproval": true
     },
     {
-      "description": "wasix-gnupg stays below libgcrypt 1.12.5, which names the key files of some Curve448 keys (cv448 and ed448) differently: gpg then lists such a key, made with an earlier libgcrypt, as missing. A newer libgcrypt needs a step that finds the old names first (homescoop#2893).",
+      "description": "wasi-uv stays on uv 0.13 for now. From 0.14.0 on, uv's default cache counts hard links, which it can't do on WASI, and the root file system in slicc has none: uv cache prune and uv cache clean of one package fail, and the cache keeps each file twice. 0.14 comes by hand, with a patch for that cache.",
       "matchDepNames": [
-        "libgcrypt"
+        "astral-sh/uv"
       ],
-      "allowedVersions": "<1.12.5"
+      "allowedVersions": "/^0\\.13\\./"
     },
     {
       "description": "BIND 9.20 is the stable line; 9.21 is the development line.",

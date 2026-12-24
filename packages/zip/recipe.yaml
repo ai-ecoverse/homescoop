@@ -16,6 +16,13 @@ sources:
     version: "6.0"
     url: "https://deb.debian.org/debian/pool/main/u/unzip/unzip_6.0.orig.tar.gz"
     sha256: "036d96991646d0449ed0aa952e4fbe21b476ce994abc276e49d30e686708bd37"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []
@@ -37,6 +44,9 @@ about:
     and the functional fixes 04 (the PKWARE verification bit), 21 (64-bit
     sizes in warnings) and 29 (Windows zip64 archives, total disks 0; #652);
     not the branding, man page, zipgrep, build-date or build-only ones.
+    unzip-ubuntu-cve-2021-4217.patch is Ubuntu's, verbatim, from
+    unzip_6.0-29ubuntu1.debian.tar.xz (sha256
+    dfb7ec244ef99e7d60f30bc365dbec9abd22121615d467340380dc35982dfd6a).
     Then ours: escape-bound (unzip -U), mapname-keep-ff (#602),
     pkbit-mode (a Unix entry with the PKWARE verification bit gets a
     default mode, not 000, #1401), unipath-short (#582), unipath-utf8

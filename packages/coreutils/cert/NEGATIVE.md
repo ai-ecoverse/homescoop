@@ -180,3 +180,7 @@ Why split and sort say `Function not implemented`: the published `coreutils.wasm
 coreutils is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`, with the `select()` and `pause()` in `shims/slicc/em6/`. `slicc_tz.c` declares `_gmtime_js` with the result it has in that libc, so `date -d @8640000000001`, a time that JavaScript has no date for, is `out of range` with rc 1. 9.12.0-19 prints `1900-01-00` with rc 0 (`date-range.mjs`, run on it by the `cert` job).
 
 `meta.json` runs 15 of the 19 specs on slicc-kernel 1.44.0 too, the oldest one the package allows. The other four (`commands`, `limits`, `spawnp-path`, `users`) need a newer kernel and fail there with 9.12.0-19 as well. `tail -f` doesn't show new lines there, in 9.12.0-19 neither, so `waits.mjs` expects only the first line before 1.100.4.
+
+## cert/file-times.mjs: times of files opened through a folder (slicc-kernel#2904; 2026-12-24)
+
+In slicc-kernel 1.197.8 to 1.222.5, a file opened relative to a folder lost the time set with `futimens()` when it was closed. `file-times.mjs` on the published package and the Node entry, with the package's glue: **FAIL** on 1.221.0 and 1.222.4 with `root: cp -p d/f o/ keeps the file's time`, pass on 1.222.6. With the kernel's own Emscripten runtime it passes on all three.

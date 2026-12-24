@@ -390,7 +390,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 
 | package | upstream | notes |
 | --- | --- | --- |
-| aws-cli | `aws/aws-cli` | github-tags, `2.x` only (renovate.json: the repo tags v1 too); the recipe pins AWS's source distribution, and build.sh checks the recipe's wheels against its `system-sandbox-lock.txt`, so a bump that moves a dependency fails until the wheel `sources:` follow |
+| aws-cli | `aws/aws-cli` | github-tags, `2.x` only (renovate.json: the repo tags v1 too); the recipe pins AWS's source distribution, and build.sh checks the recipe's wheels against its `system-sandbox-lock.txt`, so a bump that moves a dependency fails until the wheel `sources:` follow. urllib3 and docutils may be newer than the lock (`AHEAD` in build.sh), because AWS holds them at versions with known vulnerabilities; Renovate follows these two on PyPI, like the bundled sources below |
 | azure-cli | PyPI `azure-cli` | `pypi`; the recipe pins upstream's `requirements.py3.Linux.txt` and `trim_sdk.py` at the release tag (the sha256 refresh fills both). A bump also needs `wheels.lock` rewritten by `src/lock.py` (uv and the network): build.sh refuses a lock made for another release, and the refresh runs it (`scripts/refresh-azure-cli-lock.mjs`, #2453, above). The native packages (cryptography, PyNaCl, bcrypt, pyOpenSSL, cffi, pycparser) are the `@ai-ecoverse/py-*` pins in its `package.json`, not PyPI files: the lock names them, so a bump fetches no wheel for them, and moving one of those pins needs `lock.py` again too. `can-launch-browser-wasi.patch` may need a refresh |
 | bash | savannah `bash.git` | tags `bash-X.Y`; upstream's official patches have no tags, so the audit (below) reports them |
 | cmake | `Kitware/CMake` | github-releases |
@@ -427,6 +427,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasix-openssl, wasix-openssl-cli | `openssl/openssl` | github-releases, tags `openssl-3.5.Z` (the 3.5 LTS line); one branch bumps both recipes. wasix-openssl-cli's roots follow `curl-cacert` with tls-engine's |
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-newrelic | `newrelic/newrelic-cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
+| wasi-pnpm | `pnpm/pnpm` | github-releases, tags `v12.Y.Z` (pnpm 11 and 13 release from the same repository); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins; no automerge: the patches need a rebase, and `wasi-pnpm-cargo-test.yml` and the cert need a reader |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
 | wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 22.x only until wasi-zig moves |
 | wasi-typescript | npm `typescript` | microsoft/typescript-go is archived; a bump also moves `source.url` to microsoft/TypeScript |
@@ -450,10 +451,10 @@ wasix-libc and emscripten majors. A new recipe gets a `# renovate:` line.
 **Don't rely on Renovate for security updates of these sources.**
 `osvVulnerabilityAlerts` opens a fix at once, without a tick or a wait, but only
 where Renovate can look the package up in OSV: PyPI, crates.io, npm and Go
-itself. Of the pins that wait for a tick, that is the eight `py-*` wheels and the
-Go that builds a program. For ruby, openssh, sqlite, Rust, the C libraries and the
-rest it knows nothing. The audit (below) looks for their known vulnerabilities
-every day.
+itself. Of the pins that wait for a tick, that is the eight `py-*` wheels, urllib3 and
+docutils in aws-cli, and the Go that builds a program. For ruby, openssh, sqlite, Rust,
+the C libraries and the rest it knows nothing. The audit (below) looks for their known
+vulnerabilities every day.
 
 **Rust crates.** Renovate updates a `Cargo.lock` by running cargo in the
 repository, so every `path` dependency has to exist there. `build.sh` copies
@@ -529,6 +530,7 @@ updates it, when
 - bash has official patches that `packages/bash` doesn't name;
 - a recipe, bundled source, toolchain or download is neither tracked nor in `NOT_TRACKED`;
 - a program or library we ship has a known vulnerability ("Known vulnerabilities", below);
+- a package still links an old release of one of our own libraries, and that release has one ("Our own libraries", below);
 - an update has waited for a tick for more than 30 days;
 - a crate in one of our own `Cargo.lock` files (`crates/`, and each recipe's that
   isn't retired) has a vulnerability OSV knows, also one that another crate brings
@@ -553,6 +555,57 @@ does, in three places, because each misses some: OSV, NVD, and Debian's
 security tracker, which also counts what a program bundles. It names the newest release of our own series that
 has the fix, even when a newer series is out.
 
+OSV's records need some reading, so the audit fetches every record of a repository and
+applies the version ranges itself:
+
+- **"Last affected" without a fix** means the newest version on the day someone wrote the
+  record. So a newer version of ours counts as affected until a source names a fix.
+  poppler 26.12.0 had CVE-2026-131843, and OSV said "26.11.0". This doesn't apply when a
+  newer version was already out that day, or when the record is over two years old.
+- **"The sources disagree"** means that OSV names a commit as the fix which is older than a
+  version the same record calls affected. Read upstream's issue to find out who is right.
+  Often it is the commit of an earlier, incomplete fix.
+
+**"Fixed in"** is the first version that has the fix. "We would move to" beside it is the newest
+release of our series, or the newest of all, when that is another version. If the sources name
+different first versions, the latest counts. If none gives one, as with most of Debian's
+entries, "fixed in" is the version we would move to, and an earlier one may have the fix too.
+
+**Release notes.** No database listed our PHP 8.5.13 on the day 8.5.14 fixed 15
+vulnerabilities, though PHP's ChangeLog named them all. So when there is a newer version of
+something we ship, the audit also reads what upstream says about every version after ours,
+and lists each CVE and GHSA number in it that isn't known yet (`scripts/release-notes.mjs`).
+
+- It doesn't judge. A number that doesn't concern our build goes into
+  `scripts/accepted-advisories.json`, with the reason. It leaves a number out only when a
+  database clears our version, or when the notes of our own series up to our version name it.
+- A release that says it fixes security problems without giving a number is listed with these
+  words. To accept it, use `12.4.4 without a number` in place of the CVE.
+- It reads the releases of the GitHub repository Renovate knows. `notes` in
+  `scripts/advisory-sources.json` names something else where that isn't enough: a page with a
+  `heading` that catches the version, a page per version (`{version}` in the `url`), a page of
+  what is wrong with ours (`affected`, for curl), or the commits, for a project like vim. `only` picks the versions that count, and `none` gives the
+  reason why there is nothing to read.
+- A version without notes, a page that doesn't answer and `unread` are listed as not checked.
+
+**Our own libraries.** qpdf links `@ai-ecoverse/wasm-libjpeg-turbo` at the version its
+`recipe.yaml` names, so a fix in the library reaches qpdf only when that pin moves. Renovate
+doesn't move these pins, and the library's own recipe is up to date. So the audit also asks about
+the version each package links: every `@ai-ecoverse/<library>@<version>` under
+`dependencies`, and every tarball of ours under `source` and `sources`.
+
+- What an old release consists of comes from this repository's history: its recipe and
+  patches at the commit that released it. So cmake's old wasm-curl also counts with the Mbed TLS in it.
+- A finding names the package that links the library, and is accepted under that package's name.
+- A package that links what the library has today isn't asked about again. The library's own
+  line names it, and an advisory accepted for the library covers it.
+- An old release without a known fix is in one short list. That list alone doesn't keep the
+  issue open or the job red. A fix is unknown when only upstream's changelog names it, or when
+  NVD's record says no affected versions, as for libjpeg-turbo's CVE-2026-75466. So look at the
+  changelog before you leave a library on that list.
+- `NOT_LINKED` in `scripts/linked-libraries.mjs` names the pins of which nothing ships, such as
+  headers, each with its reason. The versions a cert installs aren't read at all.
+
 **Two issues.** The audit's own issue lists only what someone can do today. It closes when that is
 empty, and only its entries make the job red. What no release fixes yet is in "Known problems without
 a released fix". The audit rewrites that list every day and never closes it, and a line
@@ -561,7 +614,8 @@ moves over by itself once there is a release with the fix.
 `scripts/advisory-sources.json` says where each component is found. OSV's repository names are
 case-sensitive, and a wrong one answers "no vulnerabilities". So each name comes with
 an old version and a CVE that it must report. When it doesn't, or when a source
-is down, the issue lists it as not checked. `none` holds the components that no source has
+is down, the issue lists it as not checked. A source that only corrected
+the versions of that CVE still counts, as long as its other tested CVEs match. `none` holds the components that no source has
 an advisory for, and `scripts/test/advisories.test.mjs` fails for one
 that is in neither list.
 

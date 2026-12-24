@@ -14,6 +14,7 @@ const PACKAGES = {
   'wasi-gh': here('../../package/'),
   'wasm-git': here('../node_modules/@ai-ecoverse/wasm-git/'),
   'wasm-bash': here('../node_modules/@ai-ecoverse/wasm-bash/'),
+  'wasm-coreutils': here('../node_modules/@ai-ecoverse/wasm-coreutils/'),
 }
 
 async function install (kernel, name) {
@@ -31,7 +32,7 @@ async function install (kernel, name) {
   }
 }
 
-async function kernelWith ({ hostModule = true, git = false, blocking, transport = nodeTransport({ hostLoopback: true }) } = {}) {
+async function kernelWith ({ hostModule = true, git = false, coreutils = false, blocking, transport = nodeTransport({ hostLoopback: true }) } = {}) {
   const kernel = await createNodeKernel({
     network: { transport },
     ...(blocking === 'async' ? { blocking: 'async', emscripten: 'kernel' } : {}),
@@ -42,6 +43,7 @@ async function kernelWith ({ hostModule = true, git = false, blocking, transport
     await install(kernel, 'wasm-bash')
     await install(kernel, 'wasm-git')
   }
+  if (coreutils) await install(kernel, 'wasm-coreutils')
   return kernel
 }
 
@@ -73,7 +75,7 @@ test('gh version prints the pinned release', async () => {
   try {
     const result = await kernel.run(['gh', 'version'], { cwd: '/home/app', env })
     assert.equal(result.status, 0, output(result))
-    assert.match(result.stdout, /^gh version 2\.102\.0 \(2026-09-29\)\nhttps:\/\/github\.com\/cli\/cli\/releases\/tag\/v2\.102\.0\n/)
+    assert.match(result.stdout, /^gh version 2\.108\.0 \(2026-12-16\)\nhttps:\/\/github\.com\/cli\/cli\/releases\/tag\/v2\.108\.0\n/)
   } finally {
     kernel.terminate()
   }
@@ -158,3 +160,179 @@ test('on the async process host, gh runs wasm-git inside a repository', async ()
     kernel.terminate()
   }
 })
+
+const loggedIn = { HOME: '/home/app', GH_CONFIG_DIR: '/home/app/.config/gh', GH_NO_UPDATE_NOTIFIER: '1' }
+
+const hosts = ({ access, refresh, expiresAt }) => `github.com:
+    users:
+        octocat:
+            refreshable_oauth_token:
+                access_token: ${access}
+                refresh_token: ${refresh}
+                expires_in: "28800"
+                expires_at: "${expiresAt}"
+    user: octocat
+    git_protocol: https
+`
+
+const EXPIRED = hosts({ access: 'gho_expired', refresh: 'ghr_first', expiresAt: '2026-01-01T00:00:00Z' })
+const VALID = hosts({ access: 'gho_valid', refresh: 'ghr_first', expiresAt: '2099-01-01T00:00:00Z' })
+
+function github ({ exchangeMs = 1500 } = {}) {
+  const seen = { exchanges: [], api: [], revoked: [] }
+  let refresh = 'ghr_first'
+  const fetch = async (url, init = {}) => {
+    const { hostname, pathname } = new URL(url)
+    const auth = new Headers(init.headers).get('authorization')
+    const body = init.body ? await new Response(init.body).text() : ''
+    if (hostname === 'github.com' && pathname === '/login/oauth/access_token') {
+      const form = new URLSearchParams(body)
+      seen.exchanges.push(form.get('refresh_token'))
+      const known = form.get('refresh_token') === refresh
+      if (known) refresh = `ghr_after_${seen.exchanges.length}`
+      const next = refresh
+      await new Promise(resolve => setTimeout(resolve, exchangeMs))
+      const answer = known
+        ? { access_token: 'gho_renewed', token_type: 'bearer', scope: 'repo', refresh_token: next, expires_in: '28800', refresh_token_expires_in: '15811200' }
+        : { error: 'bad_refresh_token', error_description: 'The refresh token passed is incorrect or expired.' }
+      return new Response(new URLSearchParams(answer).toString(), { headers: { 'content-type': 'application/x-www-form-urlencoded' } })
+    }
+    if (init.method === 'DELETE' && /^\/applications\/[^/]+\/token$/.test(pathname)) {
+      seen.revoked.push(JSON.parse(body).access_token)
+      return new Response(null, { status: 204 })
+    }
+    seen.api.push(`${init.method} ${pathname} ${auth}`)
+    return Response.json({ login: 'octocat' })
+  }
+  return { seen, transport: fetchTransport({ fetch, redirect: 'manual' }) }
+}
+
+for (const blocking of [undefined, 'async']) {
+  const where = blocking === 'async' ? 'on the async process host, ' : ''
+  test(`${where}two gh processes with an expired token refresh it once`, async () => {
+    const { seen, transport } = github()
+    const kernel = await kernelWith({ blocking, transport })
+    try {
+      await kernel.writeFile('/home/app/.config/gh/hosts.yml', EXPIRED)
+      const results = await Promise.all([1, 2].map(() => kernel.run(['gh', 'api', 'user', '--jq', '.login'], { cwd: '/home/app', env: loggedIn })))
+      for (const result of results) {
+        assert.equal(result.status, 0, output(result))
+        assert.equal(result.stdout, 'octocat\n')
+        assert.equal(result.stderr, '')
+      }
+      assert.deepEqual(seen.exchanges, ['ghr_first'])
+      assert.deepEqual(seen.api, ['GET /user token gho_renewed', 'GET /user token gho_renewed'])
+      const stored = new TextDecoder().decode(await kernel.readFile('/home/app/.config/gh/hosts.yml'))
+      assert.match(stored, /access_token: gho_renewed/)
+      assert.match(stored, /refresh_token: ghr_after_1/)
+    } finally {
+      kernel.terminate()
+    }
+  })
+}
+
+test('GH_TOKEN is sent as it is and never refreshed, with an expired login stored', async () => {
+  const { seen, transport } = github()
+  const kernel = await kernelWith({ transport })
+  try {
+    await kernel.writeFile('/home/app/.config/gh/hosts.yml', EXPIRED)
+    const result = await kernel.run(['gh', 'api', 'user', '--jq', '.login'], { cwd: '/home/app', env })
+    assert.equal(result.status, 0, output(result))
+    assert.deepEqual(seen, { exchanges: [], api: ['GET /user token test-token'], revoked: [] })
+  } finally {
+    kernel.terminate()
+  }
+})
+
+test('gh auth logout revokes the stored token, and --no-revoke does not', async () => {
+  for (const [args, revoked] of [[[], ['gho_valid']], [['--no-revoke'], []]]) {
+    const { seen, transport } = github()
+    const kernel = await kernelWith({ git: true, transport })
+    try {
+      await kernel.writeFile('/home/app/.config/gh/hosts.yml', VALID)
+      const result = await kernel.run(['gh', 'auth', 'logout', '-h', 'github.com', '-u', 'octocat', ...args], { cwd: '/home/app', env: loggedIn })
+      assert.equal(result.status, 0, output(result))
+      assert.match(result.stderr, /Logged out of github\.com account octocat/)
+      assert.deepEqual(seen, { exchanges: [], api: [], revoked })
+      const stored = new TextDecoder().decode(await kernel.readFile('/home/app/.config/gh/hosts.yml'))
+      assert.doesNotMatch(stored, /gho_valid|ghr_first/)
+    } finally {
+      kernel.terminate()
+    }
+  }
+})
+
+function events (frames, everyMs) {
+  const encoder = new TextEncoder()
+  let timer
+  return new Response(new ReadableStream({
+    start (controller) {
+      for (const frame of frames) controller.enqueue(encoder.encode(frame))
+      timer = setInterval(() => controller.enqueue(encoder.encode(': heartbeat\n\n')), everyMs)
+      timer.unref()
+    },
+    cancel () { clearInterval(timer) },
+  }), { headers: { 'content-type': 'text/event-stream' } })
+}
+
+const REVIEW = 'com.github.pull_request.review.submitted.v1'
+
+async function listen (frames, everyMs, args) {
+  const seen = []
+  const fetch = async (url, init = {}) => {
+    const { pathname } = new URL(url)
+    seen.push(`${init.method} ${pathname} ${new Headers(init.headers).get('authorization')}`)
+    if (init.method === 'POST') return Response.json({ id: 'sub1', status: 'active' }, { status: 201 })
+    return events(frames, everyMs)
+  }
+  const kernel = await kernelWith({ transport: fetchTransport({ fetch, redirect: 'manual' }) })
+  try {
+    const started = Date.now()
+    const result = await kernel.run(['gh', 'event', 'listen', '--resource', 'https://github.com/cli/cli/pull/1', '--event', REVIEW, ...args], { cwd: '/home/app', env })
+    return { result, seen, ms: Date.now() - started }
+  } finally {
+    kernel.terminate()
+  }
+}
+
+test('gh event listen prints an event while the stream stays open, then exits', async () => {
+  const { result, seen } = await listen([`event: ${REVIEW}\ndata: {"type":"${REVIEW}","data":{"api_url":"https://api.github.com/x"}}\n\n`], 60000, [])
+  assert.equal(result.status, 0, output(result))
+  assert.deepEqual(JSON.parse(result.stdout), { type: REVIEW, data: { api_url: 'https://api.github.com/x' } })
+  assert.equal(seen.length, 2)
+  for (const request of seen) assert.match(request, / token test-token$/)
+})
+
+for (const [what, everyMs] of [['only heartbeats arrive', 1000], ['nothing arrives', 60000]]) {
+  test(`gh event listen --timeout ends with status 8 when ${what}`, { timeout: 60000 }, async () => {
+    const { result, seen, ms } = await listen([': heartbeat\n\n'], everyMs, ['--timeout', '3'])
+    assert.equal(result.status, 8, output(result))
+    assert.match(result.stderr, /Listening for events[\s\S]*Timed out waiting for events\./)
+    assert.equal(seen.length, 2)
+    assert.ok(ms >= 3000 && ms < 20000, `${ms} ms`)
+  })
+}
+
+for (const [what, login, token, sent] of [
+  ['only GH_TOKEN is set', false, 'test-token', 'test-token'],
+  ['gh auth login stored a login', true, undefined, 'gho_valid'],
+  ['both are there', true, 'test-token', 'test-token'],
+]) {
+  test(`gh api inside an extension, when ${what}`, async () => {
+    const { seen, transport } = github()
+    const kernel = await kernelWith({ git: true, coreutils: true, transport })
+    try {
+      const file = '/home/app/.local/share/gh/extensions/gh-me/gh-me'
+      await kernel.writeFile(file, '#!/usr/bin/env bash\n"$GH_PATH" api user --jq .login\n')
+      let result = await kernel.run(['chmod', '755', file], { cwd: '/home/app' })
+      assert.equal(result.status, 0, output(result))
+      if (login) await kernel.writeFile('/home/app/.config/gh/hosts.yml', VALID)
+      result = await kernel.run(['gh', 'me'], { cwd: '/home/app', env: { ...loggedIn, GH_NO_EXTENSION_UPDATE_NOTIFIER: '1', ...(token ? { GH_TOKEN: token } : {}) } })
+      assert.equal(result.status, 0, output(result))
+      assert.equal(result.stdout, 'octocat\n')
+      assert.deepEqual(seen.api, [`GET /user token ${sent}`])
+    } finally {
+      kernel.terminate()
+    }
+  })
+}

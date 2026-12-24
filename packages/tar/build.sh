@@ -4,6 +4,8 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe tar
+source "$ROOT/scripts/emscripten-6-env.sh" tar "$WORK/tar-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 TB="$WORK/tar-$VER.tar.xz"
 SRC="$WORK/tar-$VER"
@@ -62,6 +64,8 @@ STAGE="$SRC/src"
 if [[ -f "$STAGE/tar.js" && ! -f "$STAGE/tar" ]]; then mv "$STAGE/tar.js" "$STAGE/tar"; fi
 test -f "$STAGE/tar.wasm" || test -f "$STAGE/tar"
 homescoop_stage_cli "$STAGE" tar
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG/package/bin/tar.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "tar.wasm statically links the following."
 homescoop_notice_emscripten
