@@ -399,3 +399,7 @@ The specs and the build step are wasm-imagemagick's (see its NEGATIVE.md): build
 ## 7.1.2-38-3: OpenJPEG with the fixes no release has (2026-12-23)
 
 As wasm-imagemagick (see its NEGATIVE.md): the last row of `delegates.mjs` fails on the published 7.1.2-38-2, which links wasm-openjpeg 2.5.4-1.
+
+## 7.1.2-38-4: newer libraries, libheif 1.23.7 among them; a current Emscripten and libc (2026-12-24)
+
+As wasm-imagemagick 7.1.2-38-4. The `cert` job runs `libraries.mjs` on the published 7.1.2-38-3, which fails with `links FreeType 2.15.0 or later: 2.13.3`.

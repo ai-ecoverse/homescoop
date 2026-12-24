@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -16,7 +16,7 @@ for (let i = 0; i < args.length; i++) {
   if (args[i] === '--runtime') runtimes.push(resolve(args[++i]));
   else tarball = resolve(args[i]);
 }
-const work = mkdtempSync(join(tmpdir(), 'im-relink-kits-'));
+const work = mkdtempSync(join(realpathSync(tmpdir()), 'im-relink-kits-'));
 const KITS = { imagemagick: '@ai-ecoverse/wasm-imagemagick', 'imagemagick-heif': '@ai-ecoverse/wasm-imagemagick-heif' };
 
 function sh(cmd) {
@@ -54,7 +54,8 @@ try {
   }
   const iconv = join(fetch(dep('@ai-ecoverse/wasm-libiconv'), 'iconv'), 'lib/libiconv.a');
   const heif = join(fetch(dep('@ai-ecoverse/wasm-libheif'), 'libheif'), 'lib');
-  const emsdk = `source '${root}/scripts/emscripten-6-env.sh' imagemagick-relink '${work}/em' >&2`;
+  sh(`bash '${root}/scripts/emscripten-tree.sh' '${work}/em' > '${work}/em-env' && . '${work}/em-env' && plain="$(dirname "$EMSDK_RELEASE_LLVM")" && test -x "$plain/emscripten/em++" && ln -s "$plain" '${work}/plain' && printf "LLVM_ROOT = '%s'\\nBINARYEN_ROOT = '%s'\\nNODE_JS = '%s'\\nCACHE = '%s'\\n" "$EMSDK_RELEASE_LLVM" "$plain" "$(command -v node)" '${work}/plain-cache' > '${work}/plain-config'`);
+  const plain = `unset EM_CACHE; export EM_CONFIG='${work}/plain-config' PATH="$(cd '${work}/plain/emscripten' && pwd -P):$PATH"; em++ --version | head -1`;
   const out = [];
   for (const [r, npm] of Object.entries(KITS)) {
     const kit = join(pkg, 'share', r, 'relink');
@@ -66,12 +67,13 @@ try {
     const ovr = join(work, `override-${r}`);
     const extra = r === 'imagemagick-heif' ? ['libheif.a', 'libde265.a', 'libdav1d.a'].map((a) => `'${join(heif, a)}'`).join(' ') : '';
     sh(`mkdir -p '${ovr}' && cp '${iconv}' '${kit}/libslicc_cred.a' '${kit}/libMagickCore-7.Q16HDRI.a' ${extra} '${ovr}/'`);
-    const log = sh(`${emsdk} && bash '${kit}/relink.sh' '${work}/relinked-${r}' '${ovr}' 2>&1`);
+    const log = sh(`${plain} && bash '${kit}/relink.sh' '${work}/relinked-${r}' '${ovr}' 2>&1`);
     for (const a of ['libiconv.a', 'libslicc_cred.a', 'libMagickCore-7.Q16HDRI.a']) {
       if (!log.includes(`${a} from ${ovr}`)) throw new Error(`share/${r}/relink/relink.sh did not take ${a} from ${ovr}:\n${log}`);
     }
     const wasm = readFileSync(join(work, `relinked-${r}`, 'magick.wasm'));
     if (!WebAssembly.validate(wasm)) throw new Error(`${r}: relinked magick.wasm does not validate`);
+    sh(`node '${root}/scripts/stack-first.mjs' '${work}/relinked-${r}/magick.wasm'`);
     if (Math.abs(wasm.length - meta.size) > meta.size * 0.02) throw new Error(`${r}: relinked magick.wasm is ${wasm.length} bytes, the kit's build ${meta.size}`);
     const sig = signature(wasm);
     if (hash(sig.imports) !== meta.imports) throw new Error(`${r}: relinked magick.wasm imports differ from kit.json`);
