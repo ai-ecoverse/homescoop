@@ -64,6 +64,10 @@ test('py-matplotlib/build.sh checks its wasix-python pin with pythonSeries (home
   assert.ok(guarded().has('py-matplotlib'), 'py-matplotlib: no pin guard found in build.sh');
 });
 
+test('py-pynacl/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-pynacl'), 'py-pynacl: no pin guard found in build.sh');
+});
+
 test('py-pillow/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
   assert.ok(guarded().has('py-pillow'), 'py-pillow: no pin guard found in build.sh');
 });

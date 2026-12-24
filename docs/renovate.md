@@ -580,7 +580,8 @@ moves over by itself once there is a release with the fix.
 `scripts/advisory-sources.json` says where each component is found. OSV's repository names are
 case-sensitive, and a wrong one answers "no vulnerabilities". So each name comes with
 an old version and a CVE that it must report. When it doesn't, or when a source
-is down, the issue lists it as not checked. `none` holds the components that no source has
+is down, the issue lists it as not checked. A source that only corrected
+the versions of that CVE still counts, as long as its other tested CVEs match. `none` holds the components that no source has
 an advisory for, and `scripts/test/advisories.test.mjs` fails for one
 that is in neither list.
 
