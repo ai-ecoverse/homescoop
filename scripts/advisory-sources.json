@@ -878,7 +878,7 @@
     "okfcli/okf": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "connectrpc/connect-go": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "oxc-project/tsrs": "no advisory exists for it in OSV, NVD or Debian's tracker",
-    "microsoft/typescript-go": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "microsoft/TypeScript": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "ziglang/zig": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "autoconf": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "urcu/userspace-rcu": "no advisory exists for it in OSV, NVD or Debian's tracker",

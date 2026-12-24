@@ -1,25 +1,28 @@
-# TypeScript 7 (microsoft/typescript-go, the native Go compiler published as
-# typescript@7) for slicc WASI preview1: cmd/tsgo built with GOOS=wasip1 as
+# TypeScript 7 (microsoft/TypeScript, the native Go compiler published as
+# typescript@7) for slicc WASI preview1: tsc/cmd/tsc built with GOOS=wasip1 as
 # the command tsc. No node is needed.
 name: wasi-typescript
 builder: host
 runner: pool
 reproducible: true
-# renovate: datasource=github-tags depName=microsoft/typescript-go extractVersion=^typescript/v(?<version>.*)$
-version: "7.0.2"
+# renovate: datasource=github-releases depName=microsoft/TypeScript extractVersion=^v(?<version>\d+\.\d+\.\d+)$
+version: "7.1.2"
 npm: "@ai-ecoverse/wasi-typescript"
 summary: "TypeScript 7 for slicc WASI preview1 (command tsc)"
 source:
-  url: "https://github.com/microsoft/typescript-go/archive/refs/tags/typescript/v{{version}}.tar.gz"
-  sha256: "25cca8ec9d89e4ceec5181a677ded2c6d690fa18b81e1277846303973eb71fcf"
+  url: "https://github.com/microsoft/TypeScript/archive/715a8bf8d11b6ffac48be74167ea8caefa09e7a7.tar.gz"
+  sha256: "b99296e570919e70675a3bfbf3379fa0a69399c99ff89841e58342eeda6de5e4"
+  tag: "v{{version}}"
+  commit: "715a8bf8d11b6ffac48be74167ea8caefa09e7a7"
+  tree: "cddd3674b84d5b33b72d9a9d6ed8111be28b686b"
 toolchain:
-  # typescript-go's go.mod requires go 1.26.
-  go: "1.26.12"
-  go_sha256_linux_x64: "625e6b3f7170876645a980a9c5813c1bba8b3182ba2d06f002b8dcbb599b9f1f"
-  go_sha256_macos_arm64: "8b4ad658d0e26c675a8ea1577dd19720e0abaa71d1b74745fb780e271889674d"
+  # tsc/go.mod requires go 1.27.
+  go: "1.27.5"
+  go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
+  go_sha256_macos_arm64: "fc3e42ad253316ca380b8c79650e5949a2070035240bcba14020400eef19d2b0"
 build:
-  module: "."
-  package: "./cmd/tsgo"
+  module: "tsc"
+  package: "./cmd/tsc"
   command: "tsc"
 dependencies:
   build: []
@@ -29,8 +32,10 @@ about:
   homepage: https://www.typescriptlang.org
   license: Apache-2.0
   notes: |
-    scripts/build-wasip1-go-command.sh builds cmd/tsgo (the tsc of
-    typescript@7) from the pinned tag with the pinned Go (GOOS=wasip1
+    scripts/build-wasip1-go-command.sh builds tsc/cmd/tsc (the tsc of
+    typescript@7) from the pinned commit with the pinned Go (GOOS=wasip1
     GOARCH=wasm CGO_ENABLED=0 -trimpath -buildvcs=false
-    -ldflags='-s -w -buildid='), no patches. The lib.*.d.ts files are
-    embedded in the binary (internal/bundled). NOTICE.txt ships as NOTICE.
+    -ldflags='-s -w -buildid='), no patches, with upstream's profile
+    (default.pgo). GOWORK=off: upstream's go.work also lists its tools. The
+    lib.*.d.ts files are embedded in the binary (internal/bundled).
+    NOTICE.txt ships as NOTICE.
