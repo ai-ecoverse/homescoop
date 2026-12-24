@@ -188,3 +188,9 @@ coreutils is built with Emscripten 6.0.9 and its libc, through `scripts/emscript
 `timeout-slicc.patch` is refreshed for 9.13. Its spawn path prints three messages of its own, and they respect `-q` now as upstream's fork path does. With the 9.12 patch on 9.13, `timeout -q 1 no-such-command` still printed `failed to run command`.
 
 `cert/commands.mjs` reads `coreutils --list`, which is new in 9.13. The heading and the line breaks of the list in `--help` changed, so the 9.12 spec found no list there.
+
+`cert/closed-stdin.mjs` fails on the published 9.12.0-20 at its first row (`negatives` in `meta.json`): `tac - <&-` never ends and is killed after 5 s with rc 137, and so is `sort -R -`. gnulib opened `/dev/urandom` for a random number and kept it open. With stdin closed it got descriptor 0, and `tac` read it as its input. `gnulib-emscripten-getrandom.patch` takes the bytes from `getentropy()`, which opens nothing.
+
+## cert/file-times.mjs: times of files opened through a folder (slicc-kernel#2904; 2026-12-24)
+
+In slicc-kernel 1.197.8 to 1.222.5, a file opened relative to a folder lost the time set with `futimens()` when it was closed. `file-times.mjs` on the published package and the Node entry, with the package's glue: **FAIL** on 1.221.0 and 1.222.4 with `root: cp -p d/f o/ keeps the file's time`, pass on 1.222.6. With the kernel's own Emscripten runtime it passes on all three.

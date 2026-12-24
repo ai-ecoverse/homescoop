@@ -19,10 +19,30 @@
     "xargs -P4 over 8 jobs: all run, xargs waits",
     "xargs with a failing command → 123",
     "find --version reports 4.11.0",
-    "users (users enforce, 4.11.0-2, homescoop#459): find.wasm and xargs.wasm link the slicc credential library (import slicc_cred_js, export slicc_cred_euid, the glue names slicc_cred_js: scripts/check-slicc-cred.mjs in host-run.sh) and slicc_pwd; in a directory with a root file r (0:0) and c chowned 1000:1000: as root, find -user root and -uid 0 give ./r, -user cone and -group 1000 give ./c, -printf '%u:%g %U:%G' gives root:root 0:0 and cone:cone 1000:1000, -nouser nothing; as cone, -user cone gives ./c and -user root ./r. 4.11.0-1: -user root and -user cone fail ('invalid user name or UID argument'), -printf names are numbers, -nouser lists both (NEGATIVE.md)"
+    "users (users enforce, 4.11.0-2, homescoop#459): find.wasm and xargs.wasm link the slicc credential library (import slicc_cred_js, export slicc_cred_euid, the glue names slicc_cred_js: scripts/check-slicc-cred.mjs in host-run.sh) and slicc_pwd; in a directory with a root file r (0:0) and c chowned 1000:1000: as root, find -user root and -uid 0 give ./r, -user cone and -group 1000 give ./c, -printf '%u:%g %U:%G' gives root:root 0:0 and cone:cone 1000:1000, -nouser nothing; as cone, -user cone gives ./c and -user root ./r. 4.11.0-1: -user root and -user cone fail ('invalid user name or UID argument'), -printf names are numbers, -nouser lists both (NEGATIVE.md)",
+    "cert/timezone.mjs (4.11.0-6): find -printf with %T and %t and find -ls show a file's date in TZ, for zone names, a POSIX rule and an empty TZ, and -newermt reads its date in TZ. 4.11.0-5 ignores TZ (negatives)",
+    "cert/libc.mjs (4.11.0-6): the installed find.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too). xargs.wasm has no qsort"
   ],
   "patches": {
     "gnulib-emscripten-locale.patch": "gnulib getlocalename_l-unsafe.c needs langinfo on emscripten; the build fails without it (same patch as coreutils, path gl/lib/)"
   },
-  "users": "enforce"
+  "users": "enforce",
+  "negatives": [
+    {
+      "version": "4.11.0-5",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "/TZ='(UTC|Asia\\/Tokyo)' find -printf/",
+      "why": "4.11.0-5's find ignores TZ and shows dates in the zone of the computer"
+    },
+    {
+      "version": "4.11.0-5",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/find\\.wasm: .*current qsort 0 time/",
+      "why": "4.11.0-6 is built with a current Emscripten and libc"
+    }
+  ]
 }

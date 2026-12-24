@@ -1,17 +1,24 @@
 # GNU nano with static widec ncurses (same Emscripten path as wasm-less).
 name: nano
 builder: host
-version: "8.7.1"
+version: "9.4"
 npm: "@ai-ecoverse/wasm-nano"
-summary: "GNU nano 8.7.1 with ncurses 6.5 for slicc wasm realm"
+summary: "GNU nano 9.4 with ncurses 6.6 for slicc wasm realm"
 source:
-  url: "https://www.nano-editor.org/dist/v8/nano-{{version}}.tar.gz"
-  sha256: "f56b612024beb5900905a0580260434cf74a4dcdace8241608ff28ae2f472118"
+  url: "https://www.nano-editor.org/dist/v{{major}}/nano-{{version}}.tar.gz"
+  sha256: "9051f8481a2b153f16ea5266e54def460271403b9973571bcc117cf3c4d98bc1"
 sources:
   ncurses:
-    version: "6.5"
+    version: "6.6"
     url: "https://mirrors.kernel.org/gnu/ncurses/ncurses-{{version}}.tar.gz"
-    sha256: "136d91bc269a9a5785e5f9e980bc76ab57428f604ce3e5a5a90cebc767971cc6"
+    sha256: "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []

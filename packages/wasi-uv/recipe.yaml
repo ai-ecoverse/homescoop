@@ -4,17 +4,17 @@
 name: wasi-uv
 builder: host
 # renovate: datasource=github-releases depName=astral-sh/uv
-version: "0.13.16"
+version: "0.14.0"
 npm: "@ai-ecoverse/wasi-uv"
-summary: "uv 0.13 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
+summary: "uv 0.14 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
 source:
   url: "https://github.com/astral-sh/uv/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "770640858dd13799d06beba1abf4c6c49b1c573038330fd9b062498de4821686"
+  sha256: "7104c5c72c4d820f0f17827185eeae6e49130c734ee216d57f9dac8366ec0d45"
   epoch: "1792457197"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#675).
 reproducible: true
 toolchain:
-  rust: "1.99.0"
+  rust: "1.100.1"
   binaryen: "133"
   wasi-sdk: "34.0"
 inputs:
@@ -259,3 +259,36 @@ about:
     (homescoop#2991), and it links ncurses 6.6 on wasix-sysroot -49. The
     floor stays >= 1.195.29. The README's install line names no version. A
     rebuild; uv.wasm's source and Cargo.lock are as in 0.13.16-1.
+    0.13.17-1: uv 0.13.17 on Rust 1.100.1, whose libc is wasi-sdk-34's.
+    0003 has uv-tool-commands' new use line as context and covers the two
+    new unix choices in uv-python-discovery's project_environment.rs: the
+    cache's link to a project's environment (preview feature
+    centralized-project-envs) is a symlink on WASI too. rust/0001 is
+    rebased onto std's reformatted sys/paths/mod.rs. lock.json, the crate
+    patches and the other patches are unchanged. cert/centralized.mjs is
+    new; cert/redirect.mjs, redirect-symlink.mjs and refusals.mjs have
+    0.13.17's changes. wasix-python 3.15.3-9 and engines.slicc-kernel
+    >= 1.195.29 stay.
+    0.14.0-1: uv 0.14.0. Its default cache keeps a wheel's files (1 KiB and
+    up) in files-v<N> too, as hard links, or as copies where that fails.
+    slicc's root has no hard links, and there the copies would double the
+    cache and slow the first install without any use, so 0003 makes none
+    when link() gives EPERM, EXDEV or ENOTSUP; every other error is
+    upstream's. uv cache prune and uv cache clean <package> remove a file
+    there when its link count is 1, so 0003 reads the count on WASI
+    (std::os::wasi::fs::MetadataExt::nlink). 0003 also skips the mode of the
+    new RECORD in uv-install-wheel's requested.rs, which uv 0.14.0 writes
+    when a package becomes, or stops being, a direct requirement: WASI's std
+    can't set a mode. 0001 has the icu_properties line as context; 0002,
+    0004, 0005 and 0007 are re-anchored (the same changes). The crate
+    patches are unchanged. lock.json moves crates of uv's lock to
+    versions with security fixes: zstd-sys to 2.2.0+zstd.1.6.0
+    (RUSTSEC-2026-0410, CVE-2026-124851), zstd-safe to 7.4.0 and 8.2.0
+    (RUSTSEC-2026-0395 to 0406), zstd to 0.13.4 and 0.14.3
+    (RUSTSEC-2026-0391), serde_json to 1.0.157 (RUSTSEC-2026-0650) and url
+    to 2.5.9 (RUSTSEC-2026-0592) with form_urlencoded 1.2.3. apply.sh stops
+    when uv's own lock has another version of one of them; its entry goes
+    once uv's version is as new.
+    cert/cache.mjs, cert/requested.mjs and cert/zstd.mjs are new,
+    cert/refusals.mjs has two of 0.14.0's refusals. wasix-python
+    3.15.3-9 and engines.slicc-kernel >= 1.195.29 stay.

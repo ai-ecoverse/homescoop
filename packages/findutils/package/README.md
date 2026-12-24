@@ -12,6 +12,10 @@ up in the kernel's `/etc/passwd` and `/etc/group`, so `-user root`,
 `-user cone`, `-uid 0`, `-group`, `-nouser` and `-printf '%u %g'` work under
 users mode. 4.11.0-1 rejected user names and showed numbers.
 
+Since 4.11.0-6 `find` uses `TZ`, or `/etc/localtime` without it, for the dates
+in `-printf`, `-ls` and `-newermt`. Until then it used the time zone of the
+computer.
+
 ```bash
 pnpm add -g @ai-ecoverse/wasm-findutils
 find . -name '*.c' -type f

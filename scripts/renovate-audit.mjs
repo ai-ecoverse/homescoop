@@ -3,7 +3,9 @@ import { appendFileSync, existsSync, readFileSync, readdirSync, realpathSync } f
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { noteReader, repoOf } from './release-notes.mjs';
 import { auditAdvisories, bundled, compareUpstream, components, pinKey, spelled } from './advisories.mjs';
+import { crateLibraries, goPackages, registry, rustPackages } from './crate-libraries.mjs';
 import { linkedLibraries, onlyOld } from './linked-libraries.mjs';
 import { compareVersions } from './npm-parity.mjs';
 
@@ -331,7 +333,7 @@ export function held(newer, now) {
   return wait && wait.days > PATIENCE ? `${wait.version} is ready; an update has waited ${wait.days} days for a tick on the dashboard` : null;
 }
 
-export async function audit(deps, look, { width = 8, now = Date.now(), again = async () => {}, later = new Map() } = {}) {
+export async function audit(deps, look, { width = 8, now = Date.now(), again = async () => {}, later = new Map(), dates = new Map(), repos = new Map() } = {}) {
   const problems = new Array(deps.length);
   const waiting = [];
   let checked = 0;
@@ -339,6 +341,9 @@ export async function audit(deps, look, { width = 8, now = Date.now(), again = a
   const check = async (at) => {
     const seen = await look(deps[at]);
     if (seen.later) later.set(pinKey(deps[at]), seen.later);
+    if (seen.releases?.length) dates.set(deps[at].depName, seen.releases.map((r) => [spelled(deps[at].depName, r.version), r.releaseTimestamp]));
+    const repo = repoOf(seen.sourceUrl) ?? (/^github-/.test(deps[at].datasource) ? deps[at].packageName : undefined);
+    if (repo) repos.set(deps[at].depName, repo);
     if (seen.disabled) {
       problems[at] = seen.error && `the lookup of its newer releases failed, so a security fix may be missing here: ${seen.error}`;
       return false;
@@ -445,8 +450,8 @@ async function renovate(dir) {
         const newer = !disabled && res?.releases?.length ? await newerThan(depConfig, res, versioning) : [];
         const { currentValue } = depConfig;
         const later = (res?.releases ?? []).filter((r) => r.isStable !== false && versioning.isVersion(r.version) && versioning.isStable(r.version) && versioning.isVersion(currentValue) && versioning.isGreaterThan(r.version, currentValue)).map((r) => r.version).sort((a, b) => versioning.sortVersions(a, b));
-        if (disabled) return { disabled, ...(res?.releases?.length && { later }) };
-        return { ...seen, newer, later, releases: res?.releases, archived: await archivedRepo(depConfig) };
+        if (disabled) return { disabled, sourceUrl: res?.sourceUrl, ...(res?.releases?.length && { later, releases: res.releases }) };
+        return { ...seen, newer, later, sourceUrl: res?.sourceUrl, releases: res?.releases, archived: await archivedRepo(depConfig) };
       } catch (err) {
         return { ...seen, disabled, error: String(err.err?.message ?? err.message).split('\n')[0] };
       }
@@ -510,20 +515,28 @@ async function main(argv) {
   }
   const { pins: deps, look, again } = await renovate(dir);
   const later = new Map();
-  const report = await audit(deps, look, { again, later });
+  const dates = new Map();
+  const repos = new Map();
+  const report = await audit(deps, look, { again, later, dates, repos });
   const all = acceptedAdvisories();
   const config = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
   const sources = JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8'));
   const linked = linkedIn(config, sources);
-  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories(withLinked(components(deps), linked), {
+  const inCrates = await crateLibraries(rustPackages(root), sources, registry, goPackages(root));
+  for (const { library, tags } of Object.values(sources.crates)) if (library && !repos.has(library)) repos.set(library, repoOf(tags));
+  const newer = laterThan(later);
+  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories([...withLinked(components(deps), linked), ...inCrates.components], {
     config: sources,
     accepted: all.filter((a) => a.package),
-    later: laterThan(later),
+    later: (c) => (c.crate ? inCrates.later.get(JSON.stringify([c.dep, c.version])) : newer(c)),
+    dates: (c) => dates.get(c.dep) ?? [],
+    notes: noteReader({ sources: sources.notes, repos }),
     notChecked: linked.unchecked,
+    unread: inCrates.unread,
   });
   report.old = onlyOld(linked.old, found.security);
   const { checked: locked, accepted, ...rust } = await auditCrates(lockfiles());
-  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...rust.unchecked] });
+  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...inCrates.unchecked, ...rust.unchecked] });
   report.findings.push(...untracked(config), ...linked.findings);
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);

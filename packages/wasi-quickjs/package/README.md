@@ -22,9 +22,9 @@ qjs                            # the REPL, on a terminal
 timers (`os.setTimeout`, `os.sleepAsync`) and `std.exit`. `--std` makes
 `std`, `os` and `bjson` globals for a classic script.
 
-`bin/qjs.wasm` is QuickJS-NG `0.18.0` from its release source, built by
+`bin/qjs.wasm` is QuickJS-NG `0.19.0` from its release source, built by
 homescoop as upstream builds its `qjs-wasi.wasm` (CMake with wasi-sdk 34),
-with four patches and a changed path lookup in wasi-libc:
+with five patches and a changed path lookup in wasi-libc:
 
 - **The working directory.** wasi-libc starts every program in `/`, so
   `std.loadFile('tmp/f')` in `/home/u` read `/tmp/f`, and `os.getcwd()` was
@@ -33,7 +33,7 @@ with four patches and a changed path lookup in wasi-libc:
 - **Scripts on stdin.** Without a file argument, upstream's qjs starts the
   REPL on any stdin, so `qjs < f.js` and `cmd | qjs` echoed the script into
   the line editor and never exited. Here stdin is run as a script when it
-  isn't a terminal (module or not, as for a file); `qjs -` reads it too.
+  isn't a terminal (module or not, as for a file), as `qjs -` does.
 - **The stack limit.** The JS stack limit is 256 KiB (upstream: 1 MiB), so
   that unbounded recursion throws a `RangeError` you can catch in a browser
   and in the async process host too, where the wasm engine's own stack is
@@ -49,7 +49,10 @@ with four patches and a changed path lookup in wasi-libc:
   `SyntaxError` for a regexp and some source) where the process used to
   end. About 1,200 levels of JSON and 600 nested regexp groups fit; the
   table below has the rest, each at about 60% of the depth at which
-  0.18.0-2 ended the process in Chromium.
+  0.18.0-2 ended the process in Chromium. Recursion that
+  goes through built-in code counts too: a function that calls itself
+  through `map` gets about 280 levels deep, through a getter about 450
+  and through `new` about 460.
 
 Nesting depth at which an error is thrown, with the default 256 KiB limit:
 

@@ -30,6 +30,9 @@ const DEEP = [
   ['ArrayAccess', 300, 'class A implements ArrayAccess { function offsetGet($o): mixed { return $o ? $this[$o - 1] + 1 : 0; } function offsetExists($o): bool { return true; } function offsetSet($o, $v): void {} function offsetUnset($o): void {} } $r = (new A)[$d] === $d ? "ok" : "?";'],
   ['count', 500, `${NEST} $r = count($a, COUNT_RECURSIVE) === $d ? "ok" : "?";`],
   ['http_build_query', 500, '$a = ["x" => 1]; for ($i = 0; $i < $d; $i++) $a = ["a" => $a]; $r = strlen(http_build_query($a)) > $d ? "ok" : "?";'],
+  ['mb_convert_encoding', 1000, `${NEST} $v = mb_convert_encoding($a, "UTF-16BE", "UTF-8"); for ($n = 0; $v; $n++) $v = $v[0]; $r = $n === $d ? "ok" : "?";`],
+  ['mb_check_encoding', 1000, `${NEST} $r = mb_check_encoding($a, "UTF-8") ? "ok" : "?";`],
+  ['filter_var', 1000, `${NEST} $v = filter_var($a, FILTER_DEFAULT, FILTER_REQUIRE_ARRAY); for ($n = 0; $v; $n++) $v = $v[0]; $r = $n === $d ? "ok" : "?";`],
   ['DOMDocument::saveXML', 500, `${TREE} $r = strlen($x->saveXML()) > $d ? "ok" : "?";`],
 ];
 
@@ -65,6 +68,10 @@ const INFINITE = [
   ['var_export', MSG, '$a = []; for ($i = 0; $i < 5000; $i++) $a = [$a]; var_export($a, true);'],
   ['var_export objects', MSG, '$o = null; for ($i = 0; $i < 5000; $i++) { $n = new stdClass; $n->next = $o; $o = $n; } var_export($o, true);'],
   ['mb_convert_variables', MSG, '$a = "x"; for ($i = 0; $i < 5000; $i++) $a = [$a]; mb_convert_variables("UTF-8", "ASCII", $a);'],
+  ['mb_convert_encoding', MSG, '$a = "x"; for ($i = 0; $i < 5000; $i++) $a = [$a]; mb_convert_encoding($a, "UTF-16", "UTF-8");'],
+  ['mb_check_encoding', MSG, '$a = "x"; for ($i = 0; $i < 5000; $i++) $a = [$a]; mb_check_encoding($a, "UTF-8");'],
+  ['filter_var', MSG, '$a = "x"; for ($i = 0; $i < 5000; $i++) $a = [$a]; filter_var($a, FILTER_DEFAULT, FILTER_REQUIRE_ARRAY);'],
+  ['filter_var_array', MSG, '$a = "x"; for ($i = 0; $i < 5000; $i++) $a = [$a]; filter_var_array(["k" => $a], ["k" => ["filter" => FILTER_DEFAULT, "flags" => FILTER_REQUIRE_ARRAY]]);'],
   ['http_build_query', 'Maximum call stack size reached.', '$a = ["x" => 1]; for ($i = 0; $i < 5000; $i++) $a = ["a" => $a]; http_build_query($a);'],
   ['== arrays', CMP, '$a = []; $b = []; for ($i = 0; $i < 5000; $i++) { $a = [$a]; $b = [$b]; } $a == $b;'],
   ['=== arrays', CMP, '$a = []; $b = []; for ($i = 0; $i < 5000; $i++) { $a = [$a, 1]; $b = [$b, 1]; } $a === $b;'],

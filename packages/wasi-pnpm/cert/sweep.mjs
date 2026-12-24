@@ -55,7 +55,7 @@ export default async function (ctx) {
     assert.equal(await state(cwd, md), '50 2.0.0', `${tag}: big is 2.0.0 after the update over a read-only entry: ${out(r)}`);
     const left = await stages(cwd, md);
     assert.equal(left.length, 2, `${tag}: one big_pacquet-stage_* and its record are left: ${left.join(' ')}`);
-    assert.match(r.stderr, new RegExp(`${md}/${left.find((n) => n.startsWith('big_'))}`), `#1532 ${tag}: the update names the leftover: ${out(r)}`);
+    assert.match(r.stdout + r.stderr, new RegExp(`${md}/${left.find((n) => n.startsWith('big_'))}`), `#1532 ${tag}: the update names the leftover: ${out(r)}`);
     return left;
   };
 

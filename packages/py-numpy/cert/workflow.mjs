@@ -2,7 +2,7 @@ import { pythonUnderTest } from '../../../scripts/browser-cert/py-import.mjs';
 
 const PKG = '/node_modules/@ai-ecoverse/py-numpy';
 const USER = 'np';
-const ADDM_SHA256 = 'fcb1288424ecbe7bef59ca4b9e698197a54e92abbd44e5baf54ab5665837af65';
+const ADDM_SHA256 = 'f514deed9ba61874750066f2b3e3bba2946cf26e90bdce543dd53e5dc614bb7f';
 
 const SCRIPT = String.raw`
 import json, os
@@ -102,13 +102,13 @@ export default async function (ctx) {
     'f2py says it wrote ./addmmodule.c': [f2py.stdout.includes('Wrote C/API module "addm" to file "./addmmodule.c"'), true],
     'f2py writes addmmodule.c and an empty addm-f2pywrappers.f in ~, as on Linux': [Object.keys(got.files), ['addm-f2pywrappers.f', 'addmmodule.c']],
     'addmmodule.c belongs to the user and defines PyInit_addm and f2py_rout_addm_add': [[c.own, c.init, c.wrapper], [true, true, true]],
-    "addmmodule.c is Linux numpy 2.5.4's, byte for byte (SOURCE_DATE_EPOCH=0)": [c.sha256, ADDM_SHA256],
+    "addmmodule.c is Linux numpy 2.5.5's, byte for byte (SOURCE_DATE_EPOCH=0)": [c.sha256, ADDM_SHA256],
     'addm-f2pywrappers.f is empty and belongs to the user': [[w.size, w.own], [0, true]],
     'numpy-config --pkgconfigdir exits 0': [pcdir.status, 0],
     "numpy-config --pkgconfigdir names this package's pkgconfig directory": [got.pkgconfigdir, `${PKG}/lib/python3.15/site-packages/numpy/_core/lib/pkgconfig`],
     'it lists numpy.pc': [got.pc, ['numpy.pc']],
-    'numpy.pc is 2.5.4': [got.pc_version, ['Version: 2.5.4']],
-    'python3 -m numpy.f2py -v': [[mod.status, mod.stdout.trim()], [0, '2.5.4']],
+    'numpy.pc is 2.5.5': [got.pc_version, ['Version: 2.5.5']],
+    'python3 -m numpy.f2py -v': [[mod.status, mod.stdout.trim()], [0, '2.5.5']],
   };
   const wrong = Object.entries(rows)
     .filter(([, [actual, expected]]) => JSON.stringify(actual) !== JSON.stringify(expected))

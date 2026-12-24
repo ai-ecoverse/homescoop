@@ -4,6 +4,7 @@
 # requirements dc08c7556ef0727da9c63a8b45ee8b1c433e20ed1561248088207cb71d4107b4 https://raw.githubusercontent.com/Azure/azure-cli/azure-cli-2.94.1/src/azure-cli/requirements.py3.Linux.txt
 # exclude-newer 2026-12-08T04:07:20.669894Z
 # excluded psutil 6.1.0: native (C), no wasix build; az imports it in a try, only to name the parent process (telemetry, which is off, and a PowerShell quoting hint)
+# ahead semver 3.1.3 upstream 3.0.4: CVE-2026-140095
 # homescoop bcrypt 5.0.0 @ai-ecoverse/py-bcrypt@5.0.0-1 upstream 3.2.0
 # homescoop cffi 2.1.1 @ai-ecoverse/py-cffi@2.1.1-2 upstream 2.0.0
 # homescoop cryptography 50.0.2 @ai-ecoverse/py-cryptography@50.0.2-1 upstream 50.0.2
@@ -149,7 +150,7 @@ pyyaml 6.0.4 dep sdist:lib/yaml e24bf71af8a432d7808fabff134d38dfe16d3cbb41f2873b
 requests 2.33.0 pin wheel 3324635456fa185245e24865e810cecec7b4caf933d7eb133dcde67d48cee69b https://files.pythonhosted.org/packages/56/5d/c814546c2333ceea4ba42262d8c4d55763003e767fa169adc693bd524478/requests-2.33.0-py3-none-any.whl
 requests-oauthlib 1.2.0 pin wheel d3ed0c8f2e3bbc6b344fa63d6f933745ab394469da38db16bdddb461c7e25140 https://files.pythonhosted.org/packages/c2/e2/9fd03d55ffb70fe51f587f20bcf407a6927eb121de86928b34d162f0b1ac/requests_oauthlib-1.2.0-py2.py3-none-any.whl
 scp 0.13.2 pin wheel 26c0bbc7ea29c30ec096ae67b0afa7a6b7c557b2ce8f740109ee72a0d52af7d1 https://files.pythonhosted.org/packages/4d/7a/3d76dc5ad8deea79642f50a572e1c057cb27e8b427f83781a2c05ce4e5b6/scp-0.13.2-py2.py3-none-any.whl
-semver 3.0.4 pin wheel 9c824d87ba7f7ab4a1890799cec8596f15c1241cb473404ea1cb0c55e4b04746 https://files.pythonhosted.org/packages/a6/24/4d91e05817e92e3a61c8a21e08fd0f390f5301f1c448b137c57c4bc6e543/semver-3.0.4-py3-none-any.whl
+semver 3.1.3 pin wheel 3d0612c1d1e7fd52371329f466b0de4a84ffb57fc082b546b9d90657ce77b835 https://files.pythonhosted.org/packages/6c/9b/62a54478970a9a56b08cef0fb95d8fd1ae22f4859565bcb3fea0395ed92d/semver-3.1.3-py3-none-any.whl
 setuptools 84.2.1 dep wheel ca140b45d5325a9478f880e351484f62fef15f336462e449ca0c03c873d589c2 https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl
 six 1.16.0 pin wheel 8abb2f1d86890a2dfb989f9a77cfcfd3e47c2a354b01111771326f8aa26e0254 https://files.pythonhosted.org/packages/d9/5a/e7c31adbe875f2abbb91bd84cf2dc52d792b5a01506781dbcf25c91daf11/six-1.16.0-py2.py3-none-any.whl
 sshtunnel 0.1.5 pin wheel 5eee2e414c3fd9e9ef5d058bebece272a6aae928849ef7f2d9561b7fffab7aea https://files.pythonhosted.org/packages/38/7d/6f19be1ee49cee9593c5ac3aa1fb38fe30eaf1520114e08dee2ab2a45855/sshtunnel-0.1.5-py2.py3-none-any.whl

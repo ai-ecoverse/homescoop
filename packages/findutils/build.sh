@@ -4,6 +4,8 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe findutils
+source "$ROOT/scripts/emscripten-6-env.sh" findutils "$WORK/findutils-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 TB="$WORK/findutils-$VER.tar.xz"
 SRC="$WORK/findutils-$VER"
@@ -68,8 +70,10 @@ for cmd_dir in find xargs; do
     mv "$STAGE/$cmd.js" "$STAGE/$cmd"
   fi
   test -f "$STAGE/$cmd" || test -f "$STAGE/$cmd.wasm"
+  node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$STAGE/$cmd.wasm"
   homescoop_stage_cli "$STAGE" "$cmd"
 done
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$SRC/find/find.wasm"
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten

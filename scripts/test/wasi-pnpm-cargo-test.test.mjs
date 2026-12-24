@@ -5,7 +5,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'n
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { judge, patchTests, patchedCrates } from '../wasi-pnpm-cargo-test.mjs';
+import { judge, patchTests, patchedCrates, wasmOnly } from '../wasi-pnpm-cargo-test.mjs';
 import { PUBLISH_PATH } from '../ladder-merge-resolve.mjs';
 import { text as ladder } from './ladder-workflow.mjs';
 
@@ -69,6 +69,32 @@ test('NEGATIVE: a failed, timed-out or missing test, a crate that ran none, an e
   assert.deepEqual(problems([swap, sweeps, summary(2, 2)]), ['pnpm-fs: no unit test passed']);
   assert.deepEqual(problems([...LINES, summary(3, 3)], 101), ['cargo nextest exited 101']);
   assert.ok(problems([]).includes('no test summary'));
+});
+
+const WASM_LIB = `//! Raw declarations of the host's imports.
+
+#![allow(unsafe_code, reason = "exempt by UNSAFE_POLICY.md")]
+
+#[cfg(target_family = "wasm")]
+pub mod fs;
+
+// The request API.
+#[cfg(target_family = "wasm")]
+pub use request::{
+    Request,
+    request,
+};
+`;
+
+test('a patched crate that is empty outside wasm needs no unit test; any other crate does', () => {
+  assert.equal(wasmOnly(WASM_LIB), true);
+  assert.equal(wasmOnly(`${WASM_LIB}pub mod native;\n`), false);
+  assert.equal(wasmOnly(WASM_LIB.replace('#[cfg(target_family = "wasm")]\npub mod', 'pub mod')), false);
+  assert.equal(wasmOnly(WASM_LIB.replace('target_family', 'not(target_family').replace('"wasm")', '"wasm"))')), false);
+  assert.equal(wasmOnly('//! Nothing here.\n'), false);
+  const verdict = (untestable) => judge({ log: [...LINES.slice(1), summary(2, 2)].join('\n'), status: 0, patches: PATCHES, untestable }).problems;
+  assert.deepEqual(verdict(['pnpm-fs']), []);
+  assert.deepEqual(verdict([]), ['pnpm-fs: no unit test passed']);
 });
 
 test('NEGATIVE: an empty log exits 1 with a FAIL line through gate.mjs', (t) => {

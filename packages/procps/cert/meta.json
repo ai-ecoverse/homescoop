@@ -28,7 +28,8 @@
     "cert/pidof.mjs (4.0.8-1, homescoop#2550): with two sleeps running, `pidof -S '' sleep | od` shows the two bytes 5c 30 (a literal backslash and zero) between PIDs, not the NUL that pidof(1) and the 4.0.8 NEWS advertise, because upstream procps-ng 4.0.8's src/pidof.c writes it with printf(\"\\\\0\"). Shipped as upstream has it (Lars 12-15), so an upstream fix fails this spec on a later bump. The published 4.0.7-6 joins the PIDs with nothing and fails it (NEGATIVE.md)",
     "cert/regcomp.mjs (4.0.8-3, which uses musl's current regcomp from scripts/musl-regcomp.sh): pgrep -a -f and pkill -0 -f with sleep 201 followed by 2^19 question marks match, rc 0; 4.0.8-2 refuses that pattern with rc 2 (NEGATIVE.md). The other rows expect 4.0.8-2's output: groups, {n,m}, anchors, alternation, classes, -i, -x, a process name, five invalid patterns with their messages for pgrep and pkill (rc 2), and pkill -e -f signalling only the process that matches. The build runs musl-regcomp.sh check on pgrep.wasm and pkill.wasm, which wants the current code once and Emscripten's own copy not at all",
     "cert/libc.mjs (4.0.8-4): the installed kill.wasm, pgrep.wasm, pkill.wasm link musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); kill -l by number and name; pgrep -d, -n and -o; ps --sort=-args and lstart; pkill -e ends three jobs",
-    "cert/etime.mjs (4.0.8-5, homescoop#3112): ps -o etime and etimes of a job that just started are small and agree, three seconds later they have grown by that, and pcpu is at most 100 by then; 4.0.8-4 shows days (NEGATIVE.md)"
+    "cert/etime.mjs (4.0.8-5, homescoop#3112): ps -o etime and etimes of a job that just started are small and agree, three seconds later they have grown by that, and pcpu is at most 100 by then; 4.0.8-4 shows days (NEGATIVE.md)",
+    "cert/timezone.mjs (4.0.8-6): ps -o lstart and uptime show the time in TZ, for UTC, Asia/Tokyo, America/New_York and IST-5:30. 4.0.8-5 ignores TZ (NEGATIVE.md)"
   ],
   "needsNote": "needsInstall pulls published coreutils 9.12.0-2 (no stub kill/uptime). Kernel pin 1.14.0 (pnpm global command roots); 1.12.0: real VmSize/VmRSS + meminfo used; 1.11.0: USER/whoami = web_user. coreutils 9.12.0-3 + procps 4.0.5-2 are the exec-pid pair (kernel-execve shim), certified together on slicc-kernel 1.17.3.",
   "patches": {
@@ -36,6 +37,14 @@
     "pgrep-wasm-no-pidfd.patch": "pgrep and pkill without pidfds: pidfd_open, pidfd_send_signal and process_mrelease fail with ENOSYS, so pkill signals with kill()/sigqueue(). cert/checklist.mjs (pkill -f 'sleep 100' rc 0) and cert/exec-pid.mjs (exec pkill -f kills sleep 101, which is then gone) cover it; --mrelease's pidfd_open failure has no spec yet (homescoop#886)"
   },
   "negatives": [
+    {
+      "version": "4.0.8-5",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "/TZ='(UTC|Asia\\/Tokyo)': /",
+      "why": "4.0.8-5 has Emscripten's localtime(), which ignores TZ"
+    },
     {
       "version": "4.0.8-4",
       "specs": [

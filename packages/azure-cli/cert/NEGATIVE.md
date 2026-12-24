@@ -2,6 +2,10 @@
 
 `prove-negative.mjs` can't prove anything here. The package has no WebAssembly of its own: `bin/az` is a Python script, and the interpreter is wasix-python's. So each negative below is a tarball with one part of the packaging undone, repacked with `npm pack` and run through the spec that covers that part. Each spec fails.
 
+## 2.94.1-2: semver 3.1.3, ahead of upstream's pin (2026-12-24)
+
+The `cert` job runs `cert/semver.mjs` on the published 2.94.1-1 (`negatives` in `meta.json`). It fails with `semver is 3.1.3 or later: 3.0.4`. The other rows hold with both versions. The problem itself is not triggered.
+
 ## 2.94.1-1: upstream's own pins of cryptography and pyOpenSSL
 
 **Date:** 2026-12-15. azure-cli 2.94.1 pins cryptography 50.0.2 and pyOpenSSL 26.4.0, the versions of py-cryptography 50.0.2-1 and py-pyopenssl 26.4.0-1, where 2.94.0 pinned 48.0.1 and 26.2.0. wheels.lock records them in its `# homescoop` lines, and `test/files.test.mjs` now expects them. The published 2.94.0-1 tarball (sha512 `iHH61muF…K1+g==`, npm's integrity), unpacked over `package/` with main's `wheels.lock`, `recipe.yaml`, `licenses.map` and `src/` (4967c024), passes every test of main's `files.test.mjs` and fails the new one in one test:

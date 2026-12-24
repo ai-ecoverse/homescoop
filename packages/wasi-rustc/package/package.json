@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-rustc",
-  "version": "1.98.1-11",
+  "version": "1.100.1-1",
   "description": "The Rust compiler, to build Rust programs in SLICC.",
   "license": "(MIT OR Apache-2.0) AND Apache-2.0 WITH LLVM-exception",
   "repository": {
@@ -33,7 +33,7 @@
   },
   "homescoop": {
     "recipe": "wasi-rustc",
-    "upstream": "1.98.1"
+    "upstream": "1.100.1"
   },
   "slicc": {
     "abi": "wasi",

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { esc, pythonUnderTest } from './lib/version.mjs';
-import { IDNA, WARNING, checkPrefix, checkSync } from './redirect.mjs';
+import { IDNA, NO_WARNING, WARNING, checkPrefix, checkSync } from './redirect.mjs';
 
 const CRASH = /panicked|wasm trap|unreachable|RuntimeError/;
 export const SINCE = '0.13.13';
@@ -11,7 +11,7 @@ const show = (script, r) => `${script}: rc=${r.status}\nstdout=${r.stdout}\nstde
 export function checkLinkedPipInstall (assert, script, r, minor) {
   assert.doesNotMatch(r.stderr, CRASH, `${show(script, r)}\nuv's own output, not a crash`);
   assert.equal(r.status, 0, show(script, r));
-  assert.match(r.stderr, WARNING, `${show(script, r)}\nuv warns that .venv redirect files are a preview feature`);
+  assert.doesNotMatch(r.stderr, WARNING, `${show(script, r)}\n${NO_WARNING}`);
   assert.match(r.stderr, new RegExp(`^Using Python ${esc(minor)}\\.\\d+ environment at: \\S*/shared/env$`, 'm'), `${show(script, r)}\nlink/.venv is a symlink to ../shared/redirect, which names env: uv ${SINCE} resolves env from the redirect file's physical directory, shared/env; an older uv resolves it from the link's directory and takes link/env`);
   assert.match(r.stderr, /^ \+ idna==3\.20$/m, `${show(script, r)}\nidna is installed`);
 }

@@ -307,12 +307,6 @@ test('less takes only versions released for general use, from 713 on (CVE-2026-1
   assert.equal(rule('matchDepNames', 'gwsw/less').allowedVersions, '>=713');
 });
 
-test("wasi-uv takes uv 0.13's releases and waits for a worker from 0.14 on, whose default cache counts hard links", () => {
-  assert.equal(pin('astral-sh/uv').currentValue.split('.').slice(0, 2).join('.'), '0.13');
-  const allowed = new RegExp(rule('matchDepNames', 'astral-sh/uv').allowedVersions.slice(1, -1));
-  assert.deepEqual(['0.13.17', '0.13.18', '0.14.0', '0.14.1', '0.130.0', '1.0.0'].filter((v) => allowed.test(v)), ['0.13.17', '0.13.18']);
-});
-
 test('wasi-llvm reads llvmorg tags and stays on 22.x, picocom\'s months are versions, unkernel\'s builds are offered', () => {
   const llvm = pin('llvm/llvm-project');
   const tags = ['llvmorg-23.1.8', 'llvmorg-22.1.8', 'llvmorg-22.1.0-rc1', 'llvmorg-21.1.8', 'llvmorg-21-init'];
@@ -342,9 +336,9 @@ test('every active recipe and bundled source is tracked, or is in NOT_TRACKED wi
   for (const [name, reason] of Object.entries(NOT_TRACKED)) assert.ok(reason.length > 10, name);
 });
 
-test('NEGATIVE: main\'s renovate.json before this change tracks neither ruby, openssh and pnpm nor the libraries bundled in python and gnupg', () => {
+test('NEGATIVE: main\'s renovate.json before this change tracks neither ruby and openssh nor the libraries bundled in python and gnupg', () => {
   const missing = untracked(mainBeforeCoverage).map((f) => f.name);
-  for (const name of ['wasix-ruby', 'wasix-openssh', 'wasix-gnupg', 'wasi-pnpm', 'wasi-gh', 'screen', 'nano', 'wasix-python/sqlite', 'wasix-python/xz', 'wasix-ruby/libyaml', 'py-pillow/freetype']) assert.ok(missing.includes(name), name);
+  for (const name of ['wasix-ruby', 'wasix-openssh', 'wasix-gnupg', 'wasi-gh', 'screen', 'nano', 'wasix-python/sqlite', 'wasix-python/xz', 'wasix-ruby/libyaml', 'py-pillow/freetype']) assert.ok(missing.includes(name), name);
 });
 
 const recipe = (name, text, file = 'recipe.yaml') => ({ name, file, packageFile: `packages/${name}/${file}`, text });

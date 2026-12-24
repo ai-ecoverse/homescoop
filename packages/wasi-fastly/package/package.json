@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasi-fastly",
-  "version": "17.3.0-2",
-  "description": "The Fastly CLI 17.3.0 (fastly) for slicc: manage Fastly services, domains, TLS, stores and stats through slicc's network.",
+  "version": "18.0.0-1",
+  "description": "The Fastly CLI 18.0.0 (fastly) for slicc: manage Fastly services, domains, TLS, stores and stats through slicc's network.",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -32,8 +32,8 @@
   },
   "homescoop": {
     "recipe": "wasi-fastly",
-    "upstream": "17.3.0",
-    "source": "fastly/cli@ad78ade66c9e4d2c6c58bae98003e83ac085fe46",
+    "upstream": "18.0.0",
+    "source": "fastly/cli@5a3dca3181cc3dd7f4b15c053a301c31378c85ae",
     "patches": [
       "0001-wasip1-build.patch",
       "0002-wasip1-slicc-host.patch",

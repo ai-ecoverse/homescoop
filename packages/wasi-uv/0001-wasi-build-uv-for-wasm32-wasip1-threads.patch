@@ -39,8 +39,8 @@ diff --git a/Cargo.toml b/Cargo.toml
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -204,7 +204,7 @@
- http = { version = "1.1.0", default-features = false, features = ["std"] }
  http-content-range = { version = "0.2.4", default-features = false }
+ icu_properties = { version = "2.1.2", default-features = false, features = ["compiled_data"] }
  indexmap = { version = "2.5.0", default-features = false, features = ["std"] }
 -indicatif = { version = "0.18.0", default-features = false, features = ["unicode-width"] }
 +indicatif = { version = "0.18.0", default-features = false, features = ["unicode-width", "wasmbind"] }
@@ -158,7 +158,7 @@ diff --git a/crates/uv-build-frontend/Cargo.toml b/crates/uv-build-frontend/Carg
 diff --git a/crates/uv-command-support/Cargo.toml b/crates/uv-command-support/Cargo.toml
 --- a/crates/uv-command-support/Cargo.toml
 +++ b/crates/uv-command-support/Cargo.toml
-@@ -35,6 +35,7 @@
+@@ -36,6 +36,7 @@
  thiserror = { workspace = true }
  tokio = { workspace = true }
  tracing = { workspace = true }
@@ -178,7 +178,7 @@ diff --git a/crates/uv-extract/src/lib.rs b/crates/uv-extract/src/lib.rs
 diff --git a/crates/uv-extract/src/vendor/cloneable_seekable_reader.rs b/crates/uv-extract/src/vendor/cloneable_seekable_reader.rs
 --- a/crates/uv-extract/src/vendor/cloneable_seekable_reader.rs
 +++ b/crates/uv-extract/src/vendor/cloneable_seekable_reader.rs
-@@ -179,6 +179,10 @@
+@@ -186,6 +186,10 @@
      {
          file.seek_read(buf, offset)
      }

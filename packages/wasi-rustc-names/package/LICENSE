@@ -1,6 +1,6 @@
 This package contains the function names (the wasm `name` section) of
-@ai-ecoverse/wasi-rustc's rustc.wasm: rustc 1.98.1 with the LLVM 21.1.8 and
-LLD 21.1.8 libraries linked into it, so they name Rust and LLVM symbols.
+@ai-ecoverse/wasi-rustc's rustc.wasm: rustc 1.100.1 with the LLVM 22.1.8 and
+LLD 22.1.8 libraries linked into it, so they name Rust and LLVM symbols.
 
 - Rust (https://github.com/rust-lang/rust): MIT OR Apache-2.0.
 - LLVM and LLD (https://github.com/llvm/llvm-project): Apache-2.0 WITH

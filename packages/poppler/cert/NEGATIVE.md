@@ -127,6 +127,15 @@ are not triggered.
 
 ## 26.12.0-3: FreeType 2.15.0, libjpeg-turbo 3.2.1, Little CMS 2.20; a current Emscripten and libc (2026-12-24)
 
-The `cert` job runs `cert/libraries.mjs` on the published 26.12.0-2, which fails with `links FreeType 2.15 or later: 2.13`. FreeType 2.15.0 fixes CVE-2026-95512 and libjpeg-turbo 3.2.1 CVE-2026-75466. The problems themselves are not triggered.
+The `cert` job runs `cert/libraries.mjs` on the published 26.12.0-2, which fails with `links FreeType 2.15 or later: 2.13`. FreeType 2.15.0 fixes CVE-2026-95512. The problem itself is not triggered.
 
 poppler is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The six libraries come from npm, built with 4.0.23.
+
+## 26.12.0-4: five fixes that upstream doesn't have yet (2026-12-24)
+
+The `cert` job runs two new specs on the published 26.12.0-3 (`negatives` in `meta.json`):
+
+- **`cert/pdftohtml.mjs`** (CVE-2026-131843, CVE-2026-158800, CVE-2026-158801) fails with `simple: & < > and quotes in a value come out escaped`: the link target and the date are written as they are in the PDF. The rows for a plain document pass on both.
+- **`cert/attachments.mjs`** (CVE-2026-131842) fails at its last row: `pdfdetach` follows a link in the folder and overwrites the file outside that it points to. The rows before it pass on both.
+
+`cert/cmyk.mjs` (CVE-2026-131846) passes on 26.12.0-3 as well. It shows that `-overprint` and `-jpegcmyk` draw what native poppler draws; the problem itself is not triggered. The colours in it are those of native poppler 26.12.0 and 26.08.0, which agree.

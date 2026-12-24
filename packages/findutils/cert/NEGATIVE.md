@@ -33,3 +33,9 @@ The published 4.11.0-3 also has 6 occurrence(s) of the CI build directory `/tmp/
 ## Rebuilt and compared (homescoop#1843, #808; 2026-12-22)
 
 Through 4.11.0-5, findutils was on `scripts/reproducible-pending.json`, so `classify-touched-packages.mjs` left it out of `rebuild`, and ladder-build never built it a second time from another checkout, WORK directory and user name to compare the tarballs. #2766 took it off the list, and `scripts/test/reproducible-optin.test.mjs` names it among the recipes that must stay off; on a tree that still lists it, that test fails with `findutils is still in scripts/reproducible-pending.json`. There is no `same_path:` and no `reproducible:` key: the default (the whole tarball, from a different path) applies. The proof is #2750, whose `reproducible (findutils)` found host-build and rebuild byte-identical (sha256 151d1487…4202), the same bytes as the published 4.11.0-5 tarball. The program, the recipe and the build are unchanged, so the specs are too.
+
+## 4.11.0-6: find's dates are in TZ; a current Emscripten and libc (2026-12-24)
+
+Emscripten's `localtime()` uses the time zone of the computer and ignores `TZ`. The `cert` job runs `timezone.mjs` on the published 4.11.0-5, which fails at the first row, `TZ='UTC' find -printf`, wherever the computer isn't in UTC. On a computer in UTC it fails at the next one, `TZ='Asia/Tokyo'`. 4.11.0-6 links `shims/slicc/em6/slicc_tz.c`, as coreutils and diffutils do.
+
+find and xargs are built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. `libc.mjs` fails on 4.11.0-5 with `musl-qsort: FAIL bin/find.wasm: … current qsort 0 time(s), want 1`.
