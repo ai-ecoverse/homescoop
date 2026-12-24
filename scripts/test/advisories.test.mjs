@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { rustPackages } from '../crate-libraries.mjs';
+import { goPackages, rustPackages } from '../crate-libraries.mjs';
 import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, firstFix, moduleFix, network, nvdAffects, nvdRanges, osvAffects, osvSays, patchedIn, spelled } from '../advisories.mjs';
 import { links, releases } from '../linked-libraries.mjs';
 import { ISSUE_TITLE, pins, plan } from '../renovate-audit.mjs';
@@ -360,12 +360,12 @@ test('each accepted advisory of a program or library names a component we ship, 
   const accepted = json('scripts/accepted-advisories.json').filter((a) => !a.lockfile);
   const { links: linking } = links(root);
   const own = releases(root);
-  const rust = new Set(rustPackages(root).map((p) => p.owner));
+  const inside = new Set([...rustPackages(root), ...goPackages(root)].map((p) => p.owner));
   assert.ok(accepted.length);
   for (const a of accepted) {
     assert.deepEqual(Object.keys(a), ['package', 'component', 'version', 'advisories', 'reason']);
     const makers = list.filter((c) => c.dep === a.component).map((c) => c.owner);
-    assert.ok(makers.includes(a.package) || rust.has(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
+    assert.ok(makers.includes(a.package) || inside.has(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
     assert.match(a.version, /^\d/);
     assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:(?:CVE|GHSA|TEMP|PSF|RUSTSEC)-|\d\S* without a number$)/.test(id)) && a.reason.length > 20, a.component);
   }

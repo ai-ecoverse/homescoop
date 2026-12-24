@@ -156,7 +156,7 @@ export const registry = {
 };
 
 export async function crateLibraries(packages, { crates, unseen = {}, trees = {} }, net = registry, modules = []) {
-  const out = { components: [], later: new Map(), unchecked: [] };
+  const out = { components: [], later: new Map(), unchecked: [], unread: new Set() };
   const versions = new Map();
   const newer = new Map();
   for (const [name, reason] of Object.entries(unseen)) out.unchecked.push({ name, problem: `not checked: ${reason}` });
@@ -186,6 +186,7 @@ export async function crateLibraries(packages, { crates, unseen = {}, trees = {}
         out.later.set(JSON.stringify([about.library, version]), newer.get(about.library).filter((v) => compareUpstream(v, version) > 0).sort(compareUpstream));
       }
     } catch (err) {
+      out.unread.add(pkg.owner);
       out.unchecked.push({ name: pkg.owner, problem: `not checked: the C code in its crates: ${err.message}` });
     }
   }
@@ -195,6 +196,7 @@ export async function crateLibraries(packages, { crates, unseen = {}, trees = {}
       const concerns = goConcerns(binaries);
       out.components.push(...goModules(texts).map(({ name, version }) => ({ owner: pkg.owner, dep: name, version, ecosystem: 'Go', crate: name, concerns })));
     } catch (err) {
+      out.unread.add(pkg.owner);
       out.unchecked.push({ name: pkg.owner, problem: `not checked: its Go modules: ${err.message}` });
     }
   }

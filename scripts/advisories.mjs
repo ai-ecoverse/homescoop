@@ -331,7 +331,7 @@ const queryOf = (name, version) => {
 
 const isRepo = (name) => /^https:/.test(name);
 
-export async function auditAdvisories(list, { config, net = network(), later = () => undefined, dates = () => [], notes = async () => ({ found: [] }), now = Date.now(), accepted = [], patched = patchedIn, notChecked = [] }) {
+export async function auditAdvisories(list, { config, net = network(), later = () => undefined, dates = () => [], notes = async () => ({ found: [] }), now = Date.now(), accepted = [], patched = patchedIn, notChecked = [], unread = new Set() }) {
   const unchecked = [...notChecked];
   const wide = new Map();
   const blind = (source, why, what) => wide.set(`${source}\0${why}`, [...(wide.get(`${source}\0${why}`) ?? []), what]);
@@ -500,8 +500,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
     unchecked.push({ name: source, problem: `not checked: ${why}: ${what.join(', ')}` });
   }
   const complete = !unchecked.length;
-  const asked = new Set(jobs.map((j) => JSON.stringify([j.owner, j.dep])));
-  const stale = complete ? accepted.filter((a) => asked.has(JSON.stringify([a.package, a.component]))).flatMap((a) => {
+  const stale = complete ? accepted.filter((a) => !unread.has(a.package)).flatMap((a) => {
     const gone = a.advisories.filter((id) => !used.has(JSON.stringify([keyOf(a), id])));
     return gone.length ? [{ name: `${a.package} (${a.component} ${a.version})`, problem: `${gone.join(', ')} no longer applies; remove it from scripts/accepted-advisories.json` }] : [];
   }) : [];

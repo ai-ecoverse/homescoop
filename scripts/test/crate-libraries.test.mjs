@@ -55,13 +55,16 @@ test('the Rust packages are found by their build, and each entry says how to rea
   for (const reason of Object.values(unseen)) assert.ok(reason.length > 20);
 });
 
-test('an accepted advisory of a crate the audit does not read yet is no problem; one that no longer applies still is', async () => {
-  const entry = (component, version) => ({ package: 'js-vpod', component, version, advisories: ['CVE-2026-1001'], reason: '' });
-  const got = await auditAdvisories([{ owner: 'js-vpod', dep: 'zstd-sys', version: '2.1.2', ecosystem: 'crates.io' }], {
-    config: { ecosystems: {}, none: {}, components: {} }, patched: () => new Set(), accepted: [entry('rustls', '0.23.40'), entry('zstd-sys', '2.1.0')],
+test('an accepted advisory that matches nothing is reported, also with a misspelled name, but not when the package could not be read', async () => {
+  const entry = (component, version) => ({ package: 'wasi-uv', component, version, advisories: ['CVE-2026-1001'], reason: '' });
+  const run = (unread) => auditAdvisories([{ owner: 'wasi-uv', dep: 'zstd-sys', version: '2.1.2', ecosystem: 'crates.io' }], {
+    config: { ecosystems: {}, none: {}, components: {} }, patched: () => new Set(), accepted: [entry('zstd-sis', '2.1.2'), entry('zstd-sys', '2.1.0')], unread,
     net: { batch: async (q) => q.map(() => []), vuln: async () => null, debian: async () => ({}) },
   });
-  assert.deepEqual([got.unchecked, got.stale.map((f) => f.name)], [[], ['js-vpod (zstd-sys 2.1.0)']]);
+  assert.deepEqual((await run()).stale.map((f) => f.name), ['wasi-uv (zstd-sis 2.1.2)', 'wasi-uv (zstd-sys 2.1.0)']);
+  assert.deepEqual((await run((await ask(undefined, {})).unread)).stale.length, 2);
+  assert.deepEqual((await run(new Set(['wasi-uv']))).stale, []);
+  assert.deepEqual([...(await ask(undefined)).unread], ['wasi-cargo']);
 });
 
 const names = (list) => list.map((c) => `${c.name} ${c.version}`).sort();
