@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-screen",
-  "version": "5.0.1-16",
+  "version": "5.0.4-1",
   "description": "GNU screen, a terminal multiplexer: detach and reattach sessions with several windows.",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -29,7 +29,7 @@
   },
   "homescoop": {
     "recipe": "screen",
-    "upstream": "5.0.1",
+    "upstream": "5.0.4",
     "pty": "emscripten+SLICC#3733"
   },
   "slicc": {

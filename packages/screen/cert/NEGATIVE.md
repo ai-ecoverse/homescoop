@@ -1,7 +1,7 @@
 # Negative proof (screen)
 
 **Date:** 2026-10-09
-No patches. Not in `scripts/ci-certified.json`. All runs are on slicc-kernel
+No patches before 5.0.4-1. Not in `scripts/ci-certified.json`. All runs are on slicc-kernel
 1.26.6 (Node entry).
 
 ## One socket directory for everyone (published 5.0.1-9, users enforce)
@@ -131,3 +131,14 @@ AssertionError [ERR_ASSERTION]: recipe.yaml notes say the package sets SCREENDIR
 ```
 
 The notes are not in the tarball, so this is not a packaging revision.
+
+## 5.0.4-1: screen 5.0.4 (homescoop#2848; 2026-12-22)
+
+Four new specs fail on the published 5.0.1-16; the `cert` job runs them (`negatives` in `meta.json`):
+
+- `detach.mjs`: `root: screen -d far detaches the session in the other terminal`. In 5.0.1-16 the session stays attached (fixed in 5.0.2).
+- `unicode.mjs`: `root: letters with combining accents, a wide character and an emoji reach the terminal as they are` (fixed in 5.0.2).
+- `clipboard.mjs`: `root: a program in a window can set the terminal's clipboard` (new in 5.0.4).
+- `auth.mjs` (homescoop#2865): `root: screen -P is refused and starts nothing`. 5.0.1-16, and 5.0.4 without `no-auth.patch`, turn authentication on, and no password is accepted.
+
+`multiuser.mjs` and `test/update.mjs` are coverage. `docs.mjs` no longer asks for a README section per version; it still compares the shipped README with the committed one.

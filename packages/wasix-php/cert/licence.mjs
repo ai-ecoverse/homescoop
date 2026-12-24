@@ -16,8 +16,8 @@ export default async function (ctx) {
     assert.ok(((await ctx.read(`${dir}/licenses/${f}`)) ?? '').length > 100, `licenses/${f}`);
   }
   const sources = (await ctx.read(`${dir}/SOURCES.md`)) ?? '';
-  assert.match(sources, /php-8\.5\.13\.tar\.xz\]\(https:\/\/www\.php\.net\/distributions\/php-8\.5\.13\.tar\.xz\) \| `607602ac/);
-  for (const p of ['0001-configure-wasi-host', '0002-zend-fibers-unavailable-wasi', '0003-zend-setjmp-wasi', '0004-zend-alloc-chunks-wasi', '0005-tmpdir-wasi', '0006-fd-wrapper-dtablesize-wasi', '0007-http-wrapper-env-proxy-wasi', '0008-max-execution-time-real-timer-wasi', '0009-zend-call-stack-wasi']) {
+  assert.match(sources, /php-8\.5\.14\.tar\.xz\]\(https:\/\/www\.php\.net\/distributions\/php-8\.5\.14\.tar\.xz\) \| `1aa2b57c/);
+  for (const p of ['0001-configure-wasi-host', '0002-zend-fibers-unavailable-wasi', '0003-zend-setjmp-wasi', '0004-zend-alloc-chunks-wasi', '0005-tmpdir-wasi', '0006-fd-wrapper-dtablesize-wasi', '0007-http-wrapper-env-proxy-wasi', '0008-max-execution-time-real-timer-wasi', '0009-zend-call-stack-wasi', '0010-pdo-sqlite-step-no-setjmp-wasi']) {
     assert.match((await ctx.read(`${dir}/patches/${p}.patch`)) ?? '', /^--- a\//m, `patches/${p}.patch`);
   }
   console.log(`licence: ${pkg.license}; LICENSE has the PHP and Zend texts; licenses/, SOURCES.md and patches/ are shipped`);
