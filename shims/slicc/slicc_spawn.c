@@ -31,6 +31,31 @@
 #include <sys/types.h>
 #include <sys/wait.h>
 
+#ifdef SLICC_SPAWN_SIGDEF
+#include <signal.h>
+
+extern struct sigaction __sig_actions[_NSIG];
+
+static unsigned slicc_sigdef_begin(const posix_spawnattr_t *attr) {
+  short flags = 0;
+  sigset_t set;
+  unsigned changed = 0;
+  if (!attr || posix_spawnattr_getflags(attr, &flags) || !(flags & POSIX_SPAWN_SETSIGDEF) || posix_spawnattr_getsigdefault(attr, &set)) return 0;
+  for (int sig = 1; sig < 32; sig++) {
+    struct sigaction *a = &__sig_actions[sig];
+    if (sigismember(&set, sig) != 1 || (a->sa_flags & SA_SIGINFO) || a->sa_handler != SIG_IGN) continue;
+    a->sa_handler = SIG_DFL;
+    changed |= 1u << sig;
+  }
+  return changed;
+}
+
+static void slicc_sigdef_end(unsigned changed) {
+  for (int sig = 1; sig < 32; sig++)
+    if (changed & (1u << sig)) __sig_actions[sig].sa_handler = SIG_IGN;
+}
+#endif
+
 // Returns the child's pid, or -errno (wasi numbering: ENOENT 44, EIO 29).
 EM_JS(int, slicc_spawn_capture_js,
       (const char *path, char *const *argv, char *const *envp, const char *cwd, int in_fd,
@@ -244,8 +269,14 @@ int posix_spawn(pid_t *restrict pid, const char *restrict path,
     actions[2 * nactions + 1] = stdio[n] == -2 ? 0 : stdio[n];
     nactions++;
   }
+#ifdef SLICC_SPAWN_SIGDEF
+  unsigned sigdef = slicc_sigdef_begin(attr);
+#endif
   int r = slicc_spawn_capture_js(path, argv, envp, cwd, stdio[0], stdio[1], stdio[2], actions,
                                  nactions);
+#ifdef SLICC_SPAWN_SIGDEF
+  slicc_sigdef_end(sigdef);
+#endif
   for (int i = 0; i < nopened; i++) close(opened[i]);
   if (r < 0) return -r;
   if (pid) *pid = r;

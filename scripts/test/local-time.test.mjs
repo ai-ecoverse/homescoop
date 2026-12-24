@@ -29,9 +29,39 @@ test('HOMESCOOP_LOCAL_TIME links em6/slicc_tz.c, only where it is set, and only 
     assert.ok(archive, local.stdout);
     assert.equal(local.stdout.replace(archive, ''), plain.stdout);
     assert.match(readFileSync(join(dir, 'compiled'), 'utf8'), /shims\/slicc\/em6\/slicc_tz\.c -o [\s\S]*shims\/slicc\/em6\/slicc_timegm\.c -o /);
+    assert.doesNotMatch(readFileSync(join(dir, 'compiled'), 'utf8'), /SLICC_TZ_GAP/);
+    const gap = flags({ HOMESCOOP_EMSCRIPTEN_6: '1', HOMESCOOP_LOCAL_TIME: '1', HOMESCOOP_MKTIME_GAP: '1' });
+    assert.equal(gap.status, 0, gap.stderr);
+    const [other] = gap.stdout.match(/ \S+\/slicc-tz-[0-9a-f]{16}\/libslicc_tz\.a(?= )/) ?? [];
+    assert.ok(other && other !== archive, 'HOMESCOOP_MKTIME_GAP has an archive of its own');
+    assert.match(readFileSync(join(dir, 'compiled'), 'utf8'), /-DSLICC_TZ_GAP -c \S+\/slicc_tz\.c /);
     const old = flags({ HOMESCOOP_LOCAL_TIME: '1' });
     assert.notEqual(old.status, 0, 'the 4.0.23 tree has another _gmtime_js');
     assert.match(old.stderr, /HOMESCOOP_LOCAL_TIME needs scripts\/emscripten-6-env\.sh/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('HOMESCOOP_SPAWN_SIGDEF and HOMESCOOP_MKTIME_GAP reach the compiler only where they are set', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'spawn-sigdef-'));
+  try {
+    writeFileSync(join(dir, 'emcc'), '#!/usr/bin/env bash\necho "$*" >>"$WORK/compiled"\nwhile (($#)); do [[ "$1" != -o ]] || out="$2"; shift; done\necho o >"$out"\n');
+    writeFileSync(join(dir, 'emar'), '#!/usr/bin/env bash\necho a >"$2"\n');
+    for (const tool of ['emcc', 'emar']) chmodSync(join(dir, tool), 0o755);
+    const compiled = (extra) => {
+      rmSync(join(dir, 'compiled'), { force: true });
+      const r = spawnSync('bash', ['-c', 'set -euo pipefail; source "$HOMESCOOP_ROOT/scripts/build-common.sh"; homescoop_slicc_archive "$WORK/lib.a" cli'], {
+        encoding: 'utf8',
+        env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOMESCOOP_ROOT: root, HOMESCOOP_WORK: dir, WORK: dir, PREFIX: join(dir, 'prefix'), HOMESCOOP_EMSCRIPTEN_6: '1', HOMESCOOP_SPAWN_SIGDEF: '', EM_CACHE: '', ...extra },
+      });
+      assert.equal(r.status, 0, r.stderr);
+      return readFileSync(join(dir, 'compiled'), 'utf8').trim().split('\n');
+    };
+    const plain = compiled({});
+    const set = compiled({ HOMESCOOP_SPAWN_SIGDEF: '1' });
+    assert.deepEqual(set.filter((line) => line.includes('-DSLICC_SPAWN_SIGDEF')).map((line) => /(\w+)\.c /.exec(line)[1]), ['slicc_spawn']);
+    assert.deepEqual(set.map((line) => line.replace('-DSLICC_SPAWN_SIGDEF ', '')), plain);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
