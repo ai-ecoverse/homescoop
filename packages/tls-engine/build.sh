@@ -30,6 +30,7 @@ PREFIX="$WORK/mbedtls-$VERSION-install"
 OUT="$HERE/package/dist"
 TB="$WORK/mbedtls-$VERSION.tar.bz2"
 mkdir -p "$WORK" "$OUT"
+source "$ROOT/scripts/emscripten-6-env.sh" tls-engine "$WORK/tls-engine-em"
 
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$TB"
 [[ -d "$SRC" ]] || tar -xjf "$TB" -C "$WORK"
@@ -57,6 +58,7 @@ emcc -Oz -flto "-DTF_PSA_CRYPTO_USER_CONFIG_FILE=\"$CRYPTO_CONFIG\"" \
   -I "$PREFIX/include" "$HERE/src/slicc_tls_engine.c" \
   "$PREFIX/lib/libmbedtls.a" "$PREFIX/lib/libmbedx509.a" "$PREFIX/lib/libtfpsacrypto.a" \
   "${ENGINE_LINK_FLAGS[@]}" -o "$OUT/slicc-tls-engine.mjs"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$OUT/slicc-tls-engine.wasm"
 # Mbed TLS's and TF-PSA-Crypto's (the crypto in the wasm): the same terms,
 # each naming its own files.
 homescoop_stage_licenses "$SRC"/LICENSE "$SRC"/tf-psa-crypto/LICENSE
