@@ -900,5 +900,111 @@
     "wasix-org/wasix-libc": "a build tool or runtime with no advisories of its own",
     "wasix-org/llvm-project": "a build tool or runtime with no advisories of its own",
     "wasix-org/rust": "a build tool or runtime with no advisories of its own"
+  },
+  "notes": {
+    "aws/aws-cli": {
+      "url": "https://raw.githubusercontent.com/aws/aws-cli/v2/CHANGELOG.rst",
+      "heading": "^(2\\.\\d+\\.\\d+)$"
+    },
+    "bind9": {
+      "only": "^9\\.\\d*[02468]\\.",
+      "url": "https://downloads.isc.org/isc/bind9/{version}/doc/arm/html/notes.html",
+      "heading": "Notes for BIND (\\d+\\.\\d+\\.\\d+)</a>"
+    },
+    "binutils": {
+      "url": "https://sourceware.org/git/?p=binutils-gdb.git;a=blob_plain;f=binutils/NEWS",
+      "heading": "^Changes in (\\d+\\.\\d+(?:\\.\\d+)?):"
+    },
+    "curl": {
+      "affected": "https://curl.se/docs/vuln-{version}.html"
+    },
+    "curl-cacert": {
+      "none": "Data, not a program."
+    },
+    "docutils": {
+      "url": "https://docutils.sourceforge.io/HISTORY.html",
+      "heading": "<h2>.*?Release (\\d+\\.\\d+(?:\\.\\d+)?)"
+    },
+    "emscripten-core/emscripten": {
+      "unread": true,
+      "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/main/ChangeLog.md",
+      "heading": "^(\\d+\\.\\d+\\.\\d+)(?: \\(| - )"
+    },
+    "freetype": {
+      "url": "https://raw.githubusercontent.com/freetype/freetype/master/docs/CHANGES",
+      "heading": "^CHANGES BETWEEN \\S+ and (\\d+\\.\\d+(?:\\.\\d+)?)"
+    },
+    "git/git": {
+      "url": "https://raw.githubusercontent.com/git/git/master/Documentation/RelNotes/{version}.adoc"
+    },
+    "gnupg": {
+      "url": "https://raw.githubusercontent.com/gpg/gnupg/master/NEWS",
+      "heading": "^Noteworthy changes in version (\\d+\\.\\d+\\.\\d+)"
+    },
+    "go": {
+      "none": "OSV has Go's own vulnerability database, which lists every security fix."
+    },
+    "google-cloud-sdk": {
+      "url": "https://docs.cloud.google.com/sdk/docs/release-notes",
+      "heading": "<h2 id=[^>]*data-text=\"(\\d+\\.\\d+\\.\\d+)"
+    },
+    "gwsw/less": {
+      "url": "https://www.greenwoodsoftware.com/less/news.{version}.html"
+    },
+    "https://git.savannah.gnu.org/git/coreutils.git": {
+      "url": "https://raw.githubusercontent.com/coreutils/coreutils/master/NEWS",
+      "heading": "^\\* Noteworthy changes in release (\\d+\\.\\d+)"
+    },
+    "libgcrypt": {
+      "url": "https://raw.githubusercontent.com/gpg/libgcrypt/master/NEWS",
+      "heading": "^Noteworthy changes in version (\\d+\\.\\d+\\.\\d+)"
+    },
+    "nano": {
+      "url": "https://www.nano-editor.org/news.php",
+      "heading": "<b>GNU nano (\\d+\\.\\d+(?:\\.\\d+)?)</b>"
+    },
+    "ncurses": {
+      "url": "https://invisible-island.net/ncurses/NEWS.html",
+      "heading": ">\\d{8} (\\d+\\.\\d+) release for upload"
+    },
+    "openssh": {
+      "url": "https://www.openssh.com/releasenotes.html",
+      "heading": "OpenSSH (\\d+\\.\\d+(?:p\\d+)?)</a> \\("
+    },
+    "php/php-src": {
+      "url": "https://www.php.net/ChangeLog-8.php",
+      "heading": "<h3>Version (\\d+\\.\\d+\\.\\d+)</h3>"
+    },
+    "python-dateutil": {
+      "url": "https://raw.githubusercontent.com/dateutil/dateutil/master/NEWS",
+      "heading": "^Version (\\d+\\.\\d+\\.\\d+(?:\\.post\\d+)?)"
+    },
+    "python-version": {
+      "only": "^\\d+\\.\\d+\\.\\d+$",
+      "url": "https://docs.python.org/3.15/whatsnew/changelog.html",
+      "heading": "<h2>Python (\\d+\\.\\d+\\.\\d+) (?:final|release)"
+    },
+    "screen": {
+      "url": "https://git.savannah.gnu.org/cgit/screen.git/plain/src/ChangeLog?h=v.{version}",
+      "heading": "^Version (\\d+\\.\\d+\\.\\d+)"
+    },
+    "sqlite-amalgamation": {
+      "url": "https://sqlite.org/changes.html",
+      "heading": "<h3>\\d{4}-\\d\\d-\\d\\d \\((\\d+\\.\\d+\\.\\d+)\\)"
+    },
+    "tzdata": {
+      "none": "Data, not a program."
+    },
+    "vim/vim": {
+      "commits": "vim/vim",
+      "tag": "v{version}"
+    },
+    "wasix-org/wasix-libc": {
+      "none": "Its releases have no notes. It is wasi-libc with musl; there is no list of fixes to read."
+    },
+    "WebAssembly/binaryen": {
+      "url": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/CHANGELOG.md",
+      "heading": "^v(\\d+)$"
+    }
   }
 }
