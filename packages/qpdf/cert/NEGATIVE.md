@@ -108,3 +108,7 @@ A probe on the same two tarballs shows that each of the spec's other checks fail
 ## 12.4.3-3: libjpeg-turbo 3.2.1 (2026-12-24)
 
 `cert/jpeg.mjs` fails on the published 12.4.3-2 at `bin/qpdf.wasm links the pinned libjpeg-turbo`, which the `cert` job checks (`negatives` in `meta.json`): that release links 3.1.2. The rows after it, which decode four ordinary JPEG images, pass on both.
+
+## 12.4.4-1: qpdf 12.4.4 (2026-12-24)
+
+`cert/replace-input.mjs` fails on the published 12.4.3-3 at `root: --empty has no "." to take pages from: rc 0`, which the `cert` job checks (`negatives` in `meta.json`): 12.4.4 makes that a usage error. The rows before it, `--replace-input` in ordinary use, pass on both. `cert/users.mjs` now expects 12.4.4's name for the temporary file, which has a random part. The security fixes themselves are not triggered here; upstream's own tests cover them.
