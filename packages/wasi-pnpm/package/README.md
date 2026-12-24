@@ -4,16 +4,10 @@
 commands `pnpm` and `pn`, plus `npm`, `npx` and `i`. Older kernels can lose a sync filesystem answer under
 load, which makes pnpm hang or fail with os error 73.
 
-`bin/pnpm.wasm` is built by homescoop from pnpm's source (v12.9.1, commit
-`5dafb09`) with pnpm's own `pnpm/wasm/build.mjs` (Rust nightly-2026-08-27,
-WASI SDK 34, WABT 1.0.42) and three documented patches (the third only keeps
-the linked module for its function names). `parking_lot_core` is
-built with its `nightly` feature, so a contended lock waits with
-`memory.atomic.wait32` instead of panicking ("Parking not supported on this
-platform") as the upstream `@pnpm/wasm` 12.9.1 binary does under load; and
-pnpm-cli doesn't compile its source checkout's path into the wasm, which
-holds no build path. It is
-therefore not byte-identical to `@pnpm/wasm` (MIT; see `LICENSE` and
+`bin/pnpm.wasm` is built by homescoop from pnpm's source (v12.29.0, commit
+`cff245c`) with pnpm's own `pnpm/wasm/build.mjs` (Rust nightly-2026-08-27,
+WASI SDK 34, WABT 1.0.42) and a few patches for SLICC, so it is not
+byte-identical to `@pnpm/wasm` (MIT; see `LICENSE` and
 `THIRD-PARTY-NOTICES.md`, see Notices). It imports three host modules besides
 WASI; `host/pnpm-host.mjs` implements them on top of slicc-kernel, which loads it
 through `slicc.commands.<name>.imports`:
@@ -59,6 +53,14 @@ package, not pnpm itself, decides the version. As with every package env value,
 a caller's own environment wins: `PNPM_CONFIG_UPDATE_NOTIFIER=true` brings the
 check back.
 
+## After an update from 12.9.1-22 or older
+
+pnpm goes on with the store, the lockfiles, `node_modules` and the global
+packages the older version wrote. Only its copy of the registry's metadata
+starts anew, so `pnpm install --offline` can fail until pnpm has been online
+once. The old copy stays in `~/.cache/pnpm/v11`; if you have resolved large
+projects, `pnpm store prune` deletes it.
+
 ## A trap's frames (12.9.1-10)
 
 `bin/pnpm.wasm.names` holds pnpm.wasm's function names: the Rust symbols
@@ -68,28 +70,22 @@ carried one with generated names only (`f4998`), so a trap named no function.
 Run pnpm with `SLICC_WASM_BACKTRACE=1` in its environment: a trap such as
 `pnpm: wasm trap in thread 4: memory access out of bounds` is then followed by
 up to 40 frames, named from this file. Without the variable nothing reads the
-file. It's 5.9 MB on disk and 0.8 MB of the tarball. To get these names,
-12.9.1-10 links with `strip=debuginfo` instead of pnpm's `strip=symbols`,
-which re-links the code, so it isn't byte for byte 12.9.1-9's (the source,
-toolchain and behaviour are the same), and names from one build don't fit
-another (homescoop#1126).
+file. It's 8.9 MB on disk. Names from one build don't fit another
+(homescoop#1126).
 
 ## Updates in place
 
-Replacing a package in a hoisted `node_modules` (a new version, or a changed
-one) never shows a reader a half-there package, and a failed update leaves the
-old package whole (12.9.1-18, homescoop#1128; on every kernel since 12.9.1-20,
-homescoop#1384). pnpm stages the new copy in a sibling directory, renames the
-old one aside, renames the new one in, and only then deletes the old one;
-if the second rename fails, the old one goes back. Between the two renames the
+Adding or replacing a package in a hoisted `node_modules` never shows a reader
+a half-there package, and a failed update leaves the old package whole. pnpm
+stages the new copy in a sibling directory, renames the old one aside, renames
+the new one in, and only then deletes the old one. Between the two renames the
 directory is briefly absent. On slicc-kernel before 1.134.3 a directory
-rename copies the tree, so an update there is slower. If the old copy can't
+rename copies the tree, so an install there is slower. If the old copy can't
 be deleted afterwards (say, it holds a read-only directory), it stays as a
-`<name>_pacquet-stage_*` sibling, and pnpm names it on stderr (since
-12.9.1-21, homescoop#1532; 12.9.1-20 said nothing):
+`<name>_pacquet-stage_*` sibling, and pnpm names it:
 
 ```text
- WARN  Could not delete the replaced copy of /home/bob/app/node_modules/big (Permission denied (os error 2)). It stays at /home/bob/app/node_modules/big_pacquet-stage_1_…_3; a later pnpm install removes it once it can be deleted.
+[WARN] The previous contents of "/home/bob/app/node_modules/big" could not be removed and were left at "/home/bob/app/node_modules/big_pacquet-stage_1_…_3": Permission denied (os error 2). A later pnpm install removes that directory once it can be deleted.
 ```
 
 pnpm records it in `.pacquet-stage-leftovers` in the modules directory
@@ -102,7 +98,7 @@ named like a stage directory is safe, and so are the unrecorded siblings
 (`chmod -R u+w node_modules && rm -rf node_modules/*_pacquet-stage_*`,
 once you've checked that none is a real package). Don't run two installs in
 the same project at once. `--lockfile-only` and `--dry-run` don't touch
-them. A package new to `node_modules` is imported in place.
+them.
 
 ## Modes and the umask (12.9.1-12)
 
@@ -134,11 +130,11 @@ holds the base set's `node_modules`, so up to 12.9.1-14 every such
 directory resolved to `/` and the command failed with
 `ERR_PNPM_PACKAGE_MANIFEST_IO_ERROR` (os error 44), leaving a
 `/.tmpXXXXXX`. `/` is a project only when pnpm runs there. `pnpm init`
-pins the running pnpm in `packageManager` and `devEngines`: this pnpm can't
-switch to another version, and up to 12.9.1-14 it pinned the registry's
-latest, so the next command in the project failed with
-`ERR_PNPM_UNSUPPORTED_RUNTIME`. A project pinned to another version still
-works with `npm_config_manage_package_manager_versions=false`.
+pins the running pnpm in `packageManager` and `devEngines`. This pnpm can't
+switch to another version: in a project pinned to another pnpm 12 it says so
+and goes on, and in one pinned to another major version it fails with
+`ERR_PNPM_UNSUPPORTED_RUNTIME`, unless you set
+`npm_config_manage_package_manager_versions=false`.
 
 ## The false trap (12.9.1-16)
 
@@ -172,10 +168,10 @@ scripts still stay off (`ignore-scripts=true`).
 A project that pins pnpm (`packageManager: pnpm@…`, which `pnpm init`
 writes) resolves pnpm's own package before any command runs (homescoop#1256).
 This is upstream pnpm's behaviour. pnpm takes that registry only from the
-user's own settings: `~/.npmrc`, `pnpm config set registry <url>` or
-`pnpm_config_registry`. It doesn't take it from `--registry`, the project's
-`.npmrc` or `npm_config_registry`, so a repository can't choose where pnpm
-itself comes from. With only a private registry reachable, set it in one of
+user's own settings: `--registry`, `~/.npmrc`,
+`pnpm config set registry <url>` or `pnpm_config_registry`. It doesn't take it
+from the project's `.npmrc` or `npm_config_registry`, so a repository can't
+choose where pnpm itself comes from. With only a private registry reachable, set it in one of
 the user's places:
 
 ```sh
@@ -214,13 +210,33 @@ through the kernel's `sh` (`host/pnpm-host.mjs` answers pnpm's `shell.spawn`), a
 `pnpm exec` runs the project's commands;
 install-time lifecycle scripts stay off (`ignore-scripts=true`).
 
-pnpm keeps its default `minimumReleaseAge` (one day, `@ai-ecoverse/*`
-included): an unpinned install skips releases less than 24 h old and takes
-the previous version. Pin `pkg@x.y.z-n` to install a fresh one. `npm help`,
-`npm i --help` and npx's not-installed message say so, and after an unpinned
-`npm i -g <pkg>` that did not get the registry's latest, npm prints one stderr
-line naming the version to pin (read from pnpm's own metadata cache, no extra
-request).
+pnpm skips releases less than a day old (`minimumReleaseAge`): an unpinned
+install takes the newest version that is older than that.
+
+- **`@ai-ecoverse/*` packages:** a user that slicc-kernel 1.216.0 or later
+  creates gets a new release right away, unless its home already has a
+  `~/.config/pnpm/config.yaml`. Users who already had that file, and root, wait
+  a day for these packages too. To end that, run this once as that user (it
+  replaces a `minimumReleaseAgeExclude` list that is already set there):
+
+  ```sh
+  pnpm config set --location=global --json minimumReleaseAgeExclude '["@ai-ecoverse/*"]'
+  ```
+
+- **A fresh release of any other package:** pin it, and add an option:
+
+  ```sh
+  npm install pkg@x.y.z --config.minimum-release-age-strict=false
+  ```
+
+  Root doesn't need the option. For other users pnpm refuses the pinned version
+  without it, because slicc-kernel writes `minimumReleaseAge` to their
+  `~/.config/pnpm/config.yaml`, and pnpm is strict about a value that is set.
+
+`npm help`, `npm i --help` and npx's not-installed message show that command.
+After an unpinned `npm i -g <pkg>` that did not get the registry's latest, npm
+prints it on stderr with that version filled in (read from pnpm's own metadata
+cache, no extra request).
 
 `npm -v` and `npx -v` print pnpm's version, with a one-line note on stderr
 that this is pnpm. `npm install --no-save` is refused (pnpm has no

@@ -342,9 +342,9 @@ test('every active recipe and bundled source is tracked, or is in NOT_TRACKED wi
   for (const [name, reason] of Object.entries(NOT_TRACKED)) assert.ok(reason.length > 10, name);
 });
 
-test('NEGATIVE: main\'s renovate.json before this change tracks neither ruby, openssh and pnpm nor the libraries bundled in python and gnupg', () => {
+test('NEGATIVE: main\'s renovate.json before this change tracks neither ruby and openssh nor the libraries bundled in python and gnupg', () => {
   const missing = untracked(mainBeforeCoverage).map((f) => f.name);
-  for (const name of ['wasix-ruby', 'wasix-openssh', 'wasix-gnupg', 'wasi-pnpm', 'wasi-gh', 'screen', 'nano', 'wasix-python/sqlite', 'wasix-python/xz', 'wasix-ruby/libyaml', 'py-pillow/freetype']) assert.ok(missing.includes(name), name);
+  for (const name of ['wasix-ruby', 'wasix-openssh', 'wasix-gnupg', 'wasi-gh', 'screen', 'nano', 'wasix-python/sqlite', 'wasix-python/xz', 'wasix-ruby/libyaml', 'py-pillow/freetype']) assert.ok(missing.includes(name), name);
 });
 
 const recipe = (name, text, file = 'recipe.yaml') => ({ name, file, packageFile: `packages/${name}/${file}`, text });

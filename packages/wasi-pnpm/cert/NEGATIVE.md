@@ -136,3 +136,20 @@ The `cert` job runs both rows itself (`negatives` in meta.json), each in its own
 - **`cert/root-workspace.mjs`:** as root, `pnpm -C /root/new add dep` from inside a workspace takes `/` for the workspace, and a file under `/node_modules` is gone. It exits 0. `install`, `install -r`, `update`, `prune`, `dedupe`, `rebuild`, `clean` and `purge` with `-C` do the same. As another user, or on a kernel with protected paths, they fail without a change under `/node_modules`.
 
 12.9.1-22 passes `global.mjs`, `base-set.mjs`, `layers.mjs` and `in-place-update.mjs`. They pin down what has to stay the same.
+
+## 12.29.0-1: pnpm 12.29 (homescoop#2847, 2026-12-22)
+
+The `cert` job runs these rows itself (`negatives` in meta.json). The published 12.9.1-22 fails each at the line named here:
+
+- **`cert/pins.mjs`:** a project pinned to pnpm@12.8.0 fails with `ERR_PNPM_UNSUPPORTED_RUNTIME`. 12.9.1-22 refuses every pin of another pnpm. Without patches/0014, 12.29.0 does the same to every project that 12.9.1-22's `pnpm init` made, since those are pinned to 12.9.1.
+- **`cert/lockfile.mjs`:** a package that lists the same dependency under `dependencies` and `peerDependencies` has no `peerDependencies` in pnpm-lock.yaml. All other lines of the lockfile are the same.
+- **`cert/pinned-registry.mjs`:** `--registry` doesn't reach the resolution of pnpm's own pin, so the command fails with registry.npmjs.org unreachable.
+- **`cert/update-readers.mjs`:** a package new to node_modules is filled in place, so a reader sees it half there.
+- **`cert/trust-lockfile.mjs`** (12.9.1-23): a plain install after one with `--trust-lockfile` says "Already up to date" and doesn't check the lockfile. A build of 12.29.0-1 without patches/0017 fails the same spec one step earlier: a repeat install with the flag prints `Progress: resolved 1, reused 1` and looks up every file of the packages in the store.
+- **`cert/release-age.mjs`** (12.9.1-23): npm says "pin fresh@1.1.0 to install it" and prints no command. For a user whose config file sets `minimumReleaseAge`, pnpm refuses that pin.
+
+`cert/directory-modes.mjs` has no older version to fail on: 12.9.1-23 never changed a directory's mode for pnpm. A `grant_directory_mode_beneath` that uses `ctx.fs.chmod`, or `ctx.fds.fchmod` on the opened directory, fails it on 1.132.1 and 1.209.1. On 1.132.1 `ctx.fds.fchmod` looks the path up again and changes the other directory.
+
+12.9.1-22 passes `base-set.mjs`, `global.mjs`, `layers.mjs` and `in-place-update.mjs`. They pin down what has to stay the same.
+
+The dropped patches 0001, 0002, 0010, 0011 and 0013 have no negative any more: their rows run on upstream's own code. A build of 12.29.0 without any patch (npm's @pnpm/wasm 12.29.0) has no `Parking not supported on this platform` string and passes `base-set.mjs`, `global.mjs`, `lockfile.mjs` and `in-place-update.mjs`. It fails `project-dir.mjs`: without 0008, `pnpm add` in a directory without a package.json acts on `/`, removes the packages in `/node_modules` and exits 1.
