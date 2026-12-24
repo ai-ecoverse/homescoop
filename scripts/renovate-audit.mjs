@@ -331,7 +331,7 @@ export function held(newer, now) {
   return wait && wait.days > PATIENCE ? `${wait.version} is ready; an update has waited ${wait.days} days for a tick on the dashboard` : null;
 }
 
-export async function audit(deps, look, { width = 8, now = Date.now(), again = async () => {}, later = new Map() } = {}) {
+export async function audit(deps, look, { width = 8, now = Date.now(), again = async () => {}, later = new Map(), dates = new Map() } = {}) {
   const problems = new Array(deps.length);
   const waiting = [];
   let checked = 0;
@@ -339,6 +339,7 @@ export async function audit(deps, look, { width = 8, now = Date.now(), again = a
   const check = async (at) => {
     const seen = await look(deps[at]);
     if (seen.later) later.set(pinKey(deps[at]), seen.later);
+    if (seen.releases?.length) dates.set(deps[at].depName, seen.releases.map((r) => [spelled(deps[at].depName, r.version), r.releaseTimestamp]));
     if (seen.disabled) {
       problems[at] = seen.error && `the lookup of its newer releases failed, so a security fix may be missing here: ${seen.error}`;
       return false;
@@ -445,7 +446,7 @@ async function renovate(dir) {
         const newer = !disabled && res?.releases?.length ? await newerThan(depConfig, res, versioning) : [];
         const { currentValue } = depConfig;
         const later = (res?.releases ?? []).filter((r) => r.isStable !== false && versioning.isVersion(r.version) && versioning.isStable(r.version) && versioning.isVersion(currentValue) && versioning.isGreaterThan(r.version, currentValue)).map((r) => r.version).sort((a, b) => versioning.sortVersions(a, b));
-        if (disabled) return { disabled, ...(res?.releases?.length && { later }) };
+        if (disabled) return { disabled, ...(res?.releases?.length && { later, releases: res.releases }) };
         return { ...seen, newer, later, releases: res?.releases, archived: await archivedRepo(depConfig) };
       } catch (err) {
         return { ...seen, disabled, error: String(err.err?.message ?? err.message).split('\n')[0] };
@@ -510,7 +511,8 @@ async function main(argv) {
   }
   const { pins: deps, look, again } = await renovate(dir);
   const later = new Map();
-  const report = await audit(deps, look, { again, later });
+  const dates = new Map();
+  const report = await audit(deps, look, { again, later, dates });
   const all = acceptedAdvisories();
   const config = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
   const sources = JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8'));
@@ -519,6 +521,7 @@ async function main(argv) {
     config: sources,
     accepted: all.filter((a) => a.package),
     later: laterThan(later),
+    dates: (c) => dates.get(c.dep) ?? [],
     notChecked: linked.unchecked,
   });
   report.old = onlyOld(linked.old, found.security);

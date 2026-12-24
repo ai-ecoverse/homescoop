@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, moduleFix, network, nvdAffects, nvdRanges, osvAffects, patchedIn, spelled } from '../advisories.mjs';
+import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, moduleFix, network, nvdAffects, nvdRanges, osvAffects, osvSays, patchedIn, spelled } from '../advisories.mjs';
 import { links, releases } from '../linked-libraries.mjs';
 import { ISSUE_TITLE, pins, plan } from '../renovate-audit.mjs';
 
@@ -30,7 +30,7 @@ const CONFIG = {
   components: { perl: { osv: { [PERL]: ['5.42.0', 'CVE-2026-8376'] }, nvd: { 'perl:perl': ['5.42.0', 'CVE-2026-57432'] }, debian: { perl: ['5.42.0', 'CVE-2026-9538'] } } },
 };
 const net = (over = {}) => ({
-  batch: async (queries) => queries.map((q) => (q.package.name === PERL ? Object.values(VULNS).filter((v) => osvAffects(v, q.version)).map((v) => v.id) : [])),
+  batch: async (queries) => queries.map((q) => (q.package.name === PERL ? Object.values(VULNS).filter((v) => !q.version || osvAffects(v, q.version)).map((v) => v.id) : [])),
   vuln: async (id) => VULNS[id] ?? null,
   nvd: async (p) => PRODUCTS[p],
   debian: async () => DEBIAN,
@@ -204,6 +204,78 @@ test('osvAffects trusts the version ranges over the tags: pnpm 12.9.1 is not in 
   assert.ok(!osvAffects({ id: 'CVE-1', withdrawn: '2026' }, '1'));
   assert.ok(!osvAffects({ id: 'OSV-2020-1', affected: [] }, '1'));
   assert.ok(!osvAffects({ id: 'R', affected: [{ database_specific: { informational: 'unmaintained' } }] }, '1'));
+});
+
+const POPPLER = 'https://gitlab.freedesktop.org/poppler/poppler';
+const poppler = (id, { from = '0', last = '26.11.0', versions = ['poppler-26.11.0', 'poppler-26.10.0'], commit, published = '2026-11-17T23:42:34Z' } = {}) => ({
+  id,
+  published,
+  affected: [{
+    versions,
+    ranges: [{
+      type: 'GIT',
+      repo: POPPLER,
+      events: [{ introduced: '0' }, commit ? { fixed: commit } : { last_affected: '8'.repeat(40) }],
+      database_specific: { extracted_events: [{ source: 'AFFECTED_FIELD', range: [{ introduced: from }, { last_affected: last }] }, ...(commit ? [{ source: 'REFERENCES_COMMIT', range: [{ fixed: commit }] }] : [])] },
+    }],
+  }],
+});
+const RECORDS = {
+  'CVE-2026-131842': poppler('CVE-2026-131842', { from: '24.03.0', versions: [], commit: 'd8e7a8a9dd4ddd642c35f5fd1538396be2a68aa9' }),
+  'CVE-2026-131843': poppler('CVE-2026-131843'),
+  'CVE-2026-131846': poppler('CVE-2026-131846', { from: '0.76.1' }),
+};
+const RELEASES = [['26.10.0', '2026-10-01T22:00:00Z'], ['26.11.0', '2026-11-02T22:00:00Z'], ['26.12.0', '2026-12-02T23:54:42Z']];
+const TODAY = Date.parse('2026-12-24');
+const popplerRun = ({ records = RECORDS, sid: debian = {}, nvd = [], ...over } = {}) => auditAdvisories([{ owner: 'poppler', dep: 'poppler/poppler', version: '26.12.0' }], {
+  config: { ecosystems: {}, none: {}, components: { 'poppler/poppler': { osv: { [POPPLER]: ['26.11.0', 'CVE-2026-131843'] }, nvd: { 'freedesktop:poppler': ['1', 'CVE-1'] }, debian: { poppler: ['1', 'CVE-1'] } } } },
+  net: {
+    batch: async (queries) => queries.map((q) => Object.values(records).filter((r) => !q.version || r.affected[0].versions.includes(`poppler-${q.version}`)).map((r) => r.id)),
+    vuln: async (id) => records[id] ?? null,
+    nvd: async () => [cve('CVE-1', cpe('freedesktop:poppler', {}, '1')), ...nvd],
+    debian: async () => ({ poppler: { 'CVE-1': sid('1'), ...debian } }),
+  },
+  later: () => [],
+  dates: () => RELEASES,
+  now: TODAY,
+  patched: () => new Set(),
+  ...over,
+});
+
+test('OSV: "last affected" without a fix means the newest version of that day, so poppler 26.12.0 still has what 26.11.0 had', async () => {
+  assert.equal(osvSays(RECORDS['CVE-2026-131843'], POPPLER, '26.11.0', { listed: true, now: TODAY }).disputed, false);
+  assert.deepEqual(osvSays(RECORDS['CVE-2026-131843'], POPPLER, '26.12.0', { dates: RELEASES, now: TODAY }), { guess: true });
+  const got = await popplerRun();
+  assert.deepEqual(got.unchecked, []);
+  assert.deepEqual(got.unfixed, [{ name: 'poppler (poppler/poppler)', problem: '26.12.0 has CVE-2026-131842 (the sources disagree whether we have the fix); CVE-2026-131843, CVE-2026-131846 (no release fixes it yet)' }]);
+});
+
+test('that ends when a source names a fix we have, when a newer version was out that day, and after two years', async () => {
+  const only = { 'CVE-2026-131843': RECORDS['CVE-2026-131843'] };
+  const none = async (over) => assert.deepEqual((await popplerRun({ records: only, ...over })).unfixed, []);
+  await none({ sid: { 'CVE-2026-131843': sid('26.12.0-1', '26.12.0-1') } });
+  await none({ nvd: [cve('CVE-2026-131843', cpe('freedesktop:poppler', { versionEndExcluding: '26.12.0' }))] });
+  await none({ records: { 'CVE-2026-131843': { ...only['CVE-2026-131843'], published: '2026-12-10T00:00:00Z' } } });
+  await none({ now: Date.parse('2028-12-01') });
+  assert.equal((await popplerRun({ records: only, sid: { 'CVE-2026-131843': sid('26.07.0-4') } })).unfixed.length, 1, 'Debian has it open');
+  assert.equal((await popplerRun({ records: only, dates: () => [] })).unfixed.length, 1, 'without dates the record counts');
+});
+
+test('a fix that OSV names only as a commit counts when it came after the last affected version; when it is older, the sources disagree', () => {
+  const commit = 'd8e7a8a9dd4ddd642c35f5fd1538396be2a68aa9';
+  const says = (record, version = '26.12.0', listed = false) => osvSays(record, POPPLER, version, { listed, dates: RELEASES, now: TODAY });
+  assert.equal(says(poppler('CVE-1', { commit })), null, 'after 26.11.0, so 26.12.0 has it');
+  assert.deepEqual(says(poppler('CVE-1', { commit, versions: [] })), { disputed: true, guess: true });
+  assert.deepEqual(says(poppler('CVE-1', { commit, last: '26.12.0' })), { disputed: true }, 'the text says 26.12.0 has it, the commit says no');
+  assert.deepEqual(says(poppler('CVE-1', { commit, last: '26.12.0', versions: ['poppler-26.12.0'] }), '26.12.0', true), { disputed: false });
+});
+
+test('a version inside the range a record gives counts, also when OSV does not list it for that version: php 8.5.13 and the 15 fixes of 8.5.14', () => {
+  const PHP = 'https://github.com/php/php-src';
+  const php = { id: 'CVE-2026-150185', published: '2026-12-17T14:18:14Z', affected: [{ versions: ['php-8.3.34'], ranges: [{ type: 'GIT', repo: PHP, events: [{ introduced: '0' }, { fixed: 'a'.repeat(40) }], database_specific: { extracted_events: [['8.4.0', '8.4.29'], ['8.5.0', '8.5.14']].map(([introduced, fixed]) => ({ range: [{ introduced }, { fixed }] })) } }] }] };
+  assert.deepEqual(osvSays(php, PHP, '8.5.13', { now: TODAY }), { disputed: false });
+  assert.equal(osvSays(php, PHP, '8.5.14', { now: TODAY }), null);
+  assert.equal(osvSays({ ...php, withdrawn: '2026-12-18' }, PHP, '8.5.13', { now: TODAY }), null);
 });
 
 test('candidates are the newest release of our series and the newest of all', () => {

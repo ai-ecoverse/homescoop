@@ -56,6 +56,13 @@
     "reason": "A limit of chroot --userspec from 2016 that Debian rates unimportant. NVD's record names no version, so it matches every one."
   },
   {
+    "package": "coreutils",
+    "component": "https://git.savannah.gnu.org/git/coreutils.git",
+    "version": "9.12",
+    "advisories": ["CVE-2026-56391"],
+    "reason": "Fixed in 9.12: its NEWS says that uniq -w no longer overruns the read buffer. The record was written for 9.11 and names only the commit."
+  },
+  {
     "package": "wasix-openssh",
     "component": "openssh",
     "version": "10.6p2",
@@ -72,7 +79,7 @@
   {
     "package": "wasix-php",
     "component": "php/php-src",
-    "version": "8.5.13",
+    "version": "8.5.14",
     "advisories": ["CVE-2007-3205"],
     "reason": "parse_str without a second argument, which PHP 8 no longer has. NVD's record names no version, so it matches every one."
   },
@@ -171,7 +178,7 @@
     "package": "wasix-php",
     "component": "GNOME/libxml2",
     "version": "2.15.4",
-    "advisories": ["CVE-2026-137067", "CVE-2026-137068", "CVE-2026-137069", "CVE-2026-137072", "CVE-2026-137073", "CVE-2026-137075", "CVE-2026-137082", "CVE-2026-156182"],
+    "advisories": ["CVE-2026-137067", "CVE-2026-137068", "CVE-2026-137069", "CVE-2026-137072", "CVE-2026-137073", "CVE-2026-137074", "CVE-2026-137075", "CVE-2026-137082", "CVE-2026-156182"],
     "reason": "PHP doesn't make the calls that these need: it never reuses an xmlTextReader or a parser context, and doesn't use xmlReaderNewWalker, xmlTextReaderCurrentDoc, xmlBufferAddHead or XML_PARSE_SAX1. Its schema validation doesn't build the expressions that CVE-2026-156182 is about."
   },
   {
@@ -187,5 +194,47 @@
     "version": "1.0.8",
     "advisories": ["CVE-2026-42250"],
     "reason": "Only in the program bzip2recover. file links the library, and doesn't have that program."
+  },
+  {
+    "package": "git",
+    "component": "git/git",
+    "version": "2.56.1",
+    "advisories": ["CVE-2024-52005"],
+    "reason": "Fixed in 2.55.0, which masks control characters in messages from the remote (sideband.allowControlCharacters). The record names no version with the fix."
+  },
+  {
+    "package": "libpng",
+    "component": "pnggroup/libpng",
+    "version": "1.6.59",
+    "advisories": ["CVE-2026-3713"],
+    "reason": "In contrib/pngminus/pnm2png.c, an example program that we don't build."
+  },
+  {
+    "package": "poppler",
+    "component": "poppler/poppler",
+    "version": "26.12.0",
+    "advisories": ["CVE-2025-50422", "CVE-2026-131844", "CVE-2026-131845", "CVE-2026-131847"],
+    "reason": "They need cairo, libcurl or signing with NSS or GPGME, and build.sh turns all of these off. pdfsig isn't built either."
+  },
+  {
+    "package": "util-linux",
+    "component": "util-linux/util-linux",
+    "version": "2.42.4",
+    "advisories": ["CVE-2026-53613"],
+    "reason": "In mount, which this package doesn't build."
+  },
+  {
+    "package": "cmake",
+    "component": "madler/zlib",
+    "version": "1.3.1",
+    "advisories": ["CVE-2026-22184"],
+    "reason": "In contrib/untgz, an example program that we don't build."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "llvm/llvm-project",
+    "version": "21.1.8",
+    "advisories": ["CVE-2026-13573", "CVE-2026-13574"],
+    "reason": "Need crafted LLVM bitcode or IR as input. LLVM says that this is outside what it treats as a security problem, and doubts both reports."
   }
 ]

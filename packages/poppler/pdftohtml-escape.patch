@@ -1,3 +1,7 @@
+pdftohtml escapes link targets (CVE-2026-131843, issue 1851), font names
+(CVE-2026-158800, issue 1917), a date that is no date (CVE-2026-158801, issue
+1916) and the file name. All open upstream.
+
 --- a/utils/HtmlFonts.cc
 +++ b/utils/HtmlFonts.cc
 @@ -40,6 +40,7 @@
