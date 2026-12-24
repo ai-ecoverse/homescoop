@@ -12,7 +12,7 @@ import { pythonSeries, seriesRange } from '../check-exact-pins.mjs';
 import { COMMAND, FIXED_IN, SPURIOUS, checkExport, expectedExport, exportsSpurious } from '../../packages/wasi-uv/cert/export.mjs';
 import { SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, checkPrefix, checkRedirectFile, checkSync, checkVenvClear, checkVenvKept } from '../../packages/wasi-uv/cert/redirect.mjs';
 import { SINCE as LINKED_SINCE, UNTOUCHED, checkLink, checkLinkedPipInstall, checkUntouched, untouchedScript } from '../../packages/wasi-uv/cert/redirect-symlink.mjs';
-import notices, { ASTRAL_CODEC, ASTRAL_CODEC_COMMIT, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
+import notices, { ASTRAL_CODEC, ASTRAL_CODEC_COMMIT, ASTRAL_CODEC_LICENCE, FIXED, PATCHED, checkFixed } from '../../packages/wasi-uv/cert/notices.mjs';
 import { CONFIG, PROJECT_CACHE, PYPROJECT, SINCE as SETTINGS_SINCE, checkConfigFile, checkProjectCacheDir } from '../../packages/wasi-uv/cert/settings.mjs';
 import * as pydata from '../../packages/wasi-uv/cert/pydata.mjs';
 import * as network from '../../packages/wasi-uv/cert/network.mjs';
@@ -20,6 +20,7 @@ import { message as nativeMessage } from '../../packages/wasi-uv/cert/lib/native
 import { MAKE, MAKE_HASHED, MAKE_SCRIPT_NAME, RAN, SCRIPT, SINCE as REFUSALS_SINCE, checkAllExtras, checkContiguous, checkNestedMarker, checkNoProject, checkNothingInstalled, checkScriptLock, checkScriptName, checkWrongHash, nested } from '../../packages/wasi-uv/cert/refusals.mjs';
 import * as cache from '../../packages/wasi-uv/cert/cache.mjs';
 import * as requested from '../../packages/wasi-uv/cert/requested.mjs';
+import * as zstd from '../../packages/wasi-uv/cert/zstd.mjs';
 import * as centralized from '../../packages/wasi-uv/cert/centralized.mjs';
 import * as norecord from '../../packages/wasi-uv/cert/norecord.mjs';
 import * as pyvenv from '../../packages/wasi-uv/cert/pyvenv.mjs';
@@ -187,17 +188,38 @@ test("NEGATIVE: 0.13.9-1's cert/notices.mjs, which still names rustls-native-cer
 });
 
 const astralSections = (crates, licence) => crates.map((c) => `## ${c} (MIT OR Apache-2.0)\n\n${licence}\n\nPermission is hereby granted, free of charge, to any person\n`);
+const lockMoves = JSON.parse(readFileSync(new URL('lock.json', dir), 'utf8')).versions;
+const movedCrates = (key) => lockMoves.map((v) => `## ${v.name} ${v[key]} (MIT OR Apache-2.0)\n`);
 const noticesOf = (crates, astral = astralSections(ASTRAL_CODEC, ASTRAL_CODEC_LICENCE)) => [
   '# Third-party notices\n',
   '## Rust 1.100.1 standard library (MIT OR Apache-2.0)\n',
   '## homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)\n',
   ...crates.map(([name, version]) => `## ${name} ${version} (MIT)\n`),
+  ...movedCrates('version'),
   ...astral,
 ].join('\n');
 const runNotices = (text) => notices({ read: async () => text, assert, npmName: pkg.name });
 
 test('notices: a THIRD-PARTY-NOTICES.md with a heading for every crates/*.patch crate passes', async () => {
   await runNotices(noticesOf(crateVersions()));
+});
+
+test('notices: the versions lock.json moves crates to have the security fixes, and so do newer ones', () => {
+  checkFixed(assert, movedCrates('version').join('\n'));
+  checkFixed(assert, '## zstd-sys 2.10.0+zstd.1.10.0 (MIT)\n## zstd-safe 9.0.0 (MIT)\n## zstd 0.15.0 (MIT)\n## serde_json 1.1.0 (MIT)\n## url 2.6.0 (MIT)\n');
+  assert.deepEqual(new Set(lockMoves.map((v) => v.name).filter((n) => n !== 'form_urlencoded')), new Set(Object.keys(FIXED)));
+});
+
+test("NEGATIVE: the published 0.13.17-1 names an older version of each, and cert/meta.json's negatives expects that failure (2026-12-24)", () => {
+  const [entry, ...more] = negativeOf('notices.mjs', '0.13.17-1');
+  assert.deepEqual(more, []);
+  const message = failure(() => checkFixed(assert, movedCrates('from').join('\n')));
+  assert.ok(expectMatches(parseExpect(entry.expect), message), message);
+  for (const { name, from, version } of lockMoves.filter((v) => v.name !== 'form_urlencoded')) {
+    const one = movedCrates('version').join('\n').replace(`## ${name} ${version} `, `## ${name} ${from} `);
+    assert.throws(() => checkFixed(assert, one), new RegExp(`: ${name} ${from.split('+')[0].replaceAll('.', '\\.')} \\(fixed in`));
+  }
+  assert.throws(() => checkFixed(assert, movedCrates('version').filter((l) => !l.startsWith('## url ')).join('\n')), /names url/);
 });
 
 test('NEGATIVE: notices without the path lookup section fail cert/notices.mjs', async () => {
@@ -949,6 +971,49 @@ test('NEGATIVE: a requested row fails on an error, a new install, a RECORD that 
   assert.throws(() => requested.checkRecord(assert, { ...good, files: [...good.files, `${requested.INFO}/.tmpAb12`].sort() }, null, true), /RECORD lists the files/);
   assert.throws(() => requested.checkRecord(assert, good, null, false), /has no REQUESTED/);
   assert.throws(() => requested.checkRecord(assert, { ...good, mode: '0o600' }, good, true), /whoever could read the old one/);
+});
+
+const PYTHONS = (n) => ran(JSON.stringify(Array.from({ length: n }, (_, i) => ({ key: `cpython-${PY.minor}.${i}-linux-aarch64-gnu` }))));
+const LINKS_ZSTD = (...found) => ran(`${found.map(([crate, lib]) => `(b'${crate}', b'${lib}')`).join('\n')}\n`);
+
+test('zstd: installs, a page sent with zstd, the list of Pythons and a fixed zstd-sys pass every row', async () => {
+  zstd.checkBuilt(assert, 'uv build', ran('', 0, 'Building wheel from source distribution...\nSuccessfully built zsdist-1.0-py3-none-any.whl\n'));
+  zstd.checkInstalled(assert, 'uv pip install', ran('', 0, `${IN_V}Installed 1 package in 5ms\n + zwheel==1.0 (from file:///home/uvz/zwheel-1.0-py3-none-any.whl)\n`), 'zwheel');
+  zstd.checkServed(assert, '/simple/zindex/ zstd\n/zindex-1.0-py3-none-any.whl plain\n');
+  zstd.checkPythons(assert, 'uv python list', PYTHONS(873), PY.minor);
+  zstd.checkLinked(assert, LINKS_ZSTD(['2.2.0', '1.6.0']));
+  zstd.checkLinked(assert, LINKS_ZSTD(['2.10.0', '1.10.0']));
+});
+
+test("zstd: python reads the spec's .zip and .tar, and every file in them is packed with zstd", { skip: spawnSync('python3', ['-c', 'from compression import zstd']).status !== 0 && 'this python has no zstd' }, () => {
+  const work = mkdtempSync(join(tmpdir(), 'wasi-uv-zstd-'));
+  try {
+    writeFileSync(join(work, 'w.whl'), zstd.wheel('zwheel'));
+    writeFileSync(join(work, 's.tar.zst'), zstd.sdist());
+    const r = spawnSync('python3', ['-c', "import tarfile, zipfile\nz = zipfile.ZipFile('w.whl')\nprint(z.testzip(), {i.compress_type for i in z.infolist()}, len(z.read('zwheel/text.txt')))\nt = tarfile.open('s.tar.zst')\nprint(t.getnames(), len(t.extractfile('zsdist-1.0/text.txt').read()))"], { cwd: work, encoding: 'utf8' });
+    assert.equal(r.stdout, `None {93} ${zstd.TEXT.length}\n['zsdist-1.0/PKG-INFO', 'zsdist-1.0/pyproject.toml', 'zsdist-1.0/backend.py', 'zsdist-1.0/text.txt'] ${zstd.TEXT.length}\n`, r.stderr);
+  } finally {
+    rmSync(work, { recursive: true, force: true });
+  }
+});
+
+test("NEGATIVE: the published 0.13.17-1 links zstd-sys 2.1.0+zstd.1.5.7, and cert/meta.json's negatives expects that failure (slicc-kernel 1.195.29, 2026-12-24)", () => {
+  const [entry, ...more] = negativeOf('zstd.mjs', '0.13.17-1');
+  assert.deepEqual(more, []);
+  const message = failure(() => zstd.checkLinked(assert, LINKS_ZSTD(['2.1.0', '1.5.7'])));
+  assert.ok(expectMatches(parseExpect(entry.expect), message), message);
+});
+
+test('NEGATIVE: a zstd row fails on a crash, another package, a plain page, a short list, one old part, or no or two zstd-sys', () => {
+  assert.throws(() => zstd.checkBuilt(assert, 'uv build', ran('', 134, 'uv: wasm trap in thread 2: unreachable\n')), /not a crash/);
+  assert.throws(() => zstd.checkBuilt(assert, 'uv build', ran('', 0, 'Successfully built other-1.0-py3-none-any.whl\n')), /builds a wheel from the \.tar\.zst/);
+  assert.throws(() => zstd.checkInstalled(assert, 'uv pip install', ran('', 0, `${IN_V}Checked 1 package in 1ms\n`), 'zwheel'), /uv installs zwheel/);
+  assert.throws(() => zstd.checkServed(assert, '/simple/zindex/ plain\n/zindex-1.0-py3-none-any.whl plain\n'), /Content-Encoding: zstd/);
+  assert.throws(() => zstd.checkPythons(assert, 'uv python list', PYTHONS(3), PY.minor), /3 entries/);
+  assert.throws(() => zstd.checkLinked(assert, LINKS_ZSTD(['2.1.3', '1.5.7'])), /links zstd-sys 2\.1\.3 with zstd 1\.5\.7/);
+  assert.throws(() => zstd.checkLinked(assert, LINKS_ZSTD(['2.1.1', '1.6.0'])), /links zstd-sys 2\.1\.1 with zstd 1\.6\.0/);
+  assert.throws(() => zstd.checkLinked(assert, LINKS_ZSTD()), /names one zstd-sys/);
+  assert.throws(() => zstd.checkLinked(assert, LINKS_ZSTD(['2.1.0', '1.5.7'], ['2.2.0', '1.6.0'])), /names one zstd-sys/);
 });
 
 const CENTRAL = `central-cp${PY.patch}-0123456789abcdef`;

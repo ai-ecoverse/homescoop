@@ -318,5 +318,17 @@ The published 0.13.6-2 fails `cert/cwd.mjs` at `PWD=/tmp` (`No pyproject.toml fo
 - **The mode of RECORD:** uv 0.14.0 writes `REQUESTED` only for the packages you ask for, and rewrites an installed package's RECORD when that changes. It then sets the file's mode, which std can't do on WASI. A build of 0.14.0 without 0003's line in `requested.rs` fails `cert/requested.mjs` at `uv pip install needed`, for a package that is there as a dependency: ``Failed to update `REQUESTED` for needed==1.0``, `Function not implemented (os error 52)`, `rc=2`.
 - **`cert/requested.mjs`, new:** the published 0.13.17-1 marks every package and fails at the first check.
 - **`cert/refusals.mjs`:** the published 0.13.17-1 overflows its stack on a marker with 20,000 nested parentheses (`Maximum call stack size exceeded`, `rc=70` in the browser; a wasm trap, `rc=134`, in Node), and installs a wheel whose console script has a `+` in its name. uv 0.14.0 refuses both. Its error for `uv run --locked --script` without a lockfile now has the advice as a `hint:` line, and the row takes both forms.
-- All three run in the cert job as `negatives` in `cert/meta.json`, and `scripts/test/wasi-uv-cert.test.mjs` checks their `expect` on 0.13.17-1's output.
+- **Crates with security fixes:** uv 0.14.0's Cargo.lock has the same old versions as 0.13.17's. `lock.json` moves them, and `lock.mjs` gives the same Cargo.lock as `cargo update --precise`:
+
+  | Crate | From | To | Fixes |
+  |---|---|---|---|
+  | zstd-sys | 2.1.0+zstd.1.5.7 | 2.2.0+zstd.1.6.0 | RUSTSEC-2026-0410, CVE-2026-124851 |
+  | zstd-safe | 7.2.4, 8.0.0 | 7.4.0, 8.2.0 | RUSTSEC-2026-0395 to 0406 |
+  | zstd | 0.13.3, 0.14.0 | 0.13.4, 0.14.3 | RUSTSEC-2026-0391 |
+  | serde_json | 1.0.154 | 1.0.157 | RUSTSEC-2026-0650 |
+  | url | 2.5.8 | 2.5.9 | RUSTSEC-2026-0592 |
+  | form_urlencoded | 1.2.2 | 1.2.3 | needed by url 2.5.9 |
+- **`cert/zstd.mjs`, new:** the published 0.13.17-1 reads the same wheel, `.tar.zst`, index page and list of Pythons, and fails at the zstd version its uv.wasm links.
+- **`cert/notices.mjs`:** the published 0.13.17-1 names an older version of each crate in the table but form_urlencoded, which has no row.
+- All five run in the cert job as `negatives` in `cert/meta.json`, and `scripts/test/wasi-uv-cert.test.mjs` checks their `expect` on 0.13.17-1's output.
 - **Kernel and Python:** slicc-kernel 1.195.29 with wasix-python 3.15.3-9 beside uv, and `engines.slicc-kernel` `>=1.195.29`, as in 0.13.17-1.
