@@ -723,7 +723,7 @@
         "https://github.com/sqlite/sqlite": ["3.54.0", "CVE-2026-156327"]
       },
       "nvd": {
-        "sqlite:sqlite": ["3.54.1", "CVE-2026-119586"]
+        "sqlite:sqlite": ["3.54.0", "CVE-2026-119586"]
       },
       "debian": {
         "sqlite3": ["3.54.0", "CVE-2026-145577"]
@@ -734,7 +734,7 @@
         "https://github.com/sqlite/sqlite": ["3.54.0", "CVE-2026-156327"]
       },
       "nvd": {
-        "sqlite:sqlite": ["3.54.1", "CVE-2026-119586"]
+        "sqlite:sqlite": ["3.54.0", "CVE-2026-119586"]
       },
       "debian": {
         "sqlite3": ["3.54.0", "CVE-2026-145577"]

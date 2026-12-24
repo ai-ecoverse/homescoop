@@ -328,12 +328,25 @@ export async function auditAdvisories(list, { config, net = network(), later = (
     NVD: (name, [version, id]) => !products.has(name) || products.get(name).some((c) => c.id === id && nvdAffects(c, name, version)),
     Debian: (name, [version, id]) => !debian || Boolean(debian[name]?.[id] && debianAffects(debian[name][id], version)),
   };
-  const canary = (source, entries) => {
-    for (const [name, probe] of new Map(entries)) if (!known[source](name, probe)) blind(source, 'it no longer lists a vulnerability we know, so it may be blind', `${name} (${probe[1]} in ${probe[0]})`);
+  const lists = {
+    OSV: async (name, [, id]) => {
+      const bare = name.replace(/^(?:PyPI|npm|Go|crates\.io):/, '');
+      return ((await net.vuln(id))?.affected ?? []).some((a) => a.package?.name === bare || (a.ranges ?? []).some((r) => r.repo === bare));
+    },
+    NVD: (name, [, id]) => products.get(name).some((c) => c.id === id),
+    Debian: (name, [, id]) => Boolean(debian[name]?.[id]),
   };
-  canary('OSV', canaries);
-  canary('NVD', jobs.flatMap((j) => Object.entries(j.spec.nvd ?? {})));
-  canary('Debian', jobs.flatMap((j) => Object.entries(j.spec.debian ?? {})));
+  const canary = async (source, entries) => {
+    const probes = [...new Map(entries)];
+    const failed = probes.filter(([name, probe]) => !known[source](name, probe));
+    for (const [name, probe] of failed) {
+      const corrected = failed.length < probes.length && await Promise.resolve(lists[source](name, probe)).catch(() => false);
+      if (!corrected) blind(source, 'it no longer lists a vulnerability we know, so it may be blind', `${name} (${probe[1]} in ${probe[0]})`);
+    }
+  };
+  await canary('OSV', canaries);
+  await canary('NVD', jobs.flatMap((j) => Object.entries(j.spec.nvd ?? {})));
+  await canary('Debian', jobs.flatMap((j) => Object.entries(j.spec.debian ?? {})));
 
   const advisories = [];
   const used = new Set();

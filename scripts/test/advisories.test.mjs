@@ -82,6 +82,24 @@ test('NEGATIVE: a source that no longer lists a vulnerability we know, as OSV do
   assert.deepEqual((await run({ net: net({ debian: async () => ({}) }) })).unchecked.map((u) => u.name), ['Debian']);
 });
 
+test('a source that corrects the versions of a vulnerability we know still counts, unless none of its known ones match any more', async () => {
+  const two = structuredClone(CONFIG);
+  const LESS = 'https://github.com/gwsw/less';
+  two.components.less = { osv: { [LESS]: ['600', 'CVE-1'] }, nvd: { 'x:less': ['600', 'CVE-1'] }, debian: { less: ['600', 'CVE-1'] } };
+  const list = [perl, { owner: 'less', dep: 'less', version: '700' }];
+  const records = (repo = LESS) => ({
+    batch: async (queries) => queries.map((q) => (q.package.name === PERL ? ['CVE-2026-8376'] : [])),
+    vuln: async (id) => (id === 'CVE-1' ? { id, affected: [{ ranges: [{ type: 'GIT', repo }] }] } : VULNS[id] ?? null),
+    nvd: async (p) => PRODUCTS[p] ?? [cve('CVE-1', cpe('x:less', { versionEndExcluding: '590' }))],
+    debian: async () => ({ ...DEBIAN, less: { 'CVE-1': sid('590-1', '590-1') } }),
+  });
+  assert.deepEqual((await run({ config: two, net: net(records()) }, list)).unchecked, []);
+  assert.deepEqual((await run({ config: two, net: net(records('https://github.com/other/less')) }, list)).unchecked.map((u) => u.name), ['OSV'], 'a record about another repository is no proof');
+  assert.deepEqual((await run({ config: two, net: net({ ...records(), nvd: async (p) => PRODUCTS[p] ?? [] }) }, list)).unchecked.map((u) => u.name), ['NVD'], 'a record that is gone is no correction');
+  const unread = await run({ config: two, net: net({ ...records(), debian: async () => ({ perl: { 'CVE-2026-9538': { releases: {} } }, less: { 'CVE-1': { releases: {} } } }) }) }, list);
+  assert.match(unread.unchecked[0].problem, /: perl \(CVE-2026-9538 in 5\.42\.0\), less \(CVE-1 in 600\)$/, 'NEGATIVE: when nothing matches, we may no longer read the source right');
+});
+
 test('a CVE in a module that perl bundles names the module release with the fix', async () => {
   const module = { id: 'CVE-2026-15534', summary: 'File::Path versions before 2.21 for Perl change the mode of arbitrary files', affected: [{ ranges: [{ type: 'GIT', repo: 'https://github.com/jkeenan/file-path', database_specific: { extracted_events: [{ range: [{ introduced: '0' }, { fixed: '2.21' }] }] } }, { type: 'GIT', repo: PERL, database_specific: { extracted_events: [{ range: [{ introduced: '0' }, { last_affected: '5.45.5' }] }] } }] }] };
   assert.equal(moduleFix(module, [PERL]), 'File::Path 2.21');
