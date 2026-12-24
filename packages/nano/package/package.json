@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-nano",
-  "version": "9.4.0-1",
+  "version": "9.4.0-2",
   "description": "GNU nano, a small and friendly text editor for the terminal.",
   "license": "GPL-3.0-or-later",
   "repository": {

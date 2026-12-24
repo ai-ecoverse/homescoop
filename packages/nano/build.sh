@@ -6,6 +6,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe nano
 homescoop_load_recipe nano --source ncurses
+source "$ROOT/scripts/emscripten-6-env.sh" nano "$WORK/nano-em"
 
 NANO_VER="$VERSION"
 NANO_TB="$WORK/nano-$NANO_VER.tar.gz"
@@ -31,7 +32,7 @@ if [[ ! -x "$HOST_PREFIX/bin/tic" ]]; then
   tar xzf "$NC_TB" -C "$HOST_SRC"
   (
     cd "$HOST_SRC/ncurses-$NCURSES_VER"
-    ./configure --prefix="$HOST_PREFIX" \
+    env -u ac_cv_host ./configure --prefix="$HOST_PREFIX" \
       --without-shared --without-cxx --without-ada --without-tests \
       --without-manpages --enable-widec
     make -j"${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"
@@ -116,6 +117,8 @@ done
 test -n "$NANO_BIN"
 # homescoop_stage_cli expects basename without path suffix; stage from dir
 homescoop_stage_cli "$(dirname "$NANO_BIN")" nano
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG/package/bin/nano.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$NANO_SRC"/COPYING "$NANO_SRC"/COPYING.DOC
 homescoop_notices_begin "nano.wasm statically links the following."
 homescoop_notice "ncurses $NCURSES_VER (built from the pinned source tarball)" "$NC_SRC"/COPYING -
