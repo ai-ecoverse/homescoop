@@ -1,0 +1,22 @@
+A row buffer large enough for eight colour components. CVE-2026-131846, open
+upstream as issue 1829.
+
+--- a/poppler/SplashOutputDev.cc
++++ b/poppler/SplashOutputDev.cc
+@@ -55,6 +55,7 @@
+ 
+ #include <config.h>
+ 
++#include <algorithm>
+ #include <climits>
+ #include <cstring>
+ #include <cmath>
+@@ -2942,7 +2943,7 @@
+     auto *imgData = static_cast<SplashOutImageData *>(data);
+     int nComps = imgData->colorMap->getNumPixelComps();
+ 
+-    auto *colorLine = static_cast<unsigned char *>(gmalloc(nComps * bitmap->getWidth()));
++    auto *colorLine = static_cast<unsigned char *>(gmallocn(bitmap->getWidth(), std::max(nComps, SPOT_NCOMPS + 4)));
+     unsigned char *rgbxLine = (imgData->colorMode == splashModeXBGR8) ? static_cast<unsigned char *>(gmalloc(3 * bitmap->getWidth())) : nullptr;
+     for (int i = 0; i < bitmap->getHeight(); i++) {
+         unsigned char *p = bitmap->getDataPtr() + i * bitmap->getRowSize();

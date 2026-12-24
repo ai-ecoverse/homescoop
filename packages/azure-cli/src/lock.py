@@ -28,6 +28,12 @@ them, and the lock lists them in its header ("# homescoop ...") instead of as
 files to fetch. A Renovate bump of azure-cli re-runs this and still fetches no
 PyPI wheel for them; moving one is a bump of its npm pin in package.json.
 
+The one exception is AHEAD below: a pin of upstream's with a published
+vulnerability, taken at the first version with the fix, as long as every range
+the closure declares accepts it. The lock names it in its header ("# ahead
+..."), and once upstream pins that version or a later one, lock.py stops until
+the entry is dropped.
+
 Left out with its reason in the lock's header: psutil, native code with no
 wasix build. az imports it only in a try (the parent process's name, for
 telemetry and a PowerShell quoting hint).
@@ -76,6 +82,11 @@ HOMESCOOP = {
 # optional and left out).
 SDIST = {
     "pyyaml": "lib/yaml",
+}
+
+# Newer than upstream's pin, with the reason.
+AHEAD = {
+    "semver": ("3.1.3", "CVE-2026-140095"),
 }
 
 
@@ -145,6 +156,24 @@ def pick(name, version):
     return "wheel", f["filename"], f["url"], f["digests"]["sha256"]
 
 
+def release(version):
+    return [int(n) for n in version.split(".")]
+
+
+def ahead_of(pins):
+    """{dist: (our version, upstream's, why)}; stops when upstream has caught up."""
+    out = {}
+    for c, (ours, why) in sorted(AHEAD.items()):
+        if c not in pins:
+            print(f"lock.py: note: upstream no longer pins {c}; drop it from AHEAD", file=sys.stderr)
+            continue
+        theirs = pins[c][2]
+        if release(theirs) >= release(ours):
+            sys.exit(f"lock.py: upstream pins {c} {theirs}, no longer behind {ours}; drop it from AHEAD")
+        out[c] = (ours, theirs, why)
+    return out
+
+
 def pins_of(text):
     pins = {}
     for line in text.splitlines():
@@ -168,6 +197,7 @@ def main():
     pins = pins_of(req.decode("utf-8"))
     if pins.get("azure-cli", (None, None, None))[1:] != ("==", version):
         sys.exit(f"lock.py: {req_url} doesn't pin azure-cli=={version}")
+    ahead = ahead_of(pins)
     native = homescoop()
     for name in [*EXCLUDE, *HOMESCOOP]:
         if name not in pins and name != "pycparser":
@@ -183,10 +213,10 @@ def main():
         inp = os.path.join(tmp, "in.txt")
         over = os.path.join(tmp, "overrides.txt")
         out = os.path.join(tmp, "out.txt")
-        keep = [f"{n}{op}{v}" for c, (n, op, v) in sorted(pins.items()) if c not in EXCLUDE and c not in HOMESCOOP]
-        # homescoop's versions are requirements, not overrides, so every
+        keep = [f"{n}{op}{v}" for c, (n, op, v) in sorted(pins.items()) if c not in EXCLUDE and c not in HOMESCOOP and c not in ahead]
+        # homescoop's versions, and those ahead of upstream, are requirements, not overrides, so every
         # range the closure declares for them must hold.
-        ours = [f"{c}=={native[c][2]}" for c in sorted(native)]
+        ours = [f"{c}=={native[c][2]}" for c in sorted(native)] + [f"{c}=={ahead[c][0]}" for c in sorted(ahead)]
         open(inp, "w").write("\n".join(keep + ours) + "\n")
         # An override with a marker that never holds removes the package from
         # every dependency list, so what only it needed goes too.
@@ -209,6 +239,8 @@ def main():
             continue
         if c not in resolved:
             sys.exit(f"lock.py: upstream pins {n}{op}{v}, the closure has no {n}")
+        if c in ahead:
+            v = ahead[c][0]
         if op == "==" and resolved[c][1] != v:
             sys.exit(f"lock.py: upstream pins {n}=={v}, the closure has {resolved[c][1]}")
     for c in EXCLUDE:
@@ -233,6 +265,7 @@ def main():
         f"# exclude-newer {upload}",
     ]
     head += [f"# excluded {n} {pins[n][2] if n in pins else '-'}: {why}" for n, why in sorted(EXCLUDE.items())]
+    head += [f"# ahead {c} {ours} upstream {theirs}: {why}" for c, (ours, theirs, why) in ahead.items()]
     # <dist> <PyPI version> <npm name>@<npm pin> <what upstream pins, or ->
     head += [f"# homescoop {c} {v} {npm}@{pin} upstream {pins[c][2] if c in pins else '-'}" for c, (npm, pin, v) in sorted(native.items())]
     head.append("# <name> <version> <pin: upstream pins it | dep: resolved> <wheel | sdist:<dir>> <sha256> <url>")

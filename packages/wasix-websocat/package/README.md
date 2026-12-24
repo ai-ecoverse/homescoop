@@ -9,7 +9,7 @@ echo hi | websocat ws://127.0.0.1:8080/  # hi
 websocat -b ws://127.0.0.1:8080/ < file  # binary messages
 ```
 
-Needs slicc-kernel 1.95.0 or later (WASIX epoll and eventfd, slicc-kernel#674).
+Needs slicc-kernel 1.195.29 or later.
 
 ## Networking
 

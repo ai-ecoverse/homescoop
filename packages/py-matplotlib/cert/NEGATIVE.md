@@ -1,5 +1,9 @@
 # py-matplotlib: negative proof
 
+## numpy-range.mjs: 3.11.2-18 refuses numpy 2.5.5 (3.11.2-19; 2026-12-24)
+
+npm's 3.11.2-18 takes numpy `>=2.5.4-1 <2.5.5` and fails it: `refuses numpy 2.5.5-1, 2.5.29-1`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
 ## libraries.mjs and pip-check.mjs: 3.11.2-17 has FreeType 2.14.3 and the old wheel tag (3.11.2-18; homescoop#2848, #2605; 2026-12-23)
 
 npm's 3.11.2-17 fails both new specs, and `negatives` in `cert/meta.json` runs them in the `cert` job:

@@ -158,3 +158,7 @@ the first one in the browser from `negatives` in cert/meta.json.
 ## 1.23.7-3: zlib 1.4, and a current Emscripten and libc (homescoop#2810, #3011; 2026-12-23)
 
 `cert/inputs.mjs` fails on the published 1.23.7-2 at `bin/heif-dec.wasm and its libpng have the pinned zlib`, which the `cert` job checks (`negatives` in `meta.json`): that release links zlib 1.3.1. The decoder's output does not change, so the pixel specs pass on both.
+
+## 1.23.7-4: libjpeg-turbo 3.2.1 (2026-12-24)
+
+`cert/jpeg.mjs` fails on the published 1.23.7-3 at `bin/heif-dec.wasm links the pinned libjpeg-turbo`, which the `cert` job checks (`negatives` in `meta.json`): that release links 3.1.2.

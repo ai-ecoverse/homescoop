@@ -14,7 +14,7 @@ const MEMBERS = { preopens: ['__wasilibc_find_abspath'], getcwd: ['getcwd', '__w
 const lookup = (n) => `int f${n}() {\n  // If we can't find a preopen for it, fail as if we can't find the path.\n  if (dirfd == -1) {\n    errno = ENOENT;\n    return -1;\n  }\n}\n`;
 const posix = (n) => `${Array.from({ length: n }, (_, i) => lookup(i)).join('')}int other() { errno = ENOENT; }\n`;
 
-function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillUsed = '', down = [], prefix = 'wasi-libc-paths-' } = {}) {
+function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillUsed = '', down = [], prefix = 'wasi-libc-paths-', flags = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), prefix));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const bin = join(dir, 'bin');
@@ -34,7 +34,7 @@ function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillU
     `url="\${@: -1}"; echo "$url" >> '${dir}/urls'; ${down.map((host) => `[[ "$url" != https://${host}/* ]] || exit 22;`).join(' ')} case "$url" in *.c) cat '${dir}/posix.c';; *) cat '${dir}/archive.tgz';; esac`,
   );
   tool(bin, 'shasum', `if [[ " $* " == *" -c "* ]]; then cat >/dev/null; echo OK; else echo "${'0'.repeat(64)}  x"; fi`);
-  tool(sdk, 'clang', `src= out=; while (($#)); do case "$1" in -c) src="$2";; -o) out="$2";; esac; shift; done; cp "$src" "$out"; cp "$src" '${dir}/'compiled-"$(basename "$src")"`);
+  tool(sdk, 'clang', `echo "$*" >> '${dir}/clang'; src= out=; while (($#)); do case "$1" in -c) src="$2";; -o) out="$2";; esac; shift; done; cp "$src" "$out"; cp "$src" '${dir}/'compiled-"$(basename "$src")"`);
   const names = Object.keys(members).map((m) => `${m}.c.obj`);
   tool(sdk, 'llvm-ar', `case "$1" in t) printf '%s\\n' ${names.map((n) => `'${n}'`).join(' ')} memcpy.c.obj;; x) shift 2; touch "$@";; *) echo "$*" >> '${dir}/ar';; esac`);
   const symbols = Object.entries(members).map(([m, list]) => `*/old/${m}.c.obj) printf '0001 T %s\\n' ${list.join(' ')};;`).join(' ');
@@ -43,12 +43,12 @@ function patch(t, { places = 24, members = MEMBERS, libc = 'wasi-sdk-33', stillU
     'llvm-nm',
     `kind="$2"; shift 2; for f in "$@"; do case "$kind:$f" in --undefined-only:*) printf '%s\\n' '${stillUsed && `U ${stillUsed}`}';; ${symbols.replaceAll('*/old', '--defined-only:*/old')} *wasi-libc-paths.o) printf '0001 T %s\\n' __wasilibc_find_abspath getcwd chdir;; *posix.o) printf '0001 T %s\\n' open stat;; esac; done`,
   );
-  const r = spawnSync('bash', [join(scripts, 'wasi-libc-paths.sh'), join(dir, 'sdk'), 'wasm32-wasip1', join(dir, 'libc.a'), libc, join(dir, 'out')], {
+  const r = spawnSync('bash', [join(scripts, 'wasi-libc-paths.sh'), join(dir, 'sdk'), 'wasm32-wasip1', join(dir, 'libc.a'), libc, join(dir, 'out'), ...flags], {
     encoding: 'utf8',
     env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
   });
   const read = (f) => (existsSync(join(dir, f)) ? readFileSync(join(dir, f), 'utf8') : null);
-  return { status: r.status, out: r.stdout + r.stderr, urls: read('urls'), posix: read('compiled-posix.c'), ar: read('ar'), libc: read('out/libc.a') };
+  return { status: r.status, out: r.stdout + r.stderr, urls: read('urls'), posix: read('compiled-posix.c'), ar: read('ar'), clang: read('clang'), libc: read('out/libc.a') };
 }
 
 test('wasi-libc-paths.sh replaces the four path objects and keeps the lookup error in posix.c', (t) => {
@@ -66,6 +66,21 @@ test('wasi-libc-paths.sh takes posix.c from the source archive when the first ho
   assert.equal(r.status, 0, r.out);
   assert.match(r.urls, /\nhttps:\/\/codeload\.github\.com\/WebAssembly\/wasi-libc\/tar\.gz\/refs\/tags\/wasi-sdk-33\n$/);
   assert.equal(r.posix.match(/errno = ENOENT/g).length, 1);
+});
+
+test('wasi-libc-paths.sh --for-programs builds the variant that follows upstream on other hosts, and nothing else does', (t) => {
+  const variant = /^(?=.* -DWASI_LIBC_PATHS_FOR_PROGRAMS )(?=.*wasi-libc-paths\.c ).*$/m;
+  const programs = patch(t, { flags: ['--for-programs'] });
+  assert.equal(programs.status, 0, programs.out);
+  assert.match(programs.clang, variant);
+  const tools = patch(t);
+  assert.equal(tools.status, 0, tools.out);
+  assert.doesNotMatch(tools.clang, /WASI_LIBC_PATHS_FOR_PROGRAMS/);
+  assert.match(readFileSync(join(scripts, 'wasi-libc-paths.c'), 'utf8'), /#ifdef WASI_LIBC_PATHS_FOR_PROGRAMS/);
+  const typo = patch(t, { flags: ['--for-program'] });
+  assert.equal(typo.status, 2, typo.out);
+  assert.match(typo.out, /^usage: wasi-libc-paths\.sh /m);
+  assert.equal(typo.libc, null);
 });
 
 test('the fake shasum checks only when -c is an argument, not when a folder name has -c in it', (t) => {
@@ -112,4 +127,15 @@ test('only the packages that call wasi-libc-paths.sh rebuild when it or its C fi
   }
   assert.ok(users.includes('wasi-ripgrep'));
   assert.doesNotMatch(readFileSync(join(scripts, 'build-common.sh'), 'utf8'), /wasi-libc-paths/);
+});
+
+test('a package that ships the --for-programs library compares it with the stock one in its build, and rebuilds when the check changes', () => {
+  const ships = readdirSync(join(root, 'packages')).filter((p) => existsSync(join(root, 'packages', p, 'build.sh')) && / --for-programs$/m.test(readFileSync(join(root, 'packages', p, 'build.sh'), 'utf8')));
+  assert.deepEqual(ships, ['wasi-rustc']);
+  for (const name of ships) {
+    const build = readFileSync(join(root, 'packages', name, 'build.sh'), 'utf8');
+    assert.ok(build.indexOf('scripts/wasi-libc-paths-check.mjs') > build.indexOf(' --for-programs'), `${name}: the check runs after the library is built`);
+    const recipe = readFileSync(join(root, 'packages', name, 'recipe.yaml'), 'utf8');
+    for (const input of ['wasi-libc-paths.c', 'wasi-libc-paths-check.mjs', 'wasi-libc-paths-probe.c']) assert.ok(recipe.includes(`\n  - scripts/${input}\n`), `${name}: ${input}`);
+  }
 });

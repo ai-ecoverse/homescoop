@@ -49,3 +49,9 @@ The expected bytes are GNU diffutils 3.12 run on the host as a non-root user, wi
 ## 3.12.0-5: a current Emscripten and libc (2026-12-23)
 
 diffutils is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 3.12.0-4, which fails with `musl-qsort: FAIL bin/diff.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
+
+## 3.12.0-6: file dates in TZ (homescoop#3117; 2026-12-23)
+
+`diff -u` and `diff -c` print each file's date in the time zone that `TZ` names, as GNU diffutils does. Up to 3.12.0-5 they used Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone. diff now links `shims/slicc/em6/slicc_tz.c`, which coreutils has used since 9.12.0-12.
+
+The `cert` job runs `timezone.mjs` on the published 3.12.0-5, which fails with `TZ='Asia/Tokyo' diff -u`, or already at `TZ='UTC' diff -u` in a browser with another time zone. Upstream's `timezone` and `colors` tests fail on 3.12.0-5 too, and pass on 3.12.0-6.

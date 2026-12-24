@@ -134,3 +134,7 @@ relink-check.mjs looked for this run's runtime tarballs only in `$HOMESCOOP_CERT
 ## 7.1.2-38-3: the kits carry wasm-openjpeg 2.5.4-3 (2026-12-23)
 
 relink-check.mjs compares each kit's `libopenjp2.a` with the one in the wasm-openjpeg that recipe.yaml pins. It named 2.5.4-1 itself until now. The published 7.1.2-38-2 kits carry 2.5.4-1's archive, so the check fails on them with `imagemagick: libopenjp2.a differs from @ai-ecoverse/wasm-openjpeg@2.5.4-3`.
+
+## 7.1.2-38-4: the kits need Emscripten 6.0.9 (2026-12-24)
+
+`relink-check.mjs` relinks both kits with plain Emscripten 6.0.9 from the emsdk, as the README says, and not with homescoop's patched tree. Without `--allow-multiple-definition` in `relink.sh` that stops with `duplicate symbol`, because Emscripten's own `libstubs.a` defines the user lookups too. Without `--stack-first`, `scripts/stack-first.mjs` refuses the relinked `magick.wasm`.

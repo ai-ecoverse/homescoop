@@ -20,7 +20,8 @@
     "write errors (homescoop#923, heif-dec-write-errors.patch): heif-convert and heif-dec into a missing directory or onto a directory, PNG and JPEG, exit non-zero with 'could not write image', no trap, no 'Written to' and nothing created; under users enforce a non-root user's write into /etc fails the same way; a good write still exits 0 with 'Written to'. 1.23.6-4 exits 0 (NEGATIVE.md)",
     "1.23.6-7 (homescoop#819): the cert runs with users enforce (cert/meta.json \"users\"); every spec passes as a non-root user and as root under the kernel's credentials",
     "nonroot.mjs (homescoop#1170, #1846): under users enforce, as hana (ctx.addUser), heif-dec and heif-convert decode rainbow-451x461.heic (HEIC, 8 bit), odd-1023x769.heic (HEIC, 16 bit) and gradient-61x47.avif (AVIF, dav1d) from her 0700 home into it and into /tmp: rc 0, 'Written to', no trap, and each PNG has the shape and pixel hash of root's run of the same tool, which equals host libheif 1.23.6's. Another user, ivo, gets rc 10 'Input file does not exist.' for a file in her home, and rc 1 'could not write image' writing into her home or over her PNG in /tmp, which is left as it was; hana can still write over it. 1.23.6-4 exits 0 on ivo's refused write (NEGATIVE.md)",
-    "cert/inputs.mjs (1.23.7-3, homescoop#2810, #3011): heif-dec.wasm and heif-info.wasm have the zlib that recipe.yaml pins and no other, so the linked libpng is built with it too; the notices name that zlib and libpng, and Emscripten 6 or later. NEGATIVE: 1.23.7-2 links zlib 1.3.1"
+    "cert/inputs.mjs (1.23.7-3, homescoop#2810, #3011): heif-dec.wasm and heif-info.wasm have the zlib that recipe.yaml pins and no other, so the linked libpng is built with it too; the notices name that zlib and libpng, and Emscripten 6 or later. NEGATIVE: 1.23.7-2 links zlib 1.3.1",
+    "cert/jpeg.mjs (1.23.7-4): heif-dec.wasm links the wasm-libjpeg-turbo that recipe.yaml pins, and THIRD-PARTY-NOTICES.md names it; heif-convert -q 95 writes JPEGs of three fixtures that the browser decodes to the size and, within a small mean difference, the pixels of the PNG. NEGATIVE: 1.23.7-3 links libjpeg-turbo 3.1.2"
   ],
   "negatives": [
     {
@@ -38,6 +39,14 @@
       ],
       "expect": "bin/heif-dec.wasm and its libpng have the pinned zlib",
       "why": "links zlib 1.3.1"
+    },
+    {
+      "version": "1.23.7-3",
+      "specs": [
+        "jpeg.mjs"
+      ],
+      "expect": "bin/heif-dec.wasm links the pinned libjpeg-turbo",
+      "why": "links libjpeg-turbo 3.1.2"
     }
   ],
   "ci": [

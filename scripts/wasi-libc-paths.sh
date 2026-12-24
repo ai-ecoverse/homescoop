@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
-USAGE="usage: wasi-libc-paths.sh <wasi-sdk dir> <target> <libc.a> <wasi-sdk-N | rust-X.Y.Z> <out dir>"
+USAGE="usage: wasi-libc-paths.sh <wasi-sdk dir> <target> <libc.a> <wasi-sdk-N | rust-X.Y.Z> <out dir> [--for-programs]"
 SDK="${1:?$USAGE}"
 TARGET="${2:?$USAGE}"
 IN="${3:?$USAGE}"
 LIBC="${4:?$USAGE}"
 DEST="${5:?$USAGE}"
+DEFINES=()
+case "${6:-}" in
+  "") ;;
+  --for-programs) DEFINES=(-DWASI_LIBC_PATHS_FOR_PROGRAMS) ;;
+  *) echo "$USAGE" >&2; exit 2 ;;
+esac
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 fail () { echo "wasi-libc-paths: FAIL $*" >&2; exit 1; }
 
@@ -34,7 +40,7 @@ perl -0777 -i -pe '
 FLAGS=(-O2 -Wall -Werror -ffunction-sections -fdata-sections "--target=$TARGET" "--sysroot=$SDK/share/wasi-sysroot"
   "-ffile-prefix-map=$HERE=/homescoop" "-ffile-prefix-map=$TMP=/wasi-libc" "-ffile-prefix-map=$SDK=/wasi-sdk")
 [[ "$TARGET" != *-threads ]] || FLAGS+=(-pthread)
-"$SDK/bin/clang" "${FLAGS[@]}" -Wextra -c "$HERE/wasi-libc-paths.c" -o "$TMP/wasi-libc-paths.o"
+"$SDK/bin/clang" "${FLAGS[@]}" ${DEFINES[@]+"${DEFINES[@]}"} -Wextra -c "$HERE/wasi-libc-paths.c" -o "$TMP/wasi-libc-paths.o"
 "$SDK/bin/clang" "${FLAGS[@]}" -c "$TMP/posix.c" -o "$TMP/posix.o"
 
 MEMBERS=()

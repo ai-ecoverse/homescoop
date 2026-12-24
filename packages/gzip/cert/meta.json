@@ -1,20 +1,40 @@
 {
   "harness": "slicc-kernel",
   "users": "enforce",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.73.3",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.222.6",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-17",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-5"
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "checklist": [
     "gzip / gunzip round trip",
     "zcat",
     "corrupt input rejected",
-    "mtime (slicc-kernel 1.73.3, #441): gzip -k of a 4-byte and a 300 kB file gives the .gz the input's mtime, and gunzip gives the output the .gz's (gzip's fdutimens then fchown on the open output: on 1.73.2 and older the fchown reset the mtime in the browser entry)",
-    "cert/nonroot.mjs (homescoop#1182): as alice in her home, gzip -k and gunzip keep the mtime and give alice the output (stat -c '%Y %U'), and the round trip matches md5sum; gzip -c of root's 0600 file as alice, and as bob gzip -c of alice's 0600 file and gzip / gunzip into her 0755 dir, give 'Permission denied', rc 1, with her files unchanged; root's gzip -k of alice's file gives the .gz alice as owner. --users off fails 16 of its 25 assertions (NEGATIVE.md)"
+    "mtime (slicc-kernel 1.73.3, #441): gzip -k of a 4-byte and a 300 kB file gives the .gz the input's mtime, and gunzip gives the output the .gz's (gzip's fdutimens then fchown on the open output: on 1.73.2 and older the fchown reset the mtime in the browser entry); gzip d/f, gzip -k d/f, gunzip d/f.gz, gzip -r d and gunzip -r d keep it too, which fails on slicc-kernel 1.197.8 to 1.222.5 (slicc-kernel#2904, homescoop#3174)",
+    "cert/nonroot.mjs (homescoop#1182): as alice in her home, gzip -k and gunzip keep the mtime and give alice the output (stat -c '%Y %U'), and the round trip matches md5sum; gzip -c of root's 0600 file as alice, and as bob gzip -c of alice's 0600 file and gzip / gunzip into her 0755 dir, give 'Permission denied', rc 1, with her files unchanged; root's gzip -k of alice's file gives the .gz alice as owner. --users off fails 16 of its 25 assertions (NEGATIVE.md)",
+    "cert/libc.mjs (1.15.0-7): THIRD-PARTY-NOTICES.md names Emscripten 6.0.9, whose libc the package links; gzip -9, -lv, -1 and -d through pipes; gzip -dN restores the name and the time",
+    "cert/timezone.mjs (1.15.0-7): gzip -lv shows the date in TZ, for UTC, Asia/Tokyo, America/New_York and IST-5:30. 1.15.0-6 ignores TZ (NEGATIVE.md)"
+  ],
+  "negatives": [
+    {
+      "version": "1.15.0-6",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "/TZ='(UTC|Asia\\/Tokyo)': /",
+      "why": "1.15.0-6 has Emscripten's localtime(), which ignores TZ"
+    },
+    {
+      "version": "1.15.0-6",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/THIRD-PARTY-NOTICES.md names Emscripten 4\\.0\\.23, not 6\\.0\\.9/",
+      "why": "1.15.0-7 is built with a current Emscripten and libc"
+    }
   ]
 }

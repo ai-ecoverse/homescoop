@@ -6,6 +6,10 @@ GNU awk for slicc.
 pnpm add -g @ai-ecoverse/wasm-gawk
 ```
 
+Since 5.4.2-3 `strftime()` and `mktime()` follow `TZ`:
+`TZ=Asia/Tokyo gawk 'BEGIN { print strftime("%T %Z") }'`. Older versions use the
+browser's zone.
+
 ## Not built: extensions and -M (homescoop#681)
 
 gawk is configured with `--disable-extensions --disable-mpfr`, so none of the bundled extensions load:

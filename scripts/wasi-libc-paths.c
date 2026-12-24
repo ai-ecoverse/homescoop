@@ -35,6 +35,12 @@ static _Atomic _Bool populated;
 static preopen *table;
 static size_t count, capacity;
 
+#ifdef WASI_LIBC_PATHS_FOR_PROGRAMS
+static bool keep_slash;
+#else
+static const bool keep_slash = true;
+#endif
+
 static bool cwd_known;
 static char *cwd;
 
@@ -46,6 +52,15 @@ static const char *skip_dots(const char *path) {
     else return path;
   }
 }
+
+#ifdef WASI_LIBC_PATHS_FOR_PROGRAMS
+static const char *skip_one_dot(const char *path) {
+  if (path[0] != '.' || (path[1] && path[1] != '/')) return path;
+  return path + (path[1] ? 2 : 1);
+}
+#else
+#define skip_one_dot(path) (path)
+#endif
 
 static int add(int fd, const char *name) {
   if (count == capacity) {
@@ -62,6 +77,20 @@ static int add(int fd, const char *name) {
   table[count++] = (preopen){prefix, len, fd, name[0] == '/'};
   return 0;
 }
+
+#ifdef WASI_LIBC_PATHS_FOR_PROGRAMS
+static void choose_rules(void) {
+  bool root = false;
+  keep_slash = false;
+  for (size_t i = 0; i < count; i++) {
+    if (table[i].len) continue;
+    root |= table[i].absolute;
+    keep_slash = root && !table[i].absolute;
+  }
+}
+#else
+static void choose_rules(void) {}
+#endif
 
 void __wasilibc_populate_preopens(void) {
   if (populated) return;
@@ -84,6 +113,7 @@ void __wasilibc_populate_preopens(void) {
     if (add((int)fd, name)) _Exit(EX_SOFTWARE);
     free(name);
   }
+  choose_rules();
   populated = true;
   UNLOCK(table_lock);
 }
@@ -127,17 +157,18 @@ static const preopen *longest(const char *path, bool absolute) {
   const preopen *best = NULL;
   for (size_t i = count; i > 0; i--) {
     const preopen *p = &table[i - 1];
-    if (p->absolute != absolute || (best && p->len <= best->len)) continue;
+    if ((keep_slash && p->absolute != absolute) || (best && p->len <= best->len)) continue;
     if (p->len && (strncmp(path, p->prefix, p->len) || (path[p->len] && path[p->len] != '/'))) continue;
-    if (p->len && climbs_out(path + p->len)) continue;
+    if (keep_slash && p->len && climbs_out(path + p->len)) continue;
     best = p;
   }
   return best;
 }
 
-static bool any_relative(void) {
+static bool cwd_unnamed(void) {
   bool found = false;
   __wasilibc_populate_preopens();
+  if (!keep_slash) return false;
   LOCK(table_lock);
   for (size_t i = 0; i < count; i++) found |= !table[i].absolute;
   UNLOCK(table_lock);
@@ -147,13 +178,13 @@ static bool any_relative(void) {
 int __wasilibc_find_abspath(const char *path, const char **abs_prefix, const char **relative_path) {
   __wasilibc_populate_preopens();
   bool absolute = path[0] == '/';
-  const char *name = skip_dots(path);
-  while (absolute && is_up(name, strcspn(name, "/"))) name = skip_dots(name + 2);
+  const char *name = keep_slash ? skip_dots(path) : path + strspn(path, "/");
+  while (keep_slash && absolute && is_up(name, strcspn(name, "/"))) name = skip_dots(name + 2);
   LOCK(table_lock);
   const preopen *p = longest(name, absolute);
   if (!p) {
     UNLOCK(table_lock);
-    errno = ENOTCAPABLE;
+    errno = keep_slash ? ENOTCAPABLE : ENOENT;
     return -1;
   }
   int fd = p->fd;
@@ -178,13 +209,13 @@ static char *join(const char *dir, const char *name) {
 
 static char *from_cwd(const char *path) {
   if (path[0] == '/') return strdup(path);
-  bool relative = any_relative();
+  bool unnamed = cwd_unnamed();
   LOCK(cwd_lock);
   if (!cwd_known) {
     cwd_known = true;
-    if (!relative) cwd = strdup("/");
+    if (!unnamed) cwd = strdup("/");
   }
-  char *out = join(cwd ? cwd : "", skip_dots(path));
+  char *out = join(cwd ? cwd : "", keep_slash ? skip_dots(path) : skip_one_dot(path));
   UNLOCK(cwd_lock);
   return out;
 }
@@ -239,13 +270,28 @@ static void tidy(char *path) {
   *out = 0;
 }
 
+#ifdef WASI_LIBC_PATHS_FOR_PROGRAMS
+static void settle_rules(void) { __wasilibc_populate_preopens(); }
+
+static char *below_preopen(const char *prefix, const char *rel) {
+  char *dir = join("/", prefix);
+  char *out = dir ? join(dir, strcmp(rel, ".") ? rel : "") : NULL;
+  free(dir);
+  return out;
+}
+#else
+#define below_preopen(prefix, rel) NULL
+static void settle_rules(void) {}
+#endif
+
 int chdir(const char *path) {
+  settle_rules();
   char *full = from_cwd(path);
   if (!full) {
     errno = ENOMEM;
     return -1;
   }
-  tidy(full);
+  if (keep_slash) tidy(full);
   struct stat st;
   const char *prefix, *rel;
   int fd = __wasilibc_find_abspath(full, &prefix, &rel);
@@ -254,6 +300,15 @@ int chdir(const char *path) {
     errno = ENOTDIR;
     err = -1;
   }
+  if (!err && !keep_slash) {
+    char *kept = below_preopen(prefix, rel);
+    free(full);
+    full = kept;
+    if (!full) {
+      errno = ENOMEM;
+      return -1;
+    }
+  }
   if (err) {
     free(full);
     return -1;
@@ -261,6 +316,7 @@ int chdir(const char *path) {
   LOCK(cwd_lock);
   char *old = cwd;
   cwd = full;
+  if (!keep_slash) cwd_known = true;
   UNLOCK(cwd_lock);
   free(old);
   return 0;
@@ -364,7 +420,7 @@ char *getcwd(char *buf, size_t size) {
   size_t len = strlen(at) + 1;
   if (size < len) {
     free(at);
-    errno = size ? ERANGE : EINVAL;
+    errno = size || !keep_slash ? ERANGE : EINVAL;
     return NULL;
   }
   memcpy(buf, at, len);

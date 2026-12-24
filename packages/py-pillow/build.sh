@@ -81,7 +81,7 @@ CMAKE_WASIX=(-G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_SYSTEM_NAME=WASI -DCMAK
   -DCMAKE_C_FLAGS="-O2 -fPIC -fvisibility=default -matomics -mbulk-memory -mmutable-globals -pthread -ffile-prefix-map=$B=."
   -DCMAKE_TRY_COMPILE_TARGET_TYPE=STATIC_LIBRARY)
 
-echo "== py-pillow: libjpeg-turbo 3.2.1 (static, PIC)"
+echo "== py-pillow: libjpeg-turbo 3.2.2 (static, PIC)"
 fetch_src libjpeg_turbo
 JT="$B/libjpeg-turbo"
 rm -rf "$JT" && mkdir -p "$JT/src"
@@ -181,8 +181,8 @@ rows.append(f"{di}/RECORD,,")
 open(os.path.join(site, di, "RECORD"), "w").write("\n".join(rows) + "\n")
 PY
 cp "$SRC/LICENSE" "$DEST/LICENSE"
-WORK="$B" homescoop_notices_begin "The side modules link these libraries statically: libjpeg-turbo 3.2.1 into PIL/_imaging and FreeType 2.15.0 into PIL/_imagingft. zlib is python.wasm's (@ai-ecoverse/wasix-python), and Pillow's own licence is LICENSE."
-WORK="$B" homescoop_notice "libjpeg-turbo 3.2.1 (IJG, BSD-3-Clause, Zlib)" "$JT/src/LICENSE.md" - "$JT/src/README.ijg" -
+WORK="$B" homescoop_notices_begin "The side modules link these libraries statically: libjpeg-turbo 3.2.2 into PIL/_imaging and FreeType 2.15.0 into PIL/_imagingft. zlib is python.wasm's (@ai-ecoverse/wasix-python), and Pillow's own licence is LICENSE."
+WORK="$B" homescoop_notice "libjpeg-turbo 3.2.2 (IJG, BSD-3-Clause, Zlib)" "$JT/src/LICENSE.md" - "$JT/src/README.ijg" -
 WORK="$B" homescoop_notice "FreeType 2.15.0 (FreeType License, FTL)" "$FT/src/LICENSE.TXT" - "$FT/src/docs/FTL.TXT" -
 homescoop_compile_pyc "$SITE"
 node "$ROOT/packages/py-kiwisolver/test/wasm-call-signatures.mjs" "$SITE"/PIL/*"$EXT"

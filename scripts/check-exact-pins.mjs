@@ -84,6 +84,8 @@ export function seriesRange(spec) {
   return { floor: first.floor, last: `${x}.${y}.${SERIES_LAST}`, below: `${x}.${y}.${SERIES_LAST + 1}`, lines: spec.split(' || ') };
 }
 
+export const NUMPY = '@ai-ecoverse/py-numpy';
+
 export const TZDATA = '@ai-ecoverse/py-tzdata';
 export const TZDATA_PER_YEAR = 15;
 
@@ -151,6 +153,7 @@ export function rangeAllowed(pkg, field, dep, spec) {
   if (field !== 'dependencies' || typeof pkg.name !== 'string') return false;
   const takesPython = pkg.name.startsWith(PY_SCOPE) || PYTHON_CONSUMERS.has(pkg.name);
   if (dep === PYTHON && takesPython && seriesRange(spec)) return true;
+  if (dep === NUMPY && pkg.name.startsWith(PY_SCOPE) && seriesRange(spec)) return true;
   if (dep === TZDATA && pkg.name.startsWith(PY_SCOPE) && tzdataRange(spec)) return true;
   if (dep === PERL && PERL_CONSUMERS.has(pkg.name) && perlRange(spec)) return true;
   if (pythonRange(spec) === null) return false;

@@ -56,6 +56,13 @@
     "reason": "A limit of chroot --userspec from 2016 that Debian rates unimportant. NVD's record names no version, so it matches every one."
   },
   {
+    "package": "coreutils",
+    "component": "https://git.savannah.gnu.org/git/coreutils.git",
+    "version": "9.12",
+    "advisories": ["CVE-2026-56391"],
+    "reason": "Fixed in 9.12: its NEWS says that uniq -w no longer overruns the read buffer. The record was written for 9.11 and names only the commit."
+  },
+  {
     "package": "wasix-openssh",
     "component": "openssh",
     "version": "10.6p2",
@@ -72,7 +79,7 @@
   {
     "package": "wasix-php",
     "component": "php/php-src",
-    "version": "8.5.13",
+    "version": "8.5.14",
     "advisories": ["CVE-2007-3205"],
     "reason": "parse_str without a second argument, which PHP 8 no longer has. NVD's record names no version, so it matches every one."
   },
@@ -171,7 +178,7 @@
     "package": "wasix-php",
     "component": "GNOME/libxml2",
     "version": "2.15.4",
-    "advisories": ["CVE-2026-137067", "CVE-2026-137068", "CVE-2026-137069", "CVE-2026-137072", "CVE-2026-137073", "CVE-2026-137075", "CVE-2026-137082", "CVE-2026-156182"],
+    "advisories": ["CVE-2026-137067", "CVE-2026-137068", "CVE-2026-137069", "CVE-2026-137072", "CVE-2026-137073", "CVE-2026-137074", "CVE-2026-137075", "CVE-2026-137082", "CVE-2026-156182"],
     "reason": "PHP doesn't make the calls that these need: it never reuses an xmlTextReader or a parser context, and doesn't use xmlReaderNewWalker, xmlTextReaderCurrentDoc, xmlBufferAddHead or XML_PARSE_SAX1. Its schema validation doesn't build the expressions that CVE-2026-156182 is about."
   },
   {
@@ -180,5 +187,89 @@
     "version": "1.0.8",
     "advisories": ["CVE-2026-42250"],
     "reason": "Only in the program bzip2recover. Python links the library and doesn't build that program."
+  },
+  {
+    "package": "file",
+    "component": "https://sourceware.org/git/bzip2.git",
+    "version": "1.0.8",
+    "advisories": ["CVE-2026-42250"],
+    "reason": "Only in the program bzip2recover. file links the library, and doesn't have that program."
+  },
+  {
+    "package": "git",
+    "component": "git/git",
+    "version": "2.56.1",
+    "advisories": ["CVE-2024-52005"],
+    "reason": "Fixed in 2.55.0, which masks control characters in messages from the remote (sideband.allowControlCharacters). The record names no version with the fix."
+  },
+  {
+    "package": "libpng",
+    "component": "pnggroup/libpng",
+    "version": "1.6.59",
+    "advisories": ["CVE-2026-3713"],
+    "reason": "In contrib/pngminus/pnm2png.c, an example program that we don't build."
+  },
+  {
+    "package": "poppler",
+    "component": "poppler/poppler",
+    "version": "26.12.0",
+    "advisories": ["CVE-2025-50422", "CVE-2026-131844", "CVE-2026-131845", "CVE-2026-131847"],
+    "reason": "They need cairo, libcurl or signing with NSS or GPGME, and build.sh turns all of these off. pdfsig isn't built either."
+  },
+  {
+    "package": "util-linux",
+    "component": "util-linux/util-linux",
+    "version": "2.42.4",
+    "advisories": ["CVE-2026-53613"],
+    "reason": "In mount, which this package doesn't build."
+  },
+  {
+    "package": "cmake",
+    "component": "madler/zlib",
+    "version": "1.3.1",
+    "advisories": ["CVE-2026-22184"],
+    "reason": "In contrib/untgz, an example program that we don't build."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "llvm/llvm-project",
+    "version": "21.1.8",
+    "advisories": ["CVE-2026-13573", "CVE-2026-13574"],
+    "reason": "Need crafted LLVM bitcode or IR as input. LLVM says that this is outside what it treats as a security problem, and doubts both reports."
+  },
+  {
+    "package": "wasi-ntfy",
+    "component": "binwiederhier/ntfy",
+    "version": "2.38.4",
+    "advisories": ["GHSA-p5hf-29w6-882v", "GHSA-c2h8-3v6x-r22r"],
+    "reason": "Both are in the ntfy server: changing the account's e-mail address, and message templates. We build the client only (-tags noserver)."
+  },
+  {
+    "package": "wasix-ruby",
+    "component": "ruby",
+    "version": "3.4.13",
+    "advisories": ["GHSA-34m4-m9fh-gqp5", "GHSA-7x2q-68qv-6p8x", "GHSA-87fm-7w84-j2px", "GHSA-wpqw-5qxg-m68r", "GHSA-3p8q-wmhx-vm2w", "GHSA-7whj-cfh7-xgm4", "GHSA-pvgc-g7gj-pv6h"],
+    "reason": "The notes of Ruby 4.0.10 name them. 3.4.13 came out the same day with the same fixes for Regexp and for case conversion of strings; its own notes don't give the numbers."
+  },
+  {
+    "package": "wasix-ruby",
+    "component": "ruby",
+    "version": "3.4.13",
+    "advisories": ["CVE-2026-41316"],
+    "reason": "Fixed in erb 4.0.4.1, which Ruby 3.4.13 brings."
+  },
+  {
+    "package": "wasix-ruby",
+    "component": "ruby",
+    "version": "3.4.13",
+    "advisories": ["CVE-2026-33210"],
+    "reason": "In json since 2.14.0. Ruby 3.4.13 brings json 2.9.1."
+  },
+  {
+    "package": "xxd",
+    "component": "vim/vim",
+    "version": "9.2.1536",
+    "advisories": ["CVE-2026-154491", "CVE-2026-155333", "CVE-2026-155334", "CVE-2026-155335", "CVE-2026-155336", "CVE-2026-155337"],
+    "reason": "All six are in vim itself: its spell files, its terminal, and the scripts for C completion, file types and netrw. We build only xxd, and none of the fixes touches it."
   }
 ]
