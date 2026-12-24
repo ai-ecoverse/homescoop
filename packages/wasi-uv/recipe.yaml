@@ -259,3 +259,13 @@ about:
     (homescoop#2991), and it links ncurses 6.6 on wasix-sysroot -49. The
     floor stays >= 1.195.29. The README's install line names no version. A
     rebuild; uv.wasm's source and Cargo.lock are as in 0.13.16-1.
+    0.13.17-1: uv 0.13.17 on Rust 1.100.1, whose libc is wasi-sdk-34's.
+    0003 has uv-tool-commands' new use line as context and covers the two
+    new unix choices in uv-python-discovery's project_environment.rs: the
+    cache's link to a project's environment (preview feature
+    centralized-project-envs) is a symlink on WASI too. rust/0001 is
+    rebased onto std's reformatted sys/paths/mod.rs. lock.json, the crate
+    patches and the other patches are unchanged. cert/centralized.mjs is
+    new; cert/redirect.mjs, redirect-symlink.mjs and refusals.mjs have
+    0.13.17's changes. wasix-python 3.15.3-9 and engines.slicc-kernel
+    >= 1.195.29 stay.
