@@ -112,8 +112,11 @@ ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/includ
 : "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
 homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
   "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
-homescoop_notice "libjpeg-turbo 3.1.2 (@ai-ecoverse/wasm-libjpeg-turbo)" \
-  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/LICENSE.md 2189dc45a8fe96204069f8124caa53a148dfdc193f50f584c6ca7849a6072872 \
-  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/README.ijg 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
+JPEG_VER="$(sed -n 's/^#define LIBJPEG_TURBO_VERSION  *\([0-9.]*\)$/\1/p' "$PREFIX/include/jconfig.h")"
+: "${JPEG_VER:?no LIBJPEG_TURBO_VERSION in $PREFIX/include/jconfig.h}"
+JPEG_RAW="https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/$JPEG_VER"
+homescoop_notice "libjpeg-turbo $JPEG_VER (@ai-ecoverse/wasm-libjpeg-turbo)" \
+  "$JPEG_RAW/LICENSE.md" ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579 \
+  "$JPEG_RAW/README.ijg" 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
 homescoop_notice_emscripten
 echo "== qpdf: staged → $HOMESCOOP_PKG/package ($VERSION)"
