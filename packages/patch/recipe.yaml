@@ -8,6 +8,12 @@ summary: "GNU patch for slicc"
 source:
   url: "https://mirrors.kernel.org/gnu/patch/patch-{{version}}.tar.xz"
   sha256: "3240c7959c5347c8ed347e3c4201c0337bf4240d5cf09d68889e58eeaba30e17"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []
