@@ -1,0 +1,40 @@
+--- a/utils/pdfdetach.cc
++++ b/utils/pdfdetach.cc
+@@ -102,6 +102,19 @@
+     return res;
+ }
+ 
++// whether file is below base, once the links that exist are followed
++static bool isInside(const std::filesystem::path &base, const std::filesystem::path &file)
++{
++    std::error_code ec1, ec2;
++    const std::filesystem::path realBase = std::filesystem::weakly_canonical(std::filesystem::absolute(base), ec1);
++    const std::filesystem::path realFile = std::filesystem::weakly_canonical(std::filesystem::absolute(file), ec2);
++    if (ec1 || ec2 || std::filesystem::is_symlink(std::filesystem::symlink_status(realFile, ec1))) {
++        return false;
++    }
++    const std::filesystem::path relative = realFile.lexically_relative(realBase);
++    return !relative.empty() && relative != "." && *relative.begin() != "..";
++}
++
+ int main(int argc, char *argv[])
+ {
+     std::unique_ptr<PDFDoc> doc;
+@@ -221,7 +234,7 @@
+             std::filesystem::path filePath = basePath;
+             filePath = filePath.append(currentFileName).lexically_normal();
+ 
+-            if (!filePath.generic_string().starts_with(basePath.generic_string())) {
++            if (!isInside(basePath, filePath)) {
+                 error(errIO, -1, "Preventing directory traversal");
+                 return 3;
+             }
+@@ -276,7 +289,7 @@
+             std::filesystem::path filePath = basePath;
+             filePath = filePath.append(targetPath).lexically_normal();
+ 
+-            if (!filePath.generic_string().starts_with(basePath.generic_string())) {
++            if (!isInside(basePath, filePath)) {
+                 error(errIO, -1, "Preventing directory traversal");
+                 return 3;
+             }

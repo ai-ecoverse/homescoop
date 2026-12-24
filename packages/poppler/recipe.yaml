@@ -45,4 +45,7 @@ about:
     26.12.0-2 links wasm-openjpeg 2.5.4-3, which has the fixes for
     CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63, and
     wasm-zlib 1.4.0-1. 26.12.0-3 links FreeType 2.15.0 (CVE-2026-95512),
-    libjpeg-turbo 3.2.1 (CVE-2026-75466) and Little CMS 2.20.
+    libjpeg-turbo 3.2.1 and Little CMS 2.20. 26.12.0-4 fixes
+    CVE-2026-131842, CVE-2026-131843, CVE-2026-131846, CVE-2026-158800 and
+    CVE-2026-158801, which upstream has open: pdfdetach-inside.patch,
+    pdftohtml-escape.patch and splash-devicen-row.patch.
