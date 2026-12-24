@@ -9,7 +9,7 @@ wasi-rustc's. Cargo is then built for wasm32-wasip1-threads with stage0's
 cargo, `--locked --offline` against the tarball's `vendor/`.
 
 - `patches/cargo.patch` is applied, and `wasix-command/` (the WASIX Command bridge) is added.
-- `git2`, `home`, `filetime`, `tar` and `jobserver` come from the tarball's
+- `git2`, `home`, `filetime`, `tar`, `jobserver` and `memmap2` come from the tarball's
   `vendor/` with one small WASI patch each (`patches/<name>.patch`,
   `[patch.crates-io]` in cargo.patch).
 - libgit2 builds with the headers in `wasi-compat/`. Cargo uses it only for
