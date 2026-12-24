@@ -63,6 +63,8 @@ With `0003`, `--exec-after-listen` exits non-zero before it listens, and `-x` sc
 
 Without WASIX epoll and eventfd (slicc-kernel#674, in 1.95.0), every invocation, `--version` included, aborts with `Failed building the Runtime: Os { code: 52, kind: Unsupported, message: "Function not implemented" }`. Hence `engines.slicc-kernel >=1.95.0`.
 
+4.0.0-alpha3-9.1 raises the floor to 1.195.29, for wasix-sysroot -49.
+
 ## The specs aren't vacuous
 
 - `version.mjs`: the exact version line, plus the installed notices' tokio, rustls, ring, webpki-roots, patched mio, wasix-org Rust std and wasix-sysroot sections.
@@ -127,3 +129,7 @@ Checked against OSV on 2026-12-22, for all 202 packages in `Cargo.lock`.
 - **tokio 1.47.0+wasix.1** (RUSTSEC-2026-0386, `AsyncFd::new` and its variants): not reachable. websocat uses `AsyncFd` only for `async-fd:` and `open-fd:`, in `unix2.rs`, which is `cfg(unix)`; so is tokio's `AsyncFd` itself. The WASIX target isn't `unix`, and both specifiers exit 1 with `Function not found: async_fd`. No WASIX fork of tokio is newer.
 - **lru 0.16.4** (RUSTSEC-2026-0253, `pop()` with a key whose `Drop` panics): not reachable. Only websocat's `udp-server:` uses it, with `SocketAddr` keys, which have no `Drop`. The fix is in 0.18.2, which websocat's `lru = "0.16.0"` doesn't accept.
 - **openssl 0.10.72+wasix.1** and **rustix 1.1.5+wasix.1**: never compiled. both come with websocat's `ssl` feature (native-tls), which is off. The WASIX registry has no newer fork of either.
+
+## 4.0.0-alpha3-9.1: a sized heap (homescoop#1882, 2026-12-23)
+
+wasix-sysroot -34 → -49, whose malloc uses the initial memory, and 64 MiB of it. The published 4.0.0-alpha3-9 fails `stress.mjs`: its server has 1,728 KiB (`negatives` in `meta.json`). The same build without the initial heap peaked at 50 MiB in the clients of 12 rounds in CI.
