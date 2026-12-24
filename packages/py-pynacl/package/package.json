@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/py-pynacl",
-  "version": "1.6.2-2",
+  "version": "1.6.2-3",
   "description": "PyNaCl, Python bindings to libsodium (public-key and secret-key boxes, sealed boxes, signing, password hashing).",
   "license": "Apache-2.0",
   "repository": {

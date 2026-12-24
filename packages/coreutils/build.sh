@@ -6,6 +6,7 @@ export HOMESCOOP_ROOT="$ROOT"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe coreutils
 source "$ROOT/scripts/emscripten-6-env.sh" coreutils "$WORK/coreutils-em"
+export HOMESCOOP_GNU_CLI_SHIMS="$ROOT/shims/slicc/em6/slicc_tz.c"
 # shellcheck source=../../scripts/build-gnu-cli.sh
 source "$ROOT/scripts/build-gnu-cli.sh"
 for check in musl-qsort stack-first; do
