@@ -554,6 +554,17 @@ does, in three places, because each misses some: OSV, NVD, and Debian's
 security tracker, which also counts what a program bundles. It names the newest release of our own series that
 has the fix, even when a newer series is out.
 
+OSV's records need some reading, so the audit fetches every record of a repository and
+applies the version ranges itself:
+
+- **"Last affected" without a fix** means the newest version on the day someone wrote the
+  record. So a newer version of ours counts as affected until a source names a fix.
+  poppler 26.12.0 had CVE-2026-131843, and OSV said "26.11.0". This doesn't apply when a
+  newer version was already out that day, or when the record is over two years old.
+- **"The sources disagree"** means that OSV names a commit as the fix which is older than a
+  version the same record calls affected. Read upstream's issue to find out who is right.
+  Often it is the commit of an earlier, incomplete fix.
+
 **Our own libraries.** qpdf links `@ai-ecoverse/wasm-libjpeg-turbo` at the version its
 `recipe.yaml` names, so a fix in the library reaches qpdf only when that pin moves. Renovate
 doesn't move these pins, and the library's own recipe is up to date. So the audit also asks about

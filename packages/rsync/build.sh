@@ -5,6 +5,8 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe rsync
+source "$ROOT/scripts/emscripten-6-env.sh" rsync "$WORK/rsync-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 TB="$WORK/rsync-$VERSION.tar.gz"
 SRC="$WORK/rsync-$VERSION"
@@ -61,6 +63,8 @@ if [[ ! -f "$SRC/rsync.wasm" || -n "${FORCE:-}" ]]; then
 fi
 test -f "$SRC/rsync.wasm"
 homescoop_stage_cli "$SRC" rsync
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG/package/bin/rsync.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC"/COPYING
 homescoop_notices_begin "The rsync wasm module statically links the following."
 # zlib's licence is the opening comment of zlib.h.
