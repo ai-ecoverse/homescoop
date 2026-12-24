@@ -112,7 +112,8 @@ for key in libgit2_sys libz_sys serde_json url form_urlencoded; do
   printf '{"files":{},"package":"%s"}\n' "${!sha}" > "$SRC/vendor/$crate/.cargo-checksum.json"
 done
 mkdir -p "$CARGO_SRC/slicc"
-for spec in git2:0.21.0 home:0.5.12 filetime:0.2.29 tar:0.4.46 jobserver:0.1.34 memmap2:0.9.11; do
+PATCHED=(git2:0.21.0 home:0.5.12 filetime:0.2.29 tar:0.4.46 jobserver:0.1.34 memmap2:0.9.11)
+for spec in "${PATCHED[@]}"; do
   name=${spec%%:*}
   ver=${spec##*:}
   cp -R "$SRC/vendor/$name-$ver" "$CARGO_SRC/slicc/$name"
@@ -127,6 +128,9 @@ unzip -q -o -j "$PKG_WORK/sqlite.zip" '*/sqlite3.c' '*/sqlite3.h' '*/sqlite3ext.
 (cd "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3" && patch -p1 < "$ROOT/packages/sqlite3/fts5-cve-fixes.patch")
 SQLITE_ID="$(sed -n 's/^#define SQLITE_SOURCE_ID *"\(.*\)"$/\1/p' "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3/sqlite3.h")"
 test -n "$SQLITE_ID"
+sed -n '1,/^\*\*\*\*/p' "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3/sqlite3.h" > "$PKG_WORK/sqlite-blessing.txt"
+grep -q 'disclaims copyright' "$PKG_WORK/sqlite-blessing.txt"
+LIBGIT2_CRATE="$(basename "$LIBGIT2_SYS_URL" .crate)" LIBZ_CRATE="$(basename "$LIBZ_SYS_URL" .crate)"
 
 builtins=$(find "$WASI_SDK_PATH/lib/clang" \( -path '*/wasm32-unknown-wasip1-threads/libclang_rt.builtins.a' -o -name libclang_rt.builtins-wasm32.a \) -print -quit)
 test -f "$builtins"
@@ -157,4 +161,18 @@ if strings "$DEST/bin/cargo.wasm" | grep -E "$PKG_WORK|/home/runner/" >/dev/null
   exit 1
 fi
 shasum -a 256 "$DEST/bin/cargo.wasm"
+
+homescoop_notices_begin "cargo.wasm (Cargo $VERSION, MIT OR Apache-2.0, see LICENSE, with homescoop's patches; homescoop's wasix-command, MIT OR Apache-2.0) statically links these crates, libgit2, zlib, SQLite, Rust's standard library and wasi-libc (with homescoop's path lookup)."
+NOTICES_CARGO=(env RUSTC_BOOTSTRAP=1 "$STAGE0_CARGO")
+HOMESCOOP_CARGO=NOTICES_CARGO homescoop_notice_rust "$CARGO_SRC" "$TARGET" "$RUST" --root cargo -- --offline --no-default-features
+for spec in "${PATCHED[@]}"; do
+  dir="$CARGO_SRC/slicc/${spec%%:*}"
+  homescoop_notice "${spec%%:*} ${spec##*:} (MIT OR Apache-2.0), with homescoop's patch" "$dir/LICENSE-MIT" - "$dir/LICENSE-APACHE" -
+done
+homescoop_notice "libgit2-sys: libgit2 and the code it bundles (GPL-2.0-only WITH the libgit2 linking exception)" "$SRC/vendor/$LIBGIT2_CRATE/libgit2/COPYING" -
+homescoop_notice "libz-sys: zlib (Zlib)" "$SRC/vendor/$LIBZ_CRATE/src/zlib/LICENSE" -
+homescoop_notice "serde_json, url and form_urlencoded: newer releases than Rust $RUST's lock file names; their licences are above"
+homescoop_notice "libsqlite3-sys 0.38.1 (MIT)" "$CARGO_SRC/slicc/libsqlite3-sys/LICENSE" -
+homescoop_notice "SQLite (public domain; $SQLITE_ID), with homescoop's patch" "$PKG_WORK/sqlite-blessing.txt" -
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)" "$ROOT/LICENSE" -
 echo "OK wasi-cargo $VERSION → $DEST"

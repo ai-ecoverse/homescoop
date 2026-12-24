@@ -78,10 +78,17 @@ export default async function (ctx) {
   await ok('wasm-git packs a repository with 48 MiB of random data in its history', 'mkdir data && head -c 50331648 /dev/urandom > data/big && git add data && git commit -q -m big && git rm -rq data && git commit -q -m small && git gc -q --prune=now && test $(stat -c %s .git/objects/pack/*.pack) -gt 50000000', `${H}/own`);
   await check('a 48 MiB pack from wasm-git', 'own');
 
-  let r = await ok('no repository: cargo package', 'cargo package --offline', `${H}/none`);
+  let r = await ok('an executable file in git', 'git checkout -q -- src/main.rs && echo "echo hi" > run.sh && chmod +x run.sh && git add run.sh && git commit -q -m run && git ls-files -s run.sh', `${H}/own`);
+  assert.match(r.stdout, /^100755 /, out(r));
+  r = await ok('cargo package: an executable file is no change', 'cargo package --list --offline', `${H}/own`);
+  assert.equal(r.stdout, PACKED.replace('src/', 'run.sh\nsrc/'), out(r));
+  r = await sh('echo "echo ho" >> run.sh; cargo package --list --offline', `${H}/own`);
+  assert.equal(r.status, 101, out(r));
+  assert.match(r.stderr, /1 files in the working directory contain changes that were not yet committed into git:\s+run\.sh/, `a changed executable file is one: ${out(r)}`);
+  r = await ok('no repository: cargo package', 'cargo package --offline', `${H}/none`);
   assert.ok(unpack(Buffer.from(await readBytes(`${H}/none/target/package/kept-0.1.0.crate`)))['kept-0.1.0/Cargo.toml'], out(r));
   r = await sh('cargo fix --offline', `${H}/own`);
   assert.equal(r.status, 101, out(r));
   assert.match(r.stderr, /cargo fix isn't available in slicc: it needs a local network port/, `cargo fix says why it stops: ${out(r)}`);
-  console.log('git: builds with a build.rs, cargo package and its check for uncommitted changes, in a repository packed by real git, a loose one and one with a 48 MiB pack from wasm-git; cargo package without a repository; the message of cargo fix');
+  console.log('git: builds with a build.rs, cargo package and its check for uncommitted changes, in a repository packed by real git, a loose one and one with a 48 MiB pack from wasm-git; cargo package without a repository; the message of cargo fix; a committed executable file');
 }

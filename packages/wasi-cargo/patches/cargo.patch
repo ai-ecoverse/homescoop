@@ -612,6 +612,44 @@ index 90aeb7a..ffd6871 100644
      check_version_control(gctx, opts)?;
  
      let mut target_data =
+diff --git a/src/ops/cargo_package/vcs.rs b/src/ops/cargo_package/vcs.rs
+index 9147d59..121af53 100644
+--- a/src/ops/cargo_package/vcs.rs
++++ b/src/ops/cargo_package/vcs.rs
+@@ -202,6 +202,7 @@ fn git(
+         // but might trigger creating many threads.
+         config.set_value(&gix::config::tree::Index::THREADS, "false")?;
+     }
++    ignore_file_mode_on_wasi(repo)?;
+     // This is a collection of any dirty or untracked files. This covers:
+     // - new/modified/deleted/renamed/type change (index or worktree)
+     // - untracked files (which are "new" worktree files)
+@@ -332,6 +333,15 @@ fn collect_statuses(
+     Ok(())
+ }
+ 
++/// WASI doesn't say whether a file is executable, so a mode is no change there.
++fn ignore_file_mode_on_wasi(repo: &mut gix::Repository) -> CargoResult<()> {
++    if cfg!(target_os = "wasi") {
++        repo.config_snapshot_mut()
++            .set_value(&gix::config::tree::Core::FILE_MODE, "false")?;
++    }
++    Ok(())
++}
++
+ /// Helper to collect dirty statuses while recursing into submodules.
+ fn status_submodules(repo: &gix::Repository, dirty_files: &mut Vec<PathBuf>) -> CargoResult<()> {
+     let Some(submodules) = repo.submodules()? else {
+@@ -340,7 +350,8 @@ fn status_submodules(repo: &gix::Repository, dirty_files: &mut Vec<PathBuf>) ->
+     for submodule in submodules {
+         // Ignore submodules that don't open, they are probably not initialized.
+         // If its files are required, then the verification step should fail.
+-        if let Some(sub_repo) = submodule.open()? {
++        if let Some(mut sub_repo) = submodule.open()? {
++            ignore_file_mode_on_wasi(&mut sub_repo)?;
+             let Some(workdir) = sub_repo.workdir() else {
+                 continue;
+             };
 diff --git a/src/sources/git/oxide.rs b/src/sources/git/oxide.rs
 index 2bc4abf..c4c12c1 100644
 --- a/src/sources/git/oxide.rs

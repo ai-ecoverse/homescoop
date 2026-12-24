@@ -63,12 +63,13 @@ about:
     (scripts/wasi-libc-paths.sh). "preopenRoot": true lets cargo open files
     in / by name; the first kernel floor is 1.195.3, which applies it to a
     wasm started by its path, as bin/cargo does.
-    0.101.0-2: newer C libraries and crates than the lock file of Rust
+    0.101.0-3: newer C libraries and crates than the lock file of Rust
     1.100.1 has. sources pins libgit2-sys (libgit2 1.9.8), libz-sys (zlib
     1.4), serde_json, url and form_urlencoded; build.sh adds them to vendor/.
     libsqlite3-sys stays at 0.38.1, which rusqlite 0.40 needs, and compiles
     SQLite 3.55.0's own amalgamation with wasm-sqlite3's
     fts5-cve-fixes.patch.
-    0.101.0-3: cargo reads git repositories (homescoop#3227): memmap2.patch
+    It reads git repositories (homescoop#3227): memmap2.patch
     reads a file instead of mapping it. cargo package writes its .crate
-    (tar.patch), and cargo fix names its reason.
+    (tar.patch), an executable file in git is no change (homescoop#3235),
+    and cargo fix names its reason. build.sh writes THIRD-PARTY-NOTICES.md.
