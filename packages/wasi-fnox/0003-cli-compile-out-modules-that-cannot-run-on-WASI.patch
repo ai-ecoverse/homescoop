@@ -1007,7 +1007,7 @@ index 266aed5..a803ed3 100644
              return Err(FnoxError::Config(
                  "--open needs an interactive terminal to prompt for the new value".into(),
 @@ -583,15 +591,22 @@ impl SetCommand {
-             // asks for a value, even alongside `--url` or `--description`)
+             // `--url` or `--description`). A new secret still gets the prompt.
              None
          } else {
 +            #[cfg(target_os = "wasi")]

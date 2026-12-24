@@ -124,6 +124,22 @@ assert.equal(vault.records.get('DIALOG_TOKEN').value, 'rotated-in-the-dialog')
 assert.equal([...vault.requests.values()].at(-1).mode, 'enter')
 ok('set over an existing record: replace keeps the enter dialog, the value rotates under its placeholder')
 
+vault.askAnswer = { state: 'done', value: 'typed-with-a-description' }
+const before6 = asks().length
+tr = await terminal(['set', 'DESCRIBED_TOKEN', '-d', 'deploy key'])
+assert.equal(tr.status, 0, tr.out)
+assert.equal(asks().length, before6 + 1)
+assert.equal(asks().at(-1).prompt, 'deploy key')
+const describedPh = vault.records.get('DESCRIBED_TOKEN').placeholder
+assert.ok((await toml()).includes(`value = "${describedPh}"`))
+assert.ok(![tr.out, await toml()].some((x) => x.includes('typed-with-a-description')))
+tr = await terminal(['set', 'DESCRIBED_TOKEN', '-d', 'deploy key for CI', '--env', 'exec'])
+assert.equal(tr.status, 0, tr.out)
+assert.equal(asks().length, before6 + 1, 'a setting of an existing secret opens no dialog')
+assert.equal(vault.records.get('DESCRIBED_TOKEN').value, 'typed-with-a-description')
+assert.match(await toml(), new RegExp(`DESCRIBED_TOKEN = \\{[^}]*value = "${describedPh}"`))
+ok('1.54.0 set -d on a terminal: a new secret opens the dialog with the description as its prompt; an existing one keeps its value and opens none')
+
 // 6c. --ask from a pipe: stdin is never read, stdout is the placeholder alone
 vault.askAnswer = { state: 'done', value: 'typed-for-the-agent' }
 r = await run(['set', 'AGENT_TOKEN', '--ask', '-d', 'deploy key for CI'], { stdin: 'piped-but-ignored\n' })
@@ -136,7 +152,7 @@ assert.equal(asks().at(-1).requester.stdin, 'pipe'); assert.equal(asks().at(-1).
 assert.ok(!vault.log.some((q) => q.op === 'seal' && q.name === 'AGENT_TOKEN'), 'the piped value was not sealed')
 assert.ok(![r.stdout, r.stderr, await toml()].some((x) => x.includes('typed-for-the-agent') || x.includes('piped-but-ignored')))
 r = await run(['set', 'AGENT_TOKEN', 'v', '--ask'])
-assert.notEqual(r.status, 0); assert.ok(asks().length === 3, '--ask with a VALUE never asks')
+assert.notEqual(r.status, 0); assert.ok(asks().length === 4, '--ask with a VALUE never asks')
 ok('set --ask with stdin on a pipe: ask {prompt: the description}, stdin ignored, stdout is the placeholder alone, status on stderr; --ask refuses a VALUE')
 
 // 7. ^C while the dialog is open: exit 130, the kernel withdraws the ask
