@@ -32,6 +32,10 @@ notices:
     meson: "build tool"
 inputs:
   - packages/py-kiwisolver/test/wasm-call-signatures.mjs
+repack:
+  from: "3.0.6-8"
+  files:
+    - README.md
 dependencies:
   build:
     - wasix-python

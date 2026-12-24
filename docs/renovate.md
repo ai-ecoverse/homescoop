@@ -606,6 +606,22 @@ the version each package links: every `@ai-ecoverse/<library>@<version>` under
 - `NOT_LINKED` in `scripts/linked-libraries.mjs` names the pins of which nothing ships, such as
   headers, each with its reason. The versions a cert installs aren't read at all.
 
+**C libraries inside Rust crates.** wasi-cargo had libgit2 1.9.4 for five months after 1.9.5 fixed
+five vulnerabilities. It comes from the crate `libgit2-sys`, so no recipe names it. So the audit
+downloads the published package of each recipe that builds Rust code, and reads which of these
+libraries are in it (`scripts/crate-libraries.mjs`).
+
+- The crates and their versions come from the package's notices and from file paths in the wasm.
+  A library also has a `mark` under `crates` in `scripts/advisory-sources.json`: text that is in
+  the wasm when the library is.
+- The library's own version is behind the `+` of the crate's version, in the wasm, or in a header
+  of the crate (`header`).
+- It asks about the library, and about the crate itself on crates.io.
+- Listed as not checked: a mark without a version, a new `-sys` or `-src` crate that `crates`
+  doesn't have, C code without a version of its own (`unversioned`), and the packages under
+  `unseen`, with the reason.
+- It reads what is on npm. A fix that has just been merged counts once it is published.
+
 **Two issues.** The audit's own issue lists only what someone can do today. It closes when that is
 empty, and only its entries make the job red. What no release fixes yet is in "Known problems without
 a released fix". The audit rewrites that list every day and never closes it, and a line

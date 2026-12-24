@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-html-to-markdown",
-  "version": "2.5.2-3",
+  "version": "2.5.3-1",
   "description": "Convert HTML to Markdown in SLICC.",
   "license": "MIT",
   "engines": {
@@ -32,7 +32,7 @@
   },
   "homescoop": {
     "recipe": "wasi-html-to-markdown",
-    "upstream": "2.5.2"
+    "upstream": "2.5.3"
   },
   "slicc": {
     "abi": "wasi",
