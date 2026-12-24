@@ -1,9 +1,9 @@
 diff --git a/compiler/rustc_codegen_ssa/src/back/link.rs b/compiler/rustc_codegen_ssa/src/back/link.rs
-index 3d09b7aa..6cd0b3e1 100644
+index a9c9df9..2207724 100644
 --- a/compiler/rustc_codegen_ssa/src/back/link.rs
 +++ b/compiler/rustc_codegen_ssa/src/back/link.rs
-@@ -1006,6 +1006,28 @@ fn link_natively(
-
+@@ -1291,6 +1291,28 @@ fn link_natively(
+ 
      // Invoke the system linker
      info!("{cmd:?}");
 +
@@ -32,23 +32,23 @@ index 3d09b7aa..6cd0b3e1 100644
          Regex::new(r"(unknown|unrecognized) (command line )?(option|argument)").unwrap();
      let mut prog;
 diff --git a/compiler/rustc_driver/Cargo.toml b/compiler/rustc_driver/Cargo.toml
-index 51909719..bd6f96fd 100644
+index 5190971..bd6f96f 100644
 --- a/compiler/rustc_driver/Cargo.toml
 +++ b/compiler/rustc_driver/Cargo.toml
 @@ -4,7 +4,7 @@ version = "0.0.0"
  edition = "2024"
-
+ 
  [lib]
 -crate-type = ["dylib"]
 +crate-type = ["lib", "dylib"]
-
+ 
  [dependencies]
  # tidy-alphabetical-start
 diff --git a/compiler/rustc_llvm/build.rs b/compiler/rustc_llvm/build.rs
-index 5be8bd46..b1b7bd75 100644
+index 450b98f..2e10359 100644
 --- a/compiler/rustc_llvm/build.rs
 +++ b/compiler/rustc_llvm/build.rs
-@@ -304,6 +304,15 @@ fn main() {
+@@ -312,6 +312,15 @@ fn main() {
          cfg.define("NDEBUG", None);
      }
  
@@ -64,7 +64,7 @@ index 5be8bd46..b1b7bd75 100644
      rerun_if_changed_anything_in_dir(Path::new("llvm-wrapper"));
      cfg.file("llvm-wrapper/PassWrapper.cpp")
          .file("llvm-wrapper/RustWrapper.cpp")
-@@ -431,6 +440,16 @@ fn main() {
+@@ -439,6 +448,16 @@ fn main() {
          println!("cargo:rustc-link-lib={kind}={name}");
      }
  
@@ -81,7 +81,7 @@ index 5be8bd46..b1b7bd75 100644
      // LLVM ldflags
      //
      // If we're a cross-compile of LLVM then unfortunately we can't trust these
-@@ -483,6 +502,7 @@ fn main() {
+@@ -490,6 +509,7 @@ fn main() {
          || target.contains("windows-gnullvm")
          || target.contains("aix")
          || target.contains("ohos")
@@ -89,9 +89,9 @@ index 5be8bd46..b1b7bd75 100644
      {
          "c++"
      } else if target.contains("netbsd") && llvm_static_stdcpp.is_some() {
-diff --git a/compiler/rustc_llvm/llvm-wrapper/LLD.cpp b/compiler/rustc_llvm/llvm-wrapper/LLD.cpp
+diff --git b/compiler/rustc_llvm/llvm-wrapper/LLD.cpp b/compiler/rustc_llvm/llvm-wrapper/LLD.cpp
 new file mode 100644
-index 00000000..0bc35d79
+index 0000000..0bc35d7
 --- /dev/null
 +++ b/compiler/rustc_llvm/llvm-wrapper/LLD.cpp
 @@ -0,0 +1,11 @@
@@ -107,10 +107,27 @@ index 00000000..0bc35d79
 +    return result.retCode;
 +}
 diff --git a/src/bootstrap/src/core/build_steps/compile.rs b/src/bootstrap/src/core/build_steps/compile.rs
-index ffbe4f4e..098248ec 100644
+index b1157ef..6ac1ded 100644
 --- a/src/bootstrap/src/core/build_steps/compile.rs
 +++ b/src/bootstrap/src/core/build_steps/compile.rs
-@@ -1495,7 +1495,11 @@ fn rustc_llvm_env(builder: &Builder<'_>, cargo: &mut Cargo, target: TargetSelect
+@@ -1438,7 +1438,15 @@ fn rustc_llvm_env(builder: &Builder<'_>, cargo: &mut Cargo, target: TargetSelect
+     }
+ 
+     // This always has to be the host LLVM config, because it is executed by rustc_llvm
+-    cargo.env("LLVM_CONFIG", builder.host_llvm_config());
++    // A WASI host links the external LLVM its target config names, and that llvm-config runs here.
++    let llvm_config = if target.contains("wasi")
++        && matches!(llvm_output.kind(), llvm::LlvmKind::External)
++    {
++        llvm_output.llvm_config().to_path_buf()
++    } else {
++        builder.host_llvm_config()
++    };
++    cargo.env("LLVM_CONFIG", llvm_config);
+ 
+     // Some LLVM linker flags (-L and -l) may be needed to link `rustc_llvm`. Its build script
+     // expects these to be passed via the `LLVM_LINKER_FLAGS` env variable, separated by
+@@ -1481,7 +1489,11 @@ fn rustc_llvm_env(builder: &Builder<'_>, cargo: &mut Cargo, target: TargetSelect
          && !target.contains("solaris")
      {
          let libstdcxx_name =
@@ -124,13 +141,13 @@ index ffbe4f4e..098248ec 100644
              builder,
              &builder.cxx(target).unwrap(),
 diff --git a/src/bootstrap/src/core/build_steps/llvm.rs b/src/bootstrap/src/core/build_steps/llvm.rs
-index 087a395a..c333513d 100644
+index 7f0aa2a..2de6158 100644
 --- a/src/bootstrap/src/core/build_steps/llvm.rs
 +++ b/src/bootstrap/src/core/build_steps/llvm.rs
-@@ -539,7 +539,31 @@ fn run(self, builder: &Builder<'_>) -> LlvmResult {
+@@ -699,7 +699,31 @@ impl CommandLineStep for Llvm {
              cfg.define("LLVM_VERSION_SUFFIX", suffix);
          }
-
+ 
 -        configure_cmake(builder, target, &mut cfg, true, ldflags, CcFlags::default(), &[]);
 +        let mut ccflags = CcFlags::default();
 +        if target.contains("wasi") {
@@ -158,9 +175,9 @@ index 087a395a..c333513d 100644
 +        }
 +        configure_cmake(builder, target, &mut cfg, true, ldflags, ccflags, &[]);
          configure_llvm(builder, target, &mut cfg);
-
+ 
          for (key, val) in &builder.config.llvm_build_config {
-@@ -875,6 +899,7 @@ fn configure_cmake(
+@@ -1105,6 +1129,7 @@ fn configure_cmake(
          && !target.is_msvc()
          && !target.contains("netbsd")
          && !target.contains("solaris")
