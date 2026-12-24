@@ -4,8 +4,8 @@
 commands `pnpm` and `pn`, plus `npm`, `npx` and `i`. Older kernels can lose a sync filesystem answer under
 load, which makes pnpm hang or fail with os error 73.
 
-`bin/pnpm.wasm` is built by homescoop from pnpm's source (v12.29.0, commit
-`cff245c`) with pnpm's own `pnpm/wasm/build.mjs` (Rust nightly-2026-08-27,
+`bin/pnpm.wasm` is built by homescoop from pnpm's source (v12.30.1, commit
+`10cf4b1`) with pnpm's own `pnpm/wasm/build.mjs` (Rust nightly-2026-08-27,
 WASI SDK 34, WABT 1.0.42) and a few patches for SLICC, so it is not
 byte-identical to `@pnpm/wasm` (MIT; see `LICENSE` and
 `THIRD-PARTY-NOTICES.md`, see Notices). It imports three host modules besides
@@ -51,14 +51,16 @@ bins. It sets `PNPM_CONFIG_UPDATE_NOTIFIER=false` too: pnpm's daily "Update
 available!" check is a registry request with no use in slicc, where the
 package, not pnpm itself, decides the version. As with every package env value,
 a caller's own environment wins: `PNPM_CONFIG_UPDATE_NOTIFIER=true` brings the
-check back.
+check back. Since 12.30.1-1 the lowercase spelling wins too, such as
+`pnpm_config_update_notifier=true`.
 
-## After an update from 12.9.1-22 or older
+## After an update from 12.9.1-23 or older
 
 pnpm goes on with the store, the lockfiles, `node_modules` and the global
 packages the older version wrote. Only its copy of the registry's metadata
-starts anew, so `pnpm install --offline` can fail until pnpm has been online
-once. The old copy stays in `~/.cache/pnpm/v11`; if you have resolved large
+starts anew, so `pnpm install --offline` can fail with
+`ERR_PNPM_NO_OFFLINE_META` until pnpm has been online once. Without a network,
+`pnpm install --offline --frozen-lockfile --trust-lockfile` works at once. The old copy stays in `~/.cache/pnpm/v11`; if you have resolved large
 projects, `pnpm store prune` deletes it.
 
 ## A trap's frames (12.9.1-10)
