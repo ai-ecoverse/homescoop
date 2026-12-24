@@ -4,12 +4,12 @@
 name: wasi-uv
 builder: host
 # renovate: datasource=github-releases depName=astral-sh/uv
-version: "0.13.17"
+version: "0.14.0"
 npm: "@ai-ecoverse/wasi-uv"
-summary: "uv 0.13 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
+summary: "uv 0.14 for slicc WASI (command uv: venv, pip, add, lock, sync, run against wasix-python)"
 source:
   url: "https://github.com/astral-sh/uv/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "7571ba3b4ff03a0151f543f2f5ec3de24c4895c117724b55f909a9be6293016b"
+  sha256: "7104c5c72c4d820f0f17827185eeae6e49130c734ee216d57f9dac8366ec0d45"
   epoch: "1792457197"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#675).
 reproducible: true
@@ -269,3 +269,16 @@ about:
     new; cert/redirect.mjs, redirect-symlink.mjs and refusals.mjs have
     0.13.17's changes. wasix-python 3.15.3-9 and engines.slicc-kernel
     >= 1.195.29 stay.
+    0.14.0-1: uv 0.14.0. Its default cache keeps a wheel's files (1 KiB and
+    up) in files-v<N> too, as hard links, or as copies where the file system
+    has none (slicc's root). uv cache prune and uv cache clean <package>
+    remove such a file when its link count is 1, so 0003 reads the count on
+    WASI (std::os::wasi::fs::MetadataExt::nlink); on the root every count is
+    1 and prune removes the second copies. 0003 also skips the mode of the
+    new RECORD in uv-install-wheel's requested.rs, which uv 0.14.0 writes
+    when a package becomes, or stops being, a direct requirement: WASI's std
+    can't set a mode. 0001 has the icu_properties line as context; 0002,
+    0004, 0005 and 0007 are re-anchored (the same changes). lock.json and
+    the crate patches are unchanged. cert/cache.mjs and cert/requested.mjs
+    are new, cert/refusals.mjs has two of 0.14.0's refusals. wasix-python
+    3.15.3-9 and engines.slicc-kernel >= 1.195.29 stay.

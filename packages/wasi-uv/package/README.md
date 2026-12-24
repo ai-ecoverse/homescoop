@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-uv`
 
-[Astral's uv](https://github.com/astral-sh/uv) 0.13 as a WASI command for
+[Astral's uv](https://github.com/astral-sh/uv) 0.14 as a WASI command for
 [slicc](https://github.com/ai-ecoverse/slicc)'s kernel, running against
 [`@ai-ecoverse/wasix-python`](https://www.npmjs.com/package/@ai-ecoverse/wasix-python).
 It replaces [`@ai-ecoverse/wasix-uv-shim`](https://www.npmjs.com/package/@ai-ecoverse/wasix-uv-shim)
@@ -67,6 +67,10 @@ Limits in seven:
   cache or an environment.
 - Files are copied from the cache into environments (`UV_LINK_MODE=copy`,
   set by the command).
+- **The cache takes more space:** since 0.14.0, uv keeps new packages about
+  twice in its cache, because slicc's root file system has no hard links.
+  `uv cache prune` removes the second copies and leaves your environments
+  as they are.
 - **Ending uv:** ^C at a terminal and `kill -9` end a running uv, and the
   kernel drops its locks, so the next uv on that cache or environment goes
   ahead (slicc-kernel ≥ 1.104.1, below the package's floor; older kernels
@@ -83,7 +87,7 @@ Limits in seven:
 `uvx` (since 0.13.1-4, homescoop#771) is the same `uv.wasm` with `tool uvx`
 in front, as upstream's `uvx` binary does: `uvx <command>` and
 `uvx --from <package> <command>` run a package's command in a cached tool
-environment, and `uvx --version` prints `uvx 0.13.17`. Only tools that are
+environment, and `uvx --version` prints `uvx 0.14.0`. Only tools that are
 pure Python (or have a `wasi_0_0_0_wasm32` build) run: ruff, for example,
 ships native wheels and a Rust sdist only, so `uvx ruff` can't install it
 (homescoop#1486).

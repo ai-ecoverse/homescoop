@@ -22,10 +22,10 @@ Native builds are unchanged (cfg!(target_os = "wasi")).
  3 files changed, 76 insertions(+)
 
 diff --git a/crates/uv-distribution/src/error.rs b/crates/uv-distribution/src/error.rs
-index b248230..199d3dd 100644
+index a8fdbc9..4eba186 100644
 --- a/crates/uv-distribution/src/error.rs
 +++ b/crates/uv-distribution/src/error.rs
-@@ -48,6 +48,8 @@ pub enum Error {
+@@ -49,6 +49,8 @@ pub enum Error {
      NoBuild,
      #[error("Building source distributions for `{0}` is disabled")]
      NoBuildPackage(PackageName),
@@ -34,7 +34,7 @@ index b248230..199d3dd 100644
  
      // Network error
      #[error(transparent)]
-@@ -308,6 +310,7 @@ impl Error {
+@@ -318,6 +320,7 @@ impl Error {
              | Self::IncompatibleWheelVariant { .. }
              | Self::NoBuild
              | Self::NoBuildPackage(_)
@@ -116,7 +116,7 @@ index 0000000..b25da91
 +    }
 +}
 diff --git a/crates/uv-distribution/src/source/mod.rs b/crates/uv-distribution/src/source/mod.rs
-index b89a3b5..9c24d31 100644
+index 2ea9adb..97b9132 100644
 --- a/crates/uv-distribution/src/source/mod.rs
 +++ b/crates/uv-distribution/src/source/mod.rs
 @@ -57,6 +57,7 @@ use crate::source::validated_archive::{ArchiveValidation, ValidatedSourceArchive
@@ -135,7 +135,7 @@ index b89a3b5..9c24d31 100644
          let built_wheel_metadata = match &source {
              BuildableSource::Dist(SourceDist::Registry(dist)) => {
                  let request = RegistryArtifactRequest::new(
-@@ -2715,6 +2717,8 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
+@@ -2721,6 +2723,8 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
              }
          }
  
@@ -144,7 +144,7 @@ index b89a3b5..9c24d31 100644
          // Build into a temporary directory, to prevent partial builds.
          let temp_dir = self
              .build_context
-@@ -2879,6 +2883,8 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
+@@ -2885,6 +2889,8 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
              };
          }
  

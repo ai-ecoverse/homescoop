@@ -12,19 +12,24 @@ choices. WASI has no permission bits, file locks or descriptor dup:
   slicc.fcntl_lock (slicc-kernel >= 1.100.0), with flock's semantics
   between the holders in one process (homescoop#706); ENOSYS without it:
   granted, as before;
-- atomic writes reopen the temporary file and carry no mode over;
+- atomic writes reopen the temporary file and carry no mode over, and nor
+  does the new RECORD when uv adds or removes REQUESTED;
+- hard links are counted (std::os::wasi::fs::MetadataExt::nlink), so
+  uv cache prune and uv cache clean <package> can empty the shared files
+  bucket; where the file system has no hard links every count is 1;
 - scripts are made executable with slicc's kernel slicc_fs.fd_chmod,
   which wasix-sysroot's libc uses too (ENOSYS without it: ignored).
 ---
  crates/uv-cache/src/lib.rs                         |   6 +-
  crates/uv-distribution/src/source/mod.rs           |   4 +-
  .../uv-environment-operations/src/environment.rs   |   2 +-
- crates/uv-fs/src/lib.rs                            |  54 +++-
+ crates/uv-fs/src/lib.rs                            |  60 +++-
  crates/uv-fs/src/link.rs                           |   6 +
- crates/uv-fs/src/locked_file.rs                    | 289 ++++++++++++++++++++-
+ crates/uv-fs/src/locked_file.rs                    | 289 +++++++++++++++++++-
  crates/uv-fs/src/named_temp_file.rs                |   3 +
  crates/uv-fs/src/path.rs                           |   5 +-
  crates/uv-fs/src/which.rs                          |   8 +-
+ crates/uv-install-wheel/src/requested.rs           |   1 +
  crates/uv-install-wheel/src/wheel.rs               |   6 +
  crates/uv-python-commands/src/install.rs           |   2 +-
  .../uv-python-discovery/src/project_environment.rs |   4 +-
@@ -32,13 +37,13 @@ choices. WASI has no permission bits, file locks or descriptor dup:
  crates/uv-tool-commands/src/common.rs              |   4 +-
  crates/uv-tool/src/tool.rs                         |   2 +-
  crates/uv-virtualenv/src/virtualenv.rs             |   6 +-
- 16 files changed, 373 insertions(+), 44 deletions(-)
+ 17 files changed, 378 insertions(+), 46 deletions(-)
 
 diff --git a/crates/uv-cache/src/lib.rs b/crates/uv-cache/src/lib.rs
-index c5d3e6f..e0b51df 100644
+index a7517ef..bac5e28 100644
 --- a/crates/uv-cache/src/lib.rs
 +++ b/crates/uv-cache/src/lib.rs
-@@ -865,7 +865,7 @@ impl Cache {
+@@ -921,7 +921,7 @@ impl Cache {
                      let entry = entry?;
  
                      // On Unix, archive references use symlinks.
@@ -47,7 +52,7 @@ index c5d3e6f..e0b51df 100644
                          if !entry.file_type().is_symlink() {
                              continue;
                          }
-@@ -945,7 +945,7 @@ impl Cache {
+@@ -1001,7 +1001,7 @@ impl Cache {
      ///
      /// On Windows, we write structured data ([`Link`]) to a file containing the archive ID and
      /// version. On Unix, we create a symlink to the target directory.
@@ -56,7 +61,7 @@ index c5d3e6f..e0b51df 100644
      fn create_link(&self, id: &ArchiveId, dst: impl AsRef<Path>) -> io::Result<()> {
          let dst = dst.as_ref();
          let dst_parent = dst.parent().expect("Cache entry to have parent");
-@@ -958,7 +958,7 @@ impl Cache {
+@@ -1014,7 +1014,7 @@ impl Cache {
      /// Resolve an archive link, returning the fully-resolved path.
      ///
      /// Returns an error if the link target does not exist.
@@ -66,10 +71,10 @@ index c5d3e6f..e0b51df 100644
          path.as_ref().canonicalize()
      }
 diff --git a/crates/uv-distribution/src/source/mod.rs b/crates/uv-distribution/src/source/mod.rs
-index 2835604..e360f05 100644
+index 00cbf55..2ea9adb 100644
 --- a/crates/uv-distribution/src/source/mod.rs
 +++ b/crates/uv-distribution/src/source/mod.rs
-@@ -2749,7 +2749,7 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
+@@ -2755,7 +2755,7 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
              name.to_string()
          } else {
              // Identify the base Python interpreter to use in the cache key.
@@ -78,7 +83,7 @@ index 2835604..e360f05 100644
                  self.build_context
                      .interpreter()
                      .await
-@@ -2901,7 +2901,7 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
+@@ -2907,7 +2907,7 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
          }
  
          // Identify the base Python interpreter to use in the cache key.
@@ -88,7 +93,7 @@ index 2835604..e360f05 100644
                  .interpreter()
                  .await
 diff --git a/crates/uv-environment-operations/src/environment.rs b/crates/uv-environment-operations/src/environment.rs
-index 9b6bc3c..74031af 100644
+index 0dda052..aad6c90 100644
 --- a/crates/uv-environment-operations/src/environment.rs
 +++ b/crates/uv-environment-operations/src/environment.rs
 @@ -317,7 +317,7 @@ impl CachedEnvironment {
@@ -101,16 +106,42 @@ index 9b6bc3c..74031af 100644
          } else {
              interpreter.to_base_python()?
 diff --git a/crates/uv-fs/src/lib.rs b/crates/uv-fs/src/lib.rs
-index fc046f4..f443bca 100644
+index 403cd17..3ff6f75 100644
 --- a/crates/uv-fs/src/lib.rs
 +++ b/crates/uv-fs/src/lib.rs
-@@ -1,3 +1,5 @@
+@@ -1,9 +1,13 @@
 +#![cfg_attr(target_os = "wasi", feature(wasi_ext))]
 +
  use std::io::{self, Write};
  use std::path::{Path, PathBuf};
  use std::time::SystemTime;
-@@ -329,16 +331,16 @@ fn replace_with_symlink_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
+ 
+ #[cfg(unix)]
+ use std::os::unix::fs::MetadataExt;
++#[cfg(target_os = "wasi")]
++use std::os::wasi::fs::MetadataExt;
+ #[cfg(windows)]
+ use std::os::windows::io::AsRawHandle;
+ 
+@@ -46,7 +50,7 @@ mod space;
+ pub mod which;
+ 
+ /// Return the number of hardlinks to a file.
+-#[cfg(unix)]
++#[cfg(any(unix, target_os = "wasi"))]
+ pub fn hardlink_count(path: &Path) -> io::Result<u64> {
+     Ok(fs_err::metadata(path)?.nlink())
+ }
+@@ -64,7 +68,7 @@ pub fn hardlink_count(path: &Path) -> io::Result<u64> {
+ }
+ 
+ /// Return an error on platforms that cannot report hardlink counts.
+-#[cfg(not(any(unix, windows)))]
++#[cfg(not(any(unix, windows, target_os = "wasi")))]
+ pub fn hardlink_count(_path: &Path) -> io::Result<u64> {
+     Err(io::Error::new(
+         io::ErrorKind::Unsupported,
+@@ -330,16 +334,16 @@ fn replace_with_symlink_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
  /// Create a symlink at `dst` pointing to `src`, replacing any existing symlink if necessary.
  ///
  /// On Unix, this method creates a temporary file, then moves it into place.
@@ -130,7 +161,7 @@ index fc046f4..f443bca 100644
              )?;
              fs_err::rename(temp_file.path(), dst.as_ref())?;
  
-@@ -385,6 +387,12 @@ pub fn create_symlink(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::io::
+@@ -386,6 +390,12 @@ pub fn create_symlink(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::io::
      fs_err::os::unix::fs::symlink(src.as_ref(), dst.as_ref())
  }
  
@@ -143,7 +174,7 @@ index fc046f4..f443bca 100644
  /// Remove a symbolic link at `path` without following its target.
  pub fn remove_symlink(path: impl AsRef<Path>) -> io::Result<()> {
      let path = path.as_ref();
-@@ -481,6 +489,9 @@ pub fn symlink_or_copy_file(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std
+@@ -482,6 +492,9 @@ pub fn symlink_or_copy_file(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std
          unix => {
              fs_err::os::unix::fs::symlink(src.as_ref(), dst.as_ref())?;
          },
@@ -153,7 +184,7 @@ index fc046f4..f443bca 100644
      }
  
      Ok(())
-@@ -553,12 +564,19 @@ pub async fn write_atomic_with_permissions(
+@@ -554,12 +567,19 @@ pub async fn write_atomic_with_permissions(
      let permissions = permissions.or(existing_permissions);
      let temp_file = tempfile_in_with_permissions(parent, permissions.clone())?;
      // Write through the open handle: the umask may prevent reopening the temporary file.
@@ -177,7 +208,7 @@ index fc046f4..f443bca 100644
      if let Some(permissions) = permissions {
          temp_file.as_file().set_permissions(permissions)?;
      }
-@@ -1263,3 +1281,25 @@ mod tests {
+@@ -1267,3 +1287,25 @@ mod tests {
          Ok(())
      }
  }
@@ -585,10 +616,10 @@ index e417f9e..e6b4cef 100644
      fn drop(&mut self) {
          match self.unlock() {
 diff --git a/crates/uv-fs/src/named_temp_file.rs b/crates/uv-fs/src/named_temp_file.rs
-index d173b89..7056a85 100644
+index c3dcf02..9ebe504 100644
 --- a/crates/uv-fs/src/named_temp_file.rs
 +++ b/crates/uv-fs/src/named_temp_file.rs
-@@ -34,6 +34,9 @@ pub(crate) fn tempfile_in_with_permissions(
+@@ -34,6 +34,9 @@ pub fn tempfile_in_with_permissions(
  ) -> io::Result<NamedTempFile> {
      #[cfg(unix)]
      let permissions = Some(permissions.unwrap_or_else(|| Permissions::from_mode(0o666)));
@@ -635,11 +666,23 @@ index 098cec6..2a384a7 100644
      {
          use std::os::unix::fs::PermissionsExt;
  
+diff --git a/crates/uv-install-wheel/src/requested.rs b/crates/uv-install-wheel/src/requested.rs
+index 34ef4bb..43b1b11 100644
+--- a/crates/uv-install-wheel/src/requested.rs
++++ b/crates/uv-install-wheel/src/requested.rs
+@@ -64,6 +64,7 @@ impl PreparedRequestedUpdate {
+         // Replace `RECORD` atomically, as it may be hardlinked.
+         let file = uv_fs::tempfile_in_with_permissions(dist_info, Some(permissions.clone()))?;
+         write_record_entries(file.as_file(), record)?;
++        #[cfg(not(target_os = "wasi"))]
+         file.as_file().set_permissions(permissions)?;
+ 
+         Ok(Some(Self {
 diff --git a/crates/uv-install-wheel/src/wheel.rs b/crates/uv-install-wheel/src/wheel.rs
-index f055ab1..086726a 100644
+index b76d173..e2a8617 100644
 --- a/crates/uv-install-wheel/src/wheel.rs
 +++ b/crates/uv-install-wheel/src/wheel.rs
-@@ -410,6 +410,8 @@ pub(crate) fn write_script_entrypoints(
+@@ -409,6 +409,8 @@ pub(crate) fn write_script_entrypoints(
                      fs::set_permissions(path, Permissions::from_mode(permissions.mode() | 0o111))?;
                  }
              }
@@ -648,7 +691,7 @@ index f055ab1..086726a 100644
          }
      }
      Ok(())
-@@ -673,6 +675,8 @@ fn install_script(
+@@ -675,6 +677,8 @@ fn install_script(
                  )?;
              }
          }
@@ -657,7 +700,7 @@ index f055ab1..086726a 100644
  
          Some(size_and_encoded_hash)
      } else {
-@@ -727,6 +731,8 @@ fn install_script(
+@@ -729,6 +733,8 @@ fn install_script(
                  }
                  Err(err) => return Err(Error::Io(err)),
              }
@@ -667,7 +710,7 @@ index f055ab1..086726a 100644
  
          None
 diff --git a/crates/uv-python-commands/src/install.rs b/crates/uv-python-commands/src/install.rs
-index 5959db9..cf451cc 100644
+index 89644de..cba10f0 100644
 --- a/crates/uv-python-commands/src/install.rs
 +++ b/crates/uv-python-commands/src/install.rs
 @@ -1327,7 +1327,7 @@ fn find_matching_bin_link<'a>(
@@ -813,10 +856,10 @@ index 87419a7..2e010b1 100644
                      f,
                      "{} ({})",
 diff --git a/crates/uv-virtualenv/src/virtualenv.rs b/crates/uv-virtualenv/src/virtualenv.rs
-index edb5aed..dad3581 100644
+index e0baf10..ee0e435 100644
 --- a/crates/uv-virtualenv/src/virtualenv.rs
 +++ b/crates/uv-virtualenv/src/virtualenv.rs
-@@ -211,7 +211,7 @@ pub(crate) fn create(
+@@ -212,7 +212,7 @@ pub(crate) fn create(
      // Use the absolute path for all further operations.
      let location = absolute;
  
@@ -825,7 +868,7 @@ index edb5aed..dad3581 100644
          "bin"
      } else if cfg!(windows) {
          "Scripts"
-@@ -264,7 +264,7 @@ pub(crate) fn create(
+@@ -265,7 +265,7 @@ pub(crate) fn create(
      fs_err::create_dir_all(&scripts)?;
      let executable = scripts.join(format!("python{EXE_SUFFIX}"));
  
@@ -834,7 +877,7 @@ index edb5aed..dad3581 100644
      {
          uv_fs::replace_symlink(&executable_target, &executable)?;
          uv_fs::replace_symlink(
-@@ -468,7 +468,7 @@ pub(crate) fn create(
+@@ -469,7 +469,7 @@ pub(crate) fn create(
          }
      }
  

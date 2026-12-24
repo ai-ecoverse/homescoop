@@ -44,6 +44,22 @@ export const MAKE_HASHED = [
   "print(hashlib.sha256(open('hashed-0.1.0.tar.gz', 'rb').read()).hexdigest())",
   '',
 ].join('\n');
+export const MAKE_SCRIPT_NAME = [
+  'import zipfile',
+  "info = 'plus-0.1.0.dist-info'",
+  'files = {',
+  "    'plus.py': 'def main():\\n    print(1)\\n',",
+  "    f'{info}/METADATA': 'Metadata-Version: 2.1\\nName: plus\\nVersion: 0.1.0\\n',",
+  "    f'{info}/WHEEL': 'Wheel-Version: 1.0\\nRoot-Is-Purelib: true\\nTag: py3-none-any\\n',",
+  "    f'{info}/entry_points.txt': '[console_scripts]\\nplus+plus = plus:main\\n',",
+  '}',
+  "with zipfile.ZipFile('plus-0.1.0-py3-none-any.whl', 'w') as z:",
+  '    for name, text in files.items():',
+  '        z.writestr(name, text)',
+  "    z.writestr(f'{info}/RECORD', ''.join(f'{name},,\\n' for name in [*files, f'{info}/RECORD']))",
+  '',
+].join('\n');
+export const nested = (levels) => `nothing ; ${'('.repeat(levels)}python_version < '3'${')'.repeat(levels)}\n`;
 
 const show = (script, r) => `${script}: rc=${r.status}\nstdout=${r.stdout}\nstderr=${r.stderr}`;
 
@@ -67,7 +83,7 @@ export function checkContiguous (assert, script, r) {
 
 export function checkScriptLock (assert, script, r) {
   refused(assert, script, r, 1, `--locked with no lockfile for the script is exit 1 since uv ${SINCE}; an older uv exits 2`);
-  assert.match(r.stderr, /^error: Unable to find lockfile for Python script, but `--locked` was provided\. To create a lockfile, run `uv lock --script`\.$/m, show(script, r));
+  assert.match(r.stderr, /^error: Unable to find lockfile for Python script, but `--locked` was provided\.(?: |\n+hint: )To create a lockfile, run `uv lock --script`\.$/m, show(script, r));
   assert.doesNotMatch(r.stdout, /^ran$/m, `${show(script, r)}\nthe script does not run`);
 }
 
@@ -80,6 +96,16 @@ export function checkWrongHash (assert, script, r, right) {
   refused(assert, script, r, 1, `uv lock compares a local archive with the sha256 in its file URL since uv 0.13.17; an older uv locks it unchecked`);
   assert.match(r.stderr, /Hash mismatch for `hashed @ file:\/\/\/home\/uvq\/hashed-0\.1\.0\.tar\.gz/, `${show(script, r)}\nuv names the archive`);
   assert.ok(r.stderr.includes(`sha256:${right}`), `${show(script, r)}\nuv prints the sha256 it computed`);
+}
+
+export function checkNestedMarker (assert, script, r) {
+  refused(assert, script, r, 2, 'a marker with more than 32 nested parentheses is an error since uv 0.14.0; an older uv overflows its stack');
+  assert.match(r.stderr, /Exceeded maximum marker nesting depth of 32/, show(script, r));
+}
+
+export function checkScriptName (assert, script, r) {
+  refused(assert, script, r, 1, 'a console script with a + in its name is an error since uv 0.14.0; an older uv installs it');
+  assert.match(r.stderr, /Invalid entry point name in \[console_scripts\]: "plus\+plus"/, show(script, r));
 }
 
 export function checkNothingInstalled (assert, script, r) {
@@ -131,5 +157,16 @@ export default async function (ctx) {
 
   const extras = 'uv export --script s.py --all-extras';
   checkAllExtras(assert, extras, await sh(extras));
-  console.log(`refusals: uv's hint, exit codes and tar refusal for these errors (since uv ${SINCE}), and a script's --all-extras and a wrong sha256 of a local archive (since 0.13.17)`);
+
+  const compile = 'uv pip compile --no-header nested.txt';
+  await write('/home/uvq/nested.txt', nested(32));
+  await ok(compile);
+  await write('/home/uvq/nested.txt', nested(20000));
+  checkNestedMarker(assert, compile, await sh(compile));
+  await write('/home/uvq/make-script-name.py', MAKE_SCRIPT_NAME);
+  await ok('v/bin/python make-script-name.py');
+  const plus = 'uv pip install --python v ./plus-0.1.0-py3-none-any.whl';
+  checkScriptName(assert, plus, await sh(plus));
+  checkNothingInstalled(assert, list, await sh(list));
+  console.log(`refusals: uv's hint, exit codes and tar refusal for these errors (since uv ${SINCE}), and a script's --all-extras and a wrong sha256 of a local archive (since 0.13.17), a console script with a + in its name and deeply nested markers (since 0.14.0)`);
 }

@@ -309,3 +309,13 @@ The published 0.13.6-2 fails `cert/cwd.mjs` at `PWD=/tmp` (`No pyproject.toml fo
 - All four run in the cert job as `negatives` in `cert/meta.json`, and `scripts/test/wasi-uv-cert.test.mjs` checks their `expect` on 0.13.16-2's output.
 - **Names:** `cert/root-names.mjs` passes on both versions, so it is no negative.
 - **Kernel and Python:** slicc-kernel 1.195.29 with wasix-python 3.15.3-9 beside uv, and `engines.slicc-kernel` `>=1.195.29`, as in 0.13.16-2.
+
+## 0.14.0-1: uv 0.14.0 and its content-addressed cache (2026-12-24)
+
+- **The link count:** uv 0.14.0 keeps the files of a wheel (1 KiB and up) in the cache's `files-v<N>` as well, as hard links, or as copies where the file system has none. `uv cache prune` and `uv cache clean <package>` remove such a file when its link count is 1. Upstream reads that count on unix and Windows only. 0003 now reads it on WASI too.
+- **`cert/cache.mjs`, new:** the published 0.13.17-1 has the same cache behind the preview feature `content-addressed-cache`. Its `uv cache prune` stops with `hardlink counts are not supported on this platform` (`rc=2`).
+- **The mode of RECORD:** uv 0.14.0 writes `REQUESTED` only for the packages you ask for, and rewrites an installed package's RECORD when that changes. It then sets the file's mode, which std can't do on WASI. A build of 0.14.0 without 0003's line in `requested.rs` fails `cert/requested.mjs` at `uv pip install needed`, for a package that is there as a dependency: ``Failed to update `REQUESTED` for needed==1.0``, `Function not implemented (os error 52)`, `rc=2`.
+- **`cert/requested.mjs`, new:** the published 0.13.17-1 marks every package and fails at the first check.
+- **`cert/refusals.mjs`:** the published 0.13.17-1 overflows its stack on a marker with 20,000 nested parentheses (`rc=134`), and installs a wheel whose console script has a `+` in its name. uv 0.14.0 refuses both. Its error for `uv run --locked --script` without a lockfile now has the advice as a `hint:` line, and the row takes both forms.
+- All three run in the cert job as `negatives` in `cert/meta.json`, and `scripts/test/wasi-uv-cert.test.mjs` checks their `expect` on 0.13.17-1's output.
+- **Kernel and Python:** slicc-kernel 1.195.29 with wasix-python 3.15.3-9 beside uv, and `engines.slicc-kernel` `>=1.195.29`, as in 0.13.17-1.
