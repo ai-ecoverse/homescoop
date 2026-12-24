@@ -1,0 +1,108 @@
+PDO SQLite: no setjmp for every row on WASI (wasix-php).
+
+PHP 8.5.14 checks that a PDO SQLite statement is not used while it runs
+(GH-25588), and wraps every sqlite3_step() in zend_try, a setjmp, to reset
+that check after a fatal error.
+
+On wasix-sysroot's asyncify tree a setjmp unwinds and rewinds the whole
+stack and takes a snapshot of it: about 1.4 ms, for each execute() and
+each fetched row. 100000 prepared inserts took 146 s, and 0.2 s on PHP
+8.5.13.
+
+On WASI the step puts its statement on a list, with the zend_try it runs
+under (EG(bailout)). zend_bailout() resets the check for every statement at
+the top of the list that runs under the zend_try it is about to jump to,
+because the jump leaves those sqlite3_step() calls. The check itself is
+upstream's, without a cost per row.
+
+--- a/Zend/zend.c
++++ b/Zend/zend.c
+@@ -1262,6 +1262,10 @@
+ }
+ /* }}} */
+ 
++#ifdef __wasi__
++ZEND_API zend_wasi_running *zend_wasi_running_top;
++#endif
++
+ ZEND_API ZEND_COLD ZEND_NORETURN void _zend_bailout(const char *filename, uint32_t lineno) /* {{{ */
+ {
+ 
+@@ -1275,6 +1279,12 @@
+ 	CG(in_compilation) = 0;
+ 	CG(memoize_mode) = 0;
+ 	EG(current_execute_data) = NULL;
++#ifdef __wasi__
++	while (zend_wasi_running_top && zend_wasi_running_top->bailout == EG(bailout)) {
++		*zend_wasi_running_top->running = false;
++		zend_wasi_running_top = zend_wasi_running_top->outer;
++	}
++#endif
+ 	LONGJMP(*EG(bailout), FAILURE);
+ }
+ /* }}} */
+--- a/Zend/zend.h
++++ b/Zend/zend.h
+@@ -286,6 +286,16 @@
+ #define zend_first_try		EG(bailout)=NULL;	zend_try
+ 
+ BEGIN_EXTERN_C()
++#ifdef __wasi__
++typedef struct _zend_wasi_running {
++	struct _zend_wasi_running *outer;
++	const void *bailout;
++	bool *running;
++} zend_wasi_running;
++
++extern ZEND_API zend_wasi_running *zend_wasi_running_top;
++#endif
++
+ void zend_startup(zend_utility_functions *utility_functions);
+ void zend_shutdown(void);
+ void zend_register_standard_ini_entries(void);
+--- a/ext/pdo_sqlite/php_pdo_sqlite_int.h
++++ b/ext/pdo_sqlite/php_pdo_sqlite_int.h
+@@ -59,7 +59,11 @@
+ 	sqlite3_stmt *stmt;
+ 	unsigned pre_fetched:1;
+ 	unsigned done:1;
++#ifdef __wasi__
++	bool stepping;
++#else
+ 	unsigned stepping:1;
++#endif
+ } pdo_sqlite_stmt;
+ 
+ extern const pdo_driver_t pdo_sqlite_driver;
+--- a/ext/pdo_sqlite/sqlite_statement.c
++++ b/ext/pdo_sqlite/sqlite_statement.c
+@@ -44,6 +44,21 @@
+ 	return 1;
+ }
+ 
++#ifdef __wasi__
++static int pdo_sqlite_stmt_step(pdo_sqlite_stmt *S)
++{
++	int return_code;
++	zend_wasi_running step = { zend_wasi_running_top, EG(bailout), &S->stepping };
++
++	S->stepping = true;
++	zend_wasi_running_top = &step;
++	return_code = sqlite3_step(S->stmt);
++	zend_wasi_running_top = step.outer;
++	S->stepping = false;
++
++	return return_code;
++}
++#else
+ static int pdo_sqlite_stmt_step(pdo_sqlite_stmt *S)
+ {
+ 	int return_code;
+@@ -63,6 +78,7 @@
+ 
+ 	return return_code;
+ }
++#endif
+ 
+ static int pdo_sqlite_stmt_execute(pdo_stmt_t *stmt)
+ {
