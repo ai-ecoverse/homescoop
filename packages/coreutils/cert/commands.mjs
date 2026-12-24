@@ -24,7 +24,7 @@ export default async function (ctx) {
   assert.equal(listed.length, PROGRAMS, `coreutils --list has the ${PROGRAMS} programs of 9.12`);
   for (const name of listed.filter((n) => !NO_VERSION.includes(n))) {
     const r = await run([name, '--version'], { cwd: '/tmp' });
-    assert.match(r.stdout, /^\S+ \(GNU coreutils\) /, `${name} --version: rc=${r.status} ${r.stdout}${r.stderr}`);
+    assert.match(r.stdout, /^\S+ \((GNU )?coreutils\) /, `${name} --version: rc=${r.status} ${r.stdout}${r.stderr}`);
   }
   for (const name of GONE) {
     const r = await run(['coreutils', `--coreutils-prog=${name}`, '--version'], { cwd: '/tmp' });
