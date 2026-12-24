@@ -208,7 +208,12 @@ export function githubIo({ repo, token, sha, head, prNumber }) {
       return (await api(`/actions/runs/${id}`)).json();
     },
     async jobs(id) {
-      return (await (await api(`/actions/runs/${id}/jobs?filter=latest&per_page=100`)).json()).jobs ?? [];
+      const jobs = [];
+      for (let page = 1; ; page++) {
+        const got = await (await api(`/actions/runs/${id}/jobs?filter=latest&per_page=30&page=${page}`)).json();
+        jobs.push(...(got.jobs ?? []));
+        if (!got.jobs?.length || jobs.length >= got.total_count) return jobs;
+      }
     },
     async download(artifact) {
       const { dir, digestProblem } = await unzip(artifact);

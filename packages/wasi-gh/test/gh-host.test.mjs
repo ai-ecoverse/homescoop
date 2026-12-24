@@ -158,6 +158,17 @@ test('chmod sets the mode on the kernel file', () => {
   assert.deepEqual(modes, [['/home/gh/.config/gh/hosts.yml', 0o600]])
 })
 
+test('run with attach gives the child the streams of gh and waits for it', async () => {
+  const ctx = fakeCtx({ children: { '/ext/gh-hello': { status: 3 } } })
+  const request = { op: 'run', argv: ['/ext/gh-hello', 'a'], env: ['A=1'], dir: '', attach: true }
+  assert.deepEqual(createHost(ctx)(request), { status: 3 })
+  assert.deepEqual(ctx.calls, [
+    ['spawn', { argv: ['/ext/gh-hello', 'a'], env: { A: '1' }, cwd: '/home/app', stdin: 'inherit', stdout: 'inherit', stderr: 'inherit' }],
+    ['wait', 42],
+  ])
+  assert.deepEqual(await createAsyncHost(asyncCtx(ctx))(request), { status: 3 })
+})
+
 test('run reports a missing command', () => {
   const host = createHost(fakeCtx())
   assert.throws(() => host({ op: 'run', argv: ['git'] }), /executable file not found/)

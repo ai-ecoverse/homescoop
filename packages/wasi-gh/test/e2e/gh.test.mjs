@@ -14,6 +14,7 @@ const PACKAGES = {
   'wasi-gh': here('../../package/'),
   'wasm-git': here('../node_modules/@ai-ecoverse/wasm-git/'),
   'wasm-bash': here('../node_modules/@ai-ecoverse/wasm-bash/'),
+  'wasm-coreutils': here('../node_modules/@ai-ecoverse/wasm-coreutils/'),
 }
 
 async function install (kernel, name) {
@@ -31,7 +32,7 @@ async function install (kernel, name) {
   }
 }
 
-async function kernelWith ({ hostModule = true, git = false, blocking, transport = nodeTransport({ hostLoopback: true }) } = {}) {
+async function kernelWith ({ hostModule = true, git = false, coreutils = false, blocking, transport = nodeTransport({ hostLoopback: true }) } = {}) {
   const kernel = await createNodeKernel({
     network: { transport },
     ...(blocking === 'async' ? { blocking: 'async', emscripten: 'kernel' } : {}),
@@ -42,6 +43,7 @@ async function kernelWith ({ hostModule = true, git = false, blocking, transport
     await install(kernel, 'wasm-bash')
     await install(kernel, 'wasm-git')
   }
+  if (coreutils) await install(kernel, 'wasm-coreutils')
   return kernel
 }
 
@@ -308,5 +310,30 @@ for (const [what, everyMs] of [['only heartbeats arrive', 1000], ['nothing arriv
     assert.match(result.stderr, /Listening for events[\s\S]*Timed out waiting for events\./)
     assert.equal(seen.length, 2)
     assert.ok(ms >= 3000 && ms < 20000, `${ms} ms`)
+  })
+}
+
+for (const [what, login, token, status, api] of [
+  ['only GH_TOKEN is set', false, 'test-token', 4, []],
+  ['gh auth login stored a login', true, undefined, 0, ['GET /user token gho_valid']],
+  ['both are there', true, 'test-token', 0, ['GET /user token gho_valid']],
+]) {
+  test(`gh api inside an extension, when ${what}`, async () => {
+    const { seen, transport } = github()
+    const kernel = await kernelWith({ git: true, coreutils: true, transport })
+    try {
+      const file = '/home/app/.local/share/gh/extensions/gh-me/gh-me'
+      await kernel.writeFile(file, '#!/usr/bin/env bash\n"$GH_PATH" api user --jq .login\n')
+      let result = await kernel.run(['chmod', '755', file], { cwd: '/home/app' })
+      assert.equal(result.status, 0, output(result))
+      if (login) await kernel.writeFile('/home/app/.config/gh/hosts.yml', VALID)
+      result = await kernel.run(['gh', 'me'], { cwd: '/home/app', env: { ...loggedIn, GH_NO_EXTENSION_UPDATE_NOTIFIER: '1', ...(token ? { GH_TOKEN: token } : {}) } })
+      assert.equal(result.status, status, output(result))
+      if (status === 0) assert.equal(result.stdout, 'octocat\n')
+      else assert.match(result.stderr, /gh auth login/)
+      assert.deepEqual(seen.api, api)
+    } finally {
+      kernel.terminate()
+    }
   })
 }
