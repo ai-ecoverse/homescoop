@@ -14,7 +14,7 @@ the initial memory 1.5 MiB smaller.
 
 --- a/CMakeLists.txt
 +++ b/CMakeLists.txt
-@@ -173,7 +173,7 @@
+@@ -191,7 +191,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "WASI")
          _WASI_EMULATED_SIGNAL
      )
      add_link_options(
@@ -25,7 +25,7 @@ the initial memory 1.5 MiB smaller.
      )
 --- a/qjs.c
 +++ b/qjs.c
-@@ -798,6 +798,10 @@
+@@ -679,6 +679,10 @@ start:
          JS_SetMemoryLimit(rt, (size_t)memory_limit);
      if (stack_size >= 0)
          JS_SetMaxStackSize(rt, (size_t)stack_size);

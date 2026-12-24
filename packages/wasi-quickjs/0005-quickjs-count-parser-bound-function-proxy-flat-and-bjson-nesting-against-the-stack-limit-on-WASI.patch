@@ -44,7 +44,7 @@ are unchanged.
 
 --- a/quickjs.c
 +++ b/quickjs.c
-@@ -8849,6 +8849,7 @@
+@@ -9273,6 +9273,7 @@ static int JS_OrdinaryIsInstanceOf(JSCon
      const JSObject *p, *proto1;
      int ret;
  
@@ -52,7 +52,7 @@ are unchanged.
      if (!JS_IsFunction(ctx, obj))
          return false;
      p = JS_VALUE_GET_OBJ(obj);
-@@ -17999,6 +18000,7 @@
+@@ -18398,6 +18399,7 @@ static JSValue js_call_bound_function(JS
      JSValueConst *arg_buf, new_target;
      int arg_count, i;
  
@@ -60,7 +60,7 @@ are unchanged.
      p = JS_VALUE_GET_OBJ(func_obj);
      bf = p->u.bound_function;
      arg_count = bf->argc + argc;
-@@ -27095,6 +27097,7 @@
+@@ -27531,6 +27533,7 @@ static __exception int js_parse_postfix_
      int import_line_num, import_col_num;
      bool accept_lparen = (parse_flags & PF_POSTFIX_CALL) != 0;
  
@@ -68,7 +68,7 @@ are unchanged.
      call_type = FUNC_CALL_NORMAL;
      switch(s->token.val) {
      case TOK_NUMBER:
-@@ -27849,6 +27852,7 @@
+@@ -28289,6 +28292,7 @@ static __exception int js_parse_unary(JS
  {
      int op;
  
@@ -76,7 +76,7 @@ are unchanged.
      switch(s->token.val) {
      case '+':
      case '-':
-@@ -28240,6 +28244,7 @@
+@@ -28680,6 +28684,7 @@ static __exception int js_parse_assign_e
      JSAtom name0 = JS_ATOM_NULL;
      JSAtom name;
  
@@ -84,7 +84,7 @@ are unchanged.
      if (s->token.val == TOK_YIELD) {
          bool is_star = false, is_async;
  
-@@ -29381,6 +29386,7 @@
+@@ -29816,6 +29821,7 @@ static __exception int js_parse_statemen
      JSAtom label_name;
      int tok;
  
@@ -92,7 +92,7 @@ are unchanged.
      /* specific label handling */
      /* XXX: support multiple labels on loop statements */
      label_name = JS_ATOM_NULL;
-@@ -37459,6 +37465,7 @@
+@@ -37994,6 +38000,7 @@ static __exception int js_parse_function
      bool has_opt_arg;
      bool create_func_var = false;
  
@@ -100,7 +100,7 @@ are unchanged.
      is_expr = (func_type != JS_PARSE_FUNC_STATEMENT &&
                 func_type != JS_PARSE_FUNC_VAR);
  
-@@ -39130,6 +39137,7 @@
+@@ -39743,6 +39750,7 @@ static int JS_WriteObjectRec(BCWriterSta
  {
      uint32_t tag;
  
@@ -108,7 +108,7 @@ are unchanged.
      if (js_check_stack_overflow(s->ctx->rt, 0)) {
          JS_ThrowStackOverflow(s->ctx);
          return -1;
-@@ -40428,6 +40436,7 @@
+@@ -41064,6 +41072,7 @@ static JSValue JS_ReadObjectRec(BCReader
      uint8_t tag;
      JSValue obj = JS_UNDEFINED;
  
@@ -116,7 +116,7 @@ are unchanged.
      if (js_check_stack_overflow(ctx->rt, 0))
          return JS_ThrowStackOverflow(ctx);
  
-@@ -44648,6 +44657,7 @@
+@@ -45353,6 +45362,7 @@ static int64_t JS_FlattenIntoArray(JSCon
      int64_t sourceIndex, elementLen;
      int present, is_array;
  
@@ -124,7 +124,7 @@ are unchanged.
      if (js_check_stack_overflow(ctx->rt, 0)) {
          JS_ThrowStackOverflow(ctx);
          return -1;
-@@ -52174,6 +52184,7 @@
+@@ -52910,6 +52920,7 @@ static JSProxyData *get_proxy_method(JSC
      JSProxyData *s = JS_GetOpaque(obj, JS_CLASS_PROXY);
      JSValue method;
  
@@ -132,7 +132,7 @@ are unchanged.
      /* safer to test recursion in all proxy methods */
      if (js_check_stack_overflow(ctx->rt, 0)) {
          JS_ThrowStackOverflow(ctx);
-@@ -52343,6 +52354,7 @@
+@@ -53079,6 +53090,7 @@ static int js_proxy_has(JSContext *ctx,
      JSValueConst args[2];
      bool ret;
  
@@ -140,7 +140,7 @@ are unchanged.
      s = get_proxy_method(ctx, &method, obj, JS_ATOM_has);
      if (!s)
          return -1;
-@@ -52393,6 +52405,7 @@
+@@ -53128,6 +53140,7 @@ static JSValue js_proxy_get(JSContext *c
      JSValueConst args[3];
      JSPropertyDescriptor desc;
  
@@ -148,7 +148,7 @@ are unchanged.
      s = get_proxy_method(ctx, &method, obj, JS_ATOM_get);
      if (!s)
          return JS_EXCEPTION;
-@@ -52443,6 +52456,7 @@
+@@ -53178,6 +53191,7 @@ static int js_proxy_set(JSContext *ctx,
      int res;
      JSValueConst args[4];
  
@@ -156,7 +156,7 @@ are unchanged.
      s = get_proxy_method(ctx, &method, obj, JS_ATOM_set);
      if (!s)
          return -1;
-@@ -52540,6 +52554,7 @@
+@@ -53275,6 +53289,7 @@ static int js_proxy_get_own_property(JSC
      JSValueConst args[2];
      JSPropertyDescriptor result_desc, target_desc;
  
@@ -164,7 +164,7 @@ are unchanged.
      s = get_proxy_method(ctx, &method, obj, JS_ATOM_getOwnPropertyDescriptor);
      if (!s)
          return -1;
-@@ -52647,6 +52662,7 @@
+@@ -53381,6 +53396,7 @@ static int js_proxy_define_own_property(
      JSPropertyDescriptor desc;
      bool ret, setting_not_configurable;
  
@@ -172,7 +172,7 @@ are unchanged.
      s = get_proxy_method(ctx, &method, obj, JS_ATOM_defineProperty);
      if (!s)
          return -1;
-@@ -52751,6 +52767,7 @@
+@@ -53484,6 +53500,7 @@ static int js_proxy_delete_property(JSCo
      bool res;
      JSValueConst args[2];
  
@@ -180,7 +180,7 @@ are unchanged.
      s = get_proxy_method(ctx, &method, obj, JS_ATOM_deleteProperty);
      if (!s)
          return -1;
-@@ -52950,6 +52967,7 @@
+@@ -53683,6 +53700,7 @@ static JSValue js_proxy_call_constructor
      JSValue method, arg_array, ret;
      JSValueConst args[3];
  
