@@ -1,0 +1,127 @@
+Run script extensions on wasip1.
+
+Reason: gh starts an extension with os/exec, which wasip1 doesn't have, so
+`gh <extension>` failed with "fork/exec ...: Not implemented on wasip1" after
+an install that worked. The host module now starts it, with gh's own stdin,
+stdout and stderr, and gh exits with its status, as upstream does. Like every
+command gh starts here, it gets no GH_TOKEN, GITHUB_TOKEN,
+GH_ENTERPRISE_TOKEN or GITHUB_ENTERPRISE_TOKEN (credentialEnv, patch 0002).
+
+Upstream: not filed (Lars decides).
+removeWhen: wasip1 can spawn.
+
+diff --git a/internal/ghcmd/cmd.go b/internal/ghcmd/cmd.go
+--- a/internal/ghcmd/cmd.go
++++ b/internal/ghcmd/cmd.go
+@@ -224,6 +224,8 @@
+ 		} else if extError, ok := errors.AsType[*root.ExternalCommandExitError](err); ok {
+ 			// pass on exit codes from extensions and shell aliases
+ 			return exitCode(extError.ExitCode())
++		} else if hostError, ok := errors.AsType[*root.HostCommandExitError](err); ok {
++			return exitCode(hostError.ExitCode())
+ 		}
+ 
+ 		printError(stderr, ioStreams.ColorScheme(), err, cmd, hasDebug, invokingAgent != "")
+diff --git a/internal/slicchost/slicchost_other.go b/internal/slicchost/slicchost_other.go
+--- a/internal/slicchost/slicchost_other.go
++++ b/internal/slicchost/slicchost_other.go
+@@ -18,6 +18,11 @@
+ 	return ErrUnsupported
+ }
+ 
++// RunAttached returns ErrUnsupported outside wasip1.
++func RunAttached(string, []string, []string, string) error {
++	return ErrUnsupported
++}
++
+ // Transport returns ErrUnsupported outside wasip1.
+ type Transport struct{}
+ 
+diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/slicchost_wasip1.go
+--- a/internal/slicchost/slicchost_wasip1.go
++++ b/internal/slicchost/slicchost_wasip1.go
+@@ -176,6 +176,28 @@
+ 	return ctx.Err()
+ }
+ 
++// RunAttached starts name with this process's own stdin, stdout and stderr and
++// waits for it. An extension can then ask a question and read the answer, and
++// its output shows as it is written.
++func RunAttached(name string, args []string, env []string, dir string) error {
++	var result struct {
++		Status int `json:"status"`
++	}
++	if err := call(map[string]any{
++		"op":     "run",
++		"argv":   append([]string{name}, args...),
++		"env":    credentialEnv(env),
++		"dir":    dir,
++		"attach": true,
++	}, &result); err != nil {
++		return err
++	}
++	if result.Status != 0 {
++		return &ExitError{Code: result.Status}
++	}
++	return nil
++}
++
+ // credentialEnv drops tokens before a child starts. git, a browser command,
+ // and a pager do not need GH_TOKEN; seven supplies it to gh itself.
+ func credentialEnv(env []string) []string {
+diff --git a/pkg/cmd/extension/manager.go b/pkg/cmd/extension/manager.go
+--- a/pkg/cmd/extension/manager.go
++++ b/pkg/cmd/extension/manager.go
+@@ -21,6 +21,7 @@
+ 	"github.com/cli/cli/v2/internal/gh"
+ 	"github.com/cli/cli/v2/internal/ghrepo"
+ 	"github.com/cli/cli/v2/internal/safeurl"
++	"github.com/cli/cli/v2/internal/slicchost"
+ 	"github.com/cli/cli/v2/pkg/extensions"
+ 	"github.com/cli/cli/v2/pkg/findsh"
+ 	"github.com/cli/cli/v2/pkg/iostreams"
+@@ -133,6 +134,10 @@
+ 	// Tell the extension that gh dispatched it and provide a reliable path back to this executable.
+ 	externalCmd.Env = append(externalCmd.Environ(), "GH_EXTENSION=1", "GH_PATH="+m.ghPath)
+ 
++	if runtime.GOOS == "wasip1" {
++		return true, slicchost.RunAttached(exe, forwardArgs, externalCmd.Env, "")
++	}
++
+ 	externalCmd.Stdin = stdin
+ 	externalCmd.Stdout = stdout
+ 	externalCmd.Stderr = stderr
+diff --git a/pkg/cmd/root/extension.go b/pkg/cmd/root/extension.go
+--- a/pkg/cmd/root/extension.go
++++ b/pkg/cmd/root/extension.go
+@@ -7,6 +7,7 @@
+ 	"strings"
+ 	"time"
+ 
++	"github.com/cli/cli/v2/internal/slicchost"
+ 	"github.com/cli/cli/v2/internal/update"
+ 	"github.com/cli/cli/v2/pkg/cmdutil"
+ 	"github.com/cli/cli/v2/pkg/extensions"
+@@ -19,6 +20,12 @@
+ 	*exec.ExitError
+ }
+ 
++// HostCommandExitError is ExternalCommandExitError for a command that
++// slicc-kernel ran.
++type HostCommandExitError struct {
++	*slicchost.ExitError
++}
++
+ func NewCmdExtension(io *iostreams.IOStreams, em extensions.ExtensionManager, ext extensions.Extension, checkExtensionReleaseInfo func(extensions.ExtensionManager, extensions.Extension) (*update.ReleaseInfo, error)) *cobra.Command {
+ 	updateMessageChan := make(chan *update.ReleaseInfo)
+ 	cs := io.ColorScheme()
+@@ -46,6 +53,9 @@
+ 				if execError, ok := errors.AsType[*exec.ExitError](err); ok {
+ 					return &ExternalCommandExitError{execError}
+ 				}
++				if hostError, ok := errors.AsType[*slicchost.ExitError](err); ok {
++					return &HostCommandExitError{hostError}
++				}
+ 				return fmt.Errorf("failed to run extension: %w\n", err)
+ 			}
+ 			return nil
