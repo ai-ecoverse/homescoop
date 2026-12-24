@@ -4,6 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const build = readFileSync(new URL('../build.sh', import.meta.url), 'utf8');
 const [, script] = /"\$HERE\/package\/package\.json" <<'EOF'\n([\s\S]*?)\nEOF\n/.exec(build);
@@ -43,4 +44,27 @@ test('the build stops when upstream moves its pin, catches up, or the lock has a
 test('any other package has to be at upstream\'s pin', (t) => {
   assert.match(check(t, { six: '1.17.0' }).out, /upstream pins six==1\.16\.0, wheels\.lock has 1\.17\.0/);
   assert.match(check(t, { ahead: null }).out, /upstream pins semver==3\.0\.4, wheels\.lock has 3\.1\.3/);
+});
+
+function aheadOf(upstream) {
+  const lock = fileURLToPath(new URL('../src/lock.py', import.meta.url));
+  const py = `import json, runpy, sys
+print(json.dumps(runpy.run_path(sys.argv[1])["ahead_of"](json.loads(sys.argv[2]))))`;
+  const r = spawnSync('python3', ['-B', '-c', py, lock, JSON.stringify(upstream ? { semver: ['semver', '==', upstream] } : {})], { encoding: 'utf8' });
+  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
+}
+
+test('lock.py stops once upstream pins our version or a later one', () => {
+  for (const upstream of ['3.1.3', '3.2.0', '3.10.0']) {
+    const r = aheadOf(upstream);
+    assert.equal(r.status, 1, upstream);
+    assert.match(r.stderr, new RegExp(`upstream pins semver ${upstream.replaceAll('.', '\\.')}, no longer behind 3\\.1\\.3; drop it from AHEAD`));
+  }
+});
+
+test('lock.py takes ours while upstream is behind, and says so when upstream has no pin any more', () => {
+  assert.deepEqual(JSON.parse(aheadOf('3.0.4').stdout), { semver: ['3.1.3', '3.0.4', 'CVE-2026-140095'] });
+  const gone = aheadOf(null);
+  assert.deepEqual([gone.status, JSON.parse(gone.stdout)], [0, {}]);
+  assert.match(gone.stderr, /upstream no longer pins semver; drop it from AHEAD/);
 });
