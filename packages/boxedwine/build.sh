@@ -35,6 +35,20 @@ if [[ "$(cat "$EMSDK_DIR/.homescoop-emsdk" 2>/dev/null)" != "$EM_SHA" ]]; then
   printf '%s' "$EM_SHA" >"$EMSDK_DIR/.homescoop-emsdk"
 fi
 INSTALL="$EMSDK_DIR/install"
+python3 - "$INSTALL/emscripten/tools/ports/__init__.py" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+for name in ('ports_dir', 'contrib_dir'):
+    old, new = f'for filename in os.listdir({name}):', f'for filename in sorted(os.listdir({name})):'
+    if text.count(new) == 1:
+        continue
+    if text.count(old) != 1:
+        sys.exit(f'homescoop: {path} does not list {name} as expected')
+    text = text.replace(old, new)
+if text != open(path).read():
+    open(path, 'w').write(text)
+PY
 printf "EMSCRIPTEN_ROOT = '%s'\nLLVM_ROOT = '%s'\nBINARYEN_ROOT = '%s'\nNODE_JS = '%s'\n" \
   "$INSTALL/emscripten" "$INSTALL/bin" "$INSTALL" "$(node -p process.execPath)" >"$EMSDK_DIR/.emscripten"
 export EMSDK="$EMSDK_DIR" EM_CONFIG="$EMSDK_DIR/.emscripten"
