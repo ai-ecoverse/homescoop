@@ -1,14 +1,14 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.110.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-19",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-9"
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "checklist": [
     "file --version is file-5.48 with the package's share/misc/magic.mgc",
@@ -23,9 +23,27 @@
     "5.46.0-8 (homescoop#819): the cert runs with users enforce (cert/meta.json \"users\"); every spec passes as a non-root user and as root under the kernel's credentials",
     "cert/users.mjs (users enforce, homescoop#1842, #1169): as cone (kernel.users.add), in its 0700 home, file, file -i, file - and file -b - on cone's own files read the package's root-owned 0644 MAGIC and give file 5.48's bytes; file missing is 'cannot open', rc 0, and file -E missing is rc 1 'ERROR: cannot stat' and goes on to the next file; root's /root/secret (in its 0700 /root) is \"cannot open `/root/secret' (Permission denied)\", rc 0, and with -E \"ERROR: cannot stat `/root/secret' (Permission denied)\", rc 1; root's 0600 /tmp/rootonly is 'regular file, no read permission'; native file 5.48 gives the same bytes as a non-root user, and root's file reads both",
     "cert/regex.mjs (5.48.0-2, which uses musl's current regcomp from scripts/musl-regcomp.sh): file -m with a magic file of one's own: 12 regex tests (groups, {n}, line starts and ends, alternation, classes, /c, /1l, UTF-8) and four invalid patterns with their messages, rc 1. The expected output is 5.48.0-1's. A pattern in a magic file has at most 127 characters, so no row can tell the two versions apart: the build runs musl-regcomp.sh check on file.wasm, which wants the current code once and Emscripten's own copy not at all; 5.48.0-1's file.wasm fails that check (NEGATIVE.md)",
-    "cert/compressed.mjs (5.48.0-2): file -z on a .lzma, on two .xz or two .bz2 in a row, and on .xz and .bz2 files that end early or have a changed byte gives 5.48.0-1's output, and THIRD-PARTY-NOTICES.md names zlib 1.4, libbzip2 1.0.8 and liblzma 5.8.5; 5.48.0-1 names liblzma 5.8.4 (NEGATIVE.md)"
+    "cert/compressed.mjs (5.48.0-2): file -z on a .lzma, on two .xz or two .bz2 in a row, and on .xz and .bz2 files that end early or have a changed byte gives 5.48.0-1's output, and THIRD-PARTY-NOTICES.md names zlib 1.4, libbzip2 1.0.8 and liblzma 5.8.5; 5.48.0-1 names liblzma 5.8.4 (NEGATIVE.md)",
+    "cert/libc.mjs (5.48.0-3): the installed file.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); file -m with a magic file of 200 entries, which file sorts, and with %d, %g and a date",
+    "cert/timezone.mjs (5.48.0-3): file prints a magic file's local dates in TZ, for UTC, Asia/Tokyo, America/New_York and IST-5:30. 5.48.0-2 ignores TZ (NEGATIVE.md)"
   ],
   "negatives": [
+    {
+      "version": "5.48.0-2",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "/TZ='(UTC|Asia\\/Tokyo)': /",
+      "why": "5.48.0-2 has Emscripten's localtime(), which ignores TZ"
+    },
+    {
+      "version": "5.48.0-2",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/file\\.wasm: .*current qsort 0 time/",
+      "why": "5.48.0-3 is built with a current Emscripten and libc"
+    },
     {
       "version": "5.48.0-1",
       "specs": [

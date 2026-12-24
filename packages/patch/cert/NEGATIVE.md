@@ -76,3 +76,9 @@ The negative is the kernel: `negatives` in `cert/meta.json` runs `stdout.mjs` wi
 | 2.8.0-6 and 2.8.1-1 | 1.209.2 | passes |
 
 With 2.8.1-1 on 1.208.0, only the pipe and FIFO rows fail, for root and cone alike; the file and terminal rows pass. The spec also passes on native GNU patch 2.8.1, as one ordinary user.
+
+## 2.8.1-2: a current Emscripten and libc (2026-12-23)
+
+patch is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 2.8.1-1, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.
+
+Patch -T reads a header's date in TZ and -Z in UTC, through `shims/slicc/em6/slicc_tz.c`. The published 2.8.1-1 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
