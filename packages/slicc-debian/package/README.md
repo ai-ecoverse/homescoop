@@ -5,10 +5,26 @@ The Debian 13.8 root image (aarch64, glibc) for slicc-linux, unkernel 0.3.0-2612
 [unkernel](https://github.com/pithings/unkernel)'s Debian image, a read-only
 erofs file system (zstd), from the GitHub release `v0.3.0-261211-8c60aa6`,
 with Debian's own updates of 24 December 2026 for 21 of its packages.
-`@ai-ecoverse/slicc-linux` boots it as
-the root of its Linux box (under an overlay, so the guest can write) to run
+`@ai-ecoverse/slicc-linux` boots it as the root of its Linux box (under an
+overlay, so the guest can write) to run
 dynamically linked glibc programs: an aarch64 ELF whose `PT_INTERP` is
 `/lib/ld-linux-aarch64.so.1`. It has apt and dpkg (`sudo` for root). Nothing in it is a slicc command.
+
+## Updating it in the guest
+
+Between two releases of this package you can install Debian's updates
+yourself. In seven's shell, with Debian as the image that `linux` uses:
+
+```sh
+sudo linux env TMPDIR=/var/tmp apt-get update
+sudo linux env TMPDIR=/var/tmp apt-get upgrade
+```
+
+`TMPDIR` is needed with slicc-linux up to 1.1.2, where apt can't use the
+guest's `/tmp`, which is seven's folder. Debian's servers don't answer requests from a web page, so seven needs
+slicc-extension or a linked slicc CLI for this. What you install or change
+stays when this package is updated. The packages you installed or upgraded
+yourself stay at your version too, so run both commands again after an update.
 
 ## What's in it
 

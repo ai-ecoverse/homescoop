@@ -5,10 +5,25 @@ The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.3
 [unkernel](https://github.com/pithings/unkernel)'s Alpine Linux image, a read-only
 erofs file system (zstd), from the GitHub release `v0.3.0-261211-8c60aa6`,
 with Alpine Linux's own updates of 24 December 2026 for 8 of its packages.
-`@ai-ecoverse/slicc-linux` boots it as
-the root of its Linux box (under an overlay, so the guest can write) to run
+`@ai-ecoverse/slicc-linux` boots it as the root of its Linux box (under an
+overlay, so the guest can write) to run
 dynamically linked musl programs: an aarch64 ELF whose `PT_INTERP` is
 `/lib/ld-musl-aarch64.so.1`. It has apk (`doas` for root). Nothing in it is a slicc command.
+
+## Updating it in the guest
+
+Between two releases of this package you can install Alpine's updates
+yourself. In seven's shell:
+
+```sh
+sudo linux apk update
+sudo linux apk upgrade
+```
+
+Alpine's servers don't answer requests from a web page, so seven needs
+slicc-extension or a linked slicc CLI for this. What you install or change
+stays when this package is updated. The packages you installed or upgraded
+yourself stay at your version too, so run both commands again after an update.
 
 ## What's in it
 
