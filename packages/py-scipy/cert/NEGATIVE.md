@@ -1,5 +1,9 @@
 # py-scipy: negative proof
 
+## numpy-range.mjs: 1.18.1-5 refuses numpy 2.5.5 (1.18.1-6; 2026-12-24)
+
+npm's 1.18.1-5 takes numpy `>=2.5.4-1 <2.5.5` and fails it: `refuses numpy 2.5.5-1, 2.5.29-1`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
 ## pip-check.mjs: 1.18.1-4 has the old wheel tag (1.18.1-5; homescoop#2605; 2026-12-23)
 
 npm's 1.18.1-4 on wasix-python 3.15.3-9 fails it: `pip check` exits 1 with `scipy 1.18.1 is not supported on this platform`. `negatives` in `cert/meta.json` runs it in the `cert` job.

@@ -16,8 +16,8 @@ sources:
     url: "https://registry.npmjs.org/@ai-ecoverse/py-numpy/-/py-numpy-2.5.4-1.tgz"
     sha256: "9e983a3c6d6edbbdc34cdfbcd49710aa17c5f67161ac19c99a3e2d38cd4c0a6c"
   wasix_openblas:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openblas/-/wasix-openblas-0.3.28-1.tgz"
-    sha256: "0ed057b469af543641a30b6d781d8db8072802e771d7d0de325597ee24efa88e"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-openblas/-/wasix-openblas-0.3.34-1.tgz"
+    sha256: "eeeaa693400cecb64f351c09f5df4e4793ed841350329c315811f7a3a8c6e14e"
   cython:
     url: "https://files.pythonhosted.org/packages/bf/77/67b0b24e45073a699610e50f00c18474ff9b09ea29ecc95083bdf5e60acd/cython-3.3.0-py3-none-any.whl"
     sha256: "9b24b5c8cd536946b62086fcafee6d5509d3f549f72d553d2336af87ffbe0da1"
@@ -57,6 +57,6 @@ about:
     modules (sysroot-ehpic, legacy EH, PIC) against wasix-python 3.15.0-1 and
     py-numpy 2.5.4-1 headers. scipy 1.18 builds without Fortran
     (-D_without-fortran: only the deprecated scipy.odr goes). BLAS/LAPACK is
-    @ai-ecoverse/wasix-openblas 0.3.28-1 (C LAPACK, f2c int ABI), linked
+    @ai-ecoverse/wasix-openblas 0.3.34-1 (C LAPACK, f2c int ABI), linked
     statically into the extensions that use it; the f2c int-return fixes are
     Pyodide's (patches/, tools/scipy_cfix.py).
