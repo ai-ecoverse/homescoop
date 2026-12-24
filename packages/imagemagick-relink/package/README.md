@@ -32,7 +32,7 @@ export hashes of the `bin/magick.wasm` these objects made.
 replaces the kit's copy. For the heif kit, `dir` is required and also holds
 libheif, libde265 and dav1d (`libheif.a`, `libde265.a`, `libdav1d.a`,
 from `@ai-ecoverse/wasm-libheif`'s `lib/` or your own build). With
-Emscripten 4.0.23:
+Emscripten 6.0.9:
 
 ```bash
 npm pack @ai-ecoverse/wasm-imagemagick-relink@<version> && tar xzf ai-ecoverse-wasm-imagemagick-relink-*.tgz
