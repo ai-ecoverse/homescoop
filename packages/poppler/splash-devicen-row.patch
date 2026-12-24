@@ -1,3 +1,6 @@
+A row buffer large enough for eight colour components. CVE-2026-131846, open
+upstream as issue 1829.
+
 --- a/poppler/SplashOutputDev.cc
 +++ b/poppler/SplashOutputDev.cc
 @@ -55,6 +55,7 @@
