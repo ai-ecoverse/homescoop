@@ -13,8 +13,8 @@ const ROWS = [
 
 export default async function (ctx) {
   const { run, assert, addUser } = ctx;
-  await addUser({ name: 'dora' });
-  for (const user of ['root', 'dora']) {
+  await addUser({ name: 'cone' });
+  for (const user of ['root', 'cone']) {
     for (const [script, file] of ROWS) {
       const r = await run(['bash', '-c', `${SETUP} && ${script} && stat -c %Y ${file}; rm -rf ${DIR}`], { cwd: '/tmp', user });
       assert.deepEqual([r.stdout, r.stderr, r.status], [`${TIME}\n`, '', 0], `${user}: ${script} keeps the file's time`);
