@@ -2,8 +2,8 @@ import { published } from './published.mjs';
 import { report } from './registry.mjs';
 
 const PREVIOUS = {
-  spec: '@ai-ecoverse/wasi-pnpm@12.9.1-22',
-  integrity: 'sha512-aG0cn7ewP11Lw4W6VH12WiTOpWj/iUSfXuNYGxLuhLd3w8H9HGkhgwPlXxlhn+6A2uuOAKUCkF4kuuW+/ttBkQ==',
+  spec: '@ai-ecoverse/wasi-pnpm@12.9.1-23',
+  integrity: 'sha512-SKou3IpAhG9UWJY5YemPiXdfRU9SI04YQEgneh8Uok+FngcYFjY7dOSyJLcara951m6QjrWF8PiZg5cKIsrpSA==',
   upstream: '12.9.1',
 };
 

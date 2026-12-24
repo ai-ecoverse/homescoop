@@ -236,5 +236,40 @@
     "version": "21.1.8",
     "advisories": ["CVE-2026-13573", "CVE-2026-13574"],
     "reason": "Need crafted LLVM bitcode or IR as input. LLVM says that this is outside what it treats as a security problem, and doubts both reports."
+  },
+  {
+    "package": "wasi-ntfy",
+    "component": "binwiederhier/ntfy",
+    "version": "2.38.4",
+    "advisories": ["GHSA-p5hf-29w6-882v", "GHSA-c2h8-3v6x-r22r"],
+    "reason": "Both are in the ntfy server: changing the account's e-mail address, and message templates. We build the client only (-tags noserver)."
+  },
+  {
+    "package": "wasix-ruby",
+    "component": "ruby",
+    "version": "3.4.13",
+    "advisories": ["GHSA-34m4-m9fh-gqp5", "GHSA-7x2q-68qv-6p8x", "GHSA-87fm-7w84-j2px", "GHSA-wpqw-5qxg-m68r", "GHSA-3p8q-wmhx-vm2w", "GHSA-7whj-cfh7-xgm4", "GHSA-pvgc-g7gj-pv6h"],
+    "reason": "The notes of Ruby 4.0.10 name them. 3.4.13 came out the same day with the same fixes for Regexp and for case conversion of strings; its own notes don't give the numbers."
+  },
+  {
+    "package": "wasix-ruby",
+    "component": "ruby",
+    "version": "3.4.13",
+    "advisories": ["CVE-2026-41316"],
+    "reason": "Fixed in erb 4.0.4.1, which Ruby 3.4.13 brings."
+  },
+  {
+    "package": "wasix-ruby",
+    "component": "ruby",
+    "version": "3.4.13",
+    "advisories": ["CVE-2026-33210"],
+    "reason": "In json since 2.14.0. Ruby 3.4.13 brings json 2.9.1."
+  },
+  {
+    "package": "xxd",
+    "component": "vim/vim",
+    "version": "9.2.1536",
+    "advisories": ["CVE-2026-154491", "CVE-2026-155333", "CVE-2026-155334", "CVE-2026-155335", "CVE-2026-155336", "CVE-2026-155337"],
+    "reason": "All six are in vim itself: its spell files, its terminal, and the scripts for C completion, file types and netrw. We build only xxd, and none of the fixes touches it."
   }
 ]

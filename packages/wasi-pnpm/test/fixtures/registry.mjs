@@ -79,7 +79,7 @@ export async function startRegistry ({ token, name: hostname = '127.0.0.1' } = {
         name,
         'dist-tags': { latest: Object.keys(pkg.versions).at(-1) },
         ...(Object.values(pkg.versions).some(e => e.published)
-          ? { time: Object.fromEntries(Object.entries(pkg.versions).filter(([, e]) => e.published).map(([v, e]) => [v, e.published.toISOString()])) }
+          ? { modified: new Date(Math.max(...Object.values(pkg.versions).map(e => e.published ?? 0))).toISOString(), time: Object.fromEntries(Object.entries(pkg.versions).filter(([, e]) => e.published).map(([v, e]) => [v, e.published.toISOString()])) }
           : {}),
         versions: Object.fromEntries(Object.entries(pkg.versions).map(([v, e]) => [v, {
           ...e.manifest,

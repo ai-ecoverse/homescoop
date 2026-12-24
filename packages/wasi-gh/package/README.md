@@ -67,8 +67,8 @@ On slicc-kernel, with the host module:
   when `git` is `@ai-ecoverse/wasm-git`. The process stdin is inherited by
   that git, so an interactive shell is not read to EOF before git starts
 - script extensions: `gh extension install`, `list` and `upgrade`, and running
-  them. An extension gets gh's environment without `GH_TOKEN`, `GITHUB_TOKEN`,
-  `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`
+  them. An extension gets gh's token (`GH_TOKEN` and the like), so install only
+  extensions you trust
 
 ## What does not work
 

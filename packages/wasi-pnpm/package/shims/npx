@@ -74,5 +74,5 @@ spec=${pkg:-$cmd}
 case $spec in
   @*/*@*|[!@]*@*) spec=${spec%@*} ;;
 esac
-echo "npx: pnpm skips releases less than 24 h old; pin $spec@x.y.z-n to install a newer one" >&2
+echo "npx: pnpm skips releases less than 24 h old; to install one: npm i -g $spec@x.y.z --config.minimum-release-age-strict=false" >&2
 exit 127
