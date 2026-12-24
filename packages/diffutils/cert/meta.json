@@ -15,9 +15,18 @@
     "diff3 -m: adjacent edits and one overlapping line give conflict markers, rc 1; identical inputs rc 0 (diff3 forks + execs diff)",
     "all expected bytes are GNU diffutils 3.12 on the host",
     "cert/users.mjs (users enforce, homescoop#1220): as cone (kernel.users.add), diff -u, cmp and diff3 -m on cone's own files in ~ give GNU diffutils 3.12's output, rc 1; diff -r A B where A/s is root's 0700 prints 'Only in A: only' and 'diff: A/s: Permission denied', rc 2, while root's diff -r reads A/s and gives the diff, rc 1",
-    "cert/libc.mjs (3.12.0-5): the installed diff.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); diff -rq of 300 files in order of name; a diff of 2,000 lines; the file date in diff -u; -i with multibyte characters; diff3 -m; --color"
+    "cert/libc.mjs (3.12.0-5): the installed diff.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); diff -rq of 300 files in order of name; a diff of 2,000 lines; the file date in diff -u; -i with multibyte characters; diff3 -m; --color",
+    "cert/timezone.mjs (3.12.0-6, homescoop#3117): diff -u shows file dates in TZ, for UTC, Asia/Tokyo, America/New_York in winter and summer, :Australia/Sydney, two POSIX rules and an empty TZ; diff -c in Asia/Tokyo; without a TZ of its own, diff and date -r name the same time. 3.12.0-5 ignores TZ (NEGATIVE.md)"
   ],
   "negatives": [
+    {
+      "version": "3.12.0-5",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "/TZ='(UTC|Asia\\/Tokyo)' diff -u/",
+      "why": "3.12.0-5 has Emscripten's localtime(), which ignores TZ (homescoop#3117)"
+    },
     {
       "version": "3.12.0-4",
       "specs": [

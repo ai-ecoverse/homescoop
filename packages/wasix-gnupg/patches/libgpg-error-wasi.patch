@@ -1,6 +1,6 @@
 --- a/src/spawn-posix.c
 +++ b/src/spawn-posix.c
-@@ -444,6 +444,102 @@
+@@ -444,6 +444,115 @@
  }
  
  
@@ -56,6 +56,8 @@
 +{
 +  posix_spawn_file_actions_t fa;
 +  char **newenv = NULL;
++  char *name;
++  size_t n;
 +  int i, fd, max_fds, rc;
 +  pid_t pid;
 +
@@ -70,6 +72,16 @@
 +      if (!newenv)
 +        return (pid_t)(-1);
 +    }
++  name = xtrystrdup (argv[0]);
++  if (!name)
++    {
++      xfree (newenv);
++      return (pid_t)(-1);
++    }
++  n = strlen (name);
++  if (n > 5 && !strcmp (name + n - 5, ".wasm"))
++    name[n - 5] = 0;
++  argv[0] = name;
 +  rc = posix_spawn_file_actions_init (&fa);
 +  if (rc)
 +    goto leave;
@@ -90,6 +102,7 @@
 +                      act->envp ? act->envp : newenv ? newenv : environ);
 +  posix_spawn_file_actions_destroy (&fa);
 + leave:
++  xfree (name);
 +  xfree (newenv);
 +  if (rc)
 +    {
@@ -103,7 +116,7 @@
  static gpg_err_code_t
  spawn_detached (const char *pgmname, const char *argv[],
                  gpgrt_spawn_actions_t act, int fallback_max_fds)
-@@ -459,7 +555,11 @@
+@@ -459,7 +568,11 @@
      }
  
    _gpgrt_pre_syscall ();
@@ -115,7 +128,7 @@
    if (pid == (pid_t)(-1))
      {
        _gpgrt_post_syscall ();
-@@ -469,6 +569,12 @@
+@@ -469,6 +582,12 @@
        return ec;
      }
  
@@ -128,7 +141,7 @@
    if (!pid)
      {
        pid_t pid2;
-@@ -752,7 +858,18 @@
+@@ -752,7 +871,18 @@
      }
  
    _gpgrt_pre_syscall ();
