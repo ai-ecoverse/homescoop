@@ -4,6 +4,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe xz
+source "$ROOT/scripts/emscripten-6-env.sh" xz "$WORK/xz-em"
 
 TB="$WORK/xz-$VER.tar.xz"
 SRC="$WORK/xz-$VER"
@@ -83,6 +84,7 @@ done
 # COPYING is upstream's summary: liblzma and xz are 0BSD, the xzgrep / xzdiff /
 # xzless scripts (adapted from GNU gzip) GPL-2.0-or-later. Ship both texts
 # (homescoop#511); package.json's license is "0BSD AND GPL-2.0-or-later".
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_licenses "$SRC"/COPYING "$SRC"/COPYING.0BSD "$SRC"/COPYING.GPLv2
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten

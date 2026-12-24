@@ -20,6 +20,12 @@ sources:
     url: "https://mirrors.kernel.org/gnu/ncurses/ncurses-{{version}}.tar.gz"
     sha256: "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
 inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
   - scripts/musl-regcomp.sh
   - "scripts/musl-patches/**"
 dependencies:
@@ -40,3 +46,5 @@ about:
     Packaging -9: osc8-checks.patch, so -R checks hyperlinks the way
     upstream's newest code does and shows invalid ones as text.
     Packaging -10: uses musl's current regcomp (scripts/musl-regcomp.sh).
+    Packaging -12: Emscripten 6.0.9, and osc8-checks.patch removes OSC
+    sequences other than hyperlinks as a whole (homescoop#2836).

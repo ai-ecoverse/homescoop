@@ -11,6 +11,7 @@ VERSION="$(node "$ROOT/scripts/read-recipe.mjs" mount --field version)"
 WORK="${WORK:-$HOMESCOOP_PKG/.work}"
 OBJ="$WORK/mount-$VERSION"
 mkdir -p "$OBJ"
+source "$ROOT/scripts/emscripten-6-env.sh" mount "$WORK/mount-em"
 
 SLICC_A="$WORK/libslicc-mount.a"
 homescoop_slicc_archive "$SLICC_A" mount
@@ -21,7 +22,7 @@ CLI_LDFLAGS=($(homescoop_slicc_keep_exports) $(homescoop_em_cli_ldflags))
 
 for prog in mount umount; do
   echo "== mount: emcc $prog"
-  emcc -O2 -Wall -Wextra -Werror -DPACKAGE_VERSION="\"$VERSION\"" \
+  emcc -O2 -Wall -Wextra -Werror -Wno-error=js-compiler -DPACKAGE_VERSION="\"$VERSION\"" \
     "$HOMESCOOP_PKG/src/$prog.c" "$HOMESCOOP_PKG/src/mnt.c" \
     "${CLI_LDFLAGS[@]}" \
     -Wl,--whole-archive "$SLICC_A" -Wl,--no-whole-archive \
@@ -30,6 +31,7 @@ for prog in mount umount; do
   test -f "$OBJ/$prog.wasm"
   homescoop_stage_cli "$OBJ" "$prog"
 done
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$ROOT/LICENSE"
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten
