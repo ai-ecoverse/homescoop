@@ -3,12 +3,14 @@
   "needs": [
     "@ai-ecoverse/wasix-python",
     "@ai-ecoverse/py-cffi",
-    "@ai-ecoverse/py-bcrypt"
+    "@ai-ecoverse/py-bcrypt",
+    "@ai-ecoverse/py-pycparser"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasix-python@3.15.3-5",
-    "@ai-ecoverse/py-cffi@2.1.1-3",
-    "@ai-ecoverse/py-bcrypt@5.1.0-1"
+    "@ai-ecoverse/wasix-python@3.15.3-9",
+    "@ai-ecoverse/py-cffi@2.1.1-4",
+    "@ai-ecoverse/py-bcrypt@5.1.0-2",
+    "@ai-ecoverse/py-pycparser@3.12.0-1"
   ],
   "users": "enforce",
   "checklist": [
@@ -26,7 +28,9 @@
     "50.0.2-2 (homescoop#1939): packaging-only repack of 50.0.2-1 (repack.from, README.md) with @ai-ecoverse/wasix-python as the series range pythonSeries('3.15.0-8'), the 3.15.0-8 line and every 3.15.Z-1 line through 3.15.29, instead of >=3.15.0-8 <3.15.1. scripts/browser-cert/python-range.mjs: the tarball resolves one python with 3.15.0-8, with the newest in needsInstall and with stand-ins 3.15.1-1 and 3.15.29-1 (cert/meta.json peers py-cffi: this run's series re-pins). 50.0.2-1 nests a second python under the 3.15.1-1 stand-in (NEGATIVE.md)",
     "51.0.0-1: cryptography 51.0.0 built from source again (no repack): pyo3 0.30.1, MSRV 1.85 (the wasix-org rustc is 1.97), target-lexicon 0.13.6 with scripts/rust-pyext/target-lexicon-dl.patch, OpenSSL 3.5.9 from wasix-openssl 3.5.9-4 as before (51.0.0 still wants OpenSSL 3.0 or later). build.sh takes the series range: package.json's wasix-python must be pythonSeries(the python.wasm it builds against), where 50.0.2-1's build.sh wanted >=3.15.0-8 <3.15.1 and stops on the series pin (homescoop#2537, scripts/test/build-python-pin.test.mjs). import.mjs and primitives.mjs read the version from recipe.yaml; changes.mjs is new. 50.0.2-2 fails import.mjs and primitives.mjs on its version and changes.mjs on 13 of its 14 rows (NEGATIVE.md)",
     "51.0.1-1 (homescoop#2540, #2541): Renovate's bump to cryptography 51.0.1, built from source as 51.0.0-1; its one code change is src/rust/src/fernet.rs (with the fernet.pyi stub), where 51.0.0 refused a non-sequence iterable in MultiFernet and base64 with non-zero trailing bits or ASCII whitespace in Fernet keys and tokens. cert/fernet.mjs is new and cert-only (nothing republished): 51.0.0-1 fails 12 of its 21 rows, every widened key, token and MultiFernet row and the empty generator (NEGATIVE.md)",
-    "51.0.1-2 (homescoop#2461, #2135): cryptography 51.0.1 rebuilt against wasix-openssl 3.5.10-1 (OpenSSL 3.5.10, six low-severity CVEs) instead of 3.5.9-4; nothing else in the build changes. primitives.mjs and threads.mjs read the expected OpenSSL from recipe.yaml's wasix_openssl source. keys.mjs's encrypted OpenSSH rows are new and need py-bcrypt. 51.0.1-1 fails primitives.mjs and threads.mjs on OpenSSL 3.5.9; without py-bcrypt every encrypted OpenSSH row raises UnsupportedAlgorithm (NEGATIVE.md). Then cert-only, nothing republished (homescoop#2461): needsInstall takes wasix-python 3.15.3-5, the first on OpenSSL 3.5.10, and py-cffi 2.1.1-3, whose series range holds it (2.1.1-2 takes >=3.15.0-1 <3.15.1 and would nest a second python); threads.mjs again wants python.wasm's OpenSSL to be _rust's, except on the series floor. The same spec fails on wasix-python 3.15.3-4 (OpenSSL 3.5.9) on that row (NEGATIVE.md)"
+    "51.0.1-2 (homescoop#2461, #2135): cryptography 51.0.1 rebuilt against wasix-openssl 3.5.10-1 (OpenSSL 3.5.10, six low-severity CVEs) instead of 3.5.9-4; nothing else in the build changes. primitives.mjs and threads.mjs read the expected OpenSSL from recipe.yaml's wasix_openssl source. keys.mjs's encrypted OpenSSH rows are new and need py-bcrypt. 51.0.1-1 fails primitives.mjs and threads.mjs on OpenSSL 3.5.9; without py-bcrypt every encrypted OpenSSH row raises UnsupportedAlgorithm (NEGATIVE.md). Then cert-only, nothing republished (homescoop#2461): needsInstall takes wasix-python 3.15.3-5, the first on OpenSSL 3.5.10, and py-cffi 2.1.1-3, whose series range holds it (2.1.1-2 takes >=3.15.0-1 <3.15.1 and would nest a second python); threads.mjs again wants python.wasm's OpenSSL to be _rust's, except on the series floor. The same spec fails on wasix-python 3.15.3-4 (OpenSSL 3.5.9) on that row (NEGATIVE.md)",
+    "51.0.1-3 (homescoop#2605): built from source, same upstream sources and the same wasix-python floor, on wasix-sysroot 2025.9.30-49. Every earlier spec runs on this build, on wasix-python 3.15.3-9",
+    "cert/pip-check.mjs (homescoop#2605): with py-cryptography installed pip lists cryptography 51.0.1 and `pip check` finds no broken requirements: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 51.0.1-2 is tagged wasix_wasm32: 'cryptography 51.0.1 is not supported on this platform' (negatives)"
   ],
   "ci": [
     "node scripts/browser-cert/python-range.mjs py-cryptography"
@@ -46,5 +50,17 @@
       "license": "MIT OR Apache-2.0"
     }
   ],
-  "peers": ["py-cffi"]
+  "peers": [
+    "py-cffi"
+  ],
+  "negatives": [
+    {
+      "version": "51.0.1-2",
+      "specs": [
+        "pip-check.mjs"
+      ],
+      "expect": "cryptography 51.0.1 is not supported on this platform",
+      "why": "51.0.1-2's WHEEL names only wasix_wasm32, a tag pip doesn't compute for wasix-python (homescoop#2605)"
+    }
+  ]
 }

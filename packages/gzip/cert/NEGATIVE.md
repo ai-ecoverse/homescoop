@@ -28,3 +28,9 @@ Cert-only. These are coverage rows, so the published package passes them: 1.15.0
 - **1.13.0-1 from npm**: FAIL, 6 of 25. Its `gunzip` doesn't decompress (`gunzip: a.gz already has .gz suffix -- unchanged`), so the round trip and bob's `gunzip` row fail.
 - **The messages are upstream's.** gzip 1.15's `write_err` prints `\ngzip: <output>: Permission denied` (with the leading newline) and exits 1 when it can't create the output. `progerror` prints `gzip: <input>: Permission denied` when it can't open the input.
 - **Every assertion is live.** A wrapper around the spec breaks each expectation by one character: it appends `!` to each expected string, adds 1 to each expected rc and adds a line to each expected listing. With it, 25 of 25 assertions fail.
+
+## 1.15.0-7: a current Emscripten and libc (2026-12-23)
+
+gzip is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 1.15.0-6, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.
+
+Gzip -lv shows the date in TZ, through `shims/slicc/em6/slicc_tz.c`. The published 1.15.0-6 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
