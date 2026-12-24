@@ -300,6 +300,9 @@ test('every other mismatch with what build.sh checks fails closed and writes not
       const p = join(cwd, 'packages/slicc-debian/recipe.yaml');
       writeFileSync(p, readFileSync(p, 'utf8').replace(`version: "${B}"`, `version: "${A}"`));
     }, new RegExp(`slicc-debian is at ${A}, unkernel at ${B}`)],
+    ['a newer image than the one updates.json updates', {}, (cwd) => {
+      writeFileSync(join(cwd, 'packages/slicc-debian/updates.json'), `${JSON.stringify({ base: 'debian-13.0-0000000000000000' }, null, 2)}\n`);
+    }, /slicc-debian\/updates\.json updates debian-13\.0-0000000000000000, and unkernel .* brings debian-.*: remove it if the new image has those updates/],
     ['a README size line that is not package.json\'s', {}, (cwd) => {
       const p = join(cwd, 'packages/slicc-debian/package/README.md');
       writeFileSync(p, readFileSync(p, 'utf8').replace('77,819,904 bytes', '77,000,000 bytes'));

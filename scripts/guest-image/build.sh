@@ -43,7 +43,7 @@ image="$(python3 "$ROOT/scripts/guest-image/pack.py" "$distro" "$UPDATES" "$scra
 uuid="$(printf '%s' "$image" | shasum -a 256 | cut -c1-32 | sed -E 's/(.{8})(.{4})(.{4})(.{4})(.{12})/\1-\2-\3-\4-\5/')"
 eval "$(bash "$ROOT/scripts/install-erofs-utils.sh" "$WORK/tools")"
 rm -f "$out"
-mkfs.erofs --quiet --tar=f -b4096 -L "$distro" -U "$uuid" -T "$epoch" --mkfs-time -zzstd,level=15 -C131072 -Efragments "$out" "$scratch/image.tar" >&2
+mkfs.erofs --quiet --tar=f -b4096 -L kwroot -U "$uuid" -T "$epoch" --mkfs-time -zzstd,level=15 -C131072 -Efragments "$out" "$scratch/image.tar" >&2
 fsck.erofs "$out" >&2
 rm -rf "$scratch"
 echo "== guest-image: $image, $(wc -l <"$changes" | tr -d ' ') paths differ from $id" >&2

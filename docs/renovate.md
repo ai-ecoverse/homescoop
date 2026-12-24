@@ -222,6 +222,12 @@ against ours (name, version, licence, exports, types); `distros.json` against
 its pin; each image against its recipe's pin and its `distros.json` entry (size
 and sha256). Then it writes:
 
+When `packages/slicc-alpine/updates.json` or `packages/slicc-debian/updates.json`
+exists, that package installs the distribution's newer packages in unkernel's
+image. The updates belong to one image: when a bump brings another, the refresh
+and the build stop and name the file. Remove it if the new image has those
+updates, or pin the ones the new image needs.
+
 - wasm-unkernel: `homescoop.source` (`unkernel@<version>`), `homescoop.integrity`
   (the recipe's `source.integrity`) and `slicc.unkernel` (`{ abi, base, release }`
   from `distros.json`) in `package.json`; the README's `unkernel@<version>` and

@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/slicc-debian",
   "version": "0.3.0-261211-8c60aa6-2",
-  "description": "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's debian.erofs.",
+  "description": "The Debian 13.8 root image (aarch64, glibc) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's debian.erofs with Debian's updates of 24 December 2026.",
   "license": "LicenseRef-Debian-Packages",
   "repository": {
     "type": "git",
@@ -40,7 +40,7 @@
       "base": "base-58433386540cfb09",
       "id": "debian-13.8-53986a801f6dc614",
       "size": 77955072,
-      "sha256": "c0c534bce427e9c4dc19eab553d7c4afb186cf767bfaa184c3aa1d1b1bca7d26"
+      "sha256": "75ae637cef8691b0b3521eaad14d0916c8d8d70a2a9bce68945369144208615c"
     }
   }
 }

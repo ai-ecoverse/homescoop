@@ -109,7 +109,7 @@ writeFileSync(notices, [
   ...head,
   ...rows,
   '',
-  ...(updates ? [`## Updated in this package`, '', `These ${updates.packages.length} packages are newer than in upstream's image, as ${label} publishes them:`, '', ...updates.packages.map((u) => `- ${u.name} ${u.version}: ${u.mirror ?? u.url} (sha256 ${u.sha256})`), '', ...(updates.source ? [`The source of the updated packages: ${updates.source.url} (sha256 ${updates.source.sha256}).`, ''] : [])] : []),
+  ...(updates ? [`## Updated in this package`, '', `These ${updates.packages.length} packages are newer than in upstream's image, as ${label} publishes them:`, '', ...updates.packages.map((u) => `- ${u.name} ${u.version}: ${distro === 'debian' ? u.mirror : u.url} (sha256 ${u.sha256})`), '', ...(updates.source ? [`The source of the updated packages: ${updates.source.url} (sha256 ${updates.source.sha256}).`, ''] : [])] : []),
 ].join('\n'));
 console.log(`== ${distro}: ${id}, abi ${index.abi}, ${index.base}, ${bytes.length} bytes, ${rows.length} packages`);
 JS
