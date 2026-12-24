@@ -4,7 +4,7 @@ export default async function (ctx) {
   const sh = (s) => run(['bash', '-c', s], { cwd: '/home/alice/t', user: 'alice' });
   const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-2500)}`;
   const listing = (stdout) => stdout.split('\n').filter((l) => l && !/^rc=/.test(l)).sort();
-  const LTO = /-C lto=fat and -C lto=thin aren't available in this rustc: its LLVM 22 can't read the standard library's LLVM 23 bitcode; build without -C lto \(Cargo: lto = false\)/;
+  const LTO = /-C lto=fat and -C lto=thin aren't available in this rustc: its (?:LLVM 22 can't read the standard library's LLVM 23|LLVM 21 can't read the standard library's LLVM 22) bitcode; build without -C lto \(Cargo: lto = false\)/;
   await write('/home/alice/t/hi.rs', 'fn main() { println!("hi from rustc"); }\n');
 
   for (const lto of ['fat', 'thin']) {
