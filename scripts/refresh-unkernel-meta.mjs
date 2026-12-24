@@ -220,6 +220,13 @@ function planUnkernelMeta(root, log = console.log) {
       rmSync(img.file, { force: true });
       if (sha !== recipes[name].source.sha256) fail(`${url} is sha256 ${sha}, the recipe pins ${recipes[name].source.sha256} (run refresh-recipe-sha.mjs ${name} first)`);
       if (sha !== entry.sha256 || img.bytes.length !== entry.size) fail(`distros.json says ${distro}.erofs is ${entry.size} bytes, sha256 ${entry.sha256}; ${url} is ${img.bytes.length} bytes, sha256 ${sha}`);
+      const pinned = join(root, 'packages', name, 'updates.json');
+      if (existsSync(pinned)) {
+        const base = readJson(readFileSync(pinned, 'utf8'), `packages/${name}/updates.json`).base;
+        if (base !== entry.image) fail(`packages/${name}/updates.json updates ${base}, and unkernel ${version} brings ${entry.image}: remove it if the new image has those updates, or pin the updates the new image needs. That is left to a person`);
+        log(`   packages/${name}/updates.json updates ${base}, this release's image; ${label} stays`);
+        continue;
+      }
       const was = idVersion(old.id, distro);
       const now = idVersion(entry.image, distro);
       if (!now) fail(`distros.json's ${distro} image id ${JSON.stringify(entry.image)} is not ${distro}-<version>-<hex>`);
