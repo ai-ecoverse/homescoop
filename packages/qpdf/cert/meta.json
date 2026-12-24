@@ -35,7 +35,7 @@
     "cert/zlib.mjs (12.4.3-2, homescoop#2810): qpdf.wasm and zlib-flate.wasm link the wasm-zlib that recipe.yaml pins, and THIRD-PARTY-NOTICES.md names it; zlib-flate reads stored, fixed and dynamic blocks and a 512-byte window from Node's zlib for empty, text and random data, and Node reads zlib-flate's levels 1, 6 and 9 for text and random data. NEGATIVE: 12.4.3-1 links zlib 1.3.1",
     "cert/jpeg.mjs (12.4.3-3): qpdf.wasm links the wasm-libjpeg-turbo that recipe.yaml pins, and THIRD-PARTY-NOTICES.md names it; --decode-level=all decodes a baseline, a progressive, a restart-marker and a gray JPEG, every pixel away from a colour edge within 6. NEGATIVE: 12.4.3-2 links libjpeg-turbo 3.1.2",
     "cert/replace-input.mjs (12.4.4-1), as root and as carol: --replace-input with --rotate, --linearize and --encrypt changes the file in place, keeps its owner and mode and leaves no temporary file (12.4.4 creates that file exclusively, under a random name); --empty with --pages . is a usage error, rc 2. NEGATIVE: 12.4.3-3 accepts it and writes a PDF with no pages",
-    "cert/jpeg.mjs (12.4.4-1): package.json homescoop.patches names jpeg-error-message.patch. NEGATIVE: 12.4.3-3 is built without it"
+    "cert/jpeg.mjs (12.4.4-1): package.json homescoop.patches names jpeg-error-message.patch. qpdf --check on upstream's bad-jpeg.pdf prints upstream's expected output, with libjpeg's own message, and exits with 3 (cert/fixtures, from qpdf/qtest/qpdf of qpdf 12.4.4, Apache-2.0). NEGATIVE: 12.4.3-3 is built without it"
   ],
   "users": "enforce",
   "negatives": [
@@ -73,6 +73,6 @@
     }
   ],
   "patches": {
-    "jpeg-error-message.patch": "qpdf handles libjpeg's errors safely on WebAssembly. cert/jpeg.mjs checks that package.json names the patch (check-package-meta.mjs holds that list to the recipe's files, and build.sh stops if one doesn't apply) and decodes ordinary JPEG images through the patched code; cert/dct.mjs writes and reads one"
+    "jpeg-error-message.patch": "qpdf handles libjpeg's errors safely on WebAssembly. cert/jpeg.mjs checks that package.json names the patch (check-package-meta.mjs holds that list to the recipe's files, and build.sh stops if one doesn't apply) and decodes ordinary JPEG images and upstream's bad-jpeg.pdf through the patched code; cert/dct.mjs writes and reads one"
   }
 }

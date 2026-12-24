@@ -68,5 +68,11 @@ export default async function jpeg(ctx) {
       }
     }
   }
+  const upstream = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+  await write(`${CWD}/bad-jpeg.pdf`, upstream('bad-jpeg.pdf'));
+  const bad = await run(['bash', '-c', 'qpdf --check bad-jpeg.pdf 2>&1'], { cwd: CWD });
+  assert.equal(bad.stdout, upstream('bad-jpeg-check.out').toString(), "upstream's bad-jpeg.pdf: qpdf --check prints what upstream expects");
+  assert.equal(bad.status, 3, "upstream's bad-jpeg.pdf: exit code");
+
   console.log(`jpeg: qpdf links libjpeg-turbo ${PINNED} and decodes JPEG images (${Object.keys(JPEGS).join(', ')}) to the right pixels`);
 }
