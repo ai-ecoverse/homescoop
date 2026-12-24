@@ -10,14 +10,14 @@ import { onePythonErrors, tarballManifest } from '../../packages/wasi-uv/cert/li
 import { fakePython, lockFor, newestFrom } from '../browser-cert/python-range.mjs';
 import { pythonSeries, seriesRange } from '../check-exact-pins.mjs';
 import { COMMAND, FIXED_IN, SPURIOUS, checkExport, expectedExport, exportsSpurious } from '../../packages/wasi-uv/cert/export.mjs';
-import { PLAIN_SINCE, SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, checkPrefix, checkRedirectFile, checkSync, checkVenvClear, checkVenvKept } from '../../packages/wasi-uv/cert/redirect.mjs';
+import { SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, checkPrefix, checkRedirectFile, checkSync, checkVenvClear, checkVenvKept } from '../../packages/wasi-uv/cert/redirect.mjs';
 import { SINCE as LINKED_SINCE, UNTOUCHED, checkLink, checkLinkedPipInstall, checkUntouched, untouchedScript } from '../../packages/wasi-uv/cert/redirect-symlink.mjs';
 import notices, { ASTRAL_CODEC, ASTRAL_CODEC_COMMIT, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
 import { CONFIG, PROJECT_CACHE, PYPROJECT, SINCE as SETTINGS_SINCE, checkConfigFile, checkProjectCacheDir } from '../../packages/wasi-uv/cert/settings.mjs';
 import * as pydata from '../../packages/wasi-uv/cert/pydata.mjs';
 import * as network from '../../packages/wasi-uv/cert/network.mjs';
 import { message as nativeMessage } from '../../packages/wasi-uv/cert/lib/natives.mjs';
-import { HASHES_SINCE, MAKE, MAKE_HASHED, RAN, SCRIPT, SINCE as REFUSALS_SINCE, checkAllExtras, checkContiguous, checkNoProject, checkNothingInstalled, checkScriptLock, checkWrongHash } from '../../packages/wasi-uv/cert/refusals.mjs';
+import { MAKE, MAKE_HASHED, RAN, SCRIPT, SINCE as REFUSALS_SINCE, checkAllExtras, checkContiguous, checkNoProject, checkNothingInstalled, checkScriptLock, checkWrongHash } from '../../packages/wasi-uv/cert/refusals.mjs';
 import * as centralized from '../../packages/wasi-uv/cert/centralized.mjs';
 import * as norecord from '../../packages/wasi-uv/cert/norecord.mjs';
 import * as pyvenv from '../../packages/wasi-uv/cert/pyvenv.mjs';
@@ -293,8 +293,8 @@ const VENV_CLEAR_0_13_17 = `${VENV_AT('../envs/default')}Activate with: source .
 const VENV_0_13_16 = `${VENV_AT('.venv')}error: Failed to create virtual environment\n  cause: File exists at \`.venv\`\n`;
 
 test("redirect: uv 0.13.17's .venv redirect output passes every row", () => {
-  assert.equal(olderThan(recipeVersion(), PLAIN_SINCE), false, `recipe.yaml's uv is ${PLAIN_SINCE} or newer`);
-  assert.equal(olderThan(SINCE, PLAIN_SINCE), true);
+  assert.equal(olderThan(recipeVersion(), '0.13.17'), false, "recipe.yaml's uv is 0.13.17 or newer");
+  assert.equal(olderThan(SINCE, '0.13.17'), true);
   assert.match(REDIRECT_WARNING, WARNING);
   checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_17), PY.minor);
   checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_17.replace('/home/uvr/proj/../envs/default', '/home/uvr/envs/default')), PY.minor);
@@ -313,7 +313,6 @@ test('NEGATIVE: the published 0.13.8-1 skips a .venv redirect file and fails the
 });
 
 test("NEGATIVE: the published 0.13.16-2 calls redirect files experimental, stops uv venv at one, and cert/meta.json's negatives expects that failure (slicc-kernel 1.195.29, 2026-12-24)", () => {
-  assert.equal(olderThan('0.13.16', PLAIN_SINCE), true);
   const messages = {
     'redirect.mjs': failure(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, `${REDIRECT_WARNING}${INSTALL_0_13_17}`), PY.minor)),
     'redirect-symlink.mjs': failure(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, `${REDIRECT_WARNING}${LINKED_INSTALL_0_13_17}`), PY.minor)),
@@ -823,7 +822,7 @@ const ALL_EXTRAS_0_13_17 = 'Resolved in 72ms\nerror: PEP 723 scripts do not supp
 const ALL_EXTRAS_0_13_16 = "Resolved in 72ms\n\nthread 'main2' (2) panicked at crates/uv-environment-operations/src/install_target.rs:664:22:\nnon-empty extras\nuv: wasm trap in thread 2: unreachable\n";
 
 test("refusals: uv 0.13.17's hash check of a local archive and its error for a script's --all-extras pass", () => {
-  assert.equal(olderThan(recipeVersion(), HASHES_SINCE), false, `recipe.yaml's uv is ${HASHES_SINCE} or newer`);
+  assert.equal(olderThan(recipeVersion(), '0.13.17'), false, "recipe.yaml's uv is 0.13.17 or newer");
   assert.ok(MAKE_HASHED.includes(RAN), "the archive's build backend leaves a file when it runs");
   checkWrongHash(assert, 'uv lock', ran('', 1, WRONG_HASH_0_13_17), RIGHT);
   checkAllExtras(assert, 'uv export --script s.py --all-extras', ran('', 2, ALL_EXTRAS_0_13_17));
@@ -849,7 +848,7 @@ const CENTRAL = `central-cp${PY.patch}-0123456789abcdef`;
 const CENTRAL_ENV = `/home/uvc/cache/environments-v2/${CENTRAL}`;
 
 test("centralized: a symlink in the cache to the project's environment, found and used again without .venv, passes every row", () => {
-  assert.equal(olderThan(recipeVersion(), centralized.SINCE), false, `recipe.yaml's uv is ${centralized.SINCE} or newer`);
+  assert.equal(olderThan(recipeVersion(), '0.13.17'), false, "recipe.yaml's uv is 0.13.17 or newer");
   assert.equal(centralized.checkCurrent(assert, centralized.CURRENT, ran(`${CENTRAL}\n`), PY.minor), CENTRAL);
   centralized.checkFound(assert, 'uv python find', ran(`${CENTRAL_ENV}/bin/python3\n`), CENTRAL);
   centralized.checkReused(assert, 'uv sync', ran('', 0, 'Resolved 1 package in 5ms\nChecked in 0.01ms\n'));

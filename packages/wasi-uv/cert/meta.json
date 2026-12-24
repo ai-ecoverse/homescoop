@@ -40,7 +40,7 @@
       "specs": [
         "centralized.mjs"
       ],
-      "expect": "uv 0.13.17 records a project's environment in the cache as a symlink; an older uv keeps no record",
+      "expect": "uv records a project's environment in the cache as a symlink since 0.13.17; an older uv keeps no record",
       "why": "0.13.16-2 is uv 0.13.16, which finds a project's environment in the cache only through its .venv (astral-sh/uv 22901)"
     },
     {

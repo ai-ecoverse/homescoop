@@ -2,7 +2,6 @@ import { pythonUnderTest } from './lib/version.mjs';
 
 const CRASH = /panicked|wasm trap|unreachable|RuntimeError/;
 export const SINCE = '0.13.14';
-export const HASHES_SINCE = '0.13.17';
 export const MAKE = [
   'import io, tarfile',
   "with tarfile.open('contig-0.1.0.tar.gz', 'w:gz', format=tarfile.GNU_FORMAT) as t:",
@@ -73,12 +72,12 @@ export function checkScriptLock (assert, script, r) {
 }
 
 export function checkAllExtras (assert, script, r) {
-  refused(assert, script, r, 2, `--all-extras for a script is a usage error (2) since uv ${HASHES_SINCE}; an older uv panics`);
+  refused(assert, script, r, 2, `--all-extras for a script is a usage error (2) since uv 0.13.17; an older uv panics`);
   assert.match(r.stderr, /^error: PEP 723 scripts do not support optional dependencies, but `--all-extras` was specified$/m, show(script, r));
 }
 
 export function checkWrongHash (assert, script, r, right) {
-  refused(assert, script, r, 1, `uv lock compares a local archive with the sha256 in its file URL since uv ${HASHES_SINCE}; an older uv locks it unchecked`);
+  refused(assert, script, r, 1, `uv lock compares a local archive with the sha256 in its file URL since uv 0.13.17; an older uv locks it unchecked`);
   assert.match(r.stderr, /Hash mismatch for `hashed @ file:\/\/\/home\/uvq\/hashed-0\.1\.0\.tar\.gz/, `${show(script, r)}\nuv names the archive`);
   assert.ok(r.stderr.includes(`sha256:${right}`), `${show(script, r)}\nuv prints the sha256 it computed`);
 }
@@ -132,5 +131,5 @@ export default async function (ctx) {
 
   const extras = 'uv export --script s.py --all-extras';
   checkAllExtras(assert, extras, await sh(extras));
-  console.log(`refusals: uv's hint, exit codes and tar refusal for these errors (since uv ${SINCE}), and a script's --all-extras and a wrong sha256 of a local archive (since ${HASHES_SINCE})`);
+  console.log(`refusals: uv's hint, exit codes and tar refusal for these errors (since uv ${SINCE}), and a script's --all-extras and a wrong sha256 of a local archive (since 0.13.17)`);
 }

@@ -7,8 +7,7 @@ export const IDNA = ['idna-3.20-py3-none-any.whl', 'ab7ae7122974553370f0bdb919e1
 const CRASH = /panicked|wasm trap|unreachable|RuntimeError/;
 export const WARNING = /^warning: Using `\.venv` redirect files is experimental/m;
 export const SINCE = '0.13.9';
-export const PLAIN_SINCE = '0.13.17';
-export const NO_WARNING = `uv follows a .venv redirect file without a warning since ${PLAIN_SINCE}; an older uv calls redirect files experimental`;
+export const NO_WARNING = 'uv follows a .venv redirect file without a warning since 0.13.17; an older uv calls redirect files experimental';
 
 const show = (script, r) => `${script}: rc=${r.status}\nstdout=${r.stdout}\nstderr=${r.stderr}`;
 
@@ -47,14 +46,14 @@ export function checkSync (assert, script, r) {
 export function checkVenvKept (assert, script, r) {
   notCrashed(assert, script, r);
   assert.equal(r.status, 2, show(script, r));
-  assert.match(r.stderr, /^ {2}cause: A virtual environment already exists at: \S*envs\/default$/m, `${show(script, r)}\nuv venv finds the environment .venv redirects to (uv ${PLAIN_SINCE}); an older uv stops at the redirect file itself`);
+  assert.match(r.stderr, /^ {2}cause: A virtual environment already exists at: \S*envs\/default$/m, `${show(script, r)}\nuv venv finds the environment .venv redirects to (since uv 0.13.17); an older uv stops at the redirect file itself`);
   assert.match(r.stderr, /^hint: Use the `--clear` flag /m, `${show(script, r)}\nuv names the flag that replaces it`);
 }
 
 export function checkVenvClear (assert, script, r) {
   notCrashed(assert, script, r);
   assert.equal(r.status, 0, show(script, r));
-  assert.match(r.stderr, /^Creating virtual environment at: \S*envs\/default$/m, `${show(script, r)}\nuv venv --clear makes the environment .venv redirects to anew (uv ${PLAIN_SINCE})`);
+  assert.match(r.stderr, /^Creating virtual environment at: \S*envs\/default$/m, `${show(script, r)}\nuv venv --clear makes the environment .venv redirects to anew (since uv 0.13.17)`);
 }
 
 export function checkPrefix (assert, script, r, prefix) {
@@ -125,5 +124,5 @@ export default async function (ctx) {
   checkPrefix(assert, project, await sh(project, '/home/uvr/app'), '/home/uvr/envs/app');
   const appKept = 'test -f app/.venv && test ! -L app/.venv && cat app/.venv';
   checkRedirectFile(assert, appKept, await sh(appKept), '../envs/app\n');
-  console.log(`redirect: uv pip, uv sync and uv run follow a PEP 832 .venv redirect file (since uv ${SINCE}), without a warning and in uv venv too since ${PLAIN_SINCE}`);
+  console.log(`redirect: uv pip, uv sync and uv run follow a PEP 832 .venv redirect file (since uv ${SINCE}), without a warning and in uv venv too since 0.13.17`);
 }

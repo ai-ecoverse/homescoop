@@ -1,7 +1,6 @@
 import { esc, pythonUnderTest } from './lib/version.mjs';
 
 const CRASH = /panicked|wasm trap|unreachable|RuntimeError/;
-export const SINCE = '0.13.17';
 export const FEATURE = '--preview-features centralized-project-envs';
 export const CURRENT = 'for f in cache/environments-*/central-current-*; do test -L "$f" && readlink "$f"; done';
 
@@ -13,7 +12,7 @@ function passed (assert, script, r, why) {
 }
 
 export function checkCurrent (assert, script, r, minor) {
-  passed(assert, script, r, `uv ${SINCE} records a project's environment in the cache as a symlink; an older uv keeps no record`);
+  passed(assert, script, r, "uv records a project's environment in the cache as a symlink since 0.13.17; an older uv keeps no record");
   const name = r.stdout.trim();
   assert.match(name, new RegExp(`^central-cp${esc(minor)}\\.\\d+-[0-9a-f]+$`), `${show(script, r)}\nthe symlink names the environment beside it`);
   return name;
@@ -63,5 +62,5 @@ export default async function (ctx) {
   checkFound(assert, find, await sh(find), name);
   checkReused(assert, sync, await sh(sync));
   checkLink(assert, link, await sh(link), name);
-  console.log(`centralized: uv keeps a project's environment in the cache and finds it through a symlink there (since uv ${SINCE})`);
+  console.log("centralized: uv keeps a project's environment in the cache and finds it through a symlink there (since uv 0.13.17)");
 }
