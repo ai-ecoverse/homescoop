@@ -130,3 +130,11 @@ The kits ship upstream 7.1.2-38's objects, built with the regenerated patches. l
 The kits ship 7.1.2-38-2's objects, which are 7.1.2-38-1's: the runtime release changes only the modes of files under `etc/`, which no kit holds. relink-check.mjs checks that each kit's kit.json names this version's `bin/magick.wasm`, so a 7.1.2-38-1 kit can't pass for 7.1.2-38-2.
 
 relink-check.mjs looked for this run's runtime tarballs only in `$HOMESCOOP_CERT_PEERS` or `.homescoop-out/peers`. The reviewers' artifacts are in `$RUNNER_TEMP/review/artifacts`, so a reviewer who ran it without setting `HOMESCOOP_CERT_PEERS=$RUNNER_TEMP/review/artifacts` (the old checklist named `$RUNNER_TEMP/artifacts`, which no longer exists) got the registry's runtime of that version, which for an unpublished release fails with `is neither built in this run ... nor on the registry`. It now takes the runtime from `scripts/peer-tarball.mjs`, which searches `$HOMESCOOP_CERT_PEERS`, `.homescoop-out/peers` and `$RUNNER_TEMP/review/artifacts` in that order and checks each artifact's `package.tgz.sha256` and version. `scripts/test/imagemagick.test.mjs` fails on the old relink-check.mjs (it reads `HOMESCOOP_CERT_PEERS` itself), and `scripts/test/peer-tarball.test.mjs` covers the search order.
+
+## 7.1.2-38-3: the kits carry wasm-openjpeg 2.5.4-3 (2026-12-23)
+
+relink-check.mjs compares each kit's `libopenjp2.a` with the one in the wasm-openjpeg that recipe.yaml pins. It named 2.5.4-1 itself until now. The published 7.1.2-38-2 kits carry 2.5.4-1's archive, so the check fails on them with `imagemagick: libopenjp2.a differs from @ai-ecoverse/wasm-openjpeg@2.5.4-3`.
+
+## 7.1.2-38-4: the kits need Emscripten 6.0.9 (2026-12-24)
+
+`relink-check.mjs` relinks both kits with plain Emscripten 6.0.9 from the emsdk, as the README says, and not with homescoop's patched tree. Without `--allow-multiple-definition` in `relink.sh` that stops with `duplicate symbol`, because Emscripten's own `libstubs.a` defines the user lookups too. Without `--stack-first`, `scripts/stack-first.mjs` refuses the relinked `magick.wasm`.

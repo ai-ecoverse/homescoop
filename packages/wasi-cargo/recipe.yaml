@@ -13,6 +13,7 @@ toolchain:
   wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
 inputs:
   - scripts/rust-wasm-refresh-alloc.rs
+  - scripts/wasi-libc-paths.c
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 64MiB
@@ -31,9 +32,15 @@ about:
     vendor/ holds every crate, so the build is offline and --locked).
     build.sh applies packages/wasi-rustc/patches to the Rust tree, builds the
     stage1 compiler and its wasm32-wasip1-threads std with x.py (PATH
-    splitting and cwd from $PWD, patches 0003 and 0013), then Cargo for
+    splitting, patch 0003, and cwd from $PWD, this package's
+    patches/rust-std-cwd-from-pwd.patch), then Cargo for
     wasm32-wasip1-threads with stage0's cargo: patches/cargo.patch, the
     wasix-command bridge crate, and git2/home/filetime/tar/jobserver from
     vendor/ with their patches/ (cargo.patch's [patch.crates-io]). wasi-sdk
     34.0 is pinned here (toolchain, passed to scripts/install-wasi-sdk.sh). bin/cargo is the driver
     that runs the installed wasi-rustc.
+    0.99.0-7: /name and name are different files (slicc-kernel#2704).
+    cargo.wasm links a wasi-libc with homescoop's path lookup
+    (scripts/wasi-libc-paths.sh). "preopenRoot": true lets cargo open files
+    in / by name; the first kernel floor is 1.195.3, which applies it to a
+    wasm started by its path, as bin/cargo does.

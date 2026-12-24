@@ -1,0 +1,11 @@
+--- a/tools/link.py
++++ b/tools/link.py
+@@ -1718,7 +1718,7 @@
+     # ASan and SAFE_HEAP check address 0 themselves
+     settings.CHECK_NULL_WRITES = 0
+ 
+-  if 'GLOBAL_BASE' not in user_settings and not settings.SHRINK_LEVEL and not settings.OPT_LEVEL and not settings.USE_ASAN:
++  if 'GLOBAL_BASE' not in user_settings and not settings.USE_ASAN:
+     # When optimizing for size it helps to put static data first before
+     # the stack (since this makes instructions for accessing this data
+     # use a smaller LEB encoding).

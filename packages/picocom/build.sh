@@ -3,6 +3,7 @@ set -euo pipefail
 ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe picocom
+source "$ROOT/scripts/emscripten-6-env.sh" picocom "$WORK/picocom-em"
 
 SRC_DIR="$WORK/picocom-$VERSION"
 TARBALL="$WORK/picocom-$VERSION.tar.gz"
@@ -44,6 +45,7 @@ echo "== picocom: emcc ${DEFS[*]}"
 test -f "$SRC_DIR/picocom.js"
 test -f "$SRC_DIR/picocom.wasm"
 homescoop_stage_cli "$SRC_DIR" picocom
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 cmp -s "$SRC_DIR/LICENSE.txt" "$HOMESCOOP_PKG/package/LICENSE" \
   || { echo "picocom: package/LICENSE is not upstream's LICENSE.txt" >&2; exit 1; }
 homescoop_notices_begin "picocom.wasm is picocom $VERSION (GPL-2.0-or-later; see LICENSE), built with these flags: ${DEFS[*]}. It statically links the following."

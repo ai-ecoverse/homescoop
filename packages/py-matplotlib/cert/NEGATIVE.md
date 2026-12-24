@@ -1,5 +1,12 @@
 # py-matplotlib: negative proof
 
+## libraries.mjs and pip-check.mjs: 3.11.2-17 has FreeType 2.14.3 and the old wheel tag (3.11.2-18; homescoop#2848, #2605; 2026-12-23)
+
+npm's 3.11.2-17 fails both new specs, and `negatives` in `cert/meta.json` runs them in the `cert` job:
+
+- `libraries.mjs`: `got 2.14.3 local`. CVE-2026-50811 and CVE-2026-95512 are fixed in FreeType 2.15.0.
+- `pip-check.mjs`: `pip check` says `matplotlib 3.11.2 is not supported on this platform`.
+
 ## deps.mjs: 3.11.2-16 refuses the new fontTools, packaging and pyparsing (3.11.2-17; homescoop#2848)
 
 npm's 3.11.2-16 takes py-fonttools `>=4.66.1-10 <4.66.2`, py-packaging `>=26.3.0-10 <26.3.1` and py-pyparsing `>=3.3.3-10 <3.3.4`. Beside 4.69.1-1, 26.4.0-1 and 3.3.4-1, `cert/deps.mjs` fails on it and names all three (`negatives` in `cert/meta.json`, run by the `cert` job). npm would install the old three for it, fontTools without the fix for GHSA-868m-5w35-h9cq among them.

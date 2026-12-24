@@ -94,10 +94,15 @@ describe('the filers', () => {
     for (const [title] of TABLE) for (const l of labelsFor(title, packages)) assert.ok(LABELS.includes(l), l);
   });
 
-  it('the pipeline reviewers are told to title what they file as [cert] <recipe>: …', () => {
+  it('the pipeline reviewers file only bugs that users can run into, titled [cert] <recipe>: …', () => {
     const prompt = job('pipeline');
-    assert.match(prompt, /titled `\[cert\] <recipe>: …`/);
-    assert.match(prompt, /`\[cert\] <recipe>: cert coverage gaps`/);
+    assert.match(prompt, /Title it `\[cert\] <recipe>: …`/);
+    assert.doesNotMatch(prompt, /coverage gaps/);
+    assert.match(prompt, /\n\n {8}What goes into `issues`: only a bug that somebody who uses the package can run into, .*Never open an issue for a missing test or cert row, /);
+  });
+
+  it('the pipeline reviewers are told never to publish an input that triggers a vulnerability', () => {
+    assert.match(job('pipeline'), /\n\n {8}Security fixes: .*never put such an input, or how to make one, into a review, a comment or an issue: they are public\..*\n\n {8}Severity /);
   });
 
   it('the labeller (issues opened, plus an hourly sweep for GITHUB_TOKEN filers) runs this script with issues: write only', () => {

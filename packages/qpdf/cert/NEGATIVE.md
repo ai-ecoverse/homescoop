@@ -100,3 +100,11 @@ All specs run locally with `run.mjs --package qpdf --tarball <tgz>` on slicc-ker
 A probe on the same two tarballs shows that each of the spec's other checks fails on 12.4.2-10 too. With `SOURCE_DATE_EPOCH` set, `e.pdf`, `other.pdf` and the `--deterministic-id` output had three different IDs. `SOURCE_DATE_EPOCH=soon` returned rc 0 with no message. The attachment dates were the local clock, `D:20261215153414+01'00'`. On 12.4.3-1 all three IDs are `e84d884e…`, `soon` returns rc 2 with `qpdf: invalid value for SOURCE_DATE_EPOCH: soon` and leaves a 0-byte `bad.pdf`, and both dates are `D:20231114221320Z`. The unset and empty controls pass on both builds.
 
 `scripts/test/qpdf-cert-version.test.mjs` fails on the old `checklist.mjs` (0 pass, 1 fail: it exports no `recipeVersion`) and passes here (6 of 6). It also fails any qpdf spec that names a qpdf version.
+
+## 12.4.3-2: zlib 1.4 (homescoop#2810; 2026-12-23)
+
+`cert/zlib.mjs` fails on the published 12.4.3-1 at `bin/qpdf.wasm links the pinned zlib`, which the `cert` job checks (`negatives` in `meta.json`): that release links zlib 1.3.1. The rows after it, where `zlib-flate` and Node's zlib read each other's streams, pass on both.
+
+## 12.4.3-3: libjpeg-turbo 3.2.1 (2026-12-24)
+
+`cert/jpeg.mjs` fails on the published 12.4.3-2 at `bin/qpdf.wasm links the pinned libjpeg-turbo`, which the `cert` job checks (`negatives` in `meta.json`): that release links 3.1.2. The rows after it, which decode four ordinary JPEG images, pass on both.

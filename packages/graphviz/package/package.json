@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-graphviz",
-  "version": "16.1.3-1",
+  "version": "16.1.3-3",
   "description": "Graphviz's dot, the graph layout program, with its layouts and core renderers (svg, json, xdot, dot).",
   "license": "EPL-2.0",
   "repository": {

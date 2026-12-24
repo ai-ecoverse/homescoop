@@ -9,6 +9,7 @@ published as a **packaging revision** `X.Y.Z-N`.
 | First publish of upstream X | `X-1` (e.g. `1.3.1-1`) — **never** a plain `X` |
 | Packaging / rebuild fix, same upstream | `X-N` with N ≥ 2 (e.g. `1.3.1-2`) |
 | New upstream | `Y-1` from the recipe (Renovate + sync) |
+| Final release of an upstream whose prereleases we published | `X-stable.1`, then `X-stable.2` (e.g. websocat's `4.0.0-stable.1`) |
 
 ## Why never publish plain `X.Y.Z`
 
@@ -41,6 +42,15 @@ restarts at `-1` (`7.1.2-35-1` sorts above every `7.1.2-34-9.N`).
 `sync-package-version.mjs --check` accepts exactly that shape and refuses
 `-10` and up, and npm-parity's suggested next revision follows it. npm also
 has the older `7.1.2-31.1`.
+
+A release whose prereleases we have published can't take `-1`: `4.0.0-1` sorts
+**below** `4.0.0-alpha3-9`, because in a semver prerelease a number is lower than
+text. It becomes `4.0.0-stable.1`, then `.2`, `.3` and so on, which sort above
+alpha, beta and rc; the next upstream is back at `-1` (`4.0.1-1`).
+`sync-package-version.mjs` picks it by itself when it moves from a prerelease, and
+npm-parity refuses it when npm has no prerelease of that release (#2965).
+A new prerelease that sorts below ours (`4.0.0-alpha10` after `alpha3`) is
+refused by `sync-package-version.mjs`; its version needs a decision.
 
 If upstream is two-component (e.g. GNU which `2.23`, lcms2 `2.17`),
 `sync-package-version.mjs` **pads** to a three-part npm base (`2.23.0-1`).
@@ -191,6 +201,15 @@ py-python-dateutil's `"@ai-ecoverse/py-six": ">=1.17.0-3 <1.17.1"`
 (#625, with the #211 wave for the rest), so a newer release of a dependency
 doesn't nest an old copy under each dependent.
 
+**numpy: the same series.** A py-\* may take `@ai-ecoverse/py-numpy`, in
+`dependencies`, as `pythonSeries("2.5.4-1")`: 2.5.4-1 and every later 2.5.x,
+not 2.6. With the patch-line range, numpy 2.5.5 would nest a 2.5.4 under
+contourpy, scipy, pandas and matplotlib until each is released again. numpy
+keeps its C API and ABI within a minor release, so a numpy fix release needs
+no new build of them; its own cert runs with them installed.
+`scripts/test/numpy-series.test.mjs` fails when a package leaves out the
+py-numpy of the checkout.
+
 **Time zone data: py-tzdata's series** ([#2848](https://github.com/ai-ecoverse/homescoop/issues/2848)).
 A patch-line range would hold every user of a py-\* on old time zones until
 that py-\* is released again: py-pandas took py-tzdata as
@@ -207,6 +226,32 @@ release, then every later one of its year and all of the next year, up to
 Only a union takes them, for the reason above: `>=2026.6.0-1 <2028`,
 `^2026.6.0-1` and `~2026` all refuse 2026.7.0-1. py-tzdata is data and a
 one-line module, so a new release needs no new build or cert of its users.
+
+**Autotools' perl: wasix-perl's series.** wasix-autoconf and wasix-automake
+(`PERL_CONSUMERS`) take `@ai-ecoverse/wasix-perl`, in `dependencies`, as
+`perlSeries("5.42.3-1")` in `scripts/check-exact-pins.mjs`: the floor's patch
+line, the rest of its minor up to `.9` (`PERL_LAST`; no perl since 5.10 has gone
+past `.5`), then every later stable minor in `PERL_MINORS`, today 5.44:
+
+```
+>=5.42.3-1 <5.42.4 || … || >=5.42.9-1 <5.42.10 || >=5.44.0-1 <5.44.1 || … || >=5.44.9-1 <5.44.10
+```
+
+With an exact pin, each install of autoconf brought the perl it was released
+with, without perl's later security fixes. Both packages are Perl scripts, so
+there is no ABI to match, and wasix-perl's own cert runs the published pair
+before a new perl publishes. 5.46 is refused until it is tested: add it to
+`PERL_MINORS` in a PR that releases nothing, then release both packages. A range
+that stops at an earlier minor stays valid meanwhile, but
+`scripts/browser-cert/perl-range.mjs`, the `ci` command of both certs, asks a
+new release for the whole series. That script also checks that the package
+resolves one perl with the lowest, the newest and stand-ins of later ones, and
+runs the specs on the lowest.
+
+Their `engines.slicc-kernel` is at least the highest floor among the perls the
+range takes today ([ladder-builds.md](ladder-builds.md)). So a wasix-perl in the
+series that needs a newer kernel waits until both have been released with that
+floor.
 
 **The one peer: `"*"`** ([bios#939](https://github.com/ai-ecoverse/slicc-bios/pull/939)).
 A package that runs other `@ai-ecoverse` command packages at runtime (wasm-xz,
@@ -243,6 +288,9 @@ node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash@5.3.0-29        #
 node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash@5.3.0-29 --yes
 node scripts/deprecate-old-versions.mjs @ai-ecoverse/wasm-bash @ai-ecoverse/wasm-sed --placeholders --yes
 ```
+
+Without `--yes` it only prints what it would do. Read that first, then run it
+again with `--yes`.
 
 pnpm passes over versions younger than a day and prefers one that isn't
 deprecated. With a fix from today and every older version deprecated, only the

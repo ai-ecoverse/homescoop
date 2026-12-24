@@ -17,6 +17,7 @@ toolchain:
   wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
 inputs:
   - scripts/wasm-refresh-malloc.c
+  - scripts/wasi-libc-paths.c
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 192MiB
@@ -31,7 +32,7 @@ about:
   license: (MIT OR Apache-2.0) AND Apache-2.0 WITH LLVM-exception
   notes: |
     build.sh fetches rustc-1.98.1-src.tar.xz (vendored crates, llvm-project
-    and cargo included) by sha256, applies patches/0003-0019, installs
+    and cargo included) by sha256, applies patches/0003-0012 and 0014-0019, installs
     wasi-sdk 34.0 (pinned here, as wasi-llvm does) and fetches the published
     @ai-ecoverse/wasi-llvm by sha256 (#876). make-stable-config.py writes the
     bootstrap config: host wasm32-wasip1-threads against wasi-llvm's
@@ -41,3 +42,15 @@ about:
     (scripts/split-name-section.py) and DWARF, bin/rustc the driver
     (rustc-driver.sh), lib/rustlib/wasm32-wasip1 the target std. Stage0 comes
     from static.rust-lang.org, checked against src/stage0's sha256s.
+    1.98.1-11: /name and name are different files for rustc
+    (slicc-kernel#2704). rustc.wasm links a wasi-libc with homescoop's path
+    lookup (scripts/wasi-libc-paths.sh). The wasm32-wasip1 libc in
+    lib/rustlib, which compiled programs link, stays the stock one.
+    "preopenRoot": true lets rustc open files in / by name; the first kernel
+    floor is 1.195.3, which applies it to a wasm started by its path, as
+    bin/rustc does.
+    1.98.1-12: the same for the programs it compiles. lib/rustlib's
+    wasm32-wasip1 libc gets the path lookup with --for-programs: the new
+    rules hold only where the host grants / and, after it, the working
+    directory, as slicc does; elsewhere a program behaves as upstream's.
+    0013 (std's current_dir from $PWD, unchecked) moved to wasi-cargo.

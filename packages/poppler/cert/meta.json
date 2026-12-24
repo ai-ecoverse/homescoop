@@ -24,9 +24,29 @@
     "pdftocairo (pdftoppm) -png writes c-1.png 200x100; -svg/-pdf/-ps/-eps say they need cairo, rc 99 (pdftoppm itself does not)",
     "pdffonts lists Helvetica Type 1 not embedded; pdfunite + pdfseparate round trip; pdftops writes %!PS-Adobe",
     "errors: garbage PDF rc 1 (xref), missing file rc 1, pdfunite with an encrypted input fails without the multicall usage text",
-    "linked libraries (homescoop#922, cert/inputs.mjs): a PDF 1.5 with a Flate content stream and a compressed /XRef stream renders red and blue rects to exact PNG pixels (zlib, libpng); pdftoppm -jpeg writes a 200x100 baseline JPEG and -jpegopt quality=40,progressive=y a smaller SOF2 one (libjpeg-turbo); that JPEG embedded as /DCTDecode is listed as jpeg, pdfimages -j returns it byte for byte and it renders within 24; a 3x1 Flate image in [/ICCBased] with a hand-built RGB profile is listed as icc and renders red and green within 40 and its linear 50% gray as sRGB 188 within 24 with no error (lcms2); 40 Flate pages give 40 pages of pdftotext and 40 pdftoppm -gray PGMs; a damaged Flate stream gives rc 0 or 1 and no trap",
+    "linked libraries (homescoop#922, cert/inputs.mjs): a PDF 1.5 with a Flate content stream and a compressed /XRef stream renders red and blue rects to exact PNG pixels (zlib, libpng); pdftoppm -jpeg writes a 200x100 baseline JPEG and -jpegopt quality=40,progressive=y a smaller SOF2 one (libjpeg-turbo); that JPEG embedded as /DCTDecode is listed as jpeg, pdfimages -j returns it byte for byte and it renders within 24; a lossless 20x10 JPEG 2000 image embedded as /JPXDecode is listed as jpx, pdfimages -jp2 returns it byte for byte, and pdfimages -png and pdftoppm give its exact colours (OpenJPEG, 26.12.0-2); a 3x1 Flate image in [/ICCBased] with a hand-built RGB profile is listed as icc and renders red and green within 40 and its linear 50% gray as sRGB 188 within 24 with no error (lcms2); 40 Flate pages give 40 pages of pdftotext and 40 pdftoppm -gray PGMs; a damaged Flate stream gives rc 0 or 1 and no trap",
     "datadir.mjs (26.10.0-6, homescoop#1000): poppler-multicall.wasm names no build path (/home/, /Users/, /__w/, /private/var/, .cache/emsdk, homescoop-work), and POPPLER_DATADIR is /usr/local/share/poppler (build.sh: -DCMAKE_INSTALL_PREFIX=/usr/local; build.sh fails on the same paths). 26.10.0-5 names /home/runner/.cache/emsdk/…/sysroot/share/poppler (NEGATIVE.md)",
     "26.10.0-6 (homescoop#819): the cert runs with users enforce",
-    "OpenJPEG 2.5.4 (homescoop#1957): the linked library version is checked at runtime"
+    "OpenJPEG 2.5.4 (homescoop#1957): the linked library version is checked at runtime",
+    "26.12.0-2: THIRD-PARTY-NOTICES.md names wasm-openjpeg 2.5.4-3 and its fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63 (cert/inputs.mjs). NEGATIVE: 26.12.0-1 links 2.5.4-1",
+    "cert/libraries.mjs (26.12.0-3): THIRD-PARTY-NOTICES.md names FreeType 2.15.0, libjpeg-turbo 3.2.1 and Little CMS 2.20 or later, poppler-multicall.wasm has libjpeg-turbo's own version text, and it links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too)"
+  ],
+  "negatives": [
+    {
+      "version": "26.12.0-1",
+      "specs": [
+        "inputs.mjs"
+      ],
+      "expect": "the OpenJPEG that is linked has the fixes no release has",
+      "why": "links wasm-openjpeg 2.5.4-1"
+    },
+    {
+      "version": "26.12.0-2",
+      "specs": [
+        "libraries.mjs"
+      ],
+      "expect": "links FreeType 2.15 or later: 2.13",
+      "why": "links FreeType 2.13.3, libjpeg-turbo 3.1.2 and Little CMS 2.19.1"
+    }
   ]
 }

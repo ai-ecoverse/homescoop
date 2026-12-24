@@ -288,9 +288,10 @@ homescoop_em_cli_ldflags() {
   # shellcheck disable=SC2086
   # slicc-writev.js: one FS.write per writev (emscripten 4.0.23 splits per iovec).
   # slicc-env.js: the environment is only what the kernel passes (no web_user).
-  local cred
+  local cred tz=""
   cred="$(homescoop_slicc_cred_archive)" || return 1
-  printf '%s' "-sENVIRONMENT=web,worker,node -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sFORCE_FILESYSTEM=1 --js-library $(homescoop_slicc_dir)/slicc-writev.js --js-library $(homescoop_slicc_dir)/slicc-linkat.js --js-library $(homescoop_slicc_dir)/slicc-uname.js --js-library $(homescoop_slicc_dir)/slicc-env.js -Wl,-u,slicc_cred_euid ${cred}${extra:+ ${extra}}"
+  if [[ -n "${HOMESCOOP_LOCAL_TIME:-}" ]]; then tz="$(homescoop_slicc_tz_archive)" || return 1; fi
+  printf '%s' "-sENVIRONMENT=web,worker,node -sEXIT_RUNTIME=1 -sALLOW_MEMORY_GROWTH=1 -sFORCE_FILESYSTEM=1 --js-library $(homescoop_slicc_dir)/slicc-writev.js --js-library $(homescoop_slicc_dir)/slicc-linkat.js --js-library $(homescoop_slicc_dir)/slicc-uname.js --js-library $(homescoop_slicc_dir)/slicc-env.js -Wl,-u,slicc_cred_euid ${cred}${tz:+ ${tz}}${extra:+ ${extra}}${HOMESCOOP_EMSCRIPTEN_6:+ -sEXECUTABLE=0}"
 }
 
 homescoop_slicc_cred_archive() {
@@ -308,6 +309,27 @@ homescoop_slicc_cred_archive() {
     emar rcs "$dir/libslicc_cred.$$.a" "$dir/slicc_cred.o" >&2 || return 1
     mv "$dir/libslicc_cred.$$.a" "$out"
     echo "== slicc shim: $out (credentials)" >&2
+  fi
+  printf '%s' "$out"
+}
+
+homescoop_slicc_tz_archive() {
+  local src key dir out name
+  [[ -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]] || { echo "homescoop_slicc_tz_archive: HOMESCOOP_LOCAL_TIME needs scripts/emscripten-6-env.sh" >&2; return 1; }
+  src="$(homescoop_slicc_dir)/em6"
+  key="$({ cat "$src"/slicc_tz.c "$src"/slicc_timegm.c; command -v emcc; printf '%s' "${EM_CACHE:-}"; } | shasum -a 256 | cut -c1-16)"
+  dir="$WORK/slicc-tz-$key"
+  out="$dir/libslicc_tz.a"
+  if [[ ! -s "$out" ]]; then
+    mkdir -p "$dir"
+    for name in slicc_tz slicc_timegm; do
+      emcc -O2 -c "$src/$name.c" -o "$dir/$name.$$.o" >&2 || return 1
+      mv "$dir/$name.$$.o" "$dir/$name.o"
+    done
+    rm -f "$dir/libslicc_tz.$$.a"
+    emar rcs "$dir/libslicc_tz.$$.a" "$dir/slicc_tz.o" "$dir/slicc_timegm.o" >&2 || return 1
+    mv "$dir/libslicc_tz.$$.a" "$out"
+    echo "== slicc shim: $out (local time)" >&2
   fi
   printf '%s' "$out"
 }
@@ -344,6 +366,9 @@ homescoop_slicc_archive() {
     base=$(basename "$src" .c)
     local -a sep=()
     [[ "$base" == slicc_libc_gaps ]] && sep=(-DSLICC_CRED_SEPARATE)
+    if [[ "$base" == slicc_pwd && -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]]; then
+      sep=(-D__wrap_getpwuid=getpwuid -D__wrap_getpwnam=getpwnam -D__wrap_getpwent=getpwent)
+    fi
     echo "== slicc shim: emcc -c $(basename "$src")"
     emcc -O2 "${sep[@]}" -c "$src" -o "$odir/$base.o"
     objs+=("$odir/$base.o")
@@ -461,6 +486,16 @@ homescoop_slicc_archive() {
       return 1
       ;;
   esac
+  if [[ -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]]; then
+    local names=" ${objs[*]##*/} " shim
+    local -a em6=(slicc_pause)
+    if [[ "$names" == *" slicc_select.o "* && "$names" != *" slicc_socket.o "* ]]; then em6+=(slicc_select); fi
+    for shim in "${em6[@]}"; do
+      echo "== slicc shim: emcc -c em6/$shim.c"
+      emcc -O2 -c "$dir/em6/$shim.c" -o "$odir/em6-$shim.o"
+      objs+=("$odir/em6-$shim.o")
+    done
+  fi
   rm -f "$out"
   emar rcs "$out" "${objs[@]}"
   HOMESCOOP_SLICC_SHIMS=1
@@ -496,6 +531,7 @@ homescoop_slicc_link_archive() {
 # slicc_pwd.c: getpwuid/getpwnam/getpwent are strong in Emscripten's libc
 # stubs, so the shim defines __wrap_* and the link redirects to them.
 homescoop_slicc_wrap_pwd() {
+  [[ -z "${HOMESCOOP_EMSCRIPTEN_6:-}" ]] || return 0
   printf '%s' "-Wl,--wrap=getpwuid -Wl,--wrap=getpwnam -Wl,--wrap=getpwent"
 }
 

@@ -11,8 +11,15 @@ source:
   sha256: "71b8d6e8f5fe81f6c6d0d110e3892251f6ce76ed095abd315e26e6e1193af3af"
 wasm:
   initial-memory: 64MiB
-  measured-peak: 48MiB
-  measured-by: "cert/heap.mjs on the published 1.8.2-5 (16 MiB initial memory) on slicc-kernel 1.143.5, VmSize of the jq process polled from /proc/<pid>/status over 4 rounds: jq -n generating 25,000 objects (2.7 MB of JSON) 28 MiB, select 40 MiB, group_by and sort_by 48 MiB, --stream 17 MiB. The same workload at 100,000 objects (11 MB) peaks at 172 MiB, which emscripten's memory growth covers"
+  measured-peak: 50MiB
+  measured-by: "cert/heap.mjs on 1.8.2-7 linked with 20 MiB of initial memory, 8 MiB of it the stack, on slicc-kernel 1.217.0, VmSize of the jq process polled from /proc/<pid>/status over 4 rounds: jq -n generating 25,000 objects (2.7 MB of JSON) 35 MiB, select, group_by and sort_by 50 MiB, --stream 20 MiB. The stack: 4.9 MiB for delpaths at 1,800 levels, 2.7 MiB for printing them"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []
@@ -22,3 +29,7 @@ about:
   license: MIT
   notes: |
     --with-oniguruma=builtin (vendor/). slicc cli profile + homescoop_em_cli_ldflags.
+    Built with the patched emscripten 6.0.9 tree on emsdk 6.0.9's prebuilt
+    compilers (scripts/emscripten-6-env.sh). build.sh sets jq's own depth
+    limits (MAX_PARSING_DEPTH and the others) to 1,800 levels: a browser's
+    call stack doesn't hold upstream's 10,000.

@@ -214,6 +214,6 @@ homescoop_notice "Mbed TLS ${MBED_VER} (lib/libmbed*.a, libeverest.a, libp256m.a
   "$MBED_SRC"/3rdparty/everest/README.md - \
   "$MBED_SRC"/3rdparty/p256-m/README.md -
 homescoop_notice "zlib ${ZLIB_VER} (@ai-ecoverse/wasm-zlib)" \
-  "https://raw.githubusercontent.com/madler/zlib/v${ZLIB_VER}/LICENSE" 845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243
+  "https://raw.githubusercontent.com/madler/zlib/v${ZLIB_VER}/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
 homescoop_notice_emscripten
 echo "== curl: staged → $HOMESCOOP_PKG/package"

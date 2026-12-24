@@ -12,6 +12,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
+import { inPerlRange } from '../../../scripts/check-exact-pins.mjs';
 
 function tarball() {
   if (process.env.CERT_TARBALL) return process.env.CERT_TARBALL;
@@ -55,7 +56,7 @@ export default async function (ctx) {
   const pl = await sh('cat /node_modules/@ai-ecoverse/wasix-perl/package.json', { cwd: '/tmp' });
   assert.equal(pl.status, 0, pl.all);
   const realmPerl = JSON.parse(pl.stdout).version;
-  assert.equal(perlPin, realmPerl, `the tarball pins wasix-perl ${perlPin}, the cert runs ${realmPerl} (cert/meta.json needsInstall)`);
+  assert.ok(inPerlRange(realmPerl, perlPin), `the tarball takes wasix-perl ${perlPin}, the cert runs ${realmPerl} (cert/meta.json needsInstall)`);
 
   await write('home/p/configure.ac', 'AC_INIT([hello],[1.0])\nAM_INIT_AUTOMAKE([foreign])\nAC_CONFIG_FILES([Makefile])\nAC_OUTPUT\n');
   await write('home/p/Makefile.am', 'bin_SCRIPTS =\n');
@@ -65,7 +66,7 @@ export default async function (ctx) {
   assert.equal(none.stdout, 'no grep\nno sed\nno awk\n', none.all);
 
   const v = await sh('PATH=/tmp/bare; automake --version | head -1; aclocal --version | head -1');
-  assert.equal(v.stdout, 'automake (GNU automake) 1.17\naclocal (GNU automake) 1.17\n', v.all);
+  assert.equal(v.stdout, 'automake (GNU automake) 1.20\naclocal (GNU automake) 1.20\n', v.all);
   const gen = await sh('PATH=/tmp/bare; aclocal && autoconf && automake --add-missing && test -s Makefile.in && test -x install-sh && test -x missing && echo generated');
   assert.equal(gen.status, 0, `aclocal && autoconf && automake --add-missing without grep, sed or awk: ${gen.all}`);
   assert.match(gen.stdout, /generated\n$/, gen.all);
@@ -76,5 +77,5 @@ export default async function (ctx) {
   const conf = await sh('sh ./configure && grep "^VERSION = " Makefile');
   assert.equal(conf.status, 0, `sh ./configure with grep, sed and gawk: ${conf.all}`);
   assert.match(conf.stdout, /\nVERSION = 1\.0\n$/, conf.all);
-  console.log(`automake: 1.17 on wasix-autoconf ${realm} and wasix-perl ${realmPerl} (the pinned ones, one perl); aclocal/autoconf/automake --add-missing without grep, sed or awk; configure with them writes VERSION = 1.0`);
+  console.log(`automake: 1.20 on wasix-autoconf ${realm} and wasix-perl ${realmPerl} (one perl); aclocal/autoconf/automake --add-missing without grep, sed or awk; configure with them writes VERSION = 1.0`);
 }

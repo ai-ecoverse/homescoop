@@ -6,6 +6,19 @@ This is a new package, so a person does the first certification. It isn't in `sc
 
 `prove-negative.mjs` can't prove anything here. The package has no WebAssembly of its own: `bin/aws` and `bin/aws_completer` are Python scripts, and wasix-python provides the interpreter. So each negative below is the tarball with one part of the packaging undone, run through the same specs. The patches are undone with `patch -R` on `lib/aws-cli` (or the one hunk named), and the launcher edits are made in both `bin/` copies.
 
+## 2.44.1-1, with the urllib3 AWS pins (2.44.2-1)
+
+2.44.2-1 ships urllib3 2.8.1 and docutils 0.23.1, newer than AWS's lock file allows (2.6.3 and 0.19). CI runs the published 2.44.1-1 through `version.mjs` and `transport.mjs` (`negatives` in `meta.json`):
+
+```
+urllib3 is 2.6.3, not the recipe's 2.8.1
+transport rows that differ: chunk size of 70,000 digits; negative chunk size
+```
+
+2.6.3 reads the 70,000 digits and answers rc 0. For the negative size it reads until the server closes, and only `--cli-read-timeout` ends that. The other 19 rows, for proxies, redirects, gzip and dropped connections, are the same on both.
+
+docutils: all 22,145 help pages of 2.44.2 were rendered with 0.19 and with 0.23.1 on the build machine. The text is the same. Seven pages end in docutils' own error about a broken link in AWS's text, with either version, and it now names the line.
+
 ## Without awscrt-optional.patch
 
 The negative: the AWS CLI's own `awscli/` from the source distribution, which imports awscrt at module level (`botocore/utils.py`, `credentials.py`, `httpchecksum.py`, `logger.py`, `s3transfer/checksums.py`, `customizations/s3/factory.py`).
@@ -181,3 +194,9 @@ On a terminal, upstream pipes output to `less`, and slicc has none unless you in
 - `checksums.mjs` compares `botocore/crc.py` with Node on random data. A wrong table or combine step fails there, and in `test/crc.test.mjs` on the host.
 - The crypto specs check results against references from elsewhere, not against the code under test, and two broken builds show it (2.40.4-2). `awscrt/crypto.py` signing SHA-1 digests as messages (`hashes.SHA1()` instead of `Prehashed(hashes.SHA1())`, a hashed-twice signature of the right length) fails `cloudfront.mjs` on the first case: `canned-policy-url-basic: the signature does not verify`, against Node and AWS's expected signature. `botocore/sigv4a.py` taking k0 for the private key instead of k0 + 1 fails `sigv4a.mjs` on the first test: `get-header-key-duplicate: the derived key`, X d042083d… where aws-c-auth's suite has b6618f6a….
 - The known answers are AWS's: aws-c-auth's SigV4a suite (what awscrt's signer is tested with), and the AWS CLI's own functional test data (the cross-SDK CloudFront cases, the Windows password blob and key, a CloudTrail Lake export signed by CloudTrail). Node checks what is randomized (ECDSA signatures, DPoP proofs, generated keys) by verifying it, and derives the SigV4a key on its own (`cert/lib/sigv4.mjs`).
+
+## 2.44.2-1: login on a terminal and the agent-toolkit hooks (homescoop#2229; 2026-12-23)
+
+The `cert` job runs both specs on the published 2.40.4-2, the last release before AWS CLI 2.41 (`negatives` in `cert/meta.json`):
+- **`login-terminal.mjs`:** FAIL, `aws login --profile typed: no /home region for this account is eu-central-1…/`. 2.40.4 asks for a region too, but never offers the account's home region.
+- **`agent-toolkit.mjs`:** FAIL, `the first run turns automatic updates on`. 2.40.4 installs the skill and no hook.

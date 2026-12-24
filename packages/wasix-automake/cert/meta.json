@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.207.0",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.218.0",
   "users": "enforce",
   "runTimeoutMs": 300000,
   "needs": [
@@ -13,29 +13,55 @@
     "@ai-ecoverse/wasm-sed",
     "@ai-ecoverse/wasm-gawk",
     "@ai-ecoverse/wasm-gmake",
-    "@ai-ecoverse/wasm-findutils"
+    "@ai-ecoverse/wasm-findutils",
+    "@ai-ecoverse/wasm-tar",
+    "@ai-ecoverse/wasm-gzip"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasix-perl@5.42.0-24",
-    "@ai-ecoverse/wasix-m4@1.4.20-7",
-    "@ai-ecoverse/wasix-autoconf@2.72.0-13",
+    "@ai-ecoverse/wasix-perl@5.42.3-1",
+    "@ai-ecoverse/wasix-m4@1.4.21-1",
+    "@ai-ecoverse/wasix-autoconf@2.73.0-2",
     "@ai-ecoverse/wasm-bash@5.3.0-19",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19",
     "@ai-ecoverse/wasm-grep@3.12.0-8",
     "@ai-ecoverse/wasm-sed@4.10.0-7",
     "@ai-ecoverse/wasm-gawk@5.4.1-7",
     "@ai-ecoverse/wasm-gmake@4.4.1-11",
-    "@ai-ecoverse/wasm-findutils@4.11.0-5"
+    "@ai-ecoverse/wasm-findutils@4.11.0-5",
+    "@ai-ecoverse/wasm-tar@1.35.0-9",
+    "@ai-ecoverse/wasm-gzip@1.15.0-6"
+  ],
+  "ci": [
+    "node scripts/browser-cert/perl-range.mjs wasix-automake"
   ],
   "extra_kernels": [
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.120.0",
-      "why": "the floor itself (engines.slicc-kernel >=1.120.0 since 1.17.0-16, wasix-autoconf 2.72.0-13's and wasix-perl 5.42.0-24's): every spec passes on the oldest kernel the manifest admits (homescoop#2441)",
+      "kernel": "@ai-ecoverse/slicc-kernel@1.206.0",
+      "why": "the floor itself (engines.slicc-kernel >=1.206.0 since 1.20.0-2, wasix-autoconf 2.73.0-2's): every spec passes on the oldest kernel the manifest admits",
       "specs": true,
       "users": "enforce"
     }
   ],
   "negatives": [
+    {
+      "version": "1.20.0-1",
+      "specs": [
+        "floor.mjs"
+      ],
+      "needsInstall": [
+        "@ai-ecoverse/wasix-autoconf@2.73.0-1"
+      ],
+      "expect": "the tarball takes @ai-ecoverse/wasix-perl 5.42.0-24, not the 5.42.3-1 beside it, so an install gets a second perl",
+      "why": "1.20.0-1 and the wasix-autoconf 2.73.0-1 it pins both pin wasix-perl 5.42.0-24 exactly, so they bring that perl without the security fixes of 5.42.3-1"
+    },
+    {
+      "version": "1.17.0-16",
+      "specs": [
+        "upgrade.mjs"
+      ],
+      "expect": "failed rows: regenerate licence dist srcdir options",
+      "why": "automake 1.17 does none of what 1.20 changed, so every row of upgrade.mjs fails on it (NEGATIVE.md has each row's reason)"
+    },
     {
       "version": "1.17.0-15",
       "specs": [
@@ -54,15 +80,17 @@
     }
   ],
   "checklist": [
-    "cert/checklist.mjs (1.17.0-9, homescoop#470), users enforce, as root: the realm's wasix-autoconf (needsInstall) is the version the tarball depends on (2.72.0-8 since 1.17.0-10, 2.72.0-10 since 1.17.0-12, 2.72.0-11 since 1.17.0-14, 2.72.0-12 since 1.17.0-15); on a PATH of links to every realm command but grep, sed and awk, automake --version and aclocal --version print 1.17, and aclocal && autoconf && automake --add-missing on a two-line configure.ac / Makefile.am write Makefile.in (VERSION = @VERSION@) and install install-sh and missing, with no error; with wasm-grep, wasm-sed and wasm-gawk, sh ./configure writes a Makefile with VERSION = 1.0",
+    "cert/checklist.mjs (1.17.0-9, homescoop#470), users enforce, as root: the realm's wasix-autoconf (needsInstall) is the version the tarball depends on (2.72.0-8 since 1.17.0-10, 2.72.0-10 since 1.17.0-12, 2.72.0-11 since 1.17.0-14, 2.72.0-12 since 1.17.0-15, 2.73.0-1 since 1.20.0-1, 2.73.0-2 since 1.20.0-2); on a PATH of links to every realm command but grep, sed and awk, automake --version and aclocal --version print 1.20, and aclocal && autoconf && automake --add-missing on a two-line configure.ac / Makefile.am write Makefile.in (VERSION = @VERSION@) and install install-sh and missing, with no error; with wasm-grep, wasm-sed and wasm-gawk, sh ./configure writes a Makefile with VERSION = 1.0",
     "1.17.0-8 pins wasix-autoconf 2.72.0-6 (autom4te's probe needs grep), so its first check fails; with 2.72.0-6 in the realm, aclocal without grep fails with 'need GNU m4 1.4 or later: m4' (NEGATIVE.md)",
     "1.17.0-10 (packaging-only, homescoop#634): the same checklist.mjs on the wasix-autoconf (2.72.0-8) and wasix-perl (5.42.0-13) it now pins, so an install of both packages has one perl",
-    "one perl (homescoop#656): cert/checklist.mjs checks that the tarball's @ai-ecoverse/wasix-perl pin equals the pinned wasix-autoconf's wasix-perl dependency and the realm's wasix-perl (needsInstall), so the skew 1.17.0-9 had (5.42.0-11 beside autoconf's 5.42.0-13, two perls in node_modules) fails the cert",
+    "one perl (homescoop#656): cert/checklist.mjs checks that the tarball's @ai-ecoverse/wasix-perl pin equals the pinned wasix-autoconf's wasix-perl dependency and takes the realm's wasix-perl (needsInstall; since 1.20.0-2 it is a range), so the skew 1.17.0-9 had (5.42.0-11 beside autoconf's 5.42.0-13, two perls in node_modules) fails the cert",
     "1.17.0-14 (a pin bump, the same build as -13 but package.json): the same checklist.mjs and paths.mjs with the peers it now pins, wasix-autoconf 2.72.0-11 and wasix-perl 5.42.0-21 (one perl: autoconf -11 pins perl -21), and wasix-m4 1.4.20-7 (cert/meta.json needsInstall, homescoop#864), on slicc-kernel 1.132.1, the floor wasix-perl 5.42.0-21 needs (engines.slicc-kernel >=1.120.0)",
     "1.17.0-15 (a pin bump, the same build as -14 but package.json): the same checklist.mjs and paths.mjs with the peers it now pins, wasix-autoconf 2.72.0-12 and wasix-perl 5.42.0-22 (one perl: autoconf -12 pins perl -22), and wasix-m4 1.4.20-7, on slicc-kernel 1.132.1, above the floor wasix-perl 5.42.0-22 needs (engines.slicc-kernel >=1.120.0)",
     "cert/project.mjs (1.17.0-16, homescoop#2441, #978), users enforce, once as root and once as the user alice, each in its own home: autoreconf -fi on a project with SUBDIRS = sub, AC_CONFIG_AUX_DIR([build-aux]), AC_CONFIG_MACRO_DIRS([m4 macros]), AM_INIT_AUTOMAKE([-Wall -Werror foreign subdir-objects]) and TESTS has no warning, installs install-sh, missing and test-driver in build-aux only, and aclocal.m4 includes a macro from each macro directory; sh ./configure --prefix=$HOME/inst writes both Makefiles (VERSION = 2.3, the two macros' values, top_builddir); with wasm-gmake, make goes into sub, make check passes 1 of 1 test and with a failing test exits 2 and names it in test-suite.log, make install puts the 755 script and the 644 data file under the prefix; after an edit of sub/Makefile.am, make install remakes sub/Makefile.in and sub/Makefile, restarts and installs the new file (wasm-gmake 4.4.1-11, homescoop#2781), and make uninstall removes them all; every file in the project and the prefix is the user's",
-    "cert/project.mjs, broken inputs, as both users, each rc 1 with upstream's message: a typo in sub/Makefile.am ('warnings are treated as errors'), a SUBDIRS entry that doesn't exist, and configure.ac without AC_CONFIG_MACRO_DIRS ('possibly undefined macro: DEMO_AUDIENCE'); and alice's autoreconf -fi in root's /srv/ro is 'Permission denied', rc 1, with nothing written.",
-    "cert/floor.mjs (1.17.0-16, homescoop#2441): the installed manifest's engines.slicc-kernel is the highest floor of its exact dependencies in the realm (wasix-autoconf 2.72.0-13 and wasix-perl 5.42.0-24, both >=1.120.0), the realm runs the pinned versions, and automake --version and aclocal --version run. The main leg is slicc-kernel 1.207.0; extra_kernels runs every spec on 1.120.0, the floor. 1.17.0-15 declares no floor (negatives)",
+    "cert/project.mjs, broken inputs, as both users, each rc 1 with upstream's message: a typo in sub/Makefile.am ('warnings are treated as errors'), a SUBDIRS entry that doesn't exist, and configure.ac without AC_CONFIG_MACRO_DIRS ('undefined or overquoted macro: DEMO_AUDIENCE', autoconf 2.73's wording); and alice's autoreconf -fi in root's /srv/ro is 'Permission denied', rc 1, with nothing written.",
+    "cert/upgrade.mjs (1.20.0-1), users enforce, as the user alice, one row for each change from 1.17 that a user can run into: regenerate (a project whose configure names automake-1.17: after an edit of Makefile.am, make is rc 2 and says 'automake-1.17' is missing on your system; after autoreconf -fi && ./configure the edit is in the Makefile and make regenerates by itself again); licence (package.json says GPL-3.0-or-later, LICENSE is the GPLv3, automake --version and aclocal --version say GPLv3+, and no shipped file is under GPLv2 or later); dist (with wasm-tar and wasm-gzip, make dist writes a ustar archive with the project's nine entries, make print-distfiles lists a.txt, and make distcheck passes and builds no dvi); srcdir (configure is rc 1 with 'unsafe srcdir value' for a source path with < > ( ) ; or |). options (homescoop#2997: one project with the option delete-on-error and AM_OPTIONAL_AUTOMAKE([dist-bzip2 dist-xz]), configured with a stand-in xz and no bzip2: make removes a target whose recipe fails after it wrote to it, and leaves it once .DELETE_ON_ERROR: is out of the Makefile; make dist writes the .tar.gz and the .tar.xz, with the project's files, and no .tar.bz2; when that xz is gone, make dist writes the .tar.gz, says 'dist-xz failed; archive not built' and is still rc 0). 1.17.0-16 fails every row (negatives)",
+    "cert/floor.mjs (1.20.0-2; 1.17.0-16, homescoop#2441): the installed manifest takes wasix-perl as perlSeries('5.42.3-1'), which holds the realm's perl, and pins the realm's wasix-autoconf; its engines.slicc-kernel is at or above the highest floor of those two (the npm-parity job compares it with every published perl in the range), and automake --version and aclocal --version run. The main leg is slicc-kernel 1.218.0; extra_kernels runs every spec on 1.206.0, the floor. 1.20.0-1 pins perl 5.42.0-24, and 1.17.0-15 declares no floor (negatives)",
+    "scripts/browser-cert/perl-range.mjs (1.20.0-2, a ci command): npm resolves one wasix-perl for automake and its autoconf with the lowest perl of the range, with the newest (needsInstall) and with stand-ins 5.42.4-1, 5.42.9-1, 5.44.0-1 and 5.44.9-1; when the lowest and the newest differ, every spec runs on the lowest too",
     "cert/paths.mjs (1.17.0-13, homescoop#909): bin/automake, automake-1.17, aclocal and aclocal-1.17 name /bin/sh in the DJGPP $ENV{'SHELL'} line and carry no build-host path (/bin/bash, /home/runner, homescoop-work, .homescoop-out, /Users/, /opt/homebrew); build.sh runs configure with CONFIG_SHELL=/bin/sh SHELL=/bin/sh, so every host writes the same bytes (1.17.0-12, built on ubuntu, names /bin/bash: NEGATIVE.md)"
   ]
 }

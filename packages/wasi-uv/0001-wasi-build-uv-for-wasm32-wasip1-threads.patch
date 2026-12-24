@@ -82,7 +82,7 @@ diff --git a/crates/uv/Cargo.toml b/crates/uv/Cargo.toml
  etcetera = { workspace = true }
  fs-err = { workspace = true, features = ["tokio"] }
  futures = { workspace = true }
-@@ -100,6 +99,9 @@
+@@ -101,6 +100,9 @@
  walkdir = { workspace = true }
  which = { workspace = true }
  

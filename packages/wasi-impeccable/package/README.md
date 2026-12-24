@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-impeccable`
 
-[Impeccable](https://impeccable.style) engine **0.1.51** for
+[Impeccable](https://impeccable.style) engine **0.1.54** for
 [slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm
 (`abi: "wasi"`: a module only, no Emscripten glue).
 
@@ -12,7 +12,7 @@ impeccable install --providers=claude -y   # downloads and verifies the signed s
 impeccable check
 impeccable generate-image --prompt "…" --out comps/hero.png   # needs OPENAI_API_KEY
 impeccable concept-seed --scope surface
-impeccable --version   # prints the engine version (e.g. 0.1.51)
+impeccable --version   # prints the engine version (e.g. 0.1.54)
 ```
 
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
@@ -43,7 +43,8 @@ scanned (a missing file, a URL, `--cdp`), so its output never reads as zero
 findings; a partial scan still prints the findings it has.
 Since 0.1.51 `detect` and the edit hook take a file's settings from the
 closest `.impeccable/config.json` above it, so a scan from a parent folder
-follows each project's own.
+follows each project's own. `detect --element` (since 0.1.54) measures an
+element in a browser, so it refuses here, as URL scans do.
 **Fixes** (`detect --fix`, since 0.1.38): the mechanical findings `detect`
 itself reports (gradient text, dark glows, radial halos and spotlights,
 extreme negative tracking, the grid background) are rewritten through the
@@ -57,6 +58,9 @@ carries and, with `--write`, moves the original to
 `.impeccable/design-full.md`; `design-lookup <term>` finds a token, a
 component (since 0.1.40 in any spelling: `alert-dialog` finds
 `AlertDialog`) or a section in either.
+`design-sidecar stamp` (since 0.1.54) records in `.impeccable/design.json` which
+DESIGN.md it was written for, and `doctor` says when that file has changed
+since.
 `font-fetch "<Family>"` (since 0.1.27) downloads a Google font's latin and
 latin-ext WOFF2 files into the project through the kernel's proxy and
 prints their `@font-face` rules.

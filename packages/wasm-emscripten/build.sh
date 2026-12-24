@@ -51,6 +51,8 @@ for p in "$HOMESCOOP_PKG"/package-patches/*.patch; do
   echo "  package patch $(basename "$p")"
   patch -d "$PKG" -p1 --batch --no-backup-if-mismatch < "$p"
 done
+echo "  stack-first.patch"
+patch -d "$PKG" -p1 --batch --no-backup-if-mismatch < "$ROOT/scripts/emscripten-6-patches/stack-first.patch"
 for p in "$HOMESCOOP_PKG"/package-patches/libc/*.patch; do
   echo "  package libc patch $(basename "$p")"
   patch -d "$PKG" -p1 --batch --no-backup-if-mismatch < "$p"
@@ -73,7 +75,7 @@ eval "$(bash "$ROOT/scripts/emscripten-tree.sh" "$WORK/em-host" "$TB")"
 HOST_EM="$EMSCRIPTEN_TREE"
 HOST_EM_CONFIG="$EMSCRIPTEN_TREE_CONFIG"
 HOST_CACHE="$EMSCRIPTEN_TREE_CACHE"
-for p in "$HOMESCOOP_PKG"/package-patches/*.patch; do
+for p in "$HOMESCOOP_PKG"/package-patches/*.patch "$ROOT/scripts/emscripten-6-patches/stack-first.patch"; do
   patch -d "$HOST_EM" -p1 --batch --no-backup-if-mismatch -s < "$p"
 done
 if find "$HOST_EM" -name '*.rej' -o -name '*.orig' | grep -q .; then
@@ -204,6 +206,17 @@ for obj in "${SLICC_OVERRIDE_OBJS[@]}"; do
     [[ "$defs" == "$sym" ]] || { echo "homescoop: lib$obj.a's slicc_$sym.o defines $(tr '\n' ' ' <<<"$defs")rather than just $sym" >&2; exit 1; }
     members+=("slicc_$sym.o")
   done
+  em6=
+  case "$obj" in
+    slicc_select) em6=select ;;
+    slicc_signals) em6=pause ;;
+  esac
+  if [[ -n "$em6" ]]; then
+    EM_CONFIG="$HOST_EM_CONFIG" "${HOST_EMCC[@]}" -O2 -Werror -Dpoll=slicc_select_poll -c "$SLICC_SHIMS/em6/slicc_$em6.c" -o "$OVR_MEMBERS/slicc_$em6.o"
+    defs="$(slicc_globals "$OVR_MEMBERS/slicc_$em6.o")"
+    [[ "$defs" == "$em6" ]] || { echo "homescoop: lib$obj.a's slicc_$em6.o defines $(tr '\n' ' ' <<<"$defs")rather than just $em6" >&2; exit 1; }
+    members+=("slicc_$em6.o")
+  fi
   rm -f "$PKG/lib/slicc/lib$obj.a"
   (cd "$OVR_MEMBERS" && EM_CONFIG="$HOST_EM_CONFIG" python3 "$HOST_EM/emar.py" rcsD "$PKG/lib/slicc/lib$obj.a" "${members[@]}")
   test -f "$PKG/lib/slicc/lib$obj.a"
@@ -403,6 +416,7 @@ int main(void) {
 C
 cat > "$PRE_WORK/own-libc.c" <<'C'
 #define _GNU_SOURCE
+#include <errno.h>
 #include <poll.h>
 #include <signal.h>
 #include <stdio.h>
@@ -417,6 +431,12 @@ int poll(struct pollfd *fds, nfds_t n, int timeout) { (void)fds; (void)n; (void)
 #endif
 #ifdef OWN_pselect
 int pselect(int n, fd_set *restrict r, fd_set *restrict w, fd_set *restrict e, const struct timespec *restrict ts, const sigset_t *restrict mask) { (void)n; (void)r; (void)w; (void)e; (void)ts; (void)mask; return 77; }
+#endif
+#ifdef OWN_select
+int select(int n, fd_set *restrict r, fd_set *restrict w, fd_set *restrict e, struct timeval *restrict tv) { (void)n; (void)r; (void)w; (void)e; (void)tv; return 77; }
+#endif
+#ifdef OWN_pause
+int pause(void) { return 77; }
 #endif
 #ifdef OWN_nanosleep
 int nanosleep(const struct timespec *req, struct timespec *rem) { (void)req; (void)rem; return 77; }
@@ -459,6 +479,17 @@ int main(void) {
   row("kill", kill(4242, 0), 0);
   row("poll", poll(&p, 1, 0), 42);
   row("pselect", pselect(1, &rd, NULL, NULL, &zero, NULL), 42);
+  struct timeval now = {0, 0};
+  fd_set seven;
+  FD_ZERO(&seven);
+  FD_SET(7, &seven);
+  int empty[2];
+  if (pipe(empty) || dup2(empty[0], 7) != 7) return 1;
+  int se = select(8, &seven, NULL, NULL, &now);
+  row("select", se == 77 ? 77 : se == 1 && FD_ISSET(7, &seven) ? 42 : 0, 42);
+  errno = 0;
+  int pa = pause();
+  row("pause", pa == 77 ? 77 : pa == -1 && errno == EINTR ? 42 : 0, 42);
   int ns = nanosleep(&req, &rem);
   row("nanosleep", ns == 77 ? 77 : (int)rem.tv_sec, 0);
   int cns = clock_nanosleep(CLOCK_REALTIME, 0, &req, &crem);
@@ -502,8 +533,9 @@ Module['sliccKernel'] = {
 JS
 cat > "$PRE_WORK/kernel.js" <<'JS'
 Module['sliccKernel'] = {
-  select: () => 42,
+  select: (read) => (read.includes(7) ? { read: [7], write: [] } : 42),
   kill: () => 0,
+  pause: () => -27,
   cred: () => ({ ruid: 5, euid: 5, suid: 5, rgid: 5, egid: 5, sgid: 5, groups: [] }),
   setcred: () => 0,
 };
@@ -584,7 +616,7 @@ env EM_CONFIG="$HOST_EM_CONFIG" SLICC_EM_LIBDIR="$NO_JOBS" "${HOST_EMCC[@]}" "$P
 grep -qx 'tcgetpgrp 0 tcsetpgrp -1 EINVAL' <<<"$(cd "$PRE_WORK" && node jobs-no-archive.js)" || { echo "homescoop: without libslicc_jobs.a, libc's tcgetpgrp/tcsetpgrp should answer 0 and EINVAL; PRESTAGE no longer tests the override" >&2; exit 1; }
 "${RP_EMCC[@]}" "$PRE_WORK/own-tc.c" -o "$PRE_WORK/own-tc.js" 2>"$PRE_WORK/own-tc.err" || { cat "$PRE_WORK/own-tc.err" >&2; echo "homescoop: a program that defines its own tcsetpgrp does not link under the default link (homescoop#1678)" >&2; exit 1; }
 grep -qx 'own tcsetpgrp 7 tcgetpgrp self' <<<"$(cd "$PRE_WORK" && node own-tc.js)" || { echo "homescoop: a program that defines its own tcsetpgrp runs another one, or loses the slicc tcgetpgrp (homescoop#1678)" >&2; exit 1; }
-OWN_SYMS=(kill poll pselect nanosleep clock_nanosleep setuid setgid seteuid setegid setreuid setregid setresuid setresgid)
+OWN_SYMS=(kill poll pselect select pause nanosleep clock_nanosleep setuid setgid seteuid setegid setreuid setregid setresuid setresgid)
 own_libc_want() {
   local others=$1 s
   shift
@@ -600,7 +632,7 @@ own_libc_run() {
 }
 OWN_OUT="$(own_libc_run "$PKG/lib/slicc" own-libc-none "$PRE_WORK/own-libc.c")"
 printf '%s\n' "$OWN_OUT"
-[[ "$OWN_OUT" == "$(own_libc_want slicc)" ]] || { echo "homescoop: a default-linked program does not get the slicc kill, poll, pselect, nanosleep, clock_nanosleep and set*id from lib/slicc's override archives (homescoop#1724, #1743)" >&2; exit 1; }
+[[ "$OWN_OUT" == "$(own_libc_want slicc)" ]] || { echo "homescoop: a default-linked program does not get the slicc kill, poll, pselect, select, pause, nanosleep, clock_nanosleep and set*id from lib/slicc's override archives (homescoop#1724, #1743)" >&2; exit 1; }
 for sym in "${OWN_SYMS[@]}"; do
   out="$(own_libc_run "$PKG/lib/slicc" "own-libc-$sym" "-DOWN_$sym" "$PRE_WORK/own-libc.c")" || { echo "homescoop: a program that defines its own $sym does not link under the default link (homescoop#1724)" >&2; exit 1; }
   [[ "$out" == "$(own_libc_want slicc "$sym")" ]] || { printf '%s\n' "$out" >&2; echo "homescoop: a program that defines its own $sym runs another one, or loses the slicc version of the other overrides (homescoop#1724)" >&2; exit 1; }
@@ -615,7 +647,7 @@ mkdir -p "$NO_OVR"
 cp -R "$PKG"/lib/slicc/. "$NO_OVR/"
 for obj in "${SLICC_OVERRIDE_OBJS[@]}"; do rm "$NO_OVR/lib$obj.a"; done
 out="$(own_libc_run "$NO_OVR" own-libc-no-archives "$PRE_WORK/own-libc.c")"
-[[ "$out" == "$(own_libc_want libc)" ]] || { printf '%s\n' "$out" >&2; echo "homescoop: without the override archives a default link should get libc's kill, poll, pselect, nanosleep, clock_nanosleep and set*id; PRESTAGE no longer tells them apart" >&2; exit 1; }
+[[ "$out" == "$(own_libc_want libc)" ]] || { printf '%s\n' "$out" >&2; echo "homescoop: without the override archives a default link should get libc's kill, poll, pselect, select, pause, nanosleep, clock_nanosleep and set*id; PRESTAGE no longer tells them apart" >&2; exit 1; }
 PRIV_WANT=$'start 0 0 0 0\nsetgid 0 getgid 5 getegid 5\nsetresuid 0 getresuid 6 0 6\nsetuid 0 getuid 5 geteuid 5 getresuid 5 5 5'
 priv_run() {
   local libdir=$1 out=$2
@@ -642,6 +674,7 @@ for obj in "${SLICC_OVERRIDE_OBJS[@]}"; do
   EM_CONFIG="$HOST_EM_CONFIG" "${HOST_EMCC[@]}" -O2 -c "$SLICC_SHIMS/$obj.c" -o "$OLD_OVR/$obj.o"
 done
 for sym in "${OWN_SYMS[@]}"; do
+  [[ "$sym" != select && "$sym" != pause ]] || continue
   if own_libc_run "$OLD_OVR" "own-libc-old-$sym" "-DOWN_$sym" "$PRE_WORK/own-libc.c" >/dev/null 2>&1; then
     echo "homescoop: a program defining its own $sym links with 6.0.9-30's lib/slicc (plain objects that define it); PRESTAGE no longer tests homescoop#1724" >&2
     exit 1
@@ -662,6 +695,19 @@ for objdir in "$PKG/lib/slicc" "$PKG/lib/slicc/linkable"; do
   [[ -z "${clash// }" ]] || { echo "homescoop: $objdir's always-linked objects strongly define libc.a or libstubs.a's $clash, so a program that defines one gets duplicate symbol (homescoop#1743): rename it into an override archive, or add it to slicc_weak_defs" >&2; exit 1; }
 done
 echo "  PRESTAGE: the always-linked objects and lib/slicc/linkable strongly define none of the $(wc -l <<<"$LIBC_GLOBALS" | tr -d ' ') libc.a/libstubs.a functions (${LIBC_LIBS[*]##*/})"
+SHIM_OBJS="$WORK/wasm-emscripten-shim-calls"
+rm -rf "$SHIM_OBJS"
+mkdir -p "$SHIM_OBJS"
+while read -r src; do
+  EM_CONFIG="$HOST_EM_CONFIG" "${HOST_EMCC[@]}" -O2 -c "$src" -o "$SHIM_OBJS/$(basename "$src" .c).o"
+done < <(grep -lE '__syscall_[a-z0-9_]+\(' "$SLICC_SHIMS"/*.c)
+REPLACED="$(slicc_globals "$SHIM_OBJS"/*.o | grep '^__syscall_' | sort -u)"
+not_called_by() { comm -23 <(printf '%s\n' "$REPLACED") <("$SLICC_NM" --undefined-only "$@" 2>/dev/null | awk '$1 == "U" {print $2}' | sort -u) | tr '\n' ' '; }
+test -f "$LIBC_DIR/libsockets.a"
+libc_skips="$(not_called_by "${LIBC_LIBS[@]}" "$LIBC_DIR/libsockets.a")"
+nobody_calls="$(not_called_by "${LIBC_LIBS[@]}" "$LIBC_DIR/libsockets.a" "$PKG"/lib/slicc/*.a)"
+[[ -n "$REPLACED" && -z "${nobody_calls// }" ]] || { echo "homescoop: shims/slicc defines ${nobody_calls:-no system call }but neither this libc nor an archive in lib/slicc calls it, so the libc function behind it no longer reaches the kernel: give it a shim in shims/slicc/em6, as pause() has" >&2; exit 1; }
+echo "  PRESTAGE: $(wc -l <<<"$REPLACED" | tr -d ' ') system calls in shims/slicc, each called by this libc or, where libc skips it (${libc_skips% }), by an archive in lib/slicc"
 "${RP_EMCC[@]}" -sMAIN_MODULE=1 "$PRE_WORK/jobs.c" -o "$PRE_WORK/jobs-main.js" 2>"$PRE_WORK/jobs-main.err" || { cat "$PRE_WORK/jobs-main.err" >&2; echo "homescoop: -sMAIN_MODULE=1 does not link with the slicc defaults (homescoop#1678)" >&2; exit 1; }
 grep -q sliccKernel "$PRE_WORK/jobs-main.js"
 MAIN_OUT="$(cd "$PRE_WORK" && node jobs-main.js)"
@@ -708,9 +754,12 @@ fi
 grep -q "Closure Compiler is not available in SLICC's Emscripten package" "$PRE_WORK/closure.err"
 CC_OUT=$(EM_CONFIG="$HOST_EM_CONFIG" python3 "$HOST_EM/emconfigure.py" sh -c 'printf %s "$CC"' 2>/dev/null || true)
 echo "$CC_OUT" | grep -q 'emcc'
+seeds() { env -u ac_cv_build -u ac_cv_host -u ac_cv_target EM_CONFIG="$HOST_EM_CONFIG" python3 "$HOST_EM/emconfigure.py" sh -c 'echo "${ac_cv_build-unset} ${ac_cv_host-unset} ${ac_cv_target-unset}"' configure "$@" 2>/dev/null; }
+SEEDED='x86_64-pc-linux-gnu wasm32-unknown-emscripten wasm32-unknown-emscripten'
+[[ "$(seeds)" == "$SEEDED" && "$(seeds --host=wasm32-unknown-emscripten --hostile)" == "$SEEDED" && "$(seeds --host=wasm64-unknown-emscripten)" == "${SEEDED/ wasm32-unknown-emscripten/ unset}" && "$(seeds --build=aarch64-linux-gnu --host arm-none-eabi)" == 'unset unset wasm32-unknown-emscripten' ]] || { echo "homescoop: emconfigure does not tell configure that the host is wasm32-unknown-emscripten, or overrides the caller's --host or --build" >&2; exit 1; }
 RO_CLEANUP
 trap - EXIT
-echo "  PRESTAGE: hello links with the slicc defaults, a program calling uname, link, getuid, getrlimit and raise links with -Werror and runs (#1056, #1069), under env -i a default-linked program sees no placeholder USER, LOGNAME, HOME, PATH or PWD (#1531), 40 symlink follows open, stat and realpath and 41 are ELOOP, absolute and relative, and without libslicc_realpath.a realpath is ELOOP at 40 (#611, #1631), a program's own realpath (in its own source, a later object, an archive or -l) links and runs, not the archive's, and 6.0.9-28's plain slicc_realpath.o gives duplicate symbol: realpath (#1664), a default link gets the slicc tcgetpgrp/tcsetpgrp from libslicc_jobs.a and a program's own tcsetpgrp wins, -sMAIN_MODULE=1 and -sLINKABLE=1 links with the slicc defaults take lib/slicc/linkable (slicc_linkable_kill exported, libc's tcgetpgrp/tcsetpgrp, which the default link does not have) and run, and 6.0.9-29's lib/slicc gives duplicate symbol: tcsetpgrp and fails -sMAIN_MODULE=1 and -sLINKABLE=1 (#1678), a default link gets the slicc kill, poll, pselect, nanosleep, clock_nanosleep and 8 set*id from libslicc_signals.a, libslicc_select.a and libslicc_libc_gaps.a (libc's without them), a program's own definition of each of the 13 (in its source, or poll and nanosleep in its own -l archive) links and runs its own while the other 12 stay slicc's, and 6.0.9-30's plain objects give duplicate symbol for each (#1724, #1743), no object the default link always adds strongly defines a libc.a or libstubs.a function (#1743), and as root setgid(5), setresuid(6, 0, 6) and setuid(5) change what getgid, getresuid, getuid and geteuid report, which libc's stubs (without libslicc_libc_gaps.a) do not (#1724), --closure is refused, emconfigure sets CC"
+echo "  PRESTAGE: hello links with the slicc defaults, a program calling uname, link, getuid, getrlimit and raise links with -Werror and runs (#1056, #1069), under env -i a default-linked program sees no placeholder USER, LOGNAME, HOME, PATH or PWD (#1531), 40 symlink follows open, stat and realpath and 41 are ELOOP, absolute and relative, and without libslicc_realpath.a realpath is ELOOP at 40 (#611, #1631), a program's own realpath (in its own source, a later object, an archive or -l) links and runs, not the archive's, and 6.0.9-28's plain slicc_realpath.o gives duplicate symbol: realpath (#1664), a default link gets the slicc tcgetpgrp/tcsetpgrp from libslicc_jobs.a and a program's own tcsetpgrp wins, -sMAIN_MODULE=1 and -sLINKABLE=1 links with the slicc defaults take lib/slicc/linkable (slicc_linkable_kill exported, libc's tcgetpgrp/tcsetpgrp, which the default link does not have) and run, and 6.0.9-29's lib/slicc gives duplicate symbol: tcsetpgrp and fails -sMAIN_MODULE=1 and -sLINKABLE=1 (#1678), a default link gets the slicc kill, poll, pselect, select, pause, nanosleep, clock_nanosleep and 8 set*id from libslicc_signals.a, libslicc_select.a and libslicc_libc_gaps.a (libc's without them), a program's own definition of each of the 15 (in its source, or poll and nanosleep in its own -l archive) links and runs its own while the other 14 stay slicc's, and 6.0.9-30's plain objects give duplicate symbol for each (#1724, #1743), no object the default link always adds strongly defines a libc.a or libstubs.a function (#1743), and as root setgid(5), setresuid(6, 0, 6) and setuid(5) change what getgid, getresuid, getuid and geteuid report, which libc's stubs (without libslicc_libc_gaps.a) do not (#1724), --closure is refused, emconfigure sets CC and tells configure that the host is wasm32-unknown-emscripten, or leaves it to the caller's --host"
 
 
 echo "== wasm-emscripten: config + launchers (+ optional vfs pre-js)"
@@ -747,7 +796,7 @@ echo "== wasm-emscripten: PRESTAGE checks"
 # Patches applied
 grep -q "Closure Compiler is not available" "$PKG/tools/building.py"
 grep -q "Closure Compiler is not available" "$PKG/tools/link.py"
-grep -q "ac_cv_build" "$PKG/emconfigure.py"
+grep -q "('host', 'wasm32-unknown-emscripten')" "$PKG/emconfigure.py"
 grep -q "sysroot_install.stamp" "$PKG/tools/cache.py"
 grep -q "package symlink" "$PKG/tools/system_libs.py"
 grep -q "CMAKE_MAKE_PROGRAM" "$PKG/emcmake.py"

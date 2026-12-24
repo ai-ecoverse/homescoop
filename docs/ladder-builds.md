@@ -474,6 +474,22 @@ itself. A tag is never a source url, since what it names moves: the recipe
 pins the image manifest, and the build checks that the manifest lists exactly
 the layer sources it pins (`kido-darwin`).
 
+### Download timeouts
+
+`homescoop_fetch` gives up on a server that doesn't answer or stops sending.
+Set these before a build on a slow network:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `HOMESCOOP_FETCH_CONNECT_TIMEOUT` | 20 | seconds to connect |
+| `HOMESCOOP_FETCH_STALL_TIMEOUT` | 60 | seconds without data before an attempt ends |
+| `HOMESCOOP_FETCH_RETRY` | 5 | retries after the first attempt, 2 seconds apart |
+
+They apply to each attempt, and the url and every mirror get all their attempts.
+So with the defaults, a server that never answers costs about 2 minutes, and one that
+accepts the connection and then sends nothing about 6, before the next mirror is tried.
+A slow download that keeps moving has no time limit.
+
 ### Source mirrors
 
 An upstream that blocks a runner pool (greenwoodsoftware.com answers
@@ -819,7 +835,9 @@ npm for each built package, runs the full check on the built tarball's
 package.json: `check-package-meta.mjs --engines-floor --npm <pkg> --manifest
 <package.json>` reads each other pin's floor from that version's npm manifest
 (`npm_config_registry`, or registry.npmjs.org), once per version per run, and
-fails when it can't. Ranges aren't compared
+fails when it can't. The wasix-perl range of wasix-autoconf and wasix-automake
+is compared with the highest floor among the perls it takes today: this
+checkout's, and with `--npm` every published one. Other ranges aren't compared
 (py-* packages and wasm-emscripten take wasix-python as `>=X.Y.Z-N <…`), since
 npm installs the newest match. Today's violations are listed in
 `ENGINES_FLOOR_KNOWN`, each at its exact version and dependencies

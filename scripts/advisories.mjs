@@ -1,0 +1,418 @@
+import { existsSync, globSync, readFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OSV = 'https://api.osv.dev/v1';
+const NVD = 'https://services.nvd.nist.gov/rest/json/cves/2.0';
+const DEBIAN = 'https://security-tracker.debian.org/tracker/data/json';
+const COMMIT = /^[0-9a-f]{40}$/;
+const PRE = /^(?:alpha|beta|rc|pre|dev|a|b)$/;
+
+const parts = (v) => String(v).toLowerCase().match(/\d+|[a-z]+/g) ?? [];
+
+function rank(part) {
+  if (part === undefined) return 1;
+  if (PRE.test(part)) return 0;
+  return /^\d/.test(part) ? 3 : 2;
+}
+
+export function compareUpstream(a, b) {
+  const [x, y] = [parts(a), parts(b)];
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const [p, q] = [x[i], y[i]];
+    if (p === q) continue;
+    if ([p, q].every((v) => v === undefined || /^\d+$/.test(v))) {
+      const d = Number(p ?? 0) - Number(q ?? 0);
+      if (d) return Math.sign(d);
+    } else if (rank(p) !== rank(q)) return rank(p) < rank(q) ? -1 : 1;
+    else return p < q ? -1 : 1;
+  }
+  return 0;
+}
+
+export function debianVersion(full) {
+  const bare = full.replace(/^\d+:/, '');
+  const at = bare.lastIndexOf('-');
+  const upstream = (at < 0 ? bare : bare.slice(0, at)).replace(/^.*\+really/, '').replace(/[+~.](?:dfsg|ds|repack|debian)\d*(?:\.\d+)*/g, '');
+  return { upstream, revision: at < 0 ? 0 : Number.parseFloat(bare.slice(at + 1)) };
+}
+
+export function debianAffects({ releases }, version) {
+  const sid = releases.sid;
+  if (!sid || sid.urgency === 'unimportant') return null;
+  if (sid.status === 'open') {
+    const has = debianVersion(Object.values(sid.repositories)[0]).upstream;
+    return compareUpstream(version, has) <= 0 ? {} : null;
+  }
+  if (sid.status !== 'resolved' || sid.fixed_version === '0') return null;
+  const fixed = debianVersion(sid.fixed_version);
+  const order = compareUpstream(fixed.upstream, version);
+  return order > 0 || (order === 0 && fixed.revision > 1) ? {} : null;
+}
+
+const canonical = (vuln) => [vuln.id, ...(vuln.aliases ?? [])].find((id) => /^CVE-/.test(id)) ?? vuln.id;
+
+const inside = (version, { from = '0', after, before, to }) => compareUpstream(version, from) >= 0 && (!after || compareUpstream(version, after) > 0) && (!before || compareUpstream(version, before) < 0) && (!to || compareUpstream(version, to) <= 0);
+
+const series = (version) => {
+  const p = String(version).match(/\d+/g) ?? [];
+  return p.slice(0, p.length > 2 ? 2 : 1).join('.');
+};
+
+export function clears(ranges, version) {
+  const bounded = ranges.filter((r) => r.from || r.after || r.before || r.to);
+  if (!bounded.length || bounded.length < ranges.length || bounded.some((r) => inside(version, r))) return false;
+  const patch = (v) => (v.match(/\d+/g) ?? []).length > 2;
+  return bounded.every((r) => compareUpstream(version, r.from ?? r.after ?? '0') < 0)
+    || bounded.some((r) => (r.before && compareUpstream(version, r.before) >= 0) || (r.to && patch(r.to) && series(r.to) === series(version) && compareUpstream(version, r.to) > 0));
+}
+
+export function osvRanges(vuln, repos) {
+  return (vuln.affected ?? []).flatMap((a) => a.ranges ?? []).filter((r) => r.type === 'GIT' && (!repos || repos.includes(r.repo)))
+    .flatMap((r) => r.database_specific?.extracted_events ?? [])
+    .map(({ range }) => Object.assign({}, ...range))
+    .filter((r) => /^v?\d+(?:\.\d+)*(?:-?[a-z]+\d*)?$/i.test(r.fixed ?? r.last_affected ?? '') && !COMMIT.test(r.fixed ?? ''))
+    .map((r) => ({ from: r.introduced ?? '0', before: r.fixed, to: r.fixed ? undefined : r.last_affected }));
+}
+
+export function osvAffects(vuln, version) {
+  if (vuln.withdrawn || /^OSV-/.test(vuln.id)) return false;
+  if (vuln.affected?.length && vuln.affected.every((a) => /^(?:unmaintained|notice)$/.test(a.database_specific?.informational ?? ''))) return false;
+  const ranges = osvRanges(vuln);
+  return !ranges.length || ranges.some((r) => inside(version, r));
+}
+
+export function fixIn(vuln, name, version) {
+  const fixes = (vuln.affected ?? []).filter((a) => a.package?.name === name).flatMap((a) => a.ranges ?? []).filter((r) => r.type !== 'GIT').flatMap((r) => r.events).map((e) => e.fixed).filter((v) => v && compareUpstream(v, version) > 0);
+  return fixes.sort(compareUpstream)[0] ?? null;
+}
+
+const split = (cpe) => cpe.match(/(?:\\.|[^:\\])+/g).map((p) => p.replace(/\\(.)/g, '$1'));
+
+const boundsOf = (m) => ({ from: m.versionStartIncluding, after: m.versionStartExcluding, to: m.versionEndIncluding, before: m.versionEndExcluding });
+
+export function cpeMatches(match, product, version) {
+  const [, , , vendor, name, exact, update, , , , system] = split(match.criteria);
+  if (!match.vulnerable || `${vendor}:${name}` !== product || exact === '-') return false;
+  if (/^(?:windows|macos|mac_os_x|android|iphone_os)$/.test(system)) return false;
+  if (exact !== '*') return compareUpstream(/^[*-]$/.test(update) ? exact : `${exact}${update}`, version) === 0;
+  return inside(version, boundsOf(match));
+}
+
+export const nvdRanges = (cve, product) => (cve.configurations ?? []).flatMap((c) => c.nodes).flatMap((n) => n.cpeMatch).filter((m) => m.vulnerable && split(m.criteria).slice(3, 6).join(':') === `${product}:*`).map(boundsOf);
+
+const ELSEWHERE = /^cpe:2\.3:o:(?:microsoft|apple|google):/;
+
+export function nvdAffects(cve, product, version) {
+  if (cve.vulnStatus === 'Rejected' || (cve.cveTags ?? []).some((t) => t.tags.includes('disputed'))) return false;
+  return (cve.configurations ?? []).some(({ operator, nodes }) => {
+    const hit = nodes.some((n) => n.cpeMatch.some((m) => cpeMatches(m, product, version)));
+    const platforms = nodes.filter((n) => !n.cpeMatch.some((m) => m.vulnerable)).flatMap((n) => n.cpeMatch);
+    return hit && !(operator === 'AND' && platforms.length && platforms.every((m) => ELSEWHERE.test(m.criteria)));
+  });
+}
+
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function json(url, body, { tries = 4, wait = 15000, timeout = 180000 } = {}) {
+  for (let i = 1; ; i++) {
+    try {
+      const res = await fetch(url, { signal: AbortSignal.timeout(timeout), ...(body && { method: 'POST', body: JSON.stringify(body) }) });
+      if (!res.ok) throw Object.assign(new Error(`${new URL(url).host} answered ${res.status}`), { status: res.status });
+      return await res.json();
+    } catch (err) {
+      if (i === tries || err.status === 404) throw err;
+      await pause(wait);
+    }
+  }
+}
+
+export function network({ get = json, gap = 6500, budget = 35 * 60000, now = Date.now } = {}) {
+  let debian;
+  const vulns = {};
+  let turn = Promise.resolve();
+  let since;
+  const slowly = (url) => {
+    const mine = turn.then(() => {
+      since ??= now();
+      if (now() - since > budget) throw new Error(`services.nvd.nist.gov was too slow, and its ${budget / 60000} minutes were used up`);
+      return get(url, undefined, { timeout: 60000 });
+    });
+    const free = turn.then(() => pause(now() - (since ?? now()) > budget ? 0 : gap));
+    turn = Promise.all([mine.catch(() => {}), free]);
+    return mine;
+  };
+  return {
+    async batch(queries) {
+      const out = queries.map(() => []);
+      let open = queries.map((query, i) => ({ query, i }));
+      while (open.length) {
+        const some = open.splice(0, 500);
+        const { results } = await get(`${OSV}/querybatch`, { queries: some.map((o) => o.query) });
+        if (results?.length !== some.length) throw new Error('api.osv.dev answered only a part of the queries');
+        results.forEach(({ vulns = [], next_page_token: page }, k) => {
+          out[some[k].i].push(...vulns.map((v) => v.id));
+          if (page) open.push({ i: some[k].i, query: { ...some[k].query, page_token: page } });
+        });
+      }
+      return out;
+    },
+    vuln: (id) => (vulns[id] ??= get(`${OSV}/vulns/${id}`).catch((err) => {
+      if (err.status === 404) return null;
+      throw err;
+    })),
+    async nvd(product) {
+      const out = [];
+      for (let total = 1; out.length < total;) {
+        const page = await slowly(`${NVD}?virtualMatchString=${encodeURIComponent(`cpe:2.3:a:${product}`)}&startIndex=${out.length}`);
+        total = page.totalResults;
+        if (total && !page.vulnerabilities.length) throw new Error('services.nvd.nist.gov answered only a part of the CVEs');
+        out.push(...page.vulnerabilities.map((v) => v.cve));
+      }
+      return out;
+    },
+    debian: () => (debian ??= get(DEBIAN)),
+  };
+}
+
+const ECOSYSTEM = { pypi: 'PyPI', npm: 'npm', crate: 'crates.io', 'golang-version': 'Go' };
+const PINNED_FILE = [
+  [/^https:\/\/files\.pythonhosted\.org\/.*\/([\w.]+?)-(\d[\w.]*)(?:-[\w.]+)?-(?:py|cp)[^/]*\.whl$/, 'PyPI'],
+  [/^https:\/\/files\.pythonhosted\.org\/.*\/([\w.-]+?)-(\d[\w.]*)\.(?:tar\.gz|zip)$/, 'PyPI'],
+  [/^https:\/\/registry\.npmjs\.org\/((?!@ai-ecoverse\/)(?:@[^/]+\/)?[^/]+)\/-\/[^/]*?-(\d[^/]*)\.tgz$/, 'npm'],
+  [/^https:\/\/static\.crates\.io\/crates\/[^/]+\/(.+)-(\d[^/]*)\.crate$/, 'crates.io'],
+];
+const pypi = (name) => name.toLowerCase().replace(/[-_.]+/g, '-');
+
+export function spelled(dep, version) {
+  return dep === 'sqlite-amalgamation' ? [version.slice(0, 1), version.slice(1, 3), version.slice(3, 5)].map(Number).join('.') : version;
+}
+
+function files(dir) {
+  return readdirSync(join(dir, 'packages')).sort().filter((name) => existsSync(join(dir, 'packages', name, 'recipe.yaml'))).map((name) => {
+    const read = (f) => (existsSync(join(dir, 'packages', name, f)) ? readFileSync(join(dir, 'packages', name, f), 'utf8') : '');
+    return { name, recipe: read('recipe.yaml'), wheels: read('wheels.lock'), read };
+  }).filter(({ recipe }) => !/^builder:\s*["']?retired\b/m.test(recipe));
+}
+
+export function bundled(dir = root, untracked = JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8')).untracked) {
+  const out = [];
+  for (const { name: owner, recipe, wheels, read } of files(dir)) {
+    for (const [, block] of recipe.matchAll(/^ {2}[\w-]+:\s*\n((?: {4,}.*\n|\s*\n)+)/gm)) {
+      const version = /^ {4}version: "?([^"\s]+)/m.exec(block)?.[1];
+      const url = /^ {4}url: "?([^"\s]+)/m.exec(block)?.[1]?.replaceAll('{{version}}', version ?? '{{version}}') ?? '';
+      const [pattern, ecosystem] = PINNED_FILE.find(([p]) => p.test(url)) ?? [];
+      if (!pattern) continue;
+      const [, name, v] = pattern.exec(url);
+      out.push({ owner, dep: ecosystem === 'PyPI' ? pypi(name) : name, version: v, ecosystem });
+    }
+    for (const [, name, version] of wheels.matchAll(/^([\w.-]+) (\S+) (?:pin|dep) /gm)) out.push({ owner, dep: pypi(name), version, ecosystem: 'PyPI' });
+    for (const u of untracked.filter((u) => u.owner === owner)) {
+      const version = new RegExp(u.version, 'm').exec(read(u.file))?.[1];
+      if (!version) throw new Error(`${owner}/${u.file} doesn't match ${u.version}, so nobody knows its ${u.dep}`);
+      out.push({ owner, dep: u.dep, version });
+    }
+  }
+  return out;
+}
+
+export const pinKey = ({ packageFile, depName, currentValue }) => JSON.stringify([packageFile, depName, currentValue]);
+
+export function components(pins, extra = bundled()) {
+  const tracked = pins.map(({ packageFile, depName, packageName, datasource, currentValue }) => ({
+    owner: packageFile.startsWith('packages/') ? packageFile.split('/')[1] : packageFile,
+    dep: datasource === 'pypi' ? pypi(depName) : depName,
+    version: spelled(depName, currentValue),
+    key: pinKey({ packageFile, depName, currentValue }),
+    ...(ECOSYSTEM[datasource] && { ecosystem: ECOSYSTEM[datasource], ...(datasource === 'npm' && { package: packageName }), ...(datasource === 'golang-version' && { package: 'stdlib' }) }),
+  }));
+  const seen = new Set();
+  return [...tracked, ...extra].filter((c) => !seen.has(JSON.stringify([c.owner, c.dep, c.version])) && seen.add(JSON.stringify([c.owner, c.dep, c.version])));
+}
+
+const keyOf = (a) => [a.package, a.component, a.version].join(' ');
+const strip = ({ name, problem }) => ({ name, problem });
+
+export function candidates(version, later = []) {
+  const same = later.filter((v) => series(v) === series(version));
+  return [...new Set([same.at(-1), later.at(-1)].filter(Boolean))];
+}
+
+export function describe(version, found, known = true) {
+  const open = (f) => (f.module ? `fixed in ${f.module}, but in no release that bundles it` : f.commit ? 'fixed upstream, but in none of its releases' : 'no release fixes it yet');
+  const by = Map.groupBy(found, (f) => (f.fix ? `fixed in ${f.fix}` : known ? open(f) : 'the audit knows no release that fixes it'));
+  return `${version} has ${[...by].map(([what, list]) => `${list.map((f) => f.id).join(', ')} (${what})`).join('; ')}`;
+}
+
+export function moduleFix(vuln, repos) {
+  const name = /^(\w+(?:::\w+)+) versions /.exec(vuln.summary ?? '')?.[1];
+  const other = (vuln.affected ?? []).flatMap((a) => a.ranges ?? []).map((r) => r.repo).filter((r) => r && !repos.includes(r));
+  const fix = name && osvRanges(vuln, other).map((r) => r.before).filter(Boolean).sort(compareUpstream).at(-1);
+  return fix ? `${name} ${fix}` : null;
+}
+
+const fixedByCommit = (vuln) => (vuln.affected ?? []).flatMap((a) => a.ranges ?? []).some((r) => r.type === 'GIT' && (r.events ?? []).some((e) => COMMIT.test(e.fixed ?? '')));
+
+export function inputGlobs(recipe) {
+  const list = /^inputs:\n((?: +(?:- |#).*\n)+)/m.exec(recipe)?.[1] ?? '';
+  return [...list.matchAll(/^ +- *["']?([^"'\s]+)/gm)].map(([, glob]) => glob);
+}
+
+function inputFiles(owner, dir) {
+  const recipe = join(dir, 'packages', owner, 'recipe.yaml');
+  return existsSync(recipe) ? inputGlobs(readFileSync(recipe, 'utf8')).flatMap((glob) => globSync(glob, { cwd: dir })) : [];
+}
+
+export function patchedIn(owner, dir = root) {
+  const at = join('packages', owner);
+  if (!existsSync(join(dir, at))) return new Set();
+  const own = readdirSync(join(dir, at), { recursive: true }).map((f) => join(at, f));
+  const patches = [...own, ...inputFiles(owner, dir)].filter((f) => /\.(?:patch|diff)$/.test(f));
+  return new Set(patches.flatMap((f) => `${f}\n${readFileSync(join(dir, f), 'utf8')}`.match(/CVE-\d{4}-\d{4,}/gi) ?? []).map((id) => id.toUpperCase()));
+}
+
+const queryOf = (name, version) => {
+  const [, ecosystem, pkg] = /^(PyPI|npm|Go|crates\.io):(.+)$/.exec(name) ?? [];
+  return { version, package: ecosystem ? { ecosystem, name: pkg } : { ecosystem: 'GIT', name } };
+};
+
+export async function auditAdvisories(list, { config, net = network(), later = () => undefined, accepted = [], patched = patchedIn, notChecked = [] }) {
+  const unchecked = [...notChecked];
+  const wide = new Map();
+  const blind = (source, why, what) => wide.set(`${source}\0${why}`, [...(wide.get(`${source}\0${why}`) ?? []), what]);
+  const jobs = [];
+  const withNext = (j) => ({ ...j, next: candidates(j.version, j.later ?? []) });
+  for (const c of list) {
+    const spec = config.components[c.dep] ?? {};
+    if (config.none[c.dep]) continue;
+    const osv = { ...spec.osv, ...(c.ecosystem && { [`${c.ecosystem}:${c.package ?? c.dep}`]: null }) };
+    if (!Object.keys({ ...osv, ...spec.nvd, ...spec.debian }).length) unchecked.push({ name: `${c.owner} (${c.dep})`, problem: 'not checked: scripts/advisory-sources.json names no source for it' });
+    else jobs.push(withNext({ ...c, spec, osv, later: later(c), hits: new Map() }));
+  }
+
+  const asks = new Map();
+  const ask = (name, version) => asks.set(JSON.stringify([name, version]), queryOf(name, version));
+  for (const j of jobs) for (const name of Object.keys(j.osv)) for (const v of [j.version, ...j.next]) ask(name, v);
+  const canaries = Object.entries({ ...config.ecosystems, ...Object.assign({}, ...jobs.map((j) => j.spec.osv ?? {})) });
+  for (const [name, [version]] of canaries) ask(name, version);
+  const answers = new Map();
+  try {
+    const all = await net.batch([...asks.values()]);
+    [...asks.keys()].forEach((k, i) => answers.set(k, all[i]));
+  } catch (err) {
+    blind('OSV', err.message, 'everything it covers');
+  }
+  const osvOf = async (name, version) => {
+    const vulns = await Promise.all((answers.get(JSON.stringify([name, version])) ?? []).filter((id) => !/^OSV-/.test(id)).map((id) => net.vuln(id)));
+    return vulns.filter((v) => v && osvAffects(v, version));
+  };
+
+  const products = new Map();
+  for (const p of new Set(jobs.flatMap((j) => Object.keys(j.spec.nvd ?? {})))) {
+    try {
+      products.set(p, await net.nvd(p));
+    } catch (err) {
+      blind('NVD', err.message, p);
+    }
+  }
+  let debian = null;
+  try {
+    debian = await net.debian();
+  } catch (err) {
+    blind('Debian', err.message, 'everything it covers');
+  }
+
+  const known = {
+    OSV: (name, [version, id]) => !answers.size || answers.get(JSON.stringify([name, version])).includes(id),
+    NVD: (name, [version, id]) => !products.has(name) || products.get(name).some((c) => c.id === id && nvdAffects(c, name, version)),
+    Debian: (name, [version, id]) => !debian || Boolean(debian[name]?.[id] && debianAffects(debian[name][id], version)),
+  };
+  const lists = {
+    OSV: async (name, [, id]) => {
+      const bare = name.replace(/^(?:PyPI|npm|Go|crates\.io):/, '');
+      return ((await net.vuln(id))?.affected ?? []).some((a) => a.package?.name === bare || (a.ranges ?? []).some((r) => r.repo === bare));
+    },
+    NVD: (name, [, id]) => products.get(name).some((c) => c.id === id),
+    Debian: (name, [, id]) => Boolean(debian[name]?.[id]),
+  };
+  const canary = async (source, entries) => {
+    const probes = [...new Map(entries)];
+    const failed = probes.filter(([name, probe]) => !known[source](name, probe));
+    for (const [name, probe] of failed) {
+      const corrected = failed.length < probes.length && await Promise.resolve(lists[source](name, probe)).catch(() => false);
+      if (!corrected) blind(source, 'it no longer lists a vulnerability we know, so it may be blind', `${name} (${probe[1]} in ${probe[0]})`);
+    }
+  };
+  await canary('OSV', canaries);
+  await canary('NVD', jobs.flatMap((j) => Object.entries(j.spec.nvd ?? {})));
+  await canary('Debian', jobs.flatMap((j) => Object.entries(j.spec.debian ?? {})));
+
+  const advisories = [];
+  const used = new Set();
+  let checked = 0;
+  for (const j of jobs) {
+    try {
+      const add = (id, text, at) => {
+        const hit = j.hits.get(id) ?? { id, text: '', at: [] };
+        hit.text += ` ${text}`;
+        hit.at.push(at);
+        j.hits.set(id, hit);
+      };
+      const fallback = new Map();
+      for (const name of Object.keys(j.osv)) {
+        const then = new Map();
+        for (const v of j.next) then.set(v, new Set((await osvOf(name, v)).map(canonical)));
+        for (const vuln of await osvOf(name, j.version)) {
+          const id = canonical(vuln);
+          add(id, `${vuln.summary ?? ''} ${vuln.details ?? ''}`, (v) => then.get(v).has(id));
+          const fix = fixIn(vuln, name.replace(/^[\w.]+:/, ''), j.version);
+          if (fix) fallback.set(id, fix);
+        }
+      }
+      for (const name of Object.keys(j.spec.nvd ?? {})) {
+        for (const cve of products.get(name) ?? []) if (nvdAffects(cve, name, j.version)) add(cve.id, cve.descriptions?.[0]?.value ?? '', (v) => nvdAffects(cve, name, v));
+      }
+      for (const name of Object.keys(j.spec.debian ?? {})) {
+        for (const [id, entry] of Object.entries(debian?.[name] ?? {})) {
+          const as = (v) => j.spec.snapshots?.[v] ?? v;
+          if (!debianAffects(entry, as(j.version))) continue;
+          if (!j.hits.has(id) && /^CVE-/.test(id)) {
+            const nvd = Object.keys(j.spec.nvd ?? {}).flatMap((p) => (products.get(p) ?? []).filter((c) => c.id === id).flatMap((c) => nvdRanges(c, p)));
+            const vuln = await net.vuln(id);
+            if (clears(nvd, j.version) || (vuln && clears(osvRanges(vuln, Object.keys(j.spec.osv ?? {})), j.version))) continue;
+          }
+          add(id, entry.description ?? '', (v) => Boolean(debianAffects(entry, as(v))));
+        }
+      }
+      const fixed = j.patched ?? patched(j.owner);
+      const kept = [...j.hits.values()].filter(({ id, text }) => {
+        if (fixed.has(id) || (j.spec.only && !new RegExp(j.spec.only, 'i').test(text))) return false;
+        const entry = accepted.find((a) => a.package === j.owner && a.component === j.dep && a.version === j.version && a.advisories.includes(id));
+        if (entry) used.add(JSON.stringify([keyOf(entry), id]));
+        return !entry;
+      });
+      checked++;
+      if (!kept.length) continue;
+      const found = await Promise.all(kept.map(async ({ id, at }) => {
+        const fix = (j.ours?.patched.has(id) && j.ours.release) || (j.next.find((v) => !at.some((still) => still(v))) ?? (j.later ? null : fallback.get(id) ?? null));
+        const vuln = (!fix && /^CVE-/.test(id) && (await net.vuln(id))) || {};
+        return { id, fix, module: moduleFix(vuln, Object.keys(j.osv)), commit: fixedByCommit(vuln) };
+      }));
+      found.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
+      for (const [fixable, part] of Map.groupBy(found, (f) => Boolean(f.fix))) advisories.push({ name: `${j.owner} (${j.dep})`, fixable, problem: `${describe(j.version, part, Boolean(j.later))}${j.via ? `, linked from ${j.via}` : j.sharedBy ? `, and so do the packages that link it: ${j.sharedBy.join(', ')}` : ''}` });
+    } catch (err) {
+      unchecked.push({ name: `${j.owner} (${j.dep})`, problem: `not checked: ${err.message}` });
+    }
+  }
+  for (const [key, what] of wide) {
+    const [source, why] = key.split('\0');
+    unchecked.push({ name: source, problem: `not checked: ${why}: ${what.join(', ')}` });
+  }
+  const complete = !unchecked.length;
+  const stale = complete ? accepted.flatMap((a) => {
+    const gone = a.advisories.filter((id) => !used.has(JSON.stringify([keyOf(a), id])));
+    return gone.length ? [{ name: `${a.package} (${a.component} ${a.version})`, problem: `${gone.join(', ')} no longer applies; remove it from scripts/accepted-advisories.json` }] : [];
+  }) : [];
+  return { checked, accepted: used.size, security: advisories.filter((a) => a.fixable).map(strip), unfixed: advisories.filter((a) => !a.fixable).map(strip), stale, unchecked };
+}

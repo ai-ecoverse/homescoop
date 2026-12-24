@@ -7,9 +7,13 @@
   "checklist": [
     "FT_Library_Version and freetype2.pc's Version are the recipe version; the probe compiles and links from freetype2.pc alone with -Wl,--fatal-warnings",
     "a buffer that is no font is refused by FT_New_Memory_Face; an outline of a 28x28 square with a 12x12 hole (opposite winding) passes FT_Outline_Check and FT_Outline_Get_BBox",
-    "FT_Outline_Get_Bitmap renders it into a 32x32 gray bitmap: exactly the ring is 255 and the rest 0 (640 pixels inked); Node reads probe.pgm and checks every pixel"
+    "FT_Outline_Get_Bitmap renders it into a 32x32 gray bitmap: exactly the ring is 255 and the rest 0 (640 pixels inked); Node reads probe.pgm and checks every pixel",
+    "2.15.0: a font with 65,540 glyphs (the ISO Open Font Format's new MAXP, GLYF, LOCA, HHEA and HMTX tables) opens, U+20000 maps to glyph 65538, and that glyph draws a 32x32 square in its place. NEGATIVE: 2.13.3 can't open the font (ci, --expect)",
+    "2.15.0: a glyph in the new VARC table is composed of a 10x10 square and a moved copy at twice the size: 500 pixels at the right offset. NEGATIVE: 2.13.3 draws nothing (ci, --expect)",
+    "2.14.0: a font with bitmaps only (EBLC and EBDT, no outlines) gives the same 8x8 bitmap with FT_LOAD_NO_BITMAP as without it. NEGATIVE: 2.13.3 gives an error with that flag (ci, --expect). test/probe.c builds the three fonts itself, so no font file is committed"
   ],
   "ci": [
-    "node scripts/em-lib-cert.mjs freetype --tarball .homescoop-out/package.tgz"
+    "node scripts/em-lib-cert.mjs freetype --tarball .homescoop-out/package.tgz",
+    "node scripts/em-lib-cert.mjs freetype --tarball @ai-ecoverse/wasm-freetype@2.13.3-4 --expect '/FAIL a bitmap-only font gives its bitmap with FT_LOAD_NO_BITMAP too\\n[^\\n]*\\n *FAIL a VARC glyph draws a square and a copy at twice the size\\n[^\\n]*\\n *FAIL a font with 65540 glyphs draws glyph 65538/' --any-version"
   ]
 }

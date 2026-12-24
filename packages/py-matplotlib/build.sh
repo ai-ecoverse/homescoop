@@ -50,9 +50,8 @@ fi
 export WASIX_PYTHON_HOST_PY="$HOSTPY"
 command -v ninja >/dev/null || { echo "homescoop py-matplotlib: need ninja" >&2; exit 1; }
 
-# wasix-sysroot -38, as wasix-python 3.15.0-1 (the cp315 wave, #761).
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-38
-export HOMESCOOP_WASIX_SYSROOT_SHA=1fb57c95d84e7b33a5a535561a0d536c943c40fefd70991f9570db8e27994574
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-48
+export HOMESCOOP_WASIX_SYSROOT_SHA=9ca9d944641195acddd1c4bbaee17251db206d36d98faacae513a2edb03761b3
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 export WASIXCC_WASM_EXCEPTIONS=legacy WASIXCC_PIC=yes WASIXCC_RUN_WASM_OPT=no
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS WASIXCC_MODULE_KIND
@@ -70,7 +69,6 @@ PIN="$(node -p "require('$DEST/package.json').dependencies['@ai-ecoverse/wasix-p
 WANT="$(PYVER="$PYVER" node --input-type=module -e "import { pythonSeries } from '$ROOT/scripts/check-exact-pins.mjs'; console.log(pythonSeries(process.env.PYVER))")"
 [[ "$PIN" == "$WANT" ]] || { echo "homescoop py-matplotlib: built against wasix-python $PYVER, package wants $PIN (expected pythonSeries('$PYVER'): $WANT)" >&2; exit 1; }
 
-# phase B: libc++ headers from the sysroot (-38)
 CXXINC="$WASIXCC_SYSROOT_PREFIX/sysroot-ehpic/include/c++/v1"
 test -f "$CXXINC/vector"
 
@@ -242,7 +240,7 @@ DI="$SITE/matplotlib-$VERSION.dist-info"
 mkdir -p "$DI/licenses"
 cp "$SRC/PKG-INFO" "$DI/METADATA"
 cp "$SRC/LICENSE/LICENSE" "$DI/licenses/LICENSE"
-printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-matplotlib/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasix_wasm32\n\n' >"$DI/WHEEL"
+printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-matplotlib/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasi_0_0_0_wasm32\n\n' >"$DI/WHEEL"
 "$HOSTPY" - "$SITE" "matplotlib-$VERSION.dist-info" <<'PY'
 import base64, hashlib, os, sys
 site, di = sys.argv[1], sys.argv[2]
@@ -266,7 +264,7 @@ cp "$SRC/LICENSE/LICENSE" "$DEST/LICENSE"
 L="$SRC/LICENSE"
 SUB="$SRC/subprojects"
 WORK="$B" homescoop_notices_begin "matplotlib's side modules compile in FreeType, HarfBuzz, libraqm, SheenBidi, Qhull and Agg, and pybind11's headers; mpl-data ships the fonts below. matplotlib's own licence is LICENSE (PSF-2.0)."
-WORK="$B" homescoop_notice "FreeType 2.14.3 (FreeType License, FTL)" "$L/LICENSE_FREETYPE" - "$SUB/freetype-2.14.3/docs/FTL.TXT" -
+WORK="$B" homescoop_notice "FreeType 2.15.0 (FreeType License, FTL)" "$L/LICENSE_FREETYPE" - "$SUB/freetype-2.15.0/docs/FTL.TXT" -
 WORK="$B" homescoop_notice "HarfBuzz 14.1.0 (MIT)" "$L/LICENSE_HARFBUZZ" -
 WORK="$B" homescoop_notice "libraqm 0.10.5 (MIT)" "$L/LICENSE_LIBRAQM" -
 WORK="$B" homescoop_notice "SheenBidi 3.0.0 (Apache-2.0)" "$L/LICENSE_SHEENBIDI" -

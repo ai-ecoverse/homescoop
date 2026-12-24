@@ -1,10 +1,10 @@
 {
   "name": "@ai-ecoverse/wasix-websocat",
-  "version": "4.0.0-alpha3-9",
+  "version": "4.0.0-alpha3-9.1",
   "description": "websocat, a WebSocket client and server like netcat for ws:// URLs, for SLICC.",
   "license": "MIT OR Apache-2.0",
   "engines": {
-    "slicc-kernel": ">=1.95.0"
+    "slicc-kernel": ">=1.195.29"
   },
   "repository": {
     "type": "git",

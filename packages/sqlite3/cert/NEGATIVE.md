@@ -144,3 +144,18 @@ time on 3.54.1-2: both keyword-label rows fail with `malformed JSON`, rc 1;
 `json_extract`, with either sign and through `jsonb()`, fails with
 `malformed JSON`, rc 1. The decimal row and `json('{a:Infinity}')` give the
 same output on both versions, so they are coverage.
+
+## 3.55.0-2: upstream's FTS5 fixes (2026-12-23)
+
+`cert/fts5.mjs` uses full-text search the normal way and passes on 3.55.0-1
+up to its last row. That row reads the hidden column named after the FTS5
+table, which upstream changed from an integer to NULL as part of the fixes. All
+fixes are in one patch file, so this row stands for all of them. The cert job
+runs the spec on the published 3.55.0-1 and expects that row to fail
+(`negatives` in `meta.json`).
+
+## 3.55.0-3: a current Emscripten and libc (2026-12-23)
+
+sqlite3 is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 3.55.0-2, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.
+
+Datetime(..., 'localtime') and 'utc' follow TZ, through `shims/slicc/em6/slicc_tz.c`. The published 3.55.0-2 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.

@@ -1,0 +1,40 @@
+--- a/lib/compiler/Maker.zig
++++ b/lib/compiler/Maker.zig
+@@ -39,6 +39,7 @@
+ pub const std_options: std.Options = .{
+     .side_channels_mitigations = .none,
+ };
++pub const homescoop_wasix = native_os == .wasi;
+ 
+ gpa: Allocator,
+ graph: *Graph,
+@@ -85,8 +86,8 @@
+ var stdout_writer_allocation: Io.File.Writer = undefined;
+ var debug_maker_leaks: bool = false;
+ 
+-const AvoidableServer = if (builtin.single_threaded) void else Server;
+-const AvoidableWebServer = if (builtin.single_threaded) void else WebServer;
++const AvoidableServer = Server;
++const AvoidableWebServer = WebServer;
+ 
+ const is_debug_mode = builtin.mode == .debug;
+ const use_safe_allocator = switch (builtin.mode) {
+@@ -1118,7 +1119,7 @@
+     const io = graph.io;
+     const arena = graph.arena;
+ 
+-    configure_argv[options.conf_argv_index_build_root] = options.build_root.directory.path orelse options.cwd_path;
++    configure_argv[options.conf_argv_index_build_root] = options.build_root.directory.path orelse if (native_os == .wasi) "." else options.cwd_path;
+ 
+     var http_client: std.http.Client = .{ .allocator = gpa, .io = io };
+     defer http_client.deinit();
+--- a/lib/compiler/configurer.zig
++++ b/lib/compiler/configurer.zig
+@@ -20,6 +20,7 @@
+     .side_channels_mitigations = .none,
+     .http_disable_tls = true,
+ };
++pub const homescoop_wasix = builtin.os.tag == .wasi;
+ 
+ pub fn main(init: process.Init.Minimal) !void {
+     var arena_allocator: std.heap.ArenaAllocator = .init(std.heap.page_allocator);

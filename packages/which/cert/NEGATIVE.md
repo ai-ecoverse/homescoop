@@ -45,3 +45,7 @@ which is off `scripts/reproducible-pending.json`, so ladder-build's `rebuild` jo
 
 - **The build.** With `CFLAGS="-O2"`, 2.26 doesn't compile: its configure turns on `-std=gnu23`, where the bundled getopt.h's `extern int getopt();` means `getopt(void)`, and `which.o` stops with "conflicting types for 'getopt'". `-std=gnu17` builds it as 2.23 was built.
 - **cert/stdin.mjs.** The published 2.23.0-5 fails its first row: `which --version` is 2.23. The other rows are new coverage. Native which 2.26 and 2.23 both pass them, because 2.24 to 2.26 fix reads and writes outside a buffer that don't change what these rows print.
+
+## 2.26.0-2: a current Emscripten and libc (2026-12-23)
+
+which is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 2.26.0-1, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.

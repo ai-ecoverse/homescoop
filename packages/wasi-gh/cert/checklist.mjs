@@ -55,7 +55,7 @@ export default async function (ctx) {
 
   const version = await run(['gh', 'version'], { cwd: home, env })
   assert.equal(version.status, 0, version.stderr)
-  assert.match(version.stdout, /^gh version 2\.102\.0 \(2026-09-29\)\n/)
+  assert.match(version.stdout, /^gh version 2\.108\.0 \(2026-12-16\)\n/)
 
   const api = await run(['gh', 'api', 'https://api.github.com/user'], { cwd: home, env })
   assert.equal(api.status, 0, `${api.stderr}${api.stdout}`)

@@ -5,7 +5,7 @@ import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
-import { dashedRevision, driftErrors, loadAllow, npmify, rewriteUpstream, sameVersion, staleVersions, versionBase } from '../upstream-version-text.mjs';
+import { dashedRevision, driftErrors, isPrereleaseOf, loadAllow, npmify, rewriteUpstream, sameVersion, stableBase, staleVersions, versionBase } from '../upstream-version-text.mjs';
 
 const scripts = join(dirname(fileURLToPath(import.meta.url)), '..');
 const allow = loadAllow();
@@ -13,7 +13,7 @@ const allow = loadAllow();
 function fixture(name, { recipeVersion, summary, pkg, readme }) {
   const root = mkdtempSync(join(tmpdir(), 'homescoop-uvt-'));
   mkdirSync(join(root, 'scripts'));
-  for (const f of ['sync-package-version.mjs', 'read-recipe.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json', 'check-package-meta.mjs', 'shim-notice.mjs']) {
+  for (const f of ['sync-package-version.mjs', 'read-recipe.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json', 'check-package-meta.mjs', 'check-exact-pins.mjs', 'shim-notice.mjs']) {
     copyFileSync(join(scripts, f), join(root, 'scripts', f));
   }
   const dir = join(root, 'packages', name);
@@ -374,4 +374,14 @@ test('#2472: sync --write on a Renovate-shaped impeccable bump keeps "Since\\n0.
   } finally {
     fx.cleanup();
   }
+});
+
+test('4.0.0-stable.N is a packaging revision of 4.0.0 (#2965)', () => {
+  assert.equal(versionBase('4.0.0-stable.12'), '4.0.0');
+  for (const v of ['4.0.0-stable', '4.0.0-stable.0', '4.0.0-stable.01', '4.0.0-stable-1', '4.0-stable.1', '4.0.0-alpha3-9']) assert.equal(stableBase(v), null, v);
+  const errors = (version) => driftErrors({ name: 'x', upstream: '4.0.0', pkg: { version, homescoop: { upstream: '4.0.0' } }, summary: '', readme: '' });
+  assert.deepEqual(errors('4.0.0-stable.2'), []);
+  assert.match(errors('4.0.1-stable.2')[0], /not a packaging revision of recipe version 4\.0\.0/);
+  for (const v of ['4.0.0-alpha3-9', '4.0.0-rc.1', '4.0.0-261128-df6d726']) assert.ok(isPrereleaseOf('4.0.0', v), v);
+  for (const v of ['4.0.0', '4.0.0-9', '4.0.0-post0.5', '4.0.0-31.1', '4.0.0-stable.1', '4.0.1-alpha3-9']) assert.ok(!isPrereleaseOf('4.0.0', v), v);
 });

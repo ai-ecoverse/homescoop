@@ -29,6 +29,8 @@ if [[ ! -f "$SRC/.homescoop-patched" ]]; then
     echo "== rust patch $(basename "$p")"
     (cd "$SRC" && export GIT_CEILING_DIRECTORIES="$PKG_WORK" && git apply --check ${excludes[@]+"${excludes[@]}"} "$p" && git apply ${excludes[@]+"${excludes[@]}"} "$p")
   done
+  echo "== rust patch rust-std-cwd-from-pwd.patch"
+  (cd "$SRC" && export GIT_CEILING_DIRECTORIES="$PKG_WORK" && git apply "$HOMESCOOP_PKG/patches/rust-std-cwd-from-pwd.patch")
   touch "$SRC/.homescoop-patched"
 fi
 
@@ -36,6 +38,10 @@ HOMESCOOP_WASI_SDK_VERSION="$(field toolchain.wasi-sdk)"
 HOMESCOOP_WASI_SDK_SHA="$(field toolchain.wasi_sdk_sha256_linux_x64)"
 export HOMESCOOP_WASI_SDK_VERSION HOMESCOOP_WASI_SDK_SHA
 eval "$(bash "$ROOT/scripts/install-wasi-sdk.sh" "$PKG_WORK/$(bash "$ROOT/scripts/install-wasi-sdk.sh" --name)")"
+
+LIBC="$PKG_WORK/wasi-cargo-libc"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$WASI_SDK_PATH" "$TARGET" \
+  "$WASI_SYSROOT/lib/$TARGET/libc.a" "wasi-sdk-${HOMESCOOP_WASI_SDK_VERSION%%.*}" "$LIBC"
 
 cd "$SRC"
 cat > config.cargo.toml <<TOML
@@ -114,12 +120,14 @@ export CC_wasm32_wasip1_threads="$HOMESCOOP_PKG/wasi-compat/clang"
 export CFLAGS_wasm32_wasip1_threads="--target=$TARGET --sysroot=$WASI_SYSROOT -pthread -ffile-prefix-map=$PKG_WORK=/wasi-cargo -ffile-prefix-map=$SRC=/rustc"
 export AR_wasm32_wasip1_threads="$WASI_SDK_PATH/bin/llvm-ar"
 export CARGO_TARGET_WASM32_WASIP1_THREADS_LINKER="$WASI_SDK_PATH/bin/clang"
-export CARGO_TARGET_WASM32_WASIP1_THREADS_RUSTFLAGS="-C link-self-contained=no -C link-arg=$builtins -C link-arg=-lwasi-emulated-mman -C link-arg=-lwasi-emulated-getpid -C link-arg=-Wl,--max-memory=4294967296 -C link-arg=-Wl,--initial-memory=$WASM_INITIAL_MEMORY --remap-path-prefix=$CARGO_SRC=/cargo --remap-path-prefix=$SRC=/rustc"
+export CARGO_TARGET_WASM32_WASIP1_THREADS_RUSTFLAGS="-L native=$LIBC -C link-self-contained=no -C link-arg=$builtins -C link-arg=-lwasi-emulated-mman -C link-arg=-lwasi-emulated-getpid -C link-arg=-Wl,--max-memory=4294967296 -C link-arg=-Wl,--initial-memory=$WASM_INITIAL_MEMORY --remap-path-prefix=$CARGO_SRC=/cargo --remap-path-prefix=$SRC=/rustc"
 export CARGO_PROFILE_RELEASE_STRIP=false CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=false
 export CARGO_HOME="$PKG_WORK/cargo-home"
 (cd "$CARGO_SRC" && "$STAGE0_CARGO" build --release --locked --offline --target "$TARGET" -p cargo --bin cargo --no-default-features)
 CARGO_WASM="$CARGO_SRC/target/$TARGET/release/cargo.wasm"
 node "$HOMESCOOP_PKG/check-cargo-wasm.mjs" "$CARGO_WASM"
+grep -qaF /proc/self/cwd "$CARGO_WASM" \
+  || { echo "wasi-cargo: cargo.wasm did not link $LIBC/libc.a" >&2; exit 1; }
 
 DEST="$HOMESCOOP_PKG/package"
 mkdir -p "$DEST/bin"

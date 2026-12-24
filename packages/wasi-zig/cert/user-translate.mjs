@@ -3,15 +3,13 @@ export default async function (ctx) {
   const carol = await addUser({ name: 'carol' });
   const H = '/home/carol';
   await write('home/carol/c/ci.zig', [
-    'const c = @cImport({',
-    '    @cInclude("stdio.h");',
-    '    @cInclude("string.h");',
-    '});',
+    'const c = @import("both.zig");',
     'pub fn main() void {',
     '    _ = c.printf("carol: strlen=%d\\n", @as(c_int, @intCast(c.strlen("seven"))));',
     '}',
     '',
   ].join('\n'));
+  await write('home/carol/c/both.h', '#include <stdio.h>\n#include <string.h>\n');
   await write('home/carol/tc/build.zig', [
     'const std = @import("std");',
     'pub fn build(b: *std.Build) void {',
@@ -61,30 +59,34 @@ export default async function (ctx) {
       assert.ok(Date.now() - t0 < limitS * 1000, `${tag}: no exit within ${limitS} s`);
     }
   };
-  const cimports = async (dir) => {
-    const l = await run(['bash', '-c', `shopt -s nullglob; for f in ${dir}/o/*/cimport.zig; do stat -c '%u %n' "$f"; done; exit 0`], { cwd: '/home' });
+  const translated = async (dir) => {
+    const l = await run(['bash', '-c', `shopt -s nullglob; for f in ${dir}/o/*/both.zig; do stat -c '%u %n' "$f"; done; exit 0`], { cwd: '/home' });
     return l.stdout.split('\n').filter(Boolean);
   };
 
   r = await run(['bash', '-c', 'echo "$HOME"; id -u'], { cwd: H, user: 'carol' });
   assert.equal(r.stdout, `${H}\n${carol.uid}\n`, `carol runs as herself, with her own HOME: ${out(r)}`);
   const rootHome = (await run(['bash', '-c', 'echo "$HOME"'], { cwd: '/home' })).stdout.trim();
-  const rootBefore = await cimports(`${rootHome}/.cache/zig`);
+  const rootBefore = await translated(`${rootHome}/.cache/zig`);
 
-  r = await detached('ci', 'zig build-exe ci.zig -lc -target wasm32-wasi', `${H}/c`);
-  assert.equal(r.status, 0, `#1061 carol's @cImport of stdio.h and string.h builds: ${out(r)}`);
+  r = await detached('both', 'zig translate-c -lc -target wasm32-wasi both.h', `${H}/c`);
+  assert.equal(r.status, 0, `#1061 carol's zig translate-c of stdio.h and string.h: ${out(r)}`);
   assert.doesNotMatch(r.stderr, /self exe path|AccessDenied|PermissionDenied/, `#1061 ${out(r)}`);
+  r = await run(['mv', 'both.out', 'both.zig'], { cwd: `${H}/c`, user: 'carol' });
+  assert.equal(r.status, 0, out(r));
+  r = await detached('ci', 'zig build-exe ci.zig -lc -target wasm32-wasi', `${H}/c`);
+  assert.equal(r.status, 0, `#1061 carol's program that imports them builds: ${out(r)}`);
   r = await run([`${H}/c/ci.wasm`], { cwd: `${H}/c`, user: 'carol' });
   assert.equal(r.stdout, 'carol: strlen=5\n', `#1061 and runs, with printf and strlen from the headers: ${out(r)}`);
-  const mine = await cimports(`${H}/.cache/zig`);
-  assert.ok(mine.length > 0, `carol's translated @cImport is in her own ~/.cache/zig: ${mine.join(', ') || 'none'}`);
+  const mine = await translated(`${H}/.cache/zig`);
+  assert.ok(mine.length > 0, `carol's translation is in her own ~/.cache/zig: ${mine.join(', ') || 'none'}`);
   assert.ok(mine.every((l) => l.startsWith(`${carol.uid} `)), `and hers: ${mine.join(', ')}`);
   const own = mine.length ? await read(mine[0].slice(mine[0].indexOf(' ') + 1).slice(1)) : '';
   assert.match(own ?? '', /pub extern fn strlen\(/, 'with string.h translated');
   assert.match(own ?? '', /pub extern fn printf\(/, 'and stdio.h');
   r = await run(['stat', '-c', '%u', `${H}/.cache`, `${H}/.cache/zig`], { cwd: '/home' });
   assert.equal(r.stdout, `${carol.uid}\n${carol.uid}\n`, `carol's ~/.cache and ~/.cache/zig are hers: ${out(r)}`);
-  assert.deepEqual(await cimports(`${rootHome}/.cache/zig`), rootBefore, `root's cache (${rootHome}/.cache/zig) has no new @cImport from carol's build`);
+  assert.deepEqual(await translated(`${rootHome}/.cache/zig`), rootBefore, `root's cache (${rootHome}/.cache/zig) has no new translation from carol's`);
 
   r = await detached('tcb', 'zig build', `${H}/tc`);
   assert.equal(r.status, 0, `#1061 carol's zig build with b.addTranslateC: ${out(r)}`);
@@ -103,5 +105,5 @@ export default async function (ctx) {
   assert.notEqual(r.status, 0, `#1062 carol's throw 1; doesn't compile: ${out(r)}`);
   assert.match(r.stderr, /exceptions disabled/, `#1062 exceptions are off by default for her too: ${out(r)}`);
 
-  console.log("user-translate: carol's @cImport (stdio.h, string.h) lands in her own ~/.cache/zig, her b.addTranslateC build prints x=42, her zig c++ links std::vector::at and refuses throw");
+  console.log("user-translate: carol's zig translate-c (stdio.h, string.h) lands in her own ~/.cache/zig, her b.addTranslateC build prints x=42, her zig c++ links std::vector::at and refuses throw");
 }

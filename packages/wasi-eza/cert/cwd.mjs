@@ -1,11 +1,3 @@
-/**
- * wasi-eza 0.23.5-3: eza lists the process's working directory, not a stale
- * PWD. wasi-libc's current_dir() is "/" at start whatever the cwd, so 0001's
- * start() changes into the real one; 0.23.5-1 took PWD as it was. A parent
- * can set a child's cwd without rewriting PWD (Node's spawnSync with
- * { cwd }, on real Node too): eza then listed the parent's directory. `/`
- * stays the root (start() still closes the ./ preopen after the chdir).
- */
 export default async function (ctx) {
   const { run, write, assert } = ctx;
   const P = 'home/ezacwd';

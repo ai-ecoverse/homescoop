@@ -44,3 +44,18 @@ Cert-only. These are coverage rows, so the published package passes them: 1.8.2-
 - **No Oniguruma.** Native jq 1.8.2 built with `--without-oniguruma`: FAIL, 63 of 138. All 21 regex rows fail with `jq: error (at <unknown>): jq was compiled without ONIGURUMA regex library. match/test/sub and related functions are not available.`, rc 5. The 25 command-line rows pass.
 - **1.8.1-1 from npm**: FAIL, 1 of 138. Its runtime error reads `Cannot index number with string "a"`, where 1.8.2 says `Cannot index number with string ("a")`. The row follows upstream, so an upstream bump that changes the text shows up here.
 - **Every row is live.** A one-line change that adds 1 to every row's expected rc fails 46 of 46 rows.
+
+## 1.8.2-7: a current Emscripten and libc, and a nesting limit of 1,800 levels (2026-12-23)
+
+jq is built with Emscripten 6.0.9 and its libc, as curl, git and cmake are. The `cert` job runs two specs on the published 1.8.2-6 (`negatives` in `meta.json`):
+
+| Spec | Fails on 1.8.2-6 with |
+| --- | --- |
+| `deep.mjs` | `1800 nested arrays: jq -c . /tmp/jqdeep/in.json: stderr` |
+| `libc.mjs` | `musl-qsort: FAIL bin/jq.wasm: … musl current qsort 0 time(s), want 1` |
+
+`dates.mjs` is coverage for the new libc: 1.8.2-6 passes it too. `scripts/test/jq-build.test.mjs` fails on main, where `build.sh` uses emsdk 4.0.23.
+
+## 1.8.2-8: the time zone and its name (homescoop#3008; 2026-12-24)
+
+`strftime("%Z")` and `strflocaltime("%Z")` fail on the published 1.8.2-7 with `unknown system failure`, because Emscripten's `timegm()` and `localtime()` leave the zone's name empty. They also ignore `TZ`. The `cert` job runs `dates.mjs` there, which stops at `shtest: strftime names its zone`. 1.8.2-8 links `shims/slicc/em6/slicc_tz.c` and `slicc_timegm.c`.

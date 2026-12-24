@@ -74,8 +74,8 @@ test('both policies have a named entry for -list policy (homescoop#2217)', () =>
   }
 });
 
-test('read-errors.mjs, multi-input-write.mjs, composite.mjs, fonts.mjs, delegates.mjs and links.mjs run for both runtime packages', () => {
-  for (const spec of ['read-errors.mjs', 'multi-input-write.mjs', 'composite.mjs', 'fonts.mjs', 'delegates.mjs', 'links.mjs']) {
+test('read-errors.mjs, multi-input-write.mjs, composite.mjs, fonts.mjs, delegates.mjs, links.mjs and libraries.mjs run for both runtime packages', () => {
+  for (const spec of ['read-errors.mjs', 'multi-input-write.mjs', 'composite.mjs', 'fonts.mjs', 'delegates.mjs', 'links.mjs', 'libraries.mjs']) {
     assert.ok(existsSync(join(im, 'cert', spec)));
     assert.equal(read(heif, 'cert', spec), `export { default } from '../../imagemagick/cert/${spec}';\n`);
   }
@@ -103,9 +103,9 @@ test('imagemagick and imagemagick-heif certs read recipe.yaml for magick -versio
   }
 });
 
-test('OpenJPEG 2.5.4 pin from #1959 stays on both ImageMagick recipes', () => {
+test('both ImageMagick recipes link the OpenJPEG with the fixes no release has', () => {
   for (const dir of [im, heif]) {
-    assert.match(read(dir, 'recipe.yaml'), /@ai-ecoverse\/wasm-openjpeg@2\.5\.4-1/);
+    assert.match(read(dir, 'recipe.yaml'), /@ai-ecoverse\/wasm-openjpeg@2\.5\.4-3/);
   }
 });
 

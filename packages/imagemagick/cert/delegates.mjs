@@ -113,5 +113,7 @@ export default async function delegates(ctx) {
   assert.ok(back.norm < 0.001, `lcms2 round trip back to the first profile: mean absolute error ${back.norm} (${back.abs}), under a quarter of a level`);
   const peak = await metric('PAE', 'src.png', 'back.png');
   assert.ok(peak.abs <= 4096, `lcms2 round trip back to the first profile: no pixel more than 16 levels off (PAE ${peak.abs} of 65535)`);
+  const notices = await ctx.read(`/node_modules/${ctx.npmName}/THIRD-PARTY-NOTICES.md`);
+  assert.match(notices, /^## OpenJPEG \S+ \(@ai-ecoverse\/wasm-openjpeg 2\.5\.4-3, with fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63\)$/m, 'the OpenJPEG that is linked has the fixes no release has');
   console.log(`delegates: lossless round trips with AE 0: ${seen.join(', ')}; JPEG q100 4:4:4 PSNR ${psnr.abs} dB; lcms2 ICC round trip MAE ${back.norm}, PAE ${peak.abs}`);
 }

@@ -86,4 +86,7 @@ export default async function ({ assert, dir, stdout, version, pkg, pkgConfig })
   assert.deepEqual([cs.siz.x, cs.siz.y, cs.siz.tx, cs.siz.ty, cs.tiles.length], [64, 48, 64, 48, 1], 'probe.jp2 codestream: one 64x48 tile');
   assert.deepEqual(cs.cod, { layers: 2, mct: 1, levels: 3, transform: 0 }, 'probe.jp2 COD: two layers, ICT, three decompositions, 9-7 irreversible');
   assert.deepEqual(cs.com, [{ rcom: 1, text: `Created by OpenJPEG version ${version}` }], "probe.jp2 COM: the encoder's default comment names the recipe version");
+
+  const { patches } = JSON.parse(readFileSync(join(pkg, 'package.json'), 'utf8')).homescoop;
+  assert.deepEqual(patches, ['CVE-2026-107080.patch', 'CVE-2026-6192.patch', 'TEMP-1153269-522F63.patch'], 'the library is built with the fixes that no OpenJPEG release has');
 }

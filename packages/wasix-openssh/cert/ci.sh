@@ -15,7 +15,7 @@ if ! have_sshd || ! have_paramiko; then
         chmod +x "$mm.part" && mv "$mm.part" "$mm"
       fi
       if [[ ! -x "$tools/env/bin/sshd" ]]; then
-        MAMBA_ROOT_PREFIX="$tools/mamba" "$mm" create --yes --quiet --prefix "$tools/env" -c conda-forge --override-channels openssh=10.5p1 paramiko=5.0.0 python=3.12 >&2
+        MAMBA_ROOT_PREFIX="$tools/mamba" "$mm" create --yes --quiet --prefix "$tools/env" -c conda-forge --override-channels openssh=10.6p2 paramiko=5.0.0 python=3.12 >&2
       fi
       export PATH="$tools/env/bin:$PATH"
       ;;

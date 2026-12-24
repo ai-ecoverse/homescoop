@@ -84,6 +84,8 @@ export function seriesRange(spec) {
   return { floor: first.floor, last: `${x}.${y}.${SERIES_LAST}`, below: `${x}.${y}.${SERIES_LAST + 1}`, lines: spec.split(' || ') };
 }
 
+export const NUMPY = '@ai-ecoverse/py-numpy';
+
 export const TZDATA = '@ai-ecoverse/py-tzdata';
 export const TZDATA_PER_YEAR = 15;
 
@@ -106,6 +108,36 @@ export function tzdataRange(spec) {
   return { floor: first.floor, last: `${Number(first.floor.slice(0, 4)) + 1}.${TZDATA_PER_YEAR}.0`, lines: spec.split(' || ') };
 }
 
+export const PERL = '@ai-ecoverse/wasix-perl';
+export const PERL_CONSUMERS = new Set(['@ai-ecoverse/wasix-autoconf', '@ai-ecoverse/wasix-automake']);
+export const PERL_MINORS = [42, 44];
+export const PERL_LAST = 9;
+
+export function perlSeries(floor, minors = PERL_MINORS) {
+  const m = /^5\.([1-9]\d*)\.(0|[1-9]\d*)-([1-9]\d*)$/.exec(String(floor));
+  if (!m) return null;
+  const [minor, patch] = [Number(m[1]), Number(m[2])];
+  if (!minors.includes(minor) || patch >= PERL_LAST) return null;
+  const line = (y, z, n) => `>=5.${y}.${z}-${n} <5.${y}.${z + 1}`;
+  const lines = [line(minor, patch, m[3])];
+  for (let z = patch + 1; z <= PERL_LAST; z++) lines.push(line(minor, z, 1));
+  for (const y of minors) if (y > minor) for (let z = 0; z <= PERL_LAST; z++) lines.push(line(y, z, 1));
+  return lines.join(' || ');
+}
+
+export function perlRange(spec, minors = PERL_MINORS) {
+  if (typeof spec !== 'string' || !spec.includes(' || ')) return null;
+  const first = pythonRange(spec.slice(0, spec.indexOf(' || ')));
+  const last = first && minors.find((_, i) => perlSeries(first.floor, minors.slice(0, i + 1)) === spec);
+  if (!last) return null;
+  return { floor: first.floor, last: `5.${last}.${PERL_LAST}`, lines: spec.split(' || ') };
+}
+
+export function inPerlRange(version, spec) {
+  const r = perlRange(spec);
+  return r ? r.lines.some((line) => inPythonRange(version, line)) : version === spec;
+}
+
 export const PYTHON_SERIES_PENDING = new Set([]);
 
 export function seriesState(pkg, pending = PYTHON_SERIES_PENDING) {
@@ -121,7 +153,9 @@ export function rangeAllowed(pkg, field, dep, spec) {
   if (field !== 'dependencies' || typeof pkg.name !== 'string') return false;
   const takesPython = pkg.name.startsWith(PY_SCOPE) || PYTHON_CONSUMERS.has(pkg.name);
   if (dep === PYTHON && takesPython && seriesRange(spec)) return true;
+  if (dep === NUMPY && pkg.name.startsWith(PY_SCOPE) && seriesRange(spec)) return true;
   if (dep === TZDATA && pkg.name.startsWith(PY_SCOPE) && tzdataRange(spec)) return true;
+  if (dep === PERL && PERL_CONSUMERS.has(pkg.name) && perlRange(spec)) return true;
   if (pythonRange(spec) === null) return false;
   if (dep === PYTHON && takesPython) return PYTHON_SERIES_PENDING.has(pkg.name);
   return pkg.name.startsWith(PY_SCOPE) && dep.startsWith(PY_SCOPE);

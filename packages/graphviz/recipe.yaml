@@ -13,6 +13,13 @@ wasm:
   initial-memory: 32MiB
   measured-peak: 32MiB
   measured-by: "cert/heap.mjs on 16.1.1-1 (32 MiB initial memory) on slicc-kernel 1.189.1, VmSize of the dot process polled from /proc/<pid>/status over 3 rounds: dot -Tjson and -Tsvg of a 400-node digraph in 8 clusters, neato and fdp of a 400-node graph, dot -Tjson of a 1,500-node digraph in 12 clusters: every one stays at 32 MiB, with no memory.grow"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []
@@ -28,3 +35,5 @@ about:
     overlaps by its triangulation): a renderer of layouts, not of pictures. Built with -fwasm-exceptions (the kernel's runtime has no JS
     __cxa_throw) and without <sys/mman.h> (no _munmap_js; usershape images are read,
     not mapped).
+    16.1.3-2 takes upstream's fixes for CVE-2025-71484 and CVE-2025-71493
+    (rank-cve-fixes.patch, which names the commits). They will be in 17.0.0.

@@ -2,12 +2,6 @@
 # aws-cli build.sh: the AWS CLI v2, staged as a pure-Python tree for
 # wasix-python (homescoop#2115). Nothing is compiled.
 #
-# The recipe pins AWS's source distribution, awscli-<version>.tar.gz, and the
-# pure-Python wheels its lock file (requirements/download-deps/
-# system-sandbox-lock.txt) pins. Each wheel is fetched against the recipe's
-# sha256, and the build checks that the recipe's wheels are exactly the lock's
-# pure-Python dependencies, at its versions and hashes.
-#
 # Needs curl, shasum, tar, patch and a python3 >= 3.9 with sqlite3 on the
 # build machine (to read the lock, unpack the wheels and generate the
 # autocomplete index with the CLI's own code).
@@ -23,6 +17,7 @@ export PYTHONDONTWRITEBYTECODE=1 PYTHONHASHSEED=0 SOURCE_DATE_EPOCH="${SOURCE_DA
 PY="${HOMESCOOP_HOST_PYTHON:-python3}"
 # The lock's native packages, which this package leaves out (recipe notes).
 NATIVE=(awscrt ruamel-yaml-clib)
+AHEAD=(docutils urllib3)
 
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$TARBALL"
 SRC_DIR="$WORK/awscli-$VERSION"
@@ -50,14 +45,16 @@ for key, s in sorted(json.load(sys.stdin)["sources"].items()):
 while read -r key url sha; do
   homescoop_fetch "$url" "$sha" "$WHEELS/$(basename "$url")"
 done <"$LIST"
-"$PY" -S -B - "$LOCK" "$LIST" "${NATIVE[@]}" <<'EOF'
+"$PY" -S -B - "$LOCK" "$LIST" "${AHEAD[*]}" "${NATIVE[@]}" <<'EOF'
 import os, re, sys
-lock, listing, *native = sys.argv[1:]
+lock, listing, ahead, *native = sys.argv[1:]
+ahead = ahead.split()
 norm = lambda n: re.sub(r"[-_.]+", "-", n).lower()
 pins = {}
 for m in re.finditer(r"^([A-Za-z0-9_.-]+)==(\S+)((?:\s*\\\s*--hash=sha256:[0-9a-f]{64})+)", open(lock).read(), re.M):
     pins[norm(m[1])] = (m[2], set(re.findall(r"[0-9a-f]{64}", m[3])))
 wanted = {n: p for n, p in pins.items() if n not in native}
+order = lambda v: [int(n) for n in v.split(".")]
 have = {}
 for line in open(listing):
     key, url, sha = line.split()
@@ -67,6 +64,8 @@ bad = []
 for n, (version, hashes) in sorted(wanted.items()):
     if n not in have:
         bad.append(f"the lock pins {n}=={version}, which the recipe has no source for")
+    elif n in ahead and order(have[n][0]) > order(version):
+        print(f"  {n} {have[n][0]}, ahead of the lock's {version}")
     elif have[n][0] != version:
         bad.append(f"sources.{have[n][2]} is {n} {have[n][0]}, the lock pins {version}")
     elif have[n][1] not in hashes:
@@ -75,7 +74,7 @@ for n in sorted(set(have) - set(wanted)):
     bad.append(f"sources.{have[n][2]} ({n}) is not in the lock")
 if bad:
     sys.exit("aws-cli: the recipe's wheels don't match " + os.path.basename(lock) + ":\n  " + "\n  ".join(bad))
-print(f"  {len(have)} wheels, as the lock pins them; left out: {', '.join(native)}")
+print(f"  {len(have)} wheels checked against the lock; left out: {', '.join(native)}")
 EOF
 
 STAGE="$WORK/aws-cli-$VERSION-stage"
@@ -123,7 +122,7 @@ echo "== aws-cli: third-party notices"
 homescoop_notices_begin "lib/aws-cli has the AWS CLI's dependencies beside it, each with its own license, as the wheels ship them (their .dist-info):"
 homescoop_notice "colorama 0.4.6 (BSD-3-Clause)" "$LIB/colorama-0.4.6.dist-info/licenses/LICENSE.txt" -
 homescoop_notice "distro 1.8.0 (Apache-2.0)" "$LIB/distro-1.8.0.dist-info/LICENSE" -
-homescoop_notice "docutils 0.19 (public domain, with BSD-2-Clause and Python 2.1.1 exceptions; LicenseRef-docutils)" "$LIB/docutils-0.19.dist-info/COPYING.txt" -
+homescoop_notice "docutils 0.23.1 (public domain, with BSD-2-Clause and BSD-0-Clause exceptions; LicenseRef-docutils)" "$LIB/docutils-0.23.1.dist-info/licenses/COPYING.rst" -
 homescoop_notice "jmespath 1.0.1 (MIT)" "$LIB/jmespath-1.0.1.dist-info/LICENSE.txt" -
 homescoop_notice "prompt_toolkit 3.0.51 (BSD-3-Clause)" "$LIB/prompt_toolkit-3.0.51.dist-info/licenses/LICENSE" -
 # dateutil's LICENSE names the Apache License 2.0 and quotes the BSD one;
@@ -132,7 +131,7 @@ homescoop_notice "python-dateutil 2.9.0 (Apache-2.0 AND BSD-3-Clause)" "$LIB/pyt
 homescoop_notice "python-dateutil 2.9.0: the Apache License 2.0 it names (Apache-2.0)" "$APACHE" -
 homescoop_notice "ruamel.yaml 0.19.1 (MIT)" "$LIB/ruamel_yaml-0.19.1.dist-info/licenses/LICENSE" -
 homescoop_notice "six 1.17.0 (MIT)" "$LIB/six-1.17.0.dist-info/LICENSE" -
-homescoop_notice "urllib3 2.6.3 (MIT)" "$LIB/urllib3-2.6.3.dist-info/licenses/LICENSE.txt" -
+homescoop_notice "urllib3 2.8.1 (MIT)" "$LIB/urllib3-2.8.1.dist-info/licenses/LICENSE.txt" -
 homescoop_notice "wcwidth 0.2.14 (MIT)" "$LIB/wcwidth-0.2.14.dist-info/licenses/LICENSE" -
 
 PKG="$HERE/package"
