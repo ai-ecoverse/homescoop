@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compareUpstream } from './advisories.mjs';
 
-const RUST = /\b(?<!wasi-)cargo\b|rust-pyext|\bx\.py\b/;
+const RUST = /\b(?<!wasi-|check-)cargo\b|rust-pyext|\bx\.py\b/;
 const GO = /build-wasip1-go-command|\bgo build\b/;
 
 function packagesOf(dir, kind) {
