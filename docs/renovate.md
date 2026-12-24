@@ -566,7 +566,9 @@ the version each package links: every `@ai-ecoverse/<library>@<version>` under
 - A package that links what the library has today isn't asked about again. The library's own
   line names it, and an advisory accepted for the library covers it.
 - An old release without a known fix is in one short list. That list alone doesn't keep the
-  issue open or the job red.
+  issue open or the job red. A fix is unknown when only upstream's changelog names it, or when
+  NVD's record says no affected versions, as for libjpeg-turbo's CVE-2026-75466. So look at the
+  changelog before you leave a library on that list.
 - `NOT_LINKED` in `scripts/linked-libraries.mjs` names the pins of which nothing ships, such as
   headers, each with its reason. The versions a cert installs aren't read at all.
 
