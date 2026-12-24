@@ -360,12 +360,13 @@ test('each accepted advisory of a program or library names a component we ship, 
   const accepted = json('scripts/accepted-advisories.json').filter((a) => !a.lockfile);
   const { links: linking } = links(root);
   const own = releases(root);
+  const inCrates = new Set(Object.entries(sources.crates).flatMap(([name, c]) => [name, c.library]));
   const rust = new Set(rustPackages(root).map((p) => p.owner));
   assert.ok(accepted.length);
   for (const a of accepted) {
     assert.deepEqual(Object.keys(a), ['package', 'component', 'version', 'advisories', 'reason']);
     const makers = list.filter((c) => c.dep === a.component).map((c) => c.owner);
-    assert.ok(makers.includes(a.package) || rust.has(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
+    assert.ok(makers.includes(a.package) || (rust.has(a.package) && inCrates.has(a.component)) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
     assert.match(a.version, /^\d/);
     assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:(?:CVE|GHSA|TEMP|PSF)-|\d\S* without a number$)/.test(id)) && a.reason.length > 20, a.component);
   }

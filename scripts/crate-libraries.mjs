@@ -94,7 +94,7 @@ export const registry = {
 };
 
 export async function crateLibraries(packages, { crates, unseen = {} }, net = registry) {
-  const out = { components: [], later: new Map(), unchecked: [] };
+  const out = { components: [], later: new Map(), unchecked: [], unread: new Set() };
   const versions = new Map();
   const newer = new Map();
   for (const [name, reason] of Object.entries(unseen)) out.unchecked.push({ name, problem: `not checked: ${reason}` });
@@ -118,6 +118,7 @@ export async function crateLibraries(packages, { crates, unseen = {} }, net = re
         out.later.set(JSON.stringify([about.library, version]), newer.get(about.library).filter((v) => compareUpstream(v, version) > 0).sort(compareUpstream));
       }
     } catch (err) {
+      out.unread.add(pkg.owner);
       out.unchecked.push({ name: pkg.owner, problem: `not checked: the C code in its crates: ${err.message}` });
     }
   }

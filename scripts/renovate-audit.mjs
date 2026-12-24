@@ -531,6 +531,7 @@ async function main(argv) {
     dates: (c) => dates.get(c.dep) ?? [],
     notes: noteReader({ sources: sources.notes, repos }),
     notChecked: linked.unchecked,
+    unread: inCrates.unread,
   });
   report.old = onlyOld(linked.old, found.security);
   const { checked: locked, accepted, ...rust } = await auditCrates(lockfiles());
