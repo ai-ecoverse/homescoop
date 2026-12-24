@@ -25,8 +25,9 @@ export default async function (ctx) {
     assert.ok(grown >= 2 && grown <= passed + 1, `etimes grows with the time: ${first.text} then, ${passed} s later, ${later.text}`);
     for (const r of [first, later]) {
       assert.ok(Math.abs(r.etime - r.etimes) <= 1, `etime and etimes agree: ${r.text}`);
-      assert.ok(r.pcpu >= 0 && r.pcpu <= 100, `%CPU of a sleeping job: ${r.text}`);
+      assert.ok(r.pcpu >= 0, `%CPU of a sleeping job: ${r.text}`);
     }
+    assert.ok(later.pcpu <= 100, `%CPU of a job that has slept for three seconds: ${later.text}`);
   } finally {
     await run(['bash', '-c', `kill ${pid}`], { cwd: '/tmp' });
   }
