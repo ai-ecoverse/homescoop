@@ -7,6 +7,8 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe bash
 homescoop_load_recipe bash --source ncurses
+source "$ROOT/scripts/emscripten-6-env.sh" bash "$WORK/bash-em"
+export HOMESCOOP_LOCAL_TIME=1
 SRC_DIR="$WORK/bash-$VERSION"
 TARBALL="$WORK/bash-$VERSION.tar.gz"
 
@@ -48,7 +50,7 @@ if [[ ! -x "$HOST_PREFIX/bin/tic" ]]; then
   tar xzf "$NC_TB" -C "$HOST_SRC"
   (
     cd "$HOST_SRC/ncurses-$NCURSES_VER"
-    ./configure --prefix="$HOST_PREFIX" \
+    env -u ac_cv_host ./configure --prefix="$HOST_PREFIX" \
       --without-shared --without-cxx --without-ada --without-tests \
       --without-manpages --enable-widec
     make -j"$(jobs_n)"
@@ -122,7 +124,7 @@ if [[ ! -f "$SRC_DIR/bash" && ! -f "$SRC_DIR/bash.js" || -n "${FORCE:-}" ]]; the
     fi
     CPPFLAGS="-I$WASM_PREFIX/include -I$WASM_PREFIX/include/ncursesw" \
       LDFLAGS="-L$WASM_PREFIX/lib" \
-      emconfigure ./configure --host=wasm32-unknown-emscripten --without-bash-malloc \
+      emconfigure ./configure --build=x86_64-pc-linux-gnu --host=wasm32-unknown-emscripten --without-bash-malloc \
         --disable-nls --with-curses --enable-readline --enable-history \
         --without-installed-readline \
         CC_FOR_BUILD=cc
@@ -138,6 +140,9 @@ if [[ ! -f "$SRC_DIR/bash" && ! -f "$SRC_DIR/bash.js" || -n "${FORCE:-}" ]]; the
 fi
 test -f "$SRC_DIR/bash" || test -f "$SRC_DIR/bash.js"
 bash "$ROOT/scripts/musl-regcomp.sh" check "$SRC_DIR/bash.wasm"
+for check in musl-qsort stack-first; do
+  node "$ROOT/scripts/gate.mjs" "$check" -- node "$ROOT/scripts/$check.mjs" "$SRC_DIR/bash.wasm"
+done
 homescoop_stage_cli "$SRC_DIR" bash
 homescoop_stage_license "$SRC_DIR"/COPYING "$SRC_DIR"/LICENSE
 homescoop_notices_begin "bash.wasm statically links the following. (readline and history are part of bash, under bash's own GPL-3.0-or-later.)"
