@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-qpdf",
-  "version": "12.4.3-2",
+  "version": "12.4.4-1",
   "description": "qpdf 12.4: inspect, merge, split, rotate, encrypt, decrypt and linearize PDF files.",
   "license": "Apache-2.0",
   "repository": {
@@ -29,7 +29,10 @@
   },
   "homescoop": {
     "recipe": "qpdf",
-    "upstream": "12.4.3"
+    "upstream": "12.4.4",
+    "patches": [
+      "jpeg-error-message.patch"
+    ]
   },
   "slicc": {
     "abi": "emscripten",

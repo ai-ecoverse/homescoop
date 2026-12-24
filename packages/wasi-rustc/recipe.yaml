@@ -1,23 +1,25 @@
 name: wasi-rustc
 builder: host
 reproducible: true
-version: "1.98.1"
+version: "1.100.1"
 npm: "@ai-ecoverse/wasi-rustc"
-summary: "rustc 1.98.1 (LLVM 21 inside the wasm) for slicc WASI: host wasm32-wasip1-threads, default target wasm32-wasip1"
+summary: "rustc 1.100.1 (LLVM 22 inside the wasm) for slicc WASI: host wasm32-wasip1-threads, default target wasm32-wasip1"
 source:
   url: "https://static.rust-lang.org/dist/rustc-{{version}}-src.tar.xz"
-  sha256: "be1816e7f6c40abb90245ad6e024bed2a7e88d7dda4561e4d5470207df616b9f"
+  sha256: "0478d9d8c0e462dfc51bc277c77dab80de8f93d83a39ad8f258bf92e6678a5ad"
 sources:
   wasi_llvm:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-21.1.8-2.tgz"
-    sha256: "5181c65f743599b3eb13ebd878a4e8dc6e1e0e010cdb28bfbc036ce6a438312e"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-22.1.8-1.tgz"
+    sha256: "39cde662d87804f86a60c29065b7a4b566861e760427e11786daf73bc52b8518"
 toolchain:
-  llvm: "21.1.8"
+  llvm: "22.1.8"
   wasi-sdk: "34.0"
   wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
 inputs:
   - scripts/wasm-refresh-malloc.c
   - scripts/wasi-libc-paths.c
+  - scripts/wasi-libc-paths-check.mjs
+  - scripts/wasi-libc-paths-probe.c
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 192MiB
@@ -31,13 +33,13 @@ about:
   homepage: https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasi-rustc
   license: (MIT OR Apache-2.0) AND Apache-2.0 WITH LLVM-exception
   notes: |
-    build.sh fetches rustc-1.98.1-src.tar.xz (vendored crates, llvm-project
-    and cargo included) by sha256, applies patches/0003-0019, installs
+    build.sh fetches rustc-1.100.1-src.tar.xz (vendored crates, llvm-project
+    and cargo included) by sha256, applies patches/0003-0012 and 0014-0019, installs
     wasi-sdk 34.0 (pinned here, as wasi-llvm does) and fetches the published
     @ai-ecoverse/wasi-llvm by sha256 (#876). make-stable-config.py writes the
     bootstrap config: host wasm32-wasip1-threads against wasi-llvm's
     llvm-config, targets wasm32-wasip1 and wasm32-wasip1-threads, the
-    in-tree LLVM 22 only for the Linux build machine, remap-debuginfo on.
+    in-tree LLVM 23 only for the Linux build machine, remap-debuginfo on.
     x.py install; bin/rustc.wasm is the compiler without its name section
     (scripts/split-name-section.py) and DWARF, bin/rustc the driver
     (rustc-driver.sh), lib/rustlib/wasm32-wasip1 the target std. Stage0 comes
@@ -49,3 +51,12 @@ about:
     "preopenRoot": true lets rustc open files in / by name; the first kernel
     floor is 1.195.3, which applies it to a wasm started by its path, as
     bin/rustc does.
+    1.98.1-12: the same for the programs it compiles. lib/rustlib's
+    wasm32-wasip1 libc gets the path lookup with --for-programs: the new
+    rules hold only where the host grants / and, after it, the working
+    directory, as slicc does; elsewhere a program behaves as upstream's.
+    0013 (std's current_dir from $PWD, unchecked) is gone.
+    1.100.1-1: Rust 1.100.1 with wasi-llvm 22.1.8. Compiled programs no
+    longer lose a first chdir to an absolute folder (homescoop#3202);
+    scripts/wasi-libc-paths-check.mjs compares their libc with the stock one
+    in every build.

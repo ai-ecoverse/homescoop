@@ -1,5 +1,9 @@
 # py-cryptography: negative proof
 
+## pip-check.mjs: 51.0.1-2 has the old wheel tag (51.0.1-3; homescoop#2605; 2026-12-23)
+
+npm's 51.0.1-2 on wasix-python 3.15.3-9 fails it: `pip check` exits 1 with `cryptography 51.0.1 is not supported on this platform`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
 ## 51.0.1-2 cert: python and _rust link the same OpenSSL again (homescoop#2461; 2026-12-19)
 
 wasix-python 3.15.3-5 (#2604) links wasix-openssl 3.5.10-1, the copy `_rust`

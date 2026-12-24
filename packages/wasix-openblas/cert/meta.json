@@ -3,11 +3,15 @@
   "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
   "needs": ["@ai-ecoverse/wasm-bash", "@ai-ecoverse/wasm-coreutils"],
   "needsInstall": ["@ai-ecoverse/wasm-bash@5.3.0-29", "@ai-ecoverse/wasm-coreutils"],
-  "host": "node scripts/wasix-lib-cert.mjs wasix-openblas --tarball <package.tgz>: links test/obprobe.c and cert/obblock.c as PIC dynamic-main programs against lib/ with pkg-config openblas's flags and -Wl,--fatal-warnings (the pinned wasixcc), obprobe also with the whole archive (-Wl,--whole-archive lib/libopenblas.a -Wl,--no-whole-archive, its ldflags), then runs cert/obblock.mjs and cert/probe.mjs on the kernel's Node entry. A build input has no commands of its own.",
+  "host": "node scripts/wasix-lib-cert.mjs wasix-openblas --tarball <package.tgz>: links test/obprobe.c, cert/obblock.c and cert/obquiet.c as PIC dynamic-main programs against lib/ with pkg-config openblas's flags and -Wl,--fatal-warnings (the pinned wasixcc), obprobe also with the whole archive (-Wl,--whole-archive lib/libopenblas.a -Wl,--no-whole-archive, its ldflags), then runs cert/obblock.mjs, cert/obquiet.mjs and cert/probe.mjs on the kernel's Node entry. A build input has no commands of its own.",
   "probes": [
     { "name": "obprobe", "src": "test/obprobe.c", "pkg": ["openblas"], "flavours": { "-pic": "lib" }, "ldflags": ["-Wl,--whole-archive", "{lib}/libopenblas.a", "-Wl,--no-whole-archive"] },
-    { "name": "obblock", "src": "cert/obblock.c", "pkg": ["openblas"], "flavours": { "-pic": "lib" } }
+    { "name": "obblock", "src": "cert/obblock.c", "pkg": ["openblas"], "flavours": { "-pic": "lib" } },
+    { "name": "obquiet", "src": "cert/obquiet.c", "pkg": ["openblas"], "flavours": { "-pic": "lib" } }
   ],
+  "patches": {
+    "openblas-no-debug-prints.patch": "cert/obquiet.c: sgelsd_ and xerbla_array_ write nothing to stdout or stderr"
+  },
   "checklist": [
     "obprobe links (PIC, dynamic-main, legacy EH, as numpy's and scipy's side modules) with -Wl,--whole-archive lib/libopenblas.a -Wl,--no-whole-archive, lib/pkgconfig/openblas.pc's Cflags/Libs and -Wl,--fatal-warnings, as py-numpy links it: every object in the archive resolves, with no void/int signature mismatch between the f2c int ABI the headers declare and the archive (#2646); cert/obblock.c links with only the .pc's flags, as a consumer would",
     "dgemm_ (Fortran ABI) and cblas_dgemm multiply a 2x3 by a 3x2 matrix exactly (58 64 139 154); ddot_ gives 32",
@@ -17,7 +21,8 @@
     "cert/obblock.c (#1165): dgetrf_ n=301 (lda padding NaN) gives valid pivots and PA - LU below 1e-12, dgetri_ then A X - I below 10 n eps |A| |X|, and tridiag(-1,2,-1)'s exact inverse min(i,j)(n+1-max(i,j))/(n+1) at n=97; a zero column 201 gives info=201; dgesv_ n=301 nrhs=7 and zgesv_ n=131 nrhs=3 recover integer solutions; dpotrf_ L and U give tridiag(-1,2,-1)'s exact Cholesky factor at n=509 (blocks of GEMM_Q) without touching the other (NaN) triangle, LL' - A below 1e-13 on a dense SPD n=301, and info=201 when a[201][201] is -1; zpotrf_ L and U: LL^H - A below 1e-13 and info=71 at n=131",
     "an illegal dgemm_ TRANSA calls the program's own xerbla_ with DGEMM and 1: OpenBLAS's xerbla_ (and xerbla_array_) are weak, so numpy's python_xerbla and scipy's xerbla_array_ win without duplicate symbols",
     "openblas_get_config() is 'OpenBLAS <package.json homescoop.upstream> NO_LAPACKE NO_AFFINITY RISCV64_GENERIC SINGLE_THREADED'",
-    "build.sh: the whole archive links --whole-archive -Wl,--fatal-warnings (no void/int mismatch between its own objects, as py-numpy links it); cblas_dgemm, dgemm_, ddot_, dgesv_, dgesvd_, dsyevd_, zgemm_ and openblas_get_config are defined; xerbla_ and xerbla_array_ are weak; no puts/printf/getenv/atoi stand-ins (OS_EMBEDDED's bare-metal stubs, which clashed with wasix-libc); no build path in the archive or headers; tmglib dropped"
+    "build.sh: the whole archive links --whole-archive -Wl,--fatal-warnings (no void/int mismatch between its own objects, as py-numpy links it); cblas_dgemm, dgemm_, ddot_, dgesv_, dgesvd_, dsyevd_, zgemm_ and openblas_get_config are defined; xerbla_ and xerbla_array_ are weak; no puts/printf/getenv/atoi stand-ins (OS_EMBEDDED's bare-metal stubs, which clashed with wasix-libc); no build path in the archive or headers; tmglib dropped",
+    "cert/obquiet.c (0.3.34-2): sgelsd_ and cgelsd_ solve over- and underdetermined and square systems (30x4, 4x30, 40x30, 30x40, 12x12), of normal, zero, tiny and huge size, with the right rank and a relative residual below 2e-4, and xerbla_array_ calls the program's xerbla_; stdout has the probe's own line only and stderr is empty. 0.3.34-1 prints 'start of SGELSD' and more (NEGATIVE.md)"
   ],
   "ci": [
     "node scripts/wasix-lib-cert.mjs wasix-openblas --tarball .homescoop-out/package.tgz"

@@ -58,7 +58,7 @@ export default async function (ctx) {
     peaks.push(peak);
     growth.push(steps.join(', ') || 'never read');
     console.log(`grow: round ${round}, ${Math.round((Date.now() - t0) / 1000)} s, cargo VmSize ${growth[round - 1]}`);
-    const e = await sh('t=0; c=0; while IFS= read -r l; do case $l in *"wasm trap"*) t=$((t+1));; *Compiling*) c=$((c+1));; esac; done < build.err; echo "traps=$t compiling=$c"; for f in target/*/debug/build/m01-*/output; do [ -f "$f" ] && echo "log $(wc -c < "$f")"; done');
+    const e = await sh('t=0; c=0; while IFS= read -r l; do case $l in *"wasm trap"*) t=$((t+1));; *Compiling*) c=$((c+1));; esac; done < build.err; echo "traps=$t compiling=$c"; for f in target/*/debug/build/m01/*/run/stdout; do [ -f "$f" ] && echo "log $(wc -c < "$f")"; done');
     traps += Number(/traps=(\d+)/.exec(e.stdout)?.[1] ?? 1);
     assert.equal(rc, 0, `round ${round}: cargo build of the 30-member workspace: rc=${rc} ${(await sh('tail -c 1500 build.err')).stdout}`);
     assert.match(e.stdout, /compiling=30$/m, `round ${round}: a clean build compiles all 30 members: ${e.stdout}`);

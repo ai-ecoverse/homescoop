@@ -1,5 +1,13 @@
 # Negative proof (py-pandas, cp315 line)
 
+## numpy-range.mjs: 3.0.6-8 refuses numpy 2.5.5 (3.0.6-9; 2026-12-24)
+
+npm's 3.0.6-8 takes numpy `>=2.5.4-1 <2.5.5` and fails it: `refuses numpy 2.5.5-1, 2.5.29-1`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
+## pip-check.mjs: 3.0.6-7 has the old wheel tag (3.0.6-8; homescoop#2605; 2026-12-23)
+
+npm's 3.0.6-7 on wasix-python 3.15.3-9 fails it: `pip check` exits 1 with `pandas 3.0.6 is not supported on this platform`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
 ## deps.mjs: 3.0.6-6 refuses every newer time zone release (3.0.6-7; homescoop#2848)
 
 npm's 3.0.6-6 takes py-tzdata as `>=2026.4.0-5 <2026.4.1`. Beside py-tzdata 2026.6.0-1, `cert/deps.mjs` fails on it (`negatives` in `cert/meta.json`, run by the `cert` job): `@ai-ecoverse/py-pandas@3.0.6-6 takes @ai-ecoverse/py-tzdata >=2026.4.0-5 <2026.4.1, not the installed 2026.6.0-1`. npm would install 2026.4.0-5 for it, with Cuba and Manitoba an hour off from November 2026.

@@ -13,20 +13,6 @@ export const errno = {
 const TYPE_BITS = { file: 0o100000, dir: 0o040000, symlink: 0o120000 }
 const UMASK = 0o022
 
-// Whether /proc/version names a slicc-kernel at least `want` ([major, minor, patch]).
-export function kernelAtLeast (ctx, want) {
-  try {
-    const text = new TextDecoder().decode(ctx.fs.readFile('/proc/version'))
-    const m = /slicc-kernel (\d+)\.(\d+)\.(\d+)/.exec(text)
-    if (!m) return false
-    const have = m.slice(1).map(Number)
-    for (let i = 0; i < 3; i++) if (have[i] !== want[i]) return have[i] > want[i]
-    return true
-  } catch {
-    return false
-  }
-}
-
 function readUmask (ctx) {
   try {
     const mask = ctx.syscall?.({ op: 'proc-umask' })
@@ -118,10 +104,87 @@ function withType (stat) {
   return mode >= 0o10000 ? mode : (mode | TYPE_BITS[kind]) >>> 0
 }
 
+const BOUND_DIRECTORY_CHMOD = [1, 205, 13]
+
+export function kernelAtLeast (ctx, wanted) {
+  try {
+    const version = /slicc-kernel (\d+)\.(\d+)\.(\d+)/.exec(new TextDecoder().decode(ctx.fs.readFile('/proc/version')))
+    const have = version.slice(1).map(Number)
+    const at = have.findIndex((part, index) => part !== wanted[index])
+    return at === -1 || have[at] > wanted[at]
+  } catch {
+    return false
+  }
+}
+
+function walkBeneath (ctx, template, parts) {
+  let path = template
+  return parts.map(part => {
+    path = `${path}/${part}`
+    const stat = ctx.fs.lstat(path)
+    const kind = kindOf(stat)
+    if (kind === 'symlink') throw fail('ELOOP', `Permission target is below a symlink: ${path}`)
+    if (kind !== 'dir') throw fail('ENOTDIR', `Permission target is not a directory: ${path}`)
+    return { path, stat }
+  })
+}
+
+const nodeId = stat => `${stat.dev ?? 0}:${stat.ino}`
+
+function walkedPathChanged (ctx, walked) {
+  return walked.some(({ path, stat }) => {
+    try {
+      const now = ctx.fs.lstat(path)
+      return kindOf(now) !== 'dir' || nodeId(now) !== nodeId(stat)
+    } catch {
+      return true
+    }
+  })
+}
+
+function grantDirectoryMode (ctx, uid, walked, extra) {
+  const { path, stat } = walked.at(-1)
+  const permissions = stat => withType(stat) & 0o7777
+  if ((stat.uid ?? uid) !== uid) return errno.EACCES
+  if ((permissions(stat) | extra) === permissions(stat)) return walkedPathChanged(ctx, walked) ? errno.ELOOP : 0
+  const mounted = Boolean(stat.dev)
+  if (mounted || !kernelAtLeast(ctx, BOUND_DIRECTORY_CHMOD)) return errno.ENOTSUP
+  let fd
+  const state = () => ctx.syscall({ op: 'fd-directory-state', fd, full: true })
+  const change = mode => ctx.syscall({ op: 'fd-chmod', fd, mode })
+  try {
+    fd = ctx.fds.open(path, { read: true, directory: true, nofollow: true })
+    const opened = state()
+    if (!opened?.stat) return errno.ENOTSUP
+    if (nodeId(opened.stat) !== nodeId(stat) || walkedPathChanged(ctx, walked)) return errno.ELOOP
+    if ((opened.stat.uid ?? uid) !== uid) return errno.EACCES
+    const mode = permissions(opened.stat)
+    const wanted = mode | extra
+    if (wanted === mode) return 0
+    change(wanted)
+    let result
+    try {
+      result = permissions(state().stat) !== wanted ? errno.ENOTSUP : walkedPathChanged(ctx, walked) ? errno.ELOOP : 0
+    } catch (error) {
+      result = errorNumber(error)
+    }
+    if (result !== 0) {
+      try {
+        change(mode)
+      } catch {}
+    }
+    return result
+  } catch (error) {
+    if (error?.code === 'EACCES') return walkedPathChanged(ctx, walked) ? errno.ELOOP : errno.ENOTSUP
+    return ['ESPIPE', 'ENOSYS', 'EINVAL'].includes(error?.code) ? errno.ENOTSUP : errorNumber(error)
+  } finally {
+    if (fd !== undefined) ctx.fds.close(fd)
+  }
+}
+
 function createFilesystem (ctx) {
   // Per process (ctx): read once from the kernel.
   let processUmask
-  let renameCheap
   const decoder = new TextDecoder('utf-8', { fatal: true })
   const uid = ctx.uid ?? DEFAULT_UID
   function guestPath (pointer, length) {
@@ -172,24 +235,15 @@ function createFilesystem (ctx) {
     open_lock (pointer, length, output) {
       return open(pointer, length, output, { read: true, write: true, nofollow: true })
     },
-    open_directory_nofollow_beneath (pointer, length, templatePointer, templateLength, output) {
+    grant_directory_mode_beneath (pointer, length, templatePointer, templateLength, extra) {
+      if (extra < 0 || extra > 0o7777) return errno.EINVAL
       try {
         const directory = guestPath(pointer, length)
-        let current = guestPath(templatePointer, templateLength).replace(/\/+$/, '')
-        for (const part of components(directory, current)) {
-          current = `${current}/${part}`
-          const kind = kindOf(ctx.fs.lstat(current))
-          if (kind === 'symlink') return errno.ELOOP
-          if (kind !== 'dir') return errno.ENOTDIR
-        }
-        setU32(output, ctx.fds.open(directory, { read: true, directory: true, nofollow: true }))
-        return 0
+        const template = guestPath(templatePointer, templateLength).replace(/\/+$/, '')
+        return grantDirectoryMode(ctx, uid, walkBeneath(ctx, template, components(directory, template)), extra)
       } catch (error) {
         return errorNumber(error)
       }
-    },
-    grant_directory_mode_beneath () {
-      return errno.ENOTSUP
     },
     try_lock (descriptor, exclusive) {
       try {
@@ -207,10 +261,6 @@ function createFilesystem (ctx) {
       if ((ctx.fds.fstat(descriptor).uid ?? uid) !== uid) throw fail('EACCES', 'WASM SQLite stores must belong to the current user')
     }),
     fchmod: checked((descriptor, mode) => ctx.fds.fchmod(descriptor, mode & 0o7777)),
-    // 12.9.1-18 (patches/0010): 1 where a directory rename is a cheap move.
-    // slicc-kernel 1.134.3 has both rename levers (#1137, #1154); older
-    // kernels rename an OPFS directory by copying its tree.
-    directory_rename_cheap: () => (renameCheap ??= kernelAtLeast(ctx, [1, 134, 3]) ? 1 : 0),
     // 12.9.1-14 (patches/0006): one kernel call per imported file where
     // slicc-kernel (>= 1.128.0) copies it itself; ENOSYS sends pnpm back to
     // its own copy. flags bit 0: the target must not exist (O_EXCL).
@@ -263,8 +313,14 @@ export const MAX_UPLOAD = 64 * 1024 * 1024
 const PROMPT_UNSUPPORTED = 'Interactive prompts are not supported in slicc; for an npm one-time password re-run with --otp <code>'
 const SCRIPTS_UNSUPPORTED = 'Lifecycle scripts cannot run in slicc yet; install with --ignore-scripts'
 const WRITE_METHODS = new Set(['PUT', 'DELETE', 'PATCH'])
+const CONDITIONAL_HEADERS = new Set(['if-none-match', 'if-modified-since'])
 const SYNTHETIC = 0x40000000
 const SYNTHETIC_DIR = '/tmp/.wasi-pnpm'
+const DEFERRED = 0x40000000
+
+function isDeferred (id) {
+  return id >= DEFERRED
+}
 
 const UNSUPPORTED = {
   'process.spawn': SCRIPTS_UNSUPPORTED,
@@ -297,6 +353,10 @@ export function fromTaken (taken) {
   return envelope(taken.value)
 }
 
+function chunk (bytes) {
+  return bytes.length === 0 ? { ok: true, value: { done: true } } : { ok: true, value: { done: false }, binary: bytes }
+}
+
 export function envelope (result) {
   if (result instanceof Error || (result && typeof result === 'object' && Number.isInteger(result.errno) && !('status' in result))) {
     return { ok: false, error: { message: result.message ?? `errno ${result.errno}`, code: result.code ?? null } }
@@ -305,7 +365,7 @@ export function envelope (result) {
   if (Array.isArray(result) && result.length === 2 && result.every(Number.isInteger)) {
     return { ok: true, value: result[0] === 0 ? null : waitStatus(result[1]) }
   }
-  if (result instanceof Uint8Array) return { ok: true, value: { bytes: Array.from(result), done: result.length === 0 } }
+  if (result instanceof Uint8Array) return chunk(result)
   if (result && typeof result === 'object' && 'status' in result && 'handle' in result) {
     return { ok: true, value: { handle: result.handle, status: result.status, headers: responseHeaders(result), url: result.url } }
   }
@@ -469,7 +529,7 @@ function createHost (ctx) {
   }
 
   function uploadWrite (request) {
-    const bytes = Array.isArray(request.bytes) ? Uint8Array.from(request.bytes) : request.bytes
+    const bytes = request.binary
     if (!(bytes instanceof Uint8Array)) return ctx.async.resolve(errorEnvelope('HTTP upload chunks must be bytes', 'EINVAL'))
     const chunks = uploadChunks(request.handle)
     const size = chunks.reduce((total, path) => total + ctx.fs.stat(path).size, 0)
@@ -518,7 +578,7 @@ function createHost (ctx) {
   }
 
   function deferUpload (url, request) {
-    const id = ctx.async.hold()
+    const id = DEFERRED + ctx.async.hold()
     const bytes = encoderBody.encode(JSON.stringify({ id, url: url.href, method: String(request.method ?? 'GET').toUpperCase(), headers: headerPairs(request.headers) }))
     const pointer = exports().malloc(bytes.length) >>> 0
     if (!pointer) return ctx.async.resolve(errorEnvelope('out of memory staging the publish request', 'ENOMEM'))
@@ -555,7 +615,7 @@ function createHost (ctx) {
     try {
       const bytes = ctx.fs.readFile(resultPath(id))
       ctx.fs.unlink(resultPath(id))
-      return bytes
+      return { bytes }
     } catch {
       return undefined
     }
@@ -634,7 +694,7 @@ function createHost (ctx) {
     switch (request.operation) {
     case 'process.write':
       if (stdin == null) return ctx.async.resolve(errorEnvelope('Process stdin is not piped', 'EINVAL'))
-      return ctx.async.submit({ op: 'fd-write', fd: stdin, body: Array.isArray(request.bytes) ? Uint8Array.from(request.bytes) : request.bytes })
+      return ctx.async.submit({ op: 'fd-write', fd: stdin, body: request.binary ?? new Uint8Array() })
     case 'process.end':
     case 'process.closeStdin':
     case 'process.endDetached':
@@ -661,8 +721,7 @@ function createHost (ctx) {
   function publishRequest (url, request) {
     if (corsOnly()) return syntheticResponse(url.href, 405, PUBLISH_UNSUPPORTED)
     if (request.bodyHandle != null) return deferUpload(url, request)
-    const body = Array.isArray(request.body) ? Uint8Array.from(request.body) : request.body ?? undefined
-    return ctx.async.resolve(sendNow(url, String(request.method ?? 'GET').toUpperCase(), headerPairs(request.headers), body))
+    return ctx.async.resolve(sendNow(url, String(request.method ?? 'GET').toUpperCase(), headerPairs(request.headers), request.binary))
   }
 
   function syntheticRead (handle) {
@@ -681,6 +740,12 @@ function createHost (ctx) {
     } catch {}
   }
 
+  function sendableHeaders (headers) {
+    const pairs = headerPairs(headers)
+    const unconditional = pairs.filter(([name]) => !CONDITIONAL_HEADERS.has(name.toLowerCase()))
+    return unconditional.length < pairs.length && corsOnly() ? unconditional : pairs
+  }
+
   function networkRequest (request) {
     let url
     try {
@@ -696,8 +761,8 @@ function createHost (ctx) {
       op: 'net-request',
       url: url.href,
       method: request.method ?? 'GET',
-      headers: headerPairs(request.headers),
-      body: Array.isArray(request.body) ? Uint8Array.from(request.body) : request.body ?? undefined,
+      headers: sendableHeaders(request.headers),
+      body: request.binary,
       timeoutMs: request.timeoutMs,
       totalTimeoutMs: request.totalTimeoutMs,
     })
@@ -761,9 +826,17 @@ function createHost (ctx) {
       response = envelope(error)
     }
     if (response === undefined) return undefined
-    let bytes = encoder.encode(JSON.stringify(response))
-    if (bytes.length > MAX_RESPONSE) bytes = encoder.encode(JSON.stringify(errorEnvelope('WASM host response exceeds the transfer limit', 'EIO')))
-    return bytes
+    return encodeResponse(response)
+  }
+
+  function encodeResponse (response) {
+    const { binary, ...control } = Array.isArray(response.value?.bytes) ? chunk(Uint8Array.from(response.value.bytes)) : response
+    if (binary) control.binaryLength = binary.length
+    const bytes = encoder.encode(JSON.stringify(control))
+    if (bytes.length > MAX_RESPONSE || binary?.length > MAX_RESPONSE) {
+      return { bytes: encoder.encode(JSON.stringify(errorEnvelope('WASM host response exceeds the transfer limit', 'EIO'))) }
+    }
+    return { bytes, binary }
   }
 
   function closeUnread (bytes) {
@@ -779,10 +852,11 @@ function createHost (ctx) {
   }
 
   return {
-    operation_start (pointer, length) {
-      if ((length >>> 0) > MAX_RESPONSE) return -2
+    operation_start (pointer, length, binaryPointer, binaryLength) {
+      if ((length >>> 0) > MAX_RESPONSE || (binaryLength >>> 0) > MAX_RESPONSE) return -2
       try {
         const request = JSON.parse(decoder.decode(Uint8Array.from(new Uint8Array(ctx.memory().buffer, pointer >>> 0, length >>> 0))))
+        if ((binaryLength >>> 0) > 0) request.binary = Uint8Array.from(new Uint8Array(ctx.memory().buffer, binaryPointer >>> 0, binaryLength >>> 0))
         return start(request)
       } catch {
         return -2
@@ -790,26 +864,31 @@ function createHost (ctx) {
     },
     response_len (id) {
       if (!ready.has(id)) {
-        const bytes = take(id) ?? deferredResult(id)
-        if (bytes === undefined) return -1
-        ready.set(id, bytes)
+        const response = isDeferred(id) ? deferredResult(id) : take(id)
+        if (response === undefined) return -1
+        ready.set(id, response)
       }
-      return ready.get(id).length
+      return ready.get(id).bytes.length
     },
     response_read (id, pointer, length) {
-      const bytes = ready.get(id)
-      if (!bytes || bytes.length > (length >>> 0)) return -2
+      const response = ready.get(id)
+      if (!response || response.bytes.length > (length >>> 0)) return -2
+      if (response.binary === undefined) ready.delete(id)
+      new Uint8Array(ctx.memory().buffer, pointer >>> 0, response.bytes.length).set(response.bytes)
+      return response.bytes.length
+    },
+    response_binary_read (id, pointer, length) {
+      const binary = ready.get(id)?.binary
+      if (!binary || binary.length > (length >>> 0)) return -2
       ready.delete(id)
-      new Uint8Array(ctx.memory().buffer, pointer >>> 0, bytes.length).set(bytes)
-      return bytes.length
+      new Uint8Array(ctx.memory().buffer, pointer >>> 0, binary.length).set(binary)
+      return binary.length
     },
     operation_cancel (id) {
-      const late = deferredResult(id)
-      if (late) ready.set(id, late)
-      const unread = ready.get(id)
+      const unread = ready.get(id) ?? (isDeferred(id) ? deferredResult(id) : undefined)
       ready.delete(id)
-      if (unread) closeUnread(unread)
-      ctx.async.cancel(id)
+      if (unread) closeUnread(unread.bytes)
+      ctx.async.cancel(isDeferred(id) ? id - DEFERRED : id)
     },
     resource_close (handle) {
       if (isFdHandle(handle) || isProcHandle(handle)) {

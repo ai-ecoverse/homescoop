@@ -1,11 +1,11 @@
 # `@ai-ecoverse/wasm-libjpeg-turbo`
 
-libjpeg-turbo **3.2.1** built for WebAssembly / emscripten, packaged by
+libjpeg-turbo **3.2.2** built for WebAssembly / emscripten, packaged by
 [homescoop](https://github.com/ai-ecoverse/homescoop).
 
 | | |
 | --- | --- |
-| Upstream | [libjpeg-turbo/libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) `3.2.1` |
+| Upstream | [libjpeg-turbo/libjpeg-turbo](https://github.com/libjpeg-turbo/libjpeg-turbo) `3.2.2` |
 | Recipe | [`packages/libjpeg-turbo`](https://github.com/ai-ecoverse/homescoop/tree/main/packages/libjpeg-turbo) |
 | Build | `build.sh` (ladder `emcmake`, `-DWITH_SIMD=0`) |
 
@@ -24,7 +24,7 @@ Homescoope packaging is Apache-2.0. Upstream remains under its own license.
 After the SHA-256 check, `build.sh` takes the newest regular-file mtime in the
 upstream tarball as `SOURCE_DATE_EPOCH` and passes its UTC date to CMake's
 `BUILD`. The recipe does not pin that epoch: Renovate version bumps keep the
-stamp tied to the downloaded release. For 3.2.1 the newest file is dated
+stamp tied to the downloaded release. For 3.2.2 the newest file is dated
 `1793032299` (`2026-10-26T16:31:39Z`), so both shipped archives must contain
 `(build 20261026)`.
 

@@ -42,7 +42,7 @@ Renovate bumps `agent/package.json`. When its lockfile update fails,
 regenerate the lockfile in `agent/` with the same pnpm the check uses:
 
 ```bash
-npm install --prefix /tmp/pnpm-12 pnpm@12.9.1
+npm install --prefix /tmp/pnpm-12 pnpm@12.30.1
 cd stress/wasi-pnpm-agent/agent && /tmp/pnpm-12/node_modules/.bin/pnpm install --lockfile-only
 ```
 

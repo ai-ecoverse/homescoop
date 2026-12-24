@@ -1,0 +1,190 @@
+pdftohtml escapes link targets (CVE-2026-131843, issue 1851), font names
+(CVE-2026-158800, issue 1917), a date that is no date (CVE-2026-158801, issue
+1916) and the file name. All open upstream.
+
+--- a/utils/HtmlFonts.cc
++++ b/utils/HtmlFonts.cc
+@@ -40,6 +40,7 @@
+ //========================================================================
+ 
+ #include "HtmlFonts.h"
++#include "HtmlLinks.h"
+ #include "HtmlUtils.h"
+ #include "GlobalParams.h"
+ #include "UnicodeMap.h"
+@@ -268,6 +269,11 @@
+     HtmlFont font = *g;
+     std::string colorStr = font.getColor().toString();
+     std::string fontName = (fontFullName ? font.getFullName() : font.getFontName());
++    if (!xml) {
++        // keep only what a font name can have in CSS
++        std::erase_if(fontName, [](char c) { return strchr("{}();:", c) != nullptr; });
++    }
++    fontName = EscapeSpecialChars(fontName);
+ 
+     if (!xml) {
+         tmp->append(".ft");
+--- a/utils/HtmlLinks.cc
++++ b/utils/HtmlLinks.cc
+@@ -74,13 +74,12 @@
+     return (y > Ymin) && (xmin < Xmax) && (xmax > Xmin);
+ }
+ 
+-// returns nullptr if same as input string (to avoid copying)
+-static std::unique_ptr<GooString> EscapeSpecialChars(const std::string &s)
++std::string EscapeSpecialChars(const std::string &s)
+ {
+-    std::unique_ptr<GooString> tmp;
+-    for (size_t i = 0, j = 0; i < s.size(); i++, j++) {
++    std::string tmp;
++    for (const char c : s) {
+         const char *replace = nullptr;
+-        switch (s[i]) {
++        switch (c) {
+         case '"':
+             replace = "&quot;";
+             break;
+@@ -94,19 +93,10 @@
+             replace = "&gt;";
+             break;
+         default:
++            tmp.push_back(c);
+             continue;
+         }
+-        if (replace) {
+-            if (!tmp) {
+-                tmp = std::make_unique<GooString>(s);
+-            }
+-            if (tmp) {
+-                tmp->erase(j, 1);
+-                int l = strlen(replace);
+-                tmp->insert(j, replace, l);
+-                j += l - 1;
+-            }
+-        }
++        tmp.append(replace);
+     }
+     return tmp;
+ }
+@@ -114,8 +104,7 @@
+ std::unique_ptr<GooString> HtmlLink::getLinkStart() const
+ {
+     std::unique_ptr<GooString> res = std::make_unique<GooString>("<a href=\"");
+-    std::unique_ptr<GooString> d = xml ? EscapeSpecialChars(dest->toStr()) : nullptr;
+-    res->append(d ? d->toStr() : dest->toStr());
++    res->append(EscapeSpecialChars(dest->toStr()));
+     res->append("\">");
+     return res;
+ }
+--- a/utils/HtmlLinks.h
++++ b/utils/HtmlLinks.h
+@@ -29,9 +29,12 @@
+ 
+ #include <cstdlib>
+ #include <cstring>
++#include <string>
+ #include <vector>
+ #include "goo/GooString.h"
+ 
++std::string EscapeSpecialChars(const std::string &s);
++
+ class HtmlLink
+ {
+ 
+--- a/utils/HtmlOutputDev.cc
++++ b/utils/HtmlOutputDev.cc
+@@ -701,7 +701,7 @@
+             fprintf(f, R"(<image top="%f" left="%f" )", img->yMin, img->xMin);
+             fprintf(f, R"(width="%f" height="%f" )", img->xMax - img->xMin, img->yMax - img->yMin);
+         }
+-        fprintf(f, "src=\"%s\"/>\n", img->fName.c_str());
++        fprintf(f, "src=\"%s\"/>\n", EscapeSpecialChars(img->fName).c_str());
+     }
+     imgList.clear();
+ 
+@@ -804,7 +804,7 @@
+         if (!singleHtml) {
+             fprintf(pageFile, "%s\n<html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"\" xml:lang=\"\">\n<head>\n<title>Page %d</title>\n\n", DOCTYPE, page);
+         } else {
+-            fprintf(pageFile, "%s\n<html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"\" xml:lang=\"\">\n<head>\n<title>%s</title>\n\n", DOCTYPE, pageFileName.c_str());
++            fprintf(pageFile, "%s\n<html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"\" xml:lang=\"\">\n<head>\n<title>%s</title>\n\n", DOCTYPE, EscapeSpecialChars(pageFileName).c_str());
+         }
+ 
+         const std::string htmlEncoding = HtmlOutputDev::mapEncodingToHtml(globalParams->getTextEncodingName());
+@@ -856,7 +856,7 @@
+     fprintf(pageFile, "<div id=\"page%d-div\" style=\"position:relative;width:%dpx;height:%dpx;\">\n", page, pageWidth, pageHeight);
+ 
+     if (!ignore && static_cast<size_t>(page - firstPage) < backgroundImages.size()) {
+-        fprintf(pageFile, "<img width=\"%d\" height=\"%d\" src=\"%s\" alt=\"background image\"/>\n", pageWidth, pageHeight, backgroundImages[page - firstPage].c_str());
++        fprintf(pageFile, "<img width=\"%d\" height=\"%d\" src=\"%s\" alt=\"background image\"/>\n", pageWidth, pageHeight, EscapeSpecialChars(backgroundImages[page - firstPage]).c_str());
+     }
+ 
+     for (HtmlString *tmp1 = yxStrings; tmp1; tmp1 = tmp1->yxNext) {
+@@ -906,7 +906,7 @@
+                 style_index += 2; // yFlip
+             }
+ 
+-            fprintf(f, "<img%s src=\"%s\"/><br/>\n", styles[style_index], img->fName.c_str());
++            fprintf(f, "<img%s src=\"%s\"/><br/>\n", styles[style_index], EscapeSpecialChars(img->fName).c_str());
+         }
+         imgList.clear();
+ 
+@@ -1005,7 +1005,7 @@
+         return;
+     }
+ 
+-    const std::string baseName = gbasename(Docname->c_str());
++    const std::string baseName = EscapeSpecialChars(gbasename(Docname->c_str()));
+     fputs(DOCTYPE, fContentsFrame);
+     fputs("\n<html>", fContentsFrame);
+     fputs("\n<head>", fContentsFrame);
+@@ -1082,7 +1082,7 @@
+             fputs("<html xmlns=\"http://www.w3.org/1999/xhtml\" lang=\"\" xml:lang=\"\">\n<head>\n<title></title>\n</head>\n<body>\n", fContentsFrame);
+ 
+             if (doOutline) {
+-                fprintf(fContentsFrame, R"(<a href="%s%s" target=\"contents\">Outline</a><br/>)", gbasename(Docname->c_str()).c_str(), complexMode ? "-outline.html" : "s.html#outline");
++                fprintf(fContentsFrame, R"(<a href="%s%s" target=\"contents\">Outline</a><br/>)", EscapeSpecialChars(gbasename(Docname->c_str())).c_str(), complexMode ? "-outline.html" : "s.html#outline");
+             }
+         }
+         if (!complexMode) { /* not in complex mode */
+@@ -1157,7 +1157,7 @@
+ void HtmlOutputDev::startPage(int pageNumA, GfxState *state, XRef * /*xref*/)
+ {
+     pageNum = pageNumA;
+-    const std::string str = gbasename(Docname->c_str());
++    const std::string str = EscapeSpecialChars(gbasename(Docname->c_str()));
+     pages->clear();
+     if (!noframes) {
+         if (fContentsFrame) {
+@@ -1674,7 +1674,7 @@
+ 
+         fputs("<li>", output);
+         if (linkName) {
+-            fprintf(output, "<a href=\"%s\">", linkName->c_str());
++            fprintf(output, "<a href=\"%s\">", EscapeSpecialChars(linkName->toStr()).c_str());
+         }
+         if (titleStr) {
+             fputs(titleStr->c_str(), output);
+--- a/utils/pdftohtml.cc
++++ b/utils/pdftohtml.cc
+@@ -314,7 +314,7 @@
+         }
+     }
+     if (!docTitle) {
+-        docTitle = htmlFileName->copy();
++        docTitle = std::make_unique<GooString>(EscapeSpecialChars(htmlFileName->toStr()));
+     }
+ 
+     if (!singleHtml) {
+@@ -444,9 +444,9 @@
+             if (strftime(buf, sizeof(buf), "%Y-%m-%dT%H:%M:%S+00:00", &tmStruct)) {
+                 return std::string(buf);
+             }
+-            return s;
+         }
+-        return s;
++        // not a date: escaped like the other values
++        return getInfoString(infoDict, key)->toStr();
+     }
+     return {};
+ }

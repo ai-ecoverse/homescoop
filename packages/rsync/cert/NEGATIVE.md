@@ -153,3 +153,9 @@ New rows on the published 3.5.2-2, no new package version. Both specs stop a tra
 
 - **`delay-symlinks.mjs`:** the published 3.5.1-7 fails at its first `--delay-symlinks` run, `rsync: --delay-symlinks: unknown option`, rc 1. The option is new in 3.5.2. `meta.json` `negatives` runs this on slicc-kernel 1.92.0. In the spec, the plain run makes a link before a file, so the order check means something, and a plain transfer stopped in `big` already has both links, which a `--delay-symlinks` one must not.
 - **`interrupted.mjs`:** 3.5.1-7 passes it, 8 runs of 8 on slicc-kernel 1.92.0's Node entry. Upstream's 3.5.2 fix (a signal handler flushing the write buffer again, so an interrupted `--append` or `--inplace` file could hold its last 256 KiB twice) only bites when the signal lands between a `write()` and rsync's bookkeeping, and the kernel runs a caught signal's handler at the program's next syscall. So the spec carries its own fixture: the kept `--append` file with its last 256 KiB appended again fails the prefix check at or after the kept length, and `rsync -a --append` onto it exits 0 with a sha256 that isn't the source's. That shows both checks would catch the damage 3.5.1 could leave.
+
+## 3.5.2-3: a current Emscripten and libc (2026-12-23)
+
+rsync is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 3.5.2-2, which fails with `musl-qsort: FAIL bin/rsync.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
+
+Rsync --list-only and --out-format=%M follow TZ, through `shims/slicc/em6/slicc_tz.c`. The published 3.5.2-2 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.

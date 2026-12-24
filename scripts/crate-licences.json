@@ -162,8 +162,8 @@
     "url": "https://raw.githubusercontent.com/tokio-rs/tokio/3d0d0fd2af9192ca5cf2836451e96dffab68216a/tokio-test/LICENSE",
     "sha256": "1a594f153f129c2de7b15f3262394bdca3dcc2da40058e3ea435c8473eb1f3a0"
   },
-  "tree-sitter-iter 1.29.0": {
-    "url": "https://raw.githubusercontent.com/zizmorcore/zizmor/3c116961091b50bd1a08ffefe916469d4d90093c/LICENSE",
+  "tree-sitter-iter 1.33.1": {
+    "url": "https://raw.githubusercontent.com/zizmorcore/zizmor/0af0be985a4cae71ecfaa64ef574a94b35dc722a/LICENSE",
     "sha256": "a6fd1bd18da7cec8284639d5b0d351b90934317be1b9f9ea94a077621c6f35af"
   },
   "websocket-sans-io 0.1.0": {

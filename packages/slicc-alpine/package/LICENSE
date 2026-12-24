@@ -11,6 +11,9 @@ build recipes, https://gitlab.alpinelinux.org/alpine/aports, branch
 assembles the image is in guest/distro/alpine of
 https://github.com/pithings/unkernel at tag v0.3.0-261211-8c60aa6.
 
+The packages newer than in unkernel's image are listed at the end of
+THIRD-PARTY-NOTICES.md, with the address of an archive of their source.
+
 The GNU General Public License version 2, under which busybox, apk-tools,
 alpine-baselayout and others are distributed, follows.
 

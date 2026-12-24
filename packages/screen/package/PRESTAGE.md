@@ -1,4 +1,4 @@
-# wasm-screen 5.0.1
+# wasm-screen 5.0.4
 
 Emscripten + asyncify fork. SLICC PR **#3733** (pseudo-terminals) has merged.
 libc includes musl `passwd/` (reads `/etc/passwd` + `/etc/group` from VFS).
@@ -14,6 +14,7 @@ Configuration:
 
  PAM support: .............................. no
  telnet support: ........................... no
+ nethack mode: ............................. yes
  utmp support: ............................. no
  global socket directory: .................. no
 

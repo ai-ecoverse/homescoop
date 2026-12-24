@@ -1,0 +1,175 @@
+{
+  "base": "debian-13.7-f690ed220a14dcec",
+  "date": "2026-12-24",
+  "epoch": 1798070400,
+  "packages": [
+    {
+      "name": "base-files",
+      "version": "13.8+deb13u8",
+      "source": "base-files",
+      "url": "https://deb.debian.org/debian/pool/main/b/base-files/base-files_13.8+deb13u8_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/f67a9f240116999521efd14390709d6589869355",
+      "sha256": "893616b7ce203a05a0528652f7d754cc5e3de7e8eff3b396f95383a5b8b1c668"
+    },
+    {
+      "name": "dbus-bin",
+      "version": "1.16.6-0+deb13u1",
+      "source": "dbus",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/d/dbus/dbus-bin_1.16.6-0+deb13u1_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/2a0d2bc2056144ebb7e74a1b8dc3a3b8f2e959e2",
+      "sha256": "a058822b13cb4a32868af8bbc796af73a4815c5706fe05631c8ce7e815b111ac"
+    },
+    {
+      "name": "dbus-daemon",
+      "version": "1.16.6-0+deb13u1",
+      "source": "dbus",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/d/dbus/dbus-daemon_1.16.6-0+deb13u1_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/44e40883114981de7a3b492daac36b9def7dd70b",
+      "sha256": "5ec42dcb1730ad65c9763b8ba06e42dcc09c6089f85b848ef75d1c9e911f26a3"
+    },
+    {
+      "name": "dbus-session-bus-common",
+      "version": "1.16.6-0+deb13u1",
+      "source": "dbus",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/d/dbus/dbus-session-bus-common_1.16.6-0+deb13u1_all.deb",
+      "mirror": "https://snapshot.debian.org/file/20076ec123daae8a36bea5cb8156be4ffe1d9a97",
+      "sha256": "4c4226e33b3b1b9270fe7ee9493d4f5673bf2c6c484e9527417302ad52ee6a88"
+    },
+    {
+      "name": "libc-bin",
+      "version": "2.41-12+deb13u6",
+      "source": "glibc",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/g/glibc/libc-bin_2.41-12+deb13u6_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/ac89aac7ca19fe817fc08655761110d4997da781",
+      "sha256": "4974b72a1dbe563e3331c9072a670707773bd4c416cb06d3aad7c1962703e468"
+    },
+    {
+      "name": "libc6",
+      "version": "2.41-12+deb13u6",
+      "source": "glibc",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/g/glibc/libc6_2.41-12+deb13u6_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/23653997e825f1e3c8b3174aa0f0c7f30d17dc96",
+      "sha256": "ebcfd639bfc151e63d4826ea573aebc2a1cda2e0558b544fe712ea0fbd58ac30"
+    },
+    {
+      "name": "libdbus-1-3",
+      "version": "1.16.6-0+deb13u1",
+      "source": "dbus",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/d/dbus/libdbus-1-3_1.16.6-0+deb13u1_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/e0b3ef66d2cbbff49ba916e82263870c247e9598",
+      "sha256": "7d13d05db22254e52543a80774e1218ac0acb1a8cb95a492090467d60263c489"
+    },
+    {
+      "name": "libfreetype6",
+      "version": "2.13.3+dfsg-1+deb13u2",
+      "source": "freetype",
+      "url": "https://deb.debian.org/debian/pool/main/f/freetype/libfreetype6_2.13.3+dfsg-1+deb13u2_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/06f8b8be3b088ce5186f20f28aeb7c2aa171fca7",
+      "sha256": "e743a5b04183fcc2fc8347abadcecb30c82528012bd446f8168195bd1552721a"
+    },
+    {
+      "name": "libgssapi-krb5-2",
+      "version": "1.21.3-5+deb13u2",
+      "source": "krb5",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/k/krb5/libgssapi-krb5-2_1.21.3-5+deb13u2_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/8a0e3be94ba0d3290d0f6111fa5df5539e0ebfe7",
+      "sha256": "10eed2ae453ec56135bf23fbf8b2b19cc6536017a3fe7702814c2bc6e185bf8c"
+    },
+    {
+      "name": "libk5crypto3",
+      "version": "1.21.3-5+deb13u2",
+      "source": "krb5",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/k/krb5/libk5crypto3_1.21.3-5+deb13u2_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/e4b7c6786c1285ac1262516b5a845ae6116de16f",
+      "sha256": "1982449c930a9b52de8f976cb53af9e8aafb4382e63d7f619659a1e408a2cc5c"
+    },
+    {
+      "name": "libkrb5-3",
+      "version": "1.21.3-5+deb13u2",
+      "source": "krb5",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/k/krb5/libkrb5-3_1.21.3-5+deb13u2_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/2e27d7c6b55403a792128be0c84c50eb91bccd7b",
+      "sha256": "613608b23bf38abc0ddbf167e6498e443e3cfb3d48e397f01a1af4d3497779f7"
+    },
+    {
+      "name": "libkrb5support0",
+      "version": "1.21.3-5+deb13u2",
+      "source": "krb5",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/k/krb5/libkrb5support0_1.21.3-5+deb13u2_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/f76e7a513ea86ece4a7db62d43fc26356af383aa",
+      "sha256": "637bc4633e83c7d46c08aa00e1680440bd63a1329e5e552955dab59579ddf1d4"
+    },
+    {
+      "name": "libnghttp2-14",
+      "version": "1.64.0-1.1+deb13u2",
+      "source": "nghttp2",
+      "url": "https://deb.debian.org/debian/pool/main/n/nghttp2/libnghttp2-14_1.64.0-1.1+deb13u2_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/6c529ea056238024520bfaeb480bb3e67398e9d7",
+      "sha256": "968f022ccb34f89c7ac4df0567b4d916f05f9235ad39fe2cf1ab6a12bacf5d80"
+    },
+    {
+      "name": "libssl3t64",
+      "version": "3.5.10-1~deb13u1",
+      "source": "openssl",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/o/openssl/libssl3t64_3.5.10-1~deb13u1_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/4862f730fdc245eacb70aee01d24e0ab3525a176",
+      "sha256": "4b4eaf64e5c5eccbbd561f30620f4e37e66b32de0cde5f90c7c44f5c2a42fc56"
+    },
+    {
+      "name": "libzstd1",
+      "version": "1.5.7+dfsg-1+deb13u1",
+      "source": "libzstd",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/libz/libzstd/libzstd1_1.5.7+dfsg-1+deb13u1_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/e8dca6e0049c514e0a85ed6bbf6c1f7ef87ec5cd",
+      "sha256": "ab5ad90f986b315bfa12be50f438aa3453e32da3b29540844d2d847800d2ce08"
+    },
+    {
+      "name": "login.defs",
+      "version": "1:4.17.5-0+deb13u1",
+      "source": "shadow",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/s/shadow/login.defs_4.17.5-0+deb13u1_all.deb",
+      "mirror": "https://snapshot.debian.org/file/65c6f27b87556b7860a4cbb739a64495b736599c",
+      "sha256": "3fb067d6e9491eb88024ed12f2356394c1ae60e6da50291830ec9bccb28bd798"
+    },
+    {
+      "name": "openssl",
+      "version": "3.5.10-1~deb13u1",
+      "source": "openssl",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/o/openssl/openssl_3.5.10-1~deb13u1_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/28dba703144e3a8abacc2ea7dfc5d9993858b1c8",
+      "sha256": "d7ea0b39752015615fe84e30db6dd724da8d0a27a506b75f3aa83814d84cf6d4"
+    },
+    {
+      "name": "openssl-provider-legacy",
+      "version": "3.5.10-1~deb13u1",
+      "source": "openssl",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/o/openssl/openssl-provider-legacy_3.5.10-1~deb13u1_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/67592dbe87ab2423073de427332eafdc90b49cb3",
+      "sha256": "2ed2256deb20080a662c1e503c2b6000f21b11d9930c59dc93ce9b379fc76e2f"
+    },
+    {
+      "name": "passwd",
+      "version": "1:4.17.5-0+deb13u1",
+      "source": "shadow",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/s/shadow/passwd_4.17.5-0+deb13u1_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/a3a2432a850db952639b6ecddfc924b13afe85c0",
+      "sha256": "d3155608228bd2a3d671cab10854cf2e0ad610695098dab78724cf794499af97"
+    },
+    {
+      "name": "sudo",
+      "version": "1.9.16p2-3+deb13u9",
+      "source": "sudo",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/s/sudo/sudo_1.9.16p2-3+deb13u9_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/abbd891a8e0d4a121ad74d9cfb7f9f14b9e01735",
+      "sha256": "20989c7cfd4d4b636fdb6b6603508cbab0e52564ec63bec109f368a5fd0f7a60"
+    },
+    {
+      "name": "zstd",
+      "version": "1.5.7+dfsg-1+deb13u1",
+      "source": "libzstd",
+      "url": "https://deb.debian.org/debian-security/pool/updates/main/libz/libzstd/zstd_1.5.7+dfsg-1+deb13u1_arm64.deb",
+      "mirror": "https://snapshot.debian.org/file/4a02456dbaf901b04268a4a0a52982f3cfbc08b9",
+      "sha256": "55a12a9a05d48130b1c2ddb86c0ce76d1aa5df25a2424c3a2f7280762b7e56e9"
+    }
+  ]
+}

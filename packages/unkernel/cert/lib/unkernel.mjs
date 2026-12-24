@@ -7,7 +7,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -119,6 +119,84 @@ export async function mountLayer(run, layer, dev, mnt) {
   assert.equal(r.exitCode, 0, `mount ${layer.image} at ${mnt}: ${r.stderr}`);
 }
 
+const PACKAGES = {
+  debian: { query: "dpkg-query -W -f='${Package} ${Version}\\n'", files: (names) => `for p in ${names.join(' ')}; do dpkg -L $p; done`, database: /^(var\/lib\/dpkg(\/|$)|var\/cache\/debconf\/|etc\/ld\.so\.cache$)/ },
+  alpine: { query: "sed -n 's/^P://p;s/^V://p' /lib/apk/db/installed | paste -d' ' - -", files: (names) => `for p in ${names.join(' ')}; do apk info -qL $p; done`, database: /^(usr\/)?lib\/apk\/db\// },
+};
+
+const lines = (text) => text.split('\n').filter(Boolean);
+const versionsOf = (text) => Object.fromEntries(lines(text).map((l) => l.split(' ')));
+const inUsr = (path) => path.replace(/^\/+/, '').replace(/^(bin|lib|sbin)\//, 'usr/$1/');
+
+async function tree(run, dir) {
+  const r = await run(`cd ${dir} && find . -type f | sort | tr '\\n' '\\0' | xargs -0 sha256sum && echo == && find . -type l | sort | while read -r l; do printf '%s  %s\\n' "$(readlink "$l")" "$l"; done && echo == && find . | sort | tr '\\n' '\\0' | xargs -0 stat -c '%f:%u:%g  %n'`, 'root', { timeout: 600000 });
+  assert.equal(r.exitCode, 0, r.stderr);
+  const out = new Map();
+  for (const l of lines(r.stdout)) {
+    const at = l.indexOf('  ');
+    if (at < 0) continue;
+    const path = l.slice(at + 2).replace(/^\.\/?/, '');
+    out.set(path, `${out.get(path) ?? ''} ${l.slice(0, at)}`);
+  }
+  assert.ok(out.size > 500, `${dir} lists ${out.size} paths`);
+  return out;
+}
+
+async function updatedRows(distro, updates, { image, upstream }) {
+  const { query, files, database } = PACKAGES[distro];
+  const want = Object.fromEntries(updates.packages.map((p) => [p.name, p.version]));
+  const read = async (file) => {
+    const { run, stop } = await boot(await sdk(), { distro: file, disks: [upstream] });
+    const versions = versionsOf((await run(query)).stdout);
+    const owned = lines((await run(files(Object.keys(want)))).stdout).map(inUsr);
+    return { run, stop, versions, owned };
+  };
+  const old = await read(upstream);
+  await old.stop();
+  const now = await read(image);
+  const moved = Object.fromEntries(Object.entries(now.versions).filter(([n, v]) => old.versions[n] !== v));
+  assert.deepEqual(moved, want, "the packages that differ from upstream's image are updates.json's, at its versions");
+  assert.deepEqual(Object.keys(now.versions).sort(), Object.keys(old.versions).sort(), 'no package came or went');
+  const r = await now.run('mkdir -p /run/new /run/old && mount -t erofs -o ro /dev/wda /run/new && mount -t erofs -o ro /dev/wdb /run/old');
+  assert.equal(r.exitCode, 0, r.stderr);
+  const before = await tree(now.run, '/run/old');
+  const after = await tree(now.run, '/run/new');
+  await now.stop();
+  const mine = new Set([...old.owned, ...now.owned]);
+  const differ = [...new Set([...before.keys(), ...after.keys()])].filter((p) => before.get(p) !== after.get(p)).sort();
+  const strays = differ.filter((p) => !mine.has(inUsr(p)) && !database.test(p) && p !== 'usr/lib/kw-image');
+  assert.deepEqual(strays, [], "only the updated packages' files and the package database differ from upstream's image");
+  console.log(`== ${Object.keys(want).length} packages updated, ${differ.length} of ${after.size} paths differ from ${updates.base}, none outside those packages and the database`);
+}
+
+async function carriedOver(distro, updates, { image, upstream, id }) {
+  const dir = scratch(`${distro}-data`);
+  const disk = join(dir, 'data.img');
+  const pkgDir = unpack(await fetchPinned(pin('unkernel')), 'unkernel-data');
+  const api = await sdk(pkgDir);
+  const wasm = await WebAssembly.compile(readFileSync(join(pkgDir, 'dist/unkernel.wasm')));
+  await api.createImageFromKwsparse(disk, api.bundledBoot(wasm).datadisk);
+  const on = async (file, steps) => {
+    const vm = await api.createKernel({ distro: file, disks: [await api.openDisk(disk)] });
+    const run = (cmd, user = 'root') => vm.exec('sh', ['-c', cmd], { user });
+    await steps(run);
+    await run('sync');
+    await vm.stop();
+  };
+  await on(upstream, async (run) => {
+    const r = await run('echo mine > /etc/slicc-probe && echo mine > /usr/bin/slicc-probe && cat /usr/lib/kw-image');
+    assert.equal(r.stdout, `${updates.base}\n`, r.stderr);
+  });
+  await on(image, async (run) => {
+    const r = await run('cat /usr/lib/kw-image /etc/slicc-probe /usr/bin/slicc-probe && grep -o "upper=.*" /run/kw-base');
+    assert.equal(r.stdout, `${id}\nmine\nmine\nupper=data\n`, `changes made on ${updates.base} are kept on ${id}: ${r.stderr}`);
+    const versions = versionsOf((await run(PACKAGES[distro].query)).stdout);
+    for (const p of updates.packages) assert.equal(versions[p.name], p.version, p.name);
+  });
+  rmSync(dir, { recursive: true, force: true });
+  console.log(`== a data disk written on ${updates.base} carries over to ${id}`);
+}
+
 /**
  * The cert of a root image package (slicc-alpine, slicc-debian): its
  * slicc.rootfs against the image and against wasm-unkernel's slicc.unkernel
@@ -142,8 +220,17 @@ export async function rootfsCert(distro, probe) {
   assert.equal(sha256(bytes), rootfs.sha256, 'slicc.rootfs.sha256 is the image sha256');
   const index = json(await fetchPinned(pin(`slicc-${distro}`, 'distros')));
   const entry = index.distros.find((d) => d.name === distro);
-  assert.deepEqual({ abi: index.abi, base: index.base, id: entry.image, size: entry.size, sha256: entry.sha256 }, { abi: rootfs.abi, base: rootfs.base, id: rootfs.id, size: rootfs.size, sha256: rootfs.sha256 }, "slicc.rootfs is the release's distros.json");
-  assert.equal(sha256(bytes), pin(`slicc-${distro}`).sha256, "the image is the recipe's pinned release asset");
+  const upstream = await fetchPinned(pin(`slicc-${distro}`));
+  assert.deepEqual({ size: statSync(upstream).size, sha256: sha256(readFileSync(upstream)) }, { size: entry.size, sha256: entry.sha256 }, "the recipe's pinned release asset is the one distros.json names");
+  assert.deepEqual({ abi: index.abi, base: index.base }, { abi: rootfs.abi, base: rootfs.base }, "slicc.rootfs's abi and base are the release's distros.json");
+  const pinned = join(root, `packages/slicc-${distro}/updates.json`);
+  const updates = existsSync(pinned) ? json(pinned) : null;
+  if (updates) {
+    assert.equal(updates.base, entry.image, "updates.json updates this release's image");
+    await updatedRows(distro, updates, { image, upstream });
+  } else {
+    assert.deepEqual({ id: rootfs.id, size: rootfs.size, sha256: rootfs.sha256 }, { id: entry.image, size: entry.size, sha256: entry.sha256 }, "slicc.rootfs is the release's distros.json");
+  }
   console.log(`== ${rootfs.image}: ${rootfs.id}, abi ${rootfs.abi}, ${rootfs.base}`);
 
   const { run, stop } = await boot(await sdk(), { distro: image });
@@ -153,5 +240,6 @@ export async function rootfsCert(distro, probe) {
   assert.equal(r.stdout, 'written\nusr write 1\n', 'the user writes its home (the overlay) but not /usr');
   await probe(run);
   await stop();
+  if (updates) await carriedOver(distro, updates, { image, upstream, id: rootfs.id });
   console.log(`slicc-${distro} cert: PASS`);
 }

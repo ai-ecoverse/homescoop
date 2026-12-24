@@ -8,8 +8,18 @@ const HOST = 'host/pnpm-host.mjs'
 const TRACE = '/tmp/pnpm-host-trace'
 
 function countCalls (host, ctx) {
-  const imports = host(ctx)
   const counts = {}
+  const readFile = ctx.fs.readFile.bind(ctx.fs)
+  ctx.fs.readFile = path => {
+    try {
+      return readFile(path)
+    } catch (error) {
+      const key = `ctx.fs.readFile (${error.code})`
+      counts[key] = (counts[key] ?? 0) + 1
+      throw error
+    }
+  }
+  const imports = host(ctx)
   const encoder = new TextEncoder()
   const decoder = new TextDecoder()
   const operation = (pointer, length) => {

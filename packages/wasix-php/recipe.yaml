@@ -4,14 +4,14 @@
 name: wasix-php
 builder: host
 # renovate: datasource=github-tags depName=php/php-src extractVersion=^php-(?<version>8\.5\.\d+)$
-version: "8.5.13"
+version: "8.5.14"
 npm: "@ai-ecoverse/wasix-php"
 summary: "PHP 8.5 for slicc WASIX (command php)"
 # ladder-pr builds it twice and compares the package.tgz sha256.
 reproducible: true
 source:
   url: "https://www.php.net/distributions/php-{{version}}.tar.xz"
-  sha256: "607602acaf0c3061818e9916ec44a058e8b3d43959a83862b9cd3ec7bf5b785f"
+  sha256: "1aa2b57cb65747377cb76c54c21780b6fb5b1906af431f8e2812e5ab3435e17e"
 sources:
   # Build-time WASIX dev packages (static lib/ flavour), pinned by the
   # certified tarball sha.
@@ -31,10 +31,11 @@ sources:
     url: "https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip"
     sha256: "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782"
 toolchain:
-  wasix_sysroot: "2025.9.30-48"
-  wasix_sysroot_sha256: "9ca9d944641195acddd1c4bbaee17251db206d36d98faacae513a2edb03761b3"
+  wasix_sysroot: "2025.9.30-49"
+  wasix_sysroot_sha256: "d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95"
 inputs:
   - scripts/install-wasixcc.sh
+  - packages/sqlite3/fts5-cve-fixes.patch
 wasm:
   initial-memory: 128MiB
   measured-peak: 95MiB

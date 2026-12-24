@@ -1,23 +1,23 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.134.3",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.209.0",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "runTimeoutMs": 300000,
   "network": "ctx.serve() is registry.test: packuments and gzipped tarballs for dep-00 … dep-29, built from test/fixtures/registry.mjs's tarball(); every other host answers 502",
   "checklist": [
-    "pnpm --version and pn --version → 12.9.1; npm -v (the shim) → 12.9.1",
+    "pnpm --version, pn --version and npm -v (the shim) print the upstream version of package.json's homescoop.upstream",
     "bob (addUser, users enforce) installs 30 packages (every third depends on the next) from the ctx.serve registry three times from an empty node_modules, with the package's SLICC_WASM_THREADS=256: rc 0, no wasm trap / unreachable / panic, the files in node_modules, dep-29 in pnpm-lock.yaml",
     "npm run hello (the npm shim through bash) prints the package script's output",
     "alice can't write into bob's node_modules or his pnpm store (Permission denied), and bob's files are unchanged; alice's own install works",
-    "pnpm.wasm doesn't contain parking_lot_core's 'Parking not supported on this platform' (0001), and contains no build path: no /home/runner, /tmp/homescoop-work or homescoop-work/pnpm- (homescoop#522)",
+    "pnpm.wasm doesn't contain parking_lot_core's 'Parking not supported on this platform' (upstream builds it with its `nightly` feature), and contains no build path: no /home/runner, /tmp/homescoop-work or homescoop-work/pnpm- (homescoop#522)",
     "12.9.1-12 (patches/0005, host umask), cert/modes.mjs as bob: tool@1.0.0 (bin/tool 0755 and lib/a.js 0644 in the tarball) installed under umask 022 gives 755/644 in node_modules, and under umask 077 in a second project 700 (711 after pnpm's bin linking adds +x)/600; the bin runs; the store's -exec file is 755 and its plain files 644. 12.9.1-11 gives 755/644 under umask 077: its host answered umask() with 022 whatever the process had (NEGATIVE.md)",
     "12.9.1-13, cert/large-package.mjs as bob: huge@1.0.0 (1200 files in 40 directories) installs from scratch and updates to huge@2.0.0, rc 0, with no 'os error 73' or 'staging directory' error; node_modules/huge/package.json and its last file are the installed version's. 12.9.1-11/-12's 0004 timed out renaming large packages' stages on slicc-kernel 1.124.2 (NEGATIVE.md)",
     "12.9.1-14 (patches/0006, host copy_file; cert kernel 1.128.0, which has ctx.fs.copyFile): every install spec imports through the kernel's copy (one kernel call per file); modes.mjs's 755/644 and 700(711)/600 under umask 022/077 and large-package.mjs's 1200-file install and update hold with it; test/pnpm-host.test.mjs covers copy_file's ENOSYS (an older kernel: pnpm's own copy), EEXIST, EXDEV and flags. pnpm.wasm imports 256 MiB of initial memory (4096 pages; build.sh checks it) instead of 4.3 MiB (homescoop#1127)",
@@ -26,66 +26,94 @@
     "12.9.1-10: pnpm.wasm has no name section; bin/pnpm.wasm.names names every function once at pnpm.wasm's indices (count = imported + defined, highest index the last), index 0 is pnpm_atomic.wait32, more than 1000 tokio symbols, and the exports _start, malloc, free and wasi_thread_start carry their own names (the shift past build.mjs's two imports is right). 12.9.1-9: no names file and a generated-only name section (NEGATIVE.md)",
     "test/*.test.mjs (unit) and test/e2e/*.test.mjs (Node entry): file:, registry, add -g, publish with --otp, git through wasm-git, CORS-only refusals, the npm aliases",
     "12.9.1-17 (homescoop#1287): pnpm.wasm imports 320 MiB of initial memory (5120 pages), recipe.yaml's wasm.initial-memory, sized from the measured cold-install peak of 280 MiB (wasm.measured-peak, wasm.measured-by); build.sh and scripts/check-threaded-heap.mjs check the linked size against it",
-    "12.9.1-18 (patches/0010, homescoop#1128), cert/update-readers.mjs as bob on slicc-kernel 1.134.3: big@1.0.0 (240 files) updated to big@2.0.0 (260 files) while a second process polls it with bash builtins: every sample is absent, torn (raced a rename) or a complete version, never a directory with another file count or without package.json (at most what a baseline of 10 plain mv's of a 240-file directory shows, which is 0 on this kernel); fresh@1.0.0, new to node_modules, is imported in place and only logged; no *pacquet-stage* directory is left. The host answers directory_rename_cheap from /proc/version (>= 1.134.3); below it pnpm keeps upstream's remove-then-rename (12.9.1-11's timeouts on large packages), and large-package.mjs's 1200-file update must finish either way",
+    "homescoop#1128, cert/update-readers.mjs as bob: big@1.0.0 (240 files) updated to big@2.0.0 (260 files) while a second process polls it with bash builtins: every sample is absent, torn (raced a rename) or a complete version, never a directory with another file count or without package.json (at most what a baseline of 10 plain mv's of a 240-file directory shows); the same holds for fresh@1.0.0, new to node_modules, since 12.29.0-1 (pnpm stages new packages too; 12.9.1-22 fills them in place); no *pacquet-stage* directory is left",
     "12.9.1-19 (homescoop#1247, #667), cert/project-bins.mjs as bob with local file: dependencies: npm run s, pnpm run s and npm run b (a script calling a project bin) exit 0 with the script's output and no \"Lifecycle scripts cannot run\" refusal (verify-deps-before-run re-runs pnpm, which the host now starts as the pnpm command); pnpm exec hello-bin, pnpm hello-bin and npx hello-bin run node_modules/.bin/hello-bin from the project and from a subdirectory; pnpm exec of a missing command fails naming it and npx of one exits 127 saying it isn't installed. 12.9.1-18 fails 20 of its 24 assertions",
-    "12.9.1-19 (homescoop#1256, upstream behaviour documented in the README), cert/pinned-registry.mjs as bob, a project pinning pnpm@12.9.1 and only registry.test reachable: --registry, a project .npmrc and npm_config_registry alone give ERR_PNPM_BAD_CONFIG_DEP (rc 1); pnpm_config_registry, ~/.npmrc and pnpm config set registry give rc 0, with packageManagerDependencies pnpm 12.9.1 and tiny in the lockfile",
+    "homescoop#1256 (upstream behaviour, documented in the README), cert/pinned-registry.mjs as bob, a project pinning the running pnpm and only registry.test reachable: a project .npmrc and npm_config_registry alone give ERR_PNPM_BAD_CONFIG_DEP (rc 1); --registry (new in 12.29), pnpm_config_registry, ~/.npmrc and pnpm config set registry give rc 0, with packageManagerDependencies pnpm at that version and tiny in the lockfile",
     "12.9.1-19 (homescoop#1325): THIRD-PARTY-NOTICES.md is upstream's (Yarn) followed by the notices of the 347 crates of pnpm-cli's wasm32-wasip1-threads tree (scripts/check-rust-notices.mjs: the same set as cargo tree, all in Cargo.lock; 7 crates without a licence file pinned in scripts/crate-licences.json), Rust's standard library at nightly-2026-08-27's commit bff8e12f and wasi-libc wasi-sdk-34 (scripts/check-rust-wasi-sdk.mjs against that commit's Dockerfile); the build fails if the toolchain isn't that commit",
-    "12.9.1-20 (patches/0011, homescoop#1384), cert/swap-edges.mjs as bob: big@1.0.0 installed, a 500-mode directory holding a file put inside it, then an update to big@2.0.0: node_modules/big is a complete 1.0.0 or a complete 2.0.0 afterwards, never a partial tree (0011 renames the old tree aside on every kernel; upstream's remove-then-rename, which 0010 kept below slicc-kernel 1.134.3, left it gutted); after chmod -R u+w a second update gives 2.0.0. 12.9.1-19 on slicc-kernel 1.132.1 leaves \"0 1.0.0\" (lib/ deleted)",
+    "homescoop#1384 (upstream's own behaviour in 12.29; before that patches/0011), cert/swap-edges.mjs as bob: big@1.0.0 installed, a 500-mode directory holding a file put inside it, then an update to big@2.0.0: node_modules/big is a complete 1.0.0 or a complete 2.0.0 afterwards, never a partial tree (pnpm renames the old tree aside); after chmod -R u+w a second update gives 2.0.0. 12.9.1-19 on slicc-kernel 1.132.1 leaves \"0 1.0.0\" (lib/ deleted)",
     "12.9.1-20 (homescoop#1441), cert/project-bins.mjs: pnpm exec and npx of a #!/usr/bin/env node project bin fail saying it's a Node.js program and slicc has no node (npx exits 126), not with an unexplained ENOENT / bad interpreter; 12.9.1-19 fails both assertions",
-    "12.9.1-21 (patches/0012, homescoop#1532), cert/swap-edges.mjs as bob, once with node_modules and once with --config.modules-dir=www/mods: when the update to big@2.0.0 succeeds but the old tree (with its 500-mode directory) can't be deleted, the update's stderr names the one big_pacquet-stage_* left in the modules directory; a second install while it's still read-only names it again and leaves it; after chmod -R u+w an install (otherwise up to date) removes it and .pacquet-stage-leftovers; x_pacquet-stage_1_2_3, a real dependency named like a stage directory, installs, updates to 2.0.0 and survives every install; an unrecorded hand-made node_modules/old_pacquet-stage_1_2_3 and, under modulesDir www/mods, mods/y_pacquet-stage_1_2_3 survive an install. 12.9.1-20 says nothing and never cleans (NEGATIVE.md)",
-    "12.9.1-22 (patches/0013, homescoop#2570), cert/import-auto.mjs as bob, store and project both in his home on OPFS: pnpm install --package-import-method=auto, and with PNPM_CONFIG_PACKAGE_IMPORT_METHOD=auto exported over slicc.env's copy (pnpm config get says auto), exit 0 with tiny's and other's files in node_modules: the clone and hardlink tiers fail and the import falls back to copy, as on Linux; package-import-method=hardlink still fails with \"Operation not permitted (os error 63)\", as upstream; the default stays copy (#2566). 12.9.1-21 fails both auto installs with os error 63 (NEGATIVE.md)",
+    "12.9.1-21 (patches/0012, homescoop#1532), cert/swap-edges.mjs as bob, once with node_modules and once with --config.modules-dir=www/mods: when the update to big@2.0.0 succeeds but the old tree (with its 500-mode directory) can't be deleted, the update names the one big_pacquet-stage_* left in the modules directory; a second install while it's still read-only names it again and leaves it; after chmod -R u+w an install (otherwise up to date) removes it and .pacquet-stage-leftovers; x_pacquet-stage_1_2_3, a real dependency named like a stage directory, installs, updates to 2.0.0 and survives every install; an unrecorded hand-made node_modules/old_pacquet-stage_1_2_3 and, under modulesDir www/mods, mods/y_pacquet-stage_1_2_3 survive an install. 12.9.1-20 says nothing and never cleans (NEGATIVE.md)",
+    "homescoop#2570 (upstream's own behaviour in 12.29; before that patches/0013), cert/import-auto.mjs as bob, store and project both in his home on OPFS: pnpm install --package-import-method=auto, and with PNPM_CONFIG_PACKAGE_IMPORT_METHOD=auto exported over slicc.env's copy (pnpm config get says auto), exit 0 with tiny's and other's files in node_modules: the clone and hardlink tiers fail and the import falls back to copy, as on Linux; package-import-method=hardlink still fails with \"Operation not permitted (os error 63)\", as upstream; the default stays copy (#2566). 12.9.1-21 fails both auto installs with os error 63 (NEGATIVE.md)",
     "12.9.1-22 (homescoop#1187), cert/memory.mjs: pnpm.wasm imports env.memory shared, with 5120 initial pages, recipe.yaml's wasm.initial-memory (320 MiB; 12.9.1-16: 4096); pnpm.wasm.names names __rust_alloc, __rust_realloc and __rust_alloc_zeroed, and each body reads memory.size and refreshes with i32.const 0, memory.grow (patches/0009; 12.9.1-15: neither); a small install as bob with PNPM_SLICC_PEAK_FILE leaves every thread's peak at exactly the initial 320 MiB",
     "12.9.1-22 (homescoop#1187), cert/updates.mjs as bob: a new scoped package @s/a@1.0.0 (its @s/ parent missing), its update to 2.0.0 (adding b, new-only.js and sub/deep/b.js) and its downgrade to 1.0.0 leave exactly that version's files, b only with 2.0.0, the sa bin running that version's script, and no *pacquet-stage* entry in node_modules; pnpm add other then pnpm remove other drop it from node_modules, package.json and the lockfile; pnpm update --latest gives 2.0.0; rm -rf node_modules and --frozen-lockfile give it back; c@1.0.0 → 1.0.1 keeps c's own node_modules/a@2.0.0 (below a hoisted a@1.0.0) whole and drops 1.0.0's old.js",
     "12.9.1-22 (homescoop#1187), cert/modes.mjs as bob also under umask 000, 002 and 027 (lib/a.js and package.json 666, 664, 640; bin/tool 755, 755, 750/751), and in each of the five projects again after rm -rf node_modules and pnpm install --offline from the store the first install wrote under 022: the same modes, no read or write bit the umask clears",
     "12.9.1-22 (homescoop#1187), cert/sweep.mjs as bob: a leftover big_pacquet-stage_* (an update over a 500-mode entry) and its .pacquet-stage-leftovers record are removed after chmod -R u+w by a downgrade to big@1.0.0 (an install that changes the tree), by pnpm install --force, by the install of a hoisted workspace whose member pkgs/p1 updated big, and after pnpm add big@2.0.0; an unrecorded old_pacquet-stage_1_2_3 survives; a record that names a symlink to ~/precious, or a path through a symlinked directory, deletes neither ~/precious/keep.txt nor ~/precious2/x_pacquet-stage_1_2_3/keep.txt",
     "12.9.1-22 (homescoop#1187), cert/workspace.mjs as bob: a pnpm-workspace.yaml with packages/a and packages/b (a workspace:* dependency on a and a file: dependency on ../../local) installs with --offline (packages/b/node_modules/a links to ../../a, link:../a in the lockfile); pnpm -r run hello runs both members' scripts; npm run in packages/b runs its scripts and reads a through the link; pnpm remove local drops it from b's package.json and node_modules and keeps a; the workspace installs again",
-    "12.9.1-22 (homescoop#1187): swap-edges.mjs, large-package.mjs, update-readers.mjs, sweep.mjs and updates.mjs also run on slicc-kernel 1.132.1 (extra_kernels), below 0010's old 1.134.3 gate, where a directory rename copies the tree",
-    "12.9.1-23 (patches/0015), cert/global-settings.mjs as root and as bob: in a folder with a pnpm-workspace.yaml of its own, pnpm add, install, update, outdated, list, root, bin, prefix and remove with -g (and npm i -g, npm install -g) use the user's settings (~/.npmrc with a scope and its token, pnpm config set, pnpm_config_*), write nothing into the folder, install none of its configDependencies and don't trip over a broken workspace file or a pnpmfile; a project install in the same folder uses the project's settings",
+    "12.9.1-23 (its patches/0015; upstream since 12.23.0), cert/global-settings.mjs as root and as bob: in a folder with a pnpm-workspace.yaml of its own, pnpm add, install, update, outdated, list, root, bin, prefix and remove with -g (and npm i -g, npm install -g) use the user's settings (~/.npmrc with a scope and its token, pnpm config set, pnpm_config_*), write nothing into the folder, install none of its configDependencies and don't trip over a broken workspace file or a pnpmfile; a project install in the same folder uses the project's settings",
+    "12.29.0-1 (upstream), cert/global-settings.mjs as root and as bob: in a folder whose pnpm-workspace.yaml sets a registry, pnpm config get registry -g and npm config get registry -g print the user's registry, and pnpm config get registry prints the folder's (homescoop#2910)",
     "12.9.1-23 (patches/0016), cert/root-workspace.mjs as root and as bob, started in a workspace: pnpm -C, --dir and --prefix to a folder without a package.json, with add, install, install -r, update, prune, dedupe, rebuild, remove, purge and clean, work in that folder and leave the name and sha256 of every file under /node_modules as they were; so does a plain cd into a folder without a package.json, inside and outside a workspace; pnpm in / still reads /pnpm-workspace.yaml and /package.json. test/e2e/protected-paths.test.mjs: the same with bios's protected paths",
-    "12.9.1-23, cert/in-place-update.mjs, cert/base-set.mjs, cert/global.mjs and cert/layers.mjs: 12.9.1-22 replaced by this version while an install runs, and back: store, lockfile, node_modules and global packages carry over without a new download; bios's own installs (the base set, /opt/agent and /opt/user, global packages) as root and as bob"
+    "12.30.1-1: every spec also runs on slicc-kernel 1.222.7, npm's latest on 2026-12-24, and on 1.132.1, the oldest one certified (extra_kernels), where a directory rename copies the tree",
+    "12.30.1-1, cert/in-place-update.mjs as bob on one running kernel: 12.29.0-1 installs 30 packages and a global one; a second 30-package install is held at its first tarball while the package directory is replaced with this version, and ends with rc 0, all files and 'using pnpm v12.29.0'; then this version installs from the same store, node_modules, lockfile and global folder without asking for any tarball again, also with --offline, and adds a package and a global one; after swapping 12.29.0-1 back in, it does the same with what this version wrote",
+    "12.29.0-1, cert/lockfile.mjs as bob: pnpm install --lockfile-only --ignore-scripts --ignore-pnpmfile, with autoInstallPeers and minimumReleaseAgeExclude in pnpm-workspace.yaml and a .pnpmfile.cjs that throws, writes pnpm-lock.yaml byte for byte as native pnpm 12.9.1, 12.29.0 and 12.30.1 do (cert/lib/lockfile-project.mjs holds their output, integrity values filled in): engines, hasBin, deprecated, os/cpu/libc, optional, peers, an alias, overrides, file:, quoting and order; --frozen-lockfile leaves it alone and refuses a changed package.json (ERR_PNPM_OUTDATED_LOCKFILE); a package that lists a dependency as a peer too is recorded with its peerDependencies (12.9.1-22: without)",
+    "12.29.0-1, cert/base-set.mjs as root in /opt/base: pnpm install --frozen-lockfile --trust-lockfile from that lockfile asks the registry for tarballs only and leaves the lockfile alone; an update to a lockfile with one new version, while a program from the folder runs, downloads one tarball; the running program goes on and reads the new file; a repeat install asks for nothing",
+    "12.29.0-1, cert/global.mjs as root and as bob: pnpm add -g gives $PNPM_HOME/global/v11/<folder>/ with package.json, pnpm-lock.yaml and the package's own files (no links to a global virtual store) and a sha256-named link to it; the command runs; minimumReleaseAge holds back a release of today and --config.minimum-release-age=0 takes it; pnpm list -g and remove -g",
+    "12.29.0-1 (patches/0014), cert/pins.mjs as bob: a project that 12.29.0-1's pnpm init made installs, adds, lists and runs scripts with this version, with one warning per command on stderr and none on stdout (--json, pnpm root, pnpm bin); so do packageManager pnpm@12.8.0, with and without a hash, and devEngines ranges that allow a 12.x; pnpm@9 and pnpm@13 still fail with ERR_PNPM_UNSUPPORTED_RUNTIME, onFail: error with ERR_PNPM_BAD_PM_VERSION and yarn with ERR_PNPM_OTHER_PM_EXPECTED, with package.json and the lockfile untouched",
+    "12.30.1-1, cert/layers.mjs as root, as slicc-bios runs it: /opt/agent with a base lockfile and packages the user added (pnpm install --no-frozen-lockfile), installed by 12.29.0-1 and then updated to a new base lockfile by this version, ends with the lockfile 12.29.0-1 writes for the same input, the base's versions and the user's packages; a user's pin of a base package wins; /opt/user keeps its lockfile over an install, and pnpm add, a lost node_modules and pnpm remove work there",
+    "12.29.0-1, cert/directory-modes.mjs as root, with a second process that replaces a parent directory by a symlink: pnpm_fs.grant_directory_mode_beneath (pnpm's store below a shared directory) adds the bits to the directory it opened, and when the parent is replaced after the open or after the change it answers ELOOP and leaves the store's own directory and the other one at their old mode; before slicc-kernel 1.205.13, and on a mounted file system, it answers ENOTSUP and changes nothing. test/pnpm-host.test.mjs replaces the parent at five points",
+    "12.29.0-1 (patches/0017), cert/trust-lockfile.mjs as bob, with a lockfile that pins a release of today: pnpm install --frozen-lockfile --trust-lockfile installs it, and a repeat asks the registry for nothing and reads no package (no \"Progress:\" line); an install without the flag, or with --no-trust-lockfile, refuses the lockfile before and after that (minimumReleaseAge)",
+    "12.29.0-1, cert/release-age.mjs as carol, whose ~/.config/pnpm/config.yaml sets minimumReleaseAge as slicc-kernel's users.add does, and as root: npm i -g fresh takes the older version, and the command npm then prints, run as printed, installs the release of today; so do the ones npx and npm help print with the version filled in, and npm i and npm ci work in that project afterwards; for carol, pinning alone fails with ERR_PNPM_NO_MATURE_MATCHING_VERSION. After the README's pnpm config set command, an @ai-ecoverse package's release of today installs unpinned, and npm prints nothing about it",
+    "12.29.0-1, test/e2e/pnpm.test.mjs with a transport that has crossOrigin 'cors' and refuses every request a page's fetch would need a preflight for: pnpm add of an exact version its saved metadata does not know installs it, because the host leaves out If-Modified-Since and If-None-Match there; with crossOrigin 'any' pnpm still sends If-Modified-Since",
+    "12.30.1-1 (patches/0018), cert/environment.mjs as bob, for each setting this package presets with a PNPM_CONFIG_* variable (node-linker, package-import-method, ignore-scripts, update-notifier): the preset holds when nobody sets the variable, for pnpm, npm and pnpm inside a script; the user's value wins in both spellings, PNPM_CONFIG_* and pnpm_config_*, set by the caller, exported in bash or set for one command; an empty variable keeps the preset. An install is hoisted when nobody sets the linker, and isolated with pnpm_config_node_linker=isolated",
+    "12.29.0-1, cert/refused.mjs as bob: pnpm self-update, pnpm setup, a Rust toolchain, and crate: and pypi: dependencies fail with their reason, change nothing in the project or in $PNPM_HOME/bin, and download nothing"
   ],
   "patches": {
-    "0001-parking-lot-core-nightly.patch": "install.mjs: pnpm.wasm has no 'Parking not supported on this platform' (NEGATIVE.md: the build without 0001 has it and fails there; the installs, 30 and 200 packages three times, didn't make a lock park in the harness either way), and the installs finish without a trap; build.sh refuses the parker too",
-    "0002-cli-no-source-checkout-path-on-wasm.patch": "install.mjs: pnpm.wasm has no /home/runner or /tmp/homescoop-work path (NEGATIVE.md: 12.9.1-8 has /home/runner/work/_temp/homescoop-work/pnpm-<commit>/pnpm/crates/cli); build.sh refuses one too",
     "0003-wasm-build-keep-linked-module.patch": "install.mjs: bin/pnpm.wasm.names exists and its names sit at pnpm.wasm's indices (names.py takes them from the module 0003 keeps; without 0003 build.sh fails: no linked module). It changes no code: build.mjs's instrumented module is the same",
     "0005-wasi-fewer-mode-calls.patch": "modes.mjs: the modes are unchanged where the host applies creation modes (umask 022 and 077), with the store shard's mode looked up once per directory and the per-file fstat/fchmod skipped after one calibrating check; pnpm-fs builds for wasm32-wasip1-threads with it",
-    "0006-wasi-kernel-copy-file.patch": "every install spec on cert kernel 1.128.0 copies through ctx.fs.copyFile with the modes modes.mjs checks; on a kernel without it the host answers ENOSYS once and pnpm's own copy (12.9.1-13's path) runs; pnpm-fs and deps-restorer build with it",
+    "0006-wasi-kernel-copy-file.patch": "every install spec on the cert kernels copies through ctx.fs.copyFile with the modes modes.mjs checks; test/e2e/host-trace.test.mjs counts one copy_file per imported file; on a kernel without it the host answers ENOSYS once and pnpm's own copy runs (test/pnpm-host.test.mjs, and test/e2e on slicc-kernel 1.23.0)",
     "0007-wasm-init-pins-the-running-pnpm.patch": "project-dir.mjs: pnpm init pins the running version although the registry's latest is newer, and the project then installs (12.9.1-13 pins latest and fails with ERR_PNPM_UNSUPPORTED_RUNTIME)",
     "0008-wasm-root-is-not-a-local-prefix.patch": "project-dir.mjs: pnpm add in a directory without a manifest, below a / with node_modules, writes that directory's package.json and nothing at / (12.9.1-13 walks up to /, fails with os error 44 and leaves /.tmpXXXXXX)",
     "0009-wasm-alloc-refreshes-memory-view.patch": "every install spec runs pnpm with the wrapping allocator; the #1127 trap rate is measured by .github/workflows/pnpm-agent-loop.yml (-15 vs -16, same kernel and runner), not a cert spec, because the trap is intermittent; memory.mjs checks the allocator symbols' bodies for memory.size and memory.grow(0) (12.9.1-15 has neither)",
-    "0010-gated-hoisted-swap.patch": "update-readers.mjs: the updated package is never seen half there where directory renames are cheap; large-package.mjs: a 1200-file update finishes; deps-restorer's unit tests pass (633), with upstream's RemoveExisting test rewritten for the new order; test/pnpm-host.test.mjs covers the host's version check",
-    "0011-hoisted-swap-on-every-kernel.patch": "swap-edges.mjs: an update over an entry pnpm can't unlink leaves node_modules/big a complete 1.0.0 or 2.0.0 on every kernel (12.9.1-19 on slicc-kernel 1.132.1 leaves lib/ deleted); deps-restorer's unit tests pass; swap-edges.mjs, large-package.mjs, update-readers.mjs, sweep.mjs and updates.mjs run on slicc-kernel 1.132.1 too (extra_kernels)",
-    "0012-leftover-stages-warn-and-sweep.patch": "swap-edges.mjs: the leftover of an undeletable old tree is named on stderr by the update and by every install that still can't delete it, and the first install after chmod -R u+w removes it and its record, with the default and a custom modulesDir; only recorded entries are deleted (a real package named like a stage, and unrecorded stage-named directories, survive); deps-restorer's unit tests (635) cover the record, the sweep, record lines leaving the modules directory or through a symlink; sweep.mjs: a downgrade, install --force, a hoisted workspace and pnpm add sweep the record, and recorded symlinks never reach what they point at",
-    "0013-wasi-link-permission-error-falls-back.patch": "import-auto.mjs: package-import-method=auto (by flag and by env over slicc.env's copy) falls back to copy when OPFS answers link with EPERM, where 12.9.1-21 failed with os error 63; hardlink still fails, as upstream",
-    "0015-global-commands-skip-the-folder-workspace.patch": "global-settings.mjs: -g commands use the user's settings in a folder with a workspace file, and a project install there the project's (12.9.1-22 fails, NEGATIVE.md); global.mjs and in-place-update.mjs: global packages of 12.9.1-22 stay",
-    "0016-wasm-root-is-not-a-workspace.patch": "root-workspace.mjs: pnpm -C, --dir and --prefix to a folder without a package.json leave every file under /node_modules alone (12.9.1-22 empties it as root, NEGATIVE.md), and pnpm in / still uses /pnpm-workspace.yaml; test/e2e/protected-paths.test.mjs: the same commands on a kernel with protected paths"
+    "0012-leftover-stages-warn-and-sweep.patch": "swap-edges.mjs: the update and every install that still can't delete the old tree name it, and the first install after chmod -R u+w removes it and its record, with the default and a custom modulesDir; only recorded entries are deleted (a real package named like a stage, and unrecorded stage-named directories, survive); sweep.mjs: a downgrade, install --force, a hoisted workspace and pnpm add sweep the record, and recorded symlinks never reach what they point at; the patch's own unit tests cover the record, the sweep, and record lines that leave the modules directory or go through a symlink",
+    "0014-wasm-pin-of-another-pnpm-warns.patch": "pins.mjs: a project pinned to another pnpm 12 installs with one warning on stderr, and a pin of another major, onFail: error and yarn are refused; the patch's own unit test covers which versions and ranges allow the running major",
+    "0016-wasm-root-is-not-a-workspace.patch": "root-workspace.mjs: pnpm -C, --dir and --prefix to a folder without a package.json leave every file under /node_modules alone (12.9.1-22 empties it as root, NEGATIVE.md), and pnpm in / still uses /pnpm-workspace.yaml; test/e2e/protected-paths.test.mjs: the same commands on a kernel with protected paths",
+    "0017-install-trust-lockfile-flag-is-the-setting.patch": "trust-lockfile.mjs: a repeat install with --trust-lockfile finds nothing to do (the build without 0017 prints \"Progress: resolved\" and looks up every file in the store, NEGATIVE.md), and an install without the flag still checks the lockfile",
+    "0018-wasm-lowercase-config-variable-wins.patch": "environment.mjs: a user's pnpm_config_* variable beats this package's PNPM_CONFIG_* preset also through npm and in a script, where bash decides the order of the variables (pnpm 12.30.1 without 0018 keeps the linker hoisted for `pnpm_config_node_linker=isolated npm install` on slicc-kernel 1.209.1 and 1.222.5, NEGATIVE.md)"
   },
   "extra_kernels": [
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
-      "why": "homescoop#1187: 0011's swap and 0012's sweep on a kernel below 0010's old 1.134.3 gate, where a directory rename copies the tree",
-      "specs": [
-        "swap-edges.mjs",
-        "large-package.mjs",
-        "update-readers.mjs",
-        "sweep.mjs",
-        "updates.mjs"
-      ]
+      "kernel": "@ai-ecoverse/slicc-kernel@1.222.7",
+      "why": "npm's latest slicc-kernel on 2026-12-24, when 12.30.1-1's certs were written",
+      "specs": true
     },
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.209.1",
-      "why": "npm's latest slicc-kernel when 12.9.1-23 was built",
-      "specs": [
-        "global-settings.mjs",
-        "root-workspace.mjs",
-        "global.mjs",
-        "base-set.mjs",
-        "layers.mjs",
-        "in-place-update.mjs"
-      ]
+      "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+      "why": "the oldest kernel this package is certified on; a directory rename copies the tree there (homescoop#1187)",
+      "specs": true
     }
   ],
   "negatives": [
+    {
+      "version": "12.9.1-22",
+      "specs": [
+        "pins.mjs"
+      ],
+      "expect": "/packageManager pnpm@12\\.8\\.0: pnpm add tiny: rc=1[\\s\\S]*ERR_PNPM_UNSUPPORTED_RUNTIME/",
+      "why": "12.9.1-22 refuses every pin of another pnpm, also of the same major version"
+    },
+    {
+      "version": "12.9.1-22",
+      "specs": [
+        "lockfile.mjs"
+      ],
+      "expect": "a dependency that is also a peer is recorded as a peer",
+      "why": "pnpm 12.9.1 leaves out the peerDependencies of a package that lists the same dependency in dependencies"
+    },
+    {
+      "version": "12.9.1-22",
+      "specs": [
+        "pinned-registry.mjs"
+      ],
+      "expect": "--registry names the registry pnpm's pin resolves from",
+      "why": "pnpm 12.9.1 resolves its own pin from registry.npmjs.org whatever --registry says"
+    },
+    {
+      "version": "12.9.1-22",
+      "specs": [
+        "update-readers.mjs"
+      ],
+      "expect": "a reader saw fresh half there",
+      "why": "pnpm 12.9.1 fills a package new to node_modules in place"
+    },
     {
       "version": "12.9.1-22",
       "specs": [
@@ -101,6 +129,38 @@
       ],
       "expect": "root: in /root/one: pnpm -C /root/new add dep: a file under /node_modules is still there",
       "why": "12.9.1-22 takes / for the workspace and removes the packages in /node_modules"
+    },
+    {
+      "version": "12.9.1-23",
+      "specs": [
+        "trust-lockfile.mjs"
+      ],
+      "expect": "a plain install after one with --trust-lockfile checks the lockfile",
+      "why": "pnpm 12.9.1 calls a folder up to date after an install with --trust-lockfile, without checking its lockfile"
+    },
+    {
+      "version": "12.9.1-23",
+      "specs": [
+        "release-age.mjs"
+      ],
+      "expect": "carol: a command to install a fresh release",
+      "why": "12.9.1-23 only says to pin the version, which pnpm refuses for users whose config file sets minimumReleaseAge"
+    },
+    {
+      "version": "12.29.0-1",
+      "specs": [
+        "environment.mjs"
+      ],
+      "expect": "node-linker, the user sets pnpm_config_node_linker",
+      "why": "pnpm 12.29.0 reads PNPM_CONFIG_* first, so this package's preset beats the user's pnpm_config_* variable"
+    },
+    {
+      "version": "12.9.1-23",
+      "specs": [
+        "global-settings.mjs"
+      ],
+      "expect": "root: pnpm config get registry -g in a folder with a registry of its own",
+      "why": "pnpm 12.9.1 reads the current folder's workspace file for pnpm config get -g"
     }
   ]
 }

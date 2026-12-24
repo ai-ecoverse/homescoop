@@ -13,6 +13,9 @@ homescoop BB thread; new package — not Renovate-automerge until certified.
 credentials and its `/etc/passwd`. Root sees every user's processes; a user
 added with `kernel.users.add` sees its own.
 
+`ps -o lstart` and `uptime` show times in the time zone that `TZ` names (since
+4.0.8-6).
+
 ## Known limits
 
 `pidof -S ''` puts `\0` (a backslash and a zero) between PIDs, not a NUL byte,

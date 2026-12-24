@@ -2,12 +2,12 @@ name: wasi-quickjs
 builder: host
 reproducible: true
 # renovate: datasource=github-releases depName=quickjs-ng/quickjs extractVersion=^v(?<version>.*)$
-version: "0.18.0"
+version: "0.19.0"
 npm: "@ai-ecoverse/wasi-quickjs"
-summary: "QuickJS-NG 0.18.0, a small JavaScript interpreter, for slicc WASI preview1 (command qjs)"
+summary: "QuickJS-NG 0.19.0, a small JavaScript interpreter, for slicc WASI preview1 (command qjs)"
 source:
   url: "https://github.com/quickjs-ng/quickjs/archive/refs/tags/v{{version}}.tar.gz"
-  sha256: "28bcd89aa3683fd2a946537e5ce3f11cc46b5cbf3383c7561aaef3df5ff9f1dd"
+  sha256: "99e20b45dc75293abad3a795957de1a5302e16bdbc707c93550aaf20c9891baf"
 toolchain:
   wasi-sdk: "34.0"
   wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
@@ -44,7 +44,8 @@ about:
     no file argument qjs started its REPL on any stdin, so qjs < f.js and
     a pipe into qjs echoed the script into the line editor and never
     exited at end of input. qjs now runs stdin as a script when it is not
-    a terminal (and "-" as a file name reads stdin).
+    a terminal. "-" as a file name reads stdin in upstream itself since
+    0.19.0, and the patch uses its eval_stream().
     0003-qjs-a-256-KiB-JS-stack-limit-and-512-KiB-of-C-stack-on-WASI.patch:
     upstream's 1 MiB JS stack limit (inside 2 MiB of C stack) let deep
     recursion exhaust the wasm engine's own stack first in a browser's
@@ -80,6 +81,15 @@ about:
     levels of bracketed source, 85 nested function expressions, 330 to
     1,020 bound functions, 330 to 2,740 proxies, 1,260 levels of flat and
     1,820 of bjson.
+    0006-quickjs-count-calls-from-C-into-JavaScript-against-the-stack-limit-on-WASI.patch:
+    the same for recursion that goes through C and back into JavaScript: a
+    getter, valueOf, toPrimitive or new took so little linear memory per
+    level that endless recursion could end the process in Chromium at the
+    default 256 KiB limit, and toString, generators and replace callbacks
+    had about 6% left. JS_Call, JS_CallFree, JS_CallConstructorInternal and
+    async_func_resume reserve 112 to 192 bytes, and 0005's two reservations
+    for bound functions shrink to match. Plain recursion fits as many
+    levels as before.
     THIRD-PARTY-NOTICES.md has wasi-libc (wasi-sdk-34), homescoop's path
     lookup, musl, cloudlibc,
     compiler-rt's builtins and the Unicode data in libunicode-table.h.

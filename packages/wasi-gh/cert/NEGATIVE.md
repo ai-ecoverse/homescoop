@@ -108,3 +108,26 @@ when the test was stopped after 45 s. With `0004`, but a host that doesn't
 limit how long one call waits, it ends on heartbeats and is still running after
 25 s on a stream that sends nothing. With both, it ends after 3 s with status 8
 in either case.
+
+## 2.108.0-2: extensions run (`0005-wasip1-run-extensions.patch`)
+
+**Date:** 2026-12-24
+
+CI runs `extension.mjs` on the published 2.108.0-1 through `cert/meta.json`'s
+`negatives`. Installing and listing the two extensions works there, and the
+first `gh hello` exits 1:
+
+```text
+failed to run extension: fork/exec /home/exty/.local/share/gh/extensions/gh-hello/gh-hello: Not implemented on wasip1
+```
+
+2.102.0-4 fails with the same message.
+
+## 2.108.0-3: extensions get gh's token
+
+**Date:** 2026-12-24
+
+2.108.0-2 started an extension without `GH_TOKEN`, `GITHUB_TOKEN`,
+`GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`. CI runs `extension.mjs` on
+it: the rows for git, which gets none of them in either version, pass, and
+`gh hello: an extension gets the tokens of gh` fails with the four at `unset`.

@@ -1,9 +1,9 @@
 # `@ai-ecoverse/py-pillow`
 
-Pillow 13.0.0 for slicc WASIX CPython 3.15 (`cp315-wasix_wasm32`): JPEG, PNG (zlib) and FreeType text. Since the Python 3.15 flip (homescoop#761) this is `latest`; the cp314 builds stay on npm by exact version ([release notes](https://github.com/ai-ecoverse/homescoop/blob/main/docs/release-notes/python-3.15.md)).
+Pillow 13.0.0 for slicc WASIX CPython 3.15: JPEG, PNG (zlib) and FreeType text. Since the Python 3.15 flip (homescoop#761) this is `latest`; the cp314 builds stay on npm by exact version ([release notes](https://github.com/ai-ecoverse/homescoop/blob/main/docs/release-notes/python-3.15.md)). `pip check` accepts it; its wheel tag is `cp315-cp315-wasi_0_0_0_wasm32`.
 
 - **Side modules:**
-  - `_imaging`, with libjpeg-turbo 3.2.1 linked in statically; zlib comes from `python.wasm`;
+  - `_imaging`, with libjpeg-turbo 3.2.2 linked in statically; zlib comes from `python.wasm`;
   - `_imagingft`, with FreeType 2.15.0 linked in statically;
   - `_imagingmath` and `_imagingmorph`.
   There's no `_imagingtk` (no Tk on WASIX), `_imagingcms`, `_webp` or `_avif`.
