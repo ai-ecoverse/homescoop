@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-quickjs",
-  "version": "0.19.0-1",
+  "version": "0.19.0-2",
   "description": "QuickJS-NG, a small JavaScript interpreter (qjs).",
   "license": "MIT",
   "engines": {
