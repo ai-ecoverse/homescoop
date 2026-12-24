@@ -96,7 +96,7 @@ test('the audit lists what the notes name under the known vulnerabilities, unles
   assert.deepEqual(got.unchecked, []);
   const outside = await auditAdvisories([{ owner: 'b', dep: 'b', version: '1.0.0' }], { config: { ecosystems: {}, none: { b: 'no database knows it' }, components: {} }, net: { batch: async () => [], vuln: async () => null, debian: async () => ({}) }, later: () => ['1.1.0'], patched: () => new Set(), notes: async () => ({ found: [{ id: 'GHSA-cccc-cccc-cccc', fix: '1.1.0', text: '' }], problem: 'x' }) });
   assert.deepEqual([outside.security.length, outside.unchecked.length], [1, 1], 'also for a component that no database knows');
-  assert.deepEqual(got.security, [{ name: 'a (a)', problem: '1.0.0 has CVE-2026-1001 (fixed in 1.1.0); GHSA-bbbb-bbbb-bbbb (fixed in 1.2.0); 1.2.0 says that it fixes security problems, without a number' }]);
+  assert.deepEqual(got.security, [{ name: 'a (a)', problem: '1.0.0 has CVE-2026-1001 (fixed in 1.1.0, we would move to 1.2.0); GHSA-bbbb-bbbb-bbbb (fixed in 1.2.0); 1.2.0 says that it fixes security problems, without a number' }]);
   assert.equal((await run(async () => ({ found: [], silent: ['1.1.0', '1.2.0'] }))).security[0].problem, '1.0.0 is behind: 1.1.0, 1.2.0 say that they fix security problems, without a number');
   const accepted = [{ package: 'a', component: 'a', version: '1.0.0', advisories: ['CVE-2026-1001', 'GHSA-bbbb-bbbb-bbbb', '1.2.0 without a number'], reason: '' }];
   const clean = await run(async () => ({ found, silent: ['1.2.0'] }), { accepted });
