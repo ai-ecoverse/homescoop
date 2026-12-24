@@ -89,6 +89,9 @@ same RPC as the dylib bridge, carried over a pipe:
 `packages/wasi-cargo/make-proc-macro-fixture.sh` builds the offline acceptance workspace:
 serde/serde_json, thiserror, clap derive, and a panicking derive.
 
+Rust 1.100 has an experiment of its own for this, `-Zwasm-proc-macros`; ours
+works without that flag.
+
 Only a compiler that itself runs on WASI accepts `--crate-type proc-macro` for
 a WASI target. Other hosts refuse it, as upstream does, so bootstrap's
 `-Zdual-proc-macros` doesn't try to build rustc's own proc macros for wasm.

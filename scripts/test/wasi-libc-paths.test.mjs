@@ -128,3 +128,14 @@ test('only the packages that call wasi-libc-paths.sh rebuild when it or its C fi
   assert.ok(users.includes('wasi-ripgrep'));
   assert.doesNotMatch(readFileSync(join(scripts, 'build-common.sh'), 'utf8'), /wasi-libc-paths/);
 });
+
+test('a package that ships the --for-programs library compares it with the stock one in its build, and rebuilds when the check changes', () => {
+  const ships = readdirSync(join(root, 'packages')).filter((p) => existsSync(join(root, 'packages', p, 'build.sh')) && / --for-programs$/m.test(readFileSync(join(root, 'packages', p, 'build.sh'), 'utf8')));
+  assert.deepEqual(ships, ['wasi-rustc']);
+  for (const name of ships) {
+    const build = readFileSync(join(root, 'packages', name, 'build.sh'), 'utf8');
+    assert.ok(build.indexOf('scripts/wasi-libc-paths-check.mjs') > build.indexOf(' --for-programs'), `${name}: the check runs after the library is built`);
+    const recipe = readFileSync(join(root, 'packages', name, 'recipe.yaml'), 'utf8');
+    for (const input of ['wasi-libc-paths.c', 'wasi-libc-paths-check.mjs', 'wasi-libc-paths-probe.c']) assert.ok(recipe.includes(`\n  - scripts/${input}\n`), `${name}: ${input}`);
+  }
+});

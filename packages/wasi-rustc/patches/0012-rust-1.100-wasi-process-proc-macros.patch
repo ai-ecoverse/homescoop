@@ -77,18 +77,31 @@ index 2207724..a086d37 100644
          (CrateType::Executable, _, _) if sess.is_wasi_reactor() => LinkOutputKind::WasiReactorExe,
          (CrateType::Executable, false, RelocModel::Pic | RelocModel::Pie) => {
 diff --git a/compiler/rustc_interface/src/passes.rs b/compiler/rustc_interface/src/passes.rs
-index da0ebce..1971160 100644
+index da0ebce..569b564 100644
 --- a/compiler/rustc_interface/src/passes.rs
 +++ b/compiler/rustc_interface/src/passes.rs
-@@ -291,7 +291,11 @@ fn configure_and_expand(
+@@ -278,7 +278,15 @@ fn configure_and_expand(
+         }
+     }
+ 
+-    if is_proc_macro_crate && sess.target.is_like_wasm && !sess.opts.unstable_opts.wasm_proc_macros
++    // A WASI-hosted compiler builds and runs WASI proc macros as processes
++    // (`proc_macro::bridge::process`), without `-Zwasm-proc-macros`. A panic
++    // ends the macro's process, not the compiler.
++    let process_proc_macro =
++        cfg!(target_os = "wasi") && sess.target.os == rustc_target::spec::Os::Wasi;
++    if is_proc_macro_crate
++        && sess.target.is_like_wasm
++        && !sess.opts.unstable_opts.wasm_proc_macros
++        && !process_proc_macro
+     {
+         sess.dcx().emit_err(diagnostics::UnstableWasmProcMacro);
+     }
+@@ -291,7 +299,7 @@ fn configure_and_expand(
          sess.dcx().emit_err(diagnostics::CannotSanitizeProcMacro);
      }
  
 -    if is_proc_macro_crate && !sess.panic_strategy().unwinds() {
-+    // A WASI-hosted compiler runs WASI proc macros as processes: a panic
-+    // ends the macro's process, not the compiler.
-+    let process_proc_macro =
-+        cfg!(target_os = "wasi") && sess.target.os == rustc_target::spec::Os::Wasi;
 +    if is_proc_macro_crate && !sess.panic_strategy().unwinds() && !process_proc_macro {
          sess.dcx().emit_warn(diagnostics::ProcMacroCratePanicAbort);
      }
@@ -303,7 +316,7 @@ index 0761549..0a6edbe 100644
  #[allow(unsafe_code)]
  mod symbol;
  
-diff --git seq/library/proc_macro/src/bridge/process.rs seq/library/proc_macro/src/bridge/process.rs
+diff --git b/library/proc_macro/src/bridge/process.rs b/library/proc_macro/src/bridge/process.rs
 new file mode 100644
 index 0000000..452c2ae
 --- /dev/null

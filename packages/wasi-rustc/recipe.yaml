@@ -18,6 +18,8 @@ toolchain:
 inputs:
   - scripts/wasm-refresh-malloc.c
   - scripts/wasi-libc-paths.c
+  - scripts/wasi-libc-paths-check.mjs
+  - scripts/wasi-libc-paths-probe.c
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 192MiB
@@ -54,3 +56,7 @@ about:
     rules hold only where the host grants / and, after it, the working
     directory, as slicc does; elsewhere a program behaves as upstream's.
     0013 (std's current_dir from $PWD, unchecked) is gone.
+    1.100.1-1: Rust 1.100.1 with wasi-llvm 22.1.8. Compiled programs no
+    longer lose a first chdir to an absolute folder (homescoop#3202);
+    scripts/wasi-libc-paths-check.mjs compares their libc with the stock one
+    in every build.

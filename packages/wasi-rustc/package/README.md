@@ -26,7 +26,8 @@ the recipe, against `@ai-ecoverse/wasi-llvm` 22.1.8 and wasi-sdk 34.
 In SLICC, a program built with 1.98.1-12 or later treats `/name` and `name` as
 two different files, as on Linux, and `std::env::current_dir()` is the folder it
 runs in. Programs built with an older version still open `name` in the working
-directory for `/name`, so build them again.
+directory for `/name`, so build them again. Do the same with programs built with
+1.98.1-12: they can lose their first change to an absolute folder (homescoop#3202).
 
 If you ship the program as a command of a package, give that command
 `"preopenRoot": true` in its `package.json`. Without it SLICC doesn't grant `/`,
