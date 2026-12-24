@@ -22,16 +22,16 @@
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-13",
     "@ai-ecoverse/wasm-coreutils@9.12.0-4",
-    "@ai-ecoverse/wasix-python@3.15.3-8",
-    "@ai-ecoverse/py-numpy@2.5.4-6",
-    "@ai-ecoverse/py-scipy@1.18.1-4",
-    "@ai-ecoverse/py-contourpy@1.4.0-13",
-    "@ai-ecoverse/py-kiwisolver@1.5.1-13",
+    "@ai-ecoverse/wasix-python@3.15.3-9",
+    "@ai-ecoverse/py-numpy@2.5.4-7",
+    "@ai-ecoverse/py-scipy@1.18.1-5",
+    "@ai-ecoverse/py-contourpy@1.4.0-14",
+    "@ai-ecoverse/py-kiwisolver@1.5.1-14",
     "@ai-ecoverse/py-pillow@13.0.0-5",
     "@ai-ecoverse/py-cycler@0.12.1-11",
     "@ai-ecoverse/py-python-dateutil@2.9.0-post0.5",
     "@ai-ecoverse/py-six@1.17.0-5",
-    "@ai-ecoverse/py-pandas@3.0.6-7"
+    "@ai-ecoverse/py-pandas@3.0.6-8"
   ],
   "needsTarballScripts": [
     "packages/py-matplotlib/test/fonttools-tarball.mjs",
@@ -63,7 +63,7 @@
     "3.11.2-18 (homescoop#2848): built from the sdist again, no repack.from: FreeType 2.14.3 -> 2.15.0 (CVE-2026-50811, CVE-2026-95512) by freetype-2.15.0-wrap.patch, wasix-sysroot 2025.9.30-48, and py-pillow >=13.0.0-5 <13.0.1, which has FreeType 2.15.0 too. Every earlier spec runs on this build, on wasix-python 3.15.3-8",
     "cert/libraries.mjs: matplotlib.ft2font reports the FreeType recipe.yaml pins, built as matplotlib's own ('local'). 3.11.2-17: 2.14.3 (negatives)",
     "cert/pip-check.mjs (homescoop#2605): `pip check` says nothing about matplotlib or pillow and finds no broken requirement: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 3.11.2-17 is tagged wasix_wasm32: 'matplotlib 3.11.2 is not supported on this platform' (negatives). The spec logs the other py-* that still have the old tag",
-    "cert-only on 3.11.2-18 (homescoop#2605): py-pandas comes from npm (needsInstall 3.0.6-7), since 3.0.6-8 is built from source and no longer a repack of this checkout (was needsRepack)"
+    "cert-only on 3.11.2-18 (homescoop#2605): the cert installs wasix-python 3.15.3-9, numpy 2.5.4-7, scipy 1.18.1-5, pandas 3.0.6-8, contourpy 1.4.0-14 and kiwisolver 1.5.1-14 from npm, all with the tag pip computes. cert/pip-check.mjs now wants exit 0 and 'No broken requirements found.' with the whole set installed. py-pandas is in needsInstall, not needsRepack, since 3.0.6-8 is built from source"
   ],
   "patches": {
     "freetype-2.15.0-wrap.patch": "moves matplotlib's FreeType subproject from 2.14.3 to 2.15.0 (CVE-2026-50811, CVE-2026-95512); cert/libraries.mjs. matplotlib's own two FreeType patches apply unchanged"

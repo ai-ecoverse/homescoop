@@ -32,7 +32,8 @@
     "licence (homescoop#1750, cert/licence.mjs): the tarball ships upstream NOTICE.md (qpdf's copyright, the Rijndael public-domain note, and sphlib 3.0's Projet RNRT SAPHIR copyright with its MIT permission notice), package.json files[] lists it, LICENSE is the Apache License 2.0, and THIRD-PARTY-NOTICES.md carries libqpdf/sha2.c's sphlib notice and libqpdf/MD5_native.cc's RSA Data Security MD5 notice. The published 12.4.2-9 fails it (NEGATIVE.md)",
     "SOURCE_DATE_EPOCH (12.4.3, homescoop#2517, cert/source-date-epoch.mjs): with SOURCE_DATE_EPOCH=1700000000, qpdf --empty writes the same bytes a second later and under another output name, the same bytes as --deterministic-id; unset or empty, the /ID still comes from the clock; SOURCE_DATE_EPOCH=soon is rc 2, 'invalid value for SOURCE_DATE_EPOCH: soon', with an empty output file left as upstream leaves it; --add-attachment's default /CreationDate and /ModDate are D:20231114221320Z. The published 12.4.2-10 fails it (NEGATIVE.md)",
     "toolchain (homescoop#1354, scripts/test/qpdf-toolchain.test.mjs, build.sh): qpdf builds with the patched emscripten 6.0.9 tree (scripts/emscripten-tree.sh), whose LLVM has fd76c9bdf103 (CFG Stackify iterates a MapVector); build.sh prints qpdf-toolchain: PASS only when emcc is the tree's and reports 6.0.9. On emsdk 4.0.23, QPDF.cc compiled 32 times gave two objects (15 and 17); on the tree, one (32 of 32)",
-    "cert/zlib.mjs (12.4.3-2, homescoop#2810): qpdf.wasm and zlib-flate.wasm link the wasm-zlib that recipe.yaml pins, and THIRD-PARTY-NOTICES.md names it; zlib-flate reads stored, fixed and dynamic blocks and a 512-byte window from Node's zlib for empty, text and random data, and Node reads zlib-flate's levels 1, 6 and 9 for text and random data. NEGATIVE: 12.4.3-1 links zlib 1.3.1"
+    "cert/zlib.mjs (12.4.3-2, homescoop#2810): qpdf.wasm and zlib-flate.wasm link the wasm-zlib that recipe.yaml pins, and THIRD-PARTY-NOTICES.md names it; zlib-flate reads stored, fixed and dynamic blocks and a 512-byte window from Node's zlib for empty, text and random data, and Node reads zlib-flate's levels 1, 6 and 9 for text and random data. NEGATIVE: 12.4.3-1 links zlib 1.3.1",
+    "cert/jpeg.mjs (12.4.3-3): qpdf.wasm links the wasm-libjpeg-turbo that recipe.yaml pins, and THIRD-PARTY-NOTICES.md names it; --decode-level=all decodes a baseline, a progressive, a restart-marker and a gray JPEG, every pixel away from a colour edge within 6. NEGATIVE: 12.4.3-2 links libjpeg-turbo 3.1.2"
   ],
   "users": "enforce",
   "negatives": [
@@ -43,6 +44,14 @@
       ],
       "expect": "bin/qpdf.wasm links the pinned zlib",
       "why": "links zlib 1.3.1"
+    },
+    {
+      "version": "12.4.3-2",
+      "specs": [
+        "jpeg.mjs"
+      ],
+      "expect": "bin/qpdf.wasm links the pinned libjpeg-turbo",
+      "why": "links libjpeg-turbo 3.1.2"
     }
   ]
 }

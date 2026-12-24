@@ -7,6 +7,12 @@ inputs:
   - packages/imagemagick/cert/**
   - packages/imagemagick/*.patch
   - packages/imagemagick/type-slicc.xml
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 # renovate: datasource=github-releases depName=ImageMagick/ImageMagick versioning=loose
 version: "7.1.2-38"
 npm: "@ai-ecoverse/wasm-imagemagick-heif"
@@ -22,16 +28,16 @@ sources:
 dependencies:
   build:
     - "@ai-ecoverse/wasm-zlib@1.4.0-1"
-    - "@ai-ecoverse/wasm-libjpeg-turbo@3.1.2-4"
-    - "@ai-ecoverse/wasm-libpng@1.6.59-4"
-    - "@ai-ecoverse/wasm-lcms2@2.19.1-4"
-    - "@ai-ecoverse/wasm-libtiff@4.7.2-4"
+    - "@ai-ecoverse/wasm-libjpeg-turbo@3.2.1-1"
+    - "@ai-ecoverse/wasm-libpng@1.6.59-5"
+    - "@ai-ecoverse/wasm-lcms2@2.20.0-1"
+    - "@ai-ecoverse/wasm-libtiff@4.7.2-5"
     - "@ai-ecoverse/wasm-libwebp@1.6.0-4"
     - "@ai-ecoverse/wasm-openjpeg@2.5.4-3"
-    - "@ai-ecoverse/wasm-freetype@2.13.3-4"
+    - "@ai-ecoverse/wasm-freetype@2.15.0-1"
     - "@ai-ecoverse/wasm-libxml2@2.15.4-3"
-    - "@ai-ecoverse/wasm-libiconv@1.19.0-3"
-    - "@ai-ecoverse/wasm-libheif@1.23.6-8"
+    - "@ai-ecoverse/wasm-libiconv@1.19.1-1"
+    - "@ai-ecoverse/wasm-libheif@1.23.7-4"
   host: []
   run: []
 about:
@@ -105,3 +111,5 @@ about:
     empty).
     7.1.2-38-3: as wasm-imagemagick, wasm-openjpeg 2.5.4-3 with its three
     fixes, and wasm-zlib 1.4.0-1.
+    7.1.2-38-4: the libraries and the toolchain of wasm-imagemagick
+    7.1.2-38-4, and wasm-libheif 1.23.7-4 with dav1d 1.5.5.

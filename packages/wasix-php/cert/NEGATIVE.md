@@ -1,8 +1,26 @@
-# Negative proof (wasix-php 8.5.13-3)
+# Negative proof (wasix-php 8.5.14-1)
 
-**Date:** 2026-12-22
+**Date:** 2026-12-23
+
+## 8.5.14-1: pcntl_exec's environment (#2991) and the new stack checks
+
+`cert/meta.json`'s `negatives` runs the published
+`@ai-ecoverse/wasix-php@8.5.13-3` against three specs in the `cert` job:
+
+- `cert/process.mjs` fails at `pcntl_exec: the new program's environment`. PHP
+  starts with `PHP_CERT_CHANGE=old` and `PHP_CERT_GONE=secret`, changes the
+  first and removes the second with `putenv`, and the shell still prints
+  `[old] [] [secret] [kept]`. The rows with a third argument, `shell_exec` and
+  `proc_open` pass on 8.5.13-3 too.
+- `cert/sqlite.mjs` fails at `FTS5 has upstream's fixes`: `typeof()` of an FTS5
+  table's own column is `integer`, as in SQLite 3.55.0 without
+  `packages/sqlite3/fts5-cve-fixes.patch`.
+- `cert/stack.mjs` fails at the first `mb_convert_encoding` row with 5000
+  levels: PHP 8.5.13 has no stack check there, so there is no Error to catch.
 
 ## 8.5.13-3: the current base libraries (#2848, #2810)
+
+(Recorded for 8.5.13-3 on 2026-12-22.)
 
 `cert/meta.json`'s `negatives` runs the published
 `@ai-ecoverse/wasix-php@8.5.13-2` against `cert/libraries.mjs` in the `cert`

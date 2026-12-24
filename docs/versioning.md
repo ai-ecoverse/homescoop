@@ -201,6 +201,15 @@ py-python-dateutil's `"@ai-ecoverse/py-six": ">=1.17.0-3 <1.17.1"`
 (#625, with the #211 wave for the rest), so a newer release of a dependency
 doesn't nest an old copy under each dependent.
 
+**numpy: the same series.** A py-\* may take `@ai-ecoverse/py-numpy`, in
+`dependencies`, as `pythonSeries("2.5.4-1")`: 2.5.4-1 and every later 2.5.x,
+not 2.6. With the patch-line range, numpy 2.5.5 would nest a 2.5.4 under
+contourpy, scipy, pandas and matplotlib until each is released again. numpy
+keeps its C API and ABI within a minor release, so a numpy fix release needs
+no new build of them; its own cert runs with them installed.
+`scripts/test/numpy-series.test.mjs` fails when a package leaves out the
+py-numpy of the checkout.
+
 **Time zone data: py-tzdata's series** ([#2848](https://github.com/ai-ecoverse/homescoop/issues/2848)).
 A patch-line range would hold every user of a py-\* on old time zones until
 that py-\* is released again: py-pandas took py-tzdata as

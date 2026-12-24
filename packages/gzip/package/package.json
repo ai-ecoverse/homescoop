@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-gzip",
-  "version": "1.15.0-6",
+  "version": "1.15.0-7",
   "description": "GNU gzip: gzip, gunzip and zcat.",
   "license": "GPL-3.0-or-later",
   "repository": {

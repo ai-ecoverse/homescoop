@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-gh",
-  "version": "2.108.0-1",
+  "version": "2.108.0-2",
   "description": "The GitHub CLI: gh, to work with GitHub repositories, issues and pull requests.",
   "license": "MIT",
   "repository": {
@@ -38,7 +38,8 @@
       "0001-wasip1-slicc-host.patch",
       "0002-wasip1-gh-browser.patch",
       "0003-wasip1-slim-for-dynamic-workers.patch",
-      "0004-wasip1-http-timeouts.patch"
+      "0004-wasip1-http-timeouts.patch",
+      "0005-wasip1-run-extensions.patch"
     ]
   },
   "slicc": {

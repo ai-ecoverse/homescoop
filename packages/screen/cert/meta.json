@@ -1,29 +1,83 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.69.0",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.208.0",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-17",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-5"
+    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19"
+  ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+      "why": "screen needs nothing newer than 5.0.1-16 did; wasm-bash 5.3.0-25 needs 1.130.2",
+      "specs": [
+        "checklist.mjs",
+        "reattach.mjs",
+        "detach.mjs",
+        "users.mjs"
+      ]
+    }
   ],
   "ci": [
-    "node packages/screen/test/serial.mjs --tarball .homescoop-out/package.tgz"
+    "node packages/screen/test/serial.mjs --tarball .homescoop-out/package.tgz",
+    "node packages/screen/test/update.mjs --tarball .homescoop-out/package.tgz"
   ],
   "checklist": [
-    "screen -v: 'Screen version 5.0.1 (build on 2025-05-15 15:05:28)', the pinned source.epoch (5.0.1-11, #497; up to -10 the build day, so no two builds had the same bytes)",
-    "screen -ls with no sessions: 'No Sockets found in /root/.screen.', rc 1",
-    "screen -dmS hs sleep 30: rc 0; -ls lists <pid>.hs, '1 Socket'; -S hs -X quit rc 0; -ls empty again",
-    "window fork + exec keeps the pid (slicc-kernel#176): the window's $PPID is the screen server from -ls, and /proc/<its pid> is the program",
-    "pty: screen bash --norc -i, alternate screen, echo in-$((6*7)) → in-42, exit → '[screen is terminating]', status 0",
-    "reattach from a second terminal (homescoop#162, slicc-kernel 1.35.1 / #210): detach in terminal A; terminal B's /dev/ttyN is visible from inside the session; screen -r attaches ($STY set), the window still shows A's output, a command runs, '[screen is terminating]', no session left",
+    "cert/checklist.mjs, as root and as cone: screen -v is 'Screen version 5.0.4 (build on 2026-12-21 20:56:00)', the pinned source.epoch (#497)",
+    "cert/checklist.mjs: screen -ls with no sessions: 'No Sockets found in <home>/.screen.', rc 1; screen -dmS hs sleep 30: rc 0; -ls lists <pid>.hs, '1 Socket'; -S hs -X quit rc 0; -ls empty again",
+    "cert/checklist.mjs: window fork + exec keeps the pid (slicc-kernel#176): the window's $PPID is the screen server from -ls, and /proc/<its pid> is the program; on a pty, screen bash --norc -i uses the alternate screen, echo in-$((6*7)) → in-42, exit → '[screen is terminating]', status 0",
+    "cert/reattach.mjs (homescoop#162), as root and as cone: detach in terminal A; terminal B's /dev/ttyN is visible from inside the session; screen -r attaches ($STY set), the window still shows A's output, a command runs, '[screen is terminating]', no session left",
+    "cert/detach.mjs (5.0.4-1), as root and as cone: screen -d, screen -D and screen -d -r take a session away from another terminal, which says '[remote detached from <pid>.far]'",
+    "cert/unicode.mjs (5.0.4-1), as root and as cone: letters with combining accents, a wide character and an emoji in a UTF-8 window reach the terminal as they are",
+    "cert/clipboard.mjs (5.0.4-1), as root and as cone: a program in a window can set the terminal's clipboard (OSC 52); as upstream, screen sends a window's last copy again on the way back to that window",
+    "cert/multiuser.mjs (5.0.4-1): cone turns multiuser on and its home and socket directory stay 700; dan's -ls, -X and -x each get 'Must run suid root for multiuser support.', rc 1, and the session goes on; root's -X changes nothing before acladd root and works after it; multiuser off and quit work",
+    "cert/auth.mjs (5.0.4-1, homescoop#2865), as root and as cone: screen -P is refused, rc 1, and starts nothing; -X auth on and auth on in the command line (C-a :) say 'This screen can't check passwords, so authentication stays off.' (-X: rc 1); auth on through -X eval or in ~/.screenrc turns nothing on; after each, screen -r opens the session without a password; auth off is still rc 0",
+    "cert/query.mjs (homescoop#662), as root and as cone: screen -Q windows lists the windows of an attached session and, as upstream, nothing on a detached one; -Q windows '%n %t|' and -Q title answer in both cases",
+    "cert/stuff-log.mjs (homescoop#1485), as root and as cone: screen -L -Logfile F -dmS L bash --norc; -X stuff 'echo logged-$((6*7))\\n' runs it in the window; -X hardcopy H and the -L log both hold a logged-42 line after -X quit and are 644, owned by the user",
     "users (users enforce, 5.0.1-10): screen links the slicc credentials and keeps each user's sockets in ~/.screen (700; the package no longer sets SCREENDIR=/tmp/screens). scoop-a starts a session first, then cone starts one too (rc 0); each -ls lists only its own; scoop-a gets 'Permission denied' on cone's ~/.screen, and its -X quit, -r and -x of cone's session find nothing, and the same for cone towards scoop-a; each quits its own. 5.0.1-9: whoever starts first owns /tmp/screens (700), and the other user's -dmS fails silently (NEGATIVE.md)",
-    "cert/query.mjs (5.0.1-14, homescoop#662): on a detached session with a second window, screen -Q windows prints nothing, -Q windows '%n %t|' prints '0 bash|1 two|' and -Q title 'two'. Native screen 5.0.1 (built from the same tarball on macOS) prints the same three lines: with no display, ShowWindows(-1) lists nothing. This is upstream behaviour, and the README says so",
-    "cert/docs.mjs (5.0.1-16, homescoop#1600): the tarball's README is the committed package/README.md and has a ## <version> section; there is no recipe-root packages/screen/README.md and build.sh copies no README (it fails if one comes back). 5.0.1-15's tarball README is the old recipe-root copy, with no ## 5.0.1-15 section (NEGATIVE.md). homescoop#1661: recipe.yaml notes say the package no longer sets SCREENDIR and reattach needs slicc-kernel >= 1.35.1; main's notes before #1661 ('package sets SCREENDIR=/tmp/screens', 'fails until slicc-kernel#192') fail it (NEGATIVE.md)",
-    "cert/stuff-log.mjs (5.0.1-16, homescoop#1485): screen -L -Logfile F -dmS L bash --norc; -X stuff 'echo logged-$((6*7))\\n' runs it in the window; -X hardcopy H and the -L log both hold a logged-42 line after -X quit. Coverage: 5.0.1-15 passes too; the prove-negative tarball (empty wasm) fails it",
-    "test/serial.mjs (the ci command, device access step 3d): sudo screen /dev/ttyUSB0 115200 on createNodeKernel({ users: 'enforce', devices }) with a loopback hook and kernel.devices.add({ path: 'ttyUSB0', group: 'dialout', mode: 0o640 }), the root package.json's slicc-kernel: the window opens the node O_RDWR as uid 0, a configure at 115200 reaches the hook, typed screen-loop\\r comes back through the loopback and is all the port got, C-a k y kills the window and ends screen ('screen is terminating'), rc 0, and the node is closed"
+    "cert/docs.mjs (5.0.1-16, homescoop#1600): the tarball's README is the committed package/README.md and names the screen version; there is no recipe-root packages/screen/README.md and build.sh copies no README (it fails if one comes back). 5.0.1-15's tarball README is the old recipe-root copy, with no ## 5.0.1-15 section (NEGATIVE.md). homescoop#1661: recipe.yaml notes say the package no longer sets SCREENDIR and reattach needs slicc-kernel >= 1.35.1; main's notes before #1661 ('package sets SCREENDIR=/tmp/screens', 'fails until slicc-kernel#192') fail it (NEGATIVE.md)",
+    "test/serial.mjs (the ci command, device access step 3d): sudo screen /dev/ttyUSB0 115200 on createNodeKernel({ users: 'enforce', devices }) with a loopback hook and kernel.devices.add({ path: 'ttyUSB0', group: 'dialout', mode: 0o640 }), the root package.json's slicc-kernel: the window opens the node O_RDWR as uid 0, a configure at 115200 reaches the hook, typed screen-loop\\r comes back through the loopback and is all the port got, C-a k y kills the window and ends screen ('screen is terminating'), rc 0, and the node is closed",
+    "test/update.mjs (a ci command), as root and as cone: sessions of the published 5.0.1-16, one detached and one attached in a terminal, go on after the package is replaced in place: 5.0.4 lists both, opens a new window in the old session, reattaches it with its earlier output, reaches the attached one with -X, starts a new session beside them and quits all three"
   ],
-  "users": "enforce"
+  "users": "enforce",
+  "negatives": [
+    {
+      "version": "5.0.1-16",
+      "specs": [
+        "detach.mjs"
+      ],
+      "expect": "root: screen -d far detaches the session in the other terminal",
+      "why": "fixed in screen 5.0.2"
+    },
+    {
+      "version": "5.0.1-16",
+      "specs": [
+        "unicode.mjs"
+      ],
+      "expect": "root: letters with combining accents, a wide character and an emoji reach the terminal as they are",
+      "why": "fixed in screen 5.0.2"
+    },
+    {
+      "version": "5.0.1-16",
+      "specs": [
+        "clipboard.mjs"
+      ],
+      "expect": "root: a program in a window can set the terminal's clipboard",
+      "why": "new in screen 5.0.4"
+    },
+    {
+      "version": "5.0.1-16",
+      "specs": [
+        "auth.mjs"
+      ],
+      "expect": "root: screen -P is refused and starts nothing",
+      "why": "5.0.1-16 turns authentication on, and no password is accepted (homescoop#2865)"
+    }
+  ],
+  "patches": {
+    "no-auth.patch": "auth.mjs: this build has no PAM, no shadow passwords and no password check in the kernel, so screen refuses to turn authentication on; 5.0.1-16 turns it on and no password is accepted (NEGATIVE.md)"
+  }
 }

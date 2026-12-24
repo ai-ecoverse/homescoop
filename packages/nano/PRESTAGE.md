@@ -1,4 +1,4 @@
-# wasm-nano 8.7.1-1
+# wasm-nano 9.4
 
 Emscripten + static `libncursesw` (fallbacks: xterm-256color,xterm,vt100,dumb).
 Same curses ABI as wasm-less. Interactive — certify in the **browser** harness.

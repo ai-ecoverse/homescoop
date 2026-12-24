@@ -47,6 +47,9 @@ older kernels said a just-created link was 0:0, so the chgrp failed, rc 23),
 and the destination's top directory keeps the source's mtime (1.36.0-1.73.2
 did not, so a second `rsync -a -i` itemized `.d..t...... ./`).
 
+Since 3.5.2-3 the times in `--list-only`, `--out-format=%M` and log files are in the
+time zone that `TZ` names. Older versions use the browser's zone.
+
 ## Signals
 
 SIGINT, SIGTERM and SIGHUP (Ctrl-C, `kill`, `timeout`) end rsync with exit
