@@ -975,6 +975,10 @@
       "url": "https://www.php.net/ChangeLog-8.php",
       "heading": "<h3>Version (\\d+\\.\\d+\\.\\d+)</h3>"
     },
+    "python-dateutil": {
+      "url": "https://raw.githubusercontent.com/dateutil/dateutil/master/NEWS",
+      "heading": "^Version (\\d+\\.\\d+\\.\\d+(?:\\.post\\d+)?)"
+    },
     "python-version": {
       "only": "^\\d+\\.\\d+\\.\\d+$",
       "url": "https://docs.python.org/3.15/whatsnew/changelog.html",
