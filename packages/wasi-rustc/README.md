@@ -44,7 +44,7 @@ configures an in-tree LLVM for the WASI host. `patches/0005-*` through
 `0009-*` port the in-tree LLVM 23 to the threaded WASI host; wasi-llvm carries
 the same guards for 22.
 `patches/0010-*` replaces `libloading` with a load error on WASI, which has no
-`dlopen`: codegen-backend dylibs and libEnzyme do not load.
+`dlopen`: codegen-backend dylibs, libEnzyme and libRustOffload do not load.
 `patches/0011-*` skips rustc's output-writeable check on WASI: preview1 has no
 permission bits, so std reports every existing file as read-only.
 `rustc.wasm` itself links through wasi-sdk `clang++` with
