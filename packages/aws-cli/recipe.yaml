@@ -11,7 +11,7 @@ npm: "@ai-ecoverse/aws-cli"
 summary: "The AWS Command Line Interface v2: aws, to manage AWS services from slicc."
 source:
   url: "https://awscli.amazonaws.com/awscli-{{version}}.tar.gz"
-  sha256: "939b52e311386ed89ad24f099845d95c7ce00736461cd3ef6b7740a1b74d443d"
+  sha256: "e280f6203093eda8459475c3ade64bece502b6e4036c34444a92d7b74e8860bf"
 sources:
   colorama:
     url: "https://files.pythonhosted.org/packages/py2.py3/c/colorama/colorama-0.4.6-py2.py3-none-any.whl"
