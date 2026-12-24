@@ -222,6 +222,12 @@ against ours (name, version, licence, exports, types); `distros.json` against
 its pin; each image against its recipe's pin and its `distros.json` entry (size
 and sha256). Then it writes:
 
+When `packages/slicc-alpine/updates.json` or `packages/slicc-debian/updates.json`
+exists, that package installs the distribution's newer packages in unkernel's
+image. The updates belong to one image: when a bump brings another, the refresh
+and the build stop and name the file. Remove it if the new image has those
+updates, or pin the ones the new image needs.
+
 - wasm-unkernel: `homescoop.source` (`unkernel@<version>`), `homescoop.integrity`
   (the recipe's `source.integrity`) and `slicc.unkernel` (`{ abi, base, release }`
   from `distros.json`) in `package.json`; the README's `unkernel@<version>` and
@@ -633,6 +639,19 @@ packages, and asks OSV about each.
   the advisory counts only if the wasm has one of them.
 - wasi-dig and wasix-websocat have their `Cargo.lock` here, so they are under "Rust crates" above.
 - **To accept one**, use the crate or module as `component`.
+
+**Linux systems inside our packages.** slicc-debian, slicc-alpine and others carry a whole Linux
+with its own packages. They have a section of their own, with one line for each image
+(`scripts/guest-images.mjs`, and `guests` in `scripts/advisory-sources.json`).
+
+- The line gives the number of CVEs that the distribution has already fixed, by source package,
+  and only the number of those without a fix. What Debian rates unimportant isn't counted.
+- The packages come from the table in the published package's notices (`table` is the column with
+  the source package), or from `packages`: a pattern for each version, in the notices or in the
+  recipe (`recipe`).
+- For the kernel it compares only the version with the newest one of its series.
+- `offline` marks an image without a network. Its line doesn't keep the issue open or the job red.
+- `unread` gives the reason why an image isn't checked.
 
 **Two issues.** The audit's own issue lists only what someone can do today. It closes when that is
 empty, and only its entries make the job red. What no release fixes yet is in "Known problems without

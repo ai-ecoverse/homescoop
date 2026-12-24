@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-xxd",
-  "version": "9.2.1536-2",
+  "version": "9.2.1539-1",
   "description": "xxd, which makes a hex dump of a file or turns one back into binary.",
   "license": "Vim",
   "repository": {
@@ -28,7 +28,7 @@
   },
   "homescoop": {
     "recipe": "xxd",
-    "upstream": "9.2.1536"
+    "upstream": "9.2.1539"
   },
   "slicc": {
     "abi": "emscripten",
