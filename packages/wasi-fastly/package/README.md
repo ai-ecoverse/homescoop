@@ -35,6 +35,17 @@ over 62 MiB.
 
 Apache-2.0; see `LICENSE` and `THIRD-PARTY-NOTICES.md`.
 
+## Moving from 17 to 18
+
+Only the `fastly ai-runtime-control` commands change:
+
+- **`key rotate` without `--expires-at` gives a key that never expires**, even
+  if the old key had an expiry date. 17 refused to run without the option.
+- `key list` and `session list` no longer have `--limit`. They always list
+  everything.
+- The tables of `session list`, `usage-metrics list` and `provider-connection
+  list` have new columns. Check scripts that read columns by position.
+
 ## Authentication
 
 Use an API token. Create one at
