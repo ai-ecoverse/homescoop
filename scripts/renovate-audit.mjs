@@ -5,7 +5,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { noteReader, repoOf } from './release-notes.mjs';
 import { auditAdvisories, bundled, compareUpstream, components, pinKey, spelled } from './advisories.mjs';
-import { crateLibraries, rustPackages } from './crate-libraries.mjs';
+import { crateLibraries, goPackages, registry, rustPackages } from './crate-libraries.mjs';
 import { linkedLibraries, onlyOld } from './linked-libraries.mjs';
 import { compareVersions } from './npm-parity.mjs';
 
@@ -522,7 +522,7 @@ async function main(argv) {
   const config = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
   const sources = JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8'));
   const linked = linkedIn(config, sources);
-  const inCrates = await crateLibraries(rustPackages(root).filter((p) => !sources.unseen[p.owner]), sources);
+  const inCrates = await crateLibraries(rustPackages(root), sources, registry, goPackages(root));
   const newer = laterThan(later);
   const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories([...withLinked(components(deps), linked), ...inCrates.components], {
     config: sources,

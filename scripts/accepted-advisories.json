@@ -271,5 +271,159 @@
     "version": "9.2.1536",
     "advisories": ["CVE-2026-154491", "CVE-2026-155333", "CVE-2026-155334", "CVE-2026-155335", "CVE-2026-155336", "CVE-2026-155337"],
     "reason": "All six are in vim itself: its spell files, its terminal, and the scripts for C completion, file types and netrw. We build only xxd, and none of the fixes touches it."
+  },
+  {
+    "package": "js-vpod",
+    "component": "rustls",
+    "version": "0.23.40",
+    "advisories": ["CVE-2026-123609", "CVE-2026-123610", "CVE-2026-123611", "CVE-2026-123613"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "js-vpod",
+    "component": "rustls-webpki",
+    "version": "0.102.8",
+    "advisories": ["CVE-2026-93599", "CVE-2026-93600", "CVE-2026-93601", "CVE-2026-93602", "CVE-2026-111943"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "js-vpod",
+    "component": "rustls-webpki",
+    "version": "0.103.13",
+    "advisories": ["CVE-2026-111943"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "js-vpod",
+    "component": "webpki-roots",
+    "version": "1.0.7",
+    "advisories": ["CVE-2026-111943"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "js-vpod",
+    "component": "rsa",
+    "version": "0.9.10",
+    "advisories": ["CVE-2023-49092"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "js-vpod",
+    "component": "crypto-bigint",
+    "version": "0.5.5",
+    "advisories": ["RUSTSEC-2026-0387"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "wasi-cargo",
+    "component": "gix",
+    "version": "0.85.0",
+    "advisories": ["GHSA-q54r-jf2p-rfr2"],
+    "reason": "It is about writing files into a working folder. Our cargo only reads repositories with gix, and gix's checkout and merge code isn't in cargo.wasm."
+  },
+  {
+    "package": "wasi-pnpm",
+    "component": "rsa",
+    "version": "0.9.10",
+    "advisories": ["CVE-2023-49092"],
+    "reason": "A timing side channel on private keys. pnpm uses this version to check the signatures of Node.js releases, which takes only a public key."
+  },
+  {
+    "package": "wasi-pnpm",
+    "component": "crypto-bigint",
+    "version": "0.5.5",
+    "advisories": ["RUSTSEC-2026-0387"],
+    "reason": "A timing side channel on secret numbers. pnpm uses this version to check the signatures of Node.js releases, which has none."
+  },
+  {
+    "package": "wasi-uv",
+    "component": "rsa",
+    "version": "0.9.10",
+    "advisories": ["CVE-2023-49092"],
+    "reason": "A timing side channel on private keys. uv uses one only to sign its own requests to cloud storage; no attack on that is known, and 0.10.0 is a new series."
+  },
+  {
+    "package": "wasi-uv",
+    "component": "ctutils",
+    "version": "0.4.2",
+    "advisories": ["RUSTSEC-2026-0385"],
+    "reason": "A possible timing difference when hashes are compared. No attack is known."
+  },
+  {
+    "package": "py-bcrypt",
+    "component": "ctutils",
+    "version": "0.4.2",
+    "advisories": ["RUSTSEC-2026-0385"],
+    "reason": "A possible timing difference when hashes are compared. No attack is known."
+  },
+  {
+    "package": "wasi-uv",
+    "component": "event-listener",
+    "version": "5.4.1",
+    "advisories": ["RUSTSEC-2026-0221"],
+    "reason": "Unsound only for code that sends a listener with a tag bound to one thread to another thread. No attack is known."
+  },
+  {
+    "package": "wasi-uv",
+    "component": "memmap2",
+    "version": "0.9.10",
+    "advisories": ["RUSTSEC-2026-0186"],
+    "reason": "Only the functions for a part of a mapping are affected. blake3 brings it here and doesn't call them."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "memmap2",
+    "version": "0.2.3",
+    "advisories": ["RUSTSEC-2026-0186"],
+    "reason": "Only the functions for a part of a mapping are affected. rustc doesn't call them."
+  },
+  {
+    "package": "wasi-cargo",
+    "component": "crossbeam-epoch",
+    "version": "0.9.18",
+    "advisories": ["RUSTSEC-2026-0204"],
+    "reason": "Needs code that prints one of its pointers as text. No attack is known."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "crossbeam-epoch",
+    "version": "0.9.18",
+    "advisories": ["RUSTSEC-2026-0204"],
+    "reason": "Needs code that prints one of its pointers as text. No attack is known."
+  },
+  {
+    "package": "wasi-cargo",
+    "component": "orion",
+    "version": "0.17.15",
+    "advisories": ["RUSTSEC-2026-0428"],
+    "reason": "Only resetting a BLAKE2b state with a key of another length is affected. pasetors brings orion here and doesn't do that."
+  },
+  {
+    "package": "wasi-cargo",
+    "component": "sized-chunks",
+    "version": "0.6.5",
+    "advisories": ["RUSTSEC-2026-0255"],
+    "reason": "Needs a stored value whose Drop panics. No attack is known, and the crate is no longer developed."
+  },
+  {
+    "package": "wasi-biome",
+    "component": "rand",
+    "version": "0.8.5",
+    "advisories": ["GHSA-cq8v-f236-94qc", "RUSTSEC-2026-0097"],
+    "reason": "Needs a logger of the program's own that draws random numbers while it logs. No attack is known."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "rand",
+    "version": "0.9.2",
+    "advisories": ["GHSA-cq8v-f236-94qc", "RUSTSEC-2026-0097"],
+    "reason": "Needs a logger of the program's own that draws random numbers while it logs. No attack is known."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "rustix",
+    "version": "1.1.2",
+    "advisories": ["RUSTSEC-2026-0486"],
+    "reason": "Only the functions for extended attributes are affected, which WASI doesn't have."
   }
 ]

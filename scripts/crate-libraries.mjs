@@ -4,14 +4,75 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { compareUpstream } from './advisories.mjs';
 
-const BUILDS = /\bcargo\b|rust-pyext|\bx\.py\b/;
+const RUST = /\bcargo\b|rust-pyext|\bx\.py\b/;
+const GO = /build-wasip1-go-command|\bgo build\b/;
 
-export function rustPackages(dir) {
+function packagesOf(dir, kind) {
   const read = (name, file) => (existsSync(join(dir, 'packages', name, file)) ? readFileSync(join(dir, 'packages', name, file), 'utf8') : '');
   return readdirSync(join(dir, 'packages')).sort()
-    .filter((name) => BUILDS.test(read(name, 'build.sh')) && !/^builder:\s*["']?retired\b/m.test(read(name, 'recipe.yaml')) && read(name, 'package/package.json'))
+    .filter((name) => kind.test(read(name, 'build.sh')) && !/^builder:\s*["']?retired\b/m.test(read(name, 'recipe.yaml')) && read(name, 'package/package.json'))
     .map((owner) => ({ owner, ...JSON.parse(read(owner, 'package/package.json')) }))
-    .map(({ owner, name, version }) => ({ owner, name, version }));
+    .map(({ owner, name, version }) => ({ owner, name, version, ...(existsSync(join(dir, 'packages', owner, 'Cargo.lock')) && { locked: true }) }));
+}
+
+export const rustPackages = (dir) => packagesOf(dir, RUST);
+export const goPackages = (dir) => packagesOf(dir, GO);
+
+const unique = (list) => [...new Map(list.map((c) => [`${c.name} ${c.version}`, c])).values()];
+
+export function cratesNamed({ texts, binaries }) {
+  const release = '(\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.]+)?)(?:\\+[\\w.-]+)?';
+  const inPath = new RegExp(`-${release}/`, 'g');
+  const paths = binaries.flatMap((b) => [...b.matchAll(inPath)].map((m) => ({ name: /\/([A-Za-z][\w-]*)$/.exec(b.slice(Math.max(0, m.index - 70), m.index))?.[1], version: m[1] }))).filter((c) => c.name);
+  const all = texts.join('\n');
+  const read = (before, between) => [...all.matchAll(new RegExp(`${before}([A-Za-z][\\w-]*)${between}${release}(?![\\w.])`, 'gm'))].map(([, name, version]) => ({ name, version }));
+  const written = [read('crates\\.io/crates/', '/'), read('^#+ ', ' ')].find((list) => list.length) ?? read('(?<![\\w./@-])', ' ').filter((c) => c.name === c.name.toLowerCase());
+  return unique([...paths, ...written]);
+}
+
+export function goModules(texts) {
+  return unique([...texts.join('\n').matchAll(/^#+ ((?:[\w-]+\.)+[a-z]+\/[\w./~-]+) v(\d+\.\d+\.\d+[\w.+-]*)/gm)].map(([, name, version]) => ({ name, version })));
+}
+
+export function cratesBelow(lock, top) {
+  const all = lock.split('[[package]]').slice(1).map((block) => ({
+    name: /^name = "(.+)"/m.exec(block)?.[1], version: /^version = "(.+)"/m.exec(block)?.[1], source: /^source = /m.test(block),
+    needs: [...(/^dependencies = \[([^\]]*)\]/m.exec(block)?.[1] ?? '').matchAll(/"([^" ]+)(?: ([^" ]+))?[^"]*"/g)].map(([, name, version]) => ({ name, version })),
+  }));
+  const seen = new Set();
+  const open = all.filter((p) => p.name === top);
+  if (!open.length) throw new Error(`its lock file has no ${top}`);
+  while (open.length) {
+    const p = open.pop();
+    if (seen.has(p)) continue;
+    seen.add(p);
+    for (const { name, version } of p.needs) open.push(...all.filter((x) => x.name === name && (!version || x.version === version)));
+  }
+  return [...seen].filter((p) => p.source).map(({ name, version }) => ({ name, version: version.split('+')[0] }));
+}
+
+export function onWasm(vuln) {
+  return (vuln.affected ?? []).every((a) => {
+    const arch = a.ecosystem_specific?.affects?.arch ?? [];
+    return !arch.length || arch.some((name) => /^wasm/.test(name));
+  });
+}
+
+export function goConcerns(binaries) {
+  const memo = new Map();
+  const has = (text) => {
+    if (!memo.has(text)) memo.set(text, binaries.some((b) => b.includes(text)));
+    return memo.get(text);
+  };
+  const spelled = (path) => path.replace(/[^/]*$/, (last) => last.replaceAll('.', '%2e'));
+  return (vuln, others = []) => {
+    const ids = new Set([vuln.id, ...(vuln.aliases ?? [])]);
+    if (!/^GO-/.test(vuln.id) && others.some((o) => /^GO-/.test(o.id) && [o.id, ...(o.aliases ?? [])].some((id) => ids.has(id)))) return false;
+    const imports = (vuln.affected ?? []).flatMap((a) => a.ecosystem_specific?.imports ?? []);
+    return !imports.length || imports.some(({ path, symbols }) => (symbols?.length
+      ? symbols.some((s) => { const [type, method] = s.split('.'); return has(`${spelled(path)}.${s}`) || (method && has(`${spelled(path)}.(*${type}).${method}`)); })
+      : has(`${spelled(path)}.`)));
+  };
 }
 
 const VERSION = '[ -]v?(\\d+\\.\\d+\\.\\d+(?:\\+[\\w.+-]*\\w)?)';
@@ -88,19 +149,26 @@ export const registry = {
   async header(name, version, { file, pattern }) {
     return unpacked(await get(`https://static.crates.io/crates/${name}/${name}-${encodeURIComponent(version)}.crate`), (dir, files) => new RegExp(pattern, 'm').exec(readFileSync(files.find((f) => f.endsWith(file)) ?? join(dir, file), 'utf8'))?.slice(1).join('.'));
   },
+  text: async (url) => (await get(url)).toString('utf8'),
   async tags(repo) {
     return execFileSync('git', ['ls-remote', '--tags', '--refs', repo], { encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }).split('\n').map((l) => l.split('refs/tags/')[1]).filter(Boolean);
   },
 };
 
-export async function crateLibraries(packages, { crates, unseen = {} }, net = registry) {
+export async function crateLibraries(packages, { crates, unseen = {}, trees = {} }, net = registry, modules = []) {
   const out = { components: [], later: new Map(), unchecked: [] };
   const versions = new Map();
   const newer = new Map();
   for (const [name, reason] of Object.entries(unseen)) out.unchecked.push({ name, problem: `not checked: ${reason}` });
   for (const pkg of packages) {
     try {
-      const { found, unknown, unversioned } = cratesIn(await net.pack(pkg), crates);
+      const pack = await net.pack(pkg);
+      const tree = trees[pkg.owner];
+      const below = tree ? cratesBelow(await net.text(tree.lock.replace('{version}', pkg.version.replace(/-[\d.]+$/, ''))), tree.root).map((c) => ({ ...c, perhaps: true })) : [];
+      const named = pkg.locked ? [] : [...below, ...cratesNamed(pack)];
+      if (!pkg.locked && !named.length) out.unchecked.push({ name: pkg.owner, problem: 'not checked: nothing in the package names its crates' });
+      out.components.push(...named.map(({ name, version, perhaps }) => ({ owner: pkg.owner, dep: name, version, ecosystem: 'crates.io', crate: name, perhaps, concerns: onWasm })));
+      const { found, unknown, unversioned } = cratesIn(pack, crates);
       if (unversioned.length) out.unchecked.push({ name: pkg.owner, problem: `not checked: the C code in ${[...new Set(unversioned)].join(', ')} has no version of its own` });
       if (unknown.length) out.unchecked.push({ name: pkg.owner, problem: `not checked: ${unknown.join(', ')}: scripts/advisory-sources.json doesn't say under "crates" whether it brings C code` });
       for (const { name, crate, library } of found) {
@@ -113,12 +181,21 @@ export async function crateLibraries(packages, { crates, unseen = {} }, net = re
           continue;
         }
         out.components.push({ owner: pkg.owner, dep: about.library, version, crate: name });
-        if (crate) out.components.push({ owner: pkg.owner, dep: name, version: crate.split('+')[0], ecosystem: 'crates.io', crate: name });
+        if (crate) out.components.push({ owner: pkg.owner, dep: name, version: crate.split('+')[0], ecosystem: 'crates.io', crate: name, concerns: onWasm });
         if (!newer.has(about.library)) newer.set(about.library, (await net.tags(about.tags)).map((t) => new RegExp(about.tag ?? '^v?(\\d+(?:\\.\\d+)+)$').exec(t)?.[1]).filter(Boolean));
         out.later.set(JSON.stringify([about.library, version]), newer.get(about.library).filter((v) => compareUpstream(v, version) > 0).sort(compareUpstream));
       }
     } catch (err) {
       out.unchecked.push({ name: pkg.owner, problem: `not checked: the C code in its crates: ${err.message}` });
+    }
+  }
+  for (const pkg of modules) {
+    try {
+      const { texts, binaries } = await net.pack(pkg);
+      const concerns = goConcerns(binaries);
+      out.components.push(...goModules(texts).map(({ name, version }) => ({ owner: pkg.owner, dep: name, version, ecosystem: 'Go', crate: name, concerns })));
+    } catch (err) {
+      out.unchecked.push({ name: pkg.owner, problem: `not checked: its Go modules: ${err.message}` });
     }
   }
   const seen = new Set();
