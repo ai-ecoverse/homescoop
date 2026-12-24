@@ -186,7 +186,7 @@ test("NEGATIVE: 0.13.9-1's cert/notices.mjs, which still names rustls-native-cer
 const astralSections = (crates, licence) => crates.map((c) => `## ${c} (MIT OR Apache-2.0)\n\n${licence}\n\nPermission is hereby granted, free of charge, to any person\n`);
 const noticesOf = (crates, astral = astralSections(ASTRAL_CODEC, ASTRAL_CODEC_LICENCE)) => [
   '# Third-party notices\n',
-  '## Rust 1.99.0 standard library (MIT OR Apache-2.0)\n',
+  '## Rust 1.100.1 standard library (MIT OR Apache-2.0)\n',
   '## homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)\n',
   ...crates.map(([name, version]) => `## ${name} ${version} (MIT)\n`),
   ...astral,
