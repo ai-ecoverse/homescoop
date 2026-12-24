@@ -23,6 +23,11 @@ export const COREUTILS = {
   mirrors: ['https://snapshot.debian.org/file/b030cfa538f5265585eb5d8a08af1cc65d855dab'],
 };
 
+export const GROFF = {
+  url: 'https://deb.debian.org/debian/pool/main/g/groff/groff-base_1.23.0-9_amd64.deb',
+  sha256: 'cb13bd856be0837d683377d618f2c0cc9b56b4abb2a821aafe33baf2b8ac215c',
+  mirrors: ['https://snapshot.debian.org/file/9a82002970d520964b316c33be2644f04b2039e9'],
+};
 export const WINE = {
   url: 'https://registry.npmjs.org/@ai-ecoverse/wine64-fs/-/wine64-fs-10.0.0-1.tgz',
   sha256: 'ac5344c25cfefd78b5b4387de1b4be9b490f8bf8f1dcf1173612ea3fb858b0bd',
@@ -48,7 +53,8 @@ console.log(`== layer ${layer.image}: ${layer.size} bytes, ${layer.unpacked} byt
 
 const x86 = debData(await fetchPinned(HELLO), 'x86-64-programs');
 execFileSync('sh', ['-c', 'ar x "$1" && tar -xf data.tar.* ./usr/bin/true ./usr/bin/false ./usr/bin/tr ./usr/bin/seq && rm -f data.tar.* control.tar.* debian-binary', 'sh', await fetchPinned(COREUTILS)], { cwd: x86 });
-for (const b of ['hello', 'true', 'false', 'tr', 'seq']) assert.ok(statSync(join(x86, 'usr/bin', b)).size > 0, b);
+execFileSync('sh', ['-c', 'ar x "$1" && tar -xf data.tar.* ./usr/bin/troff && rm -f data.tar.* control.tar.* debian-binary', 'sh', await fetchPinned(GROFF)], { cwd: x86 });
+for (const b of ['hello', 'true', 'false', 'tr', 'seq', 'troff']) assert.ok(statSync(join(x86, 'usr/bin', b)).size > 0, b);
 
 const wine = unpack(await fetchPinned(WINE), 'slicc-box64-wine');
 const wineLayer = json(join(wine, 'package.json')).slicc.layer;
@@ -89,8 +95,10 @@ assert.equal(r.stdout, 'true 0\nfalse 1\n', `the x86-64 program's exit status co
 r = await run(`echo piped | ${env} box64 /mnt/x86/tr a-z A-Z && ${env} box64 /mnt/x86/seq 3 | ${env} box64 /mnt/x86/tr '\\n' +`, 'user');
 assert.equal(r.stdout, 'PIPED\n1+2+3+', `stdin and stdout are pipes between x86-64 programs: ${r.stdout}${r.stderr}`);
 
-r = await run(`${env} BOX64_EMULATED_LIBS=libm.so.6:libresolv.so.2 box64 /mnt/x86/seq 3`, 'user');
-assert.equal(r.stdout, '1\n2\n3\n', `a program runs with the layer's own x86-64 libm: ${r.stdout}${r.stderr}`);
+r = await run(`BOX64_LOG=1 BOX64_NOBANNER=1 box64 /mnt/x86/troff --version`, 'user');
+assert.equal(r.exitCode, 0, r.stderr);
+assert.match(r.stdout, /^GNU troff \(groff\) version 1\.23\.0$/m, `an x86-64 C++ program runs: ${r.stdout}${r.stderr}`);
+for (const lib of ['libstdc++.so.6', 'libgcc_s.so.1']) assert.ok((r.stdout + r.stderr).includes(`Using emulated ${LIB}/${lib}`), `it runs on the layer's ${lib}`);
 
 const W = '/opt/slicc/layers/wine64';
 await mountLayer(run, wineLayer, '/dev/wdc', W);
