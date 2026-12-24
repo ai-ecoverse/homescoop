@@ -1,20 +1,8 @@
-/**
- * homescoop#1287's stress row for websocat (4.0.0-alpha3-6): a mirror server
- * and 6 rounds of a 16 MiB binary round trip under SLICC_WASM_BACKTRACE=1.
- * websocat runs tokio's blocking threads for stdin/stdout next to the
- * runtime thread, so buffers are allocated on more than one thread while the
- * shared memory grows: V8 could trap a memset into a fresh block (stale
- * per-thread memory length, slicc-kernel#1172). 0004 (the allocator
- * refresh) must give 0 traps. Each round logs the client's and the server's
- * wasm memory (VmSize from /proc/<pid>/status, polled with bash builtins);
- * there's no initial-heap check: wasix-libc v2026-07-03.1's dlmalloc
- * doesn't use the initial pages, so the package isn't sized (the
- * threaded-heap allowlist says why).
- */
 export default async function (ctx) {
   const { run, write, assert } = ctx;
   const env = { SLICC_WASM_BACKTRACE: '1' };
   const MIB = 16;
+  const HEAP_KB = 64 * 1024;
   await write('home/ws/gen.sh', String.raw`
 l='0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcde'
 b="$l"; for i in 1 2 3 4 5 6 7 8 9 10; do b="$b$b"; done   # 63 KiB a line
@@ -45,9 +33,11 @@ kill $srv 2>/dev/null; wait $srv 2>/dev/null; true
   assert.equal(rounds.length, 6, `six rounds: ${r.stdout}`);
   let traps = 0;
   let peak = 0;
+  let inside = 0;
   for (const [line, round, rc, kb, t, got, want, same] of rounds) {
     traps += Number(t);
     peak = Math.max(peak, Number(kb));
+    if (Number(kb) === HEAP_KB) inside++;
     assert.equal(Number(rc), 0, `round ${round}: ${line}`);
     assert.ok(Number(want) > (MIB - 1) * 1024 * 1024 && got === want && same === '1', `round ${round}: a byte-equal round trip: ${line}`);
   }
@@ -58,4 +48,6 @@ kill $srv 2>/dev/null; wait $srv 2>/dev/null; true
   console.log(`stress: 6 × ${MIB} MiB websocat round trip: ${traps} traps, client and server peak ${Math.round(peak / 1024)} MiB`);
   console.log(`stress: ${r.stdout.trim().split('\n').map((l) => l.replace(/ bytes=.*/, '')).join('; ')}`);
   assert.equal(traps, 0, 'no wasm trap in the client or the server');
+  assert.equal(Number(srv[2]), HEAP_KB, `the server stays in its 64 MiB initial heap: ${srv[2]} KiB`);
+  assert.ok(inside >= 4, `at least 4 of 6 clients stay in their 64 MiB initial heap: ${inside}\n${r.stdout}`);
 }

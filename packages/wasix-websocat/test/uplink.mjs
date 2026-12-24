@@ -11,14 +11,13 @@ import { rootCertificates } from 'node:tls';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const meta = JSON.parse(readFileSync(join(here, '../cert/meta.json'), 'utf8'));
 const args = process.argv.slice(2);
 const arg = (n) => {
   const i = args.indexOf(n);
   return i >= 0 ? args[i + 1] : undefined;
 };
 const tarball = arg('--tarball');
-const kernelSpec = arg('--kernel') ?? meta.kernel;
+const kernelSpec = arg('--kernel') ?? `@ai-ecoverse/slicc-kernel@${JSON.parse(readFileSync(join(here, '../../../package.json'), 'utf8')).devDependencies['@ai-ecoverse/slicc-kernel']}`;
 assert.ok(tarball, 'usage: uplink.mjs --tarball <package.tgz> [--kernel <spec>]');
 const sh = (cmd, argv, opts = {}) => execFileSync(cmd, argv, { stdio: ['ignore', 'pipe', 'inherit'], ...opts }).toString();
 const ADDR = '93.184.216.34';
