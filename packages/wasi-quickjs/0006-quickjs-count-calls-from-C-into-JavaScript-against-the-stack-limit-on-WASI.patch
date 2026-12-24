@@ -1,0 +1,92 @@
+Subject: [PATCH] quickjs: count calls from C back into JavaScript against the stack limit on WASI
+
+0003 to 0005 let recursion in JavaScript, the parser and the other deep C
+code throw before a browser's process worker runs out of the wasm
+engine's stack. Recursion that goes from JavaScript through C and back
+was not counted: a getter, a setter, toString, valueOf, instanceof, a
+callback of map, sort or replace, new, and a generator. Each such call
+takes several frames of the engine's stack and almost no linear memory,
+where QuickJS's check looks. Endless recursion in a getter ended the
+process in Chromium at the default 256 KiB limit (status 70, 0.18.0 as
+well), and the others had about 6% left.
+
+On WASI JS_Call, JS_CallFree, JS_CallConstructorInternal and
+async_func_resume, which all of them go through, now reserve linear memory
+with 0004's JS_WASI_NATIVE_FRAME. They are not inlined there, so plain
+JavaScript calls cost what they did. Other platforms are unchanged.
+
+--- a/cutils.h
++++ b/cutils.h
+@@ -57,8 +57,10 @@ extern "C" {
+ #define JS_WASI_NATIVE_FRAME(size) \
+     char js_wasi_native_frame[size]; \
+     __asm__ volatile("" : : "r"(js_wasi_native_frame))
++#define JS_WASI_NO_INLINE no_inline
+ #else
+ #define JS_WASI_NATIVE_FRAME(size) do { } while (0)
++#define JS_WASI_NO_INLINE
+ #endif
+ 
+ #if defined(_MSC_VER)
+--- a/quickjs.c
++++ b/quickjs.c
+@@ -21387,16 +21387,20 @@ static JSValue JS_CallInternal(JSContext
+     return ret_val;
+ }
+ 
++JS_WASI_NO_INLINE
+ JSValue JS_Call(JSContext *ctx, JSValueConst func_obj, JSValueConst this_obj,
+                 int argc, JSValueConst *argv)
+ {
++    JS_WASI_NATIVE_FRAME(128);
+     return JS_CallInternal(ctx, func_obj, this_obj, JS_UNDEFINED,
+                            argc, argv, JS_CALL_FLAG_COPY_ARGV);
+ }
+ 
+-static JSValue JS_CallFree(JSContext *ctx, JSValue func_obj, JSValueConst this_obj,
+-                           int argc, JSValueConst *argv)
++static JS_WASI_NO_INLINE
++JSValue JS_CallFree(JSContext *ctx, JSValue func_obj, JSValueConst this_obj,
++                    int argc, JSValueConst *argv)
+ {
++    JS_WASI_NATIVE_FRAME(160);
+     JSValue res = JS_CallInternal(ctx, func_obj, this_obj, JS_UNDEFINED,
+                                   argc, argv, JS_CALL_FLAG_COPY_ARGV);
+     JS_FreeValue(ctx, func_obj);
+@@ -21479,15 +21483,17 @@ static JSValue js_create_from_ctor(JSCon
+ }
+ 
+ /* argv[] is modified if (flags & JS_CALL_FLAG_COPY_ARGV) = 0. */
+-static JSValue JS_CallConstructorInternal(JSContext *ctx,
+-                                          JSValueConst func_obj,
+-                                          JSValueConst new_target,
+-                                          int argc, JSValueConst *argv,
+-                                          int flags)
++static JS_WASI_NO_INLINE
++JSValue JS_CallConstructorInternal(JSContext *ctx,
++                                   JSValueConst func_obj,
++                                   JSValueConst new_target,
++                                   int argc, JSValueConst *argv,
++                                   int flags)
+ {
+     JSObject *p;
+     JSFunctionBytecode *b;
+ 
++    JS_WASI_NATIVE_FRAME(112);
+     if (js_poll_interrupts(ctx))
+         return JS_EXCEPTION;
+     flags |= JS_CALL_FLAG_CONSTRUCTOR;
+@@ -21675,10 +21681,12 @@ static void async_func_free(JSRuntime *r
+     JS_FreeValueRT(rt, s->this_val);
+ }
+ 
+-static JSValue async_func_resume(JSContext *ctx, JSAsyncFunctionState *s)
++static JS_WASI_NO_INLINE
++JSValue async_func_resume(JSContext *ctx, JSAsyncFunctionState *s)
+ {
+     JSValue func_obj;
+ 
++    JS_WASI_NATIVE_FRAME(96);
+     if (js_check_stack_overflow(ctx->rt, 0))
+         return JS_ThrowStackOverflow(ctx);
+ 
