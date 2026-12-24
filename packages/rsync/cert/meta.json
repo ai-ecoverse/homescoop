@@ -1,15 +1,15 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.92.0",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils",
     "@ai-ecoverse/wasm-procps"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-17",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-5",
-    "@ai-ecoverse/wasm-procps@4.0.7-1"
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19",
+    "@ai-ecoverse/wasm-procps@4.0.8-3"
   ],
   "checklist": [
     "rsync --version matches recipe.yaml (protocol 33)",
@@ -29,14 +29,29 @@
     "slicc-kernel 1.73.3 (#467: slicc-kernel#449 and the directory-mtime fix): cone's rsync -a of a tree with a symlink, a dangling one and one to a directory exits 0 with the links cone:cone (on 1.73.2 and older: rc 23, 'chgrp … failed: Operation not permitted', since a just-created symlink's own lstat said 0:0); the checklist's re-runs are quiet again, the destination's top directory keeping the source's mtime (failing on 1.36.0-1.73.2); slicc-kernel 1.75.1 (#477): a write after touch -d updates the mtime in the browser entry, which the incremental re-run needs (1.73.3's browser kept the touched time)",
     "cert/symlink-dest.mjs (3.5.1, homescoop#411; upstream's 3.5.0 secure resolver), users enforce: eve's symlink /tmp/evelink → evereal (in sticky /tmp) as cone's destination is refused, rc 3, 'refusing to follow a symlink owned by an untrusted user' naming --insecure-links, nothing copied; rsync -a --insecure-links copies through it (cone owns the copy); as root, -K into a destination dirlink with an absolute target gives rc 23 'Symbolic link loop' and writes nothing through it, while -K into an in-tree relative dirlink gives rc 0 with the file in the link's target; the link's owner counts, not the caller (homescoop#555): cone's own link and a root-owned link are followed (rc 0), root is refused through eve's link (rc 3, nothing copied), and -K into a ../out dirlink gives rc 23 with nothing in out/. 3.4.4-5 follows both (rc 0, NEGATIVE.md); the README's 'Symlinks in the destination (3.5.x)' says the same",
     "cert/delay-symlinks.mjs (3.5.2, homescoop#1857): a tree with relative, absolute, directory, dangling and nested links, then a retargeted link and a new file and link: rsync -a -i --delay-symlinks itemizes the plain run's lines with every cL line after the files (the plain run makes a link before a file), both copies and the source give the same path, mode, mtime, md5 and readlink snapshot, and a re-run is quiet; stopped by SIGTERM once 1 MiB of a 4 MB file is written (--inplace, --bwlimit), a plain transfer has made the new link and retargeted the old one, while --delay-symlinks has neither (the new link missing, the old one still -> old), and the finished run matches the source. 3.5.1-7: '--delay-symlinks: unknown option', rc 1 (negatives)",
-    "cert/interrupted.mjs (3.5.2, homescoop#1857): --inplace and --append copies of a 4 MB file of pseudo-random bytes, stopped by SIGTERM once 1 MiB is written (--bwlimit=250): rc 20, no rsync left, and the kept bytes (1 MiB up to the source's size) are exactly the source's first bytes; a resume repairs each to the source's sha256: rsync -a --inplace --no-W sends z once, matching the kept prefix (less one block at most) and sending only the rest as literal data, and rsync -a --append sends exactly the missing bytes; a re-run is quiet. The fixture NEGATIVE in the spec: the kept file with its last 256 KiB written twice (what 3.5.1 could leave, upstream NEWS 3.5.2) fails the prefix check, and --append onto it exits 0 with another checksum than the source's"
+    "cert/interrupted.mjs (3.5.2, homescoop#1857): --inplace and --append copies of a 4 MB file of pseudo-random bytes, stopped by SIGTERM once 1 MiB is written (--bwlimit=250): rc 20, no rsync left, and the kept bytes (1 MiB up to the source's size) are exactly the source's first bytes; a resume repairs each to the source's sha256: rsync -a --inplace --no-W sends z once, matching the kept prefix (less one block at most) and sending only the rest as literal data, and rsync -a --append sends exactly the missing bytes; a re-run is quiet. The fixture NEGATIVE in the spec: the kept file with its last 256 KiB written twice (what 3.5.1 could leave, upstream NEWS 3.5.2) fails the prefix check, and --append onto it exits 0 with another checksum than the source's",
+    "cert/libc.mjs (3.5.2-3): the installed rsync.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); rsync -a of 300 files in order of name; a quiet second run, --delete, --files-from, --exclude, -z with --checksum",
+    "cert/timezone.mjs (3.5.2-3): rsync --list-only and --out-format=%M follow TZ, for UTC, Asia/Tokyo, America/New_York and IST-5:30. 3.5.2-2 ignores TZ (NEGATIVE.md)"
   ],
   "uplink": true,
   "users": "enforce",
-  "extra_kernels": [
-    "@ai-ecoverse/slicc-kernel@1.77.0 (the previous cert kernel): checklist.mjs, users.mjs, daemon.mjs and tailnet.mjs unchanged, so 3.5.1's path-hardening (openat/O_NOFOLLOW resolver) is also seen on an older kernel"
-  ],
   "negatives": [
+    {
+      "version": "3.5.2-2",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "/TZ='(UTC|Asia\\/Tokyo)': /",
+      "why": "3.5.2-2 has Emscripten's localtime(), which ignores TZ"
+    },
+    {
+      "version": "3.5.2-2",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/rsync\\.wasm: .*current qsort 0 time/",
+      "why": "3.5.2-3 is built with a current Emscripten and libc"
+    },
     {
       "version": "3.5.1-7",
       "specs": [
