@@ -9,7 +9,7 @@ import { toolchainInputs } from '../list-touched-packages.mjs';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const EM6_SHIMS = 'shims/slicc/em6/**';
 const STACK_FIRST = 'scripts/stack-first.mjs';
-const NOT_BEFORE_ITS_NEXT_RELEASE = { jq: [EM6_SHIMS, STACK_FIRST], gawk: [EM6_SHIMS] };
+const NOT_BEFORE_ITS_NEXT_RELEASE = { jq: [EM6_SHIMS, STACK_FIRST] };
 
 const buildOf = (name) => join(root, 'packages', name, 'build.sh');
 const moved = readdirSync(join(root, 'packages'))
