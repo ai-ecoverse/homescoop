@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join, posix, sep } from 'node:path';
 import { describe, it } from 'node:test';
-import { LADDER, PUBLISH_PATH, candidateProblems, changedFiles, githubApi, parseArgs, publishPathProblem, resolvePackage, touchingCommit } from '../ladder-merge-resolve.mjs';
+import { LADDER, PUBLISH_PATH, candidateProblems, changedFiles, githubApi, githubIo, parseArgs, publishPathProblem, resolvePackage, touchingCommit } from '../ladder-merge-resolve.mjs';
 import { job } from './ladder-workflow.mjs';
 
 const NAME = '@ai-ecoverse/wasi-impeccable';
@@ -432,6 +432,40 @@ describe('githubApi', () => {
   });
 });
 
+describe('githubIo.jobs', () => {
+  const serve = (t, total, { broken } = {}) => {
+    const all = Array.from({ length: total }, (_, i) => ({ name: `job ${i}`, conclusion: 'success' }));
+    const seen = [];
+    t.mock.method(globalThis, 'fetch', async (url) => {
+      const q = new URL(url).searchParams;
+      const [size, page] = [Number(q.get('per_page')), Number(q.get('page'))];
+      seen.push(page);
+      if (size > 50 || page === broken) return new Response('{}', { status: 502 });
+      return Response.json({ total_count: total, jobs: all.slice((page - 1) * size, page * size) });
+    });
+    return { all, seen };
+  };
+  const io = githubIo({ repo: 'ai-ecoverse/homescoop', token: 't' });
+
+  it('reads all jobs of a run with 160 of them in small pages, because GitHub answers 502 for 100 at once', async (t) => {
+    const { all, seen } = serve(t, 160);
+    assert.deepEqual(await io.jobs(1), all);
+    assert.deepEqual(seen, [1, 2, 3, 4, 5, 6]);
+  });
+
+  it('stops after the last page, also when it is full or the run has no jobs', async (t) => {
+    const { all, seen } = serve(t, 60);
+    assert.deepEqual(await io.jobs(1), all);
+    assert.deepEqual(seen, [1, 2]);
+    t.mock.restoreAll();
+    assert.deepEqual([(await (serve(t, 0), io.jobs(1))).length], [0]);
+  });
+
+  it('fails when one page cannot be read, instead of returning the others', async (t) => {
+    serve(t, 160, { broken: 4 });
+    await assert.rejects(io.jobs(1), (err) => err.status === 502);
+  });
+});
 
 describe('the pushed range', () => {
   it('maps each package to the newest first-parent commit that touched it', () => {

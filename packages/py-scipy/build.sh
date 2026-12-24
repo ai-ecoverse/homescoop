@@ -55,9 +55,8 @@ export WASIX_PYTHON_HOST_PY="$HOSTPY"
 command -v ninja >/dev/null || { echo "homescoop py-scipy: need ninja" >&2; exit 1; }
 command -v pkg-config >/dev/null || { echo "homescoop py-scipy: need pkg-config" >&2; exit 1; }
 
-# wasix-sysroot -38, the one wasix-openblas 0.3.28-1 is built on.
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-38
-export HOMESCOOP_WASIX_SYSROOT_SHA=1fb57c95d84e7b33a5a535561a0d536c943c40fefd70991f9570db8e27994574
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
+export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 export WASIXCC_WASM_EXCEPTIONS=legacy WASIXCC_PIC=yes WASIXCC_RUN_WASM_OPT=no
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS WASIXCC_MODULE_KIND
@@ -73,8 +72,9 @@ tar xzf "$SRC_FILE" -C "$PYDEV" package/include package/package.json
 PYINC="$PYDEV/package/include/python$PYMM"
 test -f "$PYINC/Python.h"
 PYVER="$(node -p "require('$PYDEV/package/package.json').version")"
-FLOOR="$(node --input-type=module -e "import { pythonRange } from '$ROOT/scripts/check-exact-pins.mjs'; import { readFileSync } from 'node:fs'; const r = pythonRange(JSON.parse(readFileSync('$DEST/package.json', 'utf8')).dependencies['@ai-ecoverse/wasix-python']); console.log(r ? r.floor : '')")"
-[[ "$PYVER" == "$FLOOR" ]] || { echo "homescoop py-scipy: headers from wasix-python $PYVER, but the package's range floor is '$FLOOR'" >&2; exit 1; }
+PIN="$(node -p "require('$DEST/package.json').dependencies['@ai-ecoverse/wasix-python']")"
+WANT="$(PYVER="$PYVER" node --input-type=module -e "import { pythonSeries } from '$ROOT/scripts/check-exact-pins.mjs'; console.log(pythonSeries(process.env.PYVER))")"
+[[ "$PIN" == "$WANT" ]] || { echo "homescoop py-scipy: built against wasix-python $PYVER, package wants $PIN (expected pythonSeries('$PYVER'): $WANT)" >&2; exit 1; }
 
 # py-numpy: its wasm headers, Cython declarations and f2py (pure Python; the
 # host runs it as a code generator, without numpy's C core).
@@ -308,7 +308,7 @@ DI="$SITE/scipy-$VERSION.dist-info"
 mkdir -p "$DI/licenses"
 cp "$SRC/PKG-INFO" "$DI/METADATA"
 cat "$SRC/LICENSE.txt" "$SRC/LICENSES_bundled.txt" >"$DI/licenses/LICENSE.txt"
-printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/%s/build.sh)\nRoot-Is-Purelib: false\nTag: cp%s-cp%s-wasix_wasm32\n\n' "$RECIPE" "$PYTAG" "$PYTAG" >"$DI/WHEEL"
+printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/%s/build.sh)\nRoot-Is-Purelib: false\nTag: cp%s-cp%s-wasi_0_0_0_wasm32\n\n' "$RECIPE" "$PYTAG" "$PYTAG" >"$DI/WHEEL"
 "$HOSTPY" - "$SITE" "scipy-$VERSION.dist-info" <<'PY'
 import base64, hashlib, os, sys
 site, di = sys.argv[1], sys.argv[2]

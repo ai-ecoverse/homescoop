@@ -3,7 +3,7 @@ import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { emHost, link, root, sh } from './em-host.mjs';
-import { CALLS, DEEP, PREVIOUS, WAITS } from './select-programs.mjs';
+import { CALLS, DEEP, PAUSE, PREVIOUS, WAITS } from './select-programs.mjs';
 
 const args = process.argv.slice(2);
 const arg = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
@@ -23,6 +23,7 @@ function programs(now, before) {
   for (const host of [now, before]) {
     writeFileSync(join(host.run, 'waits.c'), WAITS);
     writeFileSync(join(host.run, 'deep.c'), DEEP);
+    writeFileSync(join(host.run, 'pause.c'), PAUSE);
   }
   const out = [];
   const add = (host, name, argv) => {
@@ -32,6 +33,8 @@ function programs(now, before) {
   for (const c of CALLS) add(now, `now-${c}`, [O, `-DUSE_${c}`, 'waits.c']);
   add(now, 'now-deep', [O, 'deep.c']);
   add(now, 'now-deep-1m', [O, 'deep.c', '-sSTACK_SIZE=1048576']);
+  add(now, 'now-pause', [O, 'pause.c']);
+  add(before, 'before-pause', [O, 'pause.c']);
   add(before, 'before-select', [O, '-DUSE_select', 'waits.c']);
   add(before, 'before-deep', [O, 'deep.c']);
   link(before, 'waits.o', [O, '-DUSE_select', '-c', 'waits.c', '-o', 'waits.o']);
@@ -84,7 +87,7 @@ try {
       if (!ran) failed.push(kernel[1] ?? 'the cert kernel');
     }
     if (failed.length) throw new Error(`in the browser, on ${failed.join(' and ')}: ${SPEC} failed or did not run`);
-    console.log(`PASS ${now.manifest.name}@${now.manifest.version}: in Chromium, on the cert kernel and slicc-kernel ${pinned}, poll, ppoll, select and pselect wait, and a stack overflow stops the program`);
+    console.log(`PASS ${now.manifest.name}@${now.manifest.version}: in Chromium, on the cert kernel and slicc-kernel ${pinned}, poll, ppoll, select, pselect and pause wait, and a stack overflow stops the program`);
     code = 0;
   }
 } catch (e) {

@@ -1,3 +1,7 @@
+const FIXED = [
+  { name: 'perl', since: '5.42.3', cves: 'CVE-2026-8376 and CVE-2026-57432' },
+  { name: 'Storable', since: '3.37_01', cves: 'CVE-2026-57433' },
+];
 const MODULES = {
   'Archive::Tar': '3.12',
   CPAN: '2.43',
@@ -87,13 +91,21 @@ $t->add_data("d/up", "", { type => SYMLINK, linkname => "../../up.txt" });
 $t->add_data("d/abs", "", { type => SYMLINK, linkname => "/tmp/abs.txt" });
 $t->write("t.tar.gz", COMPRESS_GZIP) or die $t->error;
 $Archive::Tar::WARN = 0;
-my $r = Archive::Tar->new("t.tar.gz") or die Archive::Tar->error;
-$r->extract($_) for sort $r->list_files;
-for (qw(a.txt in copy up abs)) { my $p = "d/$_"; print "$_ ", -l $p ? "link " . readlink $p : -f $p ? do { open my $f, "<", $p or die $!; "file " . <$f> =~ s/\n//r } : "none", "\n" }
+for my $insecure (0, 1) {
+  $Archive::Tar::INSECURE_EXTRACT_MODE = $insecure;
+  mkdir "x$insecure" or die $!; chdir "x$insecure" or die $!;
+  my $r = Archive::Tar->new("../t.tar.gz") or die Archive::Tar->error;
+  $r->extract($_) for sort $r->list_files;
+  for (qw(a.txt in copy up abs)) { my $p = "d/$_"; print "$insecure $_ ", -l $p ? "link " . readlink $p : -f $p ? do { open my $f, "<", $p or die $!; "file " . <$f> =~ s/\n//r } : "none", "\n" }
+  chdir ".." or die $!;
+}
 chdir "/";
 `,
-    want: ['a.txt file one', 'in link a.txt', 'copy file one', 'up none', 'abs none'],
-    what: 'Archive::Tar extracts files, links inside the archive and hard links as copies, but no link that leaves the directory',
+    want: [
+      '0 a.txt file one', '0 in link a.txt', '0 copy file one', '0 up none', '0 abs none',
+      '1 a.txt file one', '1 in link a.txt', '1 copy file one', '1 up link ../../up.txt', '1 abs link /tmp/abs.txt',
+    ],
+    what: 'Archive::Tar extracts files, links inside the archive and hard links as copies, but a link that leaves the directory only with $INSECURE_EXTRACT_MODE',
   },
   compress: {
     code: String.raw`
@@ -171,6 +183,42 @@ print scalar(grep { /$re/ } @words), " of ", scalar(@words), ", ", scalar(grep {
     want: ['100 of 100, 0 in capitals'],
     what: 'a pattern that lists every three-letter word matches 100 of them, and none in capitals (CVE-2026-13221)',
   },
+  joined: {
+    code: String.raw`
+use feature "unicode_strings"; my $text = "x" . "\x{e9}\x{20ac}" x 40 . "abc" x 40 . "y";
+my $euro = join "", map { "(?:\x{e9}\x{20ac})" } 1 .. 40; my $ascii = "(?:abc){40}";
+print $text =~ /x$euro$ascii(y)$/ ? "$1 $-[0] $+[0]" : "none", "\n";
+print $text =~ /x$euro$euro/ ? "match" : "none", " ", "AB\x{c9}" =~ /^ab\x{e9}$/i ? "match" : "none", "\n";
+`,
+    want: ['y 0 202', 'none match'],
+    what: 'a pattern of many joined ASCII and wide-character literals matches where it should (the code of CVE-2026-8376)',
+  },
+  pack: {
+    code: String.raw`
+my $rows = "(n a4 C/a* x![4])3"; my @in = (1, "ab", "xyz", 2, "cd", "", 3, "efgh", "q" x 200);
+my $bytes = pack $rows, @in; my @out = unpack $rows, $bytes;
+print length($bytes), " ", join(",", map { s/\0+$//r } @out[0, 1, 2, 3, 4, 5, 6, 7]), " ", length $out[8], "\n";
+my $many = pack "(N n)1000", map { ($_, $_ % 7) } 1 .. 1000; my @back = unpack "(N n)1000", $many;
+print length($many), " $back[-2] $back[-1] ", scalar(@back), "\n";
+print join(",", unpack 'x[N2] a2 X2 a1 @0 n', pack "N2 a2", 65536, 2, "hi"), "\n";
+`,
+    want: ['228 1,ab,xyz,2,cd,,3,efgh 200', '6000 1000 6 2000', 'hi,h,1'],
+    what: 'pack and unpack agree on groups, counts and alignment (the code of CVE-2026-57432)',
+  },
+  storable: {
+    code: String.raw`
+use strict; use warnings; use Storable qw(freeze nfreeze thaw dclone store retrieve); use File::Temp "tempdir";
+{ package Point; sub new { my $c = shift; bless {@_}, $c } sub sum { $_[0]{x} + $_[0]{y} } }
+{ package Hooked; sub STORABLE_freeze { my ($s) = @_; ("v=$s->{v}", [1, 2]) } sub STORABLE_thaw { my ($s, $c, $text, $list) = @_; ($s->{v}) = $text =~ /v=(.*)/; $s->{n} = @$list } }
+my $data = { list => [1, -2, 3.5, undef, "\x{20ac}"], point => Point->new(x => 3, y => 4), hook => bless({ v => "h" }, "Hooked") }; $data->{self} = $data;
+my $dir = tempdir(CLEANUP => 1); store($data, "$dir/s") or die;
+for (thaw(freeze $data), thaw(nfreeze $data), dclone($data), retrieve("$dir/s")) {
+  print join(" ", (map { defined ? length > 1 ? $_ : ord > 255 ? "wide" : $_ : "undef" } @{ $_->{list} }), ref $_->{point}, $_->{point}->sum, "$_->{hook}{v}$_->{hook}{n}", $_->{self} == $_ ? "self" : "other"), "\n";
+}
+`,
+    want: Array(4).fill('1 -2 3.5 undef wide Point 7 h2 self'),
+    what: 'Storable gives back nested, blessed, hooked and self-referencing data (the module of CVE-2026-57433)',
+  },
   strftime: {
     env: { TZ: 'EST5EDT,M3.2.0,M11.1.0' },
     code: String.raw`
@@ -192,6 +240,12 @@ my (%h, @got); for my $c (1, 0) { @{ $c ? $h{x} : $h{y} } = (1) } print join(","
   },
 };
 
+function atLeast(version, since) {
+  const [a, b] = [version, since].map((v) => v.split(/[._]/).map(Number));
+  for (let i = 0; i < Math.max(a.length, b.length); i++) if ((a[i] ?? 0) !== (b[i] ?? 0)) return (a[i] ?? 0) > (b[i] ?? 0);
+  return true;
+}
+
 export default async function (ctx) {
   const { run, assert } = ctx;
   const upstream = ctx.installed?.[0]?.homescoop?.upstream;
@@ -203,6 +257,9 @@ export default async function (ctx) {
   };
   const got = (await perl(VERSIONS, Object.keys(MODULES))).stdout.trim().split('\n').join(', ');
   const want = [`perl ${upstream}`, ...Object.entries(MODULES).map((e) => e.join(' ')), 'zlib 1.4'].join(', ');
+  const found = Object.fromEntries(got.split(', ').map((entry) => entry.split(' ')));
+  const missing = FIXED.filter(({ name, since }) => !atLeast(found[name], since)).map(({ name, cves }) => `${name} ${found[name]} lacks the fix for ${cves}`);
+  assert.deepEqual(missing, [], missing.join('; '));
   assert.equal(got, want, `perl and its fixed modules: ${got}`);
 
   await ctx.addUser({ name: 'cone' });

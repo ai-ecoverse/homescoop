@@ -4,6 +4,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe bzip2
+source "$ROOT/scripts/emscripten-6-env.sh" bzip2 "$WORK/bzip2-em"
 
 TB="$WORK/bzip2-$VER.tar.gz"
 SRC="$WORK/bzip2-$VER"
@@ -51,6 +52,7 @@ for s in bzgrep bzdiff; do
   fi
 done
 
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC"/LICENSE "$SRC"/COPYING
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten

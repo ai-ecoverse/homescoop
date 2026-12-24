@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe xxd
+source "$ROOT/scripts/emscripten-6-env.sh" xxd "$WORK/xxd-em"
 
 SRC_C="$WORK/xxd-${VER}.c"
 OUT="$WORK/xxd-cli"
@@ -30,6 +31,7 @@ fi
 test -f "$OUT/xxd.wasm"
 homescoop_stage_cli "$OUT" xxd
 # xxd ships as a single .c from vim; keep package/LICENSE (Vim license excerpt).
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$HOMESCOOP_PKG/package/LICENSE"
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten

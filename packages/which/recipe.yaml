@@ -8,6 +8,12 @@ summary: "GNU which for slicc wasm realm"
 source:
   url: "https://mirrors.kernel.org/gnu/which/which-{{version}}.tar.gz"
   sha256: "758dc7d6fb44b9a2812a2884cacc6d19227dd3258d165357381a752cfa94f4b2"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []

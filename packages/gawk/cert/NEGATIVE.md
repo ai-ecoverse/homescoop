@@ -94,3 +94,7 @@ gawk 5.4.2's ChangeLog: "Fix problems with indirect calls." `cert/checklist.mjs`
 ## 5.4.2-2: a current Emscripten and libc (2026-12-23)
 
 gawk is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 5.4.2-1, which fails with `musl-qsort: FAIL bin/gawk.wasm: … musl current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc. `scripts/test/gawk-build.test.mjs` fails on main, where `build.sh` uses emsdk 4.0.23.
+
+## 5.4.2-2: an empty FS with --traditional (homescoop#2815; 2026-12-23)
+
+`cert/traditional.mjs` on the published 5.4.1-7: **FAIL**, `an empty FS with --traditional: '1 \n'` instead of `3 b\n`, because 5.4.1 ignores an empty `FS` in traditional mode. The `cert` job runs this row (`negatives` in `cert/meta.json`).
