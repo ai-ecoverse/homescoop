@@ -81,4 +81,4 @@ With 2.8.1-1 on 1.208.0, only the pipe and FIFO rows fail, for root and cone ali
 
 patch is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 2.8.1-1, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.
 
-Patch -T reads a header's date in TZ, through `shims/slicc/em6/slicc_tz.c`. The published 2.8.1-1 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
+Patch -T reads a header's date in TZ and -Z in UTC, through `shims/slicc/em6/slicc_tz.c`. The published 2.8.1-1 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
