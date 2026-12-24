@@ -12,8 +12,8 @@ sources:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-21.1.8-2.tgz"
     sha256: "5181c65f743599b3eb13ebd878a4e8dc6e1e0e010cdb28bfbc036ce6a438312e"
   wasi_rustc:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-rustc/-/wasi-rustc-1.98.1-11.tgz"
-    sha256: "8a5fac2b8984f9ae98fe35574c9a29dd0cef4f521b78b791280f772fc87659e7"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-rustc/-/wasi-rustc-1.98.1-12.tgz"
+    sha256: "17f35b34bff9ad20058754749e39eb9b04ce45f85bae98811d44b01180ba180c"
 dependencies:
   build: []
   host: []

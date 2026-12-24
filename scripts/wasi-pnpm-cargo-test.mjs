@@ -10,6 +10,17 @@ export function patchedCrates(patches) {
   return [...new Set(dirs)].sort().map((dir) => `pnpm-${dir}`);
 }
 
+const WASM_ITEM = /#\[cfg\(target_family = "wasm"\)\]\s*(?:pub )?(?:mod \w+|use [^;]+);/g;
+
+export function wasmOnly(lib) {
+  const code = lib.replace(/^\s*\/\/.*$/gm, '').replace(/^#!\[.*\]$/gm, '');
+  return code.match(WASM_ITEM) !== null && code.replace(WASM_ITEM, '').trim() === '';
+}
+
+function wasmOnlyCrates(patches, source) {
+  return patchedCrates(patches).filter((crate) => wasmOnly(readFileSync(join(source, 'pnpm/crates', crate.replace(/^pnpm-/, ''), 'src/lib.rs'), 'utf8')));
+}
+
 export function patchTests(patches) {
   const names = new Set();
   for (const text of patches) {
@@ -40,11 +51,11 @@ export function parse(log) {
   return { crates, failed: [...new Set(failed)], summary: summary && { seconds: Number(summary[1]), run: Number(summary[2]), passed: Number(summary[3]) } };
 }
 
-export function judge({ log, status, patches }) {
+export function judge({ log, status, patches, untestable = [] }) {
   const { crates, failed, summary } = parse(log);
   const problems = [...failed];
   const passed = new Set([...crates.values()].flatMap((tests) => [...tests].map((name) => name.split('::').at(-1))));
-  for (const crate of patchedCrates(patches)) if (!crates.get(crate)?.size) problems.push(`${crate}: no unit test passed`);
+  for (const crate of patchedCrates(patches)) if (!crates.get(crate)?.size && !untestable.includes(crate)) problems.push(`${crate}: no unit test passed`);
   for (const name of patchTests(patches)) if (!passed.has(name)) problems.push(`${name}: a patch adds this test and it did not pass`);
   if (!summary) problems.push('no test summary');
   else if (summary.passed !== summary.run) problems.push(`${summary.passed} of ${summary.run} tests passed`);
@@ -56,18 +67,19 @@ function readPatches(dir) {
   return readdirSync(dir).filter((f) => f.endsWith('.patch')).sort().map((f) => readFileSync(join(dir, f), 'utf8'));
 }
 
-function main([command, dir, log, status]) {
+function main([command, dir, log, status, source]) {
   if (command === 'crates' && dir) {
     for (const crate of patchedCrates(readPatches(dir))) console.log(crate);
     return;
   }
   if (command !== 'verdict' || !dir || !log || !/^\d+$/.test(status ?? '')) {
-    console.error('usage: wasi-pnpm-cargo-test.mjs crates <patches> | verdict <patches> <log> <nextest exit status>');
+    console.error('usage: wasi-pnpm-cargo-test.mjs crates <patches> | verdict <patches> <log> <nextest exit status> [<patched pnpm source>]');
     process.exit(2);
   }
   const patches = readPatches(dir);
-  const { crates, summary, problems } = judge({ log: readFileSync(log, 'utf8'), status: Number(status), patches });
-  const rows = [...crates].map(([name, tests]) => `${name}: ${tests.size} passed`);
+  const untestable = source ? wasmOnlyCrates(patches, source) : [];
+  const { crates, summary, problems } = judge({ log: readFileSync(log, 'utf8'), status: Number(status), patches, untestable });
+  const rows = [...crates].map(([name, tests]) => `${name}: ${tests.size} passed`).concat(untestable.map((name) => `${name}: all its code is for wasm, so no unit test can run here`));
   const verdict = problems.length
     ? [...problems.map((p) => `::error::${GATE}: ${p}`), `${GATE}: FAIL ${problems.length} problem(s)`]
     : [`${GATE}: PASS ${summary.passed} tests in ${summary.seconds}s, the patches' own among them: ${patchTests(patches).join(', ')}`];

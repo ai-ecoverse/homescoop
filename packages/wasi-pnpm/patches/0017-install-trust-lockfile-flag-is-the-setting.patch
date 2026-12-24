@@ -1,0 +1,47 @@
+install: --trust-lockfile counts as the trustLockfile setting (homescoop)
+
+`pnpm install --frozen-lockfile --trust-lockfile` in a folder that is up to
+date took about 60 % longer than in 12.9.1. pnpm compares its records with
+the settings to see that nothing is left to do. The flag reached only the
+install's own options, so pnpm skipped that check whenever the flag
+differed from the setting, and looked up every file of the packages in the
+store. With `trustLockfile` in the configuration it already took the quick
+way. `pnpm install` now writes the flag, and --no-trust-lockfile, into the
+settings, as `pnpm remove` does. An install without the flag after one with
+it still verifies the lockfile.
+
+Upstream: not filed (Lars decides).
+removeWhen: `pnpm install --trust-lockfile` in an up-to-date folder no longer
+prints a "Progress: resolved" line.
+
+--- a/pnpm/crates/cli/src/cli_args/pipelines/configuration.rs
++++ b/pnpm/crates/cli/src/cli_args/pipelines/configuration.rs
+@@ -125,6 +125,20 @@ fn apply_install_git_branch_lockfiles_config(
+     }
+ }
+ 
++fn apply_install_trust_lockfile_config(
++    cfg: &mut Config,
++    lockfile_updates: &crate::cli_args::install::LockfileUpdateArgs,
++) {
++    if lockfile_updates.trust_lockfile || lockfile_updates.no_trust_lockfile {
++        cfg.cli_settings.insert("trustLockfile".to_string());
++    }
++    cfg.trust_lockfile = crate::cli_args::install::resolve_bool_override(
++        lockfile_updates.trust_lockfile,
++        lockfile_updates.no_trust_lockfile,
++        cfg.trust_lockfile,
++    );
++}
++
+ pub(crate) fn apply_install_cli_config(cfg: &mut Config, args: &InstallArgs) {
+     args.dependency_options.apply(cfg);
+     cfg.cli.included_dependency_groups =
+@@ -135,6 +149,7 @@ pub(crate) fn apply_install_cli_config(cfg: &mut Config, args: &InstallArgs) {
+     apply_install_materialization_config(cfg, &args.materialization);
+     apply_install_fetching_config(cfg, &args.fetching);
+     apply_install_git_branch_lockfiles_config(cfg, &args.lockfile_updates);
++    apply_install_trust_lockfile_config(cfg, &args.lockfile_updates);
+ }
+ 
+ /// Whether the active directory has no manifest of its own and is none of

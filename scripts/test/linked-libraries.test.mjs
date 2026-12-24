@@ -87,7 +87,7 @@ test('a package that links an old release of our own library is asked about unde
   ]);
   const got = await ask(dir, withLinked(own(dir), linked));
   assert.deepEqual(got.security, [
-    { name: 'cmake (Mbed-TLS/mbedtls)', problem: '3.6.5 has CVE-2026-73064 (fixed in 3.6.8), linked from wasm-curl@8.22.0-10' },
+    { name: 'cmake (Mbed-TLS/mbedtls)', problem: '3.6.5 has CVE-2026-73064 (fixed in 3.6.7, we would move to 3.6.8), linked from wasm-curl@8.22.0-10' },
     { name: 'file (bzip2)', problem: '1.0.8 has CVE-2026-42250 (fixed in wasm-bzip2@1.0.8-8), linked from wasm-bzip2@1.0.8-7' },
     { name: 'imagemagick (freetype)', problem: '2.13.3 has CVE-2026-95512 (fixed in 2.15.0), linked from wasm-freetype@2.13.3-4' },
   ]);

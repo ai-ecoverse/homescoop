@@ -1,13 +1,13 @@
 {
   "harness": "slicc-kernel",
   "users": "enforce",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.208.0",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "extra_kernels": [
@@ -28,9 +28,18 @@
     "cert/history-dir.mjs (CVE-2026-6842, fixed in 9.0), as root and as cone: ~/.local, ~/.local/share and ~/.local/share/nano are 700 and the history files 600 when nano makes them, and the next nano remembers the search",
     "cert/percent-names.mjs (CVE-2026-6390 and CVE-2026-6843, fixed in 9.0), as root and as cone: messages show a file or directory name with a % in it as it is, also after a switch to that buffer",
     "cert/programs.mjs, as root and as cone: Execute, a pipe, the formatter and the linter say \"Could not fork: Function not implemented\"; nano goes on, the text is unchanged and can be saved, and no files are left behind",
-    "cert/version9.mjs, as root and as cone: M-> and M-< scroll the view sideways, all lines scroll with the cursor (only its own with --solosidescroll), M-. and M-, switch buffers, a lone carriage return is shown as ^M, nano refuses to start when its output is not a terminal, and with \"set modernbindings\" in ~/.nanorc ^S saves and ^Q quits"
+    "cert/version9.mjs, as root and as cone: M-> and M-< scroll the view sideways, all lines scroll with the cursor (only its own with --solosidescroll), M-. and M-, switch buffers, a lone carriage return is shown as ^M, nano refuses to start when its output is not a terminal, and with \"set modernbindings\" in ~/.nanorc ^S saves and ^Q quits",
+    "cert/libc.mjs (9.4.0-2): the installed nano.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); nano -l on 3,000 lines with UTF-8: the word count, go to a line, a search with a regular expression, cut and save; the file browser sorts 30 files"
   ],
   "negatives": [
+    {
+      "version": "9.4.0-1",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/nano\\.wasm: .*current qsort 0 time/",
+      "why": "9.4.0-2 is built with a current Emscripten and libc"
+    },
     {
       "version": "8.7.1-8",
       "specs": [

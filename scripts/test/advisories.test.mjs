@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, moduleFix, network, nvdAffects, nvdRanges, osvAffects, osvSays, patchedIn, spelled } from '../advisories.mjs';
+import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, firstFix, moduleFix, network, nvdAffects, nvdRanges, osvAffects, osvSays, patchedIn, spelled } from '../advisories.mjs';
 import { links, releases } from '../linked-libraries.mjs';
 import { ISSUE_TITLE, pins, plan } from '../renovate-audit.mjs';
 
@@ -363,6 +363,28 @@ test('each accepted advisory of a program or library names a component we ship, 
     const makers = list.filter((c) => c.dep === a.component).map((c) => c.owner);
     assert.ok(makers.includes(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
     assert.match(a.version, /^\d/);
-    assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:CVE|GHSA|TEMP|PSF)-/.test(id)) && a.reason.length > 20, a.component);
+    assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:(?:CVE|GHSA|TEMP|PSF)-|\d\S* without a number$)/.test(id)) && a.reason.length > 20, a.component);
   }
+});
+
+test("pnpm 12.9.1: 'fixed in' is the first version with the fix, 12.10.0, and 12.30.1 is only where we would move to", async () => {
+  const repo = 'https://github.com/pnpm/pnpm';
+  const range = [{ introduced: '12.0.0' }, { fixed: '12.10.0' }];
+  const records = {
+    'CVE-2026-145650': { id: 'CVE-2026-145650', aliases: ['GHSA-jg5c-8mvg-5wph'], published: '2026-12-06', affected: [{ ranges: [{ type: 'GIT', repo, events: [], database_specific: { extracted_events: [{ range }] } }] }] },
+    'GHSA-jg5c-8mvg-5wph': { id: 'GHSA-jg5c-8mvg-5wph', aliases: ['CVE-2026-145650'], affected: [{ package: { name: 'pnpm', ecosystem: 'npm' }, ranges: [{ type: 'SEMVER', events: range }] }] },
+  };
+  const ask = (source) => auditAdvisories([{ owner: 'wasi-pnpm', dep: 'pnpm/pnpm', version: '12.9.1' }], {
+    config: { ecosystems: {}, none: {}, components: { 'pnpm/pnpm': { osv: { [source]: ['12.0.0', source === repo ? 'CVE-2026-145650' : 'GHSA-jg5c-8mvg-5wph'] } } } },
+    net: { batch: async (queries) => queries.map((q) => (q.version && compareUpstream(q.version, '12.10.0') >= 0 ? [] : [source === repo ? 'CVE-2026-145650' : 'GHSA-jg5c-8mvg-5wph'])), vuln: async (id) => records[id] ?? null, nvd: async () => [], debian: async () => ({}) },
+    later: () => ['12.10.0', '12.29.0', '12.30.1'], patched: () => new Set(),
+  });
+  for (const source of [repo, 'npm:pnpm']) assert.deepEqual((await ask(source)).security, [{ name: 'wasi-pnpm (pnpm/pnpm)', problem: '12.9.1 has CVE-2026-145650 (fixed in 12.10.0, we would move to 12.30.1)' }], source);
+});
+
+test('the first fix is the latest one the sources give, and never a version that one of them calls affected', () => {
+  assert.equal(firstFix(['12.10.0', '12.11.0'], '12.9.1', '12.30.1'), '12.11.0');
+  assert.equal(firstFix(['12.10.0'], '12.9.1', '12.30.1', (v) => v === '12.10.0'), '12.30.1');
+  assert.equal(firstFix([], '12.9.1', '12.30.1'), '12.30.1');
+  assert.equal(firstFix(['13.0.0'], '12.9.1', '12.30.1'), '12.30.1');
 });

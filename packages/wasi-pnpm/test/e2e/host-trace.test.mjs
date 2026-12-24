@@ -45,5 +45,7 @@ for (const [size, packages] of Object.entries(INSTALLS)) {
     atMost('pnpm_host.operation_start stream.read', 2 * registry.requests.length + bytes / 4096 + FIXED)
     const operations = Object.entries(calls).filter(([key]) => key.startsWith('pnpm_host.operation_start ')).reduce((sum, [, count]) => sum + count, 0)
     for (const name of ['response_len', 'response_read', 'operation_cancel']) atMost(`pnpm_host.${name}`, operations)
+    atMost('pnpm_host.response_binary_read', calls['pnpm_host.operation_start stream.read'])
+    assert.deepEqual(Object.keys(calls).filter(key => key.startsWith('ctx.fs.readFile')), [], 'no read of a file that is not there (homescoop#2833)')
   })
 }

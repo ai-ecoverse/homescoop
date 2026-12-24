@@ -13,6 +13,7 @@ const PACKAGES = {
   'wasi-pnpm': here('../../package/'),
   'wasm-bash': here('../node_modules/@ai-ecoverse/wasm-bash/'),
 }
+const { homescoop: { upstream } } = JSON.parse(await readFile(join(PACKAGES['wasi-pnpm'], 'package.json'), 'utf8'))
 const ENV = { HOME: '/home', PNPM_HOME: '/home/.local/share/pnpm', PATH: '/home/.local/share/pnpm/bin:/usr/bin:/bin' }
 
 async function stage (kernel, name) {
@@ -41,7 +42,7 @@ test('npm -v and npx -v print pnpm\'s version, the note only on stderr', async (
     for (const cmd of ['npm', 'npx']) {
       const r = await run(k, [cmd, '-v'])
       assert.equal(r.status, 0, output(r))
-      assert.equal(r.stdout, '12.9.1\n')
+      assert.equal(r.stdout, `${upstream}\n`)
       assert.match(r.stderr, new RegExp(`^${cmd} → pnpm: `))
     }
   } finally {
@@ -161,7 +162,7 @@ test('release age: unpinned npm i -g says which version to pin; pinned and help'
     const fresh = await run(k, ['npm', 'i', '-g', 'tiny-age', '--registry', registry.base])
     assert.equal(fresh.status, 0, output(fresh))
     assert.match(await installed(), /tiny-age@1\.0\.0/)
-    assert.match(fresh.stderr, /installed tiny-age 1\.0\.0, not latest 1\.1\.0 .*pin tiny-age@1\.1\.0/)
+    assert.match(fresh.stderr, /installed tiny-age 1\.0\.0, not latest 1\.1\.0 .*; to install it: npm i -g tiny-age@1\.1\.0 --config\.minimum-release-age-strict=false\n/)
     // Pinned: installs it, no hint.
     const pinned = await run(k, ['npm', 'i', '-g', 'tiny-age@1.1.0', '--registry', registry.base])
     assert.equal(pinned.status, 0, output(pinned))
@@ -171,20 +172,24 @@ test('release age: unpinned npm i -g says which version to pin; pinned and help'
     const old = await run(k, ['npm', 'i', '-g', 'tiny-old', '--registry', registry.base])
     assert.equal(old.status, 0, output(old))
     assert.doesNotMatch(old.stderr, /not latest/)
+    await k.writeFile('/home/.cache/pnpm/v11/metadata/registry/tiny-old.jsonl', '{"name":"tiny-old","distTags":{"latest":"1.9.0"}}\n')
+    const upgraded = await run(k, ['npm', 'i', '-g', 'tiny-old', '--registry', registry.base])
+    assert.equal(upgraded.status, 0, output(upgraded))
+    assert.doesNotMatch(upgraded.stderr, /not latest/, "an older pnpm's metadata cache is not read")
     // Help texts and npx name the pinning tip.
     for (const argv of [['npm', 'help'], ['npm', 'i', '--help']]) {
       const help = await run(k, argv)
       assert.equal(help.status, 0, `${argv.join(' ')}: ${output(help)}`)
-      assert.match(help.stdout, /less than 24 h old.*pin pkg@x\.y\.z-n/)
+      assert.match(help.stdout, /less than 24 h old.*; to install one: npm i pkg@x\.y\.z --config\.minimum-release-age-strict=false\n/)
     }
     const npx = await run(k, ['npx', 'hs90-not-installed'])
     assert.equal(npx.status, 127)
-    assert.match(npx.stderr, /less than 24 h old; pin hs90-not-installed@x\.y\.z-n/)
+    assert.match(npx.stderr, /less than 24 h old; to install one: npm i -g hs90-not-installed@x\.y\.z --config\.minimum-release-age-strict=false\n/)
     // A scoped name keeps its scope in the advice (never the bare name).
     for (const spec of ['@scope/x-missing', '@scope/x-missing@1.2.3']) {
       const scoped = await run(k, ['npx', spec])
       assert.equal(scoped.status, 127, `npx ${spec}: ${output(scoped)}`)
-      assert.match(scoped.stderr, /pin @scope\/x-missing@x\.y\.z-n/, `npx ${spec}: ${scoped.stderr}`)
+      assert.match(scoped.stderr, /npm i -g @scope\/x-missing@x\.y\.z --config/, `npx ${spec}: ${scoped.stderr}`)
     }
   } finally {
     k.terminate()
