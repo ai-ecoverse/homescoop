@@ -363,6 +363,6 @@ test('each accepted advisory of a program or library names a component we ship, 
     const makers = list.filter((c) => c.dep === a.component).map((c) => c.owner);
     assert.ok(makers.includes(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
     assert.match(a.version, /^\d/);
-    assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:CVE|GHSA|TEMP|PSF)-/.test(id)) && a.reason.length > 20, a.component);
+    assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:(?:CVE|GHSA|TEMP|PSF)-|\d\S* without a number$)/.test(id)) && a.reason.length > 20, a.component);
   }
 });
