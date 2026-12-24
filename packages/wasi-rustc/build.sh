@@ -88,6 +88,8 @@ cp -R dist/lib/rustlib/wasm32-wasip1 "$DEST/lib/rustlib/"
 PROGRAM_LIBC="$DEST/lib/rustlib/wasm32-wasip1/lib/self-contained/libc.a"
 bash "$ROOT/scripts/wasi-libc-paths.sh" "$WASI_SDK_PATH" wasm32-wasip1 \
   "$PROGRAM_LIBC" "wasi-sdk-${HOMESCOOP_WASI_SDK_VERSION%%.*}" "$PKG_WORK/wasi-rustc-program-libc" --for-programs
+node --no-warnings "$ROOT/scripts/wasi-libc-paths-check.mjs" "$WASI_SDK_PATH" "$PROGRAM_LIBC" \
+  "$PKG_WORK/wasi-rustc-program-libc" "wasi-sdk-${HOMESCOOP_WASI_SDK_VERSION%%.*}"
 cp "$PKG_WORK/wasi-rustc-program-libc/libc.a" "$PROGRAM_LIBC"
 python3 "$ROOT/scripts/split-name-section.py" "$rustc_wasm" "$DEST/bin/rustc.wasm" "$PKG_WORK/rustc.wasm.names" --strip-debug
 cp "$HOMESCOOP_PKG/rustc-driver.sh" "$DEST/bin/rustc"
