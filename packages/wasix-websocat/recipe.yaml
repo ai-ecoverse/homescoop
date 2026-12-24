@@ -20,6 +20,12 @@ sources:
 toolchain:
   rust: "1.97.0"
   wasix_rust: "v2026-09-18.1+rust-1.97"
+  wasix_sysroot: "2025.9.30-49"
+  wasix_sysroot_sha256: "d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95"
+wasm:
+  initial-memory: 64MiB
+  measured-peak: 50MiB
+  measured-by: "cert/stress.mjs in CI run 51430290198 on 4.0.0-alpha3-9.1 linked without an initial heap (1.4 MiB, wasix-sysroot 2025.9.30-49), slicc-kernel 1.222.0 and 1.195.29: VmSize from /proc/<pid>/status, six 16 MiB binary round trips on each: clients 24 to 50 MiB, the mirror: server 1.6 MiB, 0 traps"
 inputs:
   - scripts/rust-wasm-refresh-alloc.rs
 dependencies:
@@ -34,7 +40,8 @@ about:
     repository's MIT LICENSE (same author, last changed in 8bcec21d), then
     the Apache-2.0 text (SPDX), as Cargo.toml declares MIT/Apache-2.0.
     Upstream vi/websocat v4.0.0-alpha3 (WASIX source patches 0002 and 0003, and 0004's allocator refresh), for slicc's
-    kernel (slicc-kernel >= 1.95.0: WASIX epoll and eventfd, #674).
+    kernel (slicc-kernel >= 1.195.29: wasix-sysroot -45 and later link
+    slicc.posix_spawn1).
     Toolchain: wasix-org/rust (target wasm32-wasmer-wasi) linked against
     @ai-ecoverse/wasix-sysroot (scripts/install-wasixcc.sh), crates from
     cargo-registry.wasix.org (the WASIX forks of libc, mio, socket2, tokio,
@@ -61,7 +68,8 @@ about:
          All three are proposed upstream as wasix-org/mio#4.
     0004 (wasm): homescoop's allocator refresh
          (scripts/rust-wasm-refresh-alloc.rs) as the global allocator
-         (#1287).
+         (#1287). The 64 MiB initial heap of wasm: is the other half: since
+         wasix-sysroot -40 malloc uses it (#1882).
     0005: a listener that can't bind exits 15 and a file endpoint that
          can't open its file exits 16 (upstream v4 exited 0; #696, #1023);
          tracing's log lines go to stderr, not stdout (#868).
