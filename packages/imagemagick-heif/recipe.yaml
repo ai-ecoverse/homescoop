@@ -37,7 +37,7 @@ dependencies:
     - "@ai-ecoverse/wasm-freetype@2.15.0-1"
     - "@ai-ecoverse/wasm-libxml2@2.15.4-3"
     - "@ai-ecoverse/wasm-libiconv@1.19.1-1"
-    - "@ai-ecoverse/wasm-libheif@1.23.7-3"
+    - "@ai-ecoverse/wasm-libheif@1.23.7-4"
   host: []
   run: []
 about:
@@ -112,4 +112,4 @@ about:
     7.1.2-38-3: as wasm-imagemagick, wasm-openjpeg 2.5.4-3 with its three
     fixes, and wasm-zlib 1.4.0-1.
     7.1.2-38-4: the libraries and the toolchain of wasm-imagemagick
-    7.1.2-38-4, and wasm-libheif 1.23.7-3 with dav1d 1.5.5.
+    7.1.2-38-4, and wasm-libheif 1.23.7-4 with dav1d 1.5.5.
