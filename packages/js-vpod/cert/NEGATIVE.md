@@ -16,6 +16,12 @@ browser-cert: FAIL packages/js-vpod/cert/live.mjs
 AssertionError [ERR_ASSERTION]: vpod: command not found
 ```
 
+## The guest's network (network.mjs, 2026-12-24)
+
+Cert only: the published 0.8.6-2 passes, on slicc-kernel 1.222.5 and on 1.125.4. The same package with `network: false` taken out of `bin/vpod.mjs` fails in a new session: port 443 of 1.1.1.1 and of the gateway answers `connected`, because the engine then accepts the guest's connection in its TLS gateway.
+
+That gateway is the only user of the TLS crates in `vpod.core.wasm`: rustls 0.23.40, rustls-webpki 0.102.8 and 0.103.13, webpki-roots 1.0.7. They are behind on security fixes, and upstream has no newer build. **Accepted for 0.8.6, because they are not reachable:** the `vpod` command always starts and resumes the guest with `network: false`, so the engine refuses every connection before it creates its TLS gateway. Look at this again with the next vpod.
+
 ## 0.8.6-1 fails users.mjs (homescoop#2616)
 
 `@ai-ecoverse/js-vpod@0.8.6-1`, run with `--spec users.mjs`: once the second user has created `/tmp/vpod-1000` with a record in it, cone's `vpod run` fails, because 0.8.6-1 keeps live-session records there and can't remove another user's file:

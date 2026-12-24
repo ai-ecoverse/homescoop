@@ -1,5 +1,9 @@
 # py-pillow: negative proof
 
+## libraries.mjs: 13.0.0-5 links libjpeg-turbo 3.2.1 (13.0.0-6; 2026-12-24)
+
+npm's 13.0.0-5 fails it: `got libjpeg_turbo 3.2.1, freetype2 2.15.0`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
 ## 13.0.0-4: FreeType 2.13.3, the ImageMath trap and the wheel tag (13.0.0-5; homescoop#2848, #2846, #2605; 2026-12-23)
 
 npm's 13.0.0-4 on wasix-python 3.15.3-8 (slicc-kernel 1.217.0's Node entry) fails the three new specs, and `negatives` in `cert/meta.json` runs them in the `cert` job:

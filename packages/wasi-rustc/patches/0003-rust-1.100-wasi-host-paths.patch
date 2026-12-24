@@ -1,15 +1,19 @@
 diff --git a/library/std/src/sys/paths/mod.rs b/library/std/src/sys/paths/mod.rs
-index 8880a83..7a91044 100644
+index 69c814e..519894e 100644
 --- a/library/std/src/sys/paths/mod.rs
 +++ b/library/std/src/sys/paths/mod.rs
-@@ -39,8 +39,8 @@ mod imp {
+@@ -46,10 +46,11 @@ cfg_select! {
          #[expect(dead_code)]
          mod unsupported;
          mod imp {
--            pub use super::wasi::{getcwd, chdir, temp_dir};
--            pub use super::unsupported::{current_exe, SplitPaths, split_paths, JoinPathsError, join_paths, home_dir};
-+            pub use super::wasi::{getcwd, chdir, temp_dir, SplitPaths, split_paths, JoinPathsError, join_paths, home_dir};
+-            pub use super::unsupported::{
+-                JoinPathsError, SplitPaths, current_exe, home_dir, join_paths, split_paths,
 +            pub use super::unsupported::current_exe;
++            pub use super::wasi::{
++                JoinPathsError, SplitPaths, chdir, getcwd, home_dir, join_paths, split_paths,
++                temp_dir,
+             };
+-            pub use super::wasi::{chdir, getcwd, temp_dir};
          }
      }
      target_os = "windows" => {
@@ -104,10 +108,10 @@ index 1e1f951..71d562c 100644
 +    crate::env::var_os("HOME").map(PathBuf::from)
  }
 diff --git a/library/std/src/sys/process/unsupported.rs b/library/std/src/sys/process/unsupported.rs
-index 114f000..7a750b1 100644
+index f7d7f48..ccf2401 100644
 --- a/library/std/src/sys/process/unsupported.rs
 +++ b/library/std/src/sys/process/unsupported.rs
-@@ -333,5 +333,12 @@ pub fn read_output(
+@@ -332,5 +332,12 @@ pub fn read_output(
  }
  
  pub fn getpid() -> u32 {

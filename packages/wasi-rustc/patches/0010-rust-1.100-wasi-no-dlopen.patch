@@ -115,3 +115,33 @@ index 9bd2a57f..f2416aaa 100644
  pub unsafe fn load_symbol_from_dylib<T: Copy>(
      path: &Path,
      sym_name: &str,
+diff --git a/compiler/rustc_codegen_llvm/src/llvm/offload_ffi.rs b/compiler/rustc_codegen_llvm/src/llvm/offload_ffi.rs
+index da3da6b..c922aba 100644
+--- a/compiler/rustc_codegen_llvm/src/llvm/offload_ffi.rs
++++ b/compiler/rustc_codegen_llvm/src/llvm/offload_ffi.rs
+@@ -21,6 +21,7 @@ pub(crate) struct RustOffloadWrapper {
+     LLVMRustOffloadWrapImages: LLVMRustOffloadWrapImagesFn,
+     lld_path: Option<PathBuf>,
+     // Keep the dynamic library loaded while the function pointers are used.
++    #[cfg(not(target_os = "wasi"))]
+     _lib: libloading::Library,
+ }
+ 
+@@ -78,6 +79,17 @@ impl RustOffloadWrapper {
+         }
+     }
+ 
++    // WASI has no dlopen, so libRustOffload cannot be loaded.
++    #[cfg(target_os = "wasi")]
++    fn call_dynamic(
++        _sysroot: &rustc_session::config::Sysroot,
++    ) -> Result<Self, RustOffloadLibraryError> {
++        Err(RustOffloadLibraryError::LoadFailed {
++            err: "dynamic libraries are not supported on WASI".to_string(),
++        })
++    }
++
++    #[cfg(not(target_os = "wasi"))]
+     fn call_dynamic(
+         sysroot: &rustc_session::config::Sysroot,
+     ) -> Result<Self, RustOffloadLibraryError> {

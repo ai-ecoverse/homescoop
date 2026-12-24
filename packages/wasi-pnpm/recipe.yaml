@@ -6,16 +6,16 @@ builder: host
 runner: pool
 reproducible: true
 # renovate: datasource=github-releases depName=pnpm/pnpm extractVersion=^v(?<version>12\.\d+\.\d+)$
-version: "12.29.0"
+version: "12.30.1"
 npm: "@ai-ecoverse/wasi-pnpm"
 summary: "pnpm 12 for slicc WASI (commands pnpm, pn)"
 source:
-  url: "https://github.com/pnpm/pnpm/archive/cff245c75d3edaa1f49a7bf036d6289e9848f7c9.tar.gz"
-  sha256: "4c8ce248c4af6dd17bdffe67c421033adfcb7c9e1ba00de1d252c62eae01cb7d"
+  url: "https://github.com/pnpm/pnpm/archive/10cf4b1edaee08df8578e4fe84a60e9a42dfcd12.tar.gz"
+  sha256: "475593953c62c15341ccc73bb3c5fe4523b1cd190a0fdc3f65978bd676a5af0e"
   tag: "v{{version}}"
-  commit: "cff245c75d3edaa1f49a7bf036d6289e9848f7c9"
+  commit: "10cf4b1edaee08df8578e4fe84a60e9a42dfcd12"
   # homescoop#1295: the commit's git tree, the content pin of the GitHub archive.
-  tree: "bbb37324e9d606d1edb4d0343a075b042cefc01b"
+  tree: "f514891689f39953d45bb8e6eebf2de21c2a929e"
 toolchain:
   # Exactly what pnpm/wasm/build.mjs at that commit requires.
   rust: "nightly-2026-08-27"

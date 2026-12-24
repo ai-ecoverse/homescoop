@@ -1,5 +1,9 @@
 # Negative proof (py-pandas, cp315 line)
 
+## numpy-range.mjs: 3.0.6-8 refuses numpy 2.5.5 (3.0.6-9; 2026-12-24)
+
+npm's 3.0.6-8 takes numpy `>=2.5.4-1 <2.5.5` and fails it: `refuses numpy 2.5.5-1, 2.5.29-1`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
 ## pip-check.mjs: 3.0.6-7 has the old wheel tag (3.0.6-8; homescoop#2605; 2026-12-23)
 
 npm's 3.0.6-7 on wasix-python 3.15.3-9 fails it: `pip check` exits 1 with `pandas 3.0.6 is not supported on this platform`. `negatives` in `cert/meta.json` runs it in the `cert` job.

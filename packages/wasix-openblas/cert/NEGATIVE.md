@@ -1,5 +1,9 @@
 # Negative proof (wasix-openblas)
 
+## obquiet.mjs: 0.3.34-1 prints LAPACK's debug lines (0.3.34-2; 2026-12-24)
+
+The published 0.3.34-1 (`node scripts/wasix-lib-cert.mjs wasix-openblas --tarball <0.3.34-1>`, slicc-kernel 1.221.0's Node entry, macOS): `cert/obblock.mjs` and `cert/probe.mjs` pass, `cert/obquiet.mjs` fails with `sgelsd_, cgelsd_ and xerbla_array_ print nothing; got ["start of SGELSD", ...]`. All 40 solves are right there too: only the output is wrong. `openblas-no-debug-prints.patch` removes the 19 prints in `sgelsd.c` and the one in `xerbla_array.c`.
+
 ## 0.3.28-1: a new build input (homescoop A6, 2026-10-18)
 
 There's no earlier wasix-openblas. These are the cases the spec and build.sh refuse, run locally on macOS (wasixcc 0.4.7, wasix-sysroot -38, slicc-kernel 1.124.2 Node entry).

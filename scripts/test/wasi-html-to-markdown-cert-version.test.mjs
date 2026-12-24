@@ -70,10 +70,10 @@ test('NEGATIVE: no cert spec, cert/meta.json or test helper pins the version, co
 });
 
 test("NEGATIVE: after a bump, 2.5.2-1's --version output fails the row", () => {
-  const next = { version: '2.5.3', commit: '9bb19d5ea52ee34ec6c3d954b9e7ec9943c2d03b', date: '2026-12-19T18:02:49Z' };
+  const next = { version: '99.0.0', commit: 'f'.repeat(40), date: '2099-01-01T00:00:00Z' };
   const bumped = bump(recipe, next);
   assert.deepEqual(recipePins(bumped), next);
-  assert.equal(versionStdout(recipePins(bumped)), `html2markdown\n\nGitVersion:  2.5.3\nGitCommit:   ${next.commit}\nBuildDate:   ${next.date}\n`);
+  assert.equal(versionStdout(recipePins(bumped)), `html2markdown\n\nGitVersion:  ${next.version}\nGitCommit:   ${next.commit}\nBuildDate:   ${next.date}\n`);
   assert.notEqual(published, versionStdout(recipePins(bumped)));
   for (const half of [{ ...next, commit: recipePins().commit }, { ...next, date: recipePins().date }]) {
     assert.notEqual(versionStdout(recipePins(bump(recipe, half))), versionStdout(recipePins(bumped)));

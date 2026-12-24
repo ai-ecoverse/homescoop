@@ -105,6 +105,26 @@ export default async function (ctx) {
       ? `${W}/cprel ${id}, ${W}/tmp-${id} ${id}`
       : `/cpnew-${id} root, /cpdir-${id} root, /cpmoved-${id} root, ${W}/cprel root`);
   }
+  const starts = [
+    ['chdir:/tmp', 'cwd', 'read:cpn'],
+    ['read:/cpn', 'chdir:/tmp', 'cwd', 'read:cpn'],
+    ['chdir:/tmp', 'chdir:/cpnames', 'cwd', 'read:cpn'],
+    ['chdir:tmp', 'cwd', 'read:cpn'],
+    ['chdir:/nothere', 'cwd', 'read:cpn'],
+    ['chdir:/tmp', 'write:cplanded', 'read:/tmp/cplanded'],
+  ];
+  const granted = [['ok', '/tmp', 'tmp'], ['root', 'ok', '/tmp', 'tmp'], ['ok', 'ok', P, 'top'], ['ok', `${D}/tmp`, 'btmp'], ['NotFound', D, 'b'], ['ok', 'ok', 'new']];
+  const plain = [['ok', '/tmp', 'tmp'], ['b', 'ok', '/tmp', 'tmp'], ['ok', 'ok', P, 'top'], ['ok', '/tmp', 'tmp'], ['NotFound', '/', 'b'], ['ok', 'ok', 'new']];
+  const first = async (who, argv, wants) => {
+    for (const [i, ops] of starts.entries()) {
+      const r = await run([...argv, ...ops], { cwd: D, env: { HOME: '/root' } });
+      const got = r.stdout.trim().split('\n').map((line, j) => (line.startsWith(`${ops[j]}=`) ? line.slice(ops[j].length + 1) : line)).join(' ');
+      expect(`${who} in ${D} starts with ${ops.join(' ')}`, got || r.stderr.slice(0, 200), wants[i].join(' '));
+      await sh(`rm -f /tmp/cplanded ${D}/cplanded`);
+    }
+  };
+  await first('a program started by its path', ['/cpbuild/p.wasm'], granted);
+
   for (const [name, extra, wants] of [['cpplain', {}, ['b', 'b', '/']], ['cpgranted', { preopenRoot: true }, ['b', 'root', D]]]) {
     await write(`/node_modules/${name}/package.json`, JSON.stringify({ name, version: '1.0.0', slicc: { abi: 'wasi', commands: { [name]: { wasm: 'p.wasm', ...extra } } } }));
     await sh(`cp /cpbuild/p.wasm /node_modules/${name}/p.wasm`);
@@ -112,6 +132,7 @@ export default async function (ctx) {
     const r = await run([name, ...ops], { cwd: D });
     const lines = r.stdout.trim().split('\n');
     ops.forEach((op, i) => expect(`a package command ${JSON.stringify(extra)} in ${D}: ${op}`, lines[i]?.slice(op.length + 1) ?? r.stderr.slice(0, 200), wants[i]));
+    await first(`a package command ${JSON.stringify(extra)}`, [name], extra.preopenRoot ? granted : plain);
   }
   assert.equal(wrong.length, 0, `${wrong.length} of ${checked} rows wrong\n${wrong.join('\n')}`);
   console.log(`compiled-names: ${checked} rows: a program that rustc built reads and writes /name in / and name in the working directory, and knows its working directory`);
