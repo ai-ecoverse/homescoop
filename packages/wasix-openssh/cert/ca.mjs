@@ -1,7 +1,7 @@
 const DIR = '/root/ca';
 
 export default async function ca(ctx) {
-  const { assert, authorize, hostKeyPub, hostUser, readFile, run, startSecondSshd, writeFile } = ctx;
+  const { assert, authorize, hostKeyPub, hostUser, published, readFile, run, sshdVersion, startSecondSshd, writeFile } = ctx;
   const sh = (script) => run(['bash', '-c', `cd ${DIR} && ${script}`]);
   const ok = async (script) => {
     const r = await sh(script);
@@ -23,8 +23,9 @@ export default async function ca(ctx) {
   await writeFile(`${DIR}/untrusted`, `@cert-authority ca.cert.internal ${await text('other_ca.pub')}\n`);
   await writeFile(`${DIR}/any`, `@cert-authority * ${await text('host_ca.pub')}\n`);
   await writeFile(`${DIR}/revoked`, `@cert-authority ca.cert.internal ${await text('host_ca.pub')}\n@revoked * ${await text('host_ca.pub')}\n`);
-  const host = (known, ...extra) =>
-    run(['ssh', '-F', '/dev/null', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', `UserKnownHostsFile=${DIR}/${known}`, '-o', 'IdentitiesOnly=yes', '-i', '/root/.ssh/id_ed25519', ...extra, `${hostUser}@ca.cert.internal`, 'echo', 'in']);
+  const host = (known, ...extra) => hostWith('ssh', known, ...extra);
+  const hostWith = (ssh, known, ...extra) =>
+    run([ssh, '-F', '/dev/null', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', `UserKnownHostsFile=${DIR}/${known}`, '-o', 'IdentitiesOnly=yes', '-i', '/root/.ssh/id_ed25519', ...extra, `${hostUser}@ca.cert.internal`, 'echo', 'in']);
   const accepted = await host('trusted');
   assert.equal(accepted.status, 0, accepted.stderr);
   assert.equal(accepted.stdout, 'in\n');
@@ -49,5 +50,23 @@ export default async function ca(ctx) {
 
   await ok('ssh-keygen -q -t mldsa44-ed25519 -N "" -C pq-ca -f pq_ca && cp host.pub pq.pub && ssh-keygen -q -s pq_ca -I pq -h -n ca.cert.internal pq.pub');
   assert.match(await ok('ssh-keygen -L -f pq-cert.pub'), /Signing CA: \S+ SHA256:\S+ \(using ssh-mldsa44-ed25519\)/);
-  console.log('ca: ssh-keygen signs host and user certificates (ed25519 and ssh-mldsa44-ed25519 CAs); ssh accepts a host certificate from a @cert-authority CA and refuses another CA, a revoked CA, an unlisted name and a disabled CA algorithm; sshd accepts the user certificate for its principal only');
+  const [major, minor] = sshdVersion;
+  const knows = major > 10 || (major === 10 && minor >= 6);
+  assert.ok(knows || !process.env.CI, `the cert's sshd is OpenSSH ${sshdVersion.join('.')}, which can't serve a host certificate signed by ssh-mldsa44-ed25519`);
+  if (knows) {
+    await startSecondSshd(`${await text('pq-cert.pub')}\n`);
+    await writeFile(`${DIR}/pq`, `@cert-authority ca.cert.internal ${await text('pq_ca.pub')}\n`);
+    const pq = await host('pq');
+    assert.equal(pq.status, 0, `a host certificate signed by ssh-mldsa44-ed25519: ${pq.stderr}`);
+    assert.equal(pq.stdout, 'in\n');
+    for (const [what, r] of [
+      ['a host certificate signed by ssh-mldsa44-ed25519, with only another CA known', await host('trusted')],
+      ['a host certificate signed by ssh-mldsa44-ed25519, with that algorithm turned off', await host('pq', '-o', 'CASignatureAlgorithms=-ssh-mldsa44-ed25519')],
+      ['a host certificate signed by ssh-mldsa44-ed25519, by the published ssh', await hostWith(await published('ssh'), 'pq')],
+    ]) {
+      assert.equal(r.status, 255, `${what} was accepted`);
+      assert.equal(r.stdout, '', what);
+    }
+  }
+  console.log('ca: ssh-keygen signs host and user certificates (ed25519 and ssh-mldsa44-ed25519 CAs); ssh accepts a host certificate from a @cert-authority CA and refuses another CA, a revoked CA, an unlisted name and a disabled CA algorithm; sshd accepts the user certificate for its principal only; ' + (knows ? 'a login with a host certificate signed by ssh-mldsa44-ed25519 works, and is refused for another CA, with that algorithm turned off and by the published ssh' : `no login with an ssh-mldsa44-ed25519 host certificate on OpenSSH ${sshdVersion.join('.')}`));
 }

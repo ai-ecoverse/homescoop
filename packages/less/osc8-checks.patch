@@ -14,7 +14,17 @@
  /*
   * Determine whether the next char in an ANSI escape sequence
   * ends the sequence.
-@@ -634,6 +641,8 @@
+@@ -626,14 +633,16 @@
+ 		if (ch != (LWCHAR) osc8_prefix[pansi->oindex] &&
+ 		    !(pansi->oindex == 0 && IS_CSI_START(ch)))
+ 		{
+-			pansi->ostate = OSC8_NOT; /* not an OSC8 sequence */
+-			break;
++			pansi->ostate = (pansi->oindex < 2) ? OSC8_NOT : OSC_STRING;
++			return ansi_step(pansi, ch);
+ 		}
+ 		pansi->oindex++;
+ 		if (osc8_prefix[pansi->oindex] == '\0') /* end of prefix */
  			pansi->ostate = OSC8_PARAMS;
  		return ANSI_MID;
  	case OSC8_PARAMS:
@@ -32,16 +42,21 @@
  		return ANSI_MID;
  	case OSC8_ST_ESC:
  		if (ch != '\\') 
-@@ -662,7 +673,7 @@
- 	/* Check for SGR sequences */
- 	if (is_ansi_middle(ch))
- 		return ANSI_MID;
--	if (is_ansi_end(ch))
-+	if (is_ansi_end(ch) && pansi->oindex < 2)
+@@ -656,6 +667,13 @@
  		return ANSI_END;
- 	return ANSI_ERR;
- }
-@@ -802,14 +813,14 @@
+ 	case OSC8_END:
+ 		return ANSI_END;
++	case OSC_STRING:
++		if (ch != ESC)
++			return osc8_control_char(ch) ? ANSI_ERR : ANSI_MID;
++		pansi->ostate = OSC_ST_ESC;
++		return ANSI_MID;
++	case OSC_ST_ESC:
++		return ANSI_ERR;
+ 	case OSC8_NOT:
+ 		break;
+ 	}
+@@ -802,14 +820,14 @@
  
  	/* Add the char to the buf, even if we will left-shift it next. */
  	inc_end_column(w);
@@ -58,7 +73,7 @@
  		if (linebuf.end > linebuf.print)
  		{
  			/* Shift left enough to put last byte of this char at print-1. */
-@@ -1022,6 +1033,22 @@
+@@ -1022,6 +1040,23 @@
  	return (0);
  }
  
@@ -67,7 +82,8 @@
 +	constant char *start = (cshift < hshift) ? xbuf_char_data(&shifted_ansi): linebuf.buf;
 +	size_t *end = (cshift < hshift) ? &shifted_ansi.end : &linebuf.end;
 +	constant char *p = start + *end;
-+	int escs = (ansi_osc8_state(line_ansi) == OSC8_ST_ESC) ? 1 : 0;
++	osc8_state ostate = ansi_osc8_state(line_ansi);
++	int escs = (ostate == OSC8_ST_ESC || ostate == OSC_ST_ESC) ? 1 : 0;
 +	LWCHAR bch;
 +	do {
 +		bch = step_charc(&p, -1, start);
@@ -81,7 +97,7 @@
  static int store_ansi(LWCHAR ch, constant char *rep, POSITION pos)
  {
  	switch (ansi_step(line_ansi, ch))
-@@ -1034,29 +1061,19 @@
+@@ -1034,29 +1069,19 @@
  		break;
  	case ANSI_END:
  		STORE_CHAR(ch, AT_ANSI, rep, pos);
@@ -118,7 +134,7 @@
  	default:
  		break;
  	}
-@@ -1222,6 +1239,9 @@
+@@ -1222,6 +1247,9 @@
  		 */
  		(void) do_append(pendc, NULL, pendpos);
  
@@ -128,3 +144,14 @@
  	if (chopped && rscroll_char)
  	{
  		char rscroll_utf8[MAX_UTF_CHAR_LEN+1];
+--- a/less.h
++++ b/less.h
+@@ -410,6 +410,8 @@
+ 	OSC8_URI,     /* In the URI */
+ 	OSC8_ST_ESC,  /* After the final \e */
+ 	OSC8_END,     /* At end */
++	OSC_STRING,   /* In an OSC sequence that isn't an OSC8 link */
++	OSC_ST_ESC,   /* After its final \e */
+ } osc8_state;
+ 
+ /* */
