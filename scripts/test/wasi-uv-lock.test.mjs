@@ -122,6 +122,45 @@ test('editLock with no edits keeps the lock byte for byte', () => {
   assert.equal(editLock(LOCK, {}).text, LOCK);
 });
 
+const MOVE = { name: 'tokio', from: '1.53.2', version: '1.54.0', checksum: '9999' };
+
+test("editLock moves a crate to another version: its version and checksum change, and no other line", () => {
+  const r = editLock(LOCK, { versions: [MOVE] });
+  assert.equal(r.moved, 1);
+  const [before, after] = [LOCK, r.text].map((t) => t.split('\n'));
+  assert.equal(before.length, after.length);
+  assert.deepEqual(after.filter((l, i) => l !== before[i]), ['version = "1.54.0"', 'checksum = "9999"']);
+  assert.deepEqual(before.filter((l, i) => l !== after[i]), ['version = "1.53.2"', 'checksum = "dddd"']);
+});
+
+test('editLock moves one of two versions of a crate and the entries that depend on it', () => {
+  const r = editLock(LOCK, { versions: [{ name: 'itertools', from: '0.14.0', version: '0.15.0', checksum: '9999' }] });
+  assert.match(r.text, /name = "itertools"\nversion = "0\.10\.5"\n[^[]*checksum = "aaaa"/);
+  assert.match(r.text, /name = "itertools"\nversion = "0\.15\.0"\n[^[]*checksum = "9999"/);
+  assert.match(r.text, /name = "uv"\nversion = "0\.13\.8"\ndependencies = \[\n "itertools 0\.15\.0",\n/);
+  assert.doesNotMatch(r.text, /itertools 0\.14\.0|name = "itertools"\nversion = "0\.14\.0"/);
+});
+
+test('lock.json moves each crate forward, once, and every checksum is a sha256', () => {
+  const parts = (v) => v.split('+')[0].split('.').map(Number);
+  for (const { name, from, version, checksum } of spec.versions) {
+    const [a, b] = [parts(from), parts(version)];
+    const at = a.findIndex((n, i) => n !== b[i]);
+    assert.ok(at > 0 && b[at] > a[at], `${name} ${from} to ${version} stays in its major version and goes up`);
+    assert.match(checksum, /^[0-9a-f]{64}$/);
+  }
+  assert.equal(new Set(spec.versions.map((v) => `${v.name} ${v.from}`)).size, spec.versions.length);
+});
+
+test("NEGATIVE: editLock moves no crate that uv's lock has in another version, twice, not at all or without a checksum", () => {
+  assert.throws(() => editLock(LOCK, { versions: [{ ...MOVE, from: '1.53.1' }] }), /has tokio 1\.53\.2, not tokio 1\.53\.1; check whether lock\.json still has to move it to 1\.54\.0/);
+  assert.throws(() => editLock(LOCK, { versions: [{ ...MOVE, name: 'itertools' }] }), /has itertools 0\.10\.5 and itertools 0\.14\.0, not itertools 1\.53\.2/);
+  assert.throws(() => editLock(LOCK, { versions: [{ ...MOVE, name: 'zstd-sys' }] }), /has no zstd-sys, not zstd-sys 1\.53\.2/);
+  assert.throws(() => editLock(LOCK, { versions: [{ name: 'itertools', from: '0.10.5', version: '0.14.0', checksum: '9999' }] }), /already has itertools 0\.14\.0/);
+  const bare = editLock(LOCK, { unlock: [['tokio', '1.53.2']] }).text;
+  assert.throws(() => editLock(bare, { versions: [MOVE] }), /tokio 1\.53\.2 has no registry source and checksum to move/);
+});
+
 test('NEGATIVE: editLock refuses a lock it cannot edit unambiguously', () => {
   assert.throws(() => editLock(LOCK, { unlock: [['hyper-util', '0.1.20']] }), /has 0 hyper-util 0\.1\.20 entries/);
   assert.throws(() => editLock(LOCK, { dependencies: { uv: ['itertools'] } }), /has 2 itertools entries, want 1 \(name a version/);
@@ -136,6 +175,7 @@ test("lockEdits unlocks exactly the crates/*.patch crates, with lock.json's addi
   const crates = readdirSync(new URL('crates/', dir)).filter((f) => f.endsWith('.patch')).map((f) => f.replace(/\.patch$/, '')).sort();
   const e = lockEdits();
   assert.deepEqual(e.unlock.map(([n, v]) => `${n}-${v}`), crates);
+  assert.deepEqual(e.versions, spec.versions);
   assert.deepEqual(e.dependencies, spec.dependencies);
   assert.deepEqual(e.packages, spec.packages);
 });
@@ -199,11 +239,12 @@ function fakeLock (edits) {
   };
   for (const [target, deps] of Object.entries(edits.dependencies)) [target, ...deps].forEach(add);
   for (const p of edits.packages) (p.dependencies ?? []).forEach(add);
-  const blocks = [...names].sort(([a], [b]) => (a < b ? -1 : 1)).map(([n, { version, registry }]) => `name = "${n}"\nversion = "${version}"\n${registry ? `source = "${REGISTRY}"\nchecksum = "${'0'.repeat(64)}"\n` : ''}`);
+  const moved = (edits.versions ?? []).map((v) => [v.name, { version: v.from, registry: true }]);
+  const blocks = [...names, ...moved].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([n, { version, registry }]) => `name = "${n}"\nversion = "${version}"\n${registry ? `source = "${REGISTRY}"\nchecksum = "${'0'.repeat(64)}"\n` : ''}`);
   return `version = 4\n\n[[package]]\n${blocks.join('\n[[package]]\n')}`;
 }
 
-const passLine = (r) => new RegExp(`^== wasi-uv: Cargo\\.lock: PASS unlocked ${r.unlocked} crates, added ${r.added} dependencies and ${r.packages} packages$`, 'm');
+const passLine = (r) => new RegExp(`^== wasi-uv: Cargo\\.lock: PASS unlocked ${r.unlocked} crates, moved ${r.moved} to another version, added ${r.added} dependencies and ${r.packages} packages$`, 'm');
 
 test('lock.mjs edits Cargo.lock when started through a symlinked directory or a symlinked file (homescoop#2490)', (t) => {
   const work = mkdtempSync(join(tmpdir(), 'wasi-uv-lock-'));

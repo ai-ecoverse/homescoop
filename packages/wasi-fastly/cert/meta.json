@@ -23,6 +23,7 @@
     "FASTLY_API_TOKEN: fastly compute deploy --package pkg/cert-app.tar.gz of a package built elsewhere (cert/lib/package.mjs: a gzipped tar of cert-app/fastly.toml naming the service and a 192 KiB bin/main.wasm), with no fastly.toml in the directory, reads the manifest from the package in a temporary directory it removes, finds the active version 3 (GET /service/<id>/details), clones it to 4, sends the package as the one multipart part 'package' (filename cert-app.tar.gz) byte for byte, activates version 4, reports the activation to fastly-notification-relay.edgecompute.app without the token, and prints the service and https://cert-app.edgecompute.app and 'Deployed package (service <id>, version 4)'; with the remote files_hash equal to the package's it skips the upload; a refused upload exits 1 with 'the Fastly API returned 400 Bad Request: Bad request (<detail>)' and nothing is activated; a missing package exits 1 with no request (deploy.mjs)",
     "FASTLY_API_TOKEN: fastly log-tail --service-id <id> --from --to --sort-buffer 100ms enables managed logging (one POST), then makes one GET whose body the stub sends in 16 KiB pieces 500 ms apart (three batches, then keepalive newlines); each batch is printed (sorted by sequence_number) while the body is still open and log-tail still runs, then it reads the body to its end, stops at --to with 'Reached window: …' and exits 0 (log-tail.mjs)",
     "FASTLY_API_TOKEN: fastly service list follows the Link header over three pages (about 196 KB, 196 KB and 14 KB, each but the last more than two 64 KiB host reads) and prints all 207 services with their UTF-8 names and 1500-character comments intact, as --json and as the table, one GET per page (large-replies.mjs)",
+    "FASTLY_API_TOKEN: fastly ai-runtime-control key rotate without --expires-at sends one POST with an empty JSON object; key list follows the cursor over two pages; key list --limit, which v18 removed, exits 1 with no request (ai-keys.mjs)",
     "without the host module, fastly version still runs and fastly service list reports that the runtime cannot open a connection, with no request (z-missing-host.mjs)",
     "test/e2e/fastly.test.mjs (Node entry, slicc-kernel 1.189.2, a recording transport): the same API call on the sync and the async (Dynamic Worker) process host, config modes, a piped auth login, the refused commands, SSO login by pasting the redirect, service list refusing a new SSO login inside itself (expired or rejected refresh token, piped, -y and -i) without reading stdin, the missing host module; test/fastly-host.test.mjs: the host module's operations"
   ],
@@ -32,5 +33,15 @@
     "0003-wasip1-unavailable-commands.patch": "unavailable.mjs (every refusal and its reason, no request, no build-data notice) and the no-update-check assertions in checklist.mjs. Built without it, the update check asks developer.fastly.com after each command, compute serve tries to build and vcl serve publishes the VCL to fiddle.fastly.dev (cert/NEGATIVE.md).",
     "0004-lazy-oidc-metadata.patch": "the one-request assertions in checklist.mjs and config.mjs. Built without it, service list first asks accounts.fastly.com for its OpenID Connect metadata and, with that answered 500, fails 'failed to configure authentication processes' (cert/NEGATIVE.md).",
     "0005-wasip1-sso-paste-redirect.patch": "sso.mjs, sso-reauth.mjs and the SSO tests in test/e2e/fastly.test.mjs. Built without it, auth login --sso tries to start a browser and a listener on :8080, which a wasip1 command cannot do, and fails before the metadata check in sso.mjs is reached. Built with the previous release's 0005 (no ReauthUnavailable), service list with an expired or rejected refresh token reads its piped stdin as the answer to 'Do you want to continue?' and exits 0, and with -y or -i sends the piped line to the token endpoint as a code (cert/NEGATIVE.md)."
-  }
+  },
+  "negatives": [
+    {
+      "version": "17.3.0-2",
+      "specs": [
+        "ai-keys.mjs"
+      ],
+      "expect": "required flag --expires-at not provided",
+      "why": "before v18, key rotate required --expires-at"
+    }
+  ]
 }

@@ -379,3 +379,8 @@ FOO and BAR from the kernel are empty, and printenv FOO BAR in bash's child fail
 - `cert/k130-1/floor.mjs` (`--soft`, extra kernel 1.130.1) with the published 5.3.0-20 (engines >=1.48.3) fails all 10. Its engines are `>=1.48.3`, and bash --version, bash -c and sh -c run with rc 0. 5.3.0-24 and -25 are refused with rc 126 and `bash: @ai-ecoverse/wasm-bash@<version> needs slicc-kernel >=1.130.2; this kernel is 1.130.1`.
 
   The glue run by path (`/node_modules/@ai-ecoverse/wasm-bash/bin/bash --version`) isn't refused there. The kernel checks engines for commands by name only, so glue by path passes under users enforce on 1.130.1.
+
+## 5.3.0-30: time zones and a current libc, against the published 5.3.0-29
+
+- `cert/timezone.mjs` on 5.3.0-29: bash ignores `TZ` and shows every time in the zone of the computer. On a computer in Germany, slicc-kernel 1.220.0, 9 of the 10 rows differ, and `TZ=Asia/Tokyo printf '%(%F %H:%M %z)T' 1766534400` gives `2025-12-24 01:00 +0100` instead of `2025-12-24 09:00 +0900`. On a computer in UTC the rows for UTC and for an empty `TZ` pass.
+- `cert/libc.mjs` on 5.3.0-29: `musl-qsort: FAIL bin/bash.wasm`, since 5.3.0-29 has the `qsort` of Emscripten 4.0.23. Its rows about globs, `compgen`, `printf %a`, signals and named pipes pass there; they keep `configure`'s answers as they were.

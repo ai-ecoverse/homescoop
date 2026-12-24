@@ -430,7 +430,9 @@ export async function auditAdvisories(list, { config, net = network(), later = (
       for (const name of Object.keys(j.osv)) {
         const then = new Map();
         for (const v of j.next) then.set(v, new Set((await osvOf(name, v, j.dates)).map(({ vuln }) => canonical(vuln))));
-        for (const { vuln, disputed, guess } of await osvOf(name, j.version, j.dates)) {
+        const known = await osvOf(name, j.version, j.dates);
+        for (const { vuln, disputed, guess } of known) {
+          if (j.concerns && !j.concerns(vuln, known.map((k) => k.vuln))) continue;
           const id = canonical(vuln);
           if (guess && elsewhere(id)) continue;
           const fix = fixIn(vuln, name.replace(/^[\w.]+:/, ''), j.version);
@@ -488,7 +490,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
         return { id, fix, move, disputed: disputed && !fix, module: moduleFix(vuln, Object.keys(j.osv)), commit: fixedByCommit(vuln) };
       }));
       found.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
-      for (const [fixable, part] of Map.groupBy(found, (f) => Boolean(f.fix))) advisories.push({ name: `${j.owner} (${j.dep})`, fixable, problem: `${describe(j.version, part, Boolean(j.later))}${j.via ? `, linked from ${j.via}` : j.sharedBy ? `, and so do the packages that link it: ${j.sharedBy.join(', ')}` : ''}` });
+      for (const [fixable, part] of Map.groupBy(found, (f) => Boolean(f.fix))) advisories.push({ name: `${j.owner} (${j.dep})`, fixable, problem: `${describe(j.version, part, Boolean(j.later))}${j.perhaps ? ', by its dependency tree; the build may not have it' : j.via ? `, linked from ${j.via}` : j.sharedBy ? `, and so do the packages that link it: ${j.sharedBy.join(', ')}` : ''}` });
     } catch (err) {
       unchecked.push({ name: `${j.owner} (${j.dep})`, problem: `not checked: ${err.message}` });
     }

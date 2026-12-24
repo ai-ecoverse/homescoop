@@ -81,6 +81,15 @@ about:
     levels of bracketed source, 85 nested function expressions, 330 to
     1,020 bound functions, 330 to 2,740 proxies, 1,260 levels of flat and
     1,820 of bjson.
+    0006-quickjs-count-calls-from-C-into-JavaScript-against-the-stack-limit-on-WASI.patch:
+    the same for recursion that goes through C and back into JavaScript: a
+    getter, valueOf, toPrimitive or new took so little linear memory per
+    level that endless recursion could end the process in Chromium at the
+    default 256 KiB limit, and toString, generators and replace callbacks
+    had about 6% left. JS_Call, JS_CallFree, JS_CallConstructorInternal and
+    async_func_resume reserve 112 to 192 bytes, and 0005's two reservations
+    for bound functions shrink to match. Plain recursion fits as many
+    levels as before.
     THIRD-PARTY-NOTICES.md has wasi-libc (wasi-sdk-34), homescoop's path
     lookup, musl, cloudlibc,
     compiler-rt's builtins and the Unicode data in libunicode-table.h.

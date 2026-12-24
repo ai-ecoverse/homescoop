@@ -27,7 +27,10 @@
     "1.18.1-3 (homescoop#761, the fold): packages/py-scipy3.15 moved over packages/py-scipy after the python3.15 -> latest flip; no npm-tag, the recipe and package name lose the 3.15 suffix (package.json homescoop.recipe, repository.directory), so the revision moves on; same sources and build as 1.18.1-2; every spec as before",
     "1.18.1-4 (homescoop#1939): packaging-only repack of 1.18.1-3 (repack.from, README.md) with @ai-ecoverse/wasix-python as the series range pythonSeries('3.15.0-1'), the 3.15.0-1 line and every 3.15.Z-1 line through 3.15.29, instead of >=3.15.0-1 <3.15.1. scripts/browser-cert/python-range.mjs: the tarball resolves one python with 3.15.0-1, with the newest in needsInstall and with stand-ins 3.15.1-1 and 3.15.29-1 (cert/meta.json peers py-numpy: this run's series re-pins). 1.18.1-3 nests a second python under the 3.15.1-1 stand-in (NEGATIVE.md)",
     "1.18.1-5 (homescoop#2605): built from source, same upstream sources and the same wasix-python floor, on wasix-sysroot 2025.9.30-49. Every earlier spec runs on this build, on wasix-python 3.15.3-9",
-    "cert/pip-check.mjs (homescoop#2605): with py-scipy installed pip lists scipy 1.18.1 and `pip check` finds no broken requirements: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 1.18.1-4 is tagged wasix_wasm32: 'scipy 1.18.1 is not supported on this platform' (negatives)"
+    "cert/pip-check.mjs (homescoop#2605): with py-scipy installed pip lists scipy 1.18.1 and `pip check` finds no broken requirements: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 1.18.1-4 is tagged wasix_wasm32: 'scipy 1.18.1 is not supported on this platform' (negatives)",
+    "1.18.1-6: built from source, with @ai-ecoverse/py-numpy as pythonSeries('2.5.4-1'), 2.5.4-1 and every later 2.5.x, instead of >=2.5.4-1 <2.5.5, so a numpy fix release nests no second numpy. cert/numpy-range.mjs checks it with npm's rules; 1.18.1-5 refuses 2.5.5-1 (negatives)",
+    "1.18.1-6: OpenBLAS 0.3.34 (@ai-ecoverse/wasix-openblas 0.3.34-2) instead of 0.3.28; scipy 1.18.1, its patches, wasix-sysroot 2025.9.30-49 and the headers of py-numpy 2.5.4-1 as before. cert/calculations.mjs runs 40 numpy and scipy calculations (eigenvalues and eigenvectors, SVD, QR, least squares, solves, FFT, statistics; matrices up to 150x150 and 300x70, so LAPACK's blocked paths run) and compares them with calculations.json, recorded from 1.18.1-5 on py-numpy 2.5.4-7: no value may differ by more than 1e-10 of the largest one in its result",
+    "cert/quiet.mjs: linalg.lstsq of float32 and complex64 data (LAPACK sgelsd, cgelsd), over- and underdetermined, agrees with the double-precision result and prints nothing. The C translation of sgelsd had debug prints, which wasix-openblas 0.3.34-2 removes; 1.18.1-5 prints 'start of SGELSD' and more (negatives)"
   ],
   "patches": {
     "0001-gemm_-no-const.patch": "Pyodide: SuperLU's gemm prototypes lose const (they must match the int-ABI BLAS); cert/lapack.mjs runs splu/spilu",
@@ -95,6 +98,22 @@
       ],
       "expect": "scipy 1.18.1 is not supported on this platform",
       "why": "1.18.1-4's WHEEL names only wasix_wasm32, a tag pip doesn't compute for wasix-python (homescoop#2605)"
+    },
+    {
+      "version": "1.18.1-5",
+      "specs": [
+        "numpy-range.mjs"
+      ],
+      "expect": "refuses numpy 2.5.5-1, 2.5.29-1: an install with one of them gets a second numpy",
+      "why": "1.18.1-5 takes only numpy 2.5.4, so an install with numpy 2.5.5 would get two"
+    },
+    {
+      "version": "1.18.1-5",
+      "specs": [
+        "quiet.mjs"
+      ],
+      "expect": "/scipy\\.linalg\\.lstsq prints nothing; got .*start of SGELSD/",
+      "why": "1.18.1-5 writes LAPACK's debug lines into the output of scripts that call lstsq with float32 data"
     }
   ]
 }
