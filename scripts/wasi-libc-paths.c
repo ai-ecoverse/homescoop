@@ -271,6 +271,8 @@ static void tidy(char *path) {
 }
 
 #ifdef WASI_LIBC_PATHS_FOR_PROGRAMS
+static void settle_rules(void) { __wasilibc_populate_preopens(); }
+
 static char *below_preopen(const char *prefix, const char *rel) {
   char *dir = join("/", prefix);
   char *out = dir ? join(dir, strcmp(rel, ".") ? rel : "") : NULL;
@@ -279,9 +281,11 @@ static char *below_preopen(const char *prefix, const char *rel) {
 }
 #else
 #define below_preopen(prefix, rel) NULL
+static void settle_rules(void) {}
 #endif
 
 int chdir(const char *path) {
+  settle_rules();
   char *full = from_cwd(path);
   if (!full) {
     errno = ENOMEM;
@@ -312,6 +316,7 @@ int chdir(const char *path) {
   LOCK(cwd_lock);
   char *old = cwd;
   cwd = full;
+  if (!keep_slash) cwd_known = true;
   UNLOCK(cwd_lock);
   free(old);
   return 0;

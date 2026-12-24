@@ -33,7 +33,9 @@
     "SOURCE_DATE_EPOCH (12.4.3, homescoop#2517, cert/source-date-epoch.mjs): with SOURCE_DATE_EPOCH=1700000000, qpdf --empty writes the same bytes a second later and under another output name, the same bytes as --deterministic-id; unset or empty, the /ID still comes from the clock; SOURCE_DATE_EPOCH=soon is rc 2, 'invalid value for SOURCE_DATE_EPOCH: soon', with an empty output file left as upstream leaves it; --add-attachment's default /CreationDate and /ModDate are D:20231114221320Z. The published 12.4.2-10 fails it (NEGATIVE.md)",
     "toolchain (homescoop#1354, scripts/test/qpdf-toolchain.test.mjs, build.sh): qpdf builds with the patched emscripten 6.0.9 tree (scripts/emscripten-tree.sh), whose LLVM has fd76c9bdf103 (CFG Stackify iterates a MapVector); build.sh prints qpdf-toolchain: PASS only when emcc is the tree's and reports 6.0.9. On emsdk 4.0.23, QPDF.cc compiled 32 times gave two objects (15 and 17); on the tree, one (32 of 32)",
     "cert/zlib.mjs (12.4.3-2, homescoop#2810): qpdf.wasm and zlib-flate.wasm link the wasm-zlib that recipe.yaml pins, and THIRD-PARTY-NOTICES.md names it; zlib-flate reads stored, fixed and dynamic blocks and a 512-byte window from Node's zlib for empty, text and random data, and Node reads zlib-flate's levels 1, 6 and 9 for text and random data. NEGATIVE: 12.4.3-1 links zlib 1.3.1",
-    "cert/jpeg.mjs (12.4.3-3): qpdf.wasm links the wasm-libjpeg-turbo that recipe.yaml pins, and THIRD-PARTY-NOTICES.md names it; --decode-level=all decodes a baseline, a progressive, a restart-marker and a gray JPEG, every pixel away from a colour edge within 6. NEGATIVE: 12.4.3-2 links libjpeg-turbo 3.1.2"
+    "cert/jpeg.mjs (12.4.3-3): qpdf.wasm links the wasm-libjpeg-turbo that recipe.yaml pins, and THIRD-PARTY-NOTICES.md names it; --decode-level=all decodes a baseline, a progressive, a restart-marker and a gray JPEG, every pixel away from a colour edge within 6. NEGATIVE: 12.4.3-2 links libjpeg-turbo 3.1.2",
+    "cert/replace-input.mjs (12.4.4-1), as root and as carol: --replace-input with --rotate, --linearize and --encrypt changes the file in place, keeps its owner and mode and leaves no temporary file (12.4.4 creates that file exclusively, under a random name); --empty with --pages . is a usage error, rc 2. NEGATIVE: 12.4.3-3 accepts it and writes a PDF with no pages",
+    "cert/jpeg.mjs (12.4.4-1): package.json homescoop.patches names jpeg-error-message.patch. qpdf --check on upstream's bad-jpeg.pdf prints upstream's expected output, with libjpeg's own message, and exits with 3 (cert/fixtures, from qpdf/qtest/qpdf of qpdf 12.4.4, Apache-2.0). NEGATIVE: 12.4.3-3 is built without it"
   ],
   "users": "enforce",
   "negatives": [
@@ -52,6 +54,25 @@
       ],
       "expect": "bin/qpdf.wasm links the pinned libjpeg-turbo",
       "why": "links libjpeg-turbo 3.1.2"
+    },
+    {
+      "version": "12.4.3-3",
+      "specs": [
+        "replace-input.mjs"
+      ],
+      "expect": "root: --empty has no \".\" to take pages from: rc 0",
+      "why": "12.4.4 reports --empty with --pages . as a usage error"
+    },
+    {
+      "version": "12.4.3-3",
+      "specs": [
+        "jpeg.mjs"
+      ],
+      "expect": "qpdf is built with our patch for libjpeg's errors",
+      "why": "built without jpeg-error-message.patch"
     }
-  ]
+  ],
+  "patches": {
+    "jpeg-error-message.patch": "qpdf handles libjpeg's errors safely on WebAssembly. cert/jpeg.mjs checks that package.json names the patch (check-package-meta.mjs holds that list to the recipe's files, and build.sh stops if one doesn't apply) and decodes ordinary JPEG images and upstream's bad-jpeg.pdf through the patched code; cert/dct.mjs writes and reads one"
+  }
 }

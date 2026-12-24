@@ -1,0 +1,36 @@
+config: on wasm, pnpm_config_<setting> wins over PNPM_CONFIG_<SETTING>
+(homescoop)
+
+If both are set, pnpm takes the one that comes later in the environment.
+This package presets node-linker, package-import-method, ignore-scripts and
+update-notifier as PNPM_CONFIG_* variables, so a user's pnpm_config_*
+variable meets one of them. In slicc the order says nothing: bash passes its
+variables on in the order of its hash table, so
+`pnpm_config_node_linker=isolated npm install` stayed hoisted, while
+`pnpm_config_ignore_scripts=false npm install` took effect. A lowercase
+variable never comes from this package, so it is the user's and wins. A
+user's PNPM_CONFIG_* variable replaces the preset itself.
+
+Upstream: not filed (Lars decides).
+removeWhen: this package no longer presets settings as PNPM_CONFIG_*
+variables.
+
+--- a/pnpm/crates/config/src/config_env.rs
++++ b/pnpm/crates/config/src/config_env.rs
+@@ -45,7 +45,15 @@
+         Sys::var(name).filter(|value| empty == EmptyEnvValue::Value || !value.is_empty())
+     };
+     let values = [read(&lower), read(&upper)];
+-    let env_names = || Sys::vars().into_iter().map(|(name, _)| name);
++    let env_names = || {
++        if cfg!(target_family = "wasm") {
++            return vec![upper.clone(), lower.clone()];
++        }
++        Sys::vars()
++            .into_iter()
++            .map(|(name, _)| name)
++            .collect()
++    };
+     let (name, value) = pick_spelling([lower.as_str(), upper.as_str()], values, env_names)?;
+     Some(ConfigEnvVar { name: name.to_owned(), value })
+ }

@@ -10,8 +10,8 @@ source:
   sha256: "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510"
 sources:
   libjpeg_turbo:
-    url: "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.1/libjpeg-turbo-3.2.1.tar.gz"
-    sha256: "c27ad72a68da151177929aa969ae773a2da5ac2af9ce946079314fdac8cece7f"
+    url: "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.2/libjpeg-turbo-3.2.2.tar.gz"
+    sha256: "6d47c2b56790451c118a7a5d6a905c7a0f0ca51ba7adeaf5321f576d95ed385a"
   freetype:
     url: "https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz"
     sha256: "9186627467a616d9a9e3e574748ac0c45fa77398e6364edef3041a8ba8d92f64"
@@ -36,7 +36,7 @@ about:
     Cross-built from the sdist in CI (the cp315 line, homescoop#761) with wasixcc (PIC,
     legacy wasm EH, the variant python.wasm is) as dylink.0 side modules
     against wasix-python 3.15.0-1's headers on wasix-sysroot 2025.9.30-48: _imaging
-    (libjpeg-turbo 3.2.1 static, zlib from python.wasm), _imagingft (FreeType 2.15.0
+    (libjpeg-turbo 3.2.2 static, zlib from python.wasm), _imagingft (FreeType 2.15.0
     static), _imagingmath, _imagingmorph. No _imagingtk (no Tk on WASIX; it trapped on
     import), _imagingcms, _webp or _avif. pillow-wasm-call-signatures.patch
     gives the Arrow export methods CPython's second parameter (#588).

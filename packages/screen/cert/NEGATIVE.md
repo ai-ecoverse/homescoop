@@ -142,3 +142,9 @@ Four new specs fail on the published 5.0.1-16; the `cert` job runs them (`negati
 - `auth.mjs` (homescoop#2865): `root: screen -P is refused and starts nothing`. 5.0.1-16, and 5.0.4 without `no-auth.patch`, turn authentication on, and no password is accepted.
 
 `multiuser.mjs` and `test/update.mjs` are coverage. `docs.mjs` no longer asks for a README section per version; it still compares the shipped README with the committed one.
+
+## 5.0.4-2: a current Emscripten and libc (2026-12-23)
+
+screen is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 5.0.4-1, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.
+
+Screen's clock shows the time in TZ, through `shims/slicc/em6/slicc_tz.c`. The published 5.0.4-1 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.

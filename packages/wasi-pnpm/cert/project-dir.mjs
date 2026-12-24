@@ -18,15 +18,14 @@ const tgz = tarball({ 'package.json': JSON.stringify({ name: 'tiny', version: '1
 const TINY = { tgz: tgz.toString('base64'), integrity: `sha512-${createHash('sha512').update(tgz).digest('base64')}` };
 // pnpm's own packument: the running version (a pinned project resolves it as
 // a config dependency, from the default registry) and a newer latest.
-const PNPM = {};
-for (const v of ['12.9.1', '99.0.0']) {
+const pnpmVersions = (running) => Object.fromEntries([running, '99.0.0'].map((v) => {
   const t = tarball({ 'package.json': JSON.stringify({ name: 'pnpm', version: v, bin: { pnpm: 'bin/pnpm.cjs' } }), 'bin/pnpm.cjs': '' });
-  PNPM[v] = { tgz: t.toString('base64'), integrity: `sha512-${createHash('sha512').update(t).digest('base64')}` };
-}
-const registry = {
+  return [v, { tgz: t.toString('base64'), integrity: `sha512-${createHash('sha512').update(t).digest('base64')}` }];
+}));
+const registry = (running) => ({
   toString: () => `(req) => {
     const TINY = ${JSON.stringify(TINY)};
-    const PNPM = ${JSON.stringify(PNPM)};
+    const PNPM = ${JSON.stringify(pnpmVersions(running))};
     const BASE = ${JSON.stringify(REGISTRY)};
     const json = (body) => ({ headers: [['content-type', 'application/json']], body: JSON.stringify(body) });
     const u = new URL(req.url);
@@ -39,7 +38,7 @@ const registry = {
         const base = 'https://' + u.host + '/';
         const versions = {};
         for (const [v, p] of Object.entries(PNPM)) versions[v] = { name: 'pnpm', version: v, bin: { pnpm: 'bin/pnpm.cjs' }, dist: { tarball: base + 'pnpm/-/pnpm-' + v + '.tgz', integrity: p.integrity } };
-        return json({ name: 'pnpm', 'dist-tags': { latest: '99.0.0' }, time: { '12.9.1': '2026-07-01T00:00:00.000Z', '99.0.0': '2026-01-01T00:00:00.000Z' }, versions });
+        return json({ name: 'pnpm', 'dist-tags': { latest: '99.0.0' }, time: { ${JSON.stringify(running)}: '2026-07-01T00:00:00.000Z', '99.0.0': '2026-01-01T00:00:00.000Z' }, versions });
       }
     }
     if (u.host !== 'registry.test') return { status: 502, body: 'unreachable' };
@@ -50,7 +49,7 @@ const registry = {
     if (u.pathname === '/tiny') return json({ name: 'tiny', 'dist-tags': { latest: '1.0.0' }, versions: { '1.0.0': { name: 'tiny', version: '1.0.0', main: 'index.js', dist: { tarball: BASE + 'tiny/-/tiny-1.0.0.tgz', integrity: TINY.integrity } } } });
     return { status: 404, headers: [['content-type', 'application/json']], body: '{"error":"not found"}' };
   }`,
-};
+});
 
 export default async function (ctx) {
   const { run, write, read, assert, serve } = ctx;
@@ -60,7 +59,8 @@ export default async function (ctx) {
     assert.equal(r.status, 0, `ls -A /: ${out(r)}`);
     return r.stdout.split('\n').filter((n) => n.startsWith('.tmp')).join(' ');
   };
-  await serve(registry);
+  const version = (await run(['pnpm', '--version'], { cwd: '/' })).stdout.trim();
+  await serve(registry(version));
   await write('/node_modules/.base-set', '');
   const temps = await rootTemps();
 
@@ -77,7 +77,6 @@ export default async function (ctx) {
   await run(['mkdir', '-p', '/tmp/init'], { cwd: '/' });
   const init = await run(['pnpm', 'init', '--registry', REGISTRY], { cwd: '/tmp/init' });
   assert.equal(init.status, 0, `pnpm init: ${out(init)}`);
-  const version = (await run(['pnpm', '--version'], { cwd: '/' })).stdout.trim();
   const pinned = JSON.parse((await read('/tmp/init/package.json')) ?? '{}');
   assert.equal(pinned.packageManager, `pnpm@${version}`, `init pins the running pnpm: ${JSON.stringify(pinned)}`);
   assert.equal(pinned.devEngines?.packageManager?.version, version, 'devEngines pins the running pnpm');

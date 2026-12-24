@@ -427,6 +427,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasix-openssl, wasix-openssl-cli | `openssl/openssl` | github-releases, tags `openssl-3.5.Z` (the 3.5 LTS line); one branch bumps both recipes. wasix-openssl-cli's roots follow `curl-cacert` with tls-engine's |
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-newrelic | `newrelic/newrelic-cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
+| wasi-pnpm | `pnpm/pnpm` | github-releases, tags `v12.Y.Z` (pnpm 11 and 13 release from the same repository); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins; no automerge: the patches need a rebase, and `wasi-pnpm-cargo-test.yml` and the cert need a reader |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
 | wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 22.x only until wasi-zig moves |
 | wasi-typescript | npm `typescript` | microsoft/typescript-go is archived; a bump also moves `source.url` to microsoft/TypeScript |
@@ -565,6 +566,28 @@ applies the version ranges itself:
   version the same record calls affected. Read upstream's issue to find out who is right.
   Often it is the commit of an earlier, incomplete fix.
 
+**"Fixed in"** is the first version that has the fix. "We would move to" beside it is the newest
+release of our series, or the newest of all, when that is another version. If the sources name
+different first versions, the latest counts. If none gives one, as with most of Debian's
+entries, "fixed in" is the version we would move to, and an earlier one may have the fix too.
+
+**Release notes.** No database listed our PHP 8.5.13 on the day 8.5.14 fixed 15
+vulnerabilities, though PHP's ChangeLog named them all. So when there is a newer version of
+something we ship, the audit also reads what upstream says about every version after ours,
+and lists each CVE and GHSA number in it that isn't known yet (`scripts/release-notes.mjs`).
+
+- It doesn't judge. A number that doesn't concern our build goes into
+  `scripts/accepted-advisories.json`, with the reason. It leaves a number out only when a
+  database clears our version, or when the notes of our own series up to our version name it.
+- A release that says it fixes security problems without giving a number is listed with these
+  words. To accept it, use `12.4.4 without a number` in place of the CVE.
+- It reads the releases of the GitHub repository Renovate knows. `notes` in
+  `scripts/advisory-sources.json` names something else where that isn't enough: a page with a
+  `heading` that catches the version, a page per version (`{version}` in the `url`), a page of
+  what is wrong with ours (`affected`, for curl), or the commits, for a project like vim. `only` picks the versions that count, and `none` gives the
+  reason why there is nothing to read.
+- A version without notes, a page that doesn't answer and `unread` are listed as not checked.
+
 **Our own libraries.** qpdf links `@ai-ecoverse/wasm-libjpeg-turbo` at the version its
 `recipe.yaml` names, so a fix in the library reaches qpdf only when that pin moves. Renovate
 doesn't move these pins, and the library's own recipe is up to date. So the audit also asks about
@@ -582,6 +605,22 @@ the version each package links: every `@ai-ecoverse/<library>@<version>` under
   changelog before you leave a library on that list.
 - `NOT_LINKED` in `scripts/linked-libraries.mjs` names the pins of which nothing ships, such as
   headers, each with its reason. The versions a cert installs aren't read at all.
+
+**C libraries inside Rust crates.** wasi-cargo had libgit2 1.9.4 for five months after 1.9.5 fixed
+five vulnerabilities. It comes from the crate `libgit2-sys`, so no recipe names it. So the audit
+downloads the published package of each recipe that builds Rust code, and reads which of these
+libraries are in it (`scripts/crate-libraries.mjs`).
+
+- The crates and their versions come from the package's notices and from file paths in the wasm.
+  A library also has a `mark` under `crates` in `scripts/advisory-sources.json`: text that is in
+  the wasm when the library is.
+- The library's own version is behind the `+` of the crate's version, in the wasm, or in a header
+  of the crate (`header`).
+- It asks about the library, and about the crate itself on crates.io.
+- Listed as not checked: a mark without a version, a new `-sys` or `-src` crate that `crates`
+  doesn't have, C code without a version of its own (`unversioned`), and the packages under
+  `unseen`, with the reason.
+- It reads what is on npm. A fix that has just been merged counts once it is published.
 
 **Two issues.** The audit's own issue lists only what someone can do today. It closes when that is
 empty, and only its entries make the job red. What no release fixes yet is in "Known problems without

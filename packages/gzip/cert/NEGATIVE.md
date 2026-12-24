@@ -34,3 +34,7 @@ Cert-only. These are coverage rows, so the published package passes them: 1.15.0
 gzip is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 1.15.0-6, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.
 
 Gzip -lv shows the date in TZ, through `shims/slicc/em6/slicc_tz.c`. The published 1.15.0-6 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
+
+## cert/mtime.mjs: times of files opened through a folder (slicc-kernel#2904; 2026-12-24)
+
+In slicc-kernel 1.197.8 to 1.222.5, a file opened relative to a folder lost the time set with `futimens()` when it was closed. `mtime.mjs` on the published package and the Node entry, with the package's glue: **FAIL** on 1.221.0 and 1.222.4 with `gzip d/f keeps the file's time`, pass on 1.222.6. With the kernel's own Emscripten runtime it passes on all three.

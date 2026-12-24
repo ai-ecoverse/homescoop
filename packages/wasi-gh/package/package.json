@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-gh",
-  "version": "2.108.0-2",
+  "version": "2.108.0-3",
   "description": "The GitHub CLI: gh, to work with GitHub repositories, issues and pull requests.",
   "license": "MIT",
   "repository": {

@@ -30,5 +30,5 @@
 +        })
 +    {
          tcx.sess.dcx().fatal(
-             "-C lto=fat and -C lto=thin aren't available in this rustc: its LLVM 21 can't read the standard library's LLVM 22 bitcode; build without -C lto (Cargo: lto = false)",
+             "-C lto=fat and -C lto=thin aren't available in this rustc: its LLVM 22 can't read the standard library's LLVM 23 bitcode; build without -C lto (Cargo: lto = false)",
          );

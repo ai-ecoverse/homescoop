@@ -81,3 +81,7 @@ tar is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-e
 Dates no longer crash tar. In the published 1.35.0-10, `--mtime`, `--newer`, `--after-date` and `--newer-mtime` with a date end with `RuntimeError: memory access out of bounds` in gnulib's `save_abbr`, and no archive is written: `dates.mjs` fails there on its first row. `@seconds` and `./file` work there.
 
 Tar -tv and --mtime follow TZ, through `shims/slicc/em6/slicc_tz.c`. The published 1.35.0-10 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
+
+## cert/file-times.mjs: times of files opened through a folder (slicc-kernel#2904; 2026-12-24)
+
+In slicc-kernel 1.197.8 to 1.222.5, a file opened relative to a folder lost the time set with `futimens()` when it was closed. `file-times.mjs` on the published package and the Node entry, with the package's glue: **FAIL** on 1.221.0 and 1.222.4 with `root: tar -cf a.tar d && tar -xf a.tar -C o keeps the file's time`, pass on 1.222.6. With the kernel's own Emscripten runtime it passes on all three.

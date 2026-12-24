@@ -70,6 +70,9 @@ export default async function (ctx) {
       const elsewhere = await ok(`pnpm ${what} -g elsewhere`, `pnpm ${what} -g`);
       assert.deepEqual([here.stdout, here.asked], [elsewhere.stdout, []], `${user}: pnpm ${what} -g says the same in every folder`);
     }
+    for (const [get, url] of [['pnpm config get registry -g', 'http://mine.test/'], ['npm config get registry -g', 'http://mine.test/'], ['pnpm config get registry', 'http://folder.test/']]) {
+      assert.equal((await ok(get, `cd ~/folder && ${get}`)).stdout, `${url}\n`, `${user}: ${get} in a folder with a registry of its own`);
+    }
     const store = await ok('the store', 'ls -d $PNPM_HOME/store/v11-wasm/files');
     assert.match(store.stdout, /v11-wasm\/files\n$/, `${user}: the packages are in the user's store`);
     assert.deepEqual(await folder(), before, `${user}: a global command writes nothing into the folder`);

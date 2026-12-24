@@ -1,8 +1,9 @@
 diff --git a/compiler/rustc_codegen_ssa/src/back/write.rs b/compiler/rustc_codegen_ssa/src/back/write.rs
+index 87fa8c3..a9f723e 100644
 --- a/compiler/rustc_codegen_ssa/src/back/write.rs
 +++ b/compiler/rustc_codegen_ssa/src/back/write.rs
-@@ -418,25 +418,6 @@ pub(crate) fn start_async_codegen<B: WriteBackendMethods>(
-     tcx: TyCtxt<'_>,
+@@ -427,25 +427,6 @@ pub(crate) fn start_async_codegen<B: WriteBackendMethods>(
+     allocator_config: Arc<ModuleConfig>,
      allocator_module: Option<ModuleCodegen<B::Module>>,
  ) -> OngoingCodegen<B> {
 -    // homescoop#1237: this rustc's LLVM (wasi-llvm 21) can't read the
@@ -20,17 +21,18 @@ diff --git a/compiler/rustc_codegen_ssa/src/back/write.rs b/compiler/rustc_codeg
 -        })
 -    {
 -        tcx.sess.dcx().fatal(
--            "-C lto=fat and -C lto=thin aren't available in this rustc: its LLVM 21 can't read the standard library's LLVM 22 bitcode; build without -C lto (Cargo: lto = false)",
+-            "-C lto=fat and -C lto=thin aren't available in this rustc: its LLVM 22 can't read the standard library's LLVM 23 bitcode; build without -C lto (Cargo: lto = false)",
 -        );
 -    }
 -
      let (coordinator_send, coordinator_receive) = channel();
  
-     let no_builtins = find_attr!(tcx, crate, NoBuiltins);
+     let (shared_emitter, shared_emitter_main) = SharedEmitter::new();
 diff --git a/compiler/rustc_interface/src/passes.rs b/compiler/rustc_interface/src/passes.rs
+index 1971160..b23f9ab 100644
 --- a/compiler/rustc_interface/src/passes.rs
 +++ b/compiler/rustc_interface/src/passes.rs
-@@ -1296,6 +1296,19 @@ pub(crate) fn start_codegen<'tcx>(
+@@ -1315,6 +1315,19 @@ pub(crate) fn start_codegen<'tcx>(
  
      info!("Pre-codegen\n{:?}", tcx.debug_stats());
  
@@ -43,10 +45,10 @@ diff --git a/compiler/rustc_interface/src/passes.rs b/compiler/rustc_interface/s
 +        })
 +    {
 +        tcx.sess.dcx().fatal(
-+            "-C lto=fat and -C lto=thin aren't available in this rustc: its LLVM 21 can't read the standard library's LLVM 22 bitcode; build without -C lto (Cargo: lto = false)",
++            "-C lto=fat and -C lto=thin aren't available in this rustc: its LLVM 22 can't read the standard library's LLVM 23 bitcode; build without -C lto (Cargo: lto = false)",
 +        );
 +    }
 +
-     let metadata = rustc_metadata::fs::encode_and_write_metadata(tcx);
- 
-     let codegen = tcx.sess.time("codegen_crate", || {
+     let metadata = match rustc_metadata::fs::encode_and_write_metadata(tcx) {
+         Ok(metadata) => metadata,
+         Err(guar) => guar.raise_fatal(),

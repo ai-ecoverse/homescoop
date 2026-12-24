@@ -44,6 +44,7 @@ tar -xzf "$NEXTEST_TGZ" -C "$WORK/bin"
 export PATH="$WORK/bin:$PATH"
 
 export CARGO_TERM_COLOR=never CARGO_INCREMENTAL=0 CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
+export CARGO_BUILD_JOBS=2 CARGO_PROFILE_DEV_CODEGEN_UNITS=4 CARGO_PROFILE_TEST_CODEGEN_UNITS=4
 nextest=(cargo "+$RUST" nextest run --locked "${packages[@]}" --lib --bins -E 'not test(=ci_detection::tests::every_ci_info_vendor_is_detected)')
 echo "== ${nextest[*]}"
 cd "$SRC"
@@ -61,4 +62,4 @@ env HOME="$SANDBOX" XDG_CONFIG_HOME="$SANDBOX/config" XDG_CACHE_HOME="$SANDBOX/c
   PNPM_CONFIG_CI=false PNPM_CONFIG_NPMRC_AUTH_FILE="$SANDBOX/config/npmrc" PNPM_TEST_NPMRC_AUTH_FILE="$SANDBOX/config/npmrc" \
   "${nextest[@]}" --no-fail-fast --status-level pass --final-status-level fail 2>&1 | tee "$LOG" || status=$?
 echo "== built in $((built - start))s, tested in $((SECONDS - built))s"
-node "$CHECK" verdict "$PATCHES" "$LOG" "$status"
+node "$CHECK" verdict "$PATCHES" "$LOG" "$status" "$SRC"

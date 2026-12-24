@@ -1,0 +1,112 @@
+pre_command (wasm): a pin of another pnpm 12 warns, it can't be downloaded
+
+`pnpm init` pins the running pnpm, with onFail: download, and a pin without
+onFail means download too. Native pnpm then downloads and runs the pinned
+version. A WebContainer pnpm can't, so after an update of the pnpm package
+every command in every project it had pinned failed with
+ERR_PNPM_UNSUPPORTED_RUNTIME ("cannot install or switch to pnpm v12.9.1").
+On wasm, download now acts as warn when the pin allows a release of the
+running pnpm's major version: the command names the pinned version on stderr
+and goes on. A pin of another major still fails, since that pnpm may read and
+write another lockfile format. So do onFail: error and pins of other package
+managers.
+
+removeWhen: upstream's wasm build runs a project that pins another release of
+its major version.
+
+diff --git a/pnpm/crates/cli/src/cli_args/pre_command/pin.rs b/pnpm/crates/cli/src/cli_args/pre_command/pin.rs
+index 88df35126..ce27ab987 100644
+--- a/pnpm/crates/cli/src/cli_args/pre_command/pin.rs
++++ b/pnpm/crates/cli/src/cli_args/pre_command/pin.rs
+@@ -5,6 +5,7 @@ use super::{
+     Invocation,
+     LogEvent,
+     PACKAGE_MANAGER_SWITCH_ENV_VARS,
++    PNPM_VERSION,
+     PackageManager,
+     PackageManagerToSync,
+     PathBuf,
+@@ -333,13 +334,35 @@ pub(super) fn switch_target_from_pin(
+ }
+ 
+ pub(super) fn effective_on_fail(config: &Config, pm: &WantedPackageManager) -> PmOnFail {
+-    match (config.pm_on_fail, pm.on_fail.as_deref()) {
++    let on_fail = match (config.pm_on_fail, pm.on_fail.as_deref()) {
+         (Some(on_fail), _) => on_fail,
+         (None, Some("ignore")) => PmOnFail::Ignore,
+         (None, Some("warn")) => PmOnFail::Warn,
+         (None, Some("error")) => PmOnFail::Error,
+         (None, _) => PmOnFail::Download,
++    };
++    if cfg!(target_family = "wasm")
++        && on_fail == PmOnFail::Download
++        && pm.name == "pnpm"
++        && pm.version.as_deref().is_some_and(allows_running_major)
++    {
++        return PmOnFail::Warn;
++    }
++    on_fail
++}
++
++/// Whether `wanted`, a version or a range, allows a release of the running
++/// pnpm's major version.
++pub(super) fn allows_running_major(wanted: &str) -> bool {
++    let major = |version: &str| node_semver::Version::parse(version).map(|version| version.major);
++    let Ok(running) = major(PNPM_VERSION) else { return false };
++    if let Ok(wanted) = major(wanted) {
++        return wanted == running;
+     }
++    node_semver::Range::parse(wanted)
++        .ok()
++        .zip(node_semver::Range::parse(format!("^{running}.0.0")).ok())
++        .is_some_and(|(wanted, running)| wanted.allows_any(&running))
+ }
+ 
+ pub(super) fn package_manager_switch_disabled() -> bool {
+diff --git a/pnpm/crates/cli/src/cli_args/pre_command/tests/switch_target.rs b/pnpm/crates/cli/src/cli_args/pre_command/tests/switch_target.rs
+index 1db554d3d..e79fc4f0c 100644
+--- a/pnpm/crates/cli/src/cli_args/pre_command/tests/switch_target.rs
++++ b/pnpm/crates/cli/src/cli_args/pre_command/tests/switch_target.rs
+@@ -10,6 +10,42 @@ use super::{
+     write_manifest,
+ };
+ 
++#[test]
++fn a_pin_allows_the_running_major() {
++    use super::super::{
++        PNPM_VERSION,
++        pin::allows_running_major,
++    };
++
++    let major: u64 = PNPM_VERSION
++        .split('.')
++        .next()
++        .unwrap()
++        .parse()
++        .unwrap();
++    let (older, newer) = (major - 1, major + 1);
++    for wanted in [
++        PNPM_VERSION.to_string(),
++        format!("{major}.0.1"),
++        format!("{major}.999.0-rc.1"),
++        format!("^{major}.999.0"),
++        format!("{major}.x"),
++        format!(">={older} <{newer}"),
++        "*".to_string(),
++    ] {
++        assert!(allows_running_major(&wanted), "{wanted}");
++    }
++    for wanted in [
++        format!("{older}.9.9"),
++        format!("^{older}.1.0 || ^{newer}.0.0"),
++        format!("{newer}.0.0-alpha.0"),
++        format!("<{major}.0.0"),
++        "latest".to_string(),
++    ] {
++        assert!(!allows_running_major(&wanted), "{wanted}");
++    }
++}
++
+ #[test]
+ fn switch_target_uses_global_env_when_lockfile_is_disabled() {
+     let root = TempDir::new().expect("tmp dir");

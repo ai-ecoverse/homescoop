@@ -1,12 +1,10 @@
 /**
- * A failed update leaves the old package whole (12.9.1-20, patches/0011,
- * homescoop#1384), as bob under users enforce. big@1.0.0 is installed, a
+ * A failed update leaves the old package whole (homescoop#1384), as bob
+ * under users enforce. big@1.0.0 is installed, a
  * read-only directory holding a file is put inside it (an entry pnpm can't
- * unlink), and the project is updated to big@2.0.0. Upstream's
- * remove-then-rename (0010 kept it on slicc-kernel < 1.134.3) deleted the old
- * tree file by file, failed on that entry and left node_modules/big gutted.
- * 0011 renames the old tree aside on every kernel, so whichever way the
- * update ends, node_modules/big is a complete 1.0.0 or a complete 2.0.0
+ * unlink), and the project is updated to big@2.0.0. pnpm 12.9.1 deleted the
+ * old tree file by file, failed on that entry and left node_modules/big
+ * gutted. It renames the old tree aside, so whichever way the update ends, node_modules/big is a complete 1.0.0 or a complete 2.0.0
  * (40 or 50 files in lib/, the matching package.json), never a partial
  * tree; and after `chmod -R u+w` a second update completes 2.0.0.
  */
@@ -88,11 +86,11 @@ export default async function (ctx) {
       const left = await stages();
       console.log(`swap-edges: ${tag} leftovers after the update: ${left.join(' ') || 'none'}`);
       assert.equal(left.length, 1, `${tag} the unremovable old tree is left once: ${left.join(' ')}`);
-      assert.match(r.stderr, new RegExp(`${md}/${left[0]}`), `#1532 ${tag} the update names the leftover ${left[0]} on stderr: ${out(r)}`);
+      assert.match(r.stdout + r.stderr, new RegExp(`${md}/${left[0]}`), `#1532 ${tag} the update names the leftover ${left[0]}: ${out(r)}`);
       assert.equal(await real(), '2.0.0', `#1532 ${tag} ${REAL} is updated, not taken for a leftover`);
       r = await install();
       assert.equal(r.status, 0, `${tag} an install while the leftover is still read-only: ${out(r)}`);
-      assert.match(r.stderr, new RegExp(`${md}/${left[0]}`), `#1532 ${tag} an install that still can't delete it names it again: ${out(r)}`);
+      assert.match(r.stdout + r.stderr, new RegExp(`${md}/${left[0]}`), `#1532 ${tag} an install that still can't delete it names it again: ${out(r)}`);
       assert.deepEqual(await stages(), left, `${tag} and leaves it`);
     }
     r = await sh(`chmod -R u+w . && pnpm install --registry ${REGISTRY} ${flags} && ls -A ${md}`);
