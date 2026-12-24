@@ -121,3 +121,7 @@ procps is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-
 libproc2 takes the time since boot from `clock_gettime(CLOCK_BOOTTIME)`. Emscripten doesn't have that clock, the call fails, and libproc2 goes on with a value nothing has set. `ps -o etime,etimes` then shows days for a process that just started, and `%CPU` is divided by the same number. `elapsed-proc-uptime.patch` reads `/proc/uptime` instead.
 
 The `cert` job runs `etime.mjs` on the published 4.0.8-4, which fails with `ps -o etimes of a job that just started is small: 12-03:09:19 1048159  0.0`.
+
+## 4.0.8-6: lstart and uptime follow TZ (homescoop#3117; 2026-12-24)
+
+`ps -o lstart` and `uptime` show the time in TZ, through `shims/slicc/em6/slicc_tz.c`. The published 4.0.8-5 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
