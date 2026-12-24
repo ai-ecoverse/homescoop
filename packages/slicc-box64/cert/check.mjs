@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { boot, debData, fetchPinned, json, mountLayer, pin, sdk, sha256, tarballArg, unpack } from '../../unkernel/cert/lib/unkernel.mjs';
+import { boot, debData, fetchPinned, json, mountLayer, pin, root, sdk, sha256, tarballArg, unpack } from '../../unkernel/cert/lib/unkernel.mjs';
 
 // x86-64 programs to run, from Debian 13's amd64 archive, dynamically
 // linked against glibc (PT_INTERP /lib64/ld-linux-x86-64.so.2): GNU hello,
@@ -22,6 +22,13 @@ export const COREUTILS = {
   sha256: '1299ab6f9389a288eb2f5f3dd222c26cc777b9a2d5ecb6ee4cbd340cebcdada2',
   mirrors: ['https://snapshot.debian.org/file/b030cfa538f5265585eb5d8a08af1cc65d855dab'],
 };
+
+export const WINE = {
+  url: 'https://registry.npmjs.org/@ai-ecoverse/wine64-fs/-/wine64-fs-10.0.0-1.tgz',
+  sha256: 'ac5344c25cfefd78b5b4387de1b4be9b490f8bf8f1dcf1173612ea3fb858b0bd',
+};
+const GLIBC = /^ {2}libc6_amd64:\n {4}version: "([^"]+)"$/m.exec(readFileSync(join(root, 'packages/slicc-box64/recipe.yaml'), 'utf8'))[1];
+const LIBC6 = ['BrokenLocale.so.1', 'anl.so.1', 'c.so.6', 'c_malloc_debug.so.0', 'dl.so.2', 'm.so.6', 'memusage.so', 'mvec.so.1', 'nsl.so.1', 'nss_compat.so.2', 'nss_dns.so.2', 'nss_files.so.2', 'nss_hesiod.so.2', 'pcprofile.so', 'pthread.so.0', 'resolv.so.2', 'rt.so.1', 'thread_db.so.1', 'util.so.1'].map((n) => `lib${n}`);
 
 const pkg = unpack(tarballArg(), 'slicc-box64-cert');
 const manifest = json(join(pkg, 'package.json'));
@@ -43,9 +50,13 @@ const x86 = debData(await fetchPinned(HELLO), 'x86-64-programs');
 execFileSync('sh', ['-c', 'ar x "$1" && tar -xf data.tar.* ./usr/bin/true ./usr/bin/false ./usr/bin/tr ./usr/bin/seq && rm -f data.tar.* control.tar.* debian-binary', 'sh', await fetchPinned(COREUTILS)], { cwd: x86 });
 for (const b of ['hello', 'true', 'false', 'tr', 'seq']) assert.ok(statSync(join(x86, 'usr/bin', b)).size > 0, b);
 
+const wine = unpack(await fetchPinned(WINE), 'slicc-box64-wine');
+const wineLayer = json(join(wine, 'package.json')).slicc.layer;
+const wineImage = join(wine, wineLayer.image);
+
 const api = await sdk();
 const debian = await fetchPinned(pin('slicc-debian'));
-const { run, stop } = await boot(api, { distro: debian, disks: [image], mounts: { '/mnt/x86': api.nodeFs(join(x86, 'usr/bin')) } });
+const { run, stop } = await boot(api, { distro: debian, disks: [image, wineImage], mounts: { '/mnt/x86': api.nodeFs(join(x86, 'usr/bin')) } });
 
 let r = await run('/mnt/x86/hello; echo "exit $?"', 'user');
 assert.match(r.stdout + r.stderr, /Exec format error|exit 126|cannot execute/, 'without box64 the guest kernel cannot run an x86-64 ELF (in-spec negative)');
@@ -56,6 +67,13 @@ await mountLayer(run, layer, '/dev/wdb', '/opt/slicc/layers/box64');
 r = await run('ls -l /usr/bin/box64 && ls /usr/x86_64-linux-gnu/lib/libc.so.6 /usr/x86_64-linux-gnu/lib64/ld-linux-x86-64.so.2 /usr/x86_64-linux-gnu/lib/libstdc++.so.6 /usr/x86_64-linux-gnu/lib/libgcc_s.so.1 /etc/box64.box64rc', 'user');
 assert.equal(r.exitCode, 0, `the binds are there: ${r.stderr}`);
 assert.match(r.stdout, /^-rwxr-xr-x 1 root root /m, 'usr/bin/box64 is root-owned and 0755');
+
+const LIB = '/usr/x86_64-linux-gnu/lib';
+r = await run(`grep -a -o 'GNU C Library (Debian GLIBC [^)]*)' ${LIB}/libc.so.6; readlink ${LIB}64/ld-linux-x86-64.so.2; ls ${LIB}`, 'user');
+const [glibc, loader, ...libs] = r.stdout.trim().split('\n');
+assert.equal(glibc, `GNU C Library (Debian GLIBC ${GLIBC})`, "the layer's x86-64 glibc is the recipe's");
+assert.equal(loader, '../lib/ld-linux-x86-64.so.2');
+assert.deepEqual(libs.sort(), [...LIBC6, 'ld-linux-x86-64.so.2', 'libgcc_s.so.1', 'libstdc++.so.6', 'libstdc++.so.6.0.33'].sort(), 'the x86-64 libraries of the layer');
 
 const env = 'BOX64_LOG=0 BOX64_NOBANNER=1';
 r = await run(`${env} box64 --version`, 'user');
@@ -70,6 +88,19 @@ r = await run(`${env} box64 /mnt/x86/true; echo "true $?"; ${env} box64 /mnt/x86
 assert.equal(r.stdout, 'true 0\nfalse 1\n', `the x86-64 program's exit status comes back: ${r.stdout}${r.stderr}`);
 r = await run(`echo piped | ${env} box64 /mnt/x86/tr a-z A-Z && ${env} box64 /mnt/x86/seq 3 | ${env} box64 /mnt/x86/tr '\\n' +`, 'user');
 assert.equal(r.stdout, 'PIPED\n1+2+3+', `stdin and stdout are pipes between x86-64 programs: ${r.stdout}${r.stderr}`);
+
+r = await run(`${env} BOX64_EMULATED_LIBS=libm.so.6:libresolv.so.2 box64 /mnt/x86/seq 3`, 'user');
+assert.equal(r.stdout, '1\n2\n3\n', `a program runs with the layer's own x86-64 libm: ${r.stdout}${r.stderr}`);
+
+const W = '/opt/slicc/layers/wine64';
+await mountLayer(run, wineLayer, '/dev/wdc', W);
+r = await run('mkdir -p /var/lib/wine64/prefix-user && chown user: /var/lib/wine64/prefix-user && mount -t tmpfs -o mode=1777 tmpfs /tmp');
+assert.equal(r.exitCode, 0, r.stderr);
+const wineEnv = `WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml=;winemenubuilder.exe=d' ${env} WINEPREFIX=/var/lib/wine64/prefix-user`;
+r = await run(`${wineEnv} box64 ${W}/bin/wine wineboot -i; echo "wineboot $?"`, 'user', { timeout: 900000 });
+assert.match(r.stdout, /wineboot 0$/m, `wineboot -i makes the prefix: ${r.stdout}${r.stderr}`);
+r = await run(`echo piped | ${wineEnv} box64 ${W}/bin/wine cmd /c 'findstr pip & ver & exit /b 7'; echo "exit $?"`, 'user', { timeout: 600000 });
+assert.match(r.stdout, /piped[\s\S]*Microsoft Windows 10\.0[\s\S]*exit 7$/m, `64-bit Wine runs on this layer: ${r.stdout}${r.stderr}`);
 
 await stop();
 console.log('slicc-box64 cert: PASS');

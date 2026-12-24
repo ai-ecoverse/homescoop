@@ -12,13 +12,13 @@ It is also what `@ai-ecoverse/slicc-windows` runs 64-bit Wine on
 
 ## What's in it
 
-`layer/box64.erofs` (7.6 MB, 31.6 MB of files; zstd), the merged data of
+`layer/box64.erofs` (7.7 MB, 31.7 MB of files; zstd), the merged data of
 five Debian packages, a tree relative to `/`:
 
 | Path in the image | From |
 | --- | --- |
 | `usr/bin/box64`, `etc/box64.box64rc` | `box64` 0.3.4+dfsg-1 (arm64) |
-| `usr/x86_64-linux-gnu/lib/`: `libc.so.6`, `ld-linux-x86-64.so.2`, … ; `lib64/` | `libc6-amd64-cross` 2.41-11cross1 |
+| `usr/x86_64-linux-gnu/lib/`: `libc.so.6`, `ld-linux-x86-64.so.2`, … ; `lib64/` | `libc6` 2.41-12+deb13u6 (amd64), at the cross packages' paths |
 | `usr/x86_64-linux-gnu/lib/libgcc_s.so.1` | `libgcc-s1-amd64-cross` 14.2.0-19cross1 |
 | `usr/x86_64-linux-gnu/lib/libstdc++.so.6` | `libstdc++6-amd64-cross` 14.2.0-19cross1 |
 | `usr/share/doc/*` | the packages' docs and copyright files (`gcc-14-cross-base` too) |
@@ -36,9 +36,9 @@ Debian image only.
   "image": "layer/box64.erofs",
   "format": "erofs",
   "rootfs": "debian",
-  "size": 7577600,
-  "sha256": "b90ee31c02372e96c17f2b293c848861e0f6dd1a7ddab66f283bef6fbc70fe79",
-  "unpacked": 31580393,
+  "size": 7708672,
+  "sha256": "5d6a7d7e9f88779025e50493485d6b50299b9641689d869e1c4c8d944097c651",
+  "unpacked": 31711362,
   "binds": {
     "/usr/bin/box64": "usr/bin/box64",
     "/etc/box64.box64rc": "etc/box64.box64rc",
@@ -61,7 +61,7 @@ mount --bind /opt/slicc/layers/box64/usr/x86_64-linux-gnu /usr/x86_64-linux-gnu
 box64 ./program-x86_64 args…
 ```
 
-That is what `dpkg -i` of the five packages gives, without unpacking
+That is what unpacking the five packages gives, without unpacking
 anything. Under Node, box64 starts an x86-64 program in about 0.1 s.
 
 ## Why a layer
@@ -83,4 +83,4 @@ under this box64 in unkernel's 48-bit address space).
 box64 is MIT, glibc LGPL-2.1-or-later, libgcc and libstdc++ GPL-3.0 with the
 GCC Runtime Library Exception. `LICENSE` is the packages' Debian copyright
 files. Their sources are Debian's source packages `box64` 0.3.4+dfsg-1,
-`cross-toolchain-base` 2.41-11cross1 and `gcc-14-cross` 14.2.0-19cross1.
+`glibc` 2.41-12+deb13u6 and `gcc-14-cross` 14.2.0-19cross1.
