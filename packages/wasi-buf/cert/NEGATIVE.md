@@ -36,3 +36,10 @@ Without them, buf doesn't compile for wasip1 at all. 0001 is needed for the unix
 reach stdin, the plugins or the network. CI runs it on the published 1.73.0-4
 through `cert/meta.json`'s `negatives`. It fails at the first row with
 `unknown flag: --stdin-filepath`.
+
+## 1.76.0-2: `editions.mjs`
+
+**Date:** 2026-12-23. `editions.mjs` covers edition 2026 (homescoop#2891). CI
+runs it on the published 1.73.0-4 through `cert/meta.json`'s `negatives`. Its
+`buf build` fails there with ``unrecognized `edition` declaration value``.
+1.76.0-2 is 1.76.0-1's program with a new README line.

@@ -37,3 +37,9 @@ How each row fails:
 - **root's 0600 /root/x86.o.** With `--users off` and the rows before it left out, cone's strings reads it: `cone: strings /root/x86.o: rc=0` (0 !== 1).
 
 The expected bytes are native GNU binutils 2.47 (Homebrew's build of the 2.47 release), run as a non-root user. A redirect into the host's root-owned /etc gives `bash: line 1: /etc/homescoop-strings: Permission denied`, rc 1, with bash 5.3. A file in a mode 000 directory gives `strings: Warning: could not locate '…'.  reason: Permission denied`, the same from size, and `readelf: Error: Could not locate '…'.  System error message: Permission denied`, each rc 1.
+
+## 2.47.0-9: a current Emscripten and libc (2026-12-23)
+
+strings, size and readelf are built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 2.47.0-8, which fails with `musl-qsort: FAIL bin/strings.wasm: … current qsort 0 time(s), want 1`.
+
+`build.sh` passes `ac_cv_build` and `ac_cv_target` to the top-level configure. This tree's `emconfigure` presets both, and a preset value wins over `--target`: with `wasm32-unknown-emscripten` as the target, configure leaves out bfd, and there is nothing to build.

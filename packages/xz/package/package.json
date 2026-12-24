@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-xz",
-  "version": "5.8.5-1",
+  "version": "5.8.5-2",
   "description": "XZ and LZMA compression tools, with xzgrep, xzdiff and xzless.",
   "license": "0BSD AND GPL-2.0-or-later",
   "repository": {
