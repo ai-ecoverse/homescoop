@@ -19,3 +19,8 @@ slicc-kernel 1.90.0 and later, a hard-link member extracts as a real link
 where the filesystem supports it (a tmpfs mount); the browser's OPFS has no
 hard links, so there, and on older kernels, tar reports `Cannot hard link
 to …: Too many links` (EMLINK), exits 2 and extracts the other members.
+
+Since 1.35.0-11 `--mtime`, `--newer`, `--after-date` and `--newer-mtime` take a
+date (`tar --mtime=2024-07-01 -cf a.tar dir`), and dates are read and shown in
+the time zone that `TZ` names. Older versions crash on a date, and show times
+in the browser's zone.
