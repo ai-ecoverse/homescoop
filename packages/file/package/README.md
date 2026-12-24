@@ -13,3 +13,6 @@ pnpm add -g @ai-ecoverse/wasm-file
 file README.md
 file -i -z archive.tar.xz
 ```
+
+Local dates in a description are in the time zone that `TZ` names, since
+5.48.0-3: `TZ=Asia/Tokyo file photo.fit`. Older versions use the browser's zone.
