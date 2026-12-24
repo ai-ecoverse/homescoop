@@ -55,6 +55,10 @@ test('pinGuard finds the wasix-python pin check in the py-* build.sh files that 
   assert.ok(found.includes('py-numpy'), 'py-numpy: no pin guard found in build.sh (homescoop#2556)');
 });
 
+test('py-contourpy/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-contourpy'), 'py-contourpy: no pin guard found in build.sh');
+});
+
 test('py-matplotlib/build.sh checks its wasix-python pin with pythonSeries (homescoop#2556)', () => {
   assert.ok(guarded().has('py-matplotlib'), 'py-matplotlib: no pin guard found in build.sh');
 });
