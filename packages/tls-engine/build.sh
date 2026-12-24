@@ -31,6 +31,7 @@ OUT="$HERE/package/dist"
 TB="$WORK/mbedtls-$VERSION.tar.bz2"
 mkdir -p "$WORK" "$OUT"
 source "$ROOT/scripts/emscripten-6-env.sh" tls-engine "$WORK/tls-engine-em"
+export SLICC_EMCC_PLAIN=1
 
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$TB"
 [[ -d "$SRC" ]] || tar -xjf "$TB" -C "$WORK"
