@@ -61,8 +61,9 @@ mount --bind /opt/slicc/layers/box64/usr/x86_64-linux-gnu /usr/x86_64-linux-gnu
 box64 ./program-x86_64 args…
 ```
 
-That is what unpacking the five packages gives, without unpacking
-anything. Under Node, box64 starts an x86-64 program in about 0.1 s.
+These are the five
+packages' files, with glibc at the cross packages' paths, mounted instead of
+unpacked. Under Node, box64 starts an x86-64 program in about 0.1 s.
 
 ## Why a layer
 
