@@ -43,3 +43,9 @@ through `cert/meta.json`'s `negatives`. It fails at the first row with
 runs it on the published 1.73.0-4 through `cert/meta.json`'s `negatives`. Its
 `buf build` fails there with ``unrecognized `edition` declaration value``.
 1.76.0-2 is 1.76.0-1's program with a new README line.
+
+## 1.76.0-3: golang.org/x/net v0.64.0 (0006, 2026-12-24)
+
+1.76.0-2 links golang.org/x/net v0.63.0, before the fix of CVE-2026-97044.
+CI runs `modules.mjs` on the published 1.76.0-2, where it fails with
+`buf.wasm links golang.org/x/net v0.63.0, older than v0.64.0`.
