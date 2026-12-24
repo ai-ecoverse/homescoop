@@ -4,20 +4,21 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-export const OLD = {
-  version: '2.4.9-18',
-  integrity: 'sha512-Wpnig9MJNtjbEeBi+qpdGM1bB5qqOg+XGJl1HAE8CSRV6R50fwgKqoLAmKScA4X5mhr9U9sZxJRZRHa0HnlaFQ==',
+const INTEGRITY = {
+  '2.4.9-18': 'sha512-Wpnig9MJNtjbEeBi+qpdGM1bB5qqOg+XGJl1HAE8CSRV6R50fwgKqoLAmKScA4X5mhr9U9sZxJRZRHa0HnlaFQ==',
+  '2.5.25-1': 'sha512-WcSnIGOskVZWeciYURTIaoBPtsmWKpR/vWFq0dXZy7JqcsjHsCQ8phQ5UOp5TnFpfkfBTg9jAfkbItrg52UUbQ==',
 };
-const FILES = ['gpg', 'gpgv', 'gpg-agent', 'gpgconf', 'gpg-connect-agent'].map((n) => `bin/${n}.wasm`).concat('package.json');
+export const PREVIOUS = Object.keys(INTEGRITY);
+export const FILES = ['gpg', 'gpgv', 'gpg-agent', 'gpgconf', 'gpg-connect-agent'].map((n) => `bin/${n}.wasm`).concat('package.json');
 const digest = (hash, encoding, bytes) => createHash(hash).update(bytes).digest(encoding);
 
-function published(npmName) {
+function published(npmName, version) {
   const dir = mkdtempSync(join(tmpdir(), 'gnupg-old-'));
   try {
-    const out = execFileSync('npm', ['pack', `${npmName}@${OLD.version}`, '--pack-destination', dir, '--json'], { encoding: 'utf8' });
+    const out = execFileSync('npm', ['pack', `${npmName}@${version}`, '--pack-destination', dir, '--json'], { encoding: 'utf8' });
     const tgz = join(dir, JSON.parse(out)[0].filename);
     const got = `sha512-${digest('sha512', 'base64', readFileSync(tgz))}`;
-    if (got !== OLD.integrity) throw new Error(`${npmName}@${OLD.version}: integrity ${got}`);
+    if (got !== INTEGRITY[version]) throw new Error(`${npmName}@${version}: integrity ${got}`);
     execFileSync('tar', ['-xzf', tgz, '-C', dir]);
     return new Map(FILES.map((f) => [f, readFileSync(join(dir, 'package', f))]));
   } finally {
@@ -25,31 +26,33 @@ function published(npmName) {
   }
 }
 
-export async function versions({ run, write, readBytes, assert, npmName }) {
+export async function versions({ run, write, read, assert, npmName }, version = '2.4.9-18') {
   const dir = `/node_modules/${npmName}`;
-  const now = new Map();
-  for (const f of FILES) {
-    const bytes = await readBytes(`${dir}/${f}`);
-    assert.ok(bytes, `${dir}/${f} is installed`);
-    now.set(f, bytes);
-  }
-  const old = published(npmName);
   const sys = async (...argv) => {
-    const r = await run(argv, { cwd: '/tmp' });
+    const r = await run(argv, { cwd: '/' });
     assert.equal(r.status, 0, `${argv.join(' ')}: rc ${r.status} ${r.stdout}${r.stderr}`);
     return r.stdout;
   };
-  const install = async (files) => {
-    for (const [f, bytes] of files) {
-      const staged = `${dir}/${f}.update`;
-      await write(staged, bytes);
-      await sys('chmod', f === 'package.json' ? '644' : '755', staged);
-      await sys('mv', '-f', staged, `${dir}/${f}`);
-      assert.equal((await sys('sha256sum', `${dir}/${f}`)).split(/\s/)[0], digest('sha256', 'hex', bytes), `${f} updated in place`);
+  const sums = async (from) => (await sys('sha256sum', ...FILES.map((f) => `${from}/${f}`))).trim().split('\n').map((l) => l.split(/\s/)[0]);
+  const staged = { old: `/gnupg-cert/${version}`, now: '/gnupg-cert/now' };
+  const old = published(npmName, version);
+  const want = { old: FILES.map((f) => digest('sha256', 'hex', old.get(f))), now: await sums(dir) };
+  await sys('mkdir', '-p', `${staged.old}/bin`, `${staged.now}/bin`);
+  if ((await run(['test', '-e', `${staged.old}/package.json`], { cwd: '/' })).status) {
+    for (const [f, bytes] of old) await write(`${staged.old}/${f}`, bytes);
+  }
+  for (const f of FILES) await sys('cp', `${dir}/${f}`, `${staged.now}/${f}`);
+  for (const which of ['old', 'now']) assert.deepEqual(await sums(staged[which]), want[which], `${staged[which]} is complete`);
+  const install = async (which) => {
+    for (const f of FILES) {
+      await sys('cp', `${staged[which]}/${f}`, `${dir}/${f}.update`);
+      await sys('chmod', f === 'package.json' ? '644' : '755', `${dir}/${f}.update`);
+      await sys('mv', '-f', `${dir}/${f}.update`, `${dir}/${f}`);
     }
+    assert.deepEqual(await sums(dir), want[which], `${which === 'old' ? version : 'the new version'} is installed in place`);
   };
-  const upstream = JSON.parse(Buffer.from(now.get('package.json')).toString('utf8')).homescoop.upstream;
-  return { upstream, old: () => install(old), now: () => install(now) };
+  const upstream = async (which) => JSON.parse(await read(`${staged[which]}/package.json`)).homescoop.upstream;
+  return { upstream: await upstream('now'), oldUpstream: await upstream('old'), old: () => install('old'), now: () => install('now') };
 }
 
 export const accounts = async ({ addUser }, name) => {
@@ -78,6 +81,8 @@ export async function generateOld({ sh, ok }, command, curve) {
 }
 
 export const AGENT_VERSION = `gpg-connect-agent --no-autostart 'GETINFO version' /bye`;
+
+export const verified = (sig, file, ed448) => `[[ "$(gpg --batch --verify ${sig} ${file} 2>&1)" == *${ed448 ? '"using EDDSA key"*' : ''}"Good signature"* ]]`;
 
 export const secrets = (colons) => {
   const keys = new Map();

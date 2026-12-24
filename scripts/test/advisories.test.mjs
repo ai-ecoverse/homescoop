@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, moduleFix, network, nvdAffects, nvdRanges, osvAffects, patchedIn, spelled } from '../advisories.mjs';
+import { links, releases } from '../linked-libraries.mjs';
 import { ISSUE_TITLE, pins, plan } from '../renovate-audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -79,6 +80,24 @@ test('NEGATIVE: a source that no longer lists a vulnerability we know, as OSV do
   assert.deepEqual(got.unchecked, [{ name: 'OSV', problem: 'not checked: it no longer lists a vulnerability we know, so it may be blind: https://github.com/Perl/perl5 (CVE-2026-8376 in 5.42.0)' }]);
   assert.deepEqual((await run({ net: net({ nvd: async () => [] }) })).unchecked.map((u) => u.name), ['NVD']);
   assert.deepEqual((await run({ net: net({ debian: async () => ({}) }) })).unchecked.map((u) => u.name), ['Debian']);
+});
+
+test('a source that corrects the versions of a vulnerability we know still counts, unless none of its known ones match any more', async () => {
+  const two = structuredClone(CONFIG);
+  const LESS = 'https://github.com/gwsw/less';
+  two.components.less = { osv: { [LESS]: ['600', 'CVE-1'] }, nvd: { 'x:less': ['600', 'CVE-1'] }, debian: { less: ['600', 'CVE-1'] } };
+  const list = [perl, { owner: 'less', dep: 'less', version: '700' }];
+  const records = (repo = LESS) => ({
+    batch: async (queries) => queries.map((q) => (q.package.name === PERL ? ['CVE-2026-8376'] : [])),
+    vuln: async (id) => (id === 'CVE-1' ? { id, affected: [{ ranges: [{ type: 'GIT', repo }] }] } : VULNS[id] ?? null),
+    nvd: async (p) => PRODUCTS[p] ?? [cve('CVE-1', cpe('x:less', { versionEndExcluding: '590' }))],
+    debian: async () => ({ ...DEBIAN, less: { 'CVE-1': sid('590-1', '590-1') } }),
+  });
+  assert.deepEqual((await run({ config: two, net: net(records()) }, list)).unchecked, []);
+  assert.deepEqual((await run({ config: two, net: net(records('https://github.com/other/less')) }, list)).unchecked.map((u) => u.name), ['OSV'], 'a record about another repository is no proof');
+  assert.deepEqual((await run({ config: two, net: net({ ...records(), nvd: async (p) => PRODUCTS[p] ?? [] }) }, list)).unchecked.map((u) => u.name), ['NVD'], 'a record that is gone is no correction');
+  const unread = await run({ config: two, net: net({ ...records(), debian: async () => ({ perl: { 'CVE-2026-9538': { releases: {} } }, less: { 'CVE-1': { releases: {} } } }) }) }, list);
+  assert.match(unread.unchecked[0].problem, /: perl \(CVE-2026-9538 in 5\.42\.0\), less \(CVE-1 in 600\)$/, 'NEGATIVE: when nothing matches, we may no longer read the source right');
 });
 
 test('a CVE in a module that perl bundles names the module release with the fix', async () => {
@@ -264,10 +283,13 @@ test('every component we ship has a source with a vulnerability to test it by, o
 test('each accepted advisory of a program or library names a component we ship, and a reason', () => {
   const list = components(pins(json('renovate.json')));
   const accepted = json('scripts/accepted-advisories.json').filter((a) => !a.lockfile);
+  const { links: linking } = links(root);
+  const own = releases(root);
   assert.ok(accepted.length);
   for (const a of accepted) {
     assert.deepEqual(Object.keys(a), ['package', 'component', 'version', 'advisories', 'reason']);
-    assert.ok(list.some((c) => c.dep === a.component && c.owner === a.package), `${a.package} (${a.component})`);
+    const makers = list.filter((c) => c.dep === a.component).map((c) => c.owner);
+    assert.ok(makers.includes(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
     assert.match(a.version, /^\d/);
     assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:CVE|GHSA|TEMP|PSF)-/.test(id)) && a.reason.length > 20, a.component);
   }
