@@ -102,6 +102,15 @@ sed "s|^directory = .*|directory = \"$SRC/vendor\"|" "$SRC/.cargo/config.toml" >
 homescoop_rust_wasm_refresh_alloc
 : "${WASM_INITIAL_MEMORY:?recipe.yaml wasm.initial-memory}"
 cp -R "$HOMESCOOP_PKG/wasix-command" "$CARGO_SRC/crates/wasix-command"
+for key in libgit2_sys libz_sys serde_json url form_urlencoded; do
+  eval "$(node "$ROOT/scripts/recipe-env.mjs" wasi-cargo --source "$key")"
+  url="${key^^}_URL" sha="${key^^}_SHA"
+  crate="$(basename "${!url}" .crate)"
+  homescoop_fetch "${!url}" "${!sha}" "$PKG_WORK/$crate.crate"
+  rm -rf "${SRC:?}/vendor/$crate"
+  tar -xzf "$PKG_WORK/$crate.crate" -C "$SRC/vendor"
+  printf '{"files":{},"package":"%s"}\n' "${!sha}" > "$SRC/vendor/$crate/.cargo-checksum.json"
+done
 mkdir -p "$CARGO_SRC/slicc"
 for spec in git2:0.21.0 home:0.5.12 filetime:0.2.29 tar:0.4.46 jobserver:0.1.34; do
   name=${spec%%:*}
@@ -110,6 +119,14 @@ for spec in git2:0.21.0 home:0.5.12 filetime:0.2.29 tar:0.4.46 jobserver:0.1.34;
   rm -f "$CARGO_SRC/slicc/$name/.cargo-checksum.json"
   (cd "$CARGO_SRC/slicc/$name" && patch -p1 < "$HOMESCOOP_PKG/patches/$name.patch")
 done
+eval "$(node "$ROOT/scripts/recipe-env.mjs" wasi-cargo --source sqlite)"
+homescoop_fetch "$SQLITE_URL" "$SQLITE_SHA" "$PKG_WORK/sqlite.zip"
+cp -R "$SRC/vendor/libsqlite3-sys-0.38.1" "$CARGO_SRC/slicc/libsqlite3-sys"
+rm -f "$CARGO_SRC/slicc/libsqlite3-sys/.cargo-checksum.json"
+unzip -q -o -j "$PKG_WORK/sqlite.zip" '*/sqlite3.c' '*/sqlite3.h' '*/sqlite3ext.h' -d "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3"
+(cd "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3" && patch -p1 < "$ROOT/packages/sqlite3/fts5-cve-fixes.patch")
+SQLITE_ID="$(sed -n 's/^#define SQLITE_SOURCE_ID *"\(.*\)"$/\1/p' "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3/sqlite3.h")"
+test -n "$SQLITE_ID"
 
 builtins=$(find "$WASI_SDK_PATH/lib/clang" \( -path '*/wasm32-unknown-wasip1-threads/libclang_rt.builtins.a' -o -name libclang_rt.builtins-wasm32.a \) -print -quit)
 test -f "$builtins"
@@ -126,6 +143,9 @@ CARGO_WASM="$CARGO_SRC/target/$TARGET/release/cargo.wasm"
 node "$HOMESCOOP_PKG/check-cargo-wasm.mjs" "$CARGO_WASM"
 grep -qaF /proc/self/cwd "$CARGO_WASM" \
   || { echo "wasi-cargo: cargo.wasm did not link $LIBC/libc.a" >&2; exit 1; }
+
+grep -qaF "$SQLITE_ID" "$CARGO_WASM" \
+  || { echo "wasi-cargo: cargo.wasm did not link SQLite $SQLITE_ID" >&2; exit 1; }
 
 DEST="$HOMESCOOP_PKG/package"
 mkdir -p "$DEST/bin"

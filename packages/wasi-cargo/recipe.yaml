@@ -7,6 +7,25 @@ summary: "Cargo 0.101 (Rust 1.100.1's) for slicc WASI (command cargo), with the 
 source:
   url: "https://static.rust-lang.org/dist/rustc-1.100.1-src.tar.xz"
   sha256: "0478d9d8c0e462dfc51bc277c77dab80de8f93d83a39ad8f258bf92e6678a5ad"
+sources:
+  libgit2_sys:
+    url: "https://static.crates.io/crates/libgit2-sys/libgit2-sys-0.18.9+1.9.8.crate"
+    sha256: "a4315c5691563638d32059b225706b6c84ebff27805b2cdab83887371c4e5db3"
+  libz_sys:
+    url: "https://static.crates.io/crates/libz-sys/libz-sys-1.1.33.crate"
+    sha256: "fee3f59f4321dab0c78d828942e7aa09d0bd8ad6e78a501977e6bf3d02938045"
+  serde_json:
+    url: "https://static.crates.io/crates/serde_json/serde_json-1.0.157.crate"
+    sha256: "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+  url:
+    url: "https://static.crates.io/crates/url/url-2.5.9.crate"
+    sha256: "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+  form_urlencoded:
+    url: "https://static.crates.io/crates/form_urlencoded/form_urlencoded-1.2.3.crate"
+    sha256: "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
+  sqlite:
+    url: "https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip"
+    sha256: "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782"
 toolchain:
   rust: "1.100.1"
   wasi-sdk: "34.0"
@@ -14,6 +33,7 @@ toolchain:
 inputs:
   - scripts/rust-wasm-refresh-alloc.rs
   - scripts/wasi-libc-paths.c
+  - packages/sqlite3/fts5-cve-fixes.patch
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 64MiB
@@ -43,3 +63,9 @@ about:
     (scripts/wasi-libc-paths.sh). "preopenRoot": true lets cargo open files
     in / by name; the first kernel floor is 1.195.3, which applies it to a
     wasm started by its path, as bin/cargo does.
+    0.101.0-2: newer C libraries and crates than the lock file of Rust
+    1.100.1 has. sources pins libgit2-sys (libgit2 1.9.8), libz-sys (zlib
+    1.4), serde_json, url and form_urlencoded; build.sh adds them to vendor/.
+    libsqlite3-sys stays at 0.38.1, which rusqlite 0.40 needs, and compiles
+    SQLite 3.55.0's own amalgamation with wasm-sqlite3's
+    fts5-cve-fixes.patch.

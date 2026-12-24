@@ -72,3 +72,9 @@ This is a cert-only change, and the published 0.99.0-6 is certified as it is.
 
 - **No new negative:** the published 0.99.0-7 passes every spec of this version except the two that name a version or a place: `build.mjs` (`cargo --version`) and `grow.mjs`. Cargo 1.100 keeps a build script's output in `build/<package>/<hash>/run/stdout`, 0.99 in `build/<package>-<hash>/output`.
 - **Working directory:** cargo's std no longer takes it from `PWD` unchecked; wasi-rustc's old patch 0013 is gone here too. `root-names.mjs` and `users.mjs` pass without it, and 356 names each for manifests and config files read the same as with 0.99.0-7.
+
+## 0.101.0-2: newer C libraries and crates (2026-12-24)
+
+- **What changes:** libgit2 1.9.6 to 1.9.8, SQLite 3.53.2 to 3.55.0 with wasm-sqlite3's `fts5-cve-fixes.patch`, zlib 1.3.2 to 1.4, serde_json 1.0.150 to 1.0.157, url 2.5.8 to 2.5.9 with form_urlencoded 1.2.3. No change in cargo's own code.
+- **Negative:** 0.101.0-1 fails `cert/libraries.mjs` at `cargo -vV`, which names libgit2 1.9.6. The other rows pass there: they show that normal use still works.
+- **LICENSE:** it said that no C zlib is linked. libgit2 brings it in, in every version so far; the text and its notice are there now.
