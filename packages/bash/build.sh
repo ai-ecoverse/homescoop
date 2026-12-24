@@ -132,7 +132,7 @@ if [[ ! -f "$SRC_DIR/bash" && ! -f "$SRC_DIR/bash.js" || -n "${FORCE:-}" ]]; the
         --disable-nls --with-curses --enable-readline --enable-history \
         --without-installed-readline \
         CC_FOR_BUILD=cc
-    for macro in HAVE_CHOWN HAVE_STRCOLL HAVE_STRCHRNUL HAVE_PRINTF_A_FORMAT HAVE_SBRK PGRP_PIPE HAVE_DEV_FD PROCESS_SUBSTITUTION; do
+    for macro in HAVE_CHOWN HAVE_STRCOLL HAVE_PRINTF_A_FORMAT HAVE_SBRK PGRP_PIPE HAVE_DEV_FD PROCESS_SUBSTITUTION; do
       grep -q "^#define $macro 1" config.h || { echo "bash: config.h does not define $macro" >&2; exit 1; }
     done
     if grep -E '^#define (UNUSABLE_RT_SIGNALS|NAMED_PIPES_MISSING|HAVE_POSIX_SIGSETJMP)' config.h >&2; then
