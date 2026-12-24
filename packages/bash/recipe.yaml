@@ -11,9 +11,9 @@ source:
   sha256: "0d5cd86965f869a26cf64f4b71be7b96f90a3ba8b3d74e27e8e9d9d5550f31ba"
 sources:
   ncurses:
-    version: "6.5"
+    version: "6.6"
     url: "https://mirrors.kernel.org/gnu/ncurses/ncurses-{{version}}.tar.gz"
-    sha256: "136d91bc269a9a5785e5f9e980bc76ab57428f604ce3e5a5a90cebc767971cc6"
+    sha256: "355b4cbbed880b0381a04c46617b7656e362585d52e9cf84a67e2009b749ff11"
   bash53-001:
     url: "https://mirrors.kernel.org/gnu/bash/bash-5.3-patches/bash53-001"
     sha256: "1f608434364af86b9b45c8b0ea3fb3b165fb830d27697e6cdfc7ac17dee3287f"
@@ -76,6 +76,12 @@ sources:
     sha256: "df217ed3a9122aa2286d9b67bbe348661b6a9db262b580c29150dae55d532896"
 inputs:
   - scripts/musl-regcomp.sh
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
   - "scripts/musl-patches/**"
 notices:
   not_linked:
