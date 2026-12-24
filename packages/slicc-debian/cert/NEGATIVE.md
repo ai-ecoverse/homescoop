@@ -1,5 +1,14 @@
 # Negative proof (slicc-debian)
 
+**0.3.0-261211-8c60aa6-2 (2026-12-24):** `--tarball @ai-ecoverse/slicc-debian@0.3.0-261211-8c60aa6-1`, the published package, fails before the image is used, because none of its packages is updated:
+
+```text
+AssertionError [ERR_ASSERTION]: the packages that differ from upstream's image are updates.json's, at its versions
++ {}
+```
+
+An image made with another volume label than `kwroot` fails the same row: the guest doesn't find it.
+
 **Date:** 2026-12-22, for 0.3.0-261211-8c60aa6-1 (the first cert was 2026-11-30, for 0.2.0-261127-3b71fa5-1). Run with `node packages/slicc-debian/cert/check.mjs`, darwin-arm64, Node 26.11.
 
 ## The previous release fails this spec

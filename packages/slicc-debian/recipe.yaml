@@ -1,5 +1,5 @@
 # unkernel's Debian 13.7 image (debian.erofs, read-only erofs, zstd) from the
-# GitHub release of unkernel <version>, unchanged: the root file system
+# GitHub release of unkernel <version>, with the updates of updates.json: the root file system
 # slicc-linux boots for dynamically linked glibc programs. The release's
 # distros.json pins the image's size, sha256 and image id, and names the
 # kernel base bundle it was made for (abi, base), which package.json's
@@ -13,7 +13,7 @@ emsdk: false
 # renovate: datasource=npm depName=unkernel
 version: "0.3.0-261211-8c60aa6"
 npm: "@ai-ecoverse/slicc-debian"
-summary: "The Debian 13.7 root image (aarch64, glibc) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's debian.erofs."
+summary: "The Debian 13.8 root image (aarch64, glibc) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's debian.erofs with Debian's updates of 24 December 2026."
 source:
   url: "https://github.com/pithings/unkernel/releases/download/v{{version}}/debian.erofs"
   sha256: "15c80aff5089bf6cbcd82964bcecafa1bea5086aa526170bcbd4974b947cdf78"
@@ -29,8 +29,8 @@ about:
   homepage: https://github.com/pithings/unkernel
   license: LicenseRef-Debian-Packages
   notes: |
-    rootfs/debian.erofs is the release asset byte for byte. build.sh
-    (scripts/unkernel-rootfs.sh) checks it against distros.json, runs
-    fsck.erofs over it (scripts/install-erofs-utils.sh), checks its
+    rootfs/debian.erofs is the release asset with the packages of updates.json
+    installed (scripts/guest-image/). build.sh (scripts/unkernel-rootfs.sh)
+    checks the asset against distros.json, runs fsck.erofs over it (scripts/install-erofs-utils.sh), checks its
     /usr/lib/kw-distro and kw-image, and lists its packages in
     THIRD-PARTY-NOTICES.md from the image's own package database.
