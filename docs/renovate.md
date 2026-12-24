@@ -622,6 +622,18 @@ libraries are in it (`scripts/crate-libraries.mjs`).
   `unseen`, with the reason.
 - It reads what is on npm. A fix that has just been merged counts once it is published.
 
+**Crates and Go modules.** Most of our Rust and Go programs use upstream's own lock file, which
+isn't in this repository. So the audit takes the crates and modules from the same published
+packages, and asks OSV about each.
+
+- **Rust:** the crates that the notices or the file paths in the wasm name. wasi-rustc names none,
+  so its line comes from rustc's dependency tree (`trees`) and says that the build may not have
+  the crate. Advisories only for other processors are left out, and so is "unmaintained".
+- **Go:** the modules in the notices. When Go's vulnerability database lists the affected functions,
+  the advisory counts only if the wasm has one of them.
+- wasi-dig and wasix-websocat have their `Cargo.lock` here, so they are under "Rust crates" above.
+- **To accept one**, use the crate or module as `component`.
+
 **Two issues.** The audit's own issue lists only what someone can do today. It closes when that is
 empty, and only its entries make the job red. What no release fixes yet is in "Known problems without
 a released fix". The audit rewrites that list every day and never closes it, and a line
