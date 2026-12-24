@@ -121,57 +121,8 @@ homescoop_notices_begin "nano.wasm statically links the following."
 homescoop_notice "ncurses $NCURSES_VER (built from the pinned source tarball)" "$NC_SRC"/COPYING -
 homescoop_notice_emscripten
 
-PKG_JSON="$HOMESCOOP_PKG/package/package.json"
-python3 - "$PKG_JSON" "$NANO_VER" <<'PY'
-import json, sys
-from pathlib import Path
-path, ver = Path(sys.argv[1]), sys.argv[2]
-pkg = {
-    "name": "@ai-ecoverse/wasm-nano",
-    "version": f"{ver}-1",
-    "description": "GNU nano, a small and friendly text editor for the terminal.",
-    "license": "GPL-3.0-or-later",
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/ai-ecoverse/homescoop.git",
-        "directory": "packages/nano/package",
-    },
-    "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/nano",
-    "keywords": ["wasm", "emscripten", "slicc", "homescoop", "nano", "editor"],
-    "files": ["README.md", "LICENSE", "THIRD-PARTY-NOTICES.md", "bin", "PRESTAGE.md"],
-    "publishConfig": {"access": "public"},
-    "homescoop": {"recipe": "nano", "upstream": ver, "ncurses": "6.5"},
-    "slicc": {
-        "abi": "emscripten",
-        "commands": {
-            "nano": {
-                "glue": "bin/nano",
-                "wasm": "bin/nano.wasm",
-                "env": {"TERM": "xterm-256color"},
-            }
-        },
-    },
-}
-if path.is_file():
-    old = json.loads(path.read_text())
-    if old.get("version", "").startswith(ver + "-"):
-        pkg["version"] = old["version"]
-path.parent.mkdir(parents=True, exist_ok=True)
-path.write_text(json.dumps(pkg, indent=2) + "\n")
-print("package.json", pkg["version"])
-PY
-
-cat > "$HOMESCOOP_PKG/package/README.md" <<EOF
-# \`@ai-ecoverse/wasm-nano\`
-
-GNU nano ${NANO_VER} with static widec ncurses 6.5 for slicc (Emscripten ABI,
-same path as \`@ai-ecoverse/wasm-less\`). Full-screen editor in the panel
-terminal; no PTY required.
-EOF
-cp "$HOMESCOOP_PKG/package/README.md" "$HOMESCOOP_PKG/README.md" 2>/dev/null || true
-
 cat > "$HOMESCOOP_PKG/package/PRESTAGE.md" <<EOF
-# wasm-nano ${NANO_VER}-1
+# wasm-nano ${NANO_VER}
 
 Emscripten + static \`libncursesw\` (fallbacks: xterm-256color,xterm,vt100,dumb).
 Same curses ABI as wasm-less. Interactive — certify in the **browser** harness.

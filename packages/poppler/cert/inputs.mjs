@@ -47,7 +47,7 @@ const page = (contents, resources = '') => [
   { dict: '/Filter /FlateDecode', stream: deflateSync(Buffer.from(contents, 'latin1')) },
 ];
 
-function pngPixels(buf) {
+export function pngPixels(buf) {
   assert.equal(buf.toString('latin1', 1, 4), 'PNG', 'a PNG');
   let p = 8;
   let w;

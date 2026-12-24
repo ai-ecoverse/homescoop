@@ -15,6 +15,7 @@ inputs:
   - "scripts/emscripten-6-patches/**"
   - "scripts/musl-qsort.mjs"
   - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []
