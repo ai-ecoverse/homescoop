@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { noteReader, repoOf } from './release-notes.mjs';
 import { auditAdvisories, bundled, compareUpstream, components, pinKey, spelled } from './advisories.mjs';
 import { crateLibraries, goPackages, registry, rustPackages } from './crate-libraries.mjs';
+import { guestImages } from './guest-images.mjs';
 import { linkedLibraries, onlyOld } from './linked-libraries.mjs';
 import { compareVersions } from './npm-parity.mjs';
 
@@ -367,7 +368,7 @@ export async function audit(deps, look, { width = 8, now = Date.now(), again = a
   return { checked, findings, waiting: named(waiting) };
 }
 
-const count = ({ findings, security = [], waiting = [], crates = [], stale = [], unchecked = [] }) => findings.length + security.length + waiting.length + crates.length + stale.length + unchecked.length;
+const count = ({ findings, security = [], waiting = [], crates = [], stale = [], unchecked = [], guests = [] }) => guests.filter((g) => g.urgent).length + findings.length + security.length + waiting.length + crates.length + stale.length + unchecked.length;
 
 export function workedOn({ name }, prs) {
   const [, recipe, dep] = /^(\S+) \((.*)\)$/.exec(name) ?? [];
@@ -381,7 +382,7 @@ export function plan(report, open, run, prs = []) {
   const idle = (list = []) => list.filter((f) => !workedOn(f, prs).length);
   const going = new Map([...(report?.security ?? []), ...(report?.waiting ?? []), ...(report?.crates ?? [])].map((f) => [f.name, workedOn(f, prs)]).filter(([, by]) => by.length));
   const body = report
-    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${report.old?.length ? `## Old releases of our own libraries, without a known security fix\n\n${report.old.join('; ')}\n\n` : ''}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${report.old?.length ? `## Old releases of our own libraries, without a known security fix\n\n${report.old.join('; ')}\n\n` : ''}${section('Linux systems inside our packages', report.guests)}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -535,6 +536,7 @@ async function main(argv) {
     unread: inCrates.unread,
   });
   report.old = onlyOld(linked.old, found.security);
+  report.guests = await guestImages(root, sources.guests);
   const { checked: locked, accepted, ...rust } = await auditCrates(lockfiles());
   Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...inCrates.unchecked, ...rust.unchecked] });
   report.findings.push(...untracked(config), ...linked.findings);
@@ -542,7 +544,7 @@ async function main(argv) {
   if (patches) report.findings.push(patches);
   const dashboard = option('--dashboard');
   if (dashboard) report.findings.push(...blocked(readFileSync(dashboard, 'utf8')));
-  for (const f of [...report.security, ...report.unfixed, ...report.waiting, ...report.crates, ...report.stale, ...report.unchecked, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
+  for (const f of [...report.security, ...report.unfixed, ...report.waiting, ...report.crates, ...report.guests, ...report.stale, ...report.unchecked, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
   if (report.old.length) console.log(`renovate-audit: old releases of our own libraries, without a known security fix: ${report.old.join('; ')}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `report=${JSON.stringify(report)}\n`);
   console.log(`renovate-audit: ${report.unfixed.length} package(s) with a known problem and no released fix`);
