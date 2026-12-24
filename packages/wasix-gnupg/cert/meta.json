@@ -14,7 +14,7 @@
     "@ai-ecoverse/wasi-pnpm@12.9.1-23"
   ],
   "checklist": [
-    "cert/upgrade.mjs from 2.4.9-18 and cert/upgrade-2.5.mjs from 2.5.25-1 (2.5.25-2, homescoop#2848, #2893), each as root and as a user: the old version makes a homedir with eight key types (ed25519, rsa3072, nistp384, nistp521, brainpoolP256r1, ed448 with cv448, dsa2048 with elg2048, nistp256; some with a passphrase), a revoked user ID and ownertrust, and imports cv448 keys whose public keys start with 02, 03 and 40. From 2.5.25-1 it also has two Kyber keys, and ed448 signing keys that start with 02, 03 and 40, which came from 2.4.9-18. The package is updated in place while the old agent runs: -K --with-colons and ownertrust are the same, listing and use leave the private key files unchanged, and each key decrypts and verifies the old messages, signs, encrypts and decrypts. After edits (expiry, user ID, subkey, passphrase, ownertrust, new key) and with more such Curve448 keys imported by the new version, the old version is put back over it and lists, uses and edits all of them, with the new agent still running and with its own, and then the new version again. With a new Kyber and a v6 key in the homedir, the old version still uses the other keys. After every step each secret key seen so far is listed as available and has its file",
+    "cert/updates/upgrade.mjs from 2.4.9-18 and cert/updates/upgrade-2.5.mjs from 2.5.25-1, each in a page of its own (2.5.25-2, homescoop#2848, #2893), each as root and as a user: the old version makes a homedir with eight key types (ed25519, rsa3072, nistp384, nistp521, brainpoolP256r1, ed448 with cv448, dsa2048 with elg2048, nistp256; some with a passphrase), a revoked user ID and ownertrust, and imports cv448 keys whose public keys start with 02, 03 and 40. From 2.5.25-1 it also has two Kyber keys, and ed448 signing keys that start with 02, 03 and 40, which came from 2.4.9-18. The package is updated in place while the old agent runs: -K --with-colons and ownertrust are the same, listing and use leave the private key files unchanged, and each key decrypts and verifies the old messages, signs, encrypts and decrypts. After edits (expiry, user ID, subkey, passphrase, ownertrust, new key) and with more such Curve448 keys imported by the new version, the old version is put back over it and lists, uses and edits all of them, with the new agent still running and with its own, and then the new version again. With a new Kyber and a v6 key in the homedir, the old version still uses the other keys. After every step each secret key seen so far is listed as available and has its file",
     "cert/own-install.mjs (2.5.25-2, homescoop#2926): a user runs npm install -g @ai-ecoverse/wasix-gnupg from a local registry. With no installation of root's, gpg makes a key, signs, verifies, encrypts and decrypts; gpg, gpg-connect-agent, gpgconf --launch and gpg-agent --daemon all start the gpg-agent beside the user's own gpg (/proc/<pid>/exe), gpgconf --kill stops it, and gpgconf --list-components names the user's own gpg and gpg-agent. Beside root's 2.4.9-18 and 2.5.25-1 the user's gpg uses its own agent and root's gpg root's. With root's agent already running for the user, the user's gpg restarts a 2.4.9 one as its own and goes on with a 2.5.25 one. A gpg-agent that another user put beside the user's gpg in a shared folder isn't started. With root's installation alone, before and after, gpg starts the same command as in 2.5.25-1, and gpgconf --list-components and --list-dirs print the same for root and for a user",
     "cert/curve448.mjs (2.5.25-2, homescoop#2893), as a user: 2.5.25-1 generates 200 ed448 and 200 cv448 keys; the new version lists all 400 under the same keygrips, signs and decrypts with those whose public keys start with 02, 03 or 40, and leaves the files as they are; back on 2.5.25-1 all 400 are listed and those work again. ed448 keys that start with 02, 03 or 40 and that 2.5.25-1 imported from a backup are listed as missing there; imported again by the new version they sign, also back on 2.5.25-1, and every file that was there stays. A v6 X25519 key made by 2.5.25-2 whose public key starts with 03 (homescoop#3129) decrypts, fails with 'error computing keygrip' back on 2.5.25-1, and decrypts again in the new version",
     "cert/random-seed.mjs (2.5.25-2), as root and as a user: gpg waits while another process holds an fcntl write lock on random_seed, and goes on when that process is killed; 24 gpg at once in one homedir (signing and encrypting, then decrypting; three rounds, the last one without a seed file) all exit 0 with no complaint about the seed file, which is complete afterwards; when 12 of 24 are killed on the way, the others exit 0 and the next gpg works; in a read-only homedir, and with an unreadable seed file, gpg says so and works, as upstream",
@@ -48,10 +48,14 @@
     "cert/heap.mjs (2.4.9-17, homescoop#1879, #1287): wasix-sysroot 2025.9.30-43 (-39's allocator refresh after grow, -40's init-heap) and recipe.yaml wasm.initial-memory 64MiB (measured peak 49MiB); under SLICC_WASM_BACKTRACE=1, one gpg-agent serves 3 rounds of 5 concurrent clients (an ed25519 and an rsa3072 --quick-gen-key, a secret-key --import after --delete-secret-and-public-key, a --detach-sign and a --decrypt of 4 MiB) beside 2 gpg --verify, a gpgv and 2 --encrypt, then 3 rounds of 13 (5 signs, 5 decrypts): every run exits 0 with 0 wasm traps, the signatures verify, the decryptions and encrypt/decrypt round trips give the file back, the keys are listed, the import's secret key is there, and the same agent pid answers after each round; in the 5-client rounds gpg's and gpg-agent's VmSize (/proc/<pid>/status) stay at 65600 kB, the initial heap and the one page libgcrypt's secure-memory pool maps at startup, and in the 13-client rounds the agent grows past it under the refresh. 2.4.9-16 (wasix-sysroot -34, about 8.3 MiB, on scripts/threaded-heap-allowlist.txt) grows: NEGATIVE.md",
     "cert/links.mjs race row (2.4.9-17, homescoop#1879): cone's ruby renames a symlink to root's 600 /srv/sk/pubring.kbx and a keybox of its own over ~/w/pubring.kbx in turn while root runs gpgv --keyring /home/cone/w/pubring.kbx 60 times on a file RootOnly signed: no Good signature (root never reads through the link), at least one 'it is a symbolic link' refusal, /srv/sk/pubring.kbx byte-identical and root 600; the log line counts the refusals by fstatat, by openat(O_NOFOLLOW)'s ELOOP ('it became a symbolic link while it was being opened', new in 2.4.9-17) and by the st_dev/st_ino check ('it changed while it was being opened'); with GNUPG_NOFOLLOW=1 (1.146.6) at least one is ELOOP (locally 14 to 16 of 60, 0 by st_dev/st_ino; on the cert kernel 1.124.1 0 ELOOP and 19 to 24 by st_dev/st_ino; 2.4.9-16: no ELOOP wording, FAIL). With GNUPG_NOFOLLOW=1 (1.146.6): ruby's O_NOFOLLOW open of a dangling link, a link to cone's file and a link to root's 600 keybox in cone's 700 ~/nf is ELOOP, by absolute path and relative to the cwd, as root and as cone. agent-signals.mjs reads wasix-sysroot -43 from the README (2.4.9-16: -34)"
   ],
+  "ci": [
+    "HOMESCOOP_CERT_NODE_MODULES=\"${HOMESCOOP_CERT_NODE_MODULES:-$RUNNER_TEMP/homescoop-browser-cert-nm/node_modules}\" node scripts/gate.mjs cert-run -- node scripts/browser-cert/run.mjs --package wasix-gnupg --cert packages/wasix-gnupg/cert/updates --spec upgrade.mjs --tarball .homescoop-out/package.tgz",
+    "HOMESCOOP_CERT_NODE_MODULES=\"${HOMESCOOP_CERT_NODE_MODULES:-$RUNNER_TEMP/homescoop-browser-cert-nm/node_modules}\" node scripts/gate.mjs cert-run -- node scripts/browser-cert/run.mjs --package wasix-gnupg --cert packages/wasix-gnupg/cert/updates --spec upgrade-2.5.mjs --tarball .homescoop-out/package.tgz"
+  ],
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.196.0",
-      "why": "The minimum supported kernel: the in-place update from 2.4.9-18, a user's own installation, the agent restart, the seed file's lock, and the existing agent, link, lock and ownership contracts, as root and as a user.",
+      "why": "The minimum supported kernel: a user's own installation, the agent restart, the seed file's lock, and the existing agent, link, lock and ownership contracts, as root and as a user.",
       "specs": [
         "agent-keydir.mjs",
         "agent-signals.mjs",
@@ -66,13 +70,21 @@
         "primes.mjs",
         "random-seed.mjs",
         "renew.mjs",
-        "upgrade.mjs",
         "users.mjs"
       ],
       "users": "enforce",
       "env": {
         "GNUPG_NOFOLLOW": "1"
       }
+    },
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.196.0",
+      "why": "The in-place update from 2.4.9-18 and back on the minimum supported kernel. The update specs start thousands of processes each, so each one has a page of its own.",
+      "specs": [
+        "upgrade.mjs"
+      ],
+      "cert": "updates",
+      "users": "enforce"
     }
   ],
   "negatives": [
