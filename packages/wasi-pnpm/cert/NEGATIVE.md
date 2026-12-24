@@ -153,3 +153,7 @@ The `cert` job runs these rows itself (`negatives` in meta.json). The published 
 12.9.1-22 passes `base-set.mjs`, `global.mjs`, `layers.mjs` and `in-place-update.mjs`. They pin down what has to stay the same.
 
 The dropped patches 0001, 0002, 0010, 0011 and 0013 have no negative any more: their rows run on upstream's own code. A build of 12.29.0 without any patch (npm's @pnpm/wasm 12.29.0) has no `Parking not supported on this platform` string and passes `base-set.mjs`, `global.mjs`, `lockfile.mjs` and `in-place-update.mjs`. It fails `project-dir.mjs`: without 0008, `pnpm add` in a directory without a package.json acts on `/`, removes the packages in `/node_modules` and exits 1.
+
+## 12.30.1-1: pnpm 12.30 (2026-12-24)
+
+- **`cert/environment.mjs`** (12.29.0-1): a user's `pnpm_config_node_linker=isolated` changes nothing. pnpm 12.29.0 reads `PNPM_CONFIG_*` first, and this package sets four of those. A build of 12.30.1 without patches/0018 fails the same spec one step later, with `npm`: pnpm takes the variable that comes later in the environment, and bash passes them on in no useful order.
