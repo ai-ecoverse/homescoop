@@ -112,7 +112,7 @@ for key in libgit2_sys libz_sys serde_json url form_urlencoded; do
   printf '{"files":{},"package":"%s"}\n' "${!sha}" > "$SRC/vendor/$crate/.cargo-checksum.json"
 done
 mkdir -p "$CARGO_SRC/slicc"
-for spec in git2:0.21.0 home:0.5.12 filetime:0.2.29 tar:0.4.46 jobserver:0.1.34; do
+for spec in git2:0.21.0 home:0.5.12 filetime:0.2.29 tar:0.4.46 jobserver:0.1.34 memmap2:0.9.11; do
   name=${spec%%:*}
   ver=${spec##*:}
   cp -R "$SRC/vendor/$name-$ver" "$CARGO_SRC/slicc/$name"

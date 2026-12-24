@@ -54,7 +54,7 @@ about:
     stage1 compiler and its wasm32-wasip1-threads std with x.py (PATH
     splitting, patch 0003), then Cargo for
     wasm32-wasip1-threads with stage0's cargo: patches/cargo.patch, the
-    wasix-command bridge crate, and git2/home/filetime/tar/jobserver from
+    wasix-command bridge crate, and git2/home/filetime/tar/jobserver/memmap2 from
     vendor/ with their patches/ (cargo.patch's [patch.crates-io]). wasi-sdk
     34.0 is pinned here (toolchain, passed to scripts/install-wasi-sdk.sh). bin/cargo is the driver
     that runs the installed wasi-rustc.
@@ -69,3 +69,6 @@ about:
     libsqlite3-sys stays at 0.38.1, which rusqlite 0.40 needs, and compiles
     SQLite 3.55.0's own amalgamation with wasm-sqlite3's
     fts5-cve-fixes.patch.
+    0.101.0-3: cargo reads git repositories (homescoop#3227): memmap2.patch
+    reads a file instead of mapping it. cargo package writes its .crate
+    (tar.patch), and cargo fix names its reason.

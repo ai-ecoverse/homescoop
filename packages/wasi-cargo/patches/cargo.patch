@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index a8337c0..9f2cb93 100644
+index a8337c0..cce9eca 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -567,6 +567,7 @@ dependencies = [
@@ -91,7 +91,16 @@ index a8337c0..9f2cb93 100644
  dependencies = [
   "cc",
   "libc",
-@@ -4202,10 +4193,11 @@ dependencies = [
+@@ -3021,8 +3012,6 @@ dependencies = [
+ [[package]]
+ name = "memmap2"
+ version = "0.9.11"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d1219ed1b7f229ee7104d281dd01d6802fe28bb6e95d292942c4daacdeb798c0"
+ dependencies = [
+  "libc",
+ ]
+@@ -4202,10 +4191,11 @@ dependencies = [
  
  [[package]]
  name = "serde_json"
@@ -105,7 +114,7 @@ index a8337c0..9f2cb93 100644
   "indexmap",
   "itoa 1.0.18",
   "memchr",
-@@ -4494,8 +4486,6 @@ dependencies = [
+@@ -4494,8 +4484,6 @@ dependencies = [
  [[package]]
  name = "tar"
  version = "0.4.46"
@@ -114,7 +123,7 @@ index a8337c0..9f2cb93 100644
  dependencies = [
   "filetime",
   "libc",
-@@ -4923,9 +4913,9 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
+@@ -4923,9 +4911,9 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
  
  [[package]]
  name = "url"
@@ -126,7 +135,7 @@ index a8337c0..9f2cb93 100644
  dependencies = [
   "form_urlencoded",
   "idna",
-@@ -5099,6 +5089,10 @@ dependencies = [
+@@ -5099,6 +5087,10 @@ dependencies = [
   "wit-bindgen",
  ]
  
@@ -138,7 +147,7 @@ index a8337c0..9f2cb93 100644
  name = "wasm-bindgen"
  version = "0.2.126"
 diff --git a/Cargo.toml b/Cargo.toml
-index 6d80010..9bec5de 100644
+index 6d80010..cdcb921 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -51,7 +51,7 @@ filetime = "0.2.27"
@@ -189,7 +198,7 @@ index 6d80010..9bec5de 100644
  [target.'cfg(unix)'.dependencies]
  libc.workspace = true
  
-@@ -296,3 +303,12 @@ http-transport-reqwest = ["gix/blocking-http-transport-reqwest"]
+@@ -296,3 +303,13 @@ http-transport-reqwest = ["gix/blocking-http-transport-reqwest"]
  
  [lints]
  workspace = true
@@ -202,6 +211,7 @@ index 6d80010..9bec5de 100644
 +tar = { path = "slicc/tar" }
 +jobserver = { path = "slicc/jobserver" }
 +libsqlite3-sys = { path = "slicc/libsqlite3-sys" }
++memmap2 = { path = "slicc/memmap2" }
 diff --git a/crates/cargo-util/Cargo.toml b/crates/cargo-util/Cargo.toml
 index e4dceb4..dd4b2f3 100644
 --- a/crates/cargo-util/Cargo.toml
@@ -585,6 +595,23 @@ index fa33bb2..d71a465 100644
      #[cfg(unix)]
      fn new_with_link_count(meta: &fs::Metadata, _path: &Path) -> Option<(Self, u64)> {
          use std::os::unix::fs::MetadataExt;
+diff --git a/src/ops/cargo_fix/mod.rs b/src/ops/cargo_fix/mod.rs
+index 90aeb7a..ffd6871 100644
+--- a/src/ops/cargo_fix/mod.rs
++++ b/src/ops/cargo_fix/mod.rs
+@@ -148,6 +148,12 @@ pub fn fix(
+     original_ws: &Workspace<'_>,
+     opts: &mut FixOptions,
+ ) -> CargoResult<()> {
++    if cfg!(target_os = "wasi") {
++        bail!(
++            "cargo fix isn't available in slicc: it needs a local network port, \
++             which programs here can't open"
++        );
++    }
+     check_version_control(gctx, opts)?;
+ 
+     let mut target_data =
 diff --git a/src/sources/git/oxide.rs b/src/sources/git/oxide.rs
 index 2bc4abf..c4c12c1 100644
 --- a/src/sources/git/oxide.rs
