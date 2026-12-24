@@ -38,7 +38,8 @@
       "0001-wasip1-unix-build-tags.patch",
       "0002-diff-without-exec-on-wasip1.patch",
       "0003-no-docker-engine-on-wasip1.patch",
-      "0005-host-module-on-wasip1.patch"
+      "0005-host-module-on-wasip1.patch",
+      "0006-golang-x-net-v0.64.0.patch"
     ]
   },
   "slicc": {
