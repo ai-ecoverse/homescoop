@@ -1,5 +1,5 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index a8337c0..f76b13f 100644
+index a8337c0..cce9eca 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
 @@ -567,6 +567,7 @@ dependencies = [
@@ -19,6 +19,18 @@ index a8337c0..f76b13f 100644
  dependencies = [
   "cfg-if",
   "libc",
+@@ -1293,9 +1292,9 @@ checksum = "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
+ 
+ [[package]]
+ name = "form_urlencoded"
+-version = "1.2.2"
++version = "1.2.3"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "cb4cb245038516f5f85277875cdaa4f7d2c9a0fa0468de06ed190163b1581fcf"
++checksum = "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
+ dependencies = [
+  "percent-encoding",
+ ]
 @@ -1442,8 +1441,6 @@ dependencies = [
  [[package]]
  name = "git2"
@@ -46,7 +58,63 @@ index a8337c0..f76b13f 100644
  dependencies = [
   "getrandom 0.3.4",
   "libc",
-@@ -4494,8 +4487,6 @@ dependencies = [
+@@ -2873,9 +2866,9 @@ checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
+ 
+ [[package]]
+ name = "libgit2-sys"
+-version = "0.18.7+1.9.6"
++version = "0.18.9+1.9.8"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "23c7391e4b9f4ffab1a624223cc1d7385ff9a678f490768add717de7ea2f4d89"
++checksum = "a4315c5691563638d32059b225706b6c84ebff27805b2cdab83887371c4e5db3"
+ dependencies = [
+  "cc",
+  "libc",
+@@ -2908,8 +2901,6 @@ dependencies = [
+ [[package]]
+ name = "libsqlite3-sys"
+ version = "0.38.1"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "f6c19a05435c21ac299d71b6a9c13db3e3f47c520517d58990a462a1397a61db"
+ dependencies = [
+  "cc",
+  "pkg-config",
+@@ -2933,9 +2924,9 @@ dependencies = [
+ 
+ [[package]]
+ name = "libz-sys"
+-version = "1.1.29"
++version = "1.1.33"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "85bc9657773828b90eeb625adff10eeac83cc21bbfd8e23a03eaa8a33c9e28d9"
++checksum = "fee3f59f4321dab0c78d828942e7aa09d0bd8ad6e78a501977e6bf3d02938045"
+ dependencies = [
+  "cc",
+  "libc",
+@@ -3021,8 +3012,6 @@ dependencies = [
+ [[package]]
+ name = "memmap2"
+ version = "0.9.11"
+-source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "d1219ed1b7f229ee7104d281dd01d6802fe28bb6e95d292942c4daacdeb798c0"
+ dependencies = [
+  "libc",
+ ]
+@@ -4202,10 +4191,11 @@ dependencies = [
+ 
+ [[package]]
+ name = "serde_json"
+-version = "1.0.150"
++version = "1.0.157"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "e8014e44b4736ed0538adeecded0fce2a272f22dc9578a7eb6b2d9993c74cfb9"
++checksum = "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+ dependencies = [
++ "foldhash",
+  "indexmap",
+  "itoa 1.0.18",
+  "memchr",
+@@ -4494,8 +4484,6 @@ dependencies = [
  [[package]]
  name = "tar"
  version = "0.4.46"
@@ -55,7 +123,19 @@ index a8337c0..f76b13f 100644
  dependencies = [
   "filetime",
   "libc",
-@@ -5099,6 +5090,10 @@ dependencies = [
+@@ -4923,9 +4911,9 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
+ 
+ [[package]]
+ name = "url"
+-version = "2.5.8"
++version = "2.5.9"
+ source = "registry+https://github.com/rust-lang/crates.io-index"
+-checksum = "ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed"
++checksum = "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+ dependencies = [
+  "form_urlencoded",
+  "idna",
+@@ -5099,6 +5087,10 @@ dependencies = [
   "wit-bindgen",
  ]
  
@@ -67,7 +147,7 @@ index a8337c0..f76b13f 100644
  name = "wasm-bindgen"
  version = "0.2.126"
 diff --git a/Cargo.toml b/Cargo.toml
-index 6d80010..53b9add 100644
+index 6d80010..cdcb921 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -51,7 +51,7 @@ filetime = "0.2.27"
@@ -118,7 +198,7 @@ index 6d80010..53b9add 100644
  [target.'cfg(unix)'.dependencies]
  libc.workspace = true
  
-@@ -296,3 +303,11 @@ http-transport-reqwest = ["gix/blocking-http-transport-reqwest"]
+@@ -296,3 +303,13 @@ http-transport-reqwest = ["gix/blocking-http-transport-reqwest"]
  
  [lints]
  workspace = true
@@ -130,6 +210,8 @@ index 6d80010..53b9add 100644
 +filetime = { path = "slicc/filetime" }
 +tar = { path = "slicc/tar" }
 +jobserver = { path = "slicc/jobserver" }
++libsqlite3-sys = { path = "slicc/libsqlite3-sys" }
++memmap2 = { path = "slicc/memmap2" }
 diff --git a/crates/cargo-util/Cargo.toml b/crates/cargo-util/Cargo.toml
 index e4dceb4..dd4b2f3 100644
 --- a/crates/cargo-util/Cargo.toml
@@ -513,6 +595,61 @@ index fa33bb2..d71a465 100644
      #[cfg(unix)]
      fn new_with_link_count(meta: &fs::Metadata, _path: &Path) -> Option<(Self, u64)> {
          use std::os::unix::fs::MetadataExt;
+diff --git a/src/ops/cargo_fix/mod.rs b/src/ops/cargo_fix/mod.rs
+index 90aeb7a..ffd6871 100644
+--- a/src/ops/cargo_fix/mod.rs
++++ b/src/ops/cargo_fix/mod.rs
+@@ -148,6 +148,12 @@ pub fn fix(
+     original_ws: &Workspace<'_>,
+     opts: &mut FixOptions,
+ ) -> CargoResult<()> {
++    if cfg!(target_os = "wasi") {
++        bail!(
++            "cargo fix isn't available in slicc: it needs a local network port, \
++             which programs here can't open"
++        );
++    }
+     check_version_control(gctx, opts)?;
+ 
+     let mut target_data =
+diff --git a/src/ops/cargo_package/vcs.rs b/src/ops/cargo_package/vcs.rs
+index 9147d59..121af53 100644
+--- a/src/ops/cargo_package/vcs.rs
++++ b/src/ops/cargo_package/vcs.rs
+@@ -202,6 +202,7 @@ fn git(
+         // but might trigger creating many threads.
+         config.set_value(&gix::config::tree::Index::THREADS, "false")?;
+     }
++    ignore_file_mode_on_wasi(repo)?;
+     // This is a collection of any dirty or untracked files. This covers:
+     // - new/modified/deleted/renamed/type change (index or worktree)
+     // - untracked files (which are "new" worktree files)
+@@ -332,6 +333,15 @@ fn collect_statuses(
+     Ok(())
+ }
+ 
++/// WASI doesn't say whether a file is executable, so a mode is no change there.
++fn ignore_file_mode_on_wasi(repo: &mut gix::Repository) -> CargoResult<()> {
++    if cfg!(target_os = "wasi") {
++        repo.config_snapshot_mut()
++            .set_value(&gix::config::tree::Core::FILE_MODE, "false")?;
++    }
++    Ok(())
++}
++
+ /// Helper to collect dirty statuses while recursing into submodules.
+ fn status_submodules(repo: &gix::Repository, dirty_files: &mut Vec<PathBuf>) -> CargoResult<()> {
+     let Some(submodules) = repo.submodules()? else {
+@@ -340,7 +350,8 @@ fn status_submodules(repo: &gix::Repository, dirty_files: &mut Vec<PathBuf>) ->
+     for submodule in submodules {
+         // Ignore submodules that don't open, they are probably not initialized.
+         // If its files are required, then the verification step should fail.
+-        if let Some(sub_repo) = submodule.open()? {
++        if let Some(mut sub_repo) = submodule.open()? {
++            ignore_file_mode_on_wasi(&mut sub_repo)?;
+             let Some(workdir) = sub_repo.workdir() else {
+                 continue;
+             };
 diff --git a/src/sources/git/oxide.rs b/src/sources/git/oxide.rs
 index 2bc4abf..c4c12c1 100644
 --- a/src/sources/git/oxide.rs
@@ -683,7 +820,7 @@ index a5054f0..57c5836 100644
  #[cfg(windows)]
  mod imp {
      use std::io;
-diff --git cs/src/util/network/http_async_wasi.rs cs/src/util/network/http_async_wasi.rs
+diff --git b/src/util/network/http_async_wasi.rs b/src/util/network/http_async_wasi.rs
 new file mode 100644
 index 0000000..d94165c
 --- /dev/null
@@ -1204,7 +1341,7 @@ index 0000000..d94165c
 +            .and_then(|extensions| extensions.effective_url.as_deref())
 +    }
 +}
-diff --git cs/src/util/network/http_wasi.rs cs/src/util/network/http_wasi.rs
+diff --git b/src/util/network/http_wasi.rs b/src/util/network/http_wasi.rs
 new file mode 100644
 index 0000000..be1416c
 --- /dev/null

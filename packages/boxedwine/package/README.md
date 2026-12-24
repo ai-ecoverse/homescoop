@@ -17,7 +17,7 @@ filesystem it boots is a separate package,
 ```text
 engine/boxedwine.js     Emscripten glue (ENVIRONMENT=web,worker,node)
 engine/boxedwine.wasm   the engine
-patches/                the two patches on upstream (below)
+patches/                the three patches on upstream (below)
 source/                 the rest of the GPL corresponding source (below)
 ```
 
@@ -86,7 +86,7 @@ slicc's proxy.
 
 ## How it's built
 
-From the pinned commit, with two patches:
+From the pinned commit, with three patches:
 
 - `0001-headless-host-exec.patch`: the `headless` make target, the
   host-exec exports (`source/sdl/emscripten/hostexec.cpp`), the main-loop
@@ -95,6 +95,8 @@ From the pinned commit, with two patches:
 - `0002-sorted-sources.patch`: sorts the makefile's source list, so the link
   order doesn't depend on how `find` lists the tree (homescoop only, for
   reproducible builds).
+- `0003-current-qsort.patch`: links the current `qsort()` from musl, which is newer
+  than the one in emsdk 5.0.7 (homescoop only, since 26.1.0-3).
 
 `make -C project/emscripten headless` with emsdk 5.0.7 builds it, with
 `SOURCE_DATE_EPOCH` at the commit's time. Browsers need WebAssembly
@@ -105,12 +107,12 @@ Firefox 131+, Safari 18.4+).
 
 Boxedwine is GPL-2.0-or-later (`LICENSE`). `THIRD-PARTY-NOTICES.md` has the
 notices for what it compiles in (zlib and minizip, Berkeley SoftFloat,
-SIMDe, libudfread) and links (Emscripten's runtime, its SDL2 and zlib
+SIMDe, libudfread, musl's `qsort()`) and links (Emscripten's runtime, its SDL2 and zlib
 ports), and lists the modifications.
 
 `source/` and `patches/` are the complete corresponding source: the
 upstream tree at the pinned commit (`source/boxedwine-<commit>.tar.xz`),
-both patches (`patches/`), the `build.sh`
+the three patches (`patches/`), the `build.sh`
 that built this package, and `pins.json`: the commit, its git tree, the
 `SOURCE_DATE_EPOCH`, the make target and the emsdk release with the sha256
 of its binaries. The recipe is in

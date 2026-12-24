@@ -10,7 +10,7 @@ export default async function (ctx) {
 
   const ver = await run(['tsc', '--version']);
   assert.equal(ver.status, 0, `--version stderr=${ver.stderr}`);
-  assert.equal(ver.stdout, 'Version 7.0.2\n');
+  assert.equal(ver.stdout, 'Version 7.1.2\n');
 
   await write(`${P}/tsconfig.json`, JSON.stringify({
     compilerOptions: {
@@ -59,7 +59,7 @@ export default async function (ctx) {
   // A return type changed in one file breaks callers in two others.
   await write(`${P}/src/math.ts`, 'export function add(a: number, b: number): string { return `${a + b}`; }\n');
   const bad = await run(['tsc', '--noEmit', '-p', '.', '--pretty', 'false'], { cwd: `/${P}` });
-  assert.equal(bad.status, 1, `type errors with --noEmit exit 1; stdout=${bad.stdout} stderr=${bad.stderr}`);
+  assert.equal(bad.status, 2, `type errors with --noEmit exit 2; stdout=${bad.stdout} stderr=${bad.stderr}`);
   assert.match(bad.stdout, /^src\/index\.ts\(5,14\): error TS2322: Type 'string' is not assignable to type 'number'\.$/m);
   assert.match(bad.stdout, /^src\/shapes\/area\.ts\(3,47\): error TS2362: The left-hand side of an arithmetic operation/m);
   assert.doesNotMatch(bad.stdout, /^src\/math\.ts/m, 'math.ts itself is fine');

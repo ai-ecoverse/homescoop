@@ -222,6 +222,12 @@ against ours (name, version, licence, exports, types); `distros.json` against
 its pin; each image against its recipe's pin and its `distros.json` entry (size
 and sha256). Then it writes:
 
+When `packages/slicc-alpine/updates.json` or `packages/slicc-debian/updates.json`
+exists, that package installs the distribution's newer packages in unkernel's
+image. The updates belong to one image: when a bump brings another, the refresh
+and the build stop and name the file. Remove it if the new image has those
+updates, or pin the ones the new image needs.
+
 - wasm-unkernel: `homescoop.source` (`unkernel@<version>`), `homescoop.integrity`
   (the recipe's `source.integrity`) and `slicc.unkernel` (`{ abi, base, release }`
   from `distros.json`) in `package.json`; the README's `unkernel@<version>` and
@@ -430,7 +436,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasi-pnpm | `pnpm/pnpm` | github-releases, tags `v12.Y.Z` (pnpm 11 and 13 release from the same repository); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins; no automerge: the patches need a rebase, and `wasi-pnpm-cargo-test.yml` and the cert need a reader |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
 | wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 22.x only until wasi-zig moves |
-| wasi-typescript | npm `typescript` | microsoft/typescript-go is archived; a bump also moves `source.url` to microsoft/TypeScript |
+| wasi-typescript | `microsoft/TypeScript` | github-releases, tags `vX.Y.Z` (not `vX.Y-rc` or the VS Code extension's); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-zig | `ziglang.org/download/index.json` | `custom.zig`: Zig left GitHub after 0.15; no automerge |
 | which | `mirrors.kernel.org/gnu/which/` | `custom.which` (directory listing): savannah has no tags |
 | xxd | `vim/vim` | tags `vX.Y.Z` (vim patch level) |

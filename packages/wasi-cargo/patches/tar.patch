@@ -1,6 +1,6 @@
 diff -ruN a/src/entry.rs b/src/entry.rs
---- a/src/entry.rs	2026-10-03 00:09:22.541286027 +0200
-+++ b/src/entry.rs	2026-10-03 00:09:22.594770599 +0200
+--- a/src/entry.rs
++++ b/src/entry.rs
 @@ -854,6 +854,10 @@
              mask: u32,
              _preserve: bool,
@@ -12,3 +12,55 @@ diff -ruN a/src/entry.rs b/src/entry.rs
              Err(io::Error::new(io::ErrorKind::Other, "Not implemented"))
          }
  
+diff -ruN a/src/header.rs b/src/header.rs
+--- a/src/header.rs
++++ b/src/header.rs
+@@ -20,7 +20,7 @@
+ ///
+ /// This value, chosen after careful deliberation, corresponds to _Jul 23, 2006_,
+ /// which is the date of the first commit for what would become Rust.
+-#[cfg(all(any(unix, windows), not(target_arch = "wasm32")))]
++#[cfg(any(all(any(unix, windows), not(target_arch = "wasm32")), target_os = "wasi"))]
+ pub const DETERMINISTIC_TIMESTAMP: u64 = 1153704088;
+ 
+ pub(crate) const BLOCK_SIZE: u64 = 512;
+@@ -779,12 +779,38 @@
+         }
+     }
+ 
+-    #[cfg(target_arch = "wasm32")]
++    #[cfg(all(target_arch = "wasm32", not(target_os = "wasi")))]
+     #[allow(unused_variables)]
+     fn fill_platform_from(&mut self, meta: &fs::Metadata, mode: HeaderMode) {
+         unimplemented!();
+     }
+ 
++    // WASI has no owners and no permission bits: as on Windows.
++    #[cfg(target_os = "wasi")]
++    fn fill_platform_from(&mut self, meta: &fs::Metadata, mode: HeaderMode) {
++        self.set_uid(0);
++        self.set_gid(0);
++        self.set_mtime(match mode {
++            HeaderMode::Complete => meta
++                .modified()
++                .ok()
++                .and_then(|time| time.duration_since(std::time::UNIX_EPOCH).ok())
++                .map_or(0, |time| time.as_secs()),
++            HeaderMode::Deterministic => DETERMINISTIC_TIMESTAMP,
++        });
++        self.set_mode(if meta.is_dir() { 0o755 } else { 0o644 });
++        let ft = meta.file_type();
++        self.set_entry_type(if ft.is_dir() {
++            EntryType::dir()
++        } else if ft.is_file() {
++            EntryType::file()
++        } else if ft.is_symlink() {
++            EntryType::symlink()
++        } else {
++            EntryType::new(b' ')
++        });
++    }
++
+     #[cfg(all(unix, not(target_arch = "wasm32")))]
+     fn fill_platform_from(&mut self, meta: &fs::Metadata, mode: HeaderMode) {
+         match mode {

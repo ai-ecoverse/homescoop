@@ -37,5 +37,10 @@ the first release, 26.1.0-1):
    connection the custom transport refuses fails `wget`, so the passing
    runs are the engine's and the transport's own.
 
+5. **26.1.0-2, a current qsort from musl (2026-12-24).** The `cert` job runs
+   `cert/libc.mjs` on the published 26.1.0-2 (`negatives` in `meta.json`),
+   which fails with
+   `musl-qsort: FAIL engine/boxedwine.wasm: … musl current qsort 0 time(s), want 1`.
+
 `0002-sorted-sources.patch` changes no behaviour; the `reproducible` job
 checks it (host-build and rebuild link the same wasm).
