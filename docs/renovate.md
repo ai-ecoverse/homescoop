@@ -634,6 +634,19 @@ packages, and asks OSV about each.
 - wasi-dig and wasix-websocat have their `Cargo.lock` here, so they are under "Rust crates" above.
 - **To accept one**, use the crate or module as `component`.
 
+**Linux systems inside our packages.** slicc-debian, slicc-alpine and others carry a whole Linux
+with its own packages. They have a section of their own, with one line for each image
+(`scripts/guest-images.mjs`, and `guests` in `scripts/advisory-sources.json`).
+
+- The line gives the number of CVEs that the distribution has already fixed, by source package,
+  and only the number of those without a fix. What Debian rates unimportant isn't counted.
+- The packages come from the table in the published package's notices (`table` is the column with
+  the source package), or from `packages`: a pattern for each version, in the notices or in the
+  recipe (`recipe`).
+- For the kernel it compares only the version with the newest one of its series.
+- `offline` marks an image without a network. Its line doesn't keep the issue open or the job red.
+- `unread` gives the reason why an image isn't checked.
+
 **Two issues.** The audit's own issue lists only what someone can do today. It closes when that is
 empty, and only its entries make the job red. What no release fixes yet is in "Known problems without
 a released fix". The audit rewrites that list every day and never closes it, and a line

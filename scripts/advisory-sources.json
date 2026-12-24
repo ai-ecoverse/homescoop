@@ -1107,5 +1107,53 @@
       "lock": "https://raw.githubusercontent.com/rust-lang/rust/{version}/Cargo.lock",
       "root": "rustc-main"
     }
+  },
+  "guests": {
+    "slicc-debian": {
+      "ecosystem": "Debian:13",
+      "release": "trixie",
+      "table": 3
+    },
+    "slicc-alpine": {
+      "ecosystem": "Alpine:v3.24",
+      "table": 4
+    },
+    "slicc-box64": {
+      "ecosystem": "Debian:13",
+      "release": "trixie",
+      "recipe": true,
+      "packages": {
+        "box64": "^version: \"([^\"]+)\"",
+        "glibc": "version: \"(2\\.\\d[^\"]*?)(?:cross\\d+)?\"",
+        "gcc-14": "version: \"(14\\.\\d[^\"]*?)(?:cross\\d+)?\""
+      }
+    },
+    "js-vpod": {
+      "ecosystem": "Alpine:v3.23",
+      "offline": true,
+      "kernel": "Alpine linux-lts (\\d+\\.\\d+(?:\\.\\d+)?)",
+      "packages": {
+        "busybox": "Alpine busybox (\\S+-r\\d+)",
+        "apk-tools": "Alpine apk-tools and libapk (\\S+-r\\d+)",
+        "musl": "Alpine musl (\\S+-r\\d+)",
+        "python3": "Alpine python3 (\\S+-r\\d+)",
+        "uv": "Alpine uv (\\S+-r\\d+)",
+        "openssl": "Alpine libcrypto3 and libssl3 (\\S+-r\\d+)",
+        "zlib": "Alpine zlib (\\S+-r\\d+)",
+        "bzip2": "Alpine libbz2 (\\S+-r\\d+)",
+        "jq": "Alpine jq (\\S+-r\\d+)",
+        "oniguruma": "Alpine oniguruma (\\S+-r\\d+)",
+        "gcc": "Alpine gcc (\\S+-r\\d+)"
+      }
+    },
+    "unkernel": {
+      "kernel": "Linux version (\\d+\\.\\d+(?:\\.\\d+)?)"
+    },
+    "boxedwine-fs": {
+      "unread": "TinyCore Linux has no security database"
+    },
+    "wine64-fs": {
+      "unread": "Wine isn't looked up"
+    }
   }
 }
