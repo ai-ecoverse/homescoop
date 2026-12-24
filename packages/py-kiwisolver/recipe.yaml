@@ -1,7 +1,5 @@
 name: py-kiwisolver
 builder: host
-# ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#569;
-# a no-op while repack: is set, it takes effect when the next release rebuilds).
 reproducible: true
 # renovate: datasource=pypi depName=kiwisolver
 version: "1.5.1"
@@ -20,10 +18,6 @@ sources:
   cpython:
     url: "https://www.python.org/ftp/python/3.15.0/Python-3.15.0.tgz"
     sha256: "438596cac081036d3c1d532ab7e7335eeb35567bc961749a0d5797176db0db68"
-repack:
-  from: "1.5.1-12"
-  files:
-    - README.md
 dependencies:
   build: [wasix-python]
   host: []
@@ -33,6 +27,6 @@ about:
   notes: |
     Cross-built from the sdist with wasixcc++ (legacy wasm EH, PIC) as a
     dylink.0 side module against wasix-python 3.15.0-1's headers and the
-    libc++ headers of the C++ runtime python.wasm exports (wasix-libc
-    v2026-07-03.1 sysroot-ehpic). Wheel tag cp315-wasix_wasm32; native
+    libc++ headers of the C++ runtime python.wasm exports (wasix-sysroot
+    2025.9.30-49's sysroot-ehpic). Native
     _cext.cpython-315-wasm32-wasix.so.

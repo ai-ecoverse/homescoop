@@ -1,18 +1,19 @@
 # @ai-ecoverse/wasi-gh
 
-[GitHub CLI](https://cli.github.com) 2.102.0 as a WASI preview1 command for
+[GitHub CLI](https://cli.github.com) 2.108.0 as a WASI preview1 command for
 SLICC: `gh`. On `@ai-ecoverse/slicc-kernel` ≥ 1.30.0, `host/gh-host.mjs`
 (loaded through `slicc.commands.gh.imports`) sends its HTTP requests and
 starts the commands it runs. The `gh` command sets `"preopenRoot": true`, so
 the kernel preopens `/` and gh can walk up from a repository to find `.git`.
 
-`bin/gh.wasm` is built by homescoop from gh's source (v2.102.0, commit
-`fc4b137`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`),
+`bin/gh.wasm` is built by homescoop from gh's source (v2.108.0, commit
+`2f28d66`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`),
 `patches/0001-wasip1-slicc-host.patch`,
-`patches/0002-wasip1-gh-browser.patch` and
-`patches/0003-wasip1-slim-for-dynamic-workers.patch`, then `wasm-opt -Oz`,
-so it is not an upstream gh release. The patches stub terminals and file
-locks for wasip1, copy text through `pbcopy` or `xclip` when one of those is
+`patches/0002-wasip1-gh-browser.patch`,
+`patches/0003-wasip1-slim-for-dynamic-workers.patch` and
+`patches/0004-wasip1-http-timeouts.patch`, then `wasm-opt -Oz`,
+so it is not an upstream gh release. The patches stub terminals
+for wasip1, take file locks through slicc-kernel, copy text through `pbcopy` or `xclip` when one of those is
 on `PATH`, route `http.DefaultTransport` (what go-gh uses) and commands
 started through gh's `internal/run` helper to the host module, and leave out
 the commands listed below.
@@ -30,7 +31,9 @@ place of a placeholder.
 
 In seven, use `GH_TOKEN` from the vault. `gh auth login` stores a
 plain-text token under `GH_CONFIG_DIR`, which is not how seven keeps
-secrets. Outside seven, authenticate with `GH_TOKEN` or `GITHUB_TOKEN`,
+secrets. That login expires, and gh renews it by itself; `--no-expiring`
+stores a lasting token instead. `gh auth logout` also revokes the token at
+GitHub, unless you pass `--no-revoke`. Outside seven, authenticate with `GH_TOKEN` or `GITHUB_TOKEN`,
 or with that token file. The keyring is not available on wasip1.
 
 Commands that run `git`
@@ -77,8 +80,8 @@ On slicc-kernel, with the host module:
 - Not in this build (`patches/0003`): `gh attestation`, `gh release verify`
   and `verify-asset`, `gh codespace`, `gh copilot`, `gh preview` and
   `gh send-telemetry`. They need sigstore and TUF, SSH and gRPC, or a
-  native binary, and without them gh.wasm is 49.8 MB instead of 70.6 MB
-  (after `wasm-opt -Oz`), small enough for a Cloudflare Dynamic Worker.
+  native binary, and without them gh.wasm is 49 MB (after `wasm-opt -Oz`),
+  small enough for a Cloudflare Dynamic Worker.
 - A git credential helper that has to start `gh` again from inside
   `@ai-ecoverse/wasm-git`. Cloning a private repository over HTTPS needs git's
   own credentials, or a public URL.

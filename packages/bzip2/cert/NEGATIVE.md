@@ -42,3 +42,9 @@ How each row fails:
 - **root's files under /root.** With `--users off` and the home row left out, cone's `bzip2 -k /root/secret` gets as far as the output file: `bzip2: Output file /root/secret.bz2 already exists.`, not `Permission denied`.
 
 The expected bytes are native bzip2 1.0.8, built from the recipe's tarball (sha256 checked), run as a non-root user. `seq 1 20000 | bzip2` is 25147 bytes, sha256 `11bc4536…106a`. In a mode 000 directory, `bzip2 -k` and `bzip2 -dc` give `bzip2: Can't open input file …: Permission denied.` and `bzip2 -t` gives `bzip2: Can't open input …: Permission denied.`, each rc 1.
+
+## 1.0.8-8: CVE-2026-42250, and a current Emscripten and libc (2026-12-23)
+
+`bzip2recover-cve-2026-42250.patch` is upstream's commit 35d122a3, which lets `bzip2recover` handle one block less, so that it stays inside its tables. The `cert` job runs `libc.mjs` on the published 1.0.8-7, which fails with `bzip2recover.wasm compares the block count with BZ_MAX_HANDLED_BLOCKS - 1 (bzip2recover-cve-2026-42250.patch)`.
+
+bzip2 is also built with Emscripten 6.0.9 and its libc now, through `scripts/emscripten-6-env.sh`. The spec's other rows pass on 1.0.8-7: they cover the new libc and that `bzip2recover` still gets every block of a file back.

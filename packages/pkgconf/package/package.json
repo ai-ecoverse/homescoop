@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-pkgconf",
-  "version": "3.0.11-1",
+  "version": "3.0.11-2",
   "description": "pkgconf and pkg-config, which give the compiler and linker flags of installed libraries.",
   "license": "ISC",
   "repository": {
