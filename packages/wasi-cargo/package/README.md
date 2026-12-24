@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasi-cargo
 
-Cargo 0.99 (Rust 1.98.1) for SLICC's WASI realm. It uses the installed
+Cargo 0.101 (Rust 1.100.1) for SLICC's WASI realm. It uses the installed
 `@ai-ecoverse/wasi-rustc` driver and targets `wasm32-wasip1`.
 
 - **Registry access.** crates.io dependencies come through the realm's HTTP

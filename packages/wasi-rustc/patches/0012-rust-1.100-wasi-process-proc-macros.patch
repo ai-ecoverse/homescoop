@@ -1,8 +1,8 @@
 diff --git a/compiler/rustc_builtin_macros/src/proc_macro_harness.rs b/compiler/rustc_builtin_macros/src/proc_macro_harness.rs
-index 32865f23..8f6f867d 100644
+index 2fbce36..fdafedd 100644
 --- a/compiler/rustc_builtin_macros/src/proc_macro_harness.rs
 +++ b/compiler/rustc_builtin_macros/src/proc_macro_harness.rs
-@@ -13,6 +13,7 @@
+@@ -13,6 +13,7 @@ use rustc_session::Session;
  use rustc_span::hygiene::AstPass;
  use rustc_span::source_map::SourceMap;
  use rustc_span::{DUMMY_SP, Ident, Span, kw, sym};
@@ -33,9 +33,9 @@ index 32865f23..8f6f867d 100644
 +            contract: None,
 +            body: Some(body),
 +            define_opaque: None,
-+            eii_impls: ThinVec::new(),
++            eii_impl: None,
 +        })),
-+        vis: ast::Visibility { span, kind: ast::VisibilityKind::Inherited, tokens: None },
++        vis: ast::Visibility { span, kind: ast::VisibilityKind::Inherited },
 +        span,
 +        tokens: None,
 +    })
@@ -44,28 +44,28 @@ index 32865f23..8f6f867d 100644
  impl<'a> CollectProcMacros<'a> {
      fn check_not_pub_in_root(&self, vis: &ast::Visibility, sp: Span) {
          if self.is_proc_macro_crate && self.in_root && vis.kind.is_pub() {
-@@ -361,9 +389,13 @@ fn mk_decls(cx: &mut ExtCtxt<'_>, macros: &[ProcMacro]) -> Box<ast::Item> {
+@@ -360,9 +388,13 @@ fn mk_decls(cx: &mut ExtCtxt<'_>, macros: &[ProcMacro]) -> Box<ast::Item> {
          cx.attr_nested_word(sym::allow, sym::deprecated, span),
      ]);
  
--    let block = ast::ConstItemRhsKind::new_body(cx.expr_block(
+-    let block = cx.expr_block(
 -        cx.block(span, thin_vec![cx.stmt_item(span, krate), cx.stmt_item(span, decls_static)]),
--    ));
+-    );
 +    let mut stmts = thin_vec![cx.stmt_item(span, krate), cx.stmt_item(span, decls_static)];
 +    // WASI has no dlopen: the crate is linked as a program that serves its
 +    // macros to the compiler over stdin and stdout (`bridge::process`).
 +    if cx.sess.target.os == Os::Wasi {
 +        stmts.push(cx.stmt_item(span, mk_process_main(cx, span, proc_macro, bridge)));
 +    }
-+    let block = ast::ConstItemRhsKind::new_body(cx.expr_block(cx.block(span, stmts)));
++    let block = cx.expr_block(cx.block(span, stmts));
  
      let anon_constant = cx.item_const(
          span,
 diff --git a/compiler/rustc_codegen_ssa/src/back/link.rs b/compiler/rustc_codegen_ssa/src/back/link.rs
-index 6cd0b3e1..ebb2a421 100644
+index 2207724..a086d37 100644
 --- a/compiler/rustc_codegen_ssa/src/back/link.rs
 +++ b/compiler/rustc_codegen_ssa/src/back/link.rs
-@@ -1983,6 +1983,10 @@ fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+@@ -2288,6 +2288,10 @@ fn exec_linker(
  }
  
  fn link_output_kind(sess: &Session, crate_type: CrateType) -> LinkOutputKind {
@@ -77,24 +77,37 @@ index 6cd0b3e1..ebb2a421 100644
          (CrateType::Executable, _, _) if sess.is_wasi_reactor() => LinkOutputKind::WasiReactorExe,
          (CrateType::Executable, false, RelocModel::Pic | RelocModel::Pie) => {
 diff --git a/compiler/rustc_interface/src/passes.rs b/compiler/rustc_interface/src/passes.rs
-index ca6e48cb..994cc666 100644
+index da0ebce..569b564 100644
 --- a/compiler/rustc_interface/src/passes.rs
 +++ b/compiler/rustc_interface/src/passes.rs
-@@ -280,7 +280,11 @@ fn configure_and_expand(
-         feature_err(sess, sym::export_stable, DUMMY_SP, "`sdylib` crate type is unstable").emit();
+@@ -278,7 +278,15 @@ fn configure_and_expand(
+         }
      }
  
--    if is_proc_macro_crate && !sess.panic_strategy().unwinds() {
-+    // A WASI-hosted compiler runs WASI proc macros as processes: a panic
+-    if is_proc_macro_crate && sess.target.is_like_wasm && !sess.opts.unstable_opts.wasm_proc_macros
++    // A WASI-hosted compiler builds and runs WASI proc macros as processes
++    // (`proc_macro::bridge::process`), without `-Zwasm-proc-macros`. A panic
 +    // ends the macro's process, not the compiler.
 +    let process_proc_macro =
 +        cfg!(target_os = "wasi") && sess.target.os == rustc_target::spec::Os::Wasi;
++    if is_proc_macro_crate
++        && sess.target.is_like_wasm
++        && !sess.opts.unstable_opts.wasm_proc_macros
++        && !process_proc_macro
+     {
+         sess.dcx().emit_err(diagnostics::UnstableWasmProcMacro);
+     }
+@@ -291,7 +299,7 @@ fn configure_and_expand(
+         sess.dcx().emit_err(diagnostics::CannotSanitizeProcMacro);
+     }
+ 
+-    if is_proc_macro_crate && !sess.panic_strategy().unwinds() {
 +    if is_proc_macro_crate && !sess.panic_strategy().unwinds() && !process_proc_macro {
          sess.dcx().emit_warn(diagnostics::ProcMacroCratePanicAbort);
      }
  
 diff --git a/compiler/rustc_metadata/src/host_dylib.rs b/compiler/rustc_metadata/src/host_dylib.rs
-index f2416aaa..c66115ba 100644
+index 3280ffd..915823c 100644
 --- a/compiler/rustc_metadata/src/host_dylib.rs
 +++ b/compiler/rustc_metadata/src/host_dylib.rs
 @@ -142,6 +142,114 @@ pub unsafe fn load_symbol_from_dylib<T: Copy>(
@@ -213,10 +226,10 @@ index f2416aaa..c66115ba 100644
      path: &Path,
      stable_crate_id: StableCrateId,
 diff --git a/compiler/rustc_metadata/src/locator.rs b/compiler/rustc_metadata/src/locator.rs
-index f970be08..0ce2a988 100644
+index 38da656..69653f9 100644
 --- a/compiler/rustc_metadata/src/locator.rs
 +++ b/compiler/rustc_metadata/src/locator.rs
-@@ -348,6 +348,11 @@ pub(crate) fn for_proc_macro(&mut self, sess: &'a Session, path_kind: PathKind)
+@@ -348,6 +348,11 @@ impl<'a> CrateLocator<'a> {
          self.is_proc_macro = true;
          self.target = &sess.host;
          self.tuple = TargetTuple::from_tuple(config::host_tuple());
@@ -229,18 +242,18 @@ index f970be08..0ce2a988 100644
          self.path_kind = path_kind;
      }
 diff --git a/compiler/rustc_passes/src/entry.rs b/compiler/rustc_passes/src/entry.rs
-index 80cfe10c..d6fce41a 100644
+index 8f933bb..2438e83 100644
 --- a/compiler/rustc_passes/src/entry.rs
 +++ b/compiler/rustc_passes/src/entry.rs
-@@ -6,6 +6,7 @@
- use rustc_middle::ty::TyCtxt;
- use rustc_session::config::{CrateType, EntryFnType, sigpipe};
+@@ -8,6 +8,7 @@ use rustc_middle::ty::TyCtxt;
+ use rustc_session::config::{EntryFnType, sigpipe};
  use rustc_span::{RemapPathScopeComponents, Span};
+ use rustc_structures::CrateType;
 +use rustc_target::spec::Os;
  
  use crate::diagnostics::{ExternMain, MultipleRustcMain, NoMainErr};
  
-@@ -21,7 +22,9 @@ struct EntryContext<'tcx> {
+@@ -23,7 +24,9 @@ struct EntryContext<'tcx> {
  }
  
  fn entry_fn(tcx: TyCtxt<'_>, (): ()) -> Option<(DefId, EntryFnType)> {
@@ -252,18 +265,18 @@ index 80cfe10c..d6fce41a 100644
          // No need to find a main function.
          return None;
 diff --git a/compiler/rustc_session/src/output.rs b/compiler/rustc_session/src/output.rs
-index 23506015..1d33d8d2 100644
+index 91c5bdb..6ad7ffa 100644
 --- a/compiler/rustc_session/src/output.rs
 +++ b/compiler/rustc_session/src/output.rs
-@@ -3,6 +3,7 @@
- use std::path::Path;
+@@ -4,6 +4,7 @@ use std::path::Path;
  
  use rustc_span::{Span, Symbol};
+ use rustc_structures::CrateType;
 +use rustc_target::spec::Os;
  
  use crate::Session;
- use crate::config::{CrateType, OutFileName, OutputFilenames, OutputType};
-@@ -127,6 +128,12 @@ pub fn filename_for_input(
+ use crate::config::{OutFileName, OutputFilenames, OutputType};
+@@ -135,6 +136,12 @@ pub fn filename_for_input(
  
  /// Checks if target supports crate_type as output
  pub fn invalid_output_for_target(sess: &Session, crate_type: CrateType) -> bool {
@@ -277,7 +290,7 @@ index 23506015..1d33d8d2 100644
          if !sess.target.dynamic_linking {
              return true;
 diff --git a/library/proc_macro/src/bridge/client.rs b/library/proc_macro/src/bridge/client.rs
-index 48e6245e..cbd7f2ab 100644
+index 48e6245..cbd7f2a 100644
 --- a/library/proc_macro/src/bridge/client.rs
 +++ b/library/proc_macro/src/bridge/client.rs
 @@ -222,7 +222,7 @@ pub struct Client {
@@ -290,10 +303,10 @@ index 48e6245e..cbd7f2ab 100644
      // NB. the server can't do this because it may use a different std.
      static HIDE_PANICS_DURING_EXPANSION: Once = Once::new();
 diff --git a/library/proc_macro/src/bridge/mod.rs b/library/proc_macro/src/bridge/mod.rs
-index 8b60043f..15de1ca7 100644
+index 0761549..0a6edbe 100644
 --- a/library/proc_macro/src/bridge/mod.rs
 +++ b/library/proc_macro/src/bridge/mod.rs
-@@ -105,6 +105,9 @@ fn ts_into_trees(
+@@ -104,6 +104,9 @@ mod panic_message;
  mod selfless_reify;
  #[forbid(unsafe_code)]
  pub mod server;
@@ -303,9 +316,9 @@ index 8b60043f..15de1ca7 100644
  #[allow(unsafe_code)]
  mod symbol;
  
-diff --git a/library/proc_macro/src/bridge/process.rs b/library/proc_macro/src/bridge/process.rs
+diff --git b/library/proc_macro/src/bridge/process.rs b/library/proc_macro/src/bridge/process.rs
 new file mode 100644
-index 00000000..452c2aef
+index 0000000..452c2ae
 --- /dev/null
 +++ b/library/proc_macro/src/bridge/process.rs
 @@ -0,0 +1,269 @@

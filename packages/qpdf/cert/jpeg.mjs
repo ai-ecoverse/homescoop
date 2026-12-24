@@ -43,6 +43,8 @@ export default async function jpeg(ctx) {
   const notices = await ctx.read(`/node_modules/${ctx.npmName}/THIRD-PARTY-NOTICES.md`);
   assert.ok(notices.includes(`\n## libjpeg-turbo ${PINNED} (@ai-ecoverse/wasm-libjpeg-turbo)\n`), `THIRD-PARTY-NOTICES.md names libjpeg-turbo ${PINNED}`);
 
+  assert.deepEqual(ctx.installed[0].homescoop.patches, ['jpeg-error-message.patch'], "qpdf is built with our patch for libjpeg's errors");
+
   for (const [what, [areas, base64]] of Object.entries(JPEGS)) {
     const source = Buffer.from(base64, 'base64');
     await write(`${CWD}/in.pdf`, pdf(source, areas === GRAYS ? 'DeviceGray' : 'DeviceRGB'));
@@ -66,5 +68,11 @@ export default async function jpeg(ctx) {
       }
     }
   }
+  const upstream = (name) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url));
+  await write(`${CWD}/bad-jpeg.pdf`, upstream('bad-jpeg.pdf'));
+  const bad = await run(['bash', '-c', 'qpdf --check bad-jpeg.pdf 2>&1'], { cwd: CWD });
+  assert.equal(bad.stdout, upstream('bad-jpeg-check.out').toString(), "upstream's bad-jpeg.pdf: qpdf --check prints what upstream expects");
+  assert.equal(bad.status, 3, "upstream's bad-jpeg.pdf: exit code");
+
   console.log(`jpeg: qpdf links libjpeg-turbo ${PINNED} and decodes JPEG images (${Object.keys(JPEGS).join(', ')}) to the right pixels`);
 }

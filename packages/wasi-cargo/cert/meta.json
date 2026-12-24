@@ -10,11 +10,11 @@
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19",
-    "@ai-ecoverse/wasi-rustc@1.98.1-11"
+    "@ai-ecoverse/wasi-rustc@1.98.1-12"
   ],
   "runTimeoutMs": 600000,
   "checklist": [
-    "cargo --version is cargo 1.98.x (797e8a9bc, Rust 1.98.1's cargo)",
+    "cargo --version is cargo 1.100.x (3acc79c0c, Rust 1.100.1's cargo)",
     "cargo build --offline --release of a two-crate path workspace with a build.rs (writes OUT_DIR/gen.rs, sets rustc-env): Compiling util and app, Finished, app.wasm prints count=12 triangle=78 by=build.rs and imports only wasi_snapshot_preview1",
     "a second build is fresh (no Compiling); changing count.txt (rerun-if-changed) reruns build.rs: cargo run prints count=20 triangle=210",
     "a type error fails with rc 101 and error[E0277]",
@@ -36,8 +36,7 @@
     "home.patch": "cert/registry.mjs: with no CARGO_HOME, cargo's home is $HOME/.cargo (crates are cached there), and HOME=~/h2 moves it to ~/h2/.cargo",
     "jobserver.patch": "cert/build.mjs, cert/grow.mjs, cert/registry.mjs and cert/test.mjs: every cargo build exits when it's done, instead of hanging on the join of the jobserver helper thread",
     "tar.patch": "cert/registry.mjs: the downloaded tinyadd .crate is unpacked under registry/src, and with --offline it is unpacked again from the cache",
-    "scripts/wasi-libc-paths.c": "cert/root-names.mjs (the published 0.99.0-6 fails 21 of 112 rows: NEGATIVE.md)",
-    "rust-std-cwd-from-pwd.patch": "cert/users.mjs and cert/build.mjs: cargo finds the project in the working directory. Until wasi-rustc 1.98.1-12 this was wasi-rustc's patch 0013; cargo.wasm is the same with it here"
+    "scripts/wasi-libc-paths.c": "cert/root-names.mjs (the published 0.99.0-6 fails 21 of 112 rows: NEGATIVE.md)"
   },
   "negatives": [
     {
