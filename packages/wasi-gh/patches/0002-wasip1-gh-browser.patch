@@ -156,7 +156,7 @@ diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/sliccho
  }
  
 +// credentialEnv drops tokens before a child starts. git, a browser command,
-+// and a pager do not need GH_TOKEN; seven supplies it to gh itself.
++// and a pager do not need them, and an extension is code from somebody else.
 +func credentialEnv(env []string) []string {
 +	if env == nil {
 +		return nil

@@ -108,3 +108,17 @@ when the test was stopped after 45 s. With `0004`, but a host that doesn't
 limit how long one call waits, it ends on heartbeats and is still running after
 25 s on a stream that sends nothing. With both, it ends after 3 s with status 8
 in either case.
+
+## 2.108.0-2: extensions run (`0005-wasip1-run-extensions.patch`)
+
+**Date:** 2026-12-24
+
+CI runs `extension.mjs` on the published 2.108.0-1 through `cert/meta.json`'s
+`negatives`. Installing and listing the two extensions works there, and the
+first `gh hello` exits 1:
+
+```text
+failed to run extension: fork/exec /home/exty/.local/share/gh/extensions/gh-hello/gh-hello: Not implemented on wasip1
+```
+
+2.102.0-4 fails with the same message.

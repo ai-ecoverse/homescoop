@@ -20,7 +20,7 @@ Default compile target: **wasm32-wasip1**.
 `recipe.yaml`; vendored crates, llvm-project and cargo included), so a ladder
 build is an attested root (#876). Steps:
 
-- apply `patches/0003-*` … `0019-*` to the Rust tree;
+- apply the patches in `patches/` to the Rust tree;
 - install the wasi-sdk `scripts/install-wasi-sdk.sh` pins (34.0);
 - fetch `@ai-ecoverse/wasi-llvm` (LLVM/clang/lld 21.1.8 static for a
   wasm32-wasip1-threads host) by sha256 (`sources.wasi_llvm`) and check its
@@ -93,9 +93,11 @@ Only a compiler that itself runs on WASI accepts `--crate-type proc-macro` for
 a WASI target. Other hosts refuse it, as upstream does, so bootstrap's
 `-Zdual-proc-macros` doesn't try to build rustc's own proc macros for wasm.
 
-`patches/0013-*`: on WASI, `env::current_dir` is `$PWD` when that names a
-directory. wasi-libc starts every process at `/`, while SLICC passes the real
-working directory in `PWD`. `set_current_dir` keeps `PWD` current.
+There is no `0013` since 1.98.1-12. It made `env::current_dir` answer `$PWD`
+whenever that named a folder. Both libcs now find the working directory
+themselves (`scripts/wasi-libc-paths.c`): the one in `rustc.wasm`, and the one
+in `lib/rustlib` that compiled programs link (`--for-programs`). wasi-cargo
+still builds with that patch, from its own `patches/`.
 
 `patches/0014-*`: `set_permissions` succeeds without doing anything on WASI,
 which has no permission bits (wasi-libc's chmod is ENOSYS). Cargo unpacks

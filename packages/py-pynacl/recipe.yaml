@@ -24,10 +24,6 @@ inputs:
   - scripts/cffi-emit.py
   - packages/py-cffi/recipe.yaml
   - packages/py-pycparser/recipe.yaml
-repack:
-  from: "1.6.2-1"
-  files:
-    - README.md
 dependencies:
   build: [wasix-python]
   host: []
@@ -40,7 +36,7 @@ about:
     nacl/_sodium.cpython-315-wasm32-wasix.so: scripts/cffi-wasix.sh runs the
     cffi that py-cffi ships (2.1.1; pure Python on its ctypes backend, on the
     host) on PyNaCl's src/bindings/build.py to emit the module as C, compiled with wasixcc (PIC, legacy wasm EH) against wasix-python
-    3.15.0-1's headers (wasix-sysroot -38) and linked with
+    3.15.0-1's headers (wasix-sysroot -49) and linked with
     @ai-ecoverse/wasix-libsodium 1.0.22-1's lib-pic/libsodium.a. At run time
     the module imports _cffi_backend from @ai-ecoverse/py-cffi. Every import of
     the side module must be an export of python.wasm (build.sh checks).

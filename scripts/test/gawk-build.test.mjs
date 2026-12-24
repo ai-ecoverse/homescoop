@@ -22,7 +22,7 @@ test('gawk rebuilds when the tree, a patch to it or a check changes', async () =
   assert.ok(toolchainInputs('gawk').includes('scripts/emscripten-6-env.sh'));
   const r = spawnSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), 'gawk', '--json'], { cwd: root, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(JSON.parse(r.stdout).inputs, ['packages/wasm-emscripten/patches/**', 'packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch', 'scripts/emscripten-6-patches/**', 'scripts/musl-qsort.mjs', 'scripts/stack-first.mjs']);
+  assert.deepEqual(JSON.parse(r.stdout).inputs, ['packages/wasm-emscripten/patches/**', 'packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch', 'scripts/emscripten-6-patches/**', 'scripts/musl-qsort.mjs', 'scripts/stack-first.mjs', 'shims/slicc/em6/**']);
 });
 
 test('build-common.sh adds pause() and select() for the emscripten 6 tree, and links slicc_pwd.c without --wrap, only there', () => {

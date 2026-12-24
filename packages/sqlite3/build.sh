@@ -5,6 +5,8 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe sqlite3
+source "$ROOT/scripts/emscripten-6-env.sh" sqlite3 "$WORK/sqlite3-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 TB="$WORK/sqlite-amalgamation-${AMAL}.zip"
 SRC="$WORK/sqlite-amalgamation-${AMAL}"
@@ -55,6 +57,7 @@ if [[ -f "$OUT/sqlite3.js" && ! -f "$OUT/sqlite3" ]]; then
   mv "$OUT/sqlite3.js" "$OUT/sqlite3"
 fi
 homescoop_stage_cli "$OUT" sqlite3
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten

@@ -78,13 +78,13 @@ test('a minor-wide range would not take 3.15.2-1: npm semver drops prereleases o
   assert.equal(satisfies('3.15.2-1', SERIES), true);
 });
 
-test('rangeAllowed: the series only for wasix-python, only in py-* and wasm-emscripten dependencies', () => {
+test('rangeAllowed: the series only for wasix-python and py-numpy, python only in py-* and wasm-emscripten dependencies', () => {
   const py = { name: '@ai-ecoverse/py-newpkg' };
   assert.equal(rangeAllowed(py, 'dependencies', PYTHON, SERIES), true);
   assert.equal(rangeAllowed({ name: '@ai-ecoverse/wasm-emscripten' }, 'dependencies', PYTHON, SERIES), true);
   assert.equal(rangeAllowed(py, 'peerDependencies', PYTHON, SERIES), false);
   assert.equal(rangeAllowed(py, 'optionalDependencies', PYTHON, SERIES), false);
-  assert.equal(rangeAllowed(py, 'dependencies', '@ai-ecoverse/py-numpy', pythonSeries('2.5.4-1')), false);
+  assert.equal(rangeAllowed(py, 'dependencies', '@ai-ecoverse/py-scipy', pythonSeries('1.18.1-1')), false);
   assert.equal(rangeAllowed({ name: '@ai-ecoverse/wasm-git' }, 'dependencies', PYTHON, SERIES), false);
   assert.equal(rangeAllowed({ name: '@ai-ecoverse/aws-cli' }, 'dependencies', PYTHON, SERIES), false);
   assert.equal(rangeAllowed(py, 'dependencies', '@ai-ecoverse/py-numpy', '>=2.5.4-1 <2.5.5'), true);

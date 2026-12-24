@@ -14,7 +14,7 @@ inputs:
 dependencies:
   build:
     - "@ai-ecoverse/wasm-zlib@1.4.0-1"
-    - "@ai-ecoverse/wasm-libjpeg-turbo@3.1.2-4"
+    - "@ai-ecoverse/wasm-libjpeg-turbo@3.2.1-1"
   host: []
   run: []
 about:
