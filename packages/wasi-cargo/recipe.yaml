@@ -32,7 +32,8 @@ about:
     vendor/ holds every crate, so the build is offline and --locked).
     build.sh applies packages/wasi-rustc/patches to the Rust tree, builds the
     stage1 compiler and its wasm32-wasip1-threads std with x.py (PATH
-    splitting and cwd from $PWD, patches 0003 and 0013), then Cargo for
+    splitting, patch 0003, and cwd from $PWD, this package's
+    patches/rust-std-cwd-from-pwd.patch), then Cargo for
     wasm32-wasip1-threads with stage0's cargo: patches/cargo.patch, the
     wasix-command bridge crate, and git2/home/filetime/tar/jobserver from
     vendor/ with their patches/ (cargo.patch's [patch.crates-io]). wasi-sdk
