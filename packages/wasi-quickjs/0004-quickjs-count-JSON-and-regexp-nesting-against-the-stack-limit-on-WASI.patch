@@ -22,7 +22,7 @@ work. Other platforms are unchanged.
 
 --- a/cutils.h
 +++ b/cutils.h
-@@ -45,6 +45,14 @@
+@@ -53,6 +53,14 @@
  extern "C" {
  #endif
  
@@ -35,11 +35,11 @@ work. Other platforms are unchanged.
 +#endif
 +
  #if defined(_MSC_VER)
+ #include <intrin.h> // _umul128, __umulh
  #include <malloc.h>
- #define alloca _alloca
 --- a/quickjs.c
 +++ b/quickjs.c
-@@ -51102,6 +51102,7 @@
+@@ -51838,6 +51838,7 @@ static JSValue json_parse_value(JSParseS
      JSValue val = JS_NULL;
      int ret;
  
@@ -47,7 +47,7 @@ work. Other platforms are unchanged.
      if (js_check_stack_overflow(ctx->rt, 0)) {
          return JS_ThrowStackOverflow(ctx);
      }
-@@ -51327,6 +51328,7 @@
+@@ -52063,6 +52064,7 @@ static JSValue internalize_json_property
      JSAtom prop;
      JSPropertyEnum *atoms = NULL;
  
@@ -55,7 +55,7 @@ work. Other platforms are unchanged.
      if (js_check_stack_overflow(ctx->rt, 0)) {
          return JS_ThrowStackOverflow(ctx);
      }
-@@ -51617,6 +51619,7 @@
+@@ -52353,6 +52355,7 @@ static int js_json_to_str(JSContext *ctx
      tab = JS_UNDEFINED;
      prop = JS_UNDEFINED;
  
@@ -65,7 +65,7 @@ work. Other platforms are unchanged.
          goto exception;
 --- a/libregexp.c
 +++ b/libregexp.c
-@@ -1431,6 +1431,7 @@
+@@ -1430,6 +1430,7 @@ static int re_parse_nested_class(REParse
      REStringList cr1_s, *cr1 = &cr1_s;
      bool invert, is_first;
  
@@ -73,7 +73,7 @@ work. Other platforms are unchanged.
      if (lre_check_stack_overflow(s->opaque, 0))
          return re_parse_error(s, "stack overflow");
  
-@@ -2456,6 +2457,7 @@
+@@ -2454,6 +2455,7 @@ static int re_parse_disjunction(REParseS
  {
      int start, len, pos;
  
