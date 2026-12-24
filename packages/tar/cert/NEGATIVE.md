@@ -73,3 +73,9 @@ The published 1.35.0-7 also has 3 occurrence(s) of the CI build directory `/tmp/
 `cert/formats.mjs` lists and extracts normal archives in every format tar writes. 1.35.0-9 passes all of that and fails the last row, which reads the list of patches in `package.json`. The cert job runs the spec on the published 1.35.0-9 (`negatives` in `meta.json`). The problem itself is not triggered.
 
 The fix itself was compared outside the kernel, with native builds of 1.35 with and without the patch. Upstream's test suite of 1.35 gives the same result for both: 206 of 207 tests pass, and `incr08` fails on macOS either way. Both list and extract 35 normal archives the same way, in content, modes and links: some made with GNU tar, bsdtar and Python in the formats they write, the others releases of GNU projects, npm packages and archives from Debian and Alpine.
+
+## 1.35.0-11: a current Emscripten and libc (2026-12-23)
+
+tar is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 1.35.0-10, which fails with `musl-qsort: FAIL bin/tar.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
+
+Tar -tv and --mtime follow TZ, through `shims/slicc/em6/slicc_tz.c`. The published 1.35.0-10 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
