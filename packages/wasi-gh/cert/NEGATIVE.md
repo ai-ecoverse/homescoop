@@ -122,3 +122,12 @@ failed to run extension: fork/exec /home/exty/.local/share/gh/extensions/gh-hell
 ```
 
 2.102.0-4 fails with the same message.
+
+## 2.108.0-3: extensions get gh's token
+
+**Date:** 2026-12-24
+
+2.108.0-2 started an extension without `GH_TOKEN`, `GITHUB_TOKEN`,
+`GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`. CI runs `extension.mjs` on
+it: the rows for git, which gets none of them in either version, pass, and
+`gh hello: an extension gets the tokens of gh` fails with the four at `unset`.
