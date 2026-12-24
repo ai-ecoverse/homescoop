@@ -6,6 +6,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe zip
 homescoop_load_recipe zip --source unzip
+source "$ROOT/scripts/emscripten-6-env.sh" zip "$WORK/zip-em"
 
 ZIP_TB="$WORK/zip30.tar.gz"
 UNZ_TB="$WORK/unzip60.tar.gz"
@@ -87,6 +88,11 @@ if [[ ! -f "$OUT/unzip.wasm" || -n "${FORCE:-}" ]]; then
   cp "$UNZ_SRC/unzip" "$UNZ_SRC/unzip.wasm" "$OUT/"
 fi
 
+for program in zip unzip; do
+  for check in musl-qsort stack-first; do
+    node "$ROOT/scripts/gate.mjs" "$check" -- node "$ROOT/scripts/$check.mjs" "$OUT/$program.wasm"
+  done
+done
 homescoop_stage_cli "$OUT" zip
 homescoop_stage_cli "$OUT" unzip
 # zip's licence (2007-Mar-4) and unzip's (2009-Jan-02): the package ships both,

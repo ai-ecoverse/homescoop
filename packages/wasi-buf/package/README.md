@@ -35,8 +35,8 @@ writes local files:
   `buf ls-files`, `buf config init`
 - `buf lint`, including custom check plugins built as `.wasm` (they run on
   buf's built-in wasm runtime, slowly: tens of seconds for a large plugin)
-- `buf format` (`-d`, `-w`, `--exit-code`, and `--stdin-filepath` to format
-  stdin)
+- `buf format` (`-d`, `-w`, `--exit-code`). To format stdin, name the file it
+  stands for: `buf format --stdin-filepath pet.proto < pet.proto`
 - `buf breaking --against` an image (`.binpb`, `.json`) or a local directory
 - `buf convert` between binary, JSON and text format
 

@@ -1,13 +1,13 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.102.6",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-19",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-8"
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "checklist": [
     "which ls → path under /usr/bin or /bin",
@@ -15,7 +15,18 @@
     "missing command → exit 1",
     "which which",
     "users (users enforce, #687): 2.23.0-2 links the slicc credentials (slicc_cred_js); 30 scripts on PATH (modes 700 750 755 711 070 007 705 100 001 010, owned root:root, cone:cone, root:cone): root finds all 30, cone finds exactly the 16 executable in its owner/group/other class (not root's 0700/0750, not its own 0007); not found → rc 1, 'no X in (…)', empty stdout; which -a skips root's 0700",
-    "cert/stdin.mjs (2.26.0-1), as cone, because which ignores --show-tilde for root: which --version is 2.26; --read-alias finds aliases 1 to 100 of 100 and --read-functions finds functions 1 to 60 of 60 and a 100-line one with a 3000-character line, each printed as it came in, with short lines, blank lines and lines that start with NUL before and between them; an alias that names a function prints both; --skip-alias and --skip-functions; empty stdin and a function without its closing brace; bash's own (alias; declare -f) with 100 of each, as upstream's README.alias has it; an abbreviated option, an option after the name, and --. Native which 2.26 gives the same bytes"
+    "cert/stdin.mjs (2.26.0-1), as cone, because which ignores --show-tilde for root: which --version is 2.26; --read-alias finds aliases 1 to 100 of 100 and --read-functions finds functions 1 to 60 of 60 and a 100-line one with a 3000-character line, each printed as it came in, with short lines, blank lines and lines that start with NUL before and between them; an alias that names a function prints both; --skip-alias and --skip-functions; empty stdin and a function without its closing brace; bash's own (alias; declare -f) with 100 of each, as upstream's README.alias has it; an abbreviated option, an option after the name, and --. Native which 2.26 gives the same bytes",
+    "cert/libc.mjs (2.26.0-2): THIRD-PARTY-NOTICES.md names Emscripten 6.0.9, whose libc the package links; which -a with a relative directory; which --read-alias"
   ],
-  "users": "enforce"
+  "users": "enforce",
+  "negatives": [
+    {
+      "version": "2.26.0-1",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/THIRD-PARTY-NOTICES.md names Emscripten 4\\.0\\.23, not 6\\.0\\.9/",
+      "why": "2.26.0-2 is built with a current Emscripten and libc"
+    }
+  ]
 }
