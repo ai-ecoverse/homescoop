@@ -56,7 +56,7 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `rc=${r.status} stderr=${r.stderr}`);
   const out = JSON.parse(r.stdout.trim().split('\n').pop());
   const o = JSON.stringify(out);
-  assert.equal(out.version, '2.5.4', o);
+  assert.equal(out.version, '2.5.5', o);
   assert.deepEqual(out.test_dirs, [], `no tests directory ships (homescoop#2556): ${out.test_files} files under ${out.test_dirs.length} tests directories: ${out.test_dirs.join(', ')}`);
   assert.equal(out.test_files, 0, o);
   assert.deepEqual(out.record_tests, [], `RECORD lists no file under tests/: ${out.record_tests.length} rows`);
