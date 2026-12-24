@@ -1,5 +1,9 @@
 # py-bcrypt: negative proof
 
+## pip-check.mjs: 5.1.0-1 has the old wheel tag (5.1.0-2; homescoop#2605; 2026-12-23)
+
+npm's 5.1.0-1 on wasix-python 3.15.3-9 fails it: `pip check` exits 1 with `bcrypt 5.1.0 is not supported on this platform`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
 ## 5.1.0-1: bcrypt 5.1.0, built from source (2026-12-09)
 
 ### 5.0.0-2 fails the 5.1.0 specs

@@ -149,7 +149,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasm-libiconv`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libiconv) | [recipe](packages/libiconv) | GNU libiconv 1.19.1 static library for WebAssembly / emscripten (SLICC homescoop) |
 | [`@ai-ecoverse/wasm-libjpeg-turbo`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libjpeg-turbo) | [recipe](packages/libjpeg-turbo) | JPEG image encoding and decoding with libjpeg-turbo. |
 | [`@ai-ecoverse/wasm-libpng`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libpng) | [recipe](packages/libpng) | PNG image encoding and decoding with libpng. |
-| [`@ai-ecoverse/wasm-libtiff`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libtiff) | [recipe](packages/libtiff) | TIFF library (WASM / emscripten, SLICC homescoop ladder) |
+| [`@ai-ecoverse/wasm-libtiff`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libtiff) | [recipe](packages/libtiff) | TIFF image encoding and decoding with libtiff. |
 | [`@ai-ecoverse/wasm-libwebp`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libwebp) | [recipe](packages/libwebp) | WebP codec libraries (WASM / emscripten, SLICC homescoop ladder) |
 | [`@ai-ecoverse/wasm-libxml2`](https://www.npmjs.com/package/@ai-ecoverse/wasm-libxml2) | [recipe](packages/libxml2) | libxml2 2.15.4 XML parser with GNU libiconv (WASM / emscripten) |
 | [`@ai-ecoverse/llvm-emscripten`](https://www.npmjs.com/package/@ai-ecoverse/llvm-emscripten) | [recipe](packages/llvm-emscripten) | LLVM/clang/lld 24 (llvm-project b158b0ae) built with emscripten 6.0.9: the objects, static libraries and link manifest @ai-ecoverse/wasm-clang links (a build input) |
@@ -180,7 +180,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/py-pyparsing`](https://www.npmjs.com/package/@ai-ecoverse/py-pyparsing) | [recipe](packages/py-pyparsing) | pyparsing, a library for writing parsers in Python. |
 | [`@ai-ecoverse/py-python-dateutil`](https://www.npmjs.com/package/@ai-ecoverse/py-python-dateutil) | [recipe](packages/py-python-dateutil) | python-dateutil for slicc WASIX CPython |
 | [`@ai-ecoverse/py-pytz`](https://www.npmjs.com/package/@ai-ecoverse/py-pytz) | [recipe](packages/py-pytz) | pytz, the IANA time zone database for Python. |
-| [`@ai-ecoverse/py-scipy`](https://www.npmjs.com/package/@ai-ecoverse/py-scipy) | [recipe](packages/py-scipy) | SciPy 1.18.1 for slicc WASIX CPython 3.15 (cp315-wasix_wasm32 side modules, static OpenBLAS) |
+| [`@ai-ecoverse/py-scipy`](https://www.npmjs.com/package/@ai-ecoverse/py-scipy) | [recipe](packages/py-scipy) | SciPy, algorithms for scientific computing in Python. |
 | [`@ai-ecoverse/py-six`](https://www.npmjs.com/package/@ai-ecoverse/py-six) | [recipe](packages/py-six) | six for slicc WASIX CPython |
 | [`@ai-ecoverse/py-tzdata`](https://www.npmjs.com/package/@ai-ecoverse/py-tzdata) | [recipe](packages/py-tzdata) | tzdata, the IANA time zone data that Python's zoneinfo reads. |
 | [`@ai-ecoverse/wasm-qpdf`](https://www.npmjs.com/package/@ai-ecoverse/wasm-qpdf) | [recipe](packages/qpdf) | qpdf 12.4: inspect, merge, split, rotate, encrypt, decrypt and linearize PDF files. |
@@ -211,7 +211,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasi-html-to-markdown`](https://www.npmjs.com/package/@ai-ecoverse/wasi-html-to-markdown) | [recipe](packages/wasi-html-to-markdown) | Convert HTML to Markdown in SLICC. |
 | [`@ai-ecoverse/wasi-impeccable`](https://www.npmjs.com/package/@ai-ecoverse/wasi-impeccable) | [recipe](packages/wasi-impeccable) | The Impeccable design engine for SLICC, to check web pages for design problems and run Impeccable's skill commands. |
 | [`@ai-ecoverse/wasi-llvm`](https://www.npmjs.com/package/@ai-ecoverse/wasi-llvm) | [recipe](packages/wasi-llvm) | LLVM 22.1.8, clang and lld as static libraries for a wasm32-wasip1-threads host, with a python3 llvm-config; a build input for the LLVM-enabled wasi-rustc and wasi-zig |
-| [`@ai-ecoverse/wasi-newrelic`](https://www.npmjs.com/package/@ai-ecoverse/wasi-newrelic) | [recipe](packages/wasi-newrelic) | The New Relic CLI 0.117.10 (newrelic) for slicc: NerdGraph, NRQL, entities, APM, synthetics and profiles through slicc's network. |
+| [`@ai-ecoverse/wasi-newrelic`](https://www.npmjs.com/package/@ai-ecoverse/wasi-newrelic) | [recipe](packages/wasi-newrelic) | The New Relic CLI 0.117.11 (newrelic) for slicc: NerdGraph, NRQL, entities, APM, synthetics and profiles through slicc's network. |
 | [`@ai-ecoverse/wasi-ntfy`](https://www.npmjs.com/package/@ai-ecoverse/wasi-ntfy) | [recipe](packages/wasi-ntfy) | The ntfy client: ntfy, to send push notifications and run a command for each message you receive. |
 | [`@ai-ecoverse/wasi-okf`](https://www.npmjs.com/package/@ai-ecoverse/wasi-okf) | [recipe](packages/wasi-okf) | Create, validate, lint, index, search and graph Open Knowledge Format (OKF) bundles in SLICC. |
 | [`@ai-ecoverse/wasi-pnpm`](https://www.npmjs.com/package/@ai-ecoverse/wasi-pnpm) | [recipe](packages/wasi-pnpm) | The pnpm package manager for SLICC, with npm, npx and i commands, to install and run JavaScript packages. |

@@ -6,7 +6,7 @@
     "@ai-ecoverse/wasix-python"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasix-python@3.15.3-6"
+    "@ai-ecoverse/wasix-python@3.15.3-9"
   ],
   "ci": [
     "node scripts/browser-cert/python-range.mjs py-numpy",
@@ -31,6 +31,14 @@
         "@ai-ecoverse/wasix-python@3.14.2-29"
       ],
       "why": "cp314, before numpy-wasm-linalg-errors.patch, on the wasix-python 3.14 it was built for: its OpenBLAS 0.3.28 makes lstsq of the NaN matrix raise ValueError from DLASCL, not Linux's LinAlgError (homescoop#1082, #1159)"
+    },
+    {
+      "version": "2.5.4-6",
+      "specs": [
+        "pip-check.mjs"
+      ],
+      "expect": "numpy 2.5.4 is not supported on this platform",
+      "why": "2.5.4-6's WHEEL names only wasix_wasm32, a tag pip doesn't compute for wasix-python (homescoop#2605)"
     }
   ],
   "checklist": [
@@ -57,7 +65,9 @@
     "cert/no-tests.mjs (homescoop#2556): no directory named tests ships anywhere in the package (2.5.4-5 ships 727 files under 13 of them), RECORD has no row under tests/ and lists exactly the shipped files (build.sh prunes before it writes RECORD), and numpy.testing, which isn't named tests, still works: assert_allclose of a solve and assert_array_equal pass, and a mismatch raises AssertionError. 2.5.4-5 fails it (NEGATIVE.md)",
     "test/py-vs-sdist.mjs (homescoop#2556): no file in the tarball is under a tests directory, and the sdist's .py files under tests/ (239 in numpy 2.5.4) are skipped like its build-only scripts; every other shipped .py still equals the sdist's. 2.5.4-5 fails with 727 files under tests (NEGATIVE.md)",
     "2.5.4-6 (homescoop#2556): built from source again instead of repacked (the repack block is gone), from the same sources and inputs as 2.5.4-4: numpy 2.5.4's sdist, wasix-python 3.15.0-1's headers, wasix-openblas 0.3.34-1, Cython 3.3.0, wasix-sysroot -38. build.sh drops every tests directory after the __pycache__ prune and before RECORD, and its wasix-python pin check now compares package.json with pythonSeries() of the headers' python, as py-cryptography's does (scripts/test/build-python-pin.test.mjs; the old range-floor check refused the series range, homescoop#2536). The package still imports and every earlier spec passes: import, numpy, patches, linalg-errors, linalg-large, signatures, wasm32, commands, notices, python-range",
-    "cert-only on 2.5.4-6 (homescoop#1159, #1177): the linalg-errors.mjs, linalg-large.mjs and workflow.mjs rows above; \"kernel\" pinned to slicc-kernel 1.205.12 (users enforce, wasix-python 3.15.3-6's floor is 1.195.29); needsInstall at the newest wasix-python, 3.15.3-6. The published tarball is certified as is, so no new revision"
+    "cert-only on 2.5.4-6 (homescoop#1159, #1177): the linalg-errors.mjs, linalg-large.mjs and workflow.mjs rows above; \"kernel\" pinned to slicc-kernel 1.205.12 (users enforce, wasix-python 3.15.3-6's floor is 1.195.29); needsInstall at the newest wasix-python, 3.15.3-6. The published tarball is certified as is, so no new revision",
+    "2.5.4-7 (homescoop#2605): built from source, same upstream sources and the same wasix-python floor, on wasix-sysroot 2025.9.30-49. Every earlier spec runs on this build, on wasix-python 3.15.3-9",
+    "cert/pip-check.mjs (homescoop#2605): with py-numpy installed pip lists numpy 2.5.4 and `pip check` finds no broken requirements: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 2.5.4-6 is tagged wasix_wasm32: 'numpy 2.5.4 is not supported on this platform' (negatives)"
   ],
   "notices": [
     {

@@ -35,6 +35,17 @@ fi
 rustup toolchain install "$RUST" --profile minimal --target "$TARGET"
 CARGO=(cargo "+$RUST")
 
+field() { node "$HOMESCOOP_ROOT/scripts/read-recipe.mjs" wasi-impeccable --field "$1"; }
+case "$(uname -s)-$(uname -m)" in
+  Linux-x86_64) sdk_host=linux_x64 ;;
+  Darwin-arm64) sdk_host=macos_arm64 ;;
+  *) echo "wasi-impeccable: no wasi-sdk pin for $(uname -sm)" >&2; exit 1 ;;
+esac
+HOMESCOOP_WASI_SDK_VERSION="$(field toolchain.wasi-sdk)"
+HOMESCOOP_WASI_SDK_SHA="$(field "toolchain.wasi_sdk_sha256_$sdk_host")"
+export HOMESCOOP_WASI_SDK_VERSION HOMESCOOP_WASI_SDK_SHA
+eval "$(bash "$ROOT/scripts/install-wasi-sdk.sh" "$WORK/$(bash "$ROOT/scripts/install-wasi-sdk.sh" --name)")"
+
 # Panic locations name source files: map the work directory, CARGO_HOME
 # (the registry crates) and the toolchain's sysroot away, so the bytes
 # don't depend on where the build ran (homescoop#471). Cargo hands rustc
@@ -42,6 +53,9 @@ CARGO=(cargo "+$RUST")
 SYSROOT="$("${CARGO[@]/cargo/rustc}" --print sysroot)"
 CARGO_DIR="${CARGO_HOME:-$HOME/.cargo}"
 mkdir -p "$CARGO_DIR"
+LIBC="$WORK/wasi-impeccable-libc"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$WASI_SDK_PATH" "$TARGET" \
+  "$SYSROOT/lib/rustlib/$TARGET/lib/self-contained/libc.a" "rust-$RUST" "$LIBC"
 REMAP=(
   "--remap-path-prefix=$SRC_DIR=/impeccable"
   "--remap-path-prefix=$(cd "$SRC_DIR" && pwd -P)=/impeccable"
@@ -57,8 +71,8 @@ REMAP=(
 # initial heap comes from recipe.yaml's wasm.initial-memory (WASM_INITIAL_MEMORY).
 homescoop_rust_wasm_refresh_alloc
 : "${WASM_INITIAL_MEMORY:?recipe.yaml wasm.initial-memory}"
-LINK=("-Clink-arg=--initial-memory=$WASM_INITIAL_MEMORY")
-KEY="$( { printf '%s\n' "$RUST" "$TARGET" "${REMAP[@]}" "${LINK[@]}"; cat "$HOMESCOOP_PKG"/*.patch "$HOMESCOOP_WASM_ALLOC_RS"; homescoop_tree_digest "$SRC_DIR/homescoop-crates"; } | shasum -a 256 | cut -c1-12)"
+LINK=("-Lnative=$LIBC" "-Clink-arg=--initial-memory=$WASM_INITIAL_MEMORY")
+KEY="$( { printf '%s\n' "$RUST" "$TARGET" "${REMAP[@]}" "${LINK[@]}"; cat "$HOMESCOOP_PKG"/*.patch "$HOMESCOOP_WASM_ALLOC_RS" "$LIBC/libc.a"; homescoop_tree_digest "$SRC_DIR/homescoop-crates"; } | shasum -a 256 | cut -c1-12)"
 OUT="$WORK/wasi-impeccable-${VERSION}-$KEY"
 mkdir -p "$OUT/bin"
 
@@ -75,6 +89,8 @@ if [[ ! -f "$OUT/bin/impeccable.wasm" || -n "${FORCE:-}" ]]; then
   cp "$SRC_DIR/target/$TARGET/release/impeccable.wasm" "$OUT/bin/impeccable.wasm"
 fi
 test -f "$OUT/bin/impeccable.wasm"
+grep -qaF /proc/self/cwd "$OUT/bin/impeccable.wasm" \
+  || { echo "wasi-impeccable: impeccable.wasm did not link $LIBC/libc.a" >&2; exit 1; }
 
 # Shrink like other wasi- Rust recipes. rustc emits bulk-memory / multivalue /
 # reference-types / etc.; binaryen needs those features enabled or it rejects
@@ -101,6 +117,7 @@ then
   exit 1
 fi
 
-homescoop_notices_begin "impeccable.wasm (impeccable engine $VERSION, Apache-2.0, see LICENSE; homescoop's crates/wasix-ureq and wasix-command) statically links these crates, Rust's standard library and wasi-libc."
+homescoop_notices_begin "impeccable.wasm (impeccable engine $VERSION, Apache-2.0, see LICENSE; homescoop's crates/wasix-ureq and wasix-command) statically links these crates, Rust's standard library and wasi-libc (with homescoop's path lookup)."
 HOMESCOOP_CARGO=CARGO homescoop_notice_rust "$SRC_DIR" "$TARGET" "$RUST" --root impeccable
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)" "$HOMESCOOP_ROOT/LICENSE" -
 echo "== wasi-impeccable: staged → $HOMESCOOP_PKG/package ($VERSION)"

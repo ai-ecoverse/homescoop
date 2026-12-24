@@ -20,10 +20,6 @@ sources:
     sha256: "438596cac081036d3c1d532ab7e7335eeb35567bc961749a0d5797176db0db68"
 inputs:
   - packages/py-kiwisolver/test/wasm-call-signatures.mjs
-repack:
-  from: "1.4.0-12"
-  files:
-    - README.md
 dependencies:
   build: [wasix-python]
   host: []
@@ -35,5 +31,5 @@ about:
     (legacy wasm EH, PIC) and pybind11 3.0.1 as one dylink.0 side module,
     _contourpy.cpython-315-wasm32-wasix.so, against wasix-python 3.15.0-1's
     headers and the libc++ headers of the C++ runtime python.wasm exports
-    (wasix-libc v2026-07-03.1 sysroot-ehpic), as py-kiwisolver. pybind11's
+    (wasix-sysroot 2025.9.30-49's sysroot-ehpic), as py-kiwisolver. pybind11's
     numpy support finds numpy at run time, so no numpy headers are needed.

@@ -50,9 +50,8 @@ fi
 export WASIX_PYTHON_HOST_PY="$HOSTPY"
 command -v ninja >/dev/null || { echo "homescoop py-pandas: need ninja" >&2; exit 1; }
 
-# wasix-sysroot -38, as wasix-python 3.15.0-1 (the cp315 wave, #761).
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-38
-export HOMESCOOP_WASIX_SYSROOT_SHA=1fb57c95d84e7b33a5a535561a0d536c943c40fefd70991f9570db8e27994574
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
+export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 export WASIXCC_WASM_EXCEPTIONS=legacy WASIXCC_PIC=yes WASIXCC_RUN_WASM_OPT=no
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS WASIXCC_MODULE_KIND
@@ -70,7 +69,6 @@ PIN="$(node -p "require('$DEST/package.json').dependencies['@ai-ecoverse/wasix-p
 WANT="$(PYVER="$PYVER" node --input-type=module -e "import { pythonSeries } from '$ROOT/scripts/check-exact-pins.mjs'; console.log(pythonSeries(process.env.PYVER))")"
 [[ "$PIN" == "$WANT" ]] || { echo "homescoop py-pandas: headers from wasix-python $PYVER, package wants $PIN (expected pythonSeries('$PYVER'): $WANT)" >&2; exit 1; }
 
-# phase B: libc++ headers from the sysroot (-38)
 CXXINC="$WASIXCC_SYSROOT_PREFIX/sysroot-ehpic/include/c++/v1"
 test -f "$CXXINC/vector"
 
@@ -233,7 +231,7 @@ DI="$SITE/pandas-$VERSION.dist-info"
 mkdir -p "$DI/licenses"
 cp "$SRC/PKG-INFO" "$DI/METADATA"
 cp "$SRC/LICENSE" "$DI/licenses/LICENSE"
-printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-pandas/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasix_wasm32\n\n' >"$DI/WHEEL"
+printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-pandas/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasi_0_0_0_wasm32\n\n' >"$DI/WHEEL"
 # pandas 3.0.6's pyproject.toml [project.entry-points.pandas_plotting_backends].
 printf '[pandas_plotting_backends]\nmatplotlib = pandas:plotting._matplotlib\n' >"$DI/entry_points.txt"
 "$HOSTPY" - "$SITE" "pandas-$VERSION.dist-info" <<'PY'

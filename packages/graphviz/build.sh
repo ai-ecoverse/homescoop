@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe graphviz
+source "$ROOT/scripts/emscripten-6-env.sh" graphviz "$WORK/graphviz-em"
 
 TB="$WORK/graphviz-$VER.tar.xz"
 SRC="$WORK/graphviz-$VER"
@@ -57,6 +58,9 @@ OUT="$WORK/graphviz-cli"
 rm -rf "$OUT" && mkdir -p "$OUT"
 cp "$DOT/dot_static.wasm" "$OUT/dot.wasm"
 sed 's/dot_static\.wasm/dot.wasm/g' "$DOT/dot_static" > "$OUT/dot"
+for check in musl-qsort stack-first; do
+  node "$ROOT/scripts/gate.mjs" "$check" -- node "$ROOT/scripts/$check.mjs" "$OUT/dot.wasm"
+done
 homescoop_stage_cli "$OUT" dot
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "The wasm module in bin/ statically links the following."

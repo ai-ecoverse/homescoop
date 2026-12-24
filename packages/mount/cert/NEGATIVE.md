@@ -33,3 +33,7 @@ npm's 1.0.0-4 fails `cert/eperm.mjs` (1 of 3 assertions) on slicc-kernel 1.132.1
 ## Non-root policy and umount's EPERM (homescoop#1849, #1183; 2026-12-22)
 
 `cert/nonroot.mjs` and `cert/umount-eperm.mjs` have their NEGATIVE in `cert/meta.json` `negatives`, which the PR's `cert` job runs on npm's 1.0.0-4. There bob's mount over `/etc` and his umount of root's `/tmp/rt` are still rc 32, but both say `Operation not permitted (process mounts are disabled here).`, so each spec fails at that message. The refusals themselves, and root's files staying as they were, are the kernel's policy under users enforce; every published mount gets them, so no older version fails those rows.
+
+## 1.0.0-6: a current Emscripten and libc (2026-12-23)
+
+mount is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 1.0.0-5, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.

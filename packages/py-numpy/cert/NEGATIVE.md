@@ -1,5 +1,9 @@
 # Negative proof (py-numpy, cp315 line)
 
+## pip-check.mjs: 2.5.4-6 has the old wheel tag (2.5.4-7; homescoop#2605; 2026-12-23)
+
+npm's 2.5.4-6 on wasix-python 3.15.3-9 fails it: `pip check` exits 1 with `numpy 2.5.4 is not supported on this platform`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
 ## linalg-errors.mjs, linalg-large.mjs and workflow.mjs: the #1159 rows (cert-only on 2.5.4-6; homescoop#1159, #1177; 2026-12-21)
 
 The values these specs assert are Linux numpy 2.5.4's: PyPI's cp315 manylinux x86_64 wheel (scipy-openblas) in a python 3.15 container gives every LinAlgError message `linalg-errors.mjs` names, NaN without an exception from `qr`, the `workflow.mjs` values as a non-root user, and `addmmodule.c` with sha256 `fcb12884…af65` from `SOURCE_DATE_EPOCH=0 f2py x.f90 -m addm`. The aarch64 wheel gives the same for every asserted row. 2.5.4-6 passes all three specs on wasix-python 3.15.3-6 (slicc-kernel 1.205.12, `--users enforce`).

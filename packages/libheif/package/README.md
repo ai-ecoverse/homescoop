@@ -77,7 +77,7 @@ everything you need to relink them against your own build of either library:
   `libslicc_cred.a`), the slicc link flags (`ldflags.txt`, with every
   `--js-library` they name in `js/`) and `relink.sh`.
 
-With Emscripten 4.0.23 (`emcc` on PATH):
+With Emscripten 6.0.9 (`emcc` on PATH):
 
 ```bash
 cd node_modules/@ai-ecoverse/wasm-libheif

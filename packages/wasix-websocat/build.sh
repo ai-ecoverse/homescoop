@@ -58,22 +58,24 @@ if [[ ! -x "$WR_DIR/bin/rustc" ]]; then
 fi
 "$WR_DIR/bin/rustc" -vV
 
-eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "${WASIXCC_HOME:-$WORK/wasixcc}")"
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
+export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
+[[ "$HOMESCOOP_WASIX_SYSROOT_VERSION" == "$(field toolchain.wasix_sysroot)" && "$HOMESCOOP_WASIX_SYSROOT_SHA" == "$(field toolchain.wasix_sysroot_sha256)" ]] \
+  || { echo "wasix-websocat: build.sh's wasix-sysroot pin isn't recipe.yaml's toolchain.wasix_sysroot" >&2; exit 1; }
+eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "${WASIXCC_HOME:-$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION}")"
 SYSROOT_LIB="$WASIXCC_SYSROOT_PREFIX/sysroot/lib/wasm32-wasip1"
 test -f "$SYSROOT_LIB/libc.a" && test -f "$SYSROOT_LIB/crt1-command.o"
 SYSROOT_VERSION="$(node -p "require('$WASIXCC_SYSROOT_PREFIX/package.json').version")"
+[[ "$SYSROOT_VERSION" == "$HOMESCOOP_WASIX_SYSROOT_VERSION" ]] || { echo "wasix-websocat: installed wasix-sysroot $SYSROOT_VERSION, not $HOMESCOOP_WASIX_SYSROOT_VERSION" >&2; exit 1; }
 WASM_OPT="$WASIXCC_BINARYEN_LOCATION/bin/wasm-opt"
 
 CARGO=(cargo "+$RUST")
 export RUSTC="$WR_DIR/bin/rustc"
 export CC_wasm32_wasmer_wasi=wasixcc AR_wasm32_wasmer_wasi=wasixar
 export CARGO_TARGET_DIR="$SRC_DIR/target"
-# homescoop#1287: 0004 includes the shared allocator refresh on wasm. No
-# larger initial heap: wasix-libc v2026-07-03.1's dlmalloc doesn't use the
-# pages between __heap_base and the initial size (try_init_allocator is
-# commented out), so they would only add to the process's memory.
+: "${WASM_INITIAL_MEMORY:?recipe.yaml wasm.initial-memory}"
 homescoop_rust_wasm_refresh_alloc
-export RUSTFLAGS="-C link-self-contained=no -L native=$SYSROOT_LIB -C link-arg=$SYSROOT_LIB/crt1-command.o -C codegen-units=1 --remap-path-prefix=$SRC_DIR=/websocat --remap-path-prefix=$(cd "$SRC_DIR" && pwd -P)=/websocat --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$WR_DIR=/wasix-rust"
+export RUSTFLAGS="-C link-self-contained=no -L native=$SYSROOT_LIB -C link-arg=$SYSROOT_LIB/crt1-command.o -C link-arg=--initial-memory=$WASM_INITIAL_MEMORY -C codegen-units=1 --remap-path-prefix=$SRC_DIR=/websocat --remap-path-prefix=$(cd "$SRC_DIR" && pwd -P)=/websocat --remap-path-prefix=${CARGO_HOME:-$HOME/.cargo}=/cargo --remap-path-prefix=$WR_DIR=/wasix-rust"
 FEATURES=(--no-default-features --features rustls)
 
 echo "== wasix-websocat: cargo build ($TARGET, wasix-org/rust $WASIX_RUST, wasix-sysroot $SYSROOT_VERSION)"

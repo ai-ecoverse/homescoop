@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/py-contourpy",
-  "version": "1.4.0-13",
+  "version": "1.4.0-14",
   "description": "contourpy, contour calculation for Python (used by matplotlib).",
   "license": "BSD-3-Clause",
   "repository": {

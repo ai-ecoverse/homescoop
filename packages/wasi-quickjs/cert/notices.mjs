@@ -13,11 +13,12 @@ export default async function (ctx) {
   assert.deepEqual(notices.match(/^## .*$/gm), [
     "## Unicode data (QuickJS-NG's libunicode-table.h; Unicode-3.0)",
     '## wasi-libc (wasi-sdk-34; Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)',
+    '## homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)',
     "## musl libc (wasi-libc's libc-top-half; MIT)",
     "## cloudlibc (wasi-libc's libc-bottom-half; BSD-2-Clause)",
     "## compiler-rt builtins (wasi-sdk-34's libclang_rt.builtins, llvm-project 895aa2c896ada719451be2e3673c83da8ddf1141; Apache-2.0 WITH LLVM-exception)",
   ]);
   assert.match(notices, /UNICODE LICENSE V3/);
   assert.match(notices, /LLVM Exceptions to the Apache 2\.0 License/);
-  console.log("notices: LICENSE is QuickJS-NG's MIT licence; THIRD-PARTY-NOTICES.md has the Unicode data, wasi-libc, musl, cloudlibc and compiler-rt");
+  console.log("notices: LICENSE is QuickJS-NG's MIT licence; THIRD-PARTY-NOTICES.md has the Unicode data, wasi-libc with its path lookup, musl, cloudlibc and compiler-rt");
 }

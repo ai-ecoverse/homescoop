@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-mount",
-  "version": "1.0.0-5",
+  "version": "1.0.0-6",
   "description": "mount and umount: attach filesystems (tmpfs, hostfs and more) to directories.",
   "license": "Apache-2.0",
   "repository": {
