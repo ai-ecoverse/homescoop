@@ -32,7 +32,7 @@ export default async function (ctx) {
   assert.match(await read('home/bob/proj/dist/secret.js'), /bob-secret-7731/, 'bob: secret.js emitted');
 
   r = await tsc(['--noEmit', '-p', '/home/bob/proj'], 'alice', '/home/alice');
-  assert.equal(r.status, 1, `alice checking bob's project with a 0600 file must fail: ${out(r)}`);
+  assert.equal(r.status, 2, `alice checking bob's project with a 0600 file must fail: ${out(r)}`);
   assert.equal(r.stdout, "../bob/proj/src/index.ts(1,21): error TS2307: Cannot find module './secret' or its corresponding type declarations.\n", out(r));
   assert.doesNotMatch(r.stdout + r.stderr, /bob-secret-7731/, "alice: bob's secret never printed");
 

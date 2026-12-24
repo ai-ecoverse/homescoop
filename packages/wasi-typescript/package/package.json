@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasi-typescript",
-  "version": "7.0.2-3",
-  "description": "TypeScript 7 (the native tsc) for slicc WASI preview1 (command tsc); tsc.wasm built by homescoop from microsoft/typescript-go typescript/v7.0.2 with GOOS=wasip1",
+  "version": "7.1.2-1",
+  "description": "TypeScript 7 (the native tsc) for slicc WASI preview1 (command tsc); tsc.wasm built by homescoop from microsoft/TypeScript v7.1.2 with GOOS=wasip1",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -29,7 +29,7 @@
   },
   "homescoop": {
     "recipe": "wasi-typescript",
-    "upstream": "7.0.2"
+    "upstream": "7.1.2"
   },
   "slicc": {
     "abi": "wasi",
