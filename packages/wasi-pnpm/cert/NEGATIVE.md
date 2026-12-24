@@ -146,6 +146,7 @@ The `cert` job runs these rows itself (`negatives` in meta.json). The published 
 - **`cert/pinned-registry.mjs`:** `--registry` doesn't reach the resolution of pnpm's own pin, so the command fails with registry.npmjs.org unreachable.
 - **`cert/update-readers.mjs`:** a package new to node_modules is filled in place, so a reader sees it half there.
 - **`cert/trust-lockfile.mjs`** (12.9.1-23): a plain install after one with `--trust-lockfile` says "Already up to date" and doesn't check the lockfile. A build of 12.29.0-1 without patches/0017 fails the same spec one step earlier: a repeat install with the flag prints `Progress: resolved 1, reused 1` and looks up every file of the packages in the store.
+- **`cert/global-settings.mjs`** (12.9.1-23): `pnpm config get registry -g` prints the registry of the current folder's pnpm-workspace.yaml (homescoop#2910). Native pnpm 12.9.1 does the same, and 12.29.0 doesn't.
 - **`cert/release-age.mjs`** (12.9.1-23): npm says "pin fresh@1.1.0 to install it" and prints no command. For a user whose config file sets `minimumReleaseAge`, pnpm refuses that pin.
 
 `cert/directory-modes.mjs` has no older version to fail on: 12.9.1-23 never changed a directory's mode for pnpm. A `grant_directory_mode_beneath` that uses `ctx.fs.chmod`, or `ctx.fds.fchmod` on the opened directory, fails it on 1.132.1 and 1.209.1. On 1.132.1 `ctx.fds.fchmod` looks the path up again and changes the other directory.
@@ -156,4 +157,4 @@ The dropped patches 0001, 0002, 0010, 0011 and 0013 have no negative any more: t
 
 ## 12.30.1-1: pnpm 12.30 (2026-12-24)
 
-- **`cert/environment.mjs`** (12.29.0-1): a user's `pnpm_config_node_linker=isolated` changes nothing. pnpm 12.29.0 reads `PNPM_CONFIG_*` first, and this package sets four of those. A build of 12.30.1 without patches/0018 fails the same spec one step later, with `npm`: pnpm takes the variable that comes later in the environment, and bash passes them on in no useful order.
+- **`cert/environment.mjs`** (12.29.0-1): a user's `pnpm_config_node_linker=isolated` changes nothing. pnpm 12.29.0 reads `PNPM_CONFIG_*` first, and this package sets four of those. A build of 12.30.1 without patches/0018 fails the same spec one step later, with `npm`, on slicc-kernel 1.209.1 and 1.222.5: pnpm takes the variable that comes later in the environment, and bash passes them on in no useful order.

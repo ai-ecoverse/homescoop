@@ -40,7 +40,8 @@ export default async function (ctx) {
   denied(await as(['qpdf', '/home/bob/e.pdf', 'x.pdf'], 'alice'), 'alice: qpdf bob\'s 0600 → x.pdf', 'qpdf: open /home/bob/e.pdf');
   denied(await as(['fix-qdf', '/home/bob/e.pdf'], 'alice'), 'alice: fix-qdf bob\'s 0600', 'fix-qdf: error: open /home/bob/e.pdf');
   denied(await as(['qpdf', '--empty', '/home/bob/new.pdf'], 'alice'), 'alice: qpdf --empty into bob\'s 0755 home', 'qpdf: open /home/bob/new.pdf');
-  denied(await as(['qpdf', '--replace-input', '/home/bob/pub.pdf'], 'alice'), 'alice: --replace-input in bob\'s home', 'qpdf: open /home/bob/pub.pdf.~qpdf-temp#');
+  r = await as(['qpdf', '--replace-input', '/home/bob/pub.pdf'], 'alice');
+  denied({ ...r, stderr: r.stderr.replace(/(?<=\.~qpdf-temp#)[0-9a-f]{16}#/, '<random>#') }, 'alice: --replace-input in bob\'s home', 'qpdf: create /home/bob/pub.pdf.~qpdf-temp#<random>#');
   r = await as(['bash', '-c', 'ls /home/bob; sha256sum < /home/bob/pub.pdf; sha256sum < /home/bob/e.pdf']);
   const [l1, l2, h1, h2] = r.stdout.trim().split('\n');
   assert.deepEqual([l1, l2, h1], ['e.pdf', 'pub.pdf', h2], 'alice left nothing in bob\'s home and pub.pdf is unchanged');

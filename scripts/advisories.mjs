@@ -88,6 +88,13 @@ export function fixIn(vuln, name, version) {
   return fixes.sort(compareUpstream)[0] ?? null;
 }
 
+const endOf = (ranges, version) => ranges.filter((r) => r.before && inside(version, r)).map((r) => (/^v/.test(version) ? r.before : r.before.replace(/^v/, '')));
+
+export function firstFix(ends, version, target, affected = () => false) {
+  const first = [...ends].sort(compareUpstream).at(-1);
+  return first && compareUpstream(first, version) > 0 && compareUpstream(first, target) < 0 && !affected(first) ? first : target;
+}
+
 const split = (cpe) => cpe.match(/(?:\\.|[^:\\])+/g).map((p) => p.replace(/\\(.)/g, '$1'));
 
 const boundsOf = (m) => ({ from: m.versionStartIncluding, after: m.versionStartExcluding, to: m.versionEndIncluding, before: m.versionEndExcluding });
@@ -261,7 +268,7 @@ export function describe(version, found, known = true) {
   const numbered = found.filter((f) => !f.silent);
   const says = silent.length ? `${silent.join(', ')} ${silent.length > 1 ? 'say that they fix' : 'says that it fixes'} security problems, without a number` : '';
   if (!numbered.length) return `${version} is behind: ${says}`;
-  const by = Map.groupBy(numbered, (f) => (f.disputed ? 'the sources disagree whether we have the fix' : f.fix ? `fixed in ${f.fix}` : known ? open(f) : 'the audit knows no release that fixes it'));
+  const by = Map.groupBy(numbered, (f) => (f.disputed ? 'the sources disagree whether we have the fix' : f.fix ? `fixed in ${f.fix}${f.move && f.move !== f.fix ? `, we would move to ${f.move}` : ''}` : known ? open(f) : 'the audit knows no release that fixes it'));
   return `${version} has ${[...by].map(([what, list]) => `${list.map((f) => f.id).join(', ')} (${what})`).join('; ')}${says && `; ${says}`}`;
 }
 
@@ -409,8 +416,9 @@ export async function auditAdvisories(list, { config, net = network(), later = (
   let checked = 0;
   for (const j of jobs) {
     try {
-      const add = (id, text, at, disputed = false) => {
-        const hit = j.hits.get(id) ?? { id, text: '', at: [], disputed };
+      const add = (id, text, at, ends = [], disputed = false) => {
+        const hit = j.hits.get(id) ?? { id, text: '', at: [], ends: [], disputed };
+        hit.ends.push(...ends);
         hit.text += ` ${text}`;
         hit.at.push(at);
         hit.disputed &&= disputed;
@@ -425,13 +433,13 @@ export async function auditAdvisories(list, { config, net = network(), later = (
         for (const { vuln, disputed, guess } of await osvOf(name, j.version, j.dates)) {
           const id = canonical(vuln);
           if (guess && elsewhere(id)) continue;
-          add(id, `${vuln.summary ?? ''} ${vuln.details ?? ''}`, (v) => then.get(v).has(id), disputed);
           const fix = fixIn(vuln, name.replace(/^[\w.]+:/, ''), j.version);
+          add(id, `${vuln.summary ?? ''} ${vuln.details ?? ''}`, (v) => Boolean(then.get(v)?.has(id)), [...endOf(osvRanges(vuln, [name]), j.version), ...(fix ? [fix] : [])], disputed);
           if (fix) fallback.set(id, fix);
         }
       }
       for (const name of Object.keys(j.spec.nvd ?? {})) {
-        for (const cve of products.get(name) ?? []) if (nvdAffects(cve, name, j.version)) add(cve.id, cve.descriptions?.[0]?.value ?? '', (v) => nvdAffects(cve, name, v));
+        for (const cve of products.get(name) ?? []) if (nvdAffects(cve, name, j.version)) add(cve.id, cve.descriptions?.[0]?.value ?? '', (v) => nvdAffects(cve, name, v), endOf(nvdRanges(cve, name), j.version));
       }
       for (const name of Object.keys(j.spec.debian ?? {})) {
         for (const [id, entry] of Object.entries(debian?.[name] ?? {})) {
@@ -471,11 +479,13 @@ export async function auditAdvisories(list, { config, net = network(), later = (
       });
       checked++;
       if (!kept.length) continue;
-      const found = await Promise.all(kept.map(async ({ id, at, disputed, noted, silent }) => {
-        if (noted) return { id, fix: noted, silent };
-        const fix = (j.ours?.patched.has(id) && j.ours.release) || (j.next.find((v) => !at.some((still) => still(v))) ?? (j.later ? null : fallback.get(id) ?? null));
+      const found = await Promise.all(kept.map(async ({ id, at, ends, disputed, noted, silent }) => {
+        if (noted) return { id, fix: noted, silent, move: j.next.find((v) => compareUpstream(v, noted) >= 0) };
+        const ours = j.ours?.patched.has(id) && j.ours.release;
+        const move = ours ? undefined : j.next.find((v) => !at.some((still) => still(v)));
+        const fix = ours || (move ? firstFix(ends, j.version, move, (v) => at.some((still) => still(v))) : j.later ? null : fallback.get(id) ?? null);
         const vuln = (!fix && /^CVE-/.test(id) && (await net.vuln(id))) || {};
-        return { id, fix, disputed: disputed && !fix, module: moduleFix(vuln, Object.keys(j.osv)), commit: fixedByCommit(vuln) };
+        return { id, fix, move, disputed: disputed && !fix, module: moduleFix(vuln, Object.keys(j.osv)), commit: fixedByCommit(vuln) };
       }));
       found.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
       for (const [fixable, part] of Map.groupBy(found, (f) => Boolean(f.fix))) advisories.push({ name: `${j.owner} (${j.dep})`, fixable, problem: `${describe(j.version, part, Boolean(j.later))}${j.via ? `, linked from ${j.via}` : j.sharedBy ? `, and so do the packages that link it: ${j.sharedBy.join(', ')}` : ''}` });
