@@ -37,6 +37,7 @@ export default async function ({ run, write, read, assert }) {
     'Gemini CLI (~/.gemini/GEMINI.md): none',
     'GitHub Copilot (~/.copilot/copilot-instructions.md): unreadable, its Impeccable markers are duplicated or unbalanced',
     'opencode (~/.config/opencode/AGENTS.md): none',
+    'Claude Code (SessionStart hook in ~/.claude/settings.json): none',
   ];
   assert.equal(await ok('switches', ['switches']), `${listed.join('\n')}\n`);
   assert.equal(
@@ -85,20 +86,20 @@ export default async function ({ run, write, read, assert }) {
 
   const PREV_LOOP = 'Ask the person through Loop: loop.post (Impeccable) for decisions, approvals and steps only they can do, not chat or a question tool.';
   const LOOP_40 = `${PREV_LOOP} If you start a dev server for a local site the person wants to iterate on, run impeccable designer, or better, have a dedicated sub-agent run it and take their design requests through Loop.`;
-  const LOOP = `${PREV_LOOP} In Claude Code or Antigravity, when you start a dev server for a web app the person wants to iterate on, also run npx impeccable designer --wait in the background; do what it prints, then run it again.`;
+  const LOOP_51 = `${PREV_LOOP} In Claude Code or Antigravity, when you start a dev server for a web app the person wants to iterate on, also run npx impeccable designer --wait in the background; do what it prints, then run it again.`;
   const OLD_LOOP = 'Ask the person through Loop: needs_you.post (Impeccable) for decisions, approvals and steps only they can do, not chat or a question tool.';
-  assert.deepEqual(catalog.switches.find((s) => s.id === 'loop'), { id: 'loop', label: 'Ask through Loop', line: LOOP }, JSON.stringify(catalog));
+  assert.deepEqual(catalog.switches.find((s) => s.id === 'loop'), { id: 'loop', label: 'Ask through Loop', line: PREV_LOOP }, JSON.stringify(catalog));
   const LOOP_CLAUDE = `<!-- impeccable start -->\n${PREV_LOOP}\n<!-- impeccable end -->\n`;
   const LOOP_CODEX = `<!-- impeccable start -->\n${LOOP_40}\n<!-- impeccable end -->\n`;
   const LOOP_COPILOT = `<!-- impeccable start -->\n${OLD_LOOP}\n<!-- impeccable end -->\n`;
-  const LOOP_OPENCODE = `<!-- impeccable start -->\n${PREV_LOOP}\n<!-- impeccable end -->\n`;
+  const LOOP_OPENCODE = `<!-- impeccable start -->\n${LOOP_51}\n<!-- impeccable end -->\n`;
   await write(`${H.slice(1)}/.claude/CLAUDE.md`, LOOP_CLAUDE);
   await write(`${H.slice(1)}/.codex/AGENTS.md`, LOOP_CODEX);
   await write(`${H.slice(1)}/.copilot/copilot-instructions.md`, LOOP_COPILOT);
   await write(`${H.slice(1)}/.config/opencode/AGENTS.md`, LOOP_OPENCODE);
   assert.equal(
     await ok('switches (loop lines)', ['switches']),
-    `${['Codex (~/.codex/AGENTS.md): loop', listed[1], 'GitHub Copilot (~/.copilot/copilot-instructions.md): loop', 'opencode (~/.config/opencode/AGENTS.md): loop'].join('\n')}\n`,
+    `${['Codex (~/.codex/AGENTS.md): loop', listed[1], 'GitHub Copilot (~/.copilot/copilot-instructions.md): loop', 'opencode (~/.config/opencode/AGENTS.md): loop', listed.at(-1)].join('\n')}\n`,
   );
   assert.equal(await read(`${H}/.claude/CLAUDE.md`), LOOP_CLAUDE);
   assert.equal(await read(`${H}/.codex/AGENTS.md`), LOOP_CODEX);

@@ -15,19 +15,34 @@
     "@ai-ecoverse/wasm-tls-engine@3.6.7-1"
   ],
   "checklist": [
-    "gh version 2.102.0",
+    "gh version 2.108.0",
     "gh api sends GH_TOKEN on the wire unchanged (Authorization: token \u2026)",
     "a redirect to another host does not carry Authorization",
     "gh auth login -w with stdin not a tty runs GH_BROWSER by argv and does not pass GH_TOKEN to that child",
     "hosts.yml is 0600 in a 0700 directory",
     "gh repo set-default --view with wasm-git",
     "gh auth login -c treats a failing xclip as clipboard unavailable and still prints the code; a working xclip -in -selection clipboard receives the device code",
+    "gh auth login stores an expiring login in a 0600 hosts.yml; once it has expired, two gh processes started together renew it once (one token exchange) and both send the renewed token; GH_TOKEN is sent as it is and renews nothing; gh auth logout revokes the stored token (expiring.mjs)",
+    "gh event listen prints an event while the stream stays open, and --timeout ends it with status 8 on heartbeats alone and on silence (test/e2e/gh.test.mjs)",
+    "a script extension from a local git remote: gh extension install and list; gh hello passes its arguments, reads stdin, shows output while it runs and exits with the script's status; it gets GH_EXTENSION and a GH_PATH that starts gh, and none of GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN and GITHUB_ENTERPRISE_TOKEN; gh extension upgrade hello moves only that extension (extension.mjs)",
     "without the host module, gh api reports that the runtime cannot open a connection",
     "gh attestation, gh codespace and gh copilot are not in this build; gh release has no verify"
   ],
   "patches": {
-    "0001-wasip1-slicc-host.patch": "gh api and the missing-host case in cert/checklist.mjs and cert/z-missing-host.mjs. The package does not build without this patch (cert/NEGATIVE.md). The wasip1 clipboard command list (pbcopy, then xclip, xsel, wl-copy/wl-paste) is what cert/clipboard.mjs drives.",
+    "0001-wasip1-slicc-host.patch": "gh api and the missing-host case in cert/checklist.mjs and cert/z-missing-host.mjs. The package does not build without this patch (cert/NEGATIVE.md). The file lock is what cert/expiring.mjs drives. The wasip1 clipboard command list (pbcopy, then xclip, xsel, wl-copy/wl-paste) is what cert/clipboard.mjs drives.",
     "0002-wasip1-gh-browser.patch": "GH_BROWSER argv recording in cert/checklist.mjs, hosts.yml mode 0600 in a 0700 directory, and the clipboard shell-out in cert/clipboard.mjs. Without it, a piped gh auth login -w does not start the browser, and login -c does not run xclip.",
-    "0003-wasip1-slim-for-dynamic-workers.patch": "The removed commands in cert/checklist.mjs (gh attestation, codespace, copilot and release verify answer unknown command). Without the patch, build.sh fails its size check: gh.wasm is 70.6 MB after wasm-opt, over the 62 MiB a Cloudflare Dynamic Worker leaves it (cert/NEGATIVE.md)."
-  }
+    "0003-wasip1-slim-for-dynamic-workers.patch": "The removed commands in cert/checklist.mjs (gh attestation, codespace, copilot and release verify answer unknown command). Without the patch, build.sh fails its size check: gh.wasm is 70.6 MB after wasm-opt, over the 62 MiB a Cloudflare Dynamic Worker leaves it (cert/NEGATIVE.md).",
+    "0004-wasip1-http-timeouts.patch": "gh event listen --timeout in test/e2e/gh.test.mjs, on heartbeats alone and on silence. Without the patch both run until the test's own limit (cert/NEGATIVE.md).",
+    "0005-wasip1-run-extensions.patch": "Running the installed extension in cert/extension.mjs. Without the patch, gh hello exits 1 with Not implemented on wasip1 (negatives, cert/NEGATIVE.md)."
+  },
+  "negatives": [
+    {
+      "version": "2.108.0-1",
+      "specs": [
+        "extension.mjs"
+      ],
+      "expect": "gh-hello: Not implemented on wasip1",
+      "why": "gh started extensions with os/exec, which wasip1 doesn't have; installing one worked (homescoop#3142)"
+    }
+  ]
 }

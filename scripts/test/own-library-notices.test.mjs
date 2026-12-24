@@ -15,6 +15,13 @@ function wrong(build, recipe) {
   });
 }
 
+function wrongRelease(build, recipe) {
+  return [...build.matchAll(/\((@ai-ecoverse\/(?:wasm|wasix)-[a-z0-9-]+) (\d[\d.]*-\d+)(?=[ ,)])/g)].flatMap(([, pkg, named]) => {
+    const pinned = new RegExp(`${pkg}(?:@|/-/${pkg.split('/')[1]}-)(\\d[\\d.]*-\\d+)`).exec(recipe)?.[1];
+    return named !== pinned ? [`${pkg} ${named}, but the recipe links ${pinned ?? 'none that this test can find'}`] : [];
+  });
+}
+
 test('a notice for one of our own libraries names the version the recipe links (#2912)', () => {
   let seen = 0;
   for (const name of readdirSync(join(root, 'packages'))) {
@@ -23,6 +30,7 @@ test('a notice for one of our own libraries names the version the recipe links (
     const text = readFileSync(build, 'utf8');
     seen += /"[^"$\n]*? \d[\d.]* \(@ai-ecoverse\//.test(text);
     assert.deepEqual(wrong(text, readFileSync(recipe, 'utf8')), [], `packages/${name}/build.sh`);
+    assert.deepEqual(wrongRelease(text, readFileSync(recipe, 'utf8')), [], `packages/${name}/build.sh`);
   }
   assert.ok(seen > 1);
 });
@@ -32,4 +40,15 @@ test('NEGATIVE: #2912 moved the notice to libiconv 1.19.1 while the recipe still
   const build = (v) => `homescoop_notice "GNU libiconv ${v} (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL" x -\nhomescoop_notice "dav1d 1.5.4 (@ai-ecoverse/wasm-libheif)" x -\n`;
   assert.deepEqual(wrong(build('1.19'), recipe), []);
   assert.deepEqual(wrong(build('1.19.1'), recipe), ['GNU libiconv 1.19.1, but the recipe links @ai-ecoverse/wasm-libiconv 1.19.0']);
+});
+
+test('NEGATIVE: a notice that names our release of a library has to follow the pin, as the fixes it lists come with that release', () => {
+  const recipe = '    - "@ai-ecoverse/wasm-openjpeg@2.5.4-4"\n';
+  const build = (v) => `homescoop_notice "OpenJPEG 2.5.4 (@ai-ecoverse/wasm-openjpeg ${v}, with fixes for CVE-2026-6192)" x -\n`;
+  assert.deepEqual(wrongRelease(build('2.5.4-4'), recipe), []);
+  assert.deepEqual(wrongRelease(build('2.5.4-3'), recipe), ['@ai-ecoverse/wasm-openjpeg 2.5.4-3, but the recipe links 2.5.4-4']);
+  const url = '    url: "https://registry.npmjs.org/@ai-ecoverse/wasm-openjpeg/-/wasm-openjpeg-2.5.4-4.tgz"\n';
+  assert.deepEqual(wrongRelease(build('2.5.4-4'), url), []);
+  assert.deepEqual(wrongRelease(build('2.5.4-3'), url), ['@ai-ecoverse/wasm-openjpeg 2.5.4-3, but the recipe links 2.5.4-4']);
+  assert.deepEqual(wrongRelease(build('2.5.4-4'), ''), ['@ai-ecoverse/wasm-openjpeg 2.5.4-4, but the recipe links none that this test can find']);
 });

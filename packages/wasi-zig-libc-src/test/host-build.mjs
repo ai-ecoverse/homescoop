@@ -4,6 +4,50 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 
+const EMULATED = String.raw`#include <errno.h>
+#include <fts.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/mman.h>
+#include <sys/times.h>
+#include <time.h>
+#include <unistd.h>
+
+static volatile sig_atomic_t seen;
+static void handler(int sig) { seen = sig; }
+
+int main(int argc, char **argv) {
+  FILE *f = fopen("tree/a.txt", "r");
+  char *text = f ? mmap(NULL, 6, PROT_READ, MAP_PRIVATE, fileno(f), 0) : MAP_FAILED;
+  if (text == MAP_FAILED) return 1;
+  printf("mman %.5s %d\n", text, munmap(text, 6));
+  signal(SIGUSR1, handler);
+  raise(SIGUSR1);
+  printf("signal %d %s\n", seen == SIGUSR1, strsignal(SIGUSR1));
+  printf("getpid %d\n", getpid() > 0);
+  struct tms t;
+  printf("clocks %d %d\n", clock() != (clock_t)-1, times(&t) != (clock_t)-1);
+  char *roots[] = {"tree", NULL};
+  FTS *fts = fts_open(roots, FTS_PHYSICAL | FTS_NOCHDIR, NULL);
+  if (!fts) return 2;
+  int dirs = 0, files = 0;
+  for (FTSENT *e; (e = fts_read(fts));) {
+    if (e->fts_info == FTS_D) dirs++;
+    if (e->fts_info == FTS_F) files++;
+  }
+  printf("fts %d %d %d\n", dirs, files, fts_close(fts));
+  return 0;
+}
+`;
+const JUMP = String.raw`#include <setjmp.h>
+#include <stdio.h>
+static jmp_buf env;
+static void leave(int n) { if (n > 3) longjmp(env, n); leave(n + 1); }
+int main(void) { volatile int k = 1; int r = setjmp(env); if (!r) { k = 2; leave(0); } printf("setjmp %d %d\n", r, k); return 0; }
+`;
+
 const { values } = parseArgs({ options: { tarball: { type: 'string' } } });
 const root = new URL('../../../', import.meta.url).pathname;
 const recipe = JSON.parse(execFileSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), 'wasi-zig-libc-src', '--json'], { encoding: 'utf8' }));
@@ -31,26 +75,60 @@ try {
   cpSync(join(work, 'pkg/package/lib/libc/wasi'), join(work, 'src/lib/libc/wasi'), { recursive: true });
   cpSync(join(work, 'pkg/package/lib/libc/musl'), join(work, 'src/lib/libc/musl'), { recursive: true });
   writeFileSync(join(work, 'm.c'), '#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\nint main(int argc, char **argv) { char *s = malloc(32); strcpy(s, "simd128 libc"); printf("%s %zu argc=%d\\n", s, strlen(s), argc); free(s); return 0; }\n');
-  const t0 = Date.now();
-  const cc = spawnSync(join(work, 'host/zig'), ['cc', '-target', 'wasm32-wasi', '-mcpu=generic+simd128', '-O2', 'm.c', '-o', 'm.wasm'],
+  const zig = (args) => spawnSync(join(work, 'host/zig'), ['cc', '-target', 'wasm32-wasi', ...args],
     { cwd: work, encoding: 'utf8', env: { ...process.env, ZIG_LIB_DIR: join(work, 'src/lib'), ZIG_GLOBAL_CACHE_DIR: join(work, 'gc'), ZIG_LOCAL_CACHE_DIR: join(work, 'lc') } });
-  if (cc.status !== 0) {
-    console.error(cc.stderr);
-    throw new Error(`host zig cc against the package's wasi-libc sources: rc ${cc.status}`);
+  writeFileSync(join(work, 'r.c'), 'int sq(int x) { return x * x; }\n');
+  writeFileSync(join(work, 'emulated.c'), EMULATED);
+  writeFileSync(join(work, 'dl.c'), '#include <dlfcn.h>\n#include <stdio.h>\nint main(void) { void *h = dlopen("nothing.so", RTLD_NOW); printf("dlopen %d %s\\n", h != NULL, dlerror()); return 0; }\n');
+  writeFileSync(join(work, 'jump.c'), JUMP);
+  writeFileSync(join(work, 'tag.s'), '.globl __c_longjmp\n.tagtype __c_longjmp i32\n__c_longjmp:\n');
+  const sjlj = ['-mcpu=generic+simd128+exception_handling', '-O2', '-mllvm', '-wasm-enable-sjlj', 'jump.c'];
+  const emulated = ['mman', 'signal', 'getpid', 'process-clocks'];
+  const builds = {
+    'simd128': ['-mcpu=generic+simd128', '-O2', 'm.c', '-o', 'm.wasm'],
+    'simd128, a reactor': ['-mcpu=generic+simd128', '-O2', '-mexec-model=reactor', '-Wl,--export=sq', 'r.c', '-o', 'r.wasm'],
+    'threads': ['-mcpu=generic+atomics+bulk_memory', '-pthread', '-O2', 'm.c', '-o', 't.wasm'],
+    'simd128, -fPIC': ['-mcpu=generic+simd128', '-fPIC', '-O2', 'm.c', '-o', 'p.wasm'],
+    'simd128, -O0': ['-mcpu=generic+simd128', '-O0', 'm.c', '-o', 'd.wasm'],
+    'simd128, the emulated libraries and fts': ['-mcpu=generic+simd128', '-O2', ...emulated.map((n) => `-D_WASI_EMULATED_${n.toUpperCase().replace('-', '_')}`), 'emulated.c', ...emulated.map((n) => `-lwasi-emulated-${n}`), '-o', 'emulated.wasm'],
+    'simd128, libdl': ['-mcpu=generic+simd128', '-O2', 'dl.c', '-ldl', '-o', 'dl.wasm'],
+    'simd128, setjmp with the __c_longjmp tag': [...sjlj, 'tag.s', '-lsetjmp', '-o', 'jump.wasm'],
+  };
+  for (const [name, args] of Object.entries(builds)) {
+    const t0 = Date.now();
+    const cc = zig(args);
+    if (cc.status !== 0) {
+      console.error(cc.stderr);
+      throw new Error(`host zig cc against the package's wasi-libc sources (${name}): rc ${cc.status}`);
+    }
+    console.log(`host zig ${v} built wasi-libc (${name}) from the package's sources and linked ${args.at(-1)} in ${Math.round((Date.now() - t0) / 1000)} s`);
   }
-  console.log(`host zig ${v} built wasi-libc (generic+simd128) from the package's sources and linked m.wasm in ${Math.round((Date.now() - t0) / 1000)} s`);
-  const mod = new WebAssembly.Module(readFileSync(join(work, 'm.wasm')));
-  const bad = WebAssembly.Module.imports(mod).filter((i) => i.module !== 'wasi_snapshot_preview1');
-  if (bad.length) throw new Error(`m.wasm imports ${JSON.stringify(bad)}`);
-  const run = spawnSync(process.execPath, ['--input-type=module', '-e', `
-    import { readFileSync } from 'node:fs';
-    import { WASI } from 'node:wasi';
-    const wasi = new WASI({ version: 'preview1', args: ['m', 'x'], returnOnExit: true });
-    const inst = new WebAssembly.Instance(new WebAssembly.Module(readFileSync(${JSON.stringify(join(work, 'm.wasm'))})), wasi.getImportObject());
-    process.exitCode = wasi.start(inst);
-  `], { encoding: 'utf8' });
-  if (run.status !== 0 || run.stdout !== 'simd128 libc 12 argc=2\n') throw new Error(`m.wasm under node:wasi: rc ${run.status} stdout ${JSON.stringify(run.stdout)} stderr ${run.stderr}`);
-  console.log(`m.wasm runs under node:wasi: ${run.stdout.trim()}`);
+  const untagged = zig([...sjlj, '-lsetjmp', '-o', 'untagged.wasm']);
+  if (untagged.status === 0 || !/undefined symbol: __c_longjmp/.test(untagged.stderr)) {
+    throw new Error(`setjmp without tag.s: rc ${untagged.status}, not an undefined __c_longjmp; if Zig brings the tag now, drop tag.s here and in cert/meta.json\n${untagged.stderr}`);
+  }
+  mkdirSync(join(work, 'tree/b'), { recursive: true });
+  writeFileSync(join(work, 'tree/a.txt'), 'hello\n');
+  writeFileSync(join(work, 'tree/b/c.txt'), 'c\n');
+  const programs = {
+    'm.wasm': 'simd128 libc 12 argc=2\n',
+    'emulated.wasm': 'mman hello 0\nsignal 1 User defined signal 1\ngetpid 1\nclocks 1 1\nfts 2 2 0\n',
+    'dl.wasm': 'dlopen 0 dlopen not implemented\n',
+    'jump.wasm': 'setjmp 4 2\n',
+  };
+  for (const [file, want] of Object.entries(programs)) {
+    const bad = WebAssembly.Module.imports(new WebAssembly.Module(readFileSync(join(work, file)))).filter((i) => i.module !== 'wasi_snapshot_preview1');
+    if (bad.length) throw new Error(`${file} imports ${JSON.stringify(bad)}`);
+    const run = spawnSync(process.execPath, ['--input-type=module', '-e', `
+      import { readFileSync } from 'node:fs';
+      import { WASI } from 'node:wasi';
+      const wasi = new WASI({ version: 'preview1', args: ['m', 'x'], preopens: { '.': '.' }, returnOnExit: true });
+      const inst = new WebAssembly.Instance(new WebAssembly.Module(readFileSync('${file}')), wasi.getImportObject());
+      process.exitCode = wasi.start(inst);
+    `], { cwd: work, encoding: 'utf8' });
+    if (run.status !== 0 || run.stdout !== want) throw new Error(`${file} under node:wasi: rc ${run.status} stdout ${JSON.stringify(run.stdout)} stderr ${run.stderr}`);
+    console.log(`${file} runs under node:wasi: ${run.stdout.trim().replaceAll('\n', ', ')}`);
+  }
 } finally {
   rmSync(work, { recursive: true, force: true });
 }

@@ -21,14 +21,9 @@ User and group names come from /etc/passwd and /etc/group, which uzers
 (Unix only, through libc) would read. WASI has no device numbers (devices
 show no size) or block counts (blocks are the size rounded up to 512).
 
-main() starts in the process's working directory (wasi-libc starts at /):
-PWD when it is the same directory as . (device and inode, as POSIX shells
-check PWD), otherwise the path found by walking .. up to the root, as
-getcwd(3) does. A parent can set a child's directory without rewriting PWD
-(Node's spawn with cwd); 0.23.5-1 took that stale PWD and listed the
-parent's directory. When the kernel preopened both / and ./ (preopenRoot),
-it then closes ./: wasi-libc resolves / to the last preopen with an empty
-prefix, which was ./, the working directory.
+The working directory needs no code here: eza.wasm links a wasi-libc whose
+getcwd names the real one, and which keeps / and ./ apart
+(scripts/wasi-libc-paths.sh).
 
 Signed-off-by: Lars Trieloff <lars@trieloff.net>
 ---
@@ -36,8 +31,7 @@ Signed-off-by: Lars Trieloff <lars@trieloff.net>
  src/fs/file.rs                        | 109 ++++--
  src/fs/filter.rs                      |   6 +-
  src/fs/mod.rs                         |   2 +
- src/fs/wasi.rs                        | 514 ++++++++++++++++++++++++++
- src/main.rs                           |   5 +
+ src/fs/wasi.rs                        | 404 ++++++++++++++++++++
  src/options/parser.rs                 |   4 +-
  src/output/file_name.rs               |  12 +-
  src/output/mod.rs                     |   3 +
@@ -48,7 +42,7 @@ Signed-off-by: Lars Trieloff <lars@trieloff.net>
  src/output/render/users.rs            |   3 +
  src/output/table.rs                   |  84 ++---
  src/theme/mod.rs                      |   8 +-
- 16 files changed, 702 insertions(+), 122 deletions(-)
+ 15 files changed, 587 insertions(+), 122 deletions(-)
  create mode 100644 src/fs/wasi.rs
 
 diff --git a/src/fs/fields.rs b/src/fs/fields.rs
@@ -517,10 +511,10 @@ index 4953409..2939c6e 100644
 +pub mod wasi;
 diff --git a/src/fs/wasi.rs b/src/fs/wasi.rs
 new file mode 100644
-index 0000000..4909aac
+index 0000000..0000001
 --- /dev/null
 +++ b/src/fs/wasi.rs
-@@ -0,0 +1,514 @@
+@@ -0,0 +1,404 @@
 +// SPDX-FileCopyrightText: 2026 ai-ecoverse/homescoop
 +// SPDX-License-Identifier: EUPL-1.2
 +//! slicc WASI preview1 (homescoop's wasi-eza).
@@ -573,15 +567,6 @@ index 0000000..4909aac
 +        len: usize,
 +        stat: *mut Filestat,
 +    ) -> i32;
-+    fn fd_prestat_get(fd: i32, out: *mut [u32; 2]) -> i32;
-+    fn fd_prestat_dir_name(fd: i32, path: *mut u8, len: usize) -> i32;
-+    fn fd_close(fd: i32) -> i32;
-+}
-+
-+unsafe extern "C" {
-+    /// wasi-libc: forget the preopens it has read; it reads them again on
-+    /// the next path lookup.
-+    fn __wasilibc_reset_preopens();
 +}
 +
 +#[link(wasm_import_module = "slicc")]
@@ -766,107 +751,6 @@ index 0000000..4909aac
 +    })
 +}
 +
-+/// Start in the process's working directory ([`working_directory`]).
-+///
-+/// The kernel starts a WASI process with wasi-libc's working directory at
-+/// `/` and preopens the real one twice: as `.`, and (with `"preopenRoot":
-+/// true`, after `/`) as `./`, so that relative paths, which wasi-libc makes
-+/// absolute from `/`, reach it. wasi-libc resolves an absolute path
-+/// through the longest preopen name that prefixes it, the last one on a
-+/// tie: `/` and `./` both have the empty prefix, so `eza /` listed the
-+/// working directory. Once wasi-libc is in it, relative paths don't need
-+/// `./`: close it, so `/` is the root.
-+pub fn start() {
-+    let Some(pwd) = working_directory() else {
-+        return;
-+    };
-+    let (mut root, mut twin) = (false, None);
-+    for fd in 3.. {
-+        let mut prestat = [0u32; 2];
-+        // SAFETY: `prestat` is live for the call.
-+        if unsafe { fd_prestat_get(fd, &raw mut prestat) } != 0 || prestat[0] != 0 {
-+            break;
-+        }
-+        let mut name = vec![0u8; prestat[1] as usize];
-+        // SAFETY: `name` has the length the kernel gave.
-+        if unsafe { fd_prestat_dir_name(fd, name.as_mut_ptr(), name.len()) } != 0 {
-+            break;
-+        }
-+        match name.as_slice() {
-+            b"/" => root = true,
-+            b"./" => twin = Some(fd),
-+            _ => {}
-+        }
-+    }
-+    if std::env::set_current_dir(&pwd).is_err() {
-+        return;
-+    }
-+    if let (true, Some(fd)) = (root, twin) {
-+        // SAFETY: the twin is a preopen of ours that nothing else holds.
-+        unsafe {
-+            fd_close(fd);
-+            __wasilibc_reset_preopens();
-+        }
-+        let _ = std::env::set_current_dir(&pwd);
-+    }
-+}
-+
-+/// The process's working directory, for wasi-libc's, which is always "/" at
-+/// start. Relative paths reach the real one (the kernel's `.` preopen), but
-+/// nothing gives its path. PWD names it only when it is the same directory
-+/// as `.` (device and inode), as POSIX shells check it: a parent can change
-+/// a child's directory without rewriting PWD, as Node's `spawn` with `cwd`
-+/// does. Otherwise the path is found as getcwd(3) finds it, by walking `..`
-+/// up to the root and looking for each directory in its parent. PWD=/ is
-+/// never taken: before the chdir, "/" can reach `.` too.
-+fn working_directory() -> Option<std::path::PathBuf> {
-+    use std::ffi::CString;
-+    use std::os::wasi::ffi::OsStrExt;
-+    use std::path::{Component, Path, PathBuf};
-+
-+    fn id(path: &Path) -> Option<(libc::dev_t, libc::ino_t)> {
-+        let path = CString::new(path.as_os_str().as_bytes()).ok()?;
-+        let mut st = std::mem::MaybeUninit::<libc::stat>::uninit();
-+        // SAFETY: `path` is NUL-terminated, and `st` is read only after
-+        // stat(2) has filled it.
-+        let st = unsafe {
-+            if libc::stat(path.as_ptr(), st.as_mut_ptr()) != 0 {
-+                return None;
-+            }
-+            st.assume_init()
-+        };
-+        Some((st.st_dev, st.st_ino))
-+    }
-+
-+    let here = id(Path::new("."))?;
-+    if let Some(pwd) = std::env::var_os("PWD").map(PathBuf::from) {
-+        let plain = pwd.is_absolute()
-+            && pwd.parent().is_some()
-+            && pwd
-+                .components()
-+                .all(|part| matches!(part, Component::RootDir | Component::Normal(_)));
-+        if plain && id(&pwd) == Some(here) {
-+            return Some(pwd);
-+        }
-+    }
-+    let (mut dir, mut at, mut names) = (PathBuf::from("."), here, Vec::new());
-+    loop {
-+        let parent = dir.join("..");
-+        let up = id(&parent)?;
-+        if up == at {
-+            break;
-+        }
-+        let name = std::fs::read_dir(&parent)
-+            .ok()?
-+            .flatten()
-+            .map(|entry| entry.file_name())
-+            .find(|name| id(&parent.join(name)) == Some(at))?;
-+        names.push(name);
-+        (dir, at) = (parent, up);
-+    }
-+    Some(names.iter().rev().fold(PathBuf::from("/"), |path, name| path.join(name)))
-+}
-+
 +/// A directory fd and a path for slicc_fs's `*at` calls, resolved as `std`
 +/// resolves the path: an absolute path ignores the fd (`AT_FDCWD`), a
 +/// relative one is looked up from the working directory, opened once.
@@ -1035,22 +919,6 @@ index 0000000..4909aac
 +        }
 +    }
 +}
-diff --git a/src/main.rs b/src/main.rs
-index 0620988..78f0cd3 100644
---- a/src/main.rs
-+++ b/src/main.rs
-@@ -41,6 +41,11 @@ fn main() {
-         libc::signal(libc::SIGPIPE, libc::SIG_DFL);
-     }
- 
-+    // slicc-kernel starts a WASI process at /; change into the real
-+    // working directory.
-+    #[cfg(target_os = "wasi")]
-+    fs::wasi::start();
-+
-     logger::configure(env::var_os(vars::EZA_DEBUG).or_else(|| env::var_os(vars::EXA_DEBUG)));
- 
-     let cli = get_command().get_matches();
 diff --git a/src/options/parser.rs b/src/options/parser.rs
 index 5e8ba7d..c6ab20f 100644
 --- a/src/options/parser.rs

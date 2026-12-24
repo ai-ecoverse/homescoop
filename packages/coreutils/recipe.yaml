@@ -9,6 +9,13 @@ summary: "GNU coreutils (single-binary) for slicc"
 source:
   url: "https://mirrors.kernel.org/gnu/coreutils/coreutils-{{version}}.tar.xz"
   sha256: "a480198559733e9b3da999e90543ac6f888a2caa544d8d664c5a1f17e528e210"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []
@@ -20,5 +27,6 @@ about:
     Port of slicc-emscripten/build-wasm-gnu.sh. Links slicc cli profile
     (spawn+exec+select+jobs, whole-archive) via build-gnu-cli.sh so
     env/nice/nohup beat libstubs execve.
-    9.12.0-8: rebuilt with scripts/emsdk-patches/libfs-symloop.patch, so a path
-    that needs 40 symlink follows resolves (homescoop#461).
+    Built with the patched emscripten 6.0.9 tree on emsdk 6.0.9's prebuilt
+    compilers (scripts/emscripten-6-env.sh), which resolves a path that needs
+    40 symlink follows (homescoop#461).

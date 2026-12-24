@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/py-scipy",
-  "version": "1.18.1-4",
-  "description": "SciPy 1.18.1 for slicc WASIX CPython 3.15 (cp315-wasix_wasm32 side modules, static OpenBLAS)",
+  "version": "1.18.1-5",
+  "description": "SciPy, algorithms for scientific computing in Python.",
   "license": "BSD-3-Clause",
   "repository": {
     "type": "git",

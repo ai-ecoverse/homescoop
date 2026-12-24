@@ -69,22 +69,12 @@ export default async function (ctx) {
   assert.equal(list.status, 0, list.out);
   assert.match(list.out, /hl\/b link to hl\/a/, 'the archive has a hard-link member');
 
-  const real = process.env.TAR_LINKAT === '1';
-  if (!real) {
-    const x = await sh('rm -rf /tmp/tl/x && mkdir /tmp/tl/x && cd /tmp/tl/x && tar -xf /tmp/tl/hl.tar; echo "rc=$?"; cat hl/a; ls hl');
-    assert.match(x.out, /tar: hl\/b: Cannot hard link to [‘']hl\/a[’']: Too many links/, `no linkat wrapper: EMLINK: ${x.out}`);
-    assert.match(x.out, /rc=2/, `tar -x exits 2: ${x.out}`);
-    assert.match(x.out, /hello\n/, 'the regular member is still extracted');
-    console.log("linkat: tar.wasm imports env.__syscall_linkat; no kernel wrapper: the hard-link member is EMLINK ('Too many links'), rc 2, the regular member extracted");
-    return;
-  }
-
   const m = await sh('mkdir -p /mnt/tl && mount -t tmpfs none /mnt/tl');
   assert.equal(m.status, 0, m.out);
   try {
     const x = await sh('cd /mnt/tl && mkdir x && cd x && tar -xf /tmp/tl/hl.tar; echo "rc=$?"; stat -c "%h %i" hl/a hl/b');
     const [rc, sa, sb] = x.out.split('\n');
-    assert.equal(rc, 'rc=0', `1.90.0: tar -x of a hard-link member into tmpfs: ${x.out}`);
+    assert.equal(rc, 'rc=0', `tar -x of a hard-link member into tmpfs: ${x.out}`);
     const [na, ia] = sa.split(' ');
     const [nb, ib] = sb.split(' ');
     assert.deepEqual([na, nb, ia === ib], ['2', '2', true], `hl/a and hl/b share the inode with nlink 2: ${x.out}`);
@@ -102,7 +92,7 @@ export default async function (ctx) {
     const root = await sh('rm -rf /tmp/tl/r && mkdir /tmp/tl/r && cd /tmp/tl/r && tar -xf /tmp/tl/hl.tar; echo "rc=$?"');
     assert.match(root.out, /Cannot hard link to [‘']hl\/a[’']: Too many links/, `the OPFS root has no hard links: ${root.out}`);
     assert.match(root.out, /rc=2/);
-    console.log('linkat (1.90.0): hard-link member extracts as a real link in tmpfs (nlink 2, same inode); tar -cf/-xf round trip keeps it; the OPFS root is EMLINK');
+    console.log('linkat: hard-link member extracts as a real link in tmpfs (nlink 2, same inode); tar -cf/-xf round trip keeps it; the OPFS root is EMLINK');
   } finally {
     await sh('umount /mnt/tl');
   }

@@ -8,7 +8,7 @@
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "checklist": [
@@ -16,20 +16,49 @@
     "getline from pipe",
     "print | cmd",
     "an unset variable passed twice to a built-in through an indirect call, @f(n), is 0 both times (5.4.2). 5.4.1-7 aborts on an assertion, rc 70 (negatives)",
+    "cert/traditional.mjs: with --traditional, an empty FS splits a record into its characters (5.4.2, homescoop#2815). 5.4.1-7 keeps the record as one field (negatives)",
     "/inet/tcp via the socket shim (clinet): realm-proxy round trip on 127.0.0.1:3128, tailnet name via the uplink, Connection refused, Name does not resolve (cert/inet.mjs)",
     "cert/extensions.mjs (5.4.1-5, homescoop#681): built --disable-extensions --disable-mpfr, as the README says; gawk -i inplace is rc 2 with \"cannot open source file `inplace'\" and leaves the file alone; -l filefuncs is rc 2 with \"cannot open shared library `filefuncs'\"; -M warns \"-M ignored: MPFR/GMP support not compiled in\"; the README's replacement (gawk … f > f.new && mv f.new f) doubles the file's numbers",
     "cert/users.mjs (users enforce, homescoop#1221): as cone (kernel.users.add), gawk writes nums (print > file), reads it, writes doubled and reads it back (getline < file) in ~, and both files are cone's; root reads its 0600 secret, cone's gawk '{ print }' secret is rc 2 with \"gawk: fatal: cannot open file `secret' for reading: Permission denied\"",
-    "cert/extensions.mjs (homescoop#1221): reads the installed /node_modules/@ai-ecoverse/wasm-gawk/README.md, whose list is filefuncs, ordchr, readdir, time and fork, and takes the -i inplace, shared-library and -M messages from its quotes; of gawk's 12 bundled extensions, each one the tarball ships as lib/gawk/<name>.so (none today) must work through its @load case (filefuncs stat(), ordchr ord/chr, readdir, time, -i inplace) and be off the README's list, and each one it doesn't ship gives @load rc 1 with \"gawk: cmd. line:1: error: cannot open shared library `<name>' for reading: No such file or directory\", as gawk 5.4.1 built --disable-extensions does natively; -M prints 2**70 as 1180591620717411303424"
+    "cert/extensions.mjs (homescoop#1221): reads the installed /node_modules/@ai-ecoverse/wasm-gawk/README.md, whose list is filefuncs, ordchr, readdir, time and fork, and takes the -i inplace, shared-library and -M messages from its quotes; of gawk's 12 bundled extensions, each one the tarball ships as lib/gawk/<name>.so (none today) must work through its @load case (filefuncs stat(), ordchr ord/chr, readdir, time, -i inplace) and be off the README's list, and each one it doesn't ship gives @load rc 1 with \"gawk: cmd. line:1: error: cannot open shared library `<name>' for reading: No such file or directory\", as gawk 5.4.1 built --disable-extensions does natively; -M prints 2**70 as 1180591620717411303424",
+    "cert/libc.mjs (5.4.2-2): the installed gawk.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); asort and asorti of 20,000 elements, PROCINFO[\"sorted_in\"], printf, strftime and mktime in UTC, and the math built-ins",
+    "cert/timezone.mjs (5.4.2-3): strftime and mktime follow TZ, for UTC, Asia/Tokyo, America/New_York and IST-5:30. 5.4.2-2 ignores TZ (NEGATIVE.md)"
   ],
   "patches": {
     "emscripten-no-fork-popen.patch": "system / getline pipe / print|cmd in cert/checklist.mjs (PIPES_SIMULATED + musl popen)"
   },
   "negatives": [
     {
+      "version": "5.4.2-2",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "/TZ='(UTC|Asia\\/Tokyo)': /",
+      "why": "5.4.2-2 has Emscripten's localtime(), which ignores TZ"
+    },
+    {
       "version": "5.4.1-7",
-      "specs": ["checklist.mjs"],
+      "specs": [
+        "checklist.mjs"
+      ],
       "expect": "/an unset variable passed twice through an indirect call: rc=70 [\\s\\S]*Assertion failed: r->valref > 0/",
       "why": "gawk 5.4.1 frees an unset variable passed through an indirect call"
+    },
+    {
+      "version": "5.4.1-7",
+      "specs": [
+        "traditional.mjs"
+      ],
+      "expect": "an empty FS with --traditional: '1 ",
+      "why": "gawk 5.4.1 ignores an empty FS in traditional mode"
+    },
+    {
+      "version": "5.4.2-1",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/gawk\\.wasm: .*current qsort 0 time/",
+      "why": "5.4.2-2 is built with a current Emscripten and libc"
     }
   ]
 }

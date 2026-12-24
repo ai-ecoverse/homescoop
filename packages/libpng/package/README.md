@@ -1,9 +1,20 @@
 # `@ai-ecoverse/wasm-libpng`
 
-**Name reservation stub** (v0.0.0). Real emscripten/WASM artifacts for
-**libpng 1.6.59** will ship from the [homescoop](https://github.com/ai-ecoverse/homescoop)
-ladder recipes.
+libpng **1.6.59** built for WebAssembly / emscripten, packaged by
+[homescoop](https://github.com/ai-ecoverse/homescoop).
 
-Upstream summary: libpng PNG library.
+| | |
+| --- | --- |
+| Upstream | [pnggroup/libpng](https://github.com/pnggroup/libpng) `v1.6.59` |
+| Recipe | [`packages/libpng`](https://github.com/ai-ecoverse/homescoop/tree/main/packages/libpng) |
+| Needs | [`@ai-ecoverse/wasm-zlib`](https://www.npmjs.com/package/@ai-ecoverse/wasm-zlib) to link |
 
-Do not depend on this version for binaries yet.
+## Contents
+
+- `lib/libpng16.a`, `lib/libpng.a` (the same archive under both names)
+- `include/png.h`, `pngconf.h`, `pnglibconf.h`
+- `lib/pkgconfig/libpng.pc`
+
+## License
+
+Homescoop packaging is Apache-2.0. Upstream remains under its own license.

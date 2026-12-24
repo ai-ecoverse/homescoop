@@ -655,3 +655,17 @@ The new rows guard 0001 and pass with 0.1.50-1 too: three Claude Code accounts i
 ### The heap
 
 cert/stress.mjs passes with 0.1.51-1: six rounds over the 600-page site end at exactly 80 MiB with 0 traps (8 to 17 s each), and the 1200-page run at 122 MiB with 0 traps.
+
+## 0.1.54-1: impeccable 0.1.54 (2026-12-23)
+
+- **The refresh:** 0001 is merged from engine-v0.1.51 onto engine-v0.1.54. Renovate's heads for 0.1.52 and 0.1.53 did not build: two new calls into the account crate, which this build leaves out. 0.1.54 has them too, and 0001 gates them.
+- **Negative:** the published 0.1.51-1 fails `cert/sidecar.mjs` at its first call: `Unknown command: "design-sidecar"`.
+
+## 0.1.54-1: /name and name are different files (slicc-kernel#2704, 2026-12-23)
+
+- **What was wrong:** wasi-libc and Rust's std drop the leading slash, so the published 0.1.51-1 opens the working directory's `x.html` for `/x.html`. `detect --fix --write /x.html` rewrites the working directory's page, and `generate-image --out /x.png` creates the image there; both report the name in `/`.
+- **The change:** impeccable.wasm links a wasi-libc with homescoop's path lookup (`scripts/wasi-libc-paths.sh`), whose getcwd names the real working directory, 0001 no longer looks for it, and the command has `"preopenRoot": true`.
+- **Negative:** 0.1.51-1 fails `cert/root-names.mjs` with 42 of 114 rows wrong (slicc-kernel 1.195.3, users enforced): 36 reads, 4 `--fix --write` and 2 `generate-image`. 0.1.54-1 passes all 114.
+- **The kernel floor:** `>=1.195.3`, the package's first, and the cert runs on it (1.134.3 before). Kernels before 1.30.0 ignore `"preopenRoot"`, and up to 1.94.4 they don't apply it to a wasm file started by its path. 1.195.3 is also the first kernel that asks for search permission on a folder before it follows `..` out of it. The live e2e tests run on it too (1.17.2 before).
+- **Not a negative:** `cert/cwd.mjs` passes on both versions; it guards the getcwd that replaces 0001's code.
+- **Names with `..`:** impeccable shortens them before it opens a file, so `/none/../x.css` is `/x.css`.

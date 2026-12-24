@@ -117,7 +117,7 @@ test("a program's own realpath wins: no object the default link always adds defi
 });
 
 const ARCHIVES = /for lib in \('libslicc_signals\.a', 'libslicc_select\.a', 'libslicc_libc_gaps\.a', 'libslicc_jobs\.a', 'libslicc_realpath\.a'\):\n {6}path = os\.path\.join\(slicc_lib, lib\)\n {6}if not linkable and os\.path\.isfile\(path\) and path not in linker_args:\n {8}linker_args\.append\(path\)\n/;
-const LIBC_OWN = ['clock_nanosleep', 'kill', 'nanosleep', 'poll', 'pselect', 'realpath', 'setegid', 'seteuid', 'setgid', 'setregid', 'setresgid', 'setresuid', 'setreuid', 'setuid', 'tcgetpgrp', 'tcsetpgrp'];
+const LIBC_OWN = ['clock_nanosleep', 'kill', 'nanosleep', 'pause', 'poll', 'pselect', 'realpath', 'select', 'setegid', 'seteuid', 'setgid', 'setregid', 'setresgid', 'setresuid', 'setreuid', 'setuid', 'tcgetpgrp', 'tcsetpgrp'];
 
 function defaultLink() {
   const link = execFileSync('tar', ['-xzOf', tgz, 'package/tools/link.py'], { encoding: 'utf8', maxBuffer: 1 << 26 });
@@ -153,12 +153,12 @@ test('-sMAIN_MODULE=1 and -sLINKABLE links take lib/slicc/linkable, which define
 });
 
 const OVERRIDE_ARCHIVES = {
-  'libslicc_signals.a': ['kill'],
-  'libslicc_select.a': ['poll', 'pselect'],
+  'libslicc_signals.a': ['kill', 'pause'],
+  'libslicc_select.a': ['poll', 'pselect', 'select'],
   'libslicc_libc_gaps.a': ['nanosleep', 'clock_nanosleep', 'setuid', 'setgid', 'seteuid', 'setegid', 'setreuid', 'setregid', 'setresuid', 'setresgid'],
 };
 
-test("a program's own kill, poll, pselect, nanosleep, clock_nanosleep and set*id win: no object the default link always adds defines a libc symbol the slicc defaults override, and each is one member of an override archive (homescoop#1724, #1743, package patch 0019)", () => {
+test("a program's own kill, pause, poll, pselect, select, nanosleep, clock_nanosleep and set*id win: no object the default link always adds defines a libc symbol the slicc defaults override, and each is one member of an override archive (homescoop#1724, #1743, package patch 0019)", () => {
   const { paths } = tarball();
   const { link, objs } = defaultLink();
   const always = objs.filter((o) => paths.includes(`package/lib/slicc/${o}`)).flatMap((o) => defines(execFileSync('tar', ['-xzOf', tgz, `package/lib/slicc/${o}`], { maxBuffer: 1 << 26 }), LIBC_OWN).map((s) => `${o} (${s})`));

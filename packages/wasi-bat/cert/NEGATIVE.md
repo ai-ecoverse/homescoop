@@ -14,23 +14,11 @@ wasi-libc drops the leading slash before it chooses a preopened folder, so `/nam
 | `BAT_CONFIG_PATH=/name bat --generate-config-file`, `BAT_CACHE_PATH=/name bat cache --build` | written into the working directory, reported as `/name` | written to `/`; for a user, an error and no file |
 | `BAT_CACHE_PATH=tmp/name bat cache --build` | written into `/tmp` | written into the working directory's `tmp` |
 
-### Old kernels
+### Kernels
 
-slicc-kernel 1.34.1 is the oldest kernel that can start this package, not a promise that it follows today's path or user rules. 1.195.3 is the earliest one that passes all controls. The controls on 0.27.0-1 (with and without `"preopenRoot": true`, which changes no row there) and on 0.27.0-2:
+The floor is slicc-kernel 1.195.3 since 0.27.0-3 (#2976): the first kernel on which `cert/root-names.mjs` has no wrong row. Older ones let a user leave a folder it may not search through `..` (slicc-kernel#1975), and before 1.95.0 `bat.wasm` started by its path doesn't get `"preopenRoot"`.
 
-| slicc-kernel | Rows | 0.27.0-1 wrong | 0.27.0-2 wrong | Right in 0.27.0-1, wrong in 0.27.0-2 |
-| --- | --- | --- | --- | --- |
-| 1.29.0 to 1.29.2 (below the floor) | 91 | 33 | 51 | **21** |
-| 1.30.0 to 1.34.1 | 91 | 33 | 21 | 0 |
-| 1.167.1, 1.195.2 | 180 | 36 | 6 | 0 |
-| 1.195.3, 1.208.0 | 180 | 30 | 0 | 0 |
-
-- **Why there is a floor:** kernels before 1.30.0 ignore `"preopenRoot"`. `bat /name` run from `/`, and names that leave a top-level folder through `..`, worked there in 0.27.0-1 and would fail with `Capabilities insufficient (os error 76)`.
-- **Known result on 1.34.1, not a pass:** the kernel drops `x/..` before it looks at `x`, so 21 rows through a symlink, a file or a missing folder read the wrong file. 0.27.0-1 gets them wrong too. **Five change from one wrong file to another:** `/file/../name` and `/missing/../name`, each in a nested and in a top-level folder (the root's now, the working directory's before), and `link/../name` in a nested folder (the working directory's now, the root's before). 1.34.1 has no users.
-- **Known result before 1.195.3, not a passed permission check:** a user may leave a folder it may not search through `..`, as in `/locked/../name` (slicc-kernel#1975): 6 rows on 1.167.1 and 1.195.2, the same in 0.27.0-1.
-- **Intended:** as root, a config or cache named `/name` is now written to `/`. For a user it is refused, and nothing is written elsewhere.
-
-In no row does a name go from Permission denied to readable.
+As root, a config or cache named `/name` is written to `/` since 0.27.0-2. For a user it is refused, and nothing is written elsewhere.
 
 ## 0.27.0-1
 

@@ -10,10 +10,6 @@ import { pythonSeries } from '../check-exact-pins.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PY = '@ai-ecoverse/wasix-python';
 const FLOOR = '3.15.0-8';
-const STALE = new Map([
-  ['py-cffi', '#2536'],
-  ['py-kiwisolver', '#2536'],
-]);
 
 export function pinGuard(script) {
   const lines = script.split('\n');
@@ -48,26 +44,46 @@ export function runGuard(guard, pin, pyver = FLOOR) {
   }
 }
 
+test('py-scipy/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-scipy'), 'py-scipy: no pin guard found in build.sh');
+});
+
 test('pinGuard finds the wasix-python pin check in the py-* build.sh files that have one', () => {
   const found = [...guarded().keys()];
-  for (const pkg of ['py-bcrypt', 'py-cryptography', 'py-pandas', ...STALE.keys()]) assert.ok(found.includes(pkg), `${pkg}: no pin guard found in build.sh`);
+  for (const pkg of ['py-bcrypt', 'py-cryptography', 'py-pandas']) assert.ok(found.includes(pkg), `${pkg}: no pin guard found in build.sh`);
   assert.equal(pinGuard('PYVER=1\necho hi\n'), null);
   assert.equal(pinGuard(`PIN="$(node -p "require('x').dependencies['${PY}']")"\necho no guard\n`), null);
   assert.ok(found.includes('py-numpy'), 'py-numpy: no pin guard found in build.sh (homescoop#2556)');
+});
+
+test('py-contourpy/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-contourpy'), 'py-contourpy: no pin guard found in build.sh');
 });
 
 test('py-matplotlib/build.sh checks its wasix-python pin with pythonSeries (homescoop#2556)', () => {
   assert.ok(guarded().has('py-matplotlib'), 'py-matplotlib: no pin guard found in build.sh');
 });
 
+test('py-pynacl/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-pynacl'), 'py-pynacl: no pin guard found in build.sh');
+});
+
+test('py-pillow/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-pillow'), 'py-pillow: no pin guard found in build.sh');
+});
+
+test('py-kiwisolver/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-kiwisolver'), 'py-kiwisolver: no pin guard found in build.sh');
+});
+
+test('py-cffi/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-cffi'), 'py-cffi: no pin guard found in build.sh');
+});
+
 test('a build.sh pin guard takes the series range package.json declares (homescoop#1939), and nothing else', () => {
   const series = pythonSeries(FLOOR);
   for (const [pkg, guard] of guarded()) {
     const ok = runGuard(guard, series);
-    if (STALE.has(pkg)) {
-      assert.notEqual(ok.status, 0, `${pkg} now takes pythonSeries('${FLOOR}'): drop it from STALE (${STALE.get(pkg)}) in scripts/test/build-python-pin.test.mjs`);
-      continue;
-    }
     assert.equal(ok.status, 0, `${pkg}/build.sh refuses pythonSeries('${FLOOR}'): ${ok.stderr}`);
     for (const [pin, pyver] of [
       [`>=${FLOOR} <3.15.1`, FLOOR],

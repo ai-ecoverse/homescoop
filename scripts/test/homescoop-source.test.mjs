@@ -119,7 +119,7 @@ const fastlyPkg = (version, upstream, source) => `{
 function fixture({ recipe: recipeText, pkg }) {
   const dir = mkdtempSync(join(tmpdir(), 'homescoop-source-'));
   mkdirSync(join(dir, 'scripts'));
-  for (const f of ['sync-package-version.mjs', 'read-recipe.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json', 'check-package-meta.mjs', 'shim-notice.mjs']) {
+  for (const f of ['sync-package-version.mjs', 'read-recipe.mjs', 'upstream-version-text.mjs', 'npm-tag.mjs', 'package-meta-versions.json', 'check-package-meta.mjs', 'check-exact-pins.mjs', 'shim-notice.mjs']) {
     copyFileSync(join(scripts, f), join(dir, 'scripts', f));
   }
   const pkgDir = join(dir, 'packages', 'wasi-fastly', 'package');

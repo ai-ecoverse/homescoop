@@ -395,3 +395,7 @@ The specs and the build step are wasm-imagemagick's (see its NEGATIVE.md): build
 - **#1383, the libheif plugin directory.** The 7.1.2-34-9.3 checklist row said the build used wasm-libheif's `PLUGIN_DIRECTORY /usr/local/lib/libheif` (homescoop#970). `bin/magick.wasm` names no plugin directory at all, and `wasm-check.mjs` asserts that (no `/lib/libheif` string, no `LIBHEIF_PLUGIN_PATH`) since 7.1.2-34-9.7, so the claim is dropped from that row.
 - **#1383, the #1608 private-file rows.** kim's own 0600 file in root's 0755 /tmp/rd, the two-frame GIF on that path, and a mogrify that mixes a refused file with writable ones are in `mogrify-users.mjs` since 7.1.2-34-9.7 (its NEGATIVE: 9.6 refused kp.png and skipped x.png).
 - **`atomic-write.mjs`, no encoder.** With libheif, `mogrify -format heic p.png` and `-format avif` over an existing file behave as dng and xcf do: rc 0 with `no encode delegate for this image format 'HEIC'` as a warning, the existing p.heic left at 0 bytes, and the image in `heic:p.heic-xxxxxxxx~`. With no p.heic yet, it writes PNG bytes under the name. The published 7.1.2-38-1 behaves the same; upstream's mogrify does it for every format without an encoder (the native 7.1.2-38 run in wasm-imagemagick's NEGATIVE.md).
+
+## 7.1.2-38-3: OpenJPEG with the fixes no release has (2026-12-23)
+
+As wasm-imagemagick (see its NEGATIVE.md): the last row of `delegates.mjs` fails on the published 7.1.2-38-2, which links wasm-openjpeg 2.5.4-1.

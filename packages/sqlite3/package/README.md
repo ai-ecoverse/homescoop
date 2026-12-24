@@ -9,6 +9,13 @@ pnpm add -g @ai-ecoverse/wasm-sqlite3
 sqlite3 :memory: "SELECT sqlite_version();"
 ```
 
+Since 3.55.0-3 the `'localtime'` and `'utc'` modifiers follow `TZ`. Older versions
+use the browser's zone.
+
+```bash
+TZ=Asia/Tokyo sqlite3 :memory: "select datetime('now', 'localtime')"
+```
+
 Built without WAL (`SQLITE_OMIT_WAL`): there is no shared memory in the
 wasm realm. `PRAGMA journal_mode=WAL` keeps the rollback journal and
 answers `delete`, so databases that ask for WAL keep working. Up to

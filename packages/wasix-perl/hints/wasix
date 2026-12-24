@@ -120,8 +120,8 @@ d_clock_nanosleep='define'
 d_clock='define'
 d_gettimeod='define'
 
-# No /proc/self/exe, no crypt
-d_procselfexe='undef'
+d_procselfexe='define'
+procselfexe='"/proc/self/exe"'
 d_crypt='undef'
 
 # Locale — incomplete on wasix; keep off (NO_LOCALE in Accflags)
@@ -402,7 +402,6 @@ d_pwage='undef'
 i_shadow='undef'
 d_getspent='undef'
 d_portable='undef'
-d_procselfexe='undef'
 d_pseudofork='undef'
 d_site='undef'
 d_socks5_init='undef'
@@ -410,14 +409,23 @@ d_suidsafe='undef'
 
 libswanted='m pthread wasi-emulated-getpid wasi-emulated-process-clocks wasi-emulated-mman'
 
-# Site lib for CPAN (baked into @INC — avoid fragile PERL5LIB+HOME)
-sitelib='/usr/lib/perl5/site_perl/5.42.0'
-sitearch='/usr/lib/perl5/site_perl/5.42.0/wasm32-wasix'
-sitelibexp='/usr/lib/perl5/site_perl/5.42.0'
-sitearchexp='/usr/lib/perl5/site_perl/5.42.0/wasm32-wasix'
-# Also allow ~/.local/share/perl5 via installsitelib path users can mkdir
-installsitelib='/usr/lib/perl5/site_perl/5.42.0'
-installsitearch='/usr/lib/perl5/site_perl/5.42.0/wasm32-wasix'
+userelocatableinc='define'
+privlib='.../../lib/perl5'
+archlib='.../../lib/perl5/wasm32-wasix'
+privlibexp='.../../lib/perl5'
+archlibexp='.../../lib/perl5/wasm32-wasix'
+installprivlib='/usr/lib/perl5'
+installarchlib='/usr/lib/perl5/wasm32-wasix'
+sitelib_stem='/usr/lib/perl5/site_perl'
+sitelib='/usr/lib/perl5/site_perl/@VERSION@'
+sitearch='/usr/lib/perl5/site_perl/@VERSION@/wasm32-wasix'
+sitelibexp='/usr/lib/perl5/site_perl/@VERSION@'
+sitearchexp='/usr/lib/perl5/site_perl/@VERSION@/wasm32-wasix'
+installsitelib='/usr/lib/perl5/site_perl/@VERSION@'
+installsitearch='/usr/lib/perl5/site_perl/@VERSION@/wasm32-wasix'
+d_inc_version_list='define'
+inc_version_list='5.42.3/wasm32-wasix 5.42.3 5.42.0/wasm32-wasix 5.42.0'
+inc_version_list_init='"5.42.3/wasm32-wasix","5.42.3","5.42.0/wasm32-wasix","5.42.0",0'
 
 # WASM32 sizes (match wasi-sdk / wasix)
 charsize='1'

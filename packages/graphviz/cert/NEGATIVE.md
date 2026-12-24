@@ -31,3 +31,14 @@ The checklist's last case (a PostScript usershape in the `-Tps` output) runs tha
 The checklist asserts the layout itself, not only that dot exits 0: the node and edge counts of
 the JSON and the SVG, left to right under `rankdir=LR`, every engine's `plain` output, and dot's
 own messages for a syntax error and an unknown format.
+
+## 16.1.3-2: upstream's fixes in the ranking (2026-12-23)
+
+`cert/diagrams.mjs` draws three normal diagrams and passes on 16.1.3-1 up to its last row, which
+looks for a message in `dot.wasm` that came with the fixes. Both fixes are in one patch file, and
+the build stops if it doesn't apply, so this row stands for both. The cert job runs the spec on the
+published 16.1.3-1 and expects that row to fail (`negatives` in `meta.json`).
+
+## 16.1.3-3: a current Emscripten and libc (2026-12-23)
+
+dot is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 16.1.3-2, which fails with `musl-qsort: FAIL bin/dot.wasm: … current qsort 0 time(s), want 1`. Every layout is the same on both: 2,338 runs over upstream's graphs, compared byte for byte.

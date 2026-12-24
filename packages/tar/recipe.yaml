@@ -9,6 +9,13 @@ summary: "GNU tar for slicc"
 source:
   url: "https://mirrors.kernel.org/gnu/tar/tar-{{version}}.tar.xz"
   sha256: "4d62ff37342ec7aed748535323930c7cf94acf71c3591882b26a7ea50f3edc16"
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []
@@ -19,3 +26,6 @@ about:
   notes: |
     Links slicc fork profile (ASYNCIFY) so tar -z/-j/-J can fork gzip/bzip2/xz.
     Force-links spawn/exec/wait4 (homescoop_slicc_keep_spawn) so waitpid works.
+    1.35.0-10 takes upstream's fix for CVE-2026-5704, so that tar -t lists
+    what tar -x writes. No release has it: the last one, 1.35, is from 2023.
+    CVE-2026-5704.patch is Red Hat's backport and names the commits.

@@ -87,10 +87,8 @@ esac
 PYTHONPATH="$HOSTCFFI" "$HOSTPY" -c 'import cffi, _cffi_backend; assert cffi.__version__ == "2.1.1", cffi.__version__; cffi.FFI()'
 
 # --- WASIX toolchain: wasixcc on the sysroot python.wasm uses, then Rust -----
-# wasix-sysroot -40, as wasix-python 3.15.0-5 and later (its scrt1.o is the
-# only part linked in; libc comes from python.wasm at dlopen).
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-40
-export HOMESCOOP_WASIX_SYSROOT_SHA=9960846c81c78d40a8dfdd58009e66d5ad671a6469947517661b486a4a3d3336
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
+export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 unset CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS LIBS
 homescoop_rust_pyext_toolchain "$B/rust"
@@ -168,7 +166,7 @@ DI="$SITE/cryptography-$VERSION.dist-info"
 mkdir -p "$DI/licenses"
 cp "$SRC/PKG-INFO" "$DI/METADATA"
 cp "$SRC/LICENSE" "$SRC/LICENSE.APACHE" "$SRC/LICENSE.BSD" "$DI/licenses/"
-printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-cryptography/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasix_wasm32\n\n' >"$DI/WHEEL"
+printf 'Wheel-Version: 1.0\nGenerator: homescoop (packages/py-cryptography/build.sh)\nRoot-Is-Purelib: false\nTag: cp315-cp315-wasi_0_0_0_wasm32\n\n' >"$DI/WHEEL"
 printf 'cryptography\n' >"$DI/top_level.txt"
 "$HOSTPY" - "$SITE" "cryptography-$VERSION.dist-info" <<'PY'
 import base64, hashlib, os, sys

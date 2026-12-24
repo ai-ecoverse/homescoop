@@ -14,18 +14,20 @@ biomejs/biome 2.6.11 for `wasm32-wasip1-threads`, with the toolchain Biome
 pins. `@biomejs/wasm-web` is a library for a JavaScript host, not a CLI, and
 Biome publishes no WASI build.
 
-One patch (`0001-wasi-cli.patch` in the recipe):
+What differs from native Biome (`0001-wasi-cli.patch` in the recipe):
 
 - There is no Biome daemon or language server: they need sockets and child
   processes. `start`, `lsp-proxy` and `--use-server` refuse with a message.
 - `--watch` needs file system events and refuses with a message.
 - `biome upgrade` is not available; upgrade the package instead.
-- Biome works in the process's working directory, so relative paths and
-  `extends` (shared configs such as `@ai-ecoverse/slicc-shared-web/biome`
-  from the project's `node_modules`) resolve from it. `PWD` names it only
-  when it is that directory; a stale one, as Node's `spawn` with `cwd`
-  leaves it, is ignored.
 - The cache directory is `$TMPDIR` or `/tmp` (WASI has no temp dir).
+
+Biome works in the process's working directory, so relative paths and
+`extends` (shared configs such as `@ai-ecoverse/slicc-shared-web/biome`
+from the project's `node_modules`) resolve from it. `PWD` names it only
+when it is that directory; a stale one, as Node's `spawn` with `cwd`
+leaves it, is ignored. Biome also reads a `/biome.json`, as in any parent
+folder, and skips one you may not read without a message.
 
 Certified: `check`, `ci`, `format` (files and stdin) and `lint`, including
 type-aware rules across files, `.gitignore`, and configuration errors.

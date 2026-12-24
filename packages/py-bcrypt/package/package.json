@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/py-bcrypt",
-  "version": "5.1.0-1",
+  "version": "5.1.0-2",
   "description": "bcrypt, modern password hashing for Python (used by paramiko).",
   "license": "Apache-2.0",
   "repository": {

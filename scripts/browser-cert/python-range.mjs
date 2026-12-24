@@ -11,23 +11,24 @@ import { peerTarball } from '../peer-tarball.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const TOP = `node_modules/${PYTHON}`;
 
-export function lockErrors(lock, python) {
+export function lockErrors(lock, version, dep = PYTHON) {
   const errors = [];
   const pkgs = lock?.packages || {};
-  const top = pkgs[TOP]?.version;
-  if (top !== python) errors.push(`${TOP} is ${top ?? 'missing'}, not ${python}`);
+  const at = `node_modules/${dep}`;
+  const top = pkgs[at]?.version;
+  if (top !== version) errors.push(`${at} is ${top ?? 'missing'}, not ${version}`);
   for (const [path, entry] of Object.entries(pkgs)) {
-    if (path !== TOP && path.endsWith(`/${TOP}`)) errors.push(`a second python: ${path} ${entry.version}`);
+    if (path !== at && path.endsWith(`/${at}`)) errors.push(`a second ${dep.split('-').pop()}: ${path} ${entry.version}`);
   }
   return errors;
 }
 
-export function newestFrom(meta) {
-  const pin = (meta.needsInstall || []).find((n) => typeof n === 'string' && n.startsWith(`${PYTHON}@`));
-  return pin ? pin.slice(PYTHON.length + 1) : null;
+export function newestFrom(meta, dep = PYTHON) {
+  const pin = (meta.needsInstall || []).find((n) => typeof n === 'string' && n.startsWith(`${dep}@`));
+  return pin ? pin.slice(dep.length + 1) : null;
 }
 
-function sh(cmd, args, opts = {}) {
+export function sh(cmd, args, opts = {}) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', ...opts });
   if (r.status !== 0) throw new Error(`${cmd} ${args.join(' ')}: exit ${r.status ?? r.signal}\n${r.stderr || ''}${r.stdout || ''}`);
   return r.stdout;
@@ -47,33 +48,64 @@ export function seriesProbes(spec) {
   return [...new Set([`${x}.${y}.${z + 1}-1`, `${s.last}-1`])];
 }
 
-export function fakePython(version, work) {
-  const dir = mkdtempSync(join(work, 'fake-python-'));
+export function fakePython(version, work, dep = PYTHON) {
+  const dir = mkdtempSync(join(work, 'fake-'));
   mkdirSync(join(dir, 'package'));
-  writeFileSync(join(dir, 'package', 'package.json'), `${JSON.stringify({ name: PYTHON, version, license: 'PSF-2.0' })}\n`);
-  const tgz = join(work, `wasix-python-${version}-${dir.slice(-6)}.tgz`);
+  writeFileSync(join(dir, 'package', 'package.json'), `${JSON.stringify({ name: dep, version })}\n`);
+  const tgz = join(work, `${dep.split('/')[1]}-${version}-${dir.slice(-6)}.tgz`);
   sh('tar', ['czf', tgz, '-C', dir, 'package']);
   rmSync(dir, { recursive: true, force: true });
   return tgz;
 }
 
-export function lockFor(tgz, python, work, peers = [], extra = []) {
+export function lockFor(tgz, version, work, peers = [], extra = [], dep = PYTHON) {
   const dir = mkdtempSync(join(work, 'lock-'));
   writeFileSync(join(dir, 'package.json'), '{"name":"python-range-probe","private":true}\n');
-  const want = python.endsWith('.tgz') ? python : `${PYTHON}@${python}`;
+  const want = version.endsWith('.tgz') ? version : `${dep}@${version}`;
   sh('npm', ['install', '--package-lock-only', '--ignore-scripts', '--no-audit', '--no-fund', '--silent', ...extra, tgz, ...peers, want], { cwd: dir });
   const lock = JSON.parse(readFileSync(join(dir, 'package-lock.json'), 'utf8'));
   rmSync(dir, { recursive: true, force: true });
   return lock;
 }
 
-function nestedIn(nm) {
+function nestedIn(nm, dep) {
   const scope = join(nm, '@ai-ecoverse');
   if (!existsSync(scope)) return [];
   return readdirSync(scope)
-    .map((p) => join(scope, p, 'node_modules', PYTHON, 'package.json'))
+    .map((p) => join(scope, p, 'node_modules', dep, 'package.json'))
     .filter((f) => existsSync(f))
     .map((f) => `${f.slice(nm.length + 1, -'/package.json'.length)} ${JSON.parse(readFileSync(f, 'utf8')).version}`);
+}
+
+export function specsOnFloor({ gate, pkg, tgz, work, dep, floor, newest }) {
+  const prefix = join(work, 'floor');
+  console.log(`::group::${gate}: cert harness for ${pkg} (scripts/cert-review/harness.sh)`);
+  const h = spawnSync('bash', ['scripts/cert-review/harness.sh', pkg, prefix], { cwd: root, stdio: 'inherit' });
+  console.log('::endgroup::');
+  if (h.status !== 0) {
+    console.error(`::error::${pkg}: the cert harness didn't install (${h.status ?? h.signal})`);
+    return 1;
+  }
+  sh('npm', ['install', '--prefix', prefix, '--no-fund', '--no-audit', '--silent', `${dep}@${floor}`]);
+  const nm = join(prefix, 'node_modules');
+  const got = JSON.parse(readFileSync(join(nm, dep, 'package.json'), 'utf8')).version;
+  const nested = nestedIn(nm, dep).filter((n) => !n.endsWith(` ${floor}`));
+  if (got !== floor || nested.length) {
+    console.error(`::error::${pkg}: the floor harness has ${dep} ${got}${nested.length ? ` and nested ${nested.join(', ')}` : ''}; every package must resolve to ${floor}`);
+    return 1;
+  }
+  console.log(`${gate}: ${pkg}'s specs on the floor, ${dep}@${floor}`);
+  const r = spawnSync('node', ['scripts/browser-cert/run.mjs', '--package', pkg, '--tarball', tgz], {
+    cwd: root,
+    stdio: 'inherit',
+    env: { ...process.env, HOMESCOOP_CERT_NODE_MODULES: nm },
+  });
+  if (r.status !== 0) {
+    console.error(`::error::${pkg}: the specs fail on ${dep}@${floor} (${r.status ?? r.signal})`);
+    return r.status || 1;
+  }
+  console.log(`${gate}: ok, ${pkg}'s specs pass on ${dep}@${floor} and (the PR run's browser cert) ${newest}`);
+  return 0;
 }
 
 function main(argv) {
@@ -131,34 +163,7 @@ function main(argv) {
     }
     if (failed || argv.includes('--lock-only')) return failed ? 1 : 0;
 
-    const prefix = join(work, 'floor');
-    console.log(`::group::python-range: cert harness for ${pkg} (scripts/cert-review/harness.sh)`);
-    const h = spawnSync('bash', ['scripts/cert-review/harness.sh', pkg, prefix], { cwd: root, stdio: 'inherit' });
-    console.log('::endgroup::');
-    if (h.status !== 0) {
-      console.error(`::error::${pkg}: the cert harness didn't install (${h.status ?? h.signal})`);
-      return 1;
-    }
-    sh('npm', ['install', '--prefix', prefix, '--no-fund', '--no-audit', '--silent', `${PYTHON}@${range.floor}`]);
-    const nm = join(prefix, 'node_modules');
-    const got = JSON.parse(readFileSync(join(nm, PYTHON, 'package.json'), 'utf8')).version;
-    const nested = nestedIn(nm).filter((n) => !n.endsWith(` ${range.floor}`));
-    if (got !== range.floor || nested.length) {
-      console.error(`::error::${pkg}: the floor harness has ${PYTHON} ${got}${nested.length ? ` and nested ${nested.join(', ')}` : ''}; every py-* must resolve to ${range.floor}`);
-      return 1;
-    }
-    console.log(`python-range: ${pkg}'s specs on the floor python, ${PYTHON}@${range.floor}`);
-    const r = spawnSync('node', ['scripts/browser-cert/run.mjs', '--package', pkg, '--tarball', tgz], {
-      cwd: root,
-      stdio: 'inherit',
-      env: { ...process.env, HOMESCOOP_CERT_NODE_MODULES: nm },
-    });
-    if (r.status !== 0) {
-      console.error(`::error::${pkg}: the specs fail on ${PYTHON}@${range.floor} (${r.status ?? r.signal})`);
-      return r.status || 1;
-    }
-    console.log(`python-range: ok, ${pkg}'s specs pass on ${PYTHON}@${range.floor} and (the PR run's browser cert) ${newest}`);
-    return 0;
+    return specsOnFloor({ gate: 'python-range', pkg, tgz, work, dep: PYTHON, floor: range.floor, newest });
   } finally {
     if (!argv.includes('--keep')) rmSync(work, { recursive: true, force: true });
   }

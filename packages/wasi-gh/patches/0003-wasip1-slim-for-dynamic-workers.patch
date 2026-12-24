@@ -49,7 +49,7 @@ diff --git a/pkg/cmd/release/shared/attestation.go b/pkg/cmd/release/shared/atte
 diff --git a/pkg/cmd/root/root.go b/pkg/cmd/root/root.go
 --- a/pkg/cmd/root/root.go
 +++ b/pkg/cmd/root/root.go
-@@ -13,14 +13,11 @@
+@@ -13,15 +13,12 @@
  	aliasCmd "github.com/cli/cli/v2/pkg/cmd/alias"
  	"github.com/cli/cli/v2/pkg/cmd/alias/shared"
  	apiCmd "github.com/cli/cli/v2/pkg/cmd/api"
@@ -62,6 +62,7 @@ diff --git a/pkg/cmd/root/root.go b/pkg/cmd/root/root.go
  	configCmd "github.com/cli/cli/v2/pkg/cmd/config"
 -	copilotCmd "github.com/cli/cli/v2/pkg/cmd/copilot"
  	discussionCmd "github.com/cli/cli/v2/pkg/cmd/discussion"
+ 	eventCmd "github.com/cli/cli/v2/pkg/cmd/event"
  	extensionCmd "github.com/cli/cli/v2/pkg/cmd/extension"
  	"github.com/cli/cli/v2/pkg/cmd/factory"
 @@ -31,7 +28,6 @@
@@ -83,7 +84,7 @@ diff --git a/pkg/cmd/root/root.go b/pkg/cmd/root/root.go
 @@ -137,7 +132,6 @@
  	cmd.AddCommand(actionsCmd.NewCmdActions(f))
  	cmd.AddCommand(aliasCmd.NewCmdAlias(f))
- 	cmd.AddCommand(authCmd.NewCmdAuth(f))
+ 	cmd.AddCommand(authCmd.NewCmdAuth(f, telemetry))
 -	cmd.AddCommand(attestationCmd.NewCmdAttestation(f))
  	cmd.AddCommand(configCmd.NewCmdConfig(f))
  	cmd.AddCommand(gistCmd.NewCmdGist(f))

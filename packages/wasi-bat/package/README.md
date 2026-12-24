@@ -15,7 +15,7 @@ cmd | bat                    # piped output is printed as is, as by cat
 ```
 
 `bin/bat.wasm` is bat 0.27.0 from its crates.io release, built by homescoop
-for `wasm32-wasip1` with Rust 1.99.1 and upstream's default features except
+for `wasm32-wasip1` with upstream's default features except
 Git. Regular expressions run on Oniguruma, as in upstream's release builds,
 and bat's own syntax regression tests (207 files) give the same bytes as
 upstream's expected output.
@@ -34,8 +34,7 @@ Differences from bat on Linux:
   directory (os error 44)", "Permission denied (os error 2)".
 
 The terminal width comes from slicc-kernel's `slicc_tty.winsize`, so bat's
-grid and wrapping fit the terminal. Kernels before 1.48.0 don't have it;
-bat runs there too, at 80 columns (or `--terminal-width`). The config file, custom themes and
+grid and wrapping fit the terminal. The config file, custom themes and
 syntaxes live under `$HOME`, as on Linux: `~/.config/bat` and
 `~/.cache/bat`. With custom themes or syntaxes and no cache yet, bat builds
 the cache on its first run; after a later change, run `bat cache --build`.
