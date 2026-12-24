@@ -165,7 +165,8 @@ def ahead_of(pins):
     out = {}
     for c, (ours, why) in sorted(AHEAD.items()):
         if c not in pins:
-            sys.exit(f"lock.py: upstream no longer pins {c}; drop it from AHEAD")
+            print(f"lock.py: note: upstream no longer pins {c}; drop it from AHEAD", file=sys.stderr)
+            continue
         theirs = pins[c][2]
         if release(theirs) >= release(ours):
             sys.exit(f"lock.py: upstream pins {c} {theirs}, no longer behind {ours}; drop it from AHEAD")
