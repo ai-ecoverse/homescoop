@@ -67,6 +67,18 @@ date. This release changes no bytes of `html2markdown.wasm`:
   The error comes from the kernel, not from `html2markdown.wasm`, so this
   row tightens the spec rather than fixing the package.
 
+## 2.5.3-1: golang.org/x/net v0.65.0 (2026-12-24)
+
+2.5.2-3 links golang.org/x/net v0.55.0, before the fixes of CVE-2026-78661 and
+CVE-2026-97045 (both in v0.62.0). Upstream's 2.5.3 moves it to v0.65.0 and
+changes no code of the converter.
+
+- **Negative:** `notices.mjs` reads the module versions out of
+  `html2markdown.wasm`. CI runs it on the published 2.5.2-3, where it fails
+  with `html2markdown.wasm links golang.org/x/net v0.55.0, older than v0.64.0`.
+- **Same Markdown:** the goldens in `test/fixtures` are the ones of 2.5.2.
+  `build.sh` and `checklist.mjs` compare 2.5.3 with them byte for byte.
+
 ## Wrong-output cases (in-spec)
 
 Every conversion in `cert/checklist.mjs` and `cert/users.mjs` is compared
