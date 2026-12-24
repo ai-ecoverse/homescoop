@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { LONG_AGO, REGISTRY, responder } from '../../wasi-pnpm/cert/lib/registry.mjs';
-import { accounts, PREVIOUS, shell, versions } from './lib/versions.mjs';
+import { accounts, FILES, PREVIOUS, shell, versions } from './lib/versions.mjs';
 
 const TEXT = 'for me';
 const gpg = (pw = '') => `gpg --batch --yes --no-tty --trust-model always --pinentry-mode loopback --passphrase "${pw}"`;
@@ -29,7 +29,9 @@ export default async function ownInstall(ctx) {
   const { assert, npmName, run, serve } = ctx;
   const releases = [];
   for (const previous of PREVIOUS) releases.push({ previous, ...(await versions(ctx, previous)) });
-  const [{ files, now, upstream }] = releases;
+  const [{ now, upstream }] = releases;
+  const files = new Map();
+  for (const f of FILES) files.set(f, await ctx.readBytes(`/node_modules/${npmName}/${f}`));
   const manifest = JSON.parse(files.get('package.json').toString('utf8'));
   const tgz = pack(files);
   await serve(responder({

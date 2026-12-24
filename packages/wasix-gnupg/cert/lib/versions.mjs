@@ -9,7 +9,7 @@ const INTEGRITY = {
   '2.5.25-1': 'sha512-WcSnIGOskVZWeciYURTIaoBPtsmWKpR/vWFq0dXZy7JqcsjHsCQ8phQ5UOp5TnFpfkfBTg9jAfkbItrg52UUbQ==',
 };
 export const PREVIOUS = Object.keys(INTEGRITY);
-const FILES = ['gpg', 'gpgv', 'gpg-agent', 'gpgconf', 'gpg-connect-agent'].map((n) => `bin/${n}.wasm`).concat('package.json');
+export const FILES = ['gpg', 'gpgv', 'gpg-agent', 'gpgconf', 'gpg-connect-agent'].map((n) => `bin/${n}.wasm`).concat('package.json');
 const digest = (hash, encoding, bytes) => createHash(hash).update(bytes).digest(encoding);
 
 function published(npmName, version) {
@@ -26,31 +26,33 @@ function published(npmName, version) {
   }
 }
 
-export async function versions({ run, write, readBytes, assert, npmName }, version = '2.4.9-18') {
+export async function versions({ run, write, read, assert, npmName }, version = '2.4.9-18') {
   const dir = `/node_modules/${npmName}`;
-  const now = new Map();
-  for (const f of FILES) {
-    const bytes = await readBytes(`${dir}/${f}`);
-    assert.ok(bytes, `${dir}/${f} is installed`);
-    now.set(f, bytes);
-  }
-  const old = published(npmName, version);
   const sys = async (...argv) => {
-    const r = await run(argv, { cwd: '/tmp' });
+    const r = await run(argv, { cwd: '/' });
     assert.equal(r.status, 0, `${argv.join(' ')}: rc ${r.status} ${r.stdout}${r.stderr}`);
     return r.stdout;
   };
-  const install = async (files) => {
-    for (const [f, bytes] of files) {
-      const staged = `${dir}/${f}.update`;
-      await write(staged, bytes);
-      await sys('chmod', f === 'package.json' ? '644' : '755', staged);
-      await sys('mv', '-f', staged, `${dir}/${f}`);
-      assert.equal((await sys('sha256sum', `${dir}/${f}`)).split(/\s/)[0], digest('sha256', 'hex', bytes), `${f} updated in place`);
+  const sums = async (from) => (await sys('sha256sum', ...FILES.map((f) => `${from}/${f}`))).trim().split('\n').map((l) => l.split(/\s/)[0]);
+  const staged = { old: `/gnupg-cert/${version}`, now: '/gnupg-cert/now' };
+  const old = published(npmName, version);
+  const want = { old: FILES.map((f) => digest('sha256', 'hex', old.get(f))), now: await sums(dir) };
+  await sys('mkdir', '-p', `${staged.old}/bin`, `${staged.now}/bin`);
+  if ((await run(['test', '-e', `${staged.old}/package.json`], { cwd: '/' })).status) {
+    for (const [f, bytes] of old) await write(`${staged.old}/${f}`, bytes);
+  }
+  for (const f of FILES) await sys('cp', `${dir}/${f}`, `${staged.now}/${f}`);
+  for (const which of ['old', 'now']) assert.deepEqual(await sums(staged[which]), want[which], `${staged[which]} is complete`);
+  const install = async (which) => {
+    for (const f of FILES) {
+      await sys('cp', `${staged[which]}/${f}`, `${dir}/${f}.update`);
+      await sys('chmod', f === 'package.json' ? '644' : '755', `${dir}/${f}.update`);
+      await sys('mv', '-f', `${dir}/${f}.update`, `${dir}/${f}`);
     }
+    assert.deepEqual(await sums(dir), want[which], `${which === 'old' ? version : 'the new version'} is installed in place`);
   };
-  const upstream = (files) => JSON.parse(Buffer.from(files.get('package.json')).toString('utf8')).homescoop.upstream;
-  return { files: now, upstream: upstream(now), oldUpstream: upstream(old), old: () => install(old), now: () => install(now) };
+  const upstream = async (which) => JSON.parse(await read(`${staged[which]}/package.json`)).homescoop.upstream;
+  return { upstream: await upstream('now'), oldUpstream: await upstream('old'), old: () => install('old'), now: () => install('now') };
 }
 
 export const accounts = async ({ addUser }, name) => {
