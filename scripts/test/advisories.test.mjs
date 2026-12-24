@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, moduleFix, network, nvdAffects, nvdRanges, osvAffects, patchedIn, spelled } from '../advisories.mjs';
+import { links, releases } from '../linked-libraries.mjs';
 import { ISSUE_TITLE, pins, plan } from '../renovate-audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -264,10 +265,13 @@ test('every component we ship has a source with a vulnerability to test it by, o
 test('each accepted advisory of a program or library names a component we ship, and a reason', () => {
   const list = components(pins(json('renovate.json')));
   const accepted = json('scripts/accepted-advisories.json').filter((a) => !a.lockfile);
+  const { links: linking } = links(root);
+  const own = releases(root);
   assert.ok(accepted.length);
   for (const a of accepted) {
     assert.deepEqual(Object.keys(a), ['package', 'component', 'version', 'advisories', 'reason']);
-    assert.ok(list.some((c) => c.dep === a.component && c.owner === a.package), `${a.package} (${a.component})`);
+    const makers = list.filter((c) => c.dep === a.component).map((c) => c.owner);
+    assert.ok(makers.includes(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
     assert.match(a.version, /^\d/);
     assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:CVE|GHSA|TEMP|PSF)-/.test(id)) && a.reason.length > 20, a.component);
   }
