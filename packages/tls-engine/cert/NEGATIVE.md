@@ -435,4 +435,4 @@ Only `dist/roots.der` changes, from curl's cacert-2026-09-25.pem (121 roots) to 
 
 The engine is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`, with `SLICC_EMCC_PLAIN=1`: it is an ES module without a file system, not a program for the kernel. `lib/memory.mjs` runs `scripts/stack-first.mjs` on the published 4.3.0-4 too, where it says `FAIL … the stack starts at 368976, the data at 1024; want the stack first`.
 
-Mbed TLS's and TF-PSA-Crypto's own 151 test suites give the same results with both compilers, in the engine's configuration: of 51,892 tests, 40,816 pass, 11,062 are skipped and 14 fail.
+Mbed TLS's and TF-PSA-Crypto's own 151 test suites give the same results with both compilers, in the engine's configuration: of 51,892 tests, 40,825 pass, 11,062 are skipped and 5 fail.
