@@ -32,7 +32,8 @@
     "3.0.6-6 (homescoop#2556): rebuilt from source (no repack: a repack can't drop files), 3.0.6-4's sources and 3.0.6-5's dependencies; build.sh prunes every tests/ directory before RECORD is written, as py-scipy does, so pandas/tests (2,244 of 3.0.6-5's 2,946 files) is gone; pandas._testing and pandas.testing stay. test/py-vs-sdist.mjs: no tarball path has a tests/ segment, every sdist pandas .py outside tests/ ships byte for byte (the sdist's .py under tests/ are skipped, and the skip fails if the sdist has none), and RECORD lists exactly the shipped files with their sha256 and size. cert/import.mjs, pandas.mjs, users.mjs and notices*.mjs as before: pandas imports with its side modules and its main paths work. build.sh compares the wasix-python dependency with pythonSeries() of the headers' wasix-python, as py-bcrypt's does (scripts/test/build-python-pin.test.mjs); its pythonRange() floor check refused the series range. 3.0.6-5 ships pandas/tests (NEGATIVE.md)",
     "3.0.6-7 (homescoop#2848): packaging-only repack of 3.0.6-6 (repack.from) with py-tzdata as tzdataSeries('2026.6.0-1') (scripts/check-exact-pins.mjs), every release from 2026.6 through 2027.15, instead of >=2026.4.0-5 <2026.4.1, so new time zones need no pandas release. py-tzdata comes from this pull request's build, or from npm when it has none (needsTarballScripts). cert/deps.mjs: every installed @ai-ecoverse dependency is in this package's range, and 2026-12-15 12:00 UTC is 08:00-04:00 in America/Havana and 07:00-05:00 in America/Winnipeg. 3.0.6-6's range refuses 2026.6.0-1 (negatives). scripts/test/tzdata-series.test.mjs fails a py-tzdata bump that leaves the range",
     "3.0.6-8 (homescoop#2605): built from source, same upstream sources and the same wasix-python floor, on wasix-sysroot 2025.9.30-49. Every earlier spec runs on this build, on wasix-python 3.15.3-9",
-    "cert/pip-check.mjs (homescoop#2605): with py-pandas installed pip lists pandas 3.0.6 and `pip check` finds no broken requirements: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 3.0.6-7 is tagged wasix_wasm32: 'pandas 3.0.6 is not supported on this platform' (negatives)"
+    "cert/pip-check.mjs (homescoop#2605): with py-pandas installed pip lists pandas 3.0.6 and `pip check` finds no broken requirements: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 3.0.6-7 is tagged wasix_wasm32: 'pandas 3.0.6 is not supported on this platform' (negatives)",
+    "3.0.6-9: packaging-only repack of 3.0.6-8 (repack.from), with @ai-ecoverse/py-numpy as pythonSeries('2.5.4-1'), 2.5.4-1 and every later 2.5.x, instead of >=2.5.4-1 <2.5.5, so a numpy fix release nests no second numpy. cert/numpy-range.mjs checks it with npm's rules; 3.0.6-8 refuses 2.5.5-1 (negatives)"
   ],
   "notices": [
     {
@@ -77,6 +78,14 @@
       ],
       "expect": "pandas 3.0.6 is not supported on this platform",
       "why": "3.0.6-7's WHEEL names only wasix_wasm32, a tag pip doesn't compute for wasix-python (homescoop#2605)"
+    },
+    {
+      "version": "3.0.6-8",
+      "specs": [
+        "numpy-range.mjs"
+      ],
+      "expect": "refuses numpy 2.5.5-1, 2.5.29-1: an install with one of them gets a second numpy",
+      "why": "3.0.6-8 takes only numpy 2.5.4, so an install with numpy 2.5.5 would get two"
     }
   ]
 }

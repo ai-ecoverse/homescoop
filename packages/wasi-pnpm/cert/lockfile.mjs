@@ -17,7 +17,7 @@ export default async function (ctx) {
   await project(locked, PROJECT);
   let r = await sh(locked, RESOLVE);
   assert.equal(r.status, 0, `${RESOLVE}: ${report(r)}`);
-  assert.equal(await read(`${locked}/pnpm-lock.yaml`), LOCKFILE, 'pnpm-lock.yaml is byte for byte the one native pnpm 12.9.1 and 12.29.0 write');
+  assert.equal(await read(`${locked}/pnpm-lock.yaml`), LOCKFILE, 'pnpm-lock.yaml is byte for byte the one native pnpm has written since 12.9.1');
   r = await sh(locked, 'ls -d node_modules');
   assert.notEqual(r.status, 0, '--lockfile-only writes no node_modules');
 
@@ -38,5 +38,5 @@ export default async function (ctx) {
   const lock = await read(`${own}/pnpm-lock.yaml`);
   assert.ok(lock.includes(`\n${OWN_PEER_BLOCK}\n`), `a dependency that is also a peer is recorded as a peer: ${lock.slice(lock.indexOf('packages:'), lock.indexOf('snapshots:'))}`);
   await leaveNothing(ctx, locked, own);
-  console.log('lockfile: pnpm-lock.yaml is byte for byte native pnpm 12.9.1 and 12.29.0\'s, and --frozen-lockfile keeps it');
+  console.log('lockfile: pnpm-lock.yaml is byte for byte the one native pnpm has written since 12.9.1, and --frozen-lockfile keeps it');
 }

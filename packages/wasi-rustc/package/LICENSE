@@ -1,5 +1,5 @@
-This package contains rustc 1.98.1, built for wasm32-wasip1-threads, and the
-LLVM 21.1.8 and LLD 21.1.8 libraries linked into it (via @ai-ecoverse's
+This package contains rustc 1.100.1, built for wasm32-wasip1-threads, and the
+LLVM 22.1.8 and LLD 22.1.8 libraries linked into it (via @ai-ecoverse's
 wasi-llvm build), together with Rust's standard library for wasm32-wasip1.
 
 - Rust (https://github.com/rust-lang/rust): MIT OR Apache-2.0.
