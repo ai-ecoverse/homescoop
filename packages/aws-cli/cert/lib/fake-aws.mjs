@@ -6,7 +6,8 @@
 //   awsCertUploads  multipart uploads by id: { bucket, key, parts: { n: base64 } }
 //   awsCertTokens   CreateToken calls, so the first one is authorization_pending
 //   awsCertState    what a spec sets with PUT http://log.cert.test/state (a
-//                   JSON object, merged): passwordData, publicKeys, login;
+//                   JSON object, merged): passwordData, publicKeys, login,
+//                   skills;
 //                   its "objects" go into awsCertObjects instead
 // GET http://log.cert.test/ answers the log as JSON; DELETE empties it and
 // starts the device flow over.
@@ -54,6 +55,7 @@ export async function awsResponder(req) {
       const { objects, ...state } = JSON.parse(new TextDecoder().decode(req.body || new Uint8Array(0)));
       for (const [id, o] of Object.entries(objects || {})) g.awsCertObjects[id] = { checksums: {}, type: 'FULL_OBJECT', meta: [], ...o };
       Object.assign(g.awsCertState, state);
+      if (state.login) g.awsCertLoginTokens = 0;
       return json(200, g.awsCertState);
     }
     if (req.method === 'DELETE') {
@@ -176,6 +178,19 @@ export async function awsResponder(req) {
       refreshToken: `cert-refresh-${n}`,
       idToken: jwt({ sub: 'arn:aws:sts::123456789012:assumed-role/Admin/cert', ...(login.homeRegion && { aws_home_region: login.homeRegion }) }),
     });
+  }
+
+  if (u.hostname === 'agent-toolkit.us-east-1.api.aws') {
+    const skills = st.skills || {};
+    if (u.pathname === '/api/skills') {
+      return json(200, { skills: Object.entries(skills).map(([name, s]) => ({ name, description: name, skillVersion: s.version, categories: ['aws-core'] })) });
+    }
+    const m = /^\/skills\/([^/]+)\/(?:latest|versions\/([^/]+)\/files\/download(\/checksum)?)$/.exec(u.pathname);
+    const skill = m && skills[m[1]];
+    if (!skill || (m[2] && m[2] !== skill.version)) return json(404, { message: 'no such skill' }, [['x-amzn-errortype', 'NotFoundException']]);
+    if (!m[2]) return { status: 200, headers: [['content-type', 'text/plain']], body: `${skill.version}\n` };
+    if (m[3]) return { status: 200, headers: [['content-type', 'text/plain']], body: `${skill.sha256}\n` };
+    return { status: 200, headers: [['content-type', 'application/zip']], body: unb64(skill.zip) };
   }
 
   // S3, virtual-hosted style: <bucket>.s3.<region>.amazonaws.com, or a

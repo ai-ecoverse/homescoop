@@ -1,14 +1,14 @@
 {
   "harness": "slicc-kernel",
   "users": "enforce",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-25",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-2"
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19"
   ],
   "checklist": [
     "mount -t tmpfs none /mnt/t, write + read back, umount: listing and file gone",
@@ -23,10 +23,19 @@
     "cert/eperm.mjs (1.0.0-5, homescoop#666): under users enforce, bob mounts a tmpfs on /home/bob/m and unmounts it (rc 0 both); mount -t tmpfs none /etc is rc 32 with \"mount: /etc: Operation not permitted (not your mount point, or refused by the kernel's mount policy).\"; root mounts and unmounts /tmp/rm. 1.0.0-4 said \"(process mounts are disabled here)\" (NEGATIVE.md)",
     "cert/nonroot.mjs (homescoop#1849, #1183): under users enforce, bob's mount -t tmpfs none /etc and over root's 0700 /tmp/r700 are rc 32 with \"mount: <dir>: Operation not permitted (not your mount point, or refused by the kernel's mount policy).\"; root's stat, ls -lnA and file contents of /etc and /tmp/r700 are the same before and after, and neither is listed. bob's tmpfs on his own /home/bob/n mounts (rc 0), is listed with uid=<bob's uid>, holds his file, hides his /home/bob/n/keep and shows it again after his umount (rc 0). 1.0.0-4 said \"(process mounts are disabled here)\" (negatives)",
     "cert/umount-eperm.mjs (homescoop#1849, #1183): root mounts a tmpfs on /tmp/rt; bob's umount /tmp/rt and umount -l /tmp/rt are rc 32 with \"umount: /tmp/rt: Operation not permitted (not your mount point, or refused by the kernel's mount policy).\"; root's mount and its file are still there after each, and root's umount /tmp/rt is rc 0. 1.0.0-4 said \"(process mounts are disabled here)\" (negatives)",
-    "reproducible (homescoop#1849, #808): mount is off scripts/reproducible-pending.json, so ladder-build's reproducible job rebuilds it from a second workspace path and compares the two packages"
+    "reproducible (homescoop#1849, #808): mount is off scripts/reproducible-pending.json, so ladder-build's reproducible job rebuilds it from a second workspace path and compares the two packages",
+    "cert/libc.mjs (1.0.0-6): THIRD-PARTY-NOTICES.md names Emscripten 6.0.9, whose libc the package links; mount -t tmpfs with a size, the list of mounts, umount; an unknown type and a path that isn't mounted"
   ],
   "needsNote": "Kernel pin 1.132.1 (homescoop#1292: wasm-bash 5.3.0-21 needs >=1.130.2); 1.17.0 was the first release with slicc-kernel#92 process mount/umount2 (MNT_DETACH revocation, nomedium in /proc/mounts, ro enforced at open). The harness page has no hostfs grant hook, so only the hostfs refusal is checked.",
   "negatives": [
+    {
+      "version": "1.0.0-5",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/THIRD-PARTY-NOTICES.md names Emscripten 4\\.0\\.23, not 6\\.0\\.9/",
+      "why": "1.0.0-6 is built with a current Emscripten and libc"
+    },
     {
       "version": "1.0.0-4",
       "specs": [

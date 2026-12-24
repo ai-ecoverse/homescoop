@@ -30,10 +30,6 @@ inputs:
   - scripts/cffi-emit.py
   - packages/py-pycparser/recipe.yaml
   - packages/py-kiwisolver/test/wasm-call-signatures.mjs
-repack:
-  from: "2.1.1-2"
-  files:
-    - README.md
 dependencies:
   build: [wasix-python]
   host: []
@@ -43,7 +39,7 @@ about:
   notes: |
     Cross-built from the PyPI sdist with wasixcc (PIC, legacy wasm EH, the
     variant python.wasm is) as a dylink.0 side module against wasix-python
-    3.15.0-1's headers (wasix-sysroot -38): _cffi_backend.cpython-315-wasm32-wasix.so
+    3.15.0-1's headers (wasix-sysroot -49): _cffi_backend.cpython-315-wasm32-wasix.so
     at the top of site-packages, as cffi's wheels have it. It compiles against
     the headers of wasix-python's libffi (wasix-org 09cbf7d) and imports
     ffi_call, ffi_prep_cif(_var), ffi_closure_alloc and the ffi_type_*

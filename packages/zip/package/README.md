@@ -38,4 +38,5 @@ unzip -l out.zip
 - `zip - … > file` and `zip - … | …` write valid archives, and `zip -s 0`
   merges split archives (`zip -s 1m`) back with every byte.
 - `zipinfo` is unzip's zipinfo mode, the same as `unzip -Z`.
-- unzip carries Debian's unzip 6.0 security patches.
+- unzip carries Debian's unzip 6.0 security patches, and Ubuntu's for
+  CVE-2021-4217.

@@ -40,8 +40,8 @@ LIBS=(
   "libksba $LIBKSBA_VER $LIBKSBA_SHA $LIBKSBA_URL"
 )
 
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-43
-export HOMESCOOP_WASIX_SYSROOT_SHA=e5ecaf322715916aa0f2fc5cc873ead73e9258b13b22aac9ffc9660c9a1e3668
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
+export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
 field() { node "$HOMESCOOP_ROOT/scripts/read-recipe.mjs" wasix-gnupg --field "$1"; }
 [[ "$HOMESCOOP_WASIX_SYSROOT_VERSION" == "$(field toolchain.wasix_sysroot)" && "$HOMESCOOP_WASIX_SYSROOT_SHA" == "$(field toolchain.wasix_sysroot_sha256)" ]] \
   || { echo "homescoop wasix-gnupg: build.sh's wasix-sysroot pin isn't recipe.yaml's toolchain.wasix_sysroot" >&2; exit 1; }
@@ -142,8 +142,6 @@ GDIR="gnupg-$VER"
 unpack gnupg "$VER"
 (
   cd "$BUILD/$GDIR"
-  # /usr/bin: gpg starts /usr/bin/gpg-agent, which slicc resolves to the
-  # installed command; nothing is read from /usr/share (no NLS, no docs).
   ./configure "${CROSS[@]}" --prefix=/usr --sysconfdir=/etc --localstatedir=/var \
     GPGRT_CONFIG="$GPGRT_CONFIG" \
     --with-libgpg-error-prefix="$PREFIX" --with-libgcrypt-prefix="$PREFIX" \

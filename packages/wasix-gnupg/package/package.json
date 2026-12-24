@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-gnupg",
-  "version": "2.5.25-1",
+  "version": "2.5.25-2",
   "description": "GnuPG 2.5: OpenPGP encryption and signing with gpg, gpgv and gpg-agent.",
   "engines": {
     "slicc-kernel": ">=1.196.0"

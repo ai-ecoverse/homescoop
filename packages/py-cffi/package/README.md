@@ -42,7 +42,7 @@ A recipe runs the package's ffibuilder on the build host, then compiles the C it
 ```bash
 source "$ROOT/scripts/build-common.sh"
 source "$ROOT/scripts/cffi-wasix.sh"
-# ... install-wasixcc.sh (wasix-sysroot -38) and the wasix-python 3.15.0-1 tarball, as py-pillow does
+# ... install-wasixcc.sh (wasix-sysroot -49) and the wasix-python 3.15.0-1 tarball, as py-pillow does
 homescoop_cffi_host "$B/cffi-host"                  # py-cffi's cffi sdist + py-pycparser's wheel, pinned
 homescoop_cffi_emit "$SRC/src/bindings/build.py:ffi" "$B/gen/_sodium.c" --path "$SRC/src"
 CFFI_WASIX_PYINC="$PYINC" homescoop_cffi_ext \

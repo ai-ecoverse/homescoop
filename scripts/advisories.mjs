@@ -254,10 +254,14 @@ export function moduleFix(vuln, repos) {
 
 const fixedByCommit = (vuln) => (vuln.affected ?? []).flatMap((a) => a.ranges ?? []).some((r) => r.type === 'GIT' && (r.events ?? []).some((e) => COMMIT.test(e.fixed ?? '')));
 
+export function inputGlobs(recipe) {
+  const list = /^inputs:\n((?: +(?:- |#).*\n)+)/m.exec(recipe)?.[1] ?? '';
+  return [...list.matchAll(/^ +- *["']?([^"'\s]+)/gm)].map(([, glob]) => glob);
+}
+
 function inputFiles(owner, dir) {
   const recipe = join(dir, 'packages', owner, 'recipe.yaml');
-  const list = existsSync(recipe) && /^inputs:\n((?: +(?:- |#).*\n)+)/m.exec(readFileSync(recipe, 'utf8'))?.[1];
-  return [...(list || '').matchAll(/^ +- *["']?([^"'\s]+)/gm)].flatMap(([, glob]) => globSync(glob, { cwd: dir }));
+  return existsSync(recipe) ? inputGlobs(readFileSync(recipe, 'utf8')).flatMap((glob) => globSync(glob, { cwd: dir })) : [];
 }
 
 export function patchedIn(owner, dir = root) {
@@ -273,8 +277,8 @@ const queryOf = (name, version) => {
   return { version, package: ecosystem ? { ecosystem, name: pkg } : { ecosystem: 'GIT', name } };
 };
 
-export async function auditAdvisories(list, { config, net = network(), later = () => undefined, accepted = [], patched = patchedIn }) {
-  const unchecked = [];
+export async function auditAdvisories(list, { config, net = network(), later = () => undefined, accepted = [], patched = patchedIn, notChecked = [] }) {
+  const unchecked = [...notChecked];
   const wide = new Map();
   const blind = (source, why, what) => wide.set(`${source}\0${why}`, [...(wide.get(`${source}\0${why}`) ?? []), what]);
   const jobs = [];
@@ -324,12 +328,25 @@ export async function auditAdvisories(list, { config, net = network(), later = (
     NVD: (name, [version, id]) => !products.has(name) || products.get(name).some((c) => c.id === id && nvdAffects(c, name, version)),
     Debian: (name, [version, id]) => !debian || Boolean(debian[name]?.[id] && debianAffects(debian[name][id], version)),
   };
-  const canary = (source, entries) => {
-    for (const [name, probe] of new Map(entries)) if (!known[source](name, probe)) blind(source, 'it no longer lists a vulnerability we know, so it may be blind', `${name} (${probe[1]} in ${probe[0]})`);
+  const lists = {
+    OSV: async (name, [, id]) => {
+      const bare = name.replace(/^(?:PyPI|npm|Go|crates\.io):/, '');
+      return ((await net.vuln(id))?.affected ?? []).some((a) => a.package?.name === bare || (a.ranges ?? []).some((r) => r.repo === bare));
+    },
+    NVD: (name, [, id]) => products.get(name).some((c) => c.id === id),
+    Debian: (name, [, id]) => Boolean(debian[name]?.[id]),
   };
-  canary('OSV', canaries);
-  canary('NVD', jobs.flatMap((j) => Object.entries(j.spec.nvd ?? {})));
-  canary('Debian', jobs.flatMap((j) => Object.entries(j.spec.debian ?? {})));
+  const canary = async (source, entries) => {
+    const probes = [...new Map(entries)];
+    const failed = probes.filter(([name, probe]) => !known[source](name, probe));
+    for (const [name, probe] of failed) {
+      const corrected = failed.length < probes.length && await Promise.resolve(lists[source](name, probe)).catch(() => false);
+      if (!corrected) blind(source, 'it no longer lists a vulnerability we know, so it may be blind', `${name} (${probe[1]} in ${probe[0]})`);
+    }
+  };
+  await canary('OSV', canaries);
+  await canary('NVD', jobs.flatMap((j) => Object.entries(j.spec.nvd ?? {})));
+  await canary('Debian', jobs.flatMap((j) => Object.entries(j.spec.debian ?? {})));
 
   const advisories = [];
   const used = new Set();
@@ -368,7 +385,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
           add(id, entry.description ?? '', (v) => Boolean(debianAffects(entry, as(v))));
         }
       }
-      const fixed = patched(j.owner);
+      const fixed = j.patched ?? patched(j.owner);
       const kept = [...j.hits.values()].filter(({ id, text }) => {
         if (fixed.has(id) || (j.spec.only && !new RegExp(j.spec.only, 'i').test(text))) return false;
         const entry = accepted.find((a) => a.package === j.owner && a.component === j.dep && a.version === j.version && a.advisories.includes(id));
@@ -378,12 +395,12 @@ export async function auditAdvisories(list, { config, net = network(), later = (
       checked++;
       if (!kept.length) continue;
       const found = await Promise.all(kept.map(async ({ id, at }) => {
-        const fix = j.next.find((v) => !at.some((still) => still(v))) ?? (j.later ? null : fallback.get(id) ?? null);
+        const fix = (j.ours?.patched.has(id) && j.ours.release) || (j.next.find((v) => !at.some((still) => still(v))) ?? (j.later ? null : fallback.get(id) ?? null));
         const vuln = (!fix && /^CVE-/.test(id) && (await net.vuln(id))) || {};
         return { id, fix, module: moduleFix(vuln, Object.keys(j.osv)), commit: fixedByCommit(vuln) };
       }));
       found.sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }));
-      for (const [fixable, part] of Map.groupBy(found, (f) => Boolean(f.fix))) advisories.push({ name: `${j.owner} (${j.dep})`, fixable, problem: describe(j.version, part, Boolean(j.later)) });
+      for (const [fixable, part] of Map.groupBy(found, (f) => Boolean(f.fix))) advisories.push({ name: `${j.owner} (${j.dep})`, fixable, problem: `${describe(j.version, part, Boolean(j.later))}${j.via ? `, linked from ${j.via}` : j.sharedBy ? `, and so do the packages that link it: ${j.sharedBy.join(', ')}` : ''}` });
     } catch (err) {
       unchecked.push({ name: `${j.owner} (${j.dep})`, problem: `not checked: ${err.message}` });
     }

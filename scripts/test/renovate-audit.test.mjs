@@ -307,6 +307,12 @@ test('less takes only versions released for general use, from 713 on (CVE-2026-1
   assert.equal(rule('matchDepNames', 'gwsw/less').allowedVersions, '>=713');
 });
 
+test("wasi-uv takes uv 0.13's releases and waits for a worker from 0.14 on, whose default cache counts hard links", () => {
+  assert.equal(pin('astral-sh/uv').currentValue.split('.').slice(0, 2).join('.'), '0.13');
+  const allowed = new RegExp(rule('matchDepNames', 'astral-sh/uv').allowedVersions.slice(1, -1));
+  assert.deepEqual(['0.13.17', '0.13.18', '0.14.0', '0.14.1', '0.130.0', '1.0.0'].filter((v) => allowed.test(v)), ['0.13.17', '0.13.18']);
+});
+
 test('wasi-llvm reads llvmorg tags and stays on 22.x, picocom\'s months are versions, unkernel\'s builds are offered', () => {
   const llvm = pin('llvm/llvm-project');
   const tags = ['llvmorg-23.1.8', 'llvmorg-22.1.8', 'llvmorg-22.1.0-rc1', 'llvmorg-21.1.8', 'llvmorg-21-init'];
