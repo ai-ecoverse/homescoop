@@ -334,3 +334,9 @@ The published 0.13.6-2 fails `cert/cwd.mjs` at `PWD=/tmp` (`No pyproject.toml fo
 - **`cert/notices.mjs`:** the published 0.13.17-1 names an older version of each crate in the table but form_urlencoded, which has no row.
 - All five run in the cert job as `negatives` in `cert/meta.json`, and `scripts/test/wasi-uv-cert.test.mjs` checks their `expect` on 0.13.17-1's output.
 - **Kernel and Python:** slicc-kernel 1.195.29 with wasix-python 3.15.3-9 beside uv, and `engines.slicc-kernel` `>=1.195.29`, as in 0.13.17-1.
+
+## 0.14.0-2: wasix-python 3.15.3-10 (2026-12-24)
+
+- **What was wrong:** the published 0.14.0-1 depends on `@ai-ecoverse/wasix-python` 3.15.3-9, exactly. Next to 3.15.3-10 (homescoop#3236: pytest and `faulthandler` work; four security fixes from CPython's 3.15 branch), npm nests 3.15.3-9 under uv: a second python, without them.
+- **The re-pin:** 0.14.0-2 pins 3.15.3-10, and `cert/meta.json`'s `needsInstall` installs it beside uv, so every row runs on it. It is still CPython 3.15.3 with `engines.slicc-kernel` `>=1.195.29`. uv's own source is 0.14.0-1's.
+- **Negative:** `scripts/test/wasi-uv-cert.test.mjs` takes 0.14.0-1's manifest (`scripts/test/fixtures/wasi-uv/wasi-uv-0.14.0-1.package.json`). Next to 3.15.3-10, one-python.mjs and python.mjs's first row refuse it, and offline npm has to fetch another python for it (`ENOTCACHED`).
