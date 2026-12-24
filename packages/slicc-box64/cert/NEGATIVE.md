@@ -1,5 +1,11 @@
 # Negative proof (slicc-box64)
 
+## 0.3.4-2: Debian's current glibc, 2026-12-24
+
+The published 0.3.4-1 fails: its x86-64 glibc is `Debian GLIBC 2.41-11`, not the recipe's 2.41-12+deb13u6. Programs and Wine run the same with it.
+
+box64 0.3.4 runs programs on the guest's own arm64 glibc. With `BOX64_LOG=1`, coreutils, groff and Wine loaded only libgcc_s and libstdc++ from this layer, in 0.3.4-1 and in 0.3.4-2. So the glibc that matters for them is the one in slicc-debian.
+
 **Date:** 2026-11-30, for 0.3.4-1, the package's first cert. Run with `node packages/slicc-box64/cert/check.mjs`, darwin-arm64, Node 26.11.
 
 ## In-spec
