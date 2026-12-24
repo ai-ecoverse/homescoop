@@ -25,7 +25,7 @@ test('jq rebuilds when the tree, a patch to it or the check changes', async () =
   for (const want of ['scripts/emscripten-6-env.sh', 'scripts/emscripten-tree.sh']) assert.ok(own.includes(want), own.join(' '));
   const r = spawnSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), 'jq', '--json'], { cwd: root, encoding: 'utf8' });
   assert.equal(r.status, 0, r.stderr);
-  assert.deepEqual(JSON.parse(r.stdout).inputs, ['packages/wasm-emscripten/patches/**', 'packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch', 'scripts/emscripten-6-patches/**', 'scripts/musl-qsort.mjs']);
+  assert.deepEqual(JSON.parse(r.stdout).inputs, ['packages/wasm-emscripten/patches/**', 'packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch', 'scripts/emscripten-6-patches/**', 'scripts/musl-qsort.mjs', 'scripts/stack-first.mjs', 'shims/slicc/em6/**']);
 });
 
 test('the nesting limit is the same in build.sh, the cert and the README, and the stack holds it', async () => {
