@@ -7,13 +7,13 @@ reproducible: true
 # renovate: datasource=github-releases depName=fastly/cli extractVersion=^v(?<version>.*)$
 version: "18.0.0"
 npm: "@ai-ecoverse/wasi-fastly"
-summary: "Fastly CLI 17.3.0 for slicc WASI preview1 (command fastly)"
+summary: "Fastly CLI 18.0.0 for slicc WASI preview1 (command fastly)"
 source:
-  url: "https://github.com/fastly/cli/archive/ad78ade66c9e4d2c6c58bae98003e83ac085fe46.tar.gz"
-  sha256: "6b54c67982735bec6403ae2b8ecafd83145229cedc3002f0ebecf6fca953756c"
+  url: "https://github.com/fastly/cli/archive/5a3dca3181cc3dd7f4b15c053a301c31378c85ae.tar.gz"
+  sha256: "820f316b0da7c1e9807a51e0379c78de484ca956aabcd6300e077552560802c7"
   tag: "v{{version}}"
-  commit: "ad78ade66c9e4d2c6c58bae98003e83ac085fe46"
-  tree: "de6a9ef26f57b2f603f0ed667e6d2a5fbb1c4795"
+  commit: "5a3dca3181cc3dd7f4b15c053a301c31378c85ae"
+  tree: "b9a0d442730bca7020d5f0e7a2bab653ef968365"
 toolchain:
   go: "1.27.5"
   go_sha256_linux_x64: "174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91"
