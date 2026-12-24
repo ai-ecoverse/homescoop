@@ -523,6 +523,7 @@ async function main(argv) {
   const sources = JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8'));
   const linked = linkedIn(config, sources);
   const inCrates = await crateLibraries(rustPackages(root), sources, registry, goPackages(root));
+  for (const { library, tags } of Object.values(sources.crates)) if (library && !repos.has(library)) repos.set(library, repoOf(tags));
   const newer = laterThan(later);
   const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories([...withLinked(components(deps), linked), ...inCrates.components], {
     config: sources,
