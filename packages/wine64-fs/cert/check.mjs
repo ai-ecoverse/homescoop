@@ -1,8 +1,8 @@
 // wine64-fs's cert (host-node): the layer in the tarball, mounted the way
 // slicc-windows mounts it, with slicc-box64's layer, in slicc-debian's image
 // booted by unkernel's SDK, runs 64-bit Windows programs (PE32+) with box64.
-// box64 comes from slicc-box64's pinned .debs, installed in the guest with
-// dpkg as the polyglot spike did, so this cert needs no unpublished tarball.
+// box64 comes from slicc-box64's pinned .debs, unpacked in the guest
+// with glibc at the layer's paths, so this cert needs no unpublished tarball.
 //
 //   node packages/wine64-fs/cert/check.mjs --tarball <package.tgz | npm spec>
 import assert from 'node:assert/strict';
@@ -30,7 +30,7 @@ console.log(`== layer ${layer.image}: ${layer.size} bytes, ${layer.unpacked} byt
 
 const debs = scratch('wine64-fs-debs');
 copyFileSync(await fetchPinned(pin('slicc-box64')), join(debs, 'box64.deb'));
-for (const key of ['libc6_amd64_cross', 'libgcc_s1_amd64_cross', 'libstdcxx6_amd64_cross', 'gcc_14_cross_base']) {
+for (const key of ['libc6_amd64', 'libgcc_s1_amd64_cross', 'libstdcxx6_amd64_cross', 'gcc_14_cross_base']) {
   copyFileSync(await fetchPinned(pin('slicc-box64', key)), join(debs, `${key}.deb`));
 }
 
@@ -40,7 +40,7 @@ const { run, stop } = await boot(api, { distro: debian, disks: [image], mounts: 
 const W = '/opt/slicc/layers/wine64';
 const env = `WINEDEBUG=-all WINEDLLOVERRIDES='mscoree,mshtml=;winemenubuilder.exe=d' BOX64_LOG=0 BOX64_NOBANNER=1 WINEPREFIX=/var/lib/wine64/prefix-user`;
 
-let r = await run('dpkg -i /mnt/debs/*.deb >/dev/null && mkdir -p /var/lib/wine64/prefix-user && chown user: /var/lib/wine64/prefix-user && mount -t tmpfs -o mode=1777 tmpfs /tmp');
+let r = await run('set -e; L=/usr/x86_64-linux-gnu; mkdir -p /tmp/libc6 $L/lib $L/lib64; dpkg-deb -x /mnt/debs/libc6_amd64.deb /tmp/libc6; cp /tmp/libc6/usr/lib/x86_64-linux-gnu/*.so* $L/lib/; ln -s ../lib/ld-linux-x86-64.so.2 $L/lib64/; for d in box64 libgcc_s1_amd64_cross libstdcxx6_amd64_cross gcc_14_cross_base; do dpkg-deb -x /mnt/debs/$d.deb /tmp/$d; cp -a /tmp/$d/. /; done; mkdir -p /var/lib/wine64/prefix-user && chown user: /var/lib/wine64/prefix-user && mount -t tmpfs -o mode=1777 tmpfs /tmp');
 assert.equal(r.exitCode, 0, `box64 from slicc-box64's debs, the user's prefix directory (Wine refuses one its user doesn't own), and a tmpfs /tmp for wineserver's socket: ${r.stderr}`);
 await mountLayer(run, layer, '/dev/wdb', W);
 r = await run(`ls -l ${W}/bin/wine ${W}/lib/wine/x86_64-windows/cmd.exe; ls ${W}/lib/wine`, 'user');

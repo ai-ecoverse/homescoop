@@ -75,6 +75,13 @@ function responder (req) {
     return { status: 200, statusText: 'OK', headers: [['content-type', 'application/json'], ['link', links.join(', ')]], body: cert.pages[page - 1] ?? '[]' }
   }
   if (req.method === 'GET' && url.pathname === '/service') return json(200, [service])
+  if (cert.keys && req.method === 'GET' && url.pathname === '/ai-runtime-control/v1/keys') {
+    const page = Number(url.searchParams.get('cursor') || '0')
+    return json(200, { data: cert.keys[page] ?? [], meta: { next_cursor: page + 1 < cert.keys.length ? String(page + 1) : '', limit: 2, sort: 'created_at', total: cert.keys.flat().length } })
+  }
+  if (cert.keys && req.method === 'POST' && url.pathname === '/ai-runtime-control/v1/keys/vk-1/rotate') {
+    return json(200, { ...cert.keys[0][0], expires_at: JSON.parse(body).expires_at ?? null, access_token: 'rotated-in-this-cert' })
+  }
   const compute = '/service/CO1Z0isxPaozGVKXdv0eC'
   if (url.pathname.startsWith(`${compute}/`)) {
     const id = 'CO1Z0isxPaozGVKXdv0eC'
