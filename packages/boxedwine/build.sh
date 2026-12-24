@@ -75,6 +75,8 @@ for sym in boxedwine_host_spawn boxedwine_host_input boxedwine_host_end_input bo
 done
 grep -q 'WORKERFS' "$DEST/engine/boxedwine.js" || { echo "homescoop: boxedwine.js has no WORKERFS" >&2; exit 1; }
 
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$DEST/engine/boxedwine.wasm"
+
 echo "== boxedwine: corresponding source"
 python3 - "$UPSTREAM" "$DEST/source/boxedwine-$COMMIT.tar.xz" "boxedwine-$COMMIT" "$SOURCE_DATE_EPOCH" <<'PY'
 import lzma, os, sys, tarfile
@@ -125,6 +127,8 @@ homescoop_notice "Berkeley SoftFloat 3 (lib/softfloat)" "$UPSTREAM/lib/softfloat
 homescoop_notice "SIMDe (lib/simde)" "$UPSTREAM/lib/simde/COPYING" -
 homescoop_notice "libudfread (lib/libudfread)" "$UPSTREAM/lib/libudfread/COPYING" -
 homescoop_notice "SDL2 (Emscripten port)" "$(find "$INSTALL/emscripten/cache/ports/sdl2" -maxdepth 2 -name LICENSE.txt | head -1)" -
+sed -n '1,/^ \*\/$/p' "$SRC/lib/musl/qsort.c" >"$WORK/musl-qsort-license.txt"
+homescoop_notice "qsort() from musl (lib/musl/qsort.c, added by 0003-current-qsort.patch)" "$WORK/musl-qsort-license.txt" -
 homescoop_notice_emscripten
 {
   printf '\n## Modifications to Boxedwine (GPL-2.0-or-later)\n\n'

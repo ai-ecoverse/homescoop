@@ -4,7 +4,7 @@ const COMMIT = '0fa70a84992fb5bf638f05eaf889e0b465282d90';
 export default async function ({ read, readBytes, assert }) {
   assert.match(await read(`${PKG}/LICENSE`), /GNU GENERAL PUBLIC LICENSE\s+Version 2, June 1991/);
   const notices = await read(`${PKG}/THIRD-PARTY-NOTICES.md`);
-  for (const p of ['0001-headless-host-exec.patch', '0002-sorted-sources.patch']) {
+  for (const p of ['0001-headless-host-exec.patch', '0002-sorted-sources.patch', '0003-current-qsort.patch']) {
     assert.ok(notices.includes(p), `THIRD-PARTY-NOTICES.md names ${p}`);
     assert.ok((await read(`${PKG}/patches/${p}`))?.includes('+++ b/'), `patches/${p} is the patch`);
   }

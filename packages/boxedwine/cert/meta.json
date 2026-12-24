@@ -13,7 +13,8 @@
   "runTimeoutMs": 600000,
   "patches": {
     "0001-headless-host-exec.patch": "cert/exec.mjs: the headless target boots in a dedicated worker from the boxedwine-fs zip read out of OPFS through WORKERFS; every host-exec export (spawn, input, end_input, kill, write), the boxedwineHost output and exit callbacks, and the custom transport's net and heap",
-    "0002-sorted-sources.patch": "reproducible (boxedwine): host-build and rebuild link the same wasm from different checkouts and work directories"
+    "0002-sorted-sources.patch": "reproducible (boxedwine): host-build and rebuild link the same wasm from different checkouts and work directories",
+    "0003-current-qsort.patch": "cert/libc.mjs: the engine links musl's current qsort, once; 26.1.0-2 fails it (NEGATIVE.md)"
   },
   "checklist": [
     "cert/exec.mjs: the engine boots in a dedicated worker (Module.arguments -root /root -zip /zips/<zip> -novideo -nosound wineserver -p -f, locateFile into engine/) with boxedwine-fs's zip, a File taken from OPFS (node_modules/@ai-ecoverse/boxedwine-fs/fs/TinyCore15Wine11.0-web.zip, 96629131 bytes) and mounted with WORKERFS",
@@ -25,6 +26,17 @@
     "cert/exec.mjs: NEGATIVE in-spec: a missing program fails (pid < 0 or a non-zero exit); a run id still running is refused (-1); an empty argv is refused (-1)",
     "cert/exec.mjs: busybox wget http://192.0.2.7:8080/ through a custom boxedwineNetworking.transport: the transport has net.allocateSocket and heap() (a Uint8Array) when the guest opens a socket, sees connect to 192.0.2.7:8080, and its ECONNREFUSED fails the guest",
     "cert/exec.mjs: /opt/wine/bin/wine cmd /c echo wine-ok exits 0 and prints wine-ok: Wine 11 from boxedwine-fs runs in the engine",
-    "cert/source.mjs: the package ships LICENSE (GPL 2), THIRD-PARTY-NOTICES.md naming each patch, both patches in patches/, and source/ with the upstream tree at the pinned commit, build.sh and pins.json (commit, emsdk 5.0.7 and its sha256s): the GPL corresponding source"
+    "cert/source.mjs: the package ships LICENSE (GPL 2), THIRD-PARTY-NOTICES.md naming each patch, the three patches in patches/, and source/ with the upstream tree at the pinned commit, build.sh and pins.json (commit, emsdk 5.0.7 and its sha256s): the GPL corresponding source",
+    "cert/libc.mjs (26.1.0-3): engine/boxedwine.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); its source is in patches/0003-current-qsort.patch and its licence in THIRD-PARTY-NOTICES.md"
+  ],
+  "negatives": [
+    {
+      "version": "26.1.0-2",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL engine\\/boxedwine\\.wasm: .*current qsort 0 time/",
+      "why": "26.1.0-3 is built with a current qsort from musl"
+    }
   ]
 }
