@@ -46,7 +46,7 @@ shopt -s nullglob
 for js in "$HOMESCOOP_PKG"/slicc-*.js; do
   HOMESCOOP_EM_CLI_LDFLAGS_EXTRA+=" --js-library $js"
 done
-for c in "$HOMESCOOP_PKG"/slicc_*.c; do
+for c in "$HOMESCOOP_PKG"/slicc_*.c ${HOMESCOOP_GNU_CLI_SHIMS:-}; do
   obj="$WORK/$(basename "${c%.c}").o"
   echo "== $NAME: emcc -c $(basename "$c")"
   emcc -O2 -c "$c" -o "$obj"
