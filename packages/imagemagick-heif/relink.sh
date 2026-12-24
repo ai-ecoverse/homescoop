@@ -3,7 +3,7 @@
 # <dir> holds libheif.a, libde265.a and libdav1d.a (wasm-libheif's lib/, or your
 # own build). Any other static library in <dir> with the name of one of the
 # kit's (libiconv.a, say, or one ldflags.txt names) is linked instead of the
-# kit's copy, as in wasm-imagemagick's relink.sh. Needs Emscripten 4.0.23.
+# kit's copy, as in wasm-imagemagick's relink.sh. Needs Emscripten 6.0.9.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 USAGE="usage: relink.sh <out-dir> <dir with libheif.a libde265.a libdav1d.a, and any replacement static libraries>"

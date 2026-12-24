@@ -146,7 +146,7 @@ the same.
 ## Licences
 
 `LICENSE` is ImageMagick's. `THIRD-PARTY-NOTICES.md` has the licences of the
-libraries `bin/magick.wasm` links statically, among them GNU libiconv 1.19
+libraries `bin/magick.wasm` links statically, among them GNU libiconv 1.19.1
 (LGPL-2.1-or-later, through libxml2) and Emscripten's runtime.
 
 The default font in `etc/fonts`, URW Nimbus Sans from gsfonts 8.11, is under
@@ -166,7 +166,7 @@ same registry:
 at the same version as this package. Its `share/imagemagick/relink/` holds
 magick's objects, every static library of the link, the link flags and
 `relink.sh`.
-With Emscripten 4.0.23:
+With Emscripten 6.0.9:
 
 ```bash
 npm pack @ai-ecoverse/wasm-imagemagick-relink@<this version> && tar xzf ai-ecoverse-wasm-imagemagick-relink-*.tgz

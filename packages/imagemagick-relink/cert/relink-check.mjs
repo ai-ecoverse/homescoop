@@ -54,7 +54,7 @@ try {
   }
   const iconv = join(fetch(dep('@ai-ecoverse/wasm-libiconv'), 'iconv'), 'lib/libiconv.a');
   const heif = join(fetch(dep('@ai-ecoverse/wasm-libheif'), 'libheif'), 'lib');
-  const emsdk = `eval "$(bash '${root}/scripts/install-emsdk.sh')"`;
+  const emsdk = `source '${root}/scripts/emscripten-6-env.sh' imagemagick-relink '${work}/em' >&2`;
   const out = [];
   for (const [r, npm] of Object.entries(KITS)) {
     const kit = join(pkg, 'share', r, 'relink');
