@@ -20,8 +20,9 @@ sudo linux apk update
 sudo linux apk upgrade
 ```
 
-Alpine's servers don't answer requests from a web page, so seven needs
-slicc-extension or a linked slicc CLI for this. What you install or change
+From a plain web page
+seven can't reach Alpine's servers: they don't allow requests from web pages.
+What you install or change
 stays when this package is updated. The packages you installed or upgraded
 yourself stay at your version too, so run both commands again after an update.
 

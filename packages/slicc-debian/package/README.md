@@ -21,8 +21,9 @@ sudo linux env TMPDIR=/var/tmp apt-get upgrade
 ```
 
 `TMPDIR` is needed with slicc-linux up to 1.1.2, where apt can't use the
-guest's `/tmp`, which is seven's folder. Debian's servers don't answer requests from a web page, so seven needs
-slicc-extension or a linked slicc CLI for this. What you install or change
+guest's `/tmp`, which is seven's folder. From a plain web page
+seven can't reach Debian's servers: they don't allow requests from web pages.
+What you install or change
 stays when this package is updated. The packages you installed or upgraded
 yourself stay at your version too, so run both commands again after an update.
 
