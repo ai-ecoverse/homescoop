@@ -1,8 +1,8 @@
 // gh's host imports (gh_host) for slicc-kernel. slicc-kernel loads this
 // module for the gh command (slicc.commands.gh.imports) and passes a ctx
 // for the process: memory, fs, spawn/wait, syscall and async. gh.wasm sends
-// JSON requests through call/take: start a command and wait for it, or send
-// an HTTP request and read its body.
+// JSON requests through call/take: start a command and wait for it, send an
+// HTTP request and read its body, or take a file lock.
 //
 // Each operation is a generator that yields every ctx call it makes and gets
 // its answer back. createImports (a kernel with blocking workers: a page,
@@ -64,6 +64,22 @@ const reason = error => error?.message ?? String(error)
 const call = fn => ({ call: fn })
 
 export function * operations (ctx, request) {
+  // Waits at most `wait` ms for a kernel call. While it has no answer the
+  // result is { pending }, and gh asks again with that number. Without `wait`
+  // it waits until the answer is there.
+  function * answer (request, { wait, pending }) {
+    const id = pending || (yield call(() => ctx.async.submit(request)))
+    const until = wait === undefined ? Infinity : Date.now() + wait
+    for (;;) {
+      const taken = yield call(() => ctx.async.take(id))
+      if (taken?.error !== undefined) throw Object.assign(new Error(taken.error), { code: taken.error })
+      if (taken !== undefined) return { value: taken.value }
+      const left = until - Date.now()
+      if (left <= 0) return { pending: id }
+      yield call(() => ctx.async.wait(left === Infinity ? undefined : left))
+    }
+  }
+
   function * which ({ name }) {
     if (typeof name !== 'string' || name === '') return ''
     if (name.includes('/')) return (yield call(() => ctx.fs.exists(name))) ? name : ''
@@ -138,7 +154,7 @@ export function * operations (ctx, request) {
     return { status, stdout: toBase64(concat(output.stdout)), stderr: toBase64(concat(output.stderr)) }
   }
 
-  function * http ({ method, url, headers, body }) {
+  function * http ({ method, url, headers, body, wait, pending }) {
     let target
     try {
       target = new URL(url)
@@ -147,22 +163,33 @@ export function * operations (ctx, request) {
     }
     if (target.protocol !== 'http:' && target.protocol !== 'https:') throw new Error(`unsupported protocol ${target.protocol}`)
     const bytes = fromBase64(body)
-    let head
+    let result
     try {
-      head = yield call(() => ctx.syscall({ op: 'net-request', url: target.href, method: method || 'GET', headers: headers ?? [], ...(bytes.length ? { body: bytes } : {}) }))
+      result = yield * answer({ op: 'net-request', url: target.href, method: method || 'GET', headers: headers ?? [], ...(bytes.length ? { body: bytes } : {}) }, { wait, pending })
     } catch (error) {
       throw new Error(`could not reach ${target.host} (${error?.code ?? reason(error)})`)
     }
-    return { handle: head.handle, status: head.status, headers: responseHeaders(head) }
+    if (result.pending) return result
+    const head = result.value
+    return { value: { handle: head.handle, status: head.status, headers: responseHeaders(head) } }
   }
 
-  function * httpRead ({ handle }) {
-    const bytes = yield call(() => ctx.syscall({ op: 'net-read', handle, max: READ_MAX }))
-    return toBase64(bytes instanceof Uint8Array ? bytes : new Uint8Array(0))
+  function * httpRead ({ handle, wait, pending }) {
+    const result = yield * answer({ op: 'net-read', handle, max: READ_MAX }, { wait, pending })
+    if (result.pending) return result
+    return { value: toBase64(result.value instanceof Uint8Array ? result.value : new Uint8Array(0)) }
   }
 
-  function * httpClose ({ handle }) {
-    yield call(() => ctx.syscall({ op: 'net-close', handle }))
+  function * httpCancel ({ pending }) {
+    yield call(() => ctx.async.cancel(pending))
+    return null
+  }
+
+  // net-close waits for a read that is still under way. gh closes such a
+  // stream when it gives up on it, so then nothing waits for the close.
+  function * httpClose ({ handle, reading }) {
+    const request = { op: 'net-close', handle }
+    yield call(() => reading ? ctx.async.submit(request) : ctx.syscall(request))
     return null
   }
 
@@ -176,7 +203,16 @@ export function * operations (ctx, request) {
     return null
   }
 
-  const ops = { which, run, http, 'http.read': httpRead, 'http.close': httpClose, chmod }
+  function * lock ({ fd }) {
+    return (yield call(() => ctx.fds.tryLock(fd, true))) === 0
+  }
+
+  function * unlock ({ fd }) {
+    yield call(() => ctx.fds.unlock(fd))
+    return null
+  }
+
+  const ops = { which, run, http, 'http.read': httpRead, 'http.close': httpClose, 'http.cancel': httpCancel, chmod, lock, unlock }
   const op = ops[request?.op]
   if (!op) throw new Error(`unknown gh_host operation ${request?.op}`)
   return yield * op(request)

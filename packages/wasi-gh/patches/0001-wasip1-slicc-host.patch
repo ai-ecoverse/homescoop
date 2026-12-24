@@ -1,14 +1,16 @@
 Build gh for GOOS=wasip1 and reach slicc-kernel for HTTP and commands.
 
-Reason: gh v2.102.0 does not build for wasip1. Unix-only files in gh and in
-clipboard, survey, termenv, bubbletea, tcell and in-toto omit wasip1, and
-wasip1 has no termios, flock or process spawn. The stubs let the offline
-commands compile. internal/slicchost talks to host/gh-host.mjs (gh_host
-probe/call/take): go-gh's http.DefaultTransport and run.PrepareCmd send HTTP
-and start commands there. git is resolved with slicchost.LookPath because
-os/exec.LookPath cannot see slicc commands. clipboard_wasip1.go copies and
-pastes text by trying pbcopy, xclip, xsel, then wl-copy/wl-paste. The
-utility is started from slicchost (set in the browser patch).
+Reason: gh v2.108.0 does not build for wasip1. Unix-only files in gh and in
+clipboard, survey, termenv, tcell and in-toto omit wasip1, and wasip1 has no
+termios, flock or process spawn. The stubs let the offline commands compile.
+internal/slicchost talks to host/gh-host.mjs (gh_host probe/call/take):
+go-gh's http.DefaultTransport and run.PrepareCmd send HTTP and start commands
+there. git is resolved with slicchost.LookPath because os/exec.LookPath
+cannot see slicc commands. internal/flock takes slicc-kernel's file locks
+there too: since v2.103.0 gh relies on that lock to refresh a rotating token
+once. clipboard_wasip1.go copies and pastes text by trying pbcopy, xclip,
+xsel, then wl-copy/wl-paste. The utility is started from slicchost (set in
+the browser patch).
 
 Upstream: not filed (Lars decides).
 removeWhen: gh and these modules build for GOOS=wasip1, and wasip1 can dial
@@ -73,21 +75,38 @@ diff --git a/internal/flock/flock_unix.go b/internal/flock/flock_unix.go
 diff --git a/internal/flock/flock_wasip1.go b/internal/flock/flock_wasip1.go
 --- /dev/null
 +++ b/internal/flock/flock_wasip1.go
-@@ -0,0 +1,15 @@
+@@ -0,0 +1,32 @@
 +//go:build wasip1
 +
 +package flock
 +
-+import "os"
++import (
++	"os"
 +
-+// TryLock opens the lock file without an OS flock. wasip1 has no flock, and a
-+// gh process on slicc-kernel is the only writer of its config for that call.
++	"github.com/cli/cli/v2/internal/slicchost"
++)
++
++// TryLock takes slicc-kernel's file lock on path through the host module:
++// wasip1 has no flock. Where the host has no locks it returns that error,
++// and the caller goes on as it does on a filesystem without them.
 +func TryLock(path string) (f *os.File, unlock func(), err error) {
 +	f, err = os.OpenFile(path, os.O_CREATE|os.O_RDWR, 0o644)
 +	if err != nil {
 +		return nil, nil, err
 +	}
-+	return f, func() { _ = f.Close() }, nil
++	locked, err := slicchost.TryLock(f.Fd())
++	if err != nil {
++		_ = f.Close()
++		return nil, nil, err
++	}
++	if !locked {
++		_ = f.Close()
++		return nil, nil, ErrLocked
++	}
++	return f, func() {
++		_ = slicchost.Unlock(f.Fd())
++		_ = f.Close()
++	}, nil
 +}
 diff --git a/internal/ghcmd/cmd.go b/internal/ghcmd/cmd.go
 --- a/internal/ghcmd/cmd.go
@@ -196,6 +215,26 @@ diff --git a/internal/run/run.go b/internal/run/run.go
  func printArgs(w io.Writer, args []string) error {
  	if len(args) > 0 {
  		// print commands, but omit the full path to an executable
+diff --git a/internal/slicchost/lock_wasip1.go b/internal/slicchost/lock_wasip1.go
+--- /dev/null
++++ b/internal/slicchost/lock_wasip1.go
+@@ -0,0 +1,16 @@
++//go:build wasip1
++
++package slicchost
++
++// TryLock takes an exclusive lock on the open file fd without waiting, and
++// reports whether it got it.
++func TryLock(fd uintptr) (bool, error) {
++	var locked bool
++	err := call(map[string]any{"op": "lock", "fd": fd}, &locked)
++	return locked, err
++}
++
++// Unlock releases a lock TryLock took.
++func Unlock(fd uintptr) error {
++	return call(map[string]any{"op": "unlock", "fd": fd}, nil)
++}
 diff --git a/internal/slicchost/slicchost.go b/internal/slicchost/slicchost.go
 --- /dev/null
 +++ b/internal/slicchost/slicchost.go
@@ -636,28 +675,6 @@ diff --git a/vendor/github.com/muesli/termenv/termenv_other.go b/vendor/github.c
  
  package termenv
  
-diff --git a/vendor/charm.land/bubbletea/v2/tty_wasip1.go b/vendor/charm.land/bubbletea/v2/tty_wasip1.go
---- /dev/null
-+++ b/vendor/charm.land/bubbletea/v2/tty_wasip1.go
-@@ -0,0 +1,9 @@
-+//go:build wasip1
-+
-+package tea
-+
-+func (p *Program) initInput() error { return nil }
-+
-+const suspendSupported = false
-+
-+func suspendProcess() {}
-diff --git a/vendor/charm.land/bubbletea/v2/signals_wasip1.go b/vendor/charm.land/bubbletea/v2/signals_wasip1.go
---- /dev/null
-+++ b/vendor/charm.land/bubbletea/v2/signals_wasip1.go
-@@ -0,0 +1,5 @@
-+//go:build wasip1
-+
-+package tea
-+
-+func (p *Program) listenForResize(done chan struct{}) { close(done) }
 diff --git a/vendor/github.com/gdamore/tcell/v2/tscreen_wasip1.go b/vendor/github.com/gdamore/tcell/v2/tscreen_wasip1.go
 --- /dev/null
 +++ b/vendor/github.com/gdamore/tcell/v2/tscreen_wasip1.go
