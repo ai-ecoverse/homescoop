@@ -529,6 +529,7 @@ updates it, when
 - bash has official patches that `packages/bash` doesn't name;
 - a recipe, bundled source, toolchain or download is neither tracked nor in `NOT_TRACKED`;
 - a program or library we ship has a known vulnerability ("Known vulnerabilities", below);
+- a package still links an old release of one of our own libraries, and that release has one ("Our own libraries", below);
 - an update has waited for a tick for more than 30 days;
 - a crate in one of our own `Cargo.lock` files (`crates/`, and each recipe's that
   isn't retired) has a vulnerability OSV knows, also one that another crate brings
@@ -552,6 +553,24 @@ updates that waited for a tick. Now it asks about every version we ship, whateve
 does, in three places, because each misses some: OSV, NVD, and Debian's
 security tracker, which also counts what a program bundles. It names the newest release of our own series that
 has the fix, even when a newer series is out.
+
+**Our own libraries.** qpdf links `@ai-ecoverse/wasm-libjpeg-turbo` at the version its
+`recipe.yaml` names, so a fix in the library reaches qpdf only when that pin moves. Renovate
+doesn't move these pins, and the library's own recipe is up to date. So the audit also asks about
+the version each package links: every `@ai-ecoverse/<library>@<version>` under
+`dependencies`, and every tarball of ours under `source` and `sources`.
+
+- What an old release consists of comes from this repository's history: its recipe and
+  patches at the commit that released it. So cmake's old wasm-curl also counts with the Mbed TLS in it.
+- A finding names the package that links the library, and is accepted under that package's name.
+- A package that links what the library has today isn't asked about again. The library's own
+  line names it, and an advisory accepted for the library covers it.
+- An old release without a known fix is in one short list. That list alone doesn't keep the
+  issue open or the job red. A fix is unknown when only upstream's changelog names it, or when
+  NVD's record says no affected versions, as for libjpeg-turbo's CVE-2026-75466. So look at the
+  changelog before you leave a library on that list.
+- `NOT_LINKED` in `scripts/linked-libraries.mjs` names the pins of which nothing ships, such as
+  headers, each with its reason. The versions a cert installs aren't read at all.
 
 **Two issues.** The audit's own issue lists only what someone can do today. It closes when that is
 empty, and only its entries make the job red. What no release fixes yet is in "Known problems without
