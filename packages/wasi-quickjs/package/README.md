@@ -49,7 +49,10 @@ with five patches and a changed path lookup in wasi-libc:
   `SyntaxError` for a regexp and some source) where the process used to
   end. About 1,200 levels of JSON and 600 nested regexp groups fit; the
   table below has the rest, each at about 60% of the depth at which
-  0.18.0-2 ended the process in Chromium.
+  0.18.0-2 ended the process in Chromium. Recursion that
+  goes through built-in code counts too: a function that calls itself
+  through `map` gets about 280 levels deep, through a getter about 450
+  and through `new` about 460.
 
 Nesting depth at which an error is thrown, with the default 256 KiB limit:
 
