@@ -12,10 +12,10 @@
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-23",
     "@ai-ecoverse/wasm-coreutils@9.12.0-15",
-    "@ai-ecoverse/wasix-python@3.15.0-10",
-    "@ai-ecoverse/py-cffi@2.1.1-2",
+    "@ai-ecoverse/wasix-python@3.15.3-9",
+    "@ai-ecoverse/py-cffi@2.1.1-3",
     "@ai-ecoverse/py-pycparser@3.12.0-1",
-    "@ai-ecoverse/py-cryptography@50.0.2-1",
+    "@ai-ecoverse/py-cryptography@51.0.1-2",
     "@ai-ecoverse/wasm-tls-engine@4.2.0-12"
   ],
   "users": "enforce",
@@ -85,7 +85,7 @@
     "cert/login.mjs: aws login --profile cert-login --region us-east-1, answered by a driver that pastes base64(code=…&state=<the URL's state>) at the prompt: the cross-device flow with no flag (no 127.0.0.1), the token request is grantType authorization_code for arn:aws:signin:::devtools/cross-device with a code verifier matching the URL's S256 challenge and an ES256 DPoP proof (dpop+jwt, htm POST, htu the token URL, iat, jti) that verifies in Node with its own jwk; the token cache has that key as a SEC1 EC PRIVATE KEY PEM and the profile login_session; the next sts get-caller-identity refreshes the soon-expiring token (grantType refresh_token) with a DPoP proof from the reloaded key (the same jwk), and signs STS with the new credentials and session token (SigV4 verified); the call after that does not refresh",
     "cert/signup.mjs: aws signup with the same driver takes the cross-device flow with no flag, with prompt=create in the authorize URL, in us-east-1; a new profile gets the home region the token names, an existing profile keeps its region and other settings (no terminal to ask on)",
     "cert/sigv4a.mjs: aws-c-auth's SigV4a test suite (fixtures/sigv4a-suite.json) signed with botocore/sigv4a.py in the kernel (lib/sigv4a_suite.py, through bin/aws's setup): for 30 tests the derived key is the suite's public key (and Node's own derivation), the canonical request and string to sign are the suite's, the Authorization header is the suite's but for the signature, which verifies in Node, and the suite's own signature verifies with the same key; for 27 of them the same for the presigned URL; the tests botocore has no signer for are listed with the reason; an S3 multi-region access point (arn:aws:s3::123456789012:accesspoint/mfzwi23gnjvgw.mrap): get-object and put-object go to <alias>.mrap.accesspoint.s3-global.amazonaws.com signed with SigV4a (region set *, service s3, x-amz-region-set signed) as Node verifies with the key it derives, and aws s3 presign gives a SigV4a URL (X-Amz-Region-Set *, X-Amz-Expires 600) that the fake serves and Node verifies",
-    "cert/transport.mjs (lib/transport.py, a server that is endpoint and proxy on the sandbox's loopback, with the CLI's entry point in the same python): sts get-caller-identity direct and chunked; through an http proxy (absolute URI, Proxy-Authorization from the URL's percent-encoded password), NO_PROXY, https through an http and an https proxy (CONNECT; the proxy's credentials stay out of the tunnel), an https proxy with another CA refused, --no-verify-ssl, a 407; a 307 is not followed, directly or through a proxy, so no header reaches the other host; an S3 object with Content-Encoding: gzip is written as sent, with a length and chunked, and a gzip API answer is a parse error; a connection dropped before or inside the answer is rc 255 with one attempt and a retry with two, an object cut short is rc 255; the published version gives the same for all of these. A chunk size of 70,000 digits and a negative one are refused at once (CVE-2026-97689, CVE-2026-141414; negatives)",
+    "cert/transport.mjs (lib/transport.py, a server that is endpoint and proxy on the sandbox's loopback, with the CLI's entry point in the same python): sts get-caller-identity direct and chunked; through an http proxy (absolute URI, Proxy-Authorization from the URL's percent-encoded password), NO_PROXY, https through an http and an https proxy (CONNECT; the proxy's credentials stay out of the tunnel), an https proxy with another CA refused, --no-verify-ssl, a 407; a 307 is not followed, directly or through a proxy, so no header reaches the other host; an S3 object with Content-Encoding: gzip is written as sent, with a length and chunked, and a gzip API answer is a parse error; a connection dropped before or inside the answer is rc 255 with one attempt and a retry with two, an object cut short is rc 255. A chunk size of 70,000 digits and a negative one are refused at once (CVE-2026-97689, CVE-2026-141414; negatives). Uploads against the same server: s3 cp of a whole file is rc 0; a multipart cp whose second part is dropped, mv and one of two files in sync say 'upload failed' (or 'move failed') with rc 1, the multipart upload is aborted and the local file stays (2.44.2-1: rc 0 and no message, negatives); redshift-data describe-statement prints the string its result calls Error (2.44.2-1 crashes, negatives)",
     "cert/notices.mjs: THIRD-PARTY-NOTICES.md has colorama, distro, docutils, jmespath, prompt_toolkit, python-dateutil, ruamel.yaml, six, urllib3 and wcwidth with their licenses' text; LICENSE is AWS's notice followed by the Apache License 2.0",
     "test/files.test.mjs (host, the test job): lib/aws-cli/awscli is the recipe's release with the four patches applied, lib/aws-cli/awscrt is src/awscrt and nothing else, no __pycache__, .pyc, native code or links, the wheels' .data and RECORD files left out; every wheel the recipe names is there at its version; ac.index is an SQLite database; bin/aws and bin/aws_completer are src/launcher.py, mode 0755, and the only slicc.commands; package.json pins py-cryptography and py-cffi exactly",
     "test/lock.test.mjs (host): build.sh's check of the recipe's wheels against AWS's lock file: urllib3 and docutils may be newer, never older, a version the lock has needs one of its hashes, and any other wheel has to be the lock's",
@@ -100,15 +100,38 @@
         "version.mjs"
       ],
       "expect": "/urllib3 is 2\\.6\\.3, not the recipe's/",
-      "why": "AWS's lock file holds urllib3 at 2.6.3, which has nine published vulnerabilities"
+      "why": "AWS's lock file holds urllib3 at 2.6.3, which has nine published vulnerabilities",
+      "needsInstall": [
+        "@ai-ecoverse/wasix-python@3.15.0-10",
+        "@ai-ecoverse/py-cffi@2.1.1-2",
+        "@ai-ecoverse/py-cryptography@50.0.2-1"
+      ]
     },
     {
       "version": "2.44.1-1",
       "specs": [
         "transport.mjs"
       ],
-      "expect": "/transport rows that differ: chunk size of 70,000 digits; negative chunk size$/m",
-      "why": "urllib3 2.6.3 reads a chunk-size line of any length and takes a negative size as \"until the connection closes\"; every other row is the same as before"
+      "expect": "transport rows that differ: chunk size of 70,000 digits; negative chunk size; upload with a dropped part",
+      "why": "urllib3 2.6.3 reads a chunk-size line of any length and takes a negative size as \"until the connection closes\"",
+      "needsInstall": [
+        "@ai-ecoverse/wasix-python@3.15.0-10",
+        "@ai-ecoverse/py-cffi@2.1.1-2",
+        "@ai-ecoverse/py-cryptography@50.0.2-1"
+      ]
+    },
+    {
+      "version": "2.44.2-1",
+      "specs": [
+        "transport.mjs"
+      ],
+      "expect": "/transport rows that differ: upload with a dropped part; mv, dropped; sync, one of two dropped; result with an Error string$/m",
+      "needsInstall": [
+        "@ai-ecoverse/wasix-python@3.15.0-10",
+        "@ai-ecoverse/py-cffi@2.1.1-2",
+        "@ai-ecoverse/py-cryptography@50.0.2-1"
+      ],
+      "why": "before 2.44.5, an upload whose connection drops prints nothing and exits 0, and a result with a string named Error is a crash; every other row is the same"
     }
   ]
 }

@@ -6,6 +6,16 @@ This is a new package, so a person does the first certification. It isn't in `sc
 
 `prove-negative.mjs` can't prove anything here. The package has no WebAssembly of its own: `bin/aws` and `bin/aws_completer` are Python scripts, and wasix-python provides the interpreter. So each negative below is the tarball with one part of the packaging undone, run through the same specs. The patches are undone with `patch -R` on `lib/aws-cli` (or the one hunk named), and the launcher edits are made in both `bin/` copies.
 
+## 2.44.2-1, uploads whose connection drops (2.44.5-1)
+
+CI runs the published 2.44.2-1 through `transport.mjs`, with the Python packages it pins:
+
+```
+transport rows that differ: upload with a dropped part; mv, dropped; sync, one of two dropped; result with an Error string
+```
+
+The three uploads end with rc 0 and print nothing about the file that didn't arrive. The last row is `'str' object has no attribute 'get'`. The other 22 rows are the same on both.
+
 ## 2.44.1-1, with the urllib3 AWS pins (2.44.2-1)
 
 2.44.2-1 ships urllib3 2.8.1 and docutils 0.23.1, newer than AWS's lock file allows (2.6.3 and 0.19). CI runs the published 2.44.1-1 through `version.mjs` and `transport.mjs` (`negatives` in `meta.json`):
@@ -14,6 +24,8 @@ This is a new package, so a person does the first certification. It isn't in `sc
 urllib3 is 2.6.3, not the recipe's 2.8.1
 transport rows that differ: chunk size of 70,000 digits; negative chunk size
 ```
+
+Since 2.44.5-1 the list goes on with the four rows above.
 
 2.6.3 reads the 70,000 digits and answers rc 0. For the negative size it reads until the server closes, and only `--cli-read-timeout` ends that. The other 19 rows, for proxies, redirects, gzip and dropped connections, are the same on both.
 

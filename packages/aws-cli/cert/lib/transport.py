@@ -41,6 +41,7 @@ IDENTITY = (
 )
 OBJECT = b'a line of the object\n' * 20000
 ZIPPED = gzip.compress(OBJECT, mtime=0)
+STATEMENT = b'{"Id": "s", "Status": "FAILED", "Error": "ERROR: no such table"}'
 
 
 def authority(name):
@@ -108,6 +109,16 @@ def reply(path, count):
         return answer(IDENTITY)[:-40]
     if path.startswith('/short-object/'):
         return answer(OBJECT, headers=['ETag: "e"'])[:-1000]
+    if path == '/statement':
+        return answer(STATEMENT, headers=['Content-Type: application/x-amz-json-1.1'])
+    if path.startswith('/upload/'):
+        if 'partNumber=2' in path or path.startswith('/upload/dropped'):
+            return b''
+        if path.endswith('?uploads'):
+            return answer(b'<InitiateMultipartUploadResult><UploadId>u</UploadId></InitiateMultipartUploadResult>')
+        return answer(b'', headers=['ETag: "e"'])
+    if path.startswith('/upload?'):
+        return answer(b'<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>')
     if path == '/chunk-line':
         return answer(b'0' * 70000 + b'%x\r\n%s\r\n0\r\n\r\n' % (len(IDENTITY), IDENTITY), headers=['Transfer-Encoding: chunked'], length=False)
     if path == '/negative-chunk':
@@ -254,6 +265,21 @@ def get(path, **env):
     return r
 
 
+def upload(command, sizes, target='s3://upload/'):
+    source = tempfile.mkdtemp(dir=work)
+    os.chdir(source)
+    files = [os.path.join(source, name) for name in sizes]
+    for file, size in zip(files, sizes.values()):
+        with open(file, 'wb') as f:
+            f.write(b'x' * size)
+    r = aws('s3', command, source if command == 'sync' else files[0], target, '--endpoint-url', DIRECT, '--no-progress')
+    r['left'] = sorted(os.listdir(source))
+    return r
+
+
+with open(os.environ['AWS_CONFIG_FILE'], 'w') as f:
+    f.write('[default]\ns3 =\n  max_concurrent_requests = 1\n  multipart_threshold = 5MB\n  multipart_chunksize = 5MB\n')
+
 DIRECT = f'http://127.0.0.1:{PLAIN}'
 AT = f'user:p%40ss@127.0.0.1:{PLAIN}'
 SAFE = f'user:p%40ss@127.0.0.1:{SECURE}'
@@ -280,6 +306,11 @@ rows = {
     'object cut short': lambda: get('short-object'),
     'chunk size of 70,000 digits': lambda: sts(DIRECT + '/chunk-line'),
     'negative chunk size': lambda: sts(DIRECT + '/negative-chunk', '--cli-read-timeout', '5'),
+    'upload': lambda: upload('cp', {'whole': 7}),
+    'upload with a dropped part': lambda: upload('cp', {'parts': 6 * 1024 * 1024}),
+    'mv, dropped': lambda: upload('mv', {'dropped': 7}),
+    'sync, one of two dropped': lambda: upload('sync', {'dropped': 7, 'whole': 7}),
+    'result with an Error string': lambda: aws('redshift-data', 'describe-statement', '--id', 's', '--query', 'Error', '--output', 'text', '--endpoint-url', DIRECT + '/statement'),
 }
 results = {}
 for name, run in rows.items():

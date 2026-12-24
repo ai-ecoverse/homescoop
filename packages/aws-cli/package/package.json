@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/aws-cli",
-  "version": "2.44.2-1",
+  "version": "2.44.5-1",
   "description": "The AWS Command Line Interface v2: aws, to manage AWS services from slicc.",
   "license": "Apache-2.0",
   "repository": {
@@ -30,16 +30,16 @@
     "access": "public"
   },
   "dependencies": {
-    "@ai-ecoverse/py-cffi": "2.1.1-2",
-    "@ai-ecoverse/py-cryptography": "50.0.2-1",
-    "@ai-ecoverse/wasix-python": "3.15.0-10"
+    "@ai-ecoverse/py-cffi": "2.1.1-3",
+    "@ai-ecoverse/py-cryptography": "51.0.1-2",
+    "@ai-ecoverse/wasix-python": "3.15.3-9"
   },
   "engines": {
-    "slicc-kernel": ">=1.122.3"
+    "slicc-kernel": ">=1.195.29"
   },
   "homescoop": {
     "recipe": "aws-cli",
-    "upstream": "2.44.2"
+    "upstream": "2.44.5"
   },
   "slicc": {
     "abi": "wasi",
