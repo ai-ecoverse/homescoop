@@ -2,7 +2,7 @@ const PAGE = 'q 0 0 1 rg 10 10 80 80 re f Q';
 
 function pdf(pages) {
   const objects = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Count ${pages} /Kids [${Array.from({ length: pages }, (_, i) => `${3 + 2 * i} 0 R`).join(' ')}] >>`];
-  for (let i = 0; i < pages; i++) objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Contents ${4 + 2 * i} 0 R >>`, `<< /Length ${PAGE.length} >>\nstream\n${PAGE}\nendstream`);
+  for (let i = 0; i < pages; i++) objects.push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 100 100] /Resources << >> /Contents ${4 + 2 * i} 0 R >>`, `<< /Length ${PAGE.length} >>\nstream\n${PAGE}\nendstream`);
   let out = '%PDF-1.4\n';
   const offsets = objects.map((object, i) => {
     const at = out.length;
