@@ -39,13 +39,14 @@ homescoop_fetch "$TRIM_SRC_URL" "$TRIM_SRC_SHA" "$TRIM"
 echo "== azure-cli: wheels.lock is for azure-cli $VERSION and upstream's pins"
 # The lock names the release and the sha256 of the requirements file it was
 # made from; every exact upstream pin is in the lock at that version, or in
-# its excluded list.
+# its excluded or ahead list.
 "$PY" -S -B - "$LOCK" "$REQS" "$VERSION" "$SRC_SHA" "$HERE/package/package.json" <<'EOF'
 import json, re, sys
 lock, reqs, version, sha, manifest = sys.argv[1:]
 canon = lambda n: re.sub(r"[-_.]+", "-", n).lower()
 deps = json.load(open(manifest, encoding="utf-8"))["dependencies"]
-head, rows, excluded, native = {}, {}, {}, {}
+head, rows, excluded, native, ahead = {}, {}, {}, {}, {}
+order = lambda v: [int(n) for n in v.split(".")]
 for line in open(lock, encoding="utf-8"):
     if line.startswith("# azure-cli "):
         head["version"] = line.split()[2]
@@ -53,6 +54,10 @@ for line in open(lock, encoding="utf-8"):
         head["sha"] = line.split()[2]
     elif line.startswith("# excluded "):
         excluded[line.split()[2]] = line.split()[3].rstrip(":")
+    elif line.startswith("# ahead "):
+        # <dist> <our version> upstream <upstream's pin>: <why>
+        _, _, name, ver, _, up, *_ = line.split()
+        ahead[name] = (ver, up.rstrip(":"))
     elif line.startswith("# homescoop "):
         # <dist> <PyPI version> <npm>@<pin> upstream <upstream's pin | ->
         _, _, name, ver, spec, _, up = line.split()
@@ -89,6 +94,11 @@ for line in open(reqs, encoding="utf-8"):
             sys.exit(f"azure-cli: upstream pins {c}=={v}, wheels.lock excluded {excluded[c]}")
     elif c not in rows:
         sys.exit(f"azure-cli: upstream pins {c}, wheels.lock has no {c}")
+    elif c in ahead:
+        ours, theirs = ahead[c]
+        if v != theirs or rows[c] != ours or order(ours) <= order(theirs):
+            sys.exit(f"azure-cli: upstream pins {c}{op}{v}, wheels.lock has {rows[c]} and says {ours} ahead of {theirs}: run python3 packages/azure-cli/src/lock.py")
+        print(f"  {c} {ours}, ahead of upstream's {theirs}")
     elif op == "==" and rows[c] != v:
         sys.exit(f"azure-cli: upstream pins {c}=={v}, wheels.lock has {rows[c]}")
 unpinned = sorted(n for n in deps if n.startswith("@ai-ecoverse/py-") and n not in {l.split()[4].rpartition("@")[0] for l in open(lock, encoding="utf-8") if l.startswith("# homescoop ")})
