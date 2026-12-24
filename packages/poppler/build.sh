@@ -6,6 +6,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe poppler
+source "$ROOT/scripts/emscripten-6-env.sh" poppler "$WORK/poppler-em"
 
 TB="$WORK/poppler-$VERSION.tar.xz"
 SRC="$WORK/poppler-$VERSION"
@@ -85,6 +86,9 @@ fi
 if [[ -f "$BLD/utils/poppler-multicall.js" ]]; then
   mv "$BLD/utils/poppler-multicall.js" "$BLD/utils/poppler-multicall"
 fi
+for check in musl-qsort stack-first; do
+  node "$ROOT/scripts/gate.mjs" "$check" -- node "$ROOT/scripts/$check.mjs" "$BLD/utils/poppler-multicall.wasm"
+done
 homescoop_stage_cli "$BLD/utils" poppler-multicall
 
 # Base-14 fonts for Splash (no fontconfig): POPPLER_FONTSDIR → share/fonts.
@@ -109,16 +113,16 @@ ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/includ
 : "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
 homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
   "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
-homescoop_notice "libjpeg-turbo 3.1.2 (@ai-ecoverse/wasm-libjpeg-turbo)" \
-  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/LICENSE.md 2189dc45a8fe96204069f8124caa53a148dfdc193f50f584c6ca7849a6072872 \
-  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/README.ijg 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
+homescoop_notice "libjpeg-turbo 3.2.1 (@ai-ecoverse/wasm-libjpeg-turbo)" \
+  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.2.1/LICENSE.md ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579 \
+  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.2.1/README.ijg 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
 homescoop_notice "libpng 1.6.59 (@ai-ecoverse/wasm-libpng)" \
   https://raw.githubusercontent.com/pnggroup/libpng/v1.6.59/LICENSE bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526
-homescoop_notice "Little CMS 2.19.1 (@ai-ecoverse/wasm-lcms2)" \
-  https://raw.githubusercontent.com/mm2/Little-CMS/lcms2.19.1/LICENSE 6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31
-homescoop_notice "FreeType 2.13.3 (@ai-ecoverse/wasm-freetype), used under the FreeType License" \
-  https://raw.githubusercontent.com/freetype/freetype/VER-2-13-3/LICENSE.TXT 2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b \
-  https://raw.githubusercontent.com/freetype/freetype/VER-2-13-3/docs/FTL.TXT 08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1
+homescoop_notice "Little CMS 2.20 (@ai-ecoverse/wasm-lcms2)" \
+  https://raw.githubusercontent.com/mm2/Little-CMS/lcms2.20/LICENSE 6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31
+homescoop_notice "FreeType 2.15.0 (@ai-ecoverse/wasm-freetype), used under the FreeType License" \
+  https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/LICENSE.TXT bd36c8b474855fa294c2ec5c184544478ef3720aad37d65a6296a4f264fd2d3b \
+  https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/docs/FTL.TXT 5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f
 homescoop_notice "OpenJPEG 2.5.4 (@ai-ecoverse/wasm-openjpeg 2.5.4-3, with fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63)" \
   https://raw.githubusercontent.com/uclouvain/openjpeg/v2.5.4/LICENSE a6af136f3e15038a666b61f376612a07d9a4e48cb7c01adbf3e33b3f14ab49b6
 homescoop_notice "URW base-14 Type1 fonts, gsfonts $GSFONTS_VERSION (share/fonts)" \
