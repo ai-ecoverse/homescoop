@@ -32,7 +32,7 @@ index a5f83ad..7313f0e 100644
              | PlatformTag::Solaris { .. }
              | PlatformTag::Pyodide { .. }
 diff --git a/crates/uv-platform-tags/src/platform.rs b/crates/uv-platform-tags/src/platform.rs
-index d4f3d9d..ac1a00d 100644
+index e451271..46246b0 100644
 --- a/crates/uv-platform-tags/src/platform.rs
 +++ b/crates/uv-platform-tags/src/platform.rs
 @@ -112,6 +112,7 @@ impl Platform {
@@ -113,7 +113,7 @@ index 613c1c2..5da067d 100644
              // Ex) haiku_1_x86_64
              if rest.is_empty() {
 diff --git a/crates/uv-platform-tags/src/tags.rs b/crates/uv-platform-tags/src/tags.rs
-index bcc6508..1754f36 100644
+index fc0d13e..a2c9934 100644
 --- a/crates/uv-platform-tags/src/tags.rs
 +++ b/crates/uv-platform-tags/src/tags.rs
 @@ -759,6 +759,18 @@ fn compatible_tags(platform: &Platform) -> Result<Vec<PlatformTag>, PlatformErro
@@ -148,7 +148,7 @@ index d714d86..f0fdcd7 100644
                  Self::new(target_lexicon::OperatingSystem::Illumos)
              }
 diff --git a/crates/uv-python-interpreter/python/get_interpreter_info.py b/crates/uv-python-interpreter/python/get_interpreter_info.py
-index f45580b..b64cf7d 100644
+index 625e048..d708fbc 100644
 --- a/crates/uv-python-interpreter/python/get_interpreter_info.py
 +++ b/crates/uv-python-interpreter/python/get_interpreter_info.py
 @@ -595,6 +595,7 @@ def get_operating_system_and_architecture():
