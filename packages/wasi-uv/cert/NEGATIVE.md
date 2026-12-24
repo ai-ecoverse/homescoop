@@ -328,6 +328,8 @@ The published 0.13.6-2 fails `cert/cwd.mjs` at `PWD=/tmp` (`No pyproject.toml fo
   | serde_json | 1.0.154 | 1.0.157 | RUSTSEC-2026-0650 |
   | url | 2.5.8 | 2.5.9 | RUSTSEC-2026-0592 |
   | form_urlencoded | 1.2.2 | 1.2.3 | needed by url 2.5.9 |
+
+  RUSTSEC-2026-0410 is fixed from zstd-sys 2.1.2 on, and CVE-2026-124851 from zstd 1.6.0 on, which zstd-sys has from 2.2.0 on. `cert/zstd.mjs` names those two versions. The notices name one crate, so `cert/notices.mjs` asks for 2.2.0, which has both.
 - **`cert/zstd.mjs`, new:** the published 0.13.17-1 reads the same wheel, `.tar.zst`, index page and list of Pythons, and fails at the zstd version its uv.wasm links.
 - **`cert/notices.mjs`:** the published 0.13.17-1 names an older version of each crate in the table but form_urlencoded, which has no row.
 - All five run in the cert job as `negatives` in `cert/meta.json`, and `scripts/test/wasi-uv-cert.test.mjs` checks their `expect` on 0.13.17-1's output.
