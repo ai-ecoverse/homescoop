@@ -4,14 +4,15 @@ Rust 1.100.1), built for wasm32-wasip1-threads. cargo.wasm links, statically:
 - Cargo and its Rust crate dependencies. Cargo is MIT OR Apache-2.0, and so
   are most of its crates; the crates under other licenses are listed below
   with their license texts.
-- libgit2 1.9.6 (via libgit2-sys 0.18.7): GPL-2.0-only WITH the libgit2
+- libgit2 1.9.8 (via libgit2-sys 0.18.9): GPL-2.0-only WITH the libgit2
   linking exception, plus the licenses of the code libgit2 bundles. Its
   full COPYING file follows.
-- SQLite 3.53.2 (via libsqlite3-sys 0.38.1, bundled): public domain.
+- SQLite 3.55.0 (built by libsqlite3-sys 0.38.1): public domain.
+- zlib 1.4 (via libz-sys 1.1.33, for libgit2): Zlib.
 - homescoop's path lookup for wasi-libc (scripts/wasi-libc-paths.c):
   Apache-2.0, https://github.com/ai-ecoverse/homescoop/blob/main/LICENSE
 
-It contains no curl, OpenSSL or C zlib (compression is zlib-rs).
+It contains no curl or OpenSSL. Cargo itself compresses with zlib-rs.
 
 SPDX-License-Identifier: (MIT OR Apache-2.0) AND GPL-2.0-only WITH GCC-exception-2.0 AND MPL-2.0 AND BSD-2-Clause AND BSD-3-Clause AND Unicode-3.0 AND Zlib AND blessing
 
@@ -26,7 +27,7 @@ Crates under other licenses (source: https://crates.io/crates/<name>):
 - Zlib: foldhash 0.2.0, zlib-rs 0.6.4
 
 ==============================================================================
-libgit2 1.9.6: COPYING
+libgit2 1.9.8: COPYING
 ==============================================================================
  libgit2 is Copyright (C) the libgit2 contributors,
  unless otherwise stated. See the AUTHORS file for details.
@@ -1512,7 +1513,7 @@ OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
 USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 ==============================================================================
-SQLite 3.53.2
+SQLite 3.55.0
 ==============================================================================
 2001-09-15
 
@@ -2015,6 +2016,27 @@ the following restrictions:
 2. Altered source versions must be plainly marked as such, and must not be
     misrepresented as being the original software.
 
+3. This notice may not be removed or altered from any source distribution.
+
+==============================================================================
+zlib 1.4: Zlib
+==============================================================================
+Copyright (C) 1995-2026 Jean-loup Gailly and Mark Adler
+
+This software is provided 'as-is', without any express or implied
+warranty.  In no event will the authors be held liable for any damages
+arising from the use of this software.
+
+Permission is granted to anyone to use this software for any purpose,
+including commercial applications, and to alter it and redistribute it
+freely, subject to the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not
+   claim that you wrote the original software. If you use this software
+   in a product, an acknowledgment in the product documentation would be
+   appreciated but is not required.
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
 3. This notice may not be removed or altered from any source distribution.
 
 ==============================================================================
