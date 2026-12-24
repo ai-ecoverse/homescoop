@@ -44,6 +44,10 @@ export function runGuard(guard, pin, pyver = FLOOR) {
   }
 }
 
+test('py-scipy/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-scipy'), 'py-scipy: no pin guard found in build.sh');
+});
+
 test('pinGuard finds the wasix-python pin check in the py-* build.sh files that have one', () => {
   const found = [...guarded().keys()];
   for (const pkg of ['py-bcrypt', 'py-cryptography', 'py-pandas']) assert.ok(found.includes(pkg), `${pkg}: no pin guard found in build.sh`);
@@ -58,6 +62,10 @@ test('py-contourpy/build.sh checks its wasix-python pin with pythonSeries (homes
 
 test('py-matplotlib/build.sh checks its wasix-python pin with pythonSeries (homescoop#2556)', () => {
   assert.ok(guarded().has('py-matplotlib'), 'py-matplotlib: no pin guard found in build.sh');
+});
+
+test('py-pynacl/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
+  assert.ok(guarded().has('py-pynacl'), 'py-pynacl: no pin guard found in build.sh');
 });
 
 test('py-pillow/build.sh checks its wasix-python pin with pythonSeries (homescoop#2536)', () => {
