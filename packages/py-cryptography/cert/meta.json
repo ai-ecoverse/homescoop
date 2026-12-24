@@ -3,12 +3,14 @@
   "needs": [
     "@ai-ecoverse/wasix-python",
     "@ai-ecoverse/py-cffi",
-    "@ai-ecoverse/py-bcrypt"
+    "@ai-ecoverse/py-bcrypt",
+    "@ai-ecoverse/py-pycparser"
   ],
   "needsInstall": [
     "@ai-ecoverse/wasix-python@3.15.3-9",
     "@ai-ecoverse/py-cffi@2.1.1-4",
-    "@ai-ecoverse/py-bcrypt@5.1.0-2"
+    "@ai-ecoverse/py-bcrypt@5.1.0-2",
+    "@ai-ecoverse/py-pycparser@3.12.0-1"
   ],
   "users": "enforce",
   "checklist": [
