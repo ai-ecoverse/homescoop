@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.196.19",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.222.2",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
@@ -27,7 +27,7 @@
     "env-i.mjs (4.4.3-13, homescoop#1501): cmake.wasm links shims/slicc/slicc-env.js, so env -i /usr/bin/cmake -E environment has no web_user, no PATH=/ and no HOME, USER, LOGNAME, PATH or LANG; env -i ONLY=this passes ONLY=this; cmake as builder sees no web_user; (4.4.3-14, homescoop#1281) cmake -P as builder gets HOME=/home/builder, USER=builder and the kernel's PATH (printenv PATH), and file(REAL_PATH \"~\" EXPAND_TILDE) is /home/builder. 4.4.3-12 prints USER=LOGNAME=web_user, PATH=/, HOME=/home/web_user and LANG (NEGATIVE.md)",
     "downloads.mjs (4.4.3-13, homescoop#1281): file(DOWNLOAD) of a 3 MiB binary with EXPECTED_HASH SHA256 returns 0 and the served bytes, a wrong EXPECTED_HASH fails the script with HASH mismatch, a 302 is followed, TIMEOUT 3 on a stalled server returns curl's 28, and -DCMAKE_SYSTEM_NAME=Linux gives UNIX=1 and no WASI (the README's override). Coverage: 4.4.3-12 passes it too",
     "https.mjs (4.4.3-14, homescoop#1280): cmake.wasm links wasm-curl's libcurl with Mbed TLS (CMAKE_USE_SYSTEM_CURL). With no TLS setting (CMAKE_TLS_VERIFY and CMAKE_TLS_CAINFO unset, so CMake's default: verification on), file(DOWNLOAD https://cert.test/f.txt) returns 0 with the served bytes, verified against the kernel CA through the SSL_CERT_FILE the kernel sets, and FetchContent_MakeAvailable with URL https://cert.test/dep.tar and URL_HASH SHA256 fetches, unpacks and adds the project; a CA that did not sign the server's certificate (TLS_CAINFO, TLS_VERIFY ON with TLS_CAINFO, set(CMAKE_TLS_CAINFO), or SSL_CERT_FILE) gives 60 'SSL peer certificate or SSH remote key was not OK' and fails FetchContent's configure, TLS_VERIFY OFF accepts it, -DCMAKE_TLS_CAINFO wins over SSL_CERT_FILE, and CURL_CA_BUNDLE alone (SSL_CERT_FILE empty) trusts nothing, as upstream CMake reads only SSL_CERT_FILE and SSL_CERT_DIR. 4.4.3-12 (npm latest; 4.4.3-13 never published) returns 1;\"Unsupported protocol\" (NEGATIVE.md)",
-    "cwd.mjs (4.5.2-1): cmake -P with a relative script, cmake -B, cmake -S . -B, cmake .. and cmake . work from the directory cmake starts in. cmake reads it in a constructor. NEGATIVE: slicc-kernel 1.196.20 to 1.222.0 give a constructor / as working directory, so all of them fail there with every wasm-cmake",
+    "cwd.mjs (4.5.2-1): cmake -P with a relative script, cmake -B, cmake -S . -B, cmake .. and cmake . work from the directory cmake starts in. cmake reads it in a constructor. NEGATIVE: slicc-kernel 1.196.20 to 1.222.1 give a constructor / as working directory, so all of them fail there with every wasm-cmake",
     "parallel.mjs (homescoop#2191): cmake --build with --parallel 2, -j 4, --parallel and -- -j2 prints each line of three targets once. NEGATIVE: 4.5.0-1 passes -Otarget to make, which printed everything twice before slicc-kernel 1.209.1",
     "platform.mjs (4.5.2-1, homescoop#1886): file(DOWNLOAD) of an ftp:// URL is 1;\"Unsupported protocol\", and of a file:// URL works, as the README says",
     "test/c-project.mjs (ci, the kernel's Node entry; homescoop#1281): as builder, with wasm-clang: a C and C++ project with configure checks that compile, link and run (and ones that must fail), a static library of a C and a C++ file, an executable that links it, a parallel build, its output and exit status, a rebuild of one changed file, and cmake --install"
@@ -44,7 +44,7 @@
       ],
       "kernel": "@ai-ecoverse/slicc-kernel@1.222.0",
       "expect": "cmake -P where.cmake in /home/builder/cwd: CMake Error: Not a file: /where.cmake",
-      "why": "slicc-kernel 1.196.20 to 1.222.0 run constructors before they enter the working directory, so the kernel is what fails it"
+      "why": "slicc-kernel 1.196.20 to 1.222.1 run constructors before they enter the working directory, so the kernel is what fails it"
     },
     {
       "version": "4.5.0-1",
