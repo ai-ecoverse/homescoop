@@ -180,3 +180,11 @@ Why split and sort say `Function not implemented`: the published `coreutils.wasm
 coreutils is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`, with the `select()` and `pause()` in `shims/slicc/em6/`. `slicc_tz.c` declares `_gmtime_js` with the result it has in that libc, so `date -d @8640000000001`, a time that JavaScript has no date for, is `out of range` with rc 1. 9.12.0-19 prints `1900-01-00` with rc 0 (`date-range.mjs`, run on it by the `cert` job).
 
 `meta.json` runs 15 of the 19 specs on slicc-kernel 1.44.0 too, the oldest one the package allows. The other four (`commands`, `limits`, `spawnp-path`, `users`) need a newer kernel and fail there with 9.12.0-19 as well. `tail -f` doesn't show new lines there, in 9.12.0-19 neither, so `waits.mjs` expects only the first line before 1.100.4.
+
+## 9.13.0-1: coreutils 9.13 (2026-12-24)
+
+`cert/changes.mjs` fails on the published 9.12.0-20 at its first row, `timeout -q`: `invalid option -- 'q'` (`negatives` in `meta.json`, so the `cert` job runs it). The other rows that 9.12.0-20 fails: `cp -i` and `mv -i` with the answer no are rc 1, `env` in a pipe prints `A='b c'`, `coreutils echo hi` is a usage error, and `install` calls itself `ginstall`. The `install -m`, `chmod -R` and plain `timeout` rows pass on both.
+
+`timeout-slicc.patch` is refreshed for 9.13. Its spawn path prints three messages of its own, and they respect `-q` now as upstream's fork path does. With the 9.12 patch on 9.13, `timeout -q 1 no-such-command` still printed `failed to run command`.
+
+`cert/commands.mjs` reads `coreutils --list`, which is new in 9.13. The heading and the line breaks of the list in `--help` changed, so the 9.12 spec found no list there.

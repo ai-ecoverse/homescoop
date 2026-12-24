@@ -6,6 +6,14 @@ GNU coreutils (single-binary) for slicc.
 pnpm add -g @ai-ecoverse/wasm-coreutils
 ```
 
+## Coming from 9.12
+
+- `cp -i` and `mv -i` exit 0 when you answer no. In 9.12 they exited 1.
+- `env` and `printenv` put quotes around values only on a terminal. In a pipe
+  or a file you get the plain value again; `--quoting-style=shell` quotes it.
+- `coreutils --list` lists the programs, and `coreutils PROGRAM` runs one.
+- `timeout -q` keeps timeout's own messages off the terminal.
+
 ## `split --filter` and `sort --compress-program` work (9.12.0-18)
 
 `split --filter=CMD` runs each piece through `$SHELL -c CMD` (`/bin/sh`
