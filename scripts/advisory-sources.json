@@ -1101,5 +1101,11 @@
   "unseen": {
     "js-vpod": "upstream builds its wasm, and names no C code in it",
     "wasi-llvm": "LLVM brings C code of other projects, without their versions"
+  },
+  "trees": {
+    "wasi-rustc": {
+      "lock": "https://raw.githubusercontent.com/rust-lang/rust/{version}/Cargo.lock",
+      "root": "rustc-main"
+    }
   }
 }
