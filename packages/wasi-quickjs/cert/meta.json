@@ -64,14 +64,6 @@
     {
       "version": "0.18.0-4",
       "specs": [
-        "zz-margin.mjs"
-      ],
-      "expect": "margin: ",
-      "why": "temporary measurement"
-    },
-    {
-      "version": "0.18.0-4",
-      "specs": [
         "release.mjs"
       ],
       "expect": "/release: \\{\"trace\":false,\"origin\":(true|false),\"date\":false,\"length\":2,\"settled\":2,/",
