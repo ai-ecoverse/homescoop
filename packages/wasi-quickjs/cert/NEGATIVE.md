@@ -1,5 +1,12 @@
 # Negative proof (wasi-quickjs)
 
+## 0.19.0-1: QuickJS-NG 0.19.0, 2026-12-24
+
+The published 0.18.0-4 fails `release.mjs` in four or five rows (`negatives` in
+`meta.json`). Upstream's own tests and test262 (81,827 runs, the files
+that need no host object or threads) ran on both builds: no test262 run fails
+only in 0.19.0, and 28 failed only in 0.18.0.
+
 ## 0.18.0-4: / below a folder that can't be listed (homescoop#2953), 2026-12-23
 
 The published 0.18.0-3 fails `root-names.mjs`, 36 of 150 rows, on slicc-kernel

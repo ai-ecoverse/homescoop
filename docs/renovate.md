@@ -566,6 +566,11 @@ applies the version ranges itself:
   version the same record calls affected. Read upstream's issue to find out who is right.
   Often it is the commit of an earlier, incomplete fix.
 
+**"Fixed in"** is the first version that has the fix. "We would move to" beside it is the newest
+release of our series, or the newest of all, when that is another version. If the sources name
+different first versions, the latest counts. If none gives one, as with most of Debian's
+entries, "fixed in" is the version we would move to, and an earlier one may have the fix too.
+
 **Release notes.** No database listed our PHP 8.5.13 on the day 8.5.14 fixed 15
 vulnerabilities, though PHP's ChangeLog named them all. So when there is a newer version of
 something we ship, the audit also reads what upstream says about every version after ours,
