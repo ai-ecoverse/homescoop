@@ -27,7 +27,7 @@ await run('sync', 'sync');
 await vm.stop();
 ({ vm, run } = await boot());
 await run('stage', `mkdir -p /run/low /run/m /data/stage; mount -o ro /dev/wda /run/low; cp -a /data/distros/${distro}/upper/. /data/stage/; cd /data/stage; rm -rf ${LOCAL.join(' ')}; mount -t overlay overlay -o ro,lowerdir=/data/stage:/run/low /run/m`);
-for (const [dir, name] of [['/run/low', 'base'], ['/run/m', 'root']]) await run(`tar ${name}`, `cd ${dir}; find . | LC_ALL=C sort > /data/list; tar ${distro === 'debian' ? '--no-recursion --numeric-owner --format=posix --xattrs' : '--no-recursion'} -T /data/list -cf /mnt/out/${name}.tar`);
+for (const [dir, name] of [['/run/low', 'base'], ['/run/m', 'root']]) await run(`tar ${name}`, `cd ${dir}; find . | LC_ALL=C sort > /data/list; tar ${distro === 'debian' ? '--no-recursion --numeric-owner --format=posix --xattrs --acls' : '--no-recursion'} -T /data/list -cf /mnt/out/${name}.tar`);
 await run('sync', 'sync');
 await vm.stop();
 rmSync(disk);

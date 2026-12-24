@@ -5,6 +5,8 @@ import re
 import sys
 import tarfile
 
+from attributes import headers
+
 distro, updates, base_tar, root_tar, out, report = sys.argv[1:]
 lock = json.load(open(updates))
 epoch = lock['epoch']
@@ -27,6 +29,9 @@ def usr(path):
 def read(path):
     tar = tarfile.open(path)
     members, data, rows = {}, {}, {}
+    attributes = headers(tar)
+    if attributes:
+        sys.exit('pack: extended attributes are not carried into the image, and these have some:\n  ' + '\n  '.join(attributes[:40]))
     for m in tar:
         name = norm(m.name)
         if m.type not in (tarfile.REGTYPE, tarfile.DIRTYPE, tarfile.SYMTYPE, tarfile.LNKTYPE):
