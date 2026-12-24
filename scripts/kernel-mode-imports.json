@@ -46,10 +46,7 @@
     "bin/umount.wasm": ["env.slicc_umount2_js"]
   },
   "@ai-ecoverse/wasm-nano": {},
-  "@ai-ecoverse/wasm-ncurses-utils": {
-    "bin/tput.wasm": ["env._emscripten_system"],
-    "bin/tset.wasm": ["env._emscripten_system"]
-  },
+  "@ai-ecoverse/wasm-ncurses-utils": {},
   "@ai-ecoverse/wasm-patch": {},
   "@ai-ecoverse/wasm-picocom": {},
   "@ai-ecoverse/wasm-pkgconf": {},

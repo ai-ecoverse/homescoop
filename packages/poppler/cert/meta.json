@@ -28,14 +28,25 @@
     "datadir.mjs (26.10.0-6, homescoop#1000): poppler-multicall.wasm names no build path (/home/, /Users/, /__w/, /private/var/, .cache/emsdk, homescoop-work), and POPPLER_DATADIR is /usr/local/share/poppler (build.sh: -DCMAKE_INSTALL_PREFIX=/usr/local; build.sh fails on the same paths). 26.10.0-5 names /home/runner/.cache/emsdk/…/sysroot/share/poppler (NEGATIVE.md)",
     "26.10.0-6 (homescoop#819): the cert runs with users enforce",
     "OpenJPEG 2.5.4 (homescoop#1957): the linked library version is checked at runtime",
-    "26.12.0-2: THIRD-PARTY-NOTICES.md names wasm-openjpeg 2.5.4-3 and its fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63 (cert/inputs.mjs). NEGATIVE: 26.12.0-1 links 2.5.4-1"
+    "26.12.0-2: THIRD-PARTY-NOTICES.md names wasm-openjpeg 2.5.4-3 and its fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63 (cert/inputs.mjs). NEGATIVE: 26.12.0-1 links 2.5.4-1",
+    "cert/libraries.mjs (26.12.0-3): THIRD-PARTY-NOTICES.md names FreeType 2.15.0, libjpeg-turbo 3.2.1 and Little CMS 2.20 or later, poppler-multicall.wasm has libjpeg-turbo's own version text, and it links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too)"
   ],
   "negatives": [
     {
       "version": "26.12.0-1",
-      "specs": ["inputs.mjs"],
+      "specs": [
+        "inputs.mjs"
+      ],
       "expect": "the OpenJPEG that is linked has the fixes no release has",
       "why": "links wasm-openjpeg 2.5.4-1"
+    },
+    {
+      "version": "26.12.0-2",
+      "specs": [
+        "libraries.mjs"
+      ],
+      "expect": "links FreeType 2.15 or later: 2.13",
+      "why": "links FreeType 2.13.3, libjpeg-turbo 3.1.2 and Little CMS 2.19.1"
     }
   ]
 }

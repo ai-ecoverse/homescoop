@@ -19,7 +19,7 @@ export default async function (ctx) {
   for (const [tz, a, b] of ROWS) {
     assert.deepEqual(await sh(`cd ${DIR} && diff -u a b`, { TZ: tz }), [`--- a\t${a}\n+++ b\t${b}\n@@ -1 +1 @@\n-1\n+2\n`, '', 1], `TZ='${tz}' diff -u`);
   }
-  assert.deepEqual(await sh(`cd ${DIR} && diff -c a b | { read -r l; echo "$l"; }`, { TZ: 'Asia/Tokyo' }), ['*** a\tThu Feb 29 21:34:56 2024\n', '', 0], 'diff -c');
+  assert.deepEqual(await sh(`cd ${DIR} && diff -c a b | { read -r l; echo "$l"; }`, { TZ: 'Asia/Tokyo', LC_ALL: 'C' }), ['*** a\tThu Feb 29 21:34:56 2024\n', '', 0], 'diff -c');
   const [header] = await sh(`cd ${DIR} && diff -u a b | { read -r l; echo "\${l#*	}"; }; date -r a '+%Y-%m-%d %H:%M:%S.%N %z'`);
   const [diff, date] = header.trimEnd().split('\n');
   assert.equal(diff, date, "without a TZ of one's own, diff and date name the same time");

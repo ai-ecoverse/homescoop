@@ -36,3 +36,11 @@ A build from source again, no repack. The published 0.16.0-17 against this versi
 wasi-zig 0.17.1-2 depends on this package, so it has to install quickly. The published 0.17.1-1 against this version's `test/identity.mjs`: **FAIL**, 1,575 extra files: 2,399 instead of the 824 that Zig's wasi-libc build needs.
 
 The list is derived, not collected: `files.mjs` reads the C files and the include directories from Zig's own `src/libs/wasi_libc.zig`, so a new Zig version brings its own. Everything that four trial builds read (729 files: simd128, a reactor, threads and `-fPIC`) is on it.
+
+## 0.17.1-2: the emulated libraries, fts and setjmp (homescoop#3022; 2026-12-23)
+
+Coverage, not a fix: 0.17.1-2 passes. On copies of it with one file removed, `test/host-build.mjs` fails:
+- without `wasi/fts/musl-fts/fts.c`: at the first build, because every wasi-libc has it;
+- without `wasi/libc-top-half/musl/src/setjmp/wasm32/rt.c`: at the setjmp build, because only a CPU with `exception_handling` gets it. None of the older builds noticed.
+
+Without `tag.s`, the setjmp program doesn't link (`undefined symbol: __c_longjmp`), with this package and with Zig's full trees alike.

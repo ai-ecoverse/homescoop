@@ -11,6 +11,12 @@ source:
   sha256: "a3d4173954eeab43ccc9f48f2fff1dd73ea0303972587ca6d9201f0b4fa6f4ee"
 # 3.0.9-3 is a real build again (THIRD-PARTY-NOTICES.md, homescoop#684);
 # 3.0.9-2 was a packaging-only repack of 3.0.9-1 (README, homescoop#532).
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []

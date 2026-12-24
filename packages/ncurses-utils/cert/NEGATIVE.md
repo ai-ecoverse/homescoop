@@ -36,3 +36,11 @@ How each row fails:
 ## Rebuilt and compared (homescoop#1850, #808; 2026-12-22)
 
 ncurses-utils is off `scripts/reproducible-pending.json`, so ladder-build's `rebuild` job builds it a second time from another directory, WORK and user, and `reproducible` compares the two `package.tgz`. There is no `same_path:` and no `reproducible:` key. On PR #2751 both builds are `a5a484253fadd4d27b857471c386156e9db49e8b1049f88644a31b6b60f2aa0d`, the same bytes as npm's 6.5.0-6 (npm-parity `same`). `scripts/test/reproducible-optin.test.mjs` requires classify's rebuild set to hold every built recipe that isn't on the pending list, so it fails if ncurses-utils leaves the rebuild set without being re-listed.
+
+## 6.6.0-2: system(), and a current Emscripten and libc (homescoop#2901; 2026-12-23)
+
+`tput` and `tset` call `system()` for a terminfo entry that names a program (`iprog`). 6.6.0-1 had only Emscripten's own `system()`, which does nothing in a browser and keeps `tput`, `tset` and `reset` from starting where slicc-kernel runs Emscripten programs itself. 6.6.0-2 links the slicc shims' `system()`.
+
+The `cert` job runs `libc.mjs` on the published 6.6.0-1, which fails with `tput init runs the entry's program (iprog) through system(): "<is2>"`: the entry's string is sent, but its program doesn't run. `kernel-mode-imports` in the build log counts 3 of 3 programs with every import; 6.6.0-1 has 1 of 3.
+
+ncurses-utils is now built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The spec's other rows cover the new libc.

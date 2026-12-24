@@ -24,8 +24,8 @@ export default async function (ctx) {
 
   for (const user of ['root', 'cone']) {
     const as = user === 'root' ? {} : { user };
-    const show = async (what, name, raws) => {
-      const r = await pty(['less', '-f', '-R', '-F', '-X', name], { cwd, cols: 100, rows: raws + 5, ...as });
+    const show = async (what, name, raws, env = {}) => {
+      const r = await pty(['less', '-f', '-R', '-F', '-X', name], { cwd, cols: 100, rows: raws + 5, env, ...as });
       assert.equal(r.status, 0, `${user}: ${what}: less exits by itself, status=${r.status}`);
       return r.out;
     };
@@ -33,9 +33,9 @@ export default async function (ctx) {
       const out = await show(what, name, lines.length);
       assert.equal(visible(out), visible(screen(lines.map((raw) => ({ raw, shown: raw })))), `${user}: ${what}: every byte reaches the terminal`);
     };
-    const asText = async (what, rows) => {
+    const asText = async (what, rows, env) => {
       await save('text.txt', rows.map(({ raw }) => `${raw}\n`).join(''));
-      const out = await show(what, 'text.txt', rows.length);
+      const out = await show(what, 'text.txt', rows.length, env);
       const got = out.split('\r\n');
       rows.forEach(({ raw, shown }, i) => {
         assert.ok(got[i] === `${i === 0 ? START : ''}${shown}${reset(raw)}`, `${user}: ${what} is shown as text: row ${i + 1} of ${rows.length}`);
@@ -74,6 +74,15 @@ export default async function (ctx) {
     const at = (c) => String.fromCodePoint(c);
     await asText('a control byte in the parameters', controls.map((c) => ({ raw: `see ${ESC}]8;id=1${at(c)}part;${URL}${ST}${after}`, shown: `see part;${URL}${after}` })));
     await asText('a control byte in the URL', controls.filter((c) => c !== 7 && c !== 27).map((c) => ({ raw: `see ${ESC}]8;id=1;${URL}${at(c)}part${ST}${after}`, shown: `see part${after}` })));
+    await asText('an OSC sequence that is no link', [
+      ...['0;a title', '2;caf\u00e9 \u4e2d', '7;file://host/tmp/a%20b', '133;A', '133;D;0', '1337;File=name=eA==:QUJD', '8', '88;;https://example.com/a', 'no number', ''].flatMap((osc) => [ST, BEL].map((end) => ({ raw: `see ${ESC}]${osc}${end}part`, shown: 'see part' }))),
+      { raw: `${ESC}[1mbold${ESC}[0m${ESC}]0;title${BEL} ${ESC}[31mred${ESC}[m`, shown: `${ESC}[1mbold${ESC}[0m ${ESC}[31mred${ESC}[m` },
+      { raw: `${ESC}]0;title${ST}${link('link')}${ESC}]7;file:///${ST} end`, shown: `${link('link')} end` },
+      ...controls.filter((c) => c !== 7 && c !== 27).map((c) => ({ raw: `see ${ESC}]0;title${at(c)}part`, shown: 'see part' })),
+      { raw: `see ${ESC}]0;title${ESC}-part`, shown: 'see part' },
+      { raw: `see ${ESC}]0;title`, shown: 'see ' },
+      { raw: 'the next line', shown: 'the next line' },
+    ]);
     await asText('an unfinished link', [
       { raw: `see ${ESC}]8;id=1;${URL}${ESC}-part ${after}`, shown: `see part ${after}` },
       { raw: `see ${ESC}]8;id=1;${URL}`, shown: 'see ' },
@@ -82,8 +91,10 @@ export default async function (ctx) {
       { raw: 'the next line', shown: 'the next line' },
       { raw: `see ${ESC}]8`, shown: 'see ' },
       { raw: 'the next line', shown: 'the next line' },
-      { raw: `see ${ESC}]8m part`, shown: 'see  part' },
+      { raw: `see ${ESC}]8m part`, shown: 'see ' },
+      { raw: 'the next line', shown: 'the next line' },
     ]);
+    await asText('a raw UTF-8 URL without a UTF-8 locale', [{ raw: `see ${ESC}]8;;${URL}\u00e9part${ST}${after}`, shown: `see ${ESC}[7m<A9>${ESC}[27mpart${after}` }], { LESSCHARSET: 'ascii' });
     await save('prompt.txt', `${ESC}]133;A${ST}prompt$ ${ESC}]133;B${ST}ls\n`);
     const prompt = await show('shell prompt marks', 'prompt.txt', 1);
     assert.equal(visible(prompt), visible(screen([{ raw: '', shown: 'prompt$ ls' }])), `${user}: shell prompt marks leave no text`);
@@ -107,5 +118,5 @@ export default async function (ctx) {
     assert.equal(scrolled.status, 0, `${user}: scroll status=${scrolled.status} failed=${JSON.stringify(scrolled.failedStep)}`);
     assert.ok(scrolled.out.includes(`${ESC}]8;;${URL}/\u015b/\u4e2d${ST}le${ESC}]8;;${ST} ${ESC}[31mred needle red`), `${user}: a link scrolled sideways keeps its whole URL`);
   }
-  console.log('links: with -R, less passes colours, bold and valid hyperlinks unchanged and shows invalid ones as text, as root and as cone');
+  console.log('links: with -R, less passes colours, bold and valid hyperlinks unchanged and shows invalid ones as text, and removes other OSC sequences, as root and as cone');
 }

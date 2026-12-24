@@ -232,5 +232,7 @@ export default async function (ctx) {
   const help = await imp(['concept-seed', '--help']);
   assert.equal(help.status, 0, out(help));
   assert.equal(help.stderr, '', out(help));
-  assert.equal(help.stdout, "Usage: impeccable concept-seed [--scope surface|direction] [--mode <mode>] [--register safer|bolder] [--from <seed>] [--reroll <n>] [--replace-world]\nRolls the visual worlds a new design starts from. The skill's new-work reference says when to run it and how to read what it prints.\n", out(help));
+  assert.match(help.stdout, /^Usage: impeccable concept-seed \[--scope surface\|direction\] \[--mode persuade\|operate\|read\|experience\]\n/, out(help));
+  assert.match(help.stdout, /^ {7}impeccable concept-seed --chosen <id> --kind <kind> --from <key> --scope <scope>$/m, out(help));
+  assert.match(help.stdout, /^Roll the concept seed for a new-work round: /m, out(help));
 }
