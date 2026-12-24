@@ -16,25 +16,26 @@ choices. WASI has no permission bits, file locks or descriptor dup:
 - scripts are made executable with slicc's kernel slicc_fs.fd_chmod,
   which wasix-sysroot's libc uses too (ENOSYS without it: ignored).
 ---
- crates/uv-cache/src/lib.rs                    |   6 +-
- crates/uv-distribution/src/source/mod.rs      |   4 +-
- .../src/environment.rs                        |   2 +-
- crates/uv-fs/src/lib.rs                       |  54 +++-
- crates/uv-fs/src/link.rs                      |   6 +
- crates/uv-fs/src/locked_file.rs               | 289 +++++++++++++++++-
- crates/uv-fs/src/named_temp_file.rs           |   3 +
- crates/uv-fs/src/path.rs                      |   5 +-
- crates/uv-fs/src/which.rs                     |   8 +-
- crates/uv-install-wheel/src/wheel.rs          |   6 +
- crates/uv-python-commands/src/install.rs      |   2 +-
- crates/uv-python-managed/src/managed.rs       |  16 +-
- crates/uv-tool-commands/src/common.rs         |   4 +-
- crates/uv-tool/src/tool.rs                    |   2 +-
- crates/uv-virtualenv/src/virtualenv.rs        |   6 +-
- 15 files changed, 371 insertions(+), 42 deletions(-)
+ crates/uv-cache/src/lib.rs                         |   6 +-
+ crates/uv-distribution/src/source/mod.rs           |   4 +-
+ .../uv-environment-operations/src/environment.rs   |   2 +-
+ crates/uv-fs/src/lib.rs                            |  54 +++-
+ crates/uv-fs/src/link.rs                           |   6 +
+ crates/uv-fs/src/locked_file.rs                    | 289 ++++++++++++++++++++-
+ crates/uv-fs/src/named_temp_file.rs                |   3 +
+ crates/uv-fs/src/path.rs                           |   5 +-
+ crates/uv-fs/src/which.rs                          |   8 +-
+ crates/uv-install-wheel/src/wheel.rs               |   6 +
+ crates/uv-python-commands/src/install.rs           |   2 +-
+ .../uv-python-discovery/src/project_environment.rs |   4 +-
+ crates/uv-python-managed/src/managed.rs            |  16 +-
+ crates/uv-tool-commands/src/common.rs              |   4 +-
+ crates/uv-tool/src/tool.rs                         |   2 +-
+ crates/uv-virtualenv/src/virtualenv.rs             |   6 +-
+ 16 files changed, 373 insertions(+), 44 deletions(-)
 
 diff --git a/crates/uv-cache/src/lib.rs b/crates/uv-cache/src/lib.rs
-index f574081..2143dc3 100644
+index c5d3e6f..e0b51df 100644
 --- a/crates/uv-cache/src/lib.rs
 +++ b/crates/uv-cache/src/lib.rs
 @@ -865,7 +865,7 @@ impl Cache {
@@ -65,7 +66,7 @@ index f574081..2143dc3 100644
          path.as_ref().canonicalize()
      }
 diff --git a/crates/uv-distribution/src/source/mod.rs b/crates/uv-distribution/src/source/mod.rs
-index 0fd46a3..1262456 100644
+index 2835604..e360f05 100644
 --- a/crates/uv-distribution/src/source/mod.rs
 +++ b/crates/uv-distribution/src/source/mod.rs
 @@ -2749,7 +2749,7 @@ impl<'a, T: BuildContext> SourceDistributionBuilder<'a, T> {
@@ -87,7 +88,7 @@ index 0fd46a3..1262456 100644
                  .interpreter()
                  .await
 diff --git a/crates/uv-environment-operations/src/environment.rs b/crates/uv-environment-operations/src/environment.rs
-index 48feca5..594f5ef 100644
+index 9b6bc3c..74031af 100644
 --- a/crates/uv-environment-operations/src/environment.rs
 +++ b/crates/uv-environment-operations/src/environment.rs
 @@ -317,7 +317,7 @@ impl CachedEnvironment {
@@ -100,7 +101,7 @@ index 48feca5..594f5ef 100644
          } else {
              interpreter.to_base_python()?
 diff --git a/crates/uv-fs/src/lib.rs b/crates/uv-fs/src/lib.rs
-index 542bfe9..45eb075 100644
+index fc046f4..f443bca 100644
 --- a/crates/uv-fs/src/lib.rs
 +++ b/crates/uv-fs/src/lib.rs
 @@ -1,3 +1,5 @@
@@ -203,7 +204,7 @@ index 542bfe9..45eb075 100644
 +    }
 +}
 diff --git a/crates/uv-fs/src/link.rs b/crates/uv-fs/src/link.rs
-index 04e2e54..44da017 100644
+index 8f82b3c..388621b 100644
 --- a/crates/uv-fs/src/link.rs
 +++ b/crates/uv-fs/src/link.rs
 @@ -877,6 +877,12 @@ fn create_symlink(original: &Path, link: &Path) -> io::Result<()> {
@@ -220,7 +221,7 @@ index 04e2e54..44da017 100644
  #[cfg(windows)]
  fn create_symlink(original: &Path, link: &Path) -> io::Result<()> {
 diff --git a/crates/uv-fs/src/locked_file.rs b/crates/uv-fs/src/locked_file.rs
-index 8fe14d4..9036eb2 100644
+index e417f9e..e6b4cef 100644
 --- a/crates/uv-fs/src/locked_file.rs
 +++ b/crates/uv-fs/src/locked_file.rs
 @@ -110,7 +110,7 @@ impl LockedFileMode {
@@ -598,7 +599,7 @@ index d173b89..7056a85 100644
      if let Some(permissions) = permissions {
          builder.permissions(permissions);
 diff --git a/crates/uv-fs/src/path.rs b/crates/uv-fs/src/path.rs
-index 7f31356..7a8bded 100644
+index 502bbd4..83b1213 100644
 --- a/crates/uv-fs/src/path.rs
 +++ b/crates/uv-fs/src/path.rs
 @@ -138,9 +138,12 @@ impl<T: AsRef<Path>> PythonExt for T {
@@ -616,7 +617,7 @@ index 7f31356..7a8bded 100644
          r#"__import__("os").fsdecode(b"{}")"#,
          path.as_ref().as_os_str().as_bytes().escape_ascii()
 diff --git a/crates/uv-fs/src/which.rs b/crates/uv-fs/src/which.rs
-index 3230ed7..ec563e5 100644
+index 098cec6..2a384a7 100644
 --- a/crates/uv-fs/src/which.rs
 +++ b/crates/uv-fs/src/which.rs
 @@ -47,7 +47,13 @@ pub fn is_executable(path: &Path) -> bool {
@@ -635,7 +636,7 @@ index 3230ed7..ec563e5 100644
          use std::os::unix::fs::PermissionsExt;
  
 diff --git a/crates/uv-install-wheel/src/wheel.rs b/crates/uv-install-wheel/src/wheel.rs
-index 7da775c..564a4ed 100644
+index f055ab1..086726a 100644
 --- a/crates/uv-install-wheel/src/wheel.rs
 +++ b/crates/uv-install-wheel/src/wheel.rs
 @@ -410,6 +410,8 @@ pub(crate) fn write_script_entrypoints(
@@ -647,7 +648,7 @@ index 7da775c..564a4ed 100644
          }
      }
      Ok(())
-@@ -667,6 +669,8 @@ fn install_script(
+@@ -673,6 +675,8 @@ fn install_script(
                  )?;
              }
          }
@@ -656,7 +657,7 @@ index 7da775c..564a4ed 100644
  
          Some(size_and_encoded_hash)
      } else {
-@@ -721,6 +725,8 @@ fn install_script(
+@@ -727,6 +731,8 @@ fn install_script(
                  }
                  Err(err) => return Err(Error::Io(err)),
              }
@@ -666,10 +667,10 @@ index 7da775c..564a4ed 100644
  
          None
 diff --git a/crates/uv-python-commands/src/install.rs b/crates/uv-python-commands/src/install.rs
-index 9a5c388..4409030 100644
+index 5959db9..cf451cc 100644
 --- a/crates/uv-python-commands/src/install.rs
 +++ b/crates/uv-python-commands/src/install.rs
-@@ -1334,7 +1334,7 @@ fn find_matching_bin_link<'a>(
+@@ -1327,7 +1327,7 @@ fn find_matching_bin_link<'a>(
      mut installations: impl Iterator<Item = &'a ManagedPythonInstallation>,
      path: &Path,
  ) -> Option<&'a ManagedPythonInstallation> {
@@ -678,8 +679,30 @@ index 9a5c388..4409030 100644
          if !path.is_symlink() {
              return None;
          }
+diff --git a/crates/uv-python-discovery/src/project_environment.rs b/crates/uv-python-discovery/src/project_environment.rs
+index 6cab0d9..8fd41d0 100644
+--- a/crates/uv-python-discovery/src/project_environment.rs
++++ b/crates/uv-python-discovery/src/project_environment.rs
+@@ -65,7 +65,7 @@ impl<'a> ProjectEnvironmentCache<'a> {
+             return Ok(());
+         }
+ 
+-        if cfg!(unix) {
++        if cfg!(any(unix, target_os = "wasi")) {
+             uv_fs::replace_symlink(name, current.path())
+         } else {
+             let name = name.to_str().ok_or_else(|| {
+@@ -85,7 +85,7 @@ impl<'a> ProjectEnvironmentCache<'a> {
+     }
+ 
+     fn read_current(current: &CacheEntry) -> io::Result<PathBuf> {
+-        if cfg!(unix) {
++        if cfg!(any(unix, target_os = "wasi")) {
+             fs_err::read_link(current.path())
+         } else {
+             fs_err::read_to_string(current.path()).map(PathBuf::from)
 diff --git a/crates/uv-python-managed/src/managed.rs b/crates/uv-python-managed/src/managed.rs
-index 6ebd2fd..ef13368 100644
+index 8b79dfa..1802ad4 100644
 --- a/crates/uv-python-managed/src/managed.rs
 +++ b/crates/uv-python-managed/src/managed.rs
 @@ -391,7 +391,7 @@ impl ManagedPythonInstallation {
@@ -755,13 +778,13 @@ index 6ebd2fd..ef13368 100644
      } else if cfg!(windows) {
          let launcher = windows_python_launcher(executable.path, executable.window_mode)?;
 diff --git a/crates/uv-tool-commands/src/common.rs b/crates/uv-tool-commands/src/common.rs
-index 09dd61b..0fab72d 100644
+index 0853dee..677f37f 100644
 --- a/crates/uv-tool-commands/src/common.rs
 +++ b/crates/uv-tool-commands/src/common.rs
 @@ -26,7 +26,7 @@ use uv_distribution_types::{
      NameRequirementSpecification, Requirement, RequiresPython, Resolution, UnresolvedRequirement,
  };
- use uv_errors::{ErrorWithHints, Hinted, Hints};
+ use uv_errors::{ErrorWithHints, Hint, Hinted, Hints};
 -#[cfg(unix)]
 +#[cfg(any(unix, target_os = "wasi"))]
  use uv_fs::replace_symlink;
@@ -790,7 +813,7 @@ index 87419a7..2e010b1 100644
                      f,
                      "{} ({})",
 diff --git a/crates/uv-virtualenv/src/virtualenv.rs b/crates/uv-virtualenv/src/virtualenv.rs
-index de31e51..9eecbc9 100644
+index edb5aed..dad3581 100644
 --- a/crates/uv-virtualenv/src/virtualenv.rs
 +++ b/crates/uv-virtualenv/src/virtualenv.rs
 @@ -211,7 +211,7 @@ pub(crate) fn create(

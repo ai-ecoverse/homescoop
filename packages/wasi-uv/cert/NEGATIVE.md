@@ -298,3 +298,14 @@ The published 0.13.6-2 fails `cert/cwd.mjs` at `PWD=/tmp` (`No pyproject.toml fo
 - **What was wrong:** the published 0.13.16-1 depends on `@ai-ecoverse/wasix-python` 3.15.3-8, exactly. Next to 3.15.3-9 (homescoop#2991: `os.execv` and `os.execl` pass the current environment), npm nests 3.15.3-8 under uv: a second python, with the old bug.
 - **The re-pin:** 0.13.16-2 pins 3.15.3-9, and `cert/meta.json`'s `needsInstall` installs it beside uv, so every row runs on it. It is still CPython 3.15.3 with `engines.slicc-kernel` `>=1.195.29`. uv's own source is 0.13.16-1's.
 - **Negative:** `scripts/test/wasi-uv-cert.test.mjs` takes 0.13.16-1's manifest (`scripts/test/fixtures/wasi-uv/wasi-uv-0.13.16-1.package.json`) and checks that it differs from the published 0.13.15-7's only in its version and its upstream. Next to 3.15.3-9, one-python.mjs and python.mjs's first row refuse it, and offline npm has to fetch another python for it (`ENOTCACHED`).
+
+## 0.13.17-1: uv 0.13.17 on Rust 1.100.1 (Renovate #3131, 2026-12-24)
+
+- **What failed on b00c2485:** `host-build (wasi-uv)` stopped in apply.sh with `patch failed: crates/uv-tool-commands/src/common.rs:26`. Upstream's `use uv_errors` line there has one more name, and it is context in 0003. With Rust 1.100.1, `rust/0001` no longer applied either: std's `sys/paths/mod.rs` was reformatted. Both hunks make the same change as before.
+- **New in 0003:** uv 0.13.17 has two new `cfg!(unix)` choices, in `crates/uv-python-discovery/src/project_environment.rs`. The cache now records which environment belongs to a project (preview feature `centralized-project-envs`), as a symlink on unix and as a text file elsewhere. On WASI it is a symlink too, like uv's other links in the cache.
+- **`cert/redirect.mjs` and `cert/redirect-symlink.mjs`:** uv 0.13.17 follows a PEP 832 `.venv` redirect file without calling it experimental, and `uv venv` follows it too. The published 0.13.16-2 prints the warning and fails both specs at their first row. Its `uv venv` stops with ``File exists at `.venv` ``.
+- **`cert/refusals.mjs`:** `uv lock` compares a local archive with the `#sha256=` in its file URL. The published 0.13.16-2 locks an archive whose sha256 is wrong, and runs its build backend first. For a script, `uv export --all-extras` is now an error; 0.13.16-2 panics (`rc=134`).
+- **`cert/centralized.mjs`, new:** the record in the cache is a symlink, and uv finds and uses the environment through it when `.venv` is gone. The published 0.13.16-2 keeps no record.
+- All four run in the cert job as `negatives` in `cert/meta.json`, and `scripts/test/wasi-uv-cert.test.mjs` checks their `expect` on 0.13.16-2's output.
+- **Names:** `cert/root-names.mjs` passes on both versions, so it is no negative.
+- **Kernel and Python:** slicc-kernel 1.195.29 with wasix-python 3.15.3-9 beside uv, and `engines.slicc-kernel` `>=1.195.29`, as in 0.13.16-2.

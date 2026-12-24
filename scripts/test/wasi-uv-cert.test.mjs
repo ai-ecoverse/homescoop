@@ -10,14 +10,15 @@ import { onePythonErrors, tarballManifest } from '../../packages/wasi-uv/cert/li
 import { fakePython, lockFor, newestFrom } from '../browser-cert/python-range.mjs';
 import { pythonSeries, seriesRange } from '../check-exact-pins.mjs';
 import { COMMAND, FIXED_IN, SPURIOUS, checkExport, expectedExport, exportsSpurious } from '../../packages/wasi-uv/cert/export.mjs';
-import { SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, checkPrefix, checkRedirectFile, checkSync } from '../../packages/wasi-uv/cert/redirect.mjs';
+import { SINCE, WARNING, checkMissingTarget, checkPipInstall, checkPipList, checkPrefix, checkRedirectFile, checkSync, checkVenvClear, checkVenvKept } from '../../packages/wasi-uv/cert/redirect.mjs';
 import { SINCE as LINKED_SINCE, UNTOUCHED, checkLink, checkLinkedPipInstall, checkUntouched, untouchedScript } from '../../packages/wasi-uv/cert/redirect-symlink.mjs';
 import notices, { ASTRAL_CODEC, ASTRAL_CODEC_COMMIT, ASTRAL_CODEC_LICENCE, PATCHED } from '../../packages/wasi-uv/cert/notices.mjs';
 import { CONFIG, PROJECT_CACHE, PYPROJECT, SINCE as SETTINGS_SINCE, checkConfigFile, checkProjectCacheDir } from '../../packages/wasi-uv/cert/settings.mjs';
 import * as pydata from '../../packages/wasi-uv/cert/pydata.mjs';
 import * as network from '../../packages/wasi-uv/cert/network.mjs';
 import { message as nativeMessage } from '../../packages/wasi-uv/cert/lib/natives.mjs';
-import { MAKE, SCRIPT, SINCE as REFUSALS_SINCE, checkContiguous, checkNoProject, checkNothingInstalled, checkScriptLock } from '../../packages/wasi-uv/cert/refusals.mjs';
+import { MAKE, MAKE_HASHED, RAN, SCRIPT, SINCE as REFUSALS_SINCE, checkAllExtras, checkContiguous, checkNoProject, checkNothingInstalled, checkScriptLock, checkWrongHash } from '../../packages/wasi-uv/cert/refusals.mjs';
+import * as centralized from '../../packages/wasi-uv/cert/centralized.mjs';
 import * as norecord from '../../packages/wasi-uv/cert/norecord.mjs';
 import * as pyvenv from '../../packages/wasi-uv/cert/pyvenv.mjs';
 import { expectMatches, parseExpect } from '../cert-negatives.mjs';
@@ -186,7 +187,7 @@ test("NEGATIVE: 0.13.9-1's cert/notices.mjs, which still names rustls-native-cer
 const astralSections = (crates, licence) => crates.map((c) => `## ${c} (MIT OR Apache-2.0)\n\n${licence}\n\nPermission is hereby granted, free of charge, to any person\n`);
 const noticesOf = (crates, astral = astralSections(ASTRAL_CODEC, ASTRAL_CODEC_LICENCE)) => [
   '# Third-party notices\n',
-  '## Rust 1.99.0 standard library (MIT OR Apache-2.0)\n',
+  '## Rust 1.100.1 standard library (MIT OR Apache-2.0)\n',
   '## homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)\n',
   ...crates.map(([name, version]) => `## ${name} ${version} (MIT)\n`),
   ...astral,
@@ -268,23 +269,40 @@ test("timeout.mjs logs the timeout it causes on purpose as expected, not as a 'w
   assert.equal(expected(start), start);
 });
 
+const negativeOf = (spec, version) => certMeta.negatives.filter((n) => n.version === version && n.specs.includes(spec));
+const failure = (check) => {
+  try {
+    check();
+  } catch (err) {
+    return err.message;
+  }
+  return assert.fail('the check passed');
+};
+
 const REDIRECT_WARNING = 'warning: Using `.venv` redirect files is experimental and may change without warning. Pass `--preview-features venv-redirect-files` to disable this warning.\n';
 const INSTALLED = 'Resolved 1 package in 4ms\nPrepared 1 package in 7ms\nInstalled 1 package in 11ms\n + idna==3.20\n';
 const PY = pythonRelease(pythonPin(pkg));
-const INSTALL_0_13_9 = `${REDIRECT_WARNING}Using Python ${PY.patch} environment at: /home/uvr/proj/../envs/default\n${INSTALLED}`;
+const INSTALL_0_13_17 = `Using Python ${PY.patch} environment at: /home/uvr/proj/../envs/default\n${INSTALLED}`;
 const MISSING_0_13_9 = 'error: Broken virtual environment `/home/uvr/proj/missing`: missing `pyvenv.cfg`\n';
-const SYNC_0_13_9 = `${REDIRECT_WARNING}Resolved 2 packages in 6ms\n${INSTALLED.split('\n').slice(1).join('\n')}`;
+const SYNC_0_13_17 = `Resolved 2 packages in 6ms\n${INSTALLED.split('\n').slice(1).join('\n')}`;
 const NO_VENV_0_13_8 = 'error: No virtual environment found; run `uv venv` to create an environment, or pass `--system` to install into a non-virtual environment\n';
 const LIST = 'Package Version\n------- -------\nidna    3.20\n';
+const VENV_AT = (path) => `Using CPython ${PY.patch} interpreter at: /usr/bin/python\nCreating virtual environment at: ${path}\n`;
+const VENV_KEPT_0_13_17 = `${VENV_AT('../envs/default')}error: Failed to create virtual environment\n  cause: A virtual environment already exists at: ../envs/default\n\nhint: Use the \`--clear\` flag or set \`UV_VENV_CLEAR=1\` to replace the existing virtual environment\n`;
+const VENV_CLEAR_0_13_17 = `${VENV_AT('../envs/default')}Activate with: source ../envs/default/bin/activate\n`;
+const VENV_0_13_16 = `${VENV_AT('.venv')}error: Failed to create virtual environment\n  cause: File exists at \`.venv\`\n`;
 
-test("redirect: uv 0.13.9's .venv redirect output passes every row", () => {
-  assert.equal(olderThan(recipeVersion(), SINCE), false, `recipe.yaml's uv is ${SINCE} or newer`);
+test("redirect: uv 0.13.17's .venv redirect output passes every row", () => {
+  assert.equal(olderThan(recipeVersion(), '0.13.17'), false, "recipe.yaml's uv is 0.13.17 or newer");
+  assert.equal(olderThan(SINCE, '0.13.17'), true);
   assert.match(REDIRECT_WARNING, WARNING);
-  checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9), PY.minor);
-  checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace('/home/uvr/proj/../envs/default', '/home/uvr/envs/default')), PY.minor);
+  checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_17), PY.minor);
+  checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_17.replace('/home/uvr/proj/../envs/default', '/home/uvr/envs/default')), PY.minor);
   checkPipList(assert, 'uv pip list', ran(LIST));
   checkMissingTarget(assert, 'uv pip install idna', ran('', 2, MISSING_0_13_9));
-  checkSync(assert, 'uv sync', ran('', 0, SYNC_0_13_9));
+  checkVenvKept(assert, 'uv venv', ran('', 2, VENV_KEPT_0_13_17));
+  checkVenvClear(assert, 'uv venv --clear', ran('', 0, VENV_CLEAR_0_13_17));
+  checkSync(assert, 'uv sync', ran('', 0, SYNC_0_13_17));
   checkPrefix(assert, 'python', ran('3.20 /home/uvr/envs/app\n'), '/home/uvr/envs/app');
   checkRedirectFile(assert, 'cat proj/.venv', ran('../envs/default\n'), '../envs/default\n');
 });
@@ -294,34 +312,50 @@ test('NEGATIVE: the published 0.13.8-1 skips a .venv redirect file and fails the
   assert.throws(() => checkMissingTarget(assert, 'uv pip install idna', ran('', 2, NO_VENV_0_13_8)), /a redirect to a missing environment is uv's error/);
 });
 
-test('NEGATIVE: a redirect row fails on a crash, the wrong environment, a lost warning or a rewritten redirect file', () => {
+test("NEGATIVE: the published 0.13.16-2 calls redirect files experimental, stops uv venv at one, and cert/meta.json's negatives expects that failure (slicc-kernel 1.195.29, 2026-12-24)", () => {
+  const messages = {
+    'redirect.mjs': failure(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, `${REDIRECT_WARNING}${INSTALL_0_13_17}`), PY.minor)),
+    'redirect-symlink.mjs': failure(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, `${REDIRECT_WARNING}${LINKED_INSTALL_0_13_17}`), PY.minor)),
+  };
+  for (const [spec, message] of Object.entries(messages)) {
+    const [entry, ...more] = negativeOf(spec, '0.13.16-2');
+    assert.deepEqual(more, []);
+    assert.ok(expectMatches(parseExpect(entry.expect), message), message);
+  }
+  assert.throws(() => checkPipList(assert, 'uv pip list', ran(LIST, 0, REDIRECT_WARNING)), /without a warning since 0\.13\.17/);
+  assert.throws(() => checkSync(assert, 'uv sync', ran('', 0, `${REDIRECT_WARNING}${SYNC_0_13_17}`)), /without a warning since 0\.13\.17/);
+  assert.throws(() => checkVenvKept(assert, 'uv venv', ran('', 2, VENV_0_13_16)), /an older uv stops at the redirect file itself/);
+  assert.throws(() => checkVenvClear(assert, 'uv venv --clear', ran('', 2, VENV_0_13_16)), /rc=2/);
+});
+
+test('NEGATIVE: a redirect row fails on a crash, the wrong environment or a rewritten redirect file', () => {
   assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 134, "thread 'main' panicked at crates/uv-fs\nuv: wasm trap in thread 2: unreachable\n"), PY.minor), /not a crash/);
-  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace(REDIRECT_WARNING, '')), PY.minor), /preview feature/);
-  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace('envs/default', 'proj/sub/.venv')), PY.minor), /the redirect's environment/);
-  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace(`Using Python ${PY.patch}`, 'Using Python 3.14.2')), PY.minor), new RegExp(`the redirect's environment, on python ${PY.minor.replaceAll('.', '\\.')}`));
-  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_9.replace(' + idna==3.20\n', '')), PY.minor), /idna is installed/);
+  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_17.replace('envs/default', 'proj/sub/.venv')), PY.minor), /the redirect's environment/);
+  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_17.replace(`Using Python ${PY.patch}`, 'Using Python 3.14.2')), PY.minor), new RegExp(`the redirect's environment, on python ${PY.minor.replaceAll('.', '\\.')}`));
+  assert.throws(() => checkPipInstall(assert, 'uv pip install idna', ran('', 0, INSTALL_0_13_17.replace(' + idna==3.20\n', '')), PY.minor), /idna is installed/);
   assert.throws(() => checkPipList(assert, 'uv pip list', ran('Package Version\n------- -------\n')), /reads the redirect's environment/);
-  assert.throws(() => checkPipList(assert, 'uv pip list', ran(LIST, 0, REDIRECT_WARNING)), /silences the warning/);
+  assert.throws(() => checkVenvKept(assert, 'uv venv', ran('', 2, VENV_KEPT_0_13_17.replace(/^hint: .*\n/m, ''))), /names the flag/);
+  assert.throws(() => checkVenvClear(assert, 'uv venv --clear', ran('', 0, VENV_AT('.venv'))), /makes the environment \.venv redirects to anew/);
   assert.throws(() => checkMissingTarget(assert, 'uv pip install idna', ran('', 0, '')), /rc=0/);
   assert.throws(() => checkSync(assert, 'uv sync', ran('', 2, 'error: Project virtual environment directory `/home/uvr/app/.venv` cannot be used because it is not a valid Python environment (no Python executable was found)\n')), /rc=2/);
-  assert.throws(() => checkSync(assert, 'uv sync', ran('', 0, SYNC_0_13_9.replace(REDIRECT_WARNING, 'Creating virtual environment at: .venv\n'))), /preview feature/);
+  assert.throws(() => checkSync(assert, 'uv sync', ran('', 0, 'Resolved 2 packages in 6ms\nChecked 1 package in 1ms\n')), /idna is installed/);
   assert.throws(() => checkPrefix(assert, 'python', ran('3.20 /home/uvr/app/.venv\n'), '/home/uvr/envs/app'), /imports from \/home\/uvr\/envs\/app/);
   assert.throws(() => checkRedirectFile(assert, 'cat app/.venv', ran('', 1), '../envs/app\n'), /still a regular file/);
   assert.throws(() => checkRedirectFile(assert, 'cat app/.venv', ran('/home/uvr/envs/app\n'), '../envs/app\n'), /leaves the redirect file as it was/);
 });
 
-const LINKED_INSTALL_0_13_13 = `${REDIRECT_WARNING}Using Python ${PY.patch} environment at: /home/uvs/shared/env\n${INSTALLED}`;
-const LINKED_INSTALL_0_13_12 = `${REDIRECT_WARNING}Using Python ${PY.patch} environment at: env\n${INSTALLED}`;
+const LINKED_INSTALL_0_13_17 = `Using Python ${PY.patch} environment at: /home/uvs/shared/env\n${INSTALLED}`;
+const LINKED_INSTALL_0_13_12 = `Using Python ${PY.patch} environment at: env\n${INSTALLED}`;
 const LINK = '../shared/redirect\nenv\n';
 
-test("redirect-symlink: uv 0.13.13's output for a .venv symlink to a redirect file passes every row", () => {
+test("redirect-symlink: uv 0.13.17's output for a .venv symlink to a redirect file passes every row", () => {
   assert.equal(olderThan(recipeVersion(), LINKED_SINCE), false, `recipe.yaml's uv is ${LINKED_SINCE} or newer`);
-  checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_13), PY.minor);
-  checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_13.replace('/home/uvs/shared/env', '/home/uvs/link/../shared/env')), PY.minor);
+  checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_17), PY.minor);
+  checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_17.replace('/home/uvs/shared/env', '/home/uvs/link/../shared/env')), PY.minor);
   checkPrefix(assert, 'python', ran('3.20 /home/uvs/shared/env\n'), '/home/uvs/shared/env');
   checkUntouched(assert, untouchedScript('link/env'), ran(UNTOUCHED), 'link/env');
   checkLink(assert, 'readlink link/.venv', ran(LINK), LINK);
-  checkSync(assert, 'uv sync', ran('', 0, SYNC_0_13_9));
+  checkSync(assert, 'uv sync', ran('', 0, SYNC_0_13_17));
   checkPrefix(assert, 'uv run python', ran('3.20 /home/uvs/appshared/env\n'), '/home/uvs/appshared/env');
   checkUntouched(assert, untouchedScript('app/env'), ran(UNTOUCHED), 'app/env');
 });
@@ -339,12 +373,11 @@ test("NEGATIVE: the published 0.13.12-1 resolves a symlinked redirect from the l
   assert.throws(() => checkUntouched(assert, untouchedScript('app/env'), ran('present\nkept\n'), 'app/env'), /app\/env, beside the \.venv symlink/);
 });
 
-test('NEGATIVE: a redirect-symlink row fails on a crash, a lost warning, no install, a lost keep file or a replaced link', () => {
+test('NEGATIVE: a redirect-symlink row fails on a crash, no install, a lost keep file or a replaced link', () => {
   assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 134, "thread 'main' panicked at crates/uv-fs\n"), PY.minor), /not a crash/);
   assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 2, 'error: Operation not supported (os error 58)\n'), PY.minor), /rc=2/);
-  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_13.replace(REDIRECT_WARNING, '')), PY.minor), /preview feature/);
-  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_13.replace(`Using Python ${PY.patch}`, 'Using Python 3.14.2')), PY.minor), /physical directory/);
-  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_13.replace(' + idna==3.20\n', '')), PY.minor), /idna is installed/);
+  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_17.replace(`Using Python ${PY.patch}`, 'Using Python 3.14.2')), PY.minor), /physical directory/);
+  assert.throws(() => checkLinkedPipInstall(assert, 'uv pip install idna', ran('', 0, LINKED_INSTALL_0_13_17.replace(' + idna==3.20\n', '')), PY.minor), /idna is installed/);
   assert.throws(() => checkUntouched(assert, untouchedScript('link/env'), ran('absent\n', 1), 'link/env'), /rc=1/);
   assert.throws(() => checkLink(assert, 'readlink link/.venv', ran('', 1), LINK), /still a symlink/);
   assert.throws(() => checkLink(assert, 'readlink link/.venv', ran('/home/uvs/shared/env\nenv\n'), LINK), /leaves the symlink and the redirect file as they were/);
@@ -780,21 +813,68 @@ test('NEGATIVE: a refusals row fails on a crash, another exit code, a lost messa
   assert.throws(() => checkNothingInstalled(assert, 'uv pip list --python v', ran('', 2, 'error: No virtual environment found\n')), /rc=2/);
 });
 
+const WRONG = '0'.repeat(64);
+const RIGHT = 'f65a055158bb0c68f6f88d9e6d951dd73c8c3f5d3eb8a48b176183d9ed599de3';
+const HASHED = (hash) => `hashed @ file:///home/uvq/hashed-0.1.0.tar.gz#sha256=${hash}`;
+const WRONG_HASH_0_13_17 = `Using CPython ${PY.patch} interpreter at: /usr/bin/python3\nerror: Failed to build \`${HASHED(WRONG)}\`\n  cause: Hash mismatch for \`${HASHED(WRONG)}\`\n\n         Expected:\n           sha256:${WRONG}\n\n         Computed:\n           sha256:${RIGHT}\n`;
+const WRONG_HASH_0_13_16 = `Using CPython ${PY.patch} interpreter at: /usr/bin/python3\nResolved 2 packages in 1.05s\n`;
+const ALL_EXTRAS_0_13_17 = 'Resolved in 72ms\nerror: PEP 723 scripts do not support optional dependencies, but `--all-extras` was specified\n';
+const ALL_EXTRAS_0_13_16 = "Resolved in 72ms\n\nthread 'main2' (2) panicked at crates/uv-environment-operations/src/install_target.rs:664:22:\nnon-empty extras\nuv: wasm trap in thread 2: unreachable\n";
+
+test("refusals: uv 0.13.17's hash check of a local archive and its error for a script's --all-extras pass", () => {
+  assert.equal(olderThan(recipeVersion(), '0.13.17'), false, "recipe.yaml's uv is 0.13.17 or newer");
+  assert.ok(MAKE_HASHED.includes(RAN), "the archive's build backend leaves a file when it runs");
+  checkWrongHash(assert, 'uv lock', ran('', 1, WRONG_HASH_0_13_17), RIGHT);
+  checkAllExtras(assert, 'uv export --script s.py --all-extras', ran('', 2, ALL_EXTRAS_0_13_17));
+});
+
+test("NEGATIVE: the published 0.13.16-2 locks a local archive with a wrong sha256, panics on a script's --all-extras, and cert/meta.json's negatives expects the first failure (slicc-kernel 1.195.29, 2026-12-24)", () => {
+  const message = failure(() => checkWrongHash(assert, 'uv lock', ran('', 0, WRONG_HASH_0_13_16), RIGHT));
+  const [entry, ...more] = negativeOf('refusals.mjs', '0.13.16-2');
+  assert.deepEqual(more, []);
+  assert.ok(expectMatches(parseExpect(entry.expect), message), message);
+  assert.ok(!expectMatches(parseExpect(entry.expect), failure(() => checkWrongHash(assert, 'uv lock', ran('', 2, 'error: No interpreter found\n'), RIGHT))));
+  assert.throws(() => checkAllExtras(assert, 'uv export', ran('', 134, ALL_EXTRAS_0_13_16)), /not a crash/);
+});
+
+test('NEGATIVE: the hash and --all-extras rows fail on another archive, a sha256 uv did not compute, or another error', () => {
+  assert.throws(() => checkWrongHash(assert, 'uv lock', ran('', 1, WRONG_HASH_0_13_17.replaceAll('hashed-0.1.0.tar.gz', 'other-0.1.0.tar.gz')), RIGHT), /names the archive/);
+  assert.throws(() => checkWrongHash(assert, 'uv lock', ran('', 1, WRONG_HASH_0_13_17.replace(RIGHT, WRONG)), RIGHT), /the sha256 it computed/);
+  assert.throws(() => checkAllExtras(assert, 'uv export', ran('', 2, "error: unexpected argument '--all-extras' found\n")), /--all-extras/);
+  assert.throws(() => checkAllExtras(assert, 'uv export', ran('', 0, 'Resolved in 72ms\n')), /rc=0/);
+});
+
+const CENTRAL = `central-cp${PY.patch}-0123456789abcdef`;
+const CENTRAL_ENV = `/home/uvc/cache/environments-v2/${CENTRAL}`;
+
+test("centralized: a symlink in the cache to the project's environment, found and used again without .venv, passes every row", () => {
+  assert.equal(olderThan(recipeVersion(), '0.13.17'), false, "recipe.yaml's uv is 0.13.17 or newer");
+  assert.equal(centralized.checkCurrent(assert, centralized.CURRENT, ran(`${CENTRAL}\n`), PY.minor), CENTRAL);
+  centralized.checkFound(assert, 'uv python find', ran(`${CENTRAL_ENV}/bin/python3\n`), CENTRAL);
+  centralized.checkReused(assert, 'uv sync', ran('', 0, 'Resolved 1 package in 5ms\nChecked in 0.01ms\n'));
+  centralized.checkLink(assert, 'realpath .venv', ran(`${CENTRAL_ENV}\n`), CENTRAL);
+});
+
+test("NEGATIVE: the published 0.13.16-2 keeps no such record, and cert/meta.json's negatives expects that failure (slicc-kernel 1.195.29, 2026-12-24)", () => {
+  const message = failure(() => centralized.checkCurrent(assert, centralized.CURRENT, ran('', 1), PY.minor));
+  const [entry, ...more] = negativeOf('centralized.mjs', '0.13.16-2');
+  assert.deepEqual(more, []);
+  assert.ok(expectMatches(parseExpect(entry.expect), message), message);
+});
+
+test('NEGATIVE: a centralized row fails on a crash, a record of another environment, the system python or an environment made anew', () => {
+  assert.throws(() => centralized.checkCurrent(assert, 'readlink', ran('', 134, 'uv: wasm trap in thread 2: unreachable\n'), PY.minor), /not a crash/);
+  assert.throws(() => centralized.checkCurrent(assert, 'readlink', ran(`${CENTRAL_ENV}\n`), PY.minor), /names the environment beside it/);
+  assert.throws(() => centralized.checkFound(assert, 'uv python find', ran('/usr/bin/python3\n'), CENTRAL), /the project's environment in the cache/);
+  assert.throws(() => centralized.checkReused(assert, 'uv sync', ran('', 0, `Creating virtual environment at: ${CENTRAL_ENV}\n`)), /takes the recorded environment/);
+  assert.throws(() => centralized.checkLink(assert, 'realpath .venv', ran('/home/uvc/app/.venv\n'), CENTRAL), /leads to the recorded environment/);
+});
+
 const NO_RECORD_CMD = 'uv pip install --python v ./norecord-0.1.0-py3-none-any.whl';
 const NO_RECORD_0_13_16 = `${IN_V}Resolved 1 package in 94ms\nPrepared 1 package in 13ms\nInstalled 1 package in 21ms\n + norecord==0.1.0 (from file:///home/uvw/norecord-0.1.0-py3-none-any.whl)\n`;
 const NO_RECORD_0_13_15 = `${IN_V}Resolved 1 package in 94ms\nerror: Failed to read \`norecord @ file:///home/uvw/norecord-0.1.0-py3-none-any.whl\`\n  cause: The wheel is invalid: Missing \`RECORD\` file in \`norecord-0.1.0.dist-info\`\n`;
 const RECORD_0_13_16 = 'norecord-0.1.0.dist-info/INSTALLER,sha256=5hhM4Q4mYTT9z6QB6PGpUAW81PGNFrYrdXMj4oM_6ak,2\nnorecord-0.1.0.dist-info/METADATA,,52\nnorecord-0.1.0.dist-info/RECORD,,\nnorecord-0.1.0.dist-info/WHEEL,,59\nnorecord/__init__.py,,11\nnorecord/data/notes.txt,,26\n';
 const REMOVED_0_13_16 = `${IN_V}Uninstalled 1 package in 11ms\n - norecord==0.1.0 (from file:///home/uvw/norecord-0.1.0-py3-none-any.whl)\n`;
-const negativeOf = (spec, version) => certMeta.negatives.filter((n) => n.version === version && n.specs.includes(spec));
-const failure = (check) => {
-  try {
-    check();
-  } catch (err) {
-    return err.message;
-  }
-  return assert.fail('the check passed');
-};
-
 test('norecord: a wheel without RECORD installs, gets one that lists its files, and uninstalls (uv 0.13.16)', () => {
   assert.equal(olderThan(recipeVersion(), '0.13.16'), false, "recipe.yaml's uv is 0.13.16 or newer");
   assert.deepEqual(Object.keys(norecord.FILES).filter((f) => /RECORD/.test(f)), [], 'the wheel has no RECORD');

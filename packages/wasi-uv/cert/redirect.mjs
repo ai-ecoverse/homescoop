@@ -5,8 +5,9 @@ export const IDNA = ['idna-3.20-py3-none-any.whl', 'ab7ae7122974553370f0bdb919e1
   'https://files.pythonhosted.org/packages/58/a2/bb081bab032533a855d44de1d56f8e8426114ff1ba5d1f07a438a0a654f8/idna-3.20-py3-none-any.whl'];
 
 const CRASH = /panicked|wasm trap|unreachable|RuntimeError/;
-export const WARNING = /^warning: Using `\.venv` redirect files is experimental and may change without warning\. Pass `--preview-features venv-redirect-files` to disable this warning\.$/m;
+export const WARNING = /^warning: Using `\.venv` redirect files is experimental/m;
 export const SINCE = '0.13.9';
+export const NO_WARNING = 'uv follows a .venv redirect file without a warning since 0.13.17; an older uv calls redirect files experimental';
 
 const show = (script, r) => `${script}: rc=${r.status}\nstdout=${r.stdout}\nstderr=${r.stderr}`;
 
@@ -17,7 +18,7 @@ function notCrashed (assert, script, r) {
 export function checkPipInstall (assert, script, r, minor) {
   notCrashed(assert, script, r);
   assert.equal(r.status, 0, `${show(script, r)}\nuv pip follows proj/.venv, a PEP 832 redirect file naming ../envs/default (uv ${SINCE}); an older uv skips a .venv that is a file and finds no virtual environment`);
-  assert.match(r.stderr, WARNING, `${show(script, r)}\nuv warns that .venv redirect files are a preview feature`);
+  assert.doesNotMatch(r.stderr, WARNING, `${show(script, r)}\n${NO_WARNING}`);
   assert.match(r.stderr, new RegExp(`^Using Python ${esc(minor)}\\.\\d+ environment at: \\S*envs/default$`, 'm'), `${show(script, r)}\nthe target is the redirect's environment, on python ${minor}`);
   assert.match(r.stderr, /^ \+ idna==3\.20$/m, `${show(script, r)}\nidna is installed`);
 }
@@ -26,7 +27,7 @@ export function checkPipList (assert, script, r) {
   notCrashed(assert, script, r);
   assert.equal(r.status, 0, show(script, r));
   assert.match(r.stdout, /^idna\s+3\.20$/m, `${show(script, r)}\nuv pip list reads the redirect's environment`);
-  assert.doesNotMatch(r.stderr, WARNING, `${show(script, r)}\n--preview-features venv-redirect-files silences the warning`);
+  assert.doesNotMatch(r.stderr, WARNING, `${show(script, r)}\n${NO_WARNING}`);
 }
 
 export function checkMissingTarget (assert, script, r) {
@@ -38,8 +39,21 @@ export function checkMissingTarget (assert, script, r) {
 export function checkSync (assert, script, r) {
   notCrashed(assert, script, r);
   assert.equal(r.status, 0, `${show(script, r)}\nuv sync uses the environment app/.venv redirects to (uv ${SINCE})`);
-  assert.match(r.stderr, WARNING, `${show(script, r)}\nuv warns that .venv redirect files are a preview feature`);
+  assert.doesNotMatch(r.stderr, WARNING, `${show(script, r)}\n${NO_WARNING}`);
   assert.match(r.stderr, /^ \+ idna==3\.20$/m, `${show(script, r)}\nidna is installed`);
+}
+
+export function checkVenvKept (assert, script, r) {
+  notCrashed(assert, script, r);
+  assert.equal(r.status, 2, show(script, r));
+  assert.match(r.stderr, /^ {2}cause: A virtual environment already exists at: \S*envs\/default$/m, `${show(script, r)}\nuv venv finds the environment .venv redirects to (since uv 0.13.17); an older uv stops at the redirect file itself`);
+  assert.match(r.stderr, /^hint: Use the `--clear` flag /m, `${show(script, r)}\nuv names the flag that replaces it`);
+}
+
+export function checkVenvClear (assert, script, r) {
+  notCrashed(assert, script, r);
+  assert.equal(r.status, 0, show(script, r));
+  assert.match(r.stderr, /^Creating virtual environment at: \S*envs\/default$/m, `${show(script, r)}\nuv venv --clear makes the environment .venv redirects to anew (since uv 0.13.17)`);
 }
 
 export function checkPrefix (assert, script, r, prefix) {
@@ -85,8 +99,16 @@ export default async function (ctx) {
   checkPrefix(assert, imported, await sh(imported), '/home/uvr/envs/default');
   const kept = 'test -f proj/.venv && test ! -L proj/.venv && test ! -e proj/sub/.venv && cat proj/.venv';
   checkRedirectFile(assert, kept, await sh(kept), '../envs/default\n');
-  const list = 'uv pip list --preview-features venv-redirect-files';
+  const list = 'uv pip list';
   checkPipList(assert, list, await sh(list, '/home/uvr/proj/sub'));
+
+  const venv = 'uv venv';
+  checkVenvKept(assert, venv, await sh(venv, '/home/uvr/proj'));
+  await ok("envs/default/bin/python -c 'import idna'");
+  const clear = 'uv venv --clear';
+  checkVenvClear(assert, clear, await sh(clear, '/home/uvr/proj'));
+  checkRedirectFile(assert, kept, await sh(kept), '../envs/default\n');
+  await ok(`envs/default/bin/python -c 'import importlib.util as u; assert u.find_spec("idna") is None'`);
 
   await write('/home/uvr/proj/.venv', 'missing\n');
   checkMissingTarget(assert, install, await sh(install, '/home/uvr/proj/sub'));
@@ -102,5 +124,5 @@ export default async function (ctx) {
   checkPrefix(assert, project, await sh(project, '/home/uvr/app'), '/home/uvr/envs/app');
   const appKept = 'test -f app/.venv && test ! -L app/.venv && cat app/.venv';
   checkRedirectFile(assert, appKept, await sh(appKept), '../envs/app\n');
-  console.log(`redirect: uv pip, uv sync and uv run follow a PEP 832 .venv redirect file (since uv ${SINCE})`);
+  console.log(`redirect: uv pip, uv sync and uv run follow a PEP 832 .venv redirect file (since uv ${SINCE}), without a warning and in uv venv too since 0.13.17`);
 }
