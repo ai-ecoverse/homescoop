@@ -364,3 +364,10 @@ browser-cert: ok packages/wasi-fastly/cert/unavailable.mjs
 browser-cert: ok packages/wasi-fastly/cert/z-missing-host.mjs
 cert-run: FAIL wasi-fastly fail
 ```
+
+## 18.0.0-1: `ai-keys.mjs`
+
+**Date:** 2026-12-23. fastly 18.0.0 changes only the `ai-runtime-control`
+commands. CI runs `ai-keys.mjs` on the published 17.3.0-2 through
+`cert/meta.json`'s `negatives`: `key rotate` without `--expires-at` is refused
+there with `required flag --expires-at not provided`.
