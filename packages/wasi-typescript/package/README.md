@@ -8,8 +8,11 @@ tsc --noEmit -p .   # type-check the project in tsconfig.json
 tsc -p .            # and emit
 ```
 
-`bin/tsc.wasm` is `cmd/tsgo` from microsoft/typescript-go `typescript/v7.0.2`,
-built by homescoop with Go 1.26.12 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
+Content mappers (type checking inside `.vue`, `.svelte` or `.astro` files, new
+in 7.1) don't work: tsc can't start their programs here and says so.
+
+`bin/tsc.wasm` is `tsc/cmd/tsc` from microsoft/TypeScript `v7.1.2`, built by
+homescoop with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
 -trimpath`), unchanged. The `lib.*.d.ts` files are embedded in it, so it needs
 no `node_modules/typescript`; `@types/*` packages resolve from the project's
 `node_modules` as usual.

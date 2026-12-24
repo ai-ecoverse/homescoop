@@ -1,5 +1,15 @@
 ## exec-environ.mjs, libraries.mjs and sysroot.mjs: 3.15.3-8 starts programs with the old environment, and links ncurses 6.5 and wasix-sysroot -48 (3.15.3-9; homescoop#2991, #2993; 2026-12-23)
 
+## faulthandler.mjs, pytest.mjs and upstream-fixes.mjs: 3.15.3-9 can't turn faulthandler on, and is CPython 3.15.3 without later fixes (3.15.3-10; homescoop#3236; 2026-12-24)
+
+npm `@ai-ecoverse/wasix-python@3.15.3-9`:
+
+- **`cert/faulthandler.mjs`:** `faulthandler.enable()` raises `OSError`. `register()`, `python3 -X faulthandler`, `-X dev` and `PYTHONFAULTHANDLER=1` fail too.
+- **`cert/pytest.mjs`:** pytest exits 3 before the first test, with `INTERNALERROR` from `faulthandler.enable()`.
+- **`cert/upstream-fixes.mjs`:** everything works, but the rows that show the fixes are the old ones: `checks the name [False, False]`, no length for `Content-Length: 5, 5`, `PYTHONSAFEPATH` not set for pip, and no single pass over the activation scripts.
+
+`cert/meta.json` `negatives` runs all three in CI.
+
 npm `@ai-ecoverse/wasix-python@3.15.3-8` with wasm-bash 5.3.0-29 and wasm-coreutils 9.12.0-19, on slicc-kernel 1.195.29's Node entry (users enforce, as root):
 
 - **`cert/exec-environ.mjs`** fails 43 of 77 rows. python starts with `EXEC_CHANGE=old` and `EXEC_GONE=secret`; the script changes the first, deletes the second and adds a third. `os.execv`, `execl`, `execvp` and `execlp`, and in the fork build `spawnv`, `spawnl`, `spawnvp`, `spawnlp` and `fork` + `execv`, start the new program with `{"EXEC_CHANGE":"old","EXEC_GONE":"secret","EXEC_KEEP":"kept"}`. `subprocess` and `os.posix_spawn(..., None)` do so only after `os.environ.clear()`. The other 34 rows pass, so the script and `/usr/bin/env` work.

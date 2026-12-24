@@ -2,6 +2,11 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-10
+
+- **pytest works.** It stopped at startup, because `faulthandler.enable()` failed. `faulthandler.register()`, `python3 -X faulthandler`, `python3 -X dev` and `PYTHONFAULTHANDLER=1` work now too. If you run pytest with `-p no:faulthandler`, you can drop that.
+- **Security fixes from CPython's 3.15 branch**, which come before 3.15.4: CVE-2026-19552 in `ssl.get_server_certificate`, CVE-2026-147483 in `http.client`, and two fixes in `venv`.
+
 ## Since 3.15.3-9
 
 - **`os.execv`, `os.execl`, `os.execvp` and `os.execlp` pass your environment on**, with what you set, changed or deleted in `os.environ`. Before, the new program got the environment Python had started with, so changes were lost and a deleted variable came back. With `PYTHON_FORK=true` the same goes for `os.spawnv`, `os.spawnl`, `os.spawnvp` and `os.spawnlp`.
