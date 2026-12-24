@@ -1,5 +1,11 @@
 # Negative proof (wasi-quickjs)
 
+## 0.19.0-2: recursion through C (0006), 2026-12-24
+
+The published 0.19.0-1 fails `reentry.mjs` in the browser: endless recursion
+through a getter ends the process with status 70 (`negatives` in `meta.json`).
+On Node it passes, because the engine's stack is larger there.
+
 ## 0.19.0-1: QuickJS-NG 0.19.0, 2026-12-24
 
 The published 0.18.0-4 fails `release.mjs` in four or five rows (`negatives` in

@@ -24,7 +24,7 @@ timers (`os.setTimeout`, `os.sleepAsync`) and `std.exit`. `--std` makes
 
 `bin/qjs.wasm` is QuickJS-NG `0.19.0` from its release source, built by
 homescoop as upstream builds its `qjs-wasi.wasm` (CMake with wasi-sdk 34),
-with four patches and a changed path lookup in wasi-libc:
+with five patches and a changed path lookup in wasi-libc:
 
 - **The working directory.** wasi-libc starts every program in `/`, so
   `std.loadFile('tmp/f')` in `/home/u` read `/tmp/f`, and `os.getcwd()` was

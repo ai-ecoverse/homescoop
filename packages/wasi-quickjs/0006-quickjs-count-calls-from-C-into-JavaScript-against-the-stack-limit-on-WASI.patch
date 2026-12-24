@@ -13,7 +13,10 @@ well), and the others had about 6% left.
 On WASI JS_Call, JS_CallFree, JS_CallConstructorInternal and
 async_func_resume, which all of them go through, now reserve linear memory
 with 0004's JS_WASI_NATIVE_FRAME. They are not inlined there, so plain
-JavaScript calls cost what they did. Other platforms are unchanged.
+JavaScript calls cost what they did. 0005's own reservations for bound
+functions (js_call_bound_function, JS_OrdinaryIsInstanceOf) shrink by the
+same amount, since they go through these too. Other platforms are
+unchanged.
 
 --- a/cutils.h
 +++ b/cutils.h
@@ -30,6 +33,24 @@ JavaScript calls cost what they did. Other platforms are unchanged.
  #if defined(_MSC_VER)
 --- a/quickjs.c
 +++ b/quickjs.c
+@@ -9273,7 +9273,7 @@ static int JS_OrdinaryIsInstanceOf(JSCon
+     const JSObject *p, *proto1;
+     int ret;
+ 
+-    JS_WASI_NATIVE_FRAME(400);
++    JS_WASI_NATIVE_FRAME(208);
+     if (!JS_IsFunction(ctx, obj))
+         return false;
+     p = JS_VALUE_GET_OBJ(obj);
+@@ -18399,7 +18399,7 @@ static JSValue js_call_bound_function(JS
+     JSValueConst *arg_buf, new_target;
+     int arg_count, i;
+ 
+-    JS_WASI_NATIVE_FRAME(256);
++    JS_WASI_NATIVE_FRAME(128);
+     p = JS_VALUE_GET_OBJ(func_obj);
+     bf = p->u.bound_function;
+     arg_count = bf->argc + argc;
 @@ -21387,16 +21387,20 @@ static JSValue JS_CallInternal(JSContext
      return ret_val;
  }
@@ -49,7 +70,7 @@ JavaScript calls cost what they did. Other platforms are unchanged.
 +JSValue JS_CallFree(JSContext *ctx, JSValue func_obj, JSValueConst this_obj,
 +                    int argc, JSValueConst *argv)
  {
-+    JS_WASI_NATIVE_FRAME(160);
++    JS_WASI_NATIVE_FRAME(192);
      JSValue res = JS_CallInternal(ctx, func_obj, this_obj, JS_UNDEFINED,
                                    argc, argv, JS_CALL_FLAG_COPY_ARGV);
      JS_FreeValue(ctx, func_obj);
@@ -86,7 +107,7 @@ JavaScript calls cost what they did. Other platforms are unchanged.
  {
      JSValue func_obj;
  
-+    JS_WASI_NATIVE_FRAME(96);
++    JS_WASI_NATIVE_FRAME(128);
      if (js_check_stack_overflow(ctx->rt, 0))
          return JS_ThrowStackOverflow(ctx);
  
