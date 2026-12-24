@@ -7,8 +7,8 @@ was not counted: a getter, a setter, toString, valueOf, instanceof, a
 callback of map, sort or replace, new, and a generator. Each such call
 takes several frames of the engine's stack and almost no linear memory,
 where QuickJS's check looks. Endless recursion in a getter ended the
-process in Chromium at the default 256 KiB limit (status 70, 0.18.0 as
-well), and the others had about 6% left.
+process in Chromium at the default 256 KiB limit (status 70), in other runs
+valueOf, toPrimitive and new did, and the rest had about 6% left.
 
 On WASI JS_Call, JS_CallFree, JS_CallConstructorInternal and
 async_func_resume, which all of them go through, now reserve linear memory

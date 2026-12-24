@@ -24,15 +24,16 @@ export default async function (ctx) {
   const { run, assert } = ctx;
   const wrong = [];
   for (const [kind, src] of Object.entries(KINDS)) {
-    const probe = (step) => run(['qjs', '-e', `let n = 0; ${step}; try { (() => { ${src} })(); print("returned") } catch (e) { print(e === "enough" ? e : e.name) }`], { cwd: '/home' });
-    for (const [label, step, want] of [
-      ['endless', 'const step = () => {}', 'RangeError'],
-      [`${FIT} deep`, `const step = () => { if (++n === ${FIT}) throw "enough" }`, 'enough'],
+    const probe = (step, limit) => run(['qjs', '--stack-size', String(limit), '-e', `let n = 0; ${step}; try { (() => { ${src} })(); print("returned") } catch (e) { print(e === "enough" ? e : e.name) }`], { cwd: '/home' });
+    for (const [label, step, limit, want] of [
+      ['endless', 'const step = () => {}', 256, 'RangeError'],
+      ['endless with 280 KiB', 'const step = () => {}', 280, 'RangeError'],
+      [`${FIT} deep`, `const step = () => { if (++n === ${FIT}) throw "enough" }`, 256, 'enough'],
     ]) {
-      const r = await probe(step);
+      const r = await probe(step, limit);
       if (r.status !== 0 || r.stdout !== `${want}\n`) wrong.push(`${kind}, ${label}: rc=${r.status} ${r.stdout.trim()}${r.stderr.trim().split('\n')[0]}`);
     }
   }
   assert.equal(wrong.length, 0, `reentry (0006): ${wrong.length} wrong: ${wrong.join('; ')}`);
-  console.log(`reentry: endless recursion through ${Object.keys(KINDS).length} kinds of call from C into JavaScript throws a RangeError a script can catch, and ${FIT} levels of each work`);
+  console.log(`reentry: endless recursion through ${Object.keys(KINDS).length} kinds of call from C into JavaScript throws a RangeError a script can catch, at the default 256 KiB and at 280, and ${FIT} levels of each work`);
 }
