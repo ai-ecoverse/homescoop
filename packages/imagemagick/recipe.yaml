@@ -140,8 +140,8 @@ about:
     7.1.2-38-3 links wasm-openjpeg 2.5.4-3, which has the fixes for
     CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63, and
     wasm-zlib 1.4.0-1.
-    7.1.2-38-4 links FreeType 2.15.0 (CVE-2026-95512), libjpeg-turbo 3.2.1
-    (CVE-2026-75466), Little CMS 2.20 and GNU libiconv 1.19.1. It is built
+    7.1.2-38-4 links FreeType 2.15.0 (CVE-2026-95512), libjpeg-turbo 3.2.1,
+    Little CMS 2.20 and GNU libiconv 1.19.1. It is built
     with the patched emscripten 6.0.9 tree on emsdk 6.0.9's prebuilt
     compilers (scripts/emscripten-6-env.sh). configure gets --build, so it
     runs none of its test programs: that tree gives them no host files, and

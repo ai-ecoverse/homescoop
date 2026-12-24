@@ -448,6 +448,6 @@ These rows ran as commands in the kernel, not as the committed spec files, again
 
 ## 7.1.2-38-4: FreeType 2.15.0, libjpeg-turbo 3.2.1, Little CMS 2.20, libiconv 1.19.1; a current Emscripten and libc (2026-12-24)
 
-The `cert` job runs `cert/libraries.mjs` on the published 7.1.2-38-3, which fails with `links FreeType 2.15.0 or later: 2.13.3`. FreeType 2.15.0 fixes CVE-2026-95512 and libjpeg-turbo 3.2.1 CVE-2026-75466. The problems themselves are not triggered.
+The `cert` job runs `cert/libraries.mjs` on the published 7.1.2-38-3, which fails with `links FreeType 2.15.0 or later: 2.13.3`. FreeType 2.15.0 fixes CVE-2026-95512. The problem itself is not triggered.
 
 ImageMagick is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. `configure` gets `--build` now. Without it, it ran its test programs, which can't write a file on the host with this toolchain, so every `AC_CHECK_SIZEOF` came out empty and the build stopped at `unknown type name 'MagickFloatType'`. `config.h` is the same as with 4.0.23.
