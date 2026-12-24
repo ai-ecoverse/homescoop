@@ -1,3 +1,5 @@
+import { pythonUnderTest } from './lib/version.mjs';
+
 const CRASH = /panicked|wasm trap|unreachable|RuntimeError/;
 export const SINCE = '0.13.14';
 export const MAKE = [
@@ -16,6 +18,32 @@ export const MAKE = [
   '',
 ].join('\n');
 export const SCRIPT = '# /// script\n# dependencies = []\n# ///\nprint("ran")\n';
+export const RAN = '/home/uvq/backend-ran';
+export const MAKE_HASHED = [
+  'import hashlib, io, tarfile',
+  "backend = '\\n'.join([",
+  "    'import os',",
+  `    "open('${RAN}', 'w').close()",`,
+  "    'def prepare_metadata_for_build_wheel(directory, config_settings=None):',",
+  "    \"    os.mkdir(directory + '/hashed-0.1.0.dist-info')\",",
+  "    \"    with open(directory + '/hashed-0.1.0.dist-info/METADATA', 'w') as f:\",",
+  "    \"        f.write('Metadata-Version: 2.1\\\\nName: hashed\\\\nVersion: 0.1.0\\\\n')\",",
+  "    \"    return 'hashed-0.1.0.dist-info'\",",
+  "    '',",
+  '])',
+  "with tarfile.open('hashed-0.1.0.tar.gz', 'w:gz') as t:",
+  '    for name, data in [',
+  "        ('pyproject.toml', '[build-system]\\nrequires = []\\nbuild-backend = \"backend\"\\nbackend-path = [\".\"]\\n'),",
+  "        ('PKG-INFO', 'Metadata-Version: 2.1\\nName: hashed\\nVersion: 0.1.0\\n'),",
+  "        ('backend.py', backend),",
+  '    ]:',
+  "        info = tarfile.TarInfo(f'hashed-0.1.0/{name}')",
+  '        info.size = len(data)',
+  '        info.mode = 0o644',
+  '        t.addfile(info, io.BytesIO(data.encode()))',
+  "print(hashlib.sha256(open('hashed-0.1.0.tar.gz', 'rb').read()).hexdigest())",
+  '',
+].join('\n');
 
 const show = (script, r) => `${script}: rc=${r.status}\nstdout=${r.stdout}\nstderr=${r.stderr}`;
 
@@ -43,13 +71,25 @@ export function checkScriptLock (assert, script, r) {
   assert.doesNotMatch(r.stdout, /^ran$/m, `${show(script, r)}\nthe script does not run`);
 }
 
+export function checkAllExtras (assert, script, r) {
+  refused(assert, script, r, 2, `--all-extras for a script is a usage error (2) since uv 0.13.17; an older uv panics`);
+  assert.match(r.stderr, /^error: PEP 723 scripts do not support optional dependencies, but `--all-extras` was specified$/m, show(script, r));
+}
+
+export function checkWrongHash (assert, script, r, right) {
+  refused(assert, script, r, 1, `uv lock compares a local archive with the sha256 in its file URL since uv 0.13.17; an older uv locks it unchecked`);
+  assert.match(r.stderr, /Hash mismatch for `hashed @ file:\/\/\/home\/uvq\/hashed-0\.1\.0\.tar\.gz/, `${show(script, r)}\nuv names the archive`);
+  assert.ok(r.stderr.includes(`sha256:${right}`), `${show(script, r)}\nuv prints the sha256 it computed`);
+}
+
 export function checkNothingInstalled (assert, script, r) {
   assert.equal(r.status, 0, show(script, r));
   assert.equal(r.stdout, '', `${show(script, r)}\nthe refused sdist is not in the venv`);
 }
 
 export default async function (ctx) {
-  const { run, write, assert } = ctx;
+  const { run, write, read, assert } = ctx;
+  const { minor } = await pythonUnderTest(read);
   const env = { UV_CONFIG_FILE: '/home/uvq.toml' };
   const sh = (script, cwd = '/home/uvq') => {
     console.log(`wasi-uv: ${cwd}$ ${script}`);
@@ -61,7 +101,7 @@ export default async function (ctx) {
     return r;
   };
 
-  await ok('mkdir -p /home/uvq /tmp/uvq-none', '/home');
+  await ok('mkdir -p /home/uvq/app /tmp/uvq-none', '/home');
   await write('/home/uvq.toml', 'no-index = true\n');
   await write('/home/uvq/make.py', MAKE);
   await write('/home/uvq/s.py', SCRIPT);
@@ -76,5 +116,20 @@ export default async function (ctx) {
   checkNothingInstalled(assert, list, await sh(list));
   const locked = 'uv run --locked --script s.py';
   checkScriptLock(assert, locked, await sh(locked));
-  console.log(`refusals: uv's hint, exit codes and tar refusal for these errors (since uv ${SINCE})`);
+
+  await write('/home/uvq/make-hashed.py', MAKE_HASHED);
+  const right = (await ok('v/bin/python make-hashed.py')).stdout.trim();
+  assert.match(right, /^[0-9a-f]{64}$/);
+  const project = (hash) => write('/home/uvq/app/pyproject.toml', `[project]\nname = "app"\nversion = "0.1.0"\nrequires-python = ">=${minor}"\ndependencies = ["hashed @ file:///home/uvq/hashed-0.1.0.tar.gz#sha256=${hash}"]\n`);
+  await project('0'.repeat(64));
+  checkWrongHash(assert, lock, await sh(lock, '/home/uvq/app'), right);
+  await ok(`test ! -e ${RAN} && test ! -e app/uv.lock`);
+  await project(right);
+  await ok(lock, '/home/uvq/app');
+  const lockfile = await ok(`test -e ${RAN} && cat app/uv.lock`);
+  assert.ok(lockfile.stdout.includes(`sha256:${right}`), `${lockfile.stdout}\nuv.lock records the archive's sha256`);
+
+  const extras = 'uv export --script s.py --all-extras';
+  checkAllExtras(assert, extras, await sh(extras));
+  console.log(`refusals: uv's hint, exit codes and tar refusal for these errors (since uv ${SINCE}), and a script's --all-extras and a wrong sha256 of a local archive (since 0.13.17)`);
 }

@@ -7,6 +7,8 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe screen
 homescoop_load_recipe screen --source ncurses
+source "$ROOT/scripts/emscripten-6-env.sh" screen "$WORK/screen-em"
+export HOMESCOOP_LOCAL_TIME=1
 [[ ! -e "$HOMESCOOP_PKG/README.md" ]] || { echo "homescoop screen: $HOMESCOOP_PKG/README.md exists; the package README is package/README.md only (homescoop#1600)" >&2; exit 1; }
 
 SRC_DIR="$WORK/screen-$VERSION"
@@ -38,7 +40,7 @@ if [[ ! -x "$HOST_PREFIX/bin/tic" ]]; then
   tar xzf "$NC_TB" -C "$HOST_SRC"
   (
     cd "$HOST_SRC/ncurses-$NCURSES_VER"
-    ./configure --prefix="$HOST_PREFIX" \
+    env -u ac_cv_host ./configure --prefix="$HOST_PREFIX" \
       --without-shared --without-cxx --without-ada --without-tests \
       --without-manpages --enable-widec
     make -j"$JOBS"
@@ -146,6 +148,7 @@ if [[ ! -f "$SRC_DIR/screen" && ! -f "$SRC_DIR/screen.js" ]]; then
 fi
 test -f "$SRC_DIR/screen" || test -f "$SRC_DIR/screen.js"
 homescoop_stage_cli "$SRC_DIR" screen
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC_DIR"/COPYING "$SRC_DIR"/LICENSE
 homescoop_notices_begin "screen.wasm statically links the following."
 homescoop_notice "ncurses $NCURSES_VER (built from the pinned source tarball)" "$NC_SRC"/COPYING -

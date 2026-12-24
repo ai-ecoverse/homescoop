@@ -313,10 +313,10 @@ for (const [what, everyMs] of [['only heartbeats arrive', 1000], ['nothing arriv
   })
 }
 
-for (const [what, login, token, status, api] of [
-  ['only GH_TOKEN is set', false, 'test-token', 4, []],
-  ['gh auth login stored a login', true, undefined, 0, ['GET /user token gho_valid']],
-  ['both are there', true, 'test-token', 0, ['GET /user token gho_valid']],
+for (const [what, login, token, sent] of [
+  ['only GH_TOKEN is set', false, 'test-token', 'test-token'],
+  ['gh auth login stored a login', true, undefined, 'gho_valid'],
+  ['both are there', true, 'test-token', 'test-token'],
 ]) {
   test(`gh api inside an extension, when ${what}`, async () => {
     const { seen, transport } = github()
@@ -328,10 +328,9 @@ for (const [what, login, token, status, api] of [
       assert.equal(result.status, 0, output(result))
       if (login) await kernel.writeFile('/home/app/.config/gh/hosts.yml', VALID)
       result = await kernel.run(['gh', 'me'], { cwd: '/home/app', env: { ...loggedIn, GH_NO_EXTENSION_UPDATE_NOTIFIER: '1', ...(token ? { GH_TOKEN: token } : {}) } })
-      assert.equal(result.status, status, output(result))
-      if (status === 0) assert.equal(result.stdout, 'octocat\n')
-      else assert.match(result.stderr, /gh auth login/)
-      assert.deepEqual(seen.api, api)
+      assert.equal(result.status, 0, output(result))
+      assert.equal(result.stdout, 'octocat\n')
+      assert.deepEqual(seen.api, [`GET /user token ${sent}`])
     } finally {
       kernel.terminate()
     }

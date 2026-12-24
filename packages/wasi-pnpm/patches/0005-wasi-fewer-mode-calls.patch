@@ -1,118 +1,135 @@
-fs (wasi): fewer host mode calls per created file (homescoop, the KC's install trace)
+fs (wasi): fewer host mode calls per created file
 
-slicc-kernel's trace of an install showed pnpm's wasm port spending
-about a third of its per-file OPFS calls on modes:
-- create_inheriting_mode (every store file) looked up its shard
-  directory's mode (lmode) each time: now once per directory per run;
-- grant_file_mode then fstat'ed the new file (fmode) to see whether the
-  umask narrowed its mode, and copy_file_exclusive (every imported file)
-  re-applied the mode it created the file with (fchmod).
-Both are skipped when the umask clears none of the mode's bits and the
-host has been seen to apply creation modes: the first such file is still
-checked, so a host that ignores the creation mode keeps the old path.
+Every store file looks up its shard directory's mode, and every created
+file is stat'ed and chmod'ed to the mode it was created with. In slicc each
+of these is a kernel call. The shard's mode is now looked up once per
+directory. The other two are skipped when the umask clears none of the
+mode's bits and the first created file had exactly the mode it was created
+with; a host that ignores the creation mode keeps upstream's path.
 
+removeWhen: upstream asks the host for a mode less than once per file.
+
+diff --git a/pnpm/crates/fs/src/copy_file_exclusive.rs b/pnpm/crates/fs/src/copy_file_exclusive.rs
+index 5c5dde0fc..3862dab37 100644
+--- a/pnpm/crates/fs/src/copy_file_exclusive.rs
++++ b/pnpm/crates/fs/src/copy_file_exclusive.rs
+@@ -162,7 +162,7 @@ pub fn copy_file_exclusive_with<Sys: FsCopyContents>(
+     let mut source = fs::File::open(source_path)?;
+     let mut target = create_new_with_permissions(target_path, permissions)?;
+     Sys::copy_contents(&mut source, &mut target)
+-        .and_then(|_| permissions.apply_to_file(&target))
++        .and_then(|_| assert_permissions(&target, permissions))
+         .and_then(|()| finish(&target))
+         .inspect_err(|_| {
+             if path_still_names(&target, target_path) {
+@@ -171,6 +171,22 @@ pub fn copy_file_exclusive_with<Sys: FsCopyContents>(
+         })
+ }
+ 
++fn assert_permissions(target: &fs::File, permissions: &CopyPermissions) -> io::Result<()> {
++    #[cfg(target_os = "wasi")]
++    {
++        let wanted = permissions.mode();
++        if !crate::wasi_fs::creation_mode_is_exact(wanted)
++            && let Ok(current) = crate::wasi_fs::file_mode(target)
++        {
++            crate::wasi_fs::learn_creation_mode(wanted, current);
++        }
++        if crate::wasi_fs::creation_mode_is_exact(wanted) {
++            return Ok(());
++        }
++    }
++    permissions.apply_to_file(target)
++}
++
+ /// Copy `source_path` to `target_path`, so that a reader of the target
+ /// sees either what it held before or the whole copy, never a part.
+ ///
+diff --git a/pnpm/crates/fs/src/wasi_fs.rs b/pnpm/crates/fs/src/wasi_fs.rs
+index 5cfd1aa69..b1f6c9c33 100644
 --- a/pnpm/crates/fs/src/wasi_fs.rs
 +++ b/pnpm/crates/fs/src/wasi_fs.rs
-@@ -269,9 +269,9 @@
-     if requested.is_some_and(|mode| mode.trailing_zeros() >= 6) {
-         return create_new(path, requested.unwrap_or(0o600));
+@@ -33,8 +33,21 @@ pub(crate) use pnpm_ffi_webcontainer::fs::{
+ 
+ use pnpm_ffi_fs::FileMode;
+ use std::{
++    collections::HashMap,
+     io,
+-    path::Path,
++    path::{
++        Path,
++        PathBuf,
++    },
++    sync::{
++        LazyLock,
++        Mutex,
++        PoisonError,
++        atomic::{
++            AtomicU8,
++            Ordering,
++        },
++    },
+ };
+ 
+ pub(crate) use pnpm_ffi_fs::file_identity;
+@@ -49,9 +62,8 @@ pub fn create_inheriting_mode(
+     if requested.is_some_and(|mode| mode.mode().trailing_zeros() >= 6) {
+         return create_new(path, requested.map_or(0o600, FileMode::mode));
      }
 -    let parent_mode = match path_mode(parent) {
 -        Ok(mode) if mode & libc::S_IFMT == libc::S_IFDIR => mode,
--        _ => return create_new(path, requested.unwrap_or(0o666)),
-+    let parent_mode = match parent_dir_mode(parent) {
-+        Some(mode) => mode,
-+        None => return create_new(path, requested.unwrap_or(0o666)),
+-        _ => return create_new(path, requested.map_or(0o666, FileMode::mode)),
++    let Some(parent_mode) = parent_dir_mode(parent) else {
++        return create_new(path, requested.map_or(0o666, FileMode::mode));
      };
      let mode = crate::file_mode::inherited_file_mode(
-         parent_mode,
-@@ -282,8 +282,51 @@
+         FileMode::from_mode(parent_mode),
+@@ -62,8 +74,48 @@ pub fn create_inheriting_mode(
      Ok(file)
  }
  
-+/// The mode of the directory a file is created in, looked up once per
-+/// directory for the process (homescoop: the CAS writer creates every
-+/// store file through here, one `lstat` of its shard each, and the
-+/// shards' modes don't change during an install). `None` for a path that
-+/// isn't a directory, which isn't cached.
 +fn parent_dir_mode(parent: &Path) -> Option<u32> {
-+    use std::collections::HashMap;
-+    use std::sync::{Mutex, OnceLock};
-+    static MODES: OnceLock<Mutex<HashMap<std::path::PathBuf, u32>>> = OnceLock::new();
-+    let modes = MODES.get_or_init(|| Mutex::new(HashMap::new()));
-+    if let Some(mode) = modes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).get(parent) {
-+        return Some(*mode);
++    static MODES: LazyLock<Mutex<HashMap<PathBuf, u32>>> = LazyLock::new(Mutex::default);
++    let known = |modes: &HashMap<PathBuf, u32>| modes.get(parent).copied();
++    if let Some(mode) = known(&MODES.lock().unwrap_or_else(PoisonError::into_inner)) {
++        return Some(mode);
 +    }
-+    let mode = path_mode(parent).ok().filter(|mode| mode & libc::S_IFMT == libc::S_IFDIR)?;
-+    modes.lock().unwrap_or_else(std::sync::PoisonError::into_inner).insert(parent.to_path_buf(), mode);
++    let mode = path_mode(parent)
++        .ok()
++        .filter(|mode| mode & libc::S_IFMT == libc::S_IFDIR)?;
++    MODES
++        .lock()
++        .unwrap_or_else(PoisonError::into_inner)
++        .insert(parent.to_path_buf(), mode);
 +    Some(mode)
 +}
 +
-+/// Whether a file created with `mode` is known to carry exactly `mode`
-+/// without asking (homescoop: one `fstat` per created file otherwise).
-+/// That needs the umask to clear none of its bits, and a host that applies
-+/// the creation mode: [`creation_mode_checked`] learns that from the first
-+/// file whose mode is checked, and until then nothing is skipped.
-+pub(crate) fn creation_mode_is_exact(mode: u32) -> bool {
-+    CREATION_MODE.load(std::sync::atomic::Ordering::Relaxed) == 1 && mode & current_umask() & 0o777 == 0
++const CREATION_MODE_APPLIED: u8 = 1;
++const CREATION_MODE_IGNORED: u8 = 2;
++static CREATION_MODE: AtomicU8 = AtomicU8::new(0);
++
++fn umask_keeps(mode: u32) -> bool {
++    mode & current_umask() & 0o777 == 0
 +}
 +
-+/// Record whether a file created with `wanted` (which the umask didn't
-+/// narrow) came out with exactly that mode.
-+pub(crate) fn creation_mode_checked(wanted: u32, current: u32) {
-+    if wanted & current_umask() & 0o777 == 0 {
-+        let seen = if current & 0o7777 == wanted & 0o7777 { 1 } else { 2 };
-+        let _ = CREATION_MODE.compare_exchange(0, seen, std::sync::atomic::Ordering::Relaxed, std::sync::atomic::Ordering::Relaxed);
++pub(crate) fn creation_mode_is_exact(mode: u32) -> bool {
++    CREATION_MODE.load(Ordering::Relaxed) == CREATION_MODE_APPLIED && umask_keeps(mode)
++}
++
++pub(crate) fn learn_creation_mode(wanted: u32, current: u32) {
++    if umask_keeps(wanted) {
++        let applied = current & 0o7777 == wanted & 0o7777;
++        let learned = if applied { CREATION_MODE_APPLIED } else { CREATION_MODE_IGNORED };
++        let _ = CREATION_MODE.compare_exchange(0, learned, Ordering::Relaxed, Ordering::Relaxed);
 +    }
 +}
-+
-+/// 0: not known yet; 1: the host applies the creation mode; 2: it doesn't.
-+static CREATION_MODE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 +
  fn grant_file_mode(file: &std::fs::File, wanted: u32) -> io::Result<()> {
 +    if creation_mode_is_exact(wanted) {
 +        return Ok(());
 +    }
      let current = file_mode(file)? & 0o777;
-+    creation_mode_checked(wanted, current);
++    learn_creation_mode(wanted, current);
      if current | wanted == current {
          return Ok(());
      }
---- a/pnpm/crates/fs/src/copy_file_exclusive.rs
-+++ b/pnpm/crates/fs/src/copy_file_exclusive.rs
-@@ -73,7 +73,7 @@
-     let mut source = fs::File::open(source_path)?;
-     let mut target = create_new_with_permissions(target_path, permissions)?;
-     io::copy(&mut source, &mut target)
--        .and_then(|_| set_file_permissions(&target, permissions))
-+        .and_then(|_| assert_permissions(&target, permissions))
-         .and_then(|()| finish(&target))
-         .inspect_err(|_| {
-             if path_still_names(&target, target_path) {
-@@ -82,6 +82,26 @@
-         })
- }
- 
-+/// Re-apply the mode the target was created with, since the umask can
-+/// narrow it. On wasi that is a host call per copied file, skipped when
-+/// the umask clears none of its bits and the host has been seen to apply
-+/// creation modes (homescoop: one `fchmod` per imported file otherwise).
-+fn assert_permissions(target: &fs::File, permissions: &CopyPermissions) -> io::Result<()> {
-+    #[cfg(target_os = "wasi")]
-+    {
-+        if crate::wasi_fs::creation_mode_is_exact(*permissions) {
-+            return Ok(());
-+        }
-+        if let Ok(current) = crate::wasi_fs::file_mode(target) {
-+            crate::wasi_fs::creation_mode_checked(*permissions, current);
-+            if crate::wasi_fs::creation_mode_is_exact(*permissions) {
-+                return Ok(());
-+            }
-+        }
-+    }
-+    set_file_permissions(target, permissions)
-+}
-+
- /// Copy `source_path` to `target_path`, so that a reader of the target
- /// sees either what it held before or the whole copy, never a part.
- ///

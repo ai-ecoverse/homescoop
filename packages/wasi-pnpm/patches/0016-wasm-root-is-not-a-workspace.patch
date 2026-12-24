@@ -17,19 +17,19 @@ wasi-libc.
 
 --- a/pnpm/crates/config/src/workspace_yaml/settings.rs
 +++ b/pnpm/crates/config/src/workspace_yaml/settings.rs
-@@ -970,6 +970,9 @@ impl WorkspaceSettings {
-         start_dir: &Path,
+@@ -903,6 +903,9 @@ impl WorkspaceSettings {
+         settings_read: crate::SettingsRead,
      ) -> Result<Option<(PathBuf, Self)>, LoadWorkspaceYamlError> {
          for dir in start_dir.ancestors() {
 +            if cfg!(target_family = "wasm") && dir != start_dir && dir == Path::new("/") {
 +                break;
 +            }
-             if let Some(settings) = Self::load_at(dir)? {
+             if let Some(settings) = Self::read_at(dir, settings_read)? {
                  return Ok(Some((dir.join(WORKSPACE_MANIFEST_FILENAME), settings)));
              }
 --- a/pnpm/crates/workspace/src/root_finder.rs
 +++ b/pnpm/crates/workspace/src/root_finder.rs
-@@ -130,6 +130,9 @@ where
+@@ -142,6 +142,9 @@ where
  
  fn find_workspace_dir_by_walk(cwd: &Path) -> Result<Option<PathBuf>, FindWorkspaceDirError> {
      for dir in cwd.ancestors() {

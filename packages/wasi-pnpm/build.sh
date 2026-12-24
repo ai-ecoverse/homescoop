@@ -34,6 +34,15 @@ export WABT_PATH="$TOOLS/wabt-$WABT_VERSION"
 
 export PATH="${CARGO_HOME:-$HOME/.cargo}/bin:$PATH"
 rustup toolchain install "$RUST" --profile minimal --target wasm32-wasip1-threads
+mkdir -p "$TOOLS/bin"
+cat >"$TOOLS/bin/pnx" <<EOF
+#!/bin/sh
+[ "\$1 \$2" = "--package=rust@$RUST cargo" ] || { echo "homescoop: build.mjs asks for \$1 \$2, recipe.yaml pins rust $RUST" >&2; exit 1; }
+shift 2
+exec cargo "+$RUST" "\$@"
+EOF
+chmod 755 "$TOOLS/bin/pnx"
+export PATH="$TOOLS/bin:$PATH"
 
 SRC_TGZ="$WORK/pnpm-$COMMIT.tar.gz"
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$SRC_TGZ"
@@ -72,21 +81,18 @@ export CARGO_ENCODED_RUSTFLAGS
 # __FILE__: map CARGO_HOME and the tree there too. cc adds TARGET_CFLAGS to
 # the CFLAGS_<target> that pnpm/wasm/build.mjs sets.
 export TARGET_CFLAGS="-ffile-prefix-map=$CARGO_HOME_DIR=/cargo -ffile-prefix-map=$(cd "$CARGO_HOME_DIR" && pwd -P)=/cargo -ffile-prefix-map=$SRC=/pnpm -ffile-prefix-map=$(cd "$SRC" && pwd -P)=/pnpm"
-# Link with the name section but without the DWARF std ships
-# (strip=debuginfo instead of pnpm's strip=symbols; debug stays false) and
-# keep that module (patches/0003). names.py moves its Rust function names,
+# Link with the name section but without the DWARF std ships (pnpm-cli's
+# strip=debuginfo instead of its strip=symbols; debug stays false) and keep
+# that module (patches/0003). names.py moves its Rust function names,
 # renumbered past the two imports build.mjs adds, into bin/pnpm.wasm.names
 # (beside pnpm.wasm), and drops the generated-only name section build.mjs's
 # wat2wasm --debug-names writes, so SLICC names a trap's frames under
-# SLICC_WASM_BACKTRACE=1. The other strip setting re-links the code: since
-# 12.9.1-10 the code isn't 12.9.1-9's (homescoop#1126), and names from one
-# build don't fit another.
-export CARGO_PROFILE_RELEASE_STRIP=debuginfo
+# SLICC_WASM_BACKTRACE=1. Names from one build don't fit another.
 LINKED="$WORK/pnpm.linked.wasm"
 NAMES_OUT="$WORK/pnpm.wasm.names"
 rm -f "$LINKED" "$NAMES_OUT"
 export PNPM_WASM_LINKED="$LINKED"
-(cd "$SRC" && node pnpm/wasm/build.mjs)
+(cd "$SRC" && node pnpm/wasm/build.mjs --config 'profile.release.package.pnpm-cli.strip="debuginfo"')
 
 DEST="$HOMESCOOP_PKG/package"
 mkdir -p "$DEST/bin"
@@ -130,14 +136,13 @@ homescoop_notice "wasi-libc (wasi-sdk-34; Rust's self-contained wasm32-wasip1-th
   "$WL/libc-top-half/musl/COPYRIGHT" b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b \
   "$WL/libc-bottom-half/cloudlibc/LICENSE" c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0
 # Not grep -q: under pipefail its early exit fails strings with SIGPIPE, and
-# the pipeline then reads as no match (this check passed a build without 0001).
+# the pipeline then reads as no match.
 if strings "$DEST/bin/pnpm.wasm" | grep 'Parking not supported on this platform' >/dev/null; then
   echo "homescoop: pnpm.wasm still contains parking_lot's panicking wasm parker" >&2
   exit 1
 fi
 # No build path in the bytes (homescoop#522): the work tree, CARGO_HOME, a
-# home or temp directory. 0002 drops the one env!("CARGO_MANIFEST_DIR"),
-# TARGET_CFLAGS the C sources' __FILE__.
+# home or temp directory. TARGET_CFLAGS maps the C sources' __FILE__.
 LEAK="$WORK|$SRC|$CARGO_HOME_DIR|/home/runner|/tmp/homescoop-work|/Users/|/private/(tmp|var)/|/var/folders/"
 if strings "$DEST/bin/pnpm.wasm" | grep -E "$LEAK" >/dev/null; then
   echo "homescoop: a build path leaked into pnpm.wasm" >&2
