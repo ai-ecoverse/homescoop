@@ -48,7 +48,9 @@
     "cert/tty-keys.mjs (5.3.0-25, homescoop#1157: eval-tty-signals.patch dropped; slicc-kernel's settling, since 1.130.2, hands a ^C, ^\\ or ^Z typed while the terminal isn't read to the job the shell starts next): ^Z, ^\\ and ^C typed into the line at the prompt after a job give the same bytes as GNU bash 5.3.20 in a pty (PS1 '$ '; ^Z and ^\\ do nothing, ^C drops the line); a ^Z while x=$(head -n1) or read x reads the terminal, then hello and Enter, leaves the next job alone: rs=0 x=hello, 3 of 3 each; a ^Z 30 ms after Enter, while bash still looks up PATH=$P sleep 3N (3000 directories before /usr/bin), stops that job and kill -KILL %1 reports Killed, 3 of 3. 5.3.0-24 stops sleep 1 after the command substitution, rs=148 (NEGATIVE.md)",
     "cert/official-patches.mjs (5.3.0-28, homescoop#2803: GNU's bash53-001 to bash53-020, pinned in recipe.yaml, applied before homescoop's own patches), as root and as kernel.users.add({name:'cone'}), each row the stdout, stderr and rc GNU bash 5.3.20 gives: $BASH_VERSION is 5.3.20(1)-release; -001 posix wait -n $! waits for that pid (rc=5); -002 ${ cmd; } leaves no file in $TMPDIR or /dev/shm; -003 ((i=$x,a[b[i]])); -005 trap - INT in a background subshell, then SIGINT, rc 130; -007 echo hi >o1 2>${ echo o2; } writes hi to o1 and stdout comes back; -008 printf %q of multibyte, incomplete and control characters; -010 wait in an EXIT trap ends; -011/-014 a mapfile callback that unsets the array; -012 a subshell killed as it starts doesn't run the parent's EXIT trap; -013 a 5000-character read. 5.3.0-27 fails $BASH_VERSION, -001, -003, -007 and both -011/-014 rows, root and cone (NEGATIVE.md)",
     "cert/official-patches-tty.mjs (5.3.0-28, homescoop#2803; rows and GNU bytes in cert/lib/tty-rows.mjs), as root and as cone, byte for byte what GNU bash 5.3.20 prints in a pty (PS1 '$ '): -009 a ^C in a reverse i-search; -017 the prompt '€ \\[\\e[0m\\]' after echo -n test is drawn once; -018 the vi mode string is redrawn whole on Escape after a paste that ends in a newline; -020 a 48-column prompt after a resize from 40 to 100 columns; history (arrows, !ech:0) and completion (Tab), ^A ^E ^U; and, not byte for byte, -018 a prompt of 300 wrapped rows is drawn and the next command runs. 5.3.0-27 fails -017, both -018 rows and -020; its 300-row prompt ends bash with RuntimeError: memory access out of bounds (NEGATIVE.md)",
-    "cert/regcomp.mjs (5.3.0-29, scripts/musl-regcomp.sh with scripts/musl-patches/regcomp.patch: bash uses musl's current regcomp; on the cert kernel and 1.130.2): [[ a =~ $re ]] with re = a and 2^18 question marks gives rc 0 and BASH_REMATCH a; 5.3.0-28 refuses the pattern, rc 2 (NEGATIVE.md). The other 11 rows, with 5.3.0-28's output as the expected one: groups and nested groups, BASH_REMATCH after a match and after none, a quoted right-hand side, alternation, bracket expressions and classes, {n,m}, anchors, nocasematch, ten invalid patterns with their messages (rc 2), UTF-8 and the C locale, and 2000 matches in a loop. The build runs musl-regcomp.sh check on bash.wasm, which wants the current code once and Emscripten's own copy not at all"
+    "cert/regcomp.mjs (5.3.0-29, scripts/musl-regcomp.sh with scripts/musl-patches/regcomp.patch: bash uses musl's current regcomp; on the cert kernel and 1.130.2): [[ a =~ $re ]] with re = a and 2^18 question marks gives rc 0 and BASH_REMATCH a; 5.3.0-28 refuses the pattern, rc 2 (NEGATIVE.md). The other 11 rows, with 5.3.0-28's output as the expected one: groups and nested groups, BASH_REMATCH after a match and after none, a quoted right-hand side, alternation, bracket expressions and classes, {n,m}, anchors, nocasematch, ten invalid patterns with their messages (rc 2), UTF-8 and the C locale, and 2000 matches in a loop. The build runs musl-regcomp.sh check on bash.wasm, which wants the current code once and Emscripten's own copy not at all",
+    "cert/timezone.mjs (5.3.0-30; on the cert kernel, 1.205.13 and 1.130.2): printf '%(...)T' in winter and summer with TZ set to UTC, Asia/Tokyo, Europe/Berlin, America/New_York, :Australia/Sydney, IST-5:30 and empty; a TZ set in the shell counts at once and reaches a child; \\D{%z} and \\A in the prompt, and HISTTIMEFORMAT. 5.3.0-29 shows every time in the zone of the computer (NEGATIVE.md)",
+    "cert/libc.mjs (5.3.0-30; the same kernels): bin/bash.wasm has the current libc's qsort once and Emscripten 4.0.23's not at all; a glob of 300 files and compgen -v come sorted; printf %a, the names of the real-time signals, process substitution and mkfifo work, whose configure answers build.sh states"
   ],
   "uplink": true,
   "ci": [
@@ -62,7 +64,7 @@
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.205.13",
-      "why": "the last release before 1.206.0's resource limits and 1.206.2's sigaction hook: bash runs, survives an in-place update from 5.3.0-25, 5.3.0-27 and 5.3.0-28 and back, and its traps work",
+      "why": "the last release before 1.206.0's resource limits and 1.206.2's sigaction hook: bash runs, survives an in-place update from 5.3.0-25, 5.3.0-27, 5.3.0-28 and 5.3.0-29 and back, and its traps work",
       "specs": [
         "checklist.mjs",
         "in-place-update.mjs",
@@ -70,7 +72,9 @@
         "siginherit.mjs",
         "siginherit-tree.mjs",
         "selfkill.mjs",
-        "builtin-loop-sigint.mjs"
+        "builtin-loop-sigint.mjs",
+        "timezone.mjs",
+        "libc.mjs"
       ],
       "users": "enforce"
     },
@@ -85,7 +89,7 @@
     },
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.130.2",
-      "why": "the engines floor: the same rows as on 1.205.13 and regcomp.mjs, without selfkill.mjs, whose trap - INT row needs slicc-kernel 1.136.8 (slicc-kernel#1258; 5.3.0-25 fails it here too), and test/fork-sigint.mjs, the reason for this floor (homescoop#1230)",
+      "why": "the engines floor: the same rows as on 1.205.13, and regcomp.mjs, without selfkill.mjs, whose trap - INT row needs slicc-kernel 1.136.8 (slicc-kernel#1258; 5.3.0-25 fails it here too), and test/fork-sigint.mjs, the reason for this floor (homescoop#1230)",
       "specs": [
         "checklist.mjs",
         "in-place-update.mjs",
@@ -93,7 +97,9 @@
         "siginherit.mjs",
         "siginherit-tree.mjs",
         "builtin-loop-sigint.mjs",
-        "regcomp.mjs"
+        "regcomp.mjs",
+        "timezone.mjs",
+        "libc.mjs"
       ],
       "users": "enforce",
       "ci": [
@@ -129,6 +135,22 @@
     "readline-sigint-discard.patch": "sigint-line.mjs: a ^C right after Enter never runs part of the line, and a line typed after a late ^C runs whole; 5.3.0-13 ran leep, 5.3.0-14 lost the next line (NEGATIVE.md)"
   },
   "negatives": [
+    {
+      "version": "5.3.0-29",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "/of 10 rows differ:.*TZ='Asia\\/Tokyo' printf/s",
+      "why": "5.3.0-29 ignores TZ and shows times in the zone of the computer"
+    },
+    {
+      "version": "5.3.0-29",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/bash\\.wasm: .*current qsort 0 time/",
+      "why": "5.3.0-30 is built with a current Emscripten and libc"
+    },
     {
       "version": "5.3.0-28",
       "specs": [

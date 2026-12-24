@@ -1,5 +1,17 @@
 # Negative proof (wasi-quickjs)
 
+## 0.19.0-2: recursion through C (0006), 2026-12-24
+
+The published 0.19.0-1 fails `reentry.mjs` in the browser (`negatives` in
+`meta.json`). At the default 256 KiB, endless recursion ended the process
+through a getter in one run, and through `valueOf`, `Symbol.toPrimitive` and
+`new` in another; at 280 KiB a getter always does. On Node it passes, because
+the engine's stack is larger there.
+
+The largest `--stack-size` in Chromium at which endless recursion still
+throws, for 38 kinds: 320 KiB or more with 0006. 0.19.0-1 had 240 for a
+getter and 272 for `toString`, `new`, generators and `replace` callbacks.
+
 ## 0.19.0-1: QuickJS-NG 0.19.0, 2026-12-24
 
 The published 0.18.0-4 fails `release.mjs` in four or five rows (`negatives` in

@@ -21,8 +21,8 @@ const modes = (arg('--modes') ?? 'sync,async').split(',');
 const only = arg('--specs')?.split(',');
 const meta = JSON.parse(readFileSync(join(here, '../cert/meta.json'), 'utf8'));
 const specs = {
-  sync: ['checklist.mjs', 'release.mjs', 'cwd.mjs', 'root-names.mjs', 'cwd-node.mjs', 'limits.mjs', 'repl.mjs', 'deep-eval.mjs', 'deep-bound.mjs', 'deep-proxy.mjs', 'deep-flat.mjs', 'deep-bjson.mjs'],
-  async: ['checklist.mjs', 'release.mjs', 'cwd.mjs', 'root-names.mjs', 'limits.mjs', 'repl.mjs', 'deep-eval.mjs', 'deep-bound.mjs', 'deep-proxy.mjs', 'deep-flat.mjs', 'deep-bjson.mjs'],
+  sync: ['checklist.mjs', 'release.mjs', 'cwd.mjs', 'root-names.mjs', 'cwd-node.mjs', 'limits.mjs', 'repl.mjs', 'reentry.mjs', 'deep-eval.mjs', 'deep-bound.mjs', 'deep-proxy.mjs', 'deep-flat.mjs', 'deep-bjson.mjs'],
+  async: ['checklist.mjs', 'release.mjs', 'cwd.mjs', 'root-names.mjs', 'limits.mjs', 'repl.mjs', 'reentry.mjs', 'deep-eval.mjs', 'deep-bound.mjs', 'deep-proxy.mjs', 'deep-flat.mjs', 'deep-bjson.mjs'],
 };
 
 const work = mkdtempSync(join(tmpdir(), 'wasi-quickjs-node-kernel-'));
