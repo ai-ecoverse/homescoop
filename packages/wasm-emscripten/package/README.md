@@ -51,7 +51,8 @@ and `clock_nanosleep` gave `duplicate symbol` (homescoop#1743).
 Opt out with **`SLICC_EMCC_PLAIN=1`** for plain web glue.
 
 Since 6.0.9-35, `select()` waits, and a stack overflow stops the program
-instead of damaging its data. Link your program again to get both.
+instead of damaging its data. Since 6.0.9-36, `pause()` waits for a signal.
+Link your program again to get these.
 
 `-sMAIN_MODULE=1` and `-sLINKABLE=1` links (since 6.0.9-30, homescoop#1678)
 wrap every input in `--whole-archive`, so all of `libc.a` is linked, and
@@ -102,7 +103,7 @@ Root `$PKG/emcc` (cmake toolchain) and `$PKG/bin/emcc` are the same self-suffici
 
 1. **Wasm-realm CLI link defaults** — see above; optional `SLICC_VFS_PRE_JS` only when set (node-realm)
 2. **Configure patch** — autoconf/conftest skips `NODERAWFS` under CLI defaults
-3. **`ac_cv_build` seeding** — `emconfigure` sets `ac_cv_build=x86_64-pc-linux-gnu` (and host/target) so `config.guess` is not required in-realm
+3. **Build and host for `configure`** — `emconfigure` tells `configure` that it builds on `x86_64-pc-linux-gnu` for `wasm32-unknown-emscripten`, so `config.guess` is not required in-realm. Your own `--build`, `--host` or `--target` wins. Until 6.0.9-35 the host was always `x86_64-pc-linux-gnu`, and some projects then chose x86 assembler
 4. **Closure unsupported** — `-sCLOSURE=1` / `--closure` fail with: *Closure Compiler is not available in SLICC's Emscripten package*
 5. **Cache erase** — will not delete a symlinked `sysroot`
 6. **`execvpe`** — `tools/utils.py` passes `os.environ` so emconfigure/`emmake` keep `CC=emcc`
@@ -111,7 +112,7 @@ Root `$PKG/emcc` (cmake toolchain) and `$PKG/bin/emcc` are the same self-suffici
 
 On top of the shared `patches/` (which `scripts/emscripten-tree.sh` also
 applies for emscripten-cache, llvm-emscripten, wasm-clang, wasm-binaryen and
-cmake), this package ships six patches from `package-patches/` and one from
+cmake), this package ships seven patches from `package-patches/` and one from
 `package-patches/libc/`. They are kept
 out of `patches/` so they don't change the published glue of those packages
 without their own release:
@@ -168,6 +169,9 @@ without their own release:
   `CMAKE_MAKE_PROGRAM` unless the generator is Ninja, but it only saw
   `-GNinja`. `-G Ninja`, `-G "Ninja Multi-Config"` and `CMAKE_GENERATOR=Ninja`
   now get none; until 6.0.9-32 `emcmake cmake -G Ninja` failed in configure.
+- **0021, the host for `emconfigure`**: 0002 presets an x86_64 Linux host,
+  which wins over `--host`. 0021 presets `wasm32-unknown-emscripten`, and
+  nothing that you pass yourself.
 - **libc/0017, musl's realpath bound** (homescoop#1631): musl stops at
   `++cnt == SYMLOOP_MAX`, so `realpath()` of a path of exactly 40 symlink
   follows was `ELOOP` even after 0014 fixed `open()` and `stat()`. 0017 makes

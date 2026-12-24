@@ -165,7 +165,9 @@ async function main() {
       '',
     ].join('\n'),
   );
-  const sshdBin = sh('bash', ['-lc', 'command -v sshd || echo /usr/sbin/sshd']).trim();
+  const sshdBin = sh('bash', ['-c', 'command -v sshd || echo /usr/sbin/sshd']).trim();
+  const sshdVersion = /OpenSSH_(\d+)\.(\d+)/.exec(spawnSync(sshdBin, ['-V'], { encoding: 'utf8' }).stderr)?.slice(1).map(Number) ?? [0, 0];
+  console.log(`== host sshd ${sshdBin}: OpenSSH ${sshdVersion.join('.')}`);
   const plain = readFileSync(sshdConfig, 'utf8');
   writeFileSync(sshdConfig, `${plain}PerSourcePenalties no\n`);
   if (spawnSync(sshdBin, ['-t', '-f', sshdConfig]).status !== 0) writeFileSync(sshdConfig, plain);
@@ -331,6 +333,7 @@ async function main() {
     assert,
     work,
     sshdPort,
+    sshdVersion,
     nonePort,
     hostUser,
     hostXfer: xferDir,

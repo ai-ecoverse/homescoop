@@ -3,7 +3,8 @@ import { appendFileSync, existsSync, readFileSync, readdirSync, realpathSync } f
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { auditAdvisories, compareUpstream, components, pinKey, spelled } from './advisories.mjs';
+import { auditAdvisories, bundled, compareUpstream, components, pinKey, spelled } from './advisories.mjs';
+import { linkedLibraries, onlyOld } from './linked-libraries.mjs';
 import { compareVersions } from './npm-parity.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -375,7 +376,7 @@ export function plan(report, open, run, prs = []) {
   const idle = (list = []) => list.filter((f) => !workedOn(f, prs).length);
   const going = new Map([...(report?.security ?? []), ...(report?.waiting ?? []), ...(report?.crates ?? [])].map((f) => [f.name, workedOn(f, prs)]).filter(([, by]) => by.length));
   const body = report
-    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${report.old?.length ? `## Old releases of our own libraries, without a known security fix\n\n${report.old.join('; ')}\n\n` : ''}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -453,6 +454,22 @@ async function renovate(dir) {
   };
 }
 
+export function linkedIn(config, sources, dir = root, more = {}) {
+  return linkedLibraries({ dir, componentsIn: (from, recipe) => components(pins(config, from), bundled(from, sources.untracked.filter((u) => u.owner === recipe))), ...more });
+}
+
+export function withLinked(own, linked) {
+  return [...own.map((c) => ({ ...c, sharedBy: linked.sharedBy.get(JSON.stringify([c.owner, c.dep])) })), ...linked.components];
+}
+
+export function laterThan(later) {
+  const newer = (c) => later.get(c.key)?.map((v) => spelled(c.dep, v)) ?? [...later].filter(([key]) => JSON.parse(key)[1] === c.dep).flatMap(([, list]) => list).map((v) => spelled(c.dep, v)).filter((v) => compareUpstream(v, c.version) > 0).sort(compareUpstream);
+  return (c) => {
+    if (!c.ours) return later.has(c.key) || newer(c).length ? newer(c) : undefined;
+    return [...newer(c), ...(compareUpstream(c.ours.version, c.version) > 0 ? [c.ours.version] : [])].sort(compareUpstream);
+  };
+}
+
 function gh(...args) {
   return execFileSync('gh', args, { encoding: 'utf8' });
 }
@@ -494,21 +511,26 @@ async function main(argv) {
   const { pins: deps, look, again } = await renovate(dir);
   const later = new Map();
   const report = await audit(deps, look, { again, later });
-  const newer = (c) => later.get(c.key)?.map((v) => spelled(c.dep, v)) ?? [...later].filter(([key]) => JSON.parse(key)[1] === c.dep).flatMap(([, list]) => list).map((v) => spelled(c.dep, v)).filter((v) => compareUpstream(v, c.version) > 0).sort(compareUpstream);
   const all = acceptedAdvisories();
-  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories(components(deps), {
-    config: JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8')),
+  const config = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
+  const sources = JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8'));
+  const linked = linkedIn(config, sources);
+  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories(withLinked(components(deps), linked), {
+    config: sources,
     accepted: all.filter((a) => a.package),
-    later: (c) => (later.has(c.key) || newer(c).length ? newer(c) : undefined),
+    later: laterThan(later),
+    notChecked: linked.unchecked,
   });
+  report.old = onlyOld(linked.old, found.security);
   const { checked: locked, accepted, ...rust } = await auditCrates(lockfiles());
   Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...rust.unchecked] });
-  report.findings.push(...untracked(JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'))));
+  report.findings.push(...untracked(config), ...linked.findings);
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);
   const dashboard = option('--dashboard');
   if (dashboard) report.findings.push(...blocked(readFileSync(dashboard, 'utf8')));
   for (const f of [...report.security, ...report.unfixed, ...report.waiting, ...report.crates, ...report.stale, ...report.unchecked, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
+  if (report.old.length) console.log(`renovate-audit: old releases of our own libraries, without a known security fix: ${report.old.join('; ')}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `report=${JSON.stringify(report)}\n`);
   console.log(`renovate-audit: ${report.unfixed.length} package(s) with a known problem and no released fix`);
   if (count(report)) {

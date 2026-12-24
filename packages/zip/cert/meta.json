@@ -21,7 +21,9 @@
     "hostile.mjs (3.0.0-4, homescoop#582), as cone: CVE-2019-13232 refuses overlapped entries (rc 12, the second file not written); a 100-byte prefix is still only a warning (rc 1); 0- and 3-byte Unicode Path fields are skipped; CVE-2014-9913/CVE-2016-9844 list an unknown method above 999 as UnkFFFF/FFFF; version made by 10.0 lists as 10.0; CVE-2014-8141 reports a short Zip64 field corrupt (-l rc 1, -d rc 12); an encrypted entry smaller than its encryption header is invalid data (rc 2, Debian 16); no wasm trap in any of them",
     "cert/badnames.mjs (3.0.0-7, homescoop#602), as cone: an archive with entries named rep\\xff1.txt, rep\\xfe2.txt, caf\\xe9.txt (Latin-1), a bit-11 name of invalid UTF-8 and ok.txt: unzip -o -d out exits 50 and names each refused entry ('cannot create out/rep…', 'Illegal byte sequence'); out/ holds only ok.txt, nothing under another name; unzip -p still streams. 3.0.0-6 wrote rep1.txt, rep\\ufffd\\ufffdxt, caf\\u9bb4xt and n with rc 0 (NEGATIVE.md). utf8.mjs: unzip -U of a CP437 name whose Unicode Path isn't UTF-8 refuses that entry (rc 50) instead of writing it as na\\ufffdve.txt; since 3.0.0-11 (#1174) a directory component d\\xff/ ('checkdir error: cannot create dirs/d…') and a symlink target t\\xe9 ('symlink error: Illegal byte sequence') are refused too, nothing but ok.txt in dirs/, and -j still extracts x.txt. unzip -% (3.0.0-11, #1224, opt-in): the same five-entry archive extracts rc 0 to five distinct files, rep%FF1.txt, rep%FE2.txt, caf%E9.txt, n%FF%C0%80%ED%A0%80.t and ok.txt, each with its bytes and each escaped one reported ('escaped: …'); each name reverses (%XX to the byte) to its stored name; % in an escaped name is %25 (100%25%E9.txt) and a UTF-8 name with % (50%.txt) is left alone; an archive with a\\xff and a%FF, in either order, exits non-zero, names the refused entry ('… not extracted') and leaves one a%FF holding the first entry's bytes; an escaped name that exists on disk is refused under -o and -n, the file untouched; -% escapes d\\xff/ to d%FF/ but not a symlink target (lnk still refused). Without -%, rc 50 as before",
     "cert/zip64.mjs (3.0.0-9, homescoop#652, unzip-debian-29), as cone: a stored zip with a zip64 end-of-central-directory record and locator whose total disks is 0 (as Windows writes it) and the same with 1: unzip -t says 'No errors detected', rc 0, and unzip -p returns windows\\n for both; zipkit's sameAs resolves by entry, not by local-header index (homescoop#661). 3.0.0-8 fails the total-disks-0 archive, rc 2 (NEGATIVE.md)",
-    "cert/pkbit.mjs (3.0.0-11, homescoop#1401, unzip-pkbit-mode.patch), as cone: a Unix-made entry with internal attribute bit 2 (the PKWARE verification bit, Debian 04) and a stored 0755 extracts readable with 0666 less the umask, not mode 000; with the DOS read-only bit and setuid in the upper bytes, 0444 less the umask and no setuid; with a symlink type in the upper bytes, a regular file holding the entry's bytes; an entry without the bit keeps its stored 0750. 3.0.0-10 extracts pk.txt with mode 000 (NEGATIVE.md)"
+    "cert/pkbit.mjs (3.0.0-11, homescoop#1401, unzip-pkbit-mode.patch), as cone: a Unix-made entry with internal attribute bit 2 (the PKWARE verification bit, Debian 04) and a stored 0755 extracts readable with 0666 less the umask, not mode 000; with the DOS read-only bit and setuid in the upper bytes, 0444 less the umask and no setuid; with a symlink type in the upper bytes, a regular file holding the entry's bytes; an entry without the bit keeps its stored 0750. 3.0.0-10 extracts pk.txt with mode 000 (NEGATIVE.md)",
+    "hostile.mjs, CVE-2021-4217 (3.0.0-13, homescoop#2848, unzip-ubuntu-cve-2021-4217.patch), as cone: unzip -l of an entry with a Unicode Path and no name lists no name from it, and unzip -d is rc 2; unzip -t of an archive whose central or local extra field is longer than the file is rc 2 with 'bad extra field length'",
+    "cert/libc.mjs (3.0.0-13): the installed zip.wasm and unzip.wasm each link musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too)"
   ],
   "patches": {
     "slicc-strict-paths.js": "badnames.mjs and utf8.mjs: a path that isn't UTF-8 is EILSEQ at every path syscall (SYSCALLS.getStr), not UTF8ToString's lossy decode (NEGATIVE.md: 3.0.0-6)",
@@ -55,6 +57,7 @@
     "unzip-escape-bound.patch": "3.0.0-3 (rebased onto Debian 28 in 3.0.0-4), utf8.mjs six.zip: unzip -U of a bit-11 name of 6-byte sequences lists and extracts w#L7fffffff…txt (without it, 'RuntimeError: memory access out of bounds', rc 70: the -U arm of wide_to_local_string appended unbounded, and 8 bytes per escape is 2 short)",
     "unzip-mapname-keep-ff.patch": "badnames.mjs: rep\\xff1.txt is refused by name, not written as rep1.txt (NEGATIVE.md: 3.0.0-6)",
     "unzip-pkbit-mode.patch": "pkbit.mjs: a Unix entry with the PKWARE verification bit extracts with 0666 less the umask, readable (without it mode 000, 'Permission denied': 3.0.0-10, NEGATIVE.md, homescoop#1401)",
+    "unzip-ubuntu-cve-2021-4217.patch": "Ubuntu unzip 6.0-29ubuntu1 (verbatim). hostile.mjs: CVE-2021-4217: the Unicode Path of an entry without a name isn't used, and an extra field longer than the file is 'bad extra field length', rc 2 (3.0.0-12 lists uni.txt, and tests t.txt as OK)",
     "unzip-unipath-short.patch": "hostile.mjs: short Unicode Path: 0- and 3-byte fields are skipped, stored names, no Unicode Path warning (homescoop#582)",
     "unzip-unipath-utf8.patch": "3.0.0-3, utf8.mjs: n.txt with a Unicode Path field that isn't UTF-8 extracts as out/n.txt (without it, unzip -l doesn't list n.txt and unzip -d fails 'cannot create out/…: Illegal byte sequence', rc 50, homescoop#570)",
     "unzip-utf8-escape.patch": "badnames.mjs: unzip -% writes each entry whose name isn't UTF-8 under a reversible %XX name and refuses a collision with an entry or a file (without it, -% is an unknown option, rc 10: 3.0.0-10, NEGATIVE.md, homescoop#1224)",
@@ -65,5 +68,23 @@
   },
   "ci": [
     "HOMESCOOP_CERT_NODE_MODULES=\"${HOMESCOOP_CERT_NODE_MODULES:-$RUNNER_TEMP/homescoop-browser-cert-nm/node_modules}\" node scripts/browser-cert/run.mjs --package zip --cert packages/zip/cert/noshell --tarball .homescoop-out/package.tgz"
+  ],
+  "negatives": [
+    {
+      "version": "3.0.0-12",
+      "specs": [
+        "hostile.mjs"
+      ],
+      "expect": "CVE-2021-4217: a Unicode Path of an entry without a name is not used",
+      "why": "3.0.0-12's unzip has no fix for CVE-2021-4217"
+    },
+    {
+      "version": "3.0.0-12",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/zip\\.wasm: .*current qsort 0 time/",
+      "why": "3.0.0-13 is built with a current Emscripten and libc"
+    }
   ]
 }

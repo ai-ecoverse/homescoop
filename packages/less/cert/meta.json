@@ -1,12 +1,12 @@
 {
   "harness": "slicc-kernel",
   "users": "enforce",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.205.3",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "needs": ["@ai-ecoverse/wasm-bash", "@ai-ecoverse/wasm-coreutils", "@ai-ecoverse/wasm-xz"],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-24",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-18",
-    "@ai-ecoverse/wasm-xz@5.8.4-8"
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19",
+    "@ai-ecoverse/wasm-xz@5.8.5-1"
   ],
   "checklist": [
     "less --version: less 668 (POSIX regular expressions)",
@@ -19,14 +19,31 @@
     "pty secure build (--with-secure): '!' gives 'Command not available', q still quits",
     "cert/lessopen.mjs (668.0.0-7, homescoop#1484): LESSOPEN '|cat %s' and '|tr a-z A-Z < %s' feed less through the shims' popen, an empty pipe falls back to the file, a LESSOPEN that prints a file name shows that file, '|xz -dc %s' shows an .xz file's text on a pty through less -F with no 'may be a binary file', LESSCLOSE runs after each ('closed <file> -'), and '!' is still 'Command not available'; in the secure build an OSC 8 link with LESS_OSC8_file/LESS_OSC8_ANY set runs no handler, either by a second mouse click (--mouse) or by ^O^O, both say 'Command not available', and LESSOPEN still works afterwards. 668.0.0-5 and -6 ignore LESSOPEN and LESSCLOSE (NEGATIVE.md)",
     "cert/metachars.mjs (homescoop#1592): on a pty '|', 'v' and ':e' each give 'Command not available' with no '|mark:' or 'Examine:' prompt; LESSOPEN '|cat %s' with LESSCLOSE shows a file named 'q;touch PWNED' on a pty and as a filter, LESSCLOSE logs the name unchanged, and no PWNED is left; with LESSMETACHARS=x (no quoting) the same command does make PWNED. 668.0.0-6 never runs LESSOPEN, so it fails the LESSCLOSE rows (NEGATIVE.md)",
-    "cert/links.mjs (668.0.0-9): the bytes less -R -F -X writes to a pty, as root and as a user (cone). Unchanged: SGR, 256-colour and RGB colours, bold, hyperlinks ended by ESC \\ or BEL, with id= and other parameters, with a 3000-character URL and with non-ASCII characters in the URL, links around coloured text, and what ls --hyperlink=always --color=always writes; overstruck bold and underline still show. A link with a control byte in its parameters or its URL and an unfinished link are shown as text, and a shell's prompt marks leave no text. A search match inside a link and a sideways scroll leave the link as it is. 668.0.0-8 fails the control-byte rows (NEGATIVE.md)",
-    "cert/search.mjs (668.0.0-10, which uses musl's current regcomp from scripts/musl-regcomp.sh): on a pty, a pattern typed after / highlights its matches: groups with {n,m}, anchors, alternation, bracket expressions and classes, an escaped and a plain dot, -i, and UTF-8 text; a pattern without a match gives 'Pattern not found' and an invalid one 'Invalid pattern'; &pattern shows only the matching lines. The expected output is 668.0.0-9's. The build runs musl-regcomp.sh check on less.wasm, which wants the current code once and Emscripten's own copy not at all; 668.0.0-9's less.wasm fails that check (NEGATIVE.md)"
+    "cert/links.mjs (668.0.0-9): the bytes less -R -F -X writes to a pty, as root and as a user (cone). Unchanged: SGR, 256-colour and RGB colours, bold, hyperlinks ended by ESC \\ or BEL, with id= and other parameters, with a 3000-character URL and with non-ASCII characters in the URL, links around coloured text, and what ls --hyperlink=always --color=always writes; overstruck bold and underline still show. A link with a control byte in its parameters or its URL and an unfinished link are shown as text, and so is a link with a raw UTF-8 URL when less has no UTF-8 character set. Any other OSC sequence (window title, OSC 7, OSC 133, an image) is removed up to its BEL or ST, as upstream's newest code does (668.0.0-12, homescoop#2836; 668.0.0-11 leaves its end behind). A search match inside a link and a sideways scroll leave the link as it is. 668.0.0-8 fails the control-byte rows (NEGATIVE.md)",
+    "cert/search.mjs (668.0.0-10, which uses musl's current regcomp from scripts/musl-regcomp.sh): on a pty, a pattern typed after / highlights its matches: groups with {n,m}, anchors, alternation, bracket expressions and classes, an escaped and a plain dot, -i, and UTF-8 text; a pattern without a match gives 'Pattern not found' and an invalid one 'Invalid pattern'; &pattern shows only the matching lines. The expected output is 668.0.0-9's. The build runs musl-regcomp.sh check on less.wasm, which wants the current code once and Emscripten's own copy not at all; 668.0.0-9's less.wasm fails that check (NEGATIVE.md)",
+    "cert/libc.mjs (668.0.0-12): the installed less.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); less -M -N on a file of 5,000 lines: line numbers, percentages, jumps and UTF-8"
   ],
   "patches": {
-    "osc8-checks.patch": "links.mjs: with -R, less checks hyperlinks the way upstream's newest code does and shows invalid ones as text; 668.0.0-8 fails its rows (NEGATIVE.md)",
+    "osc8-checks.patch": "links.mjs: with -R, less checks hyperlinks the way upstream's newest code does and shows invalid ones as text, and removes other OSC sequences as a whole; 668.0.0-8 and 668.0.0-11 fail its rows (NEGATIVE.md)",
     "secure-lessopen.patch": "lessopen.mjs: LESSOPEN and LESSCLOSE run in the secure build, and no LESS_OSC8_* handler does; 668.0.0-6 fails its rows (NEGATIVE.md). metachars.mjs: LESSOPEN and LESSCLOSE get a quoted file name"
   },
   "negatives": [
+    {
+      "version": "668.0.0-11",
+      "specs": [
+        "links.mjs"
+      ],
+      "expect": "root: an OSC sequence that is no link is shown as text: row 1 of ",
+      "why": "668.0.0-11 removes only the start of an OSC sequence it doesn't know (homescoop#2836)"
+    },
+    {
+      "version": "668.0.0-11",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/less\\.wasm: .*current qsort 0 time/",
+      "why": "668.0.0-12 is built with a current Emscripten and libc"
+    },
     {
       "version": "668.0.0-8",
       "specs": ["links.mjs"],

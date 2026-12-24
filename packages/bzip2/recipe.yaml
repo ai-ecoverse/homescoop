@@ -9,10 +9,12 @@ summary: "bzip2 / bunzip2 / bzcat / bzip2recover for slicc"
 source:
   url: "https://sourceware.org/pub/bzip2/bzip2-{{version}}.tar.gz"
   sha256: "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269"
-repack:
-  from: "1.0.8-6"
-  files:
-    - README.md
+inputs:
+  - "packages/wasm-emscripten/patches/**"
+  - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host: []

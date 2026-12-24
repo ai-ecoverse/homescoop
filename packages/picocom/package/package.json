@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-picocom",
-  "version": "2024.7.0-1",
+  "version": "2024.7.0-2",
   "description": "picocom, a minimal terminal for serial ports such as /dev/ttyUSB0.",
   "license": "GPL-2.0-or-later",
   "engines": {

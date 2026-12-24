@@ -6,6 +6,7 @@ export HOMESCOOP_ROOT="$ROOT"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe grep
 homescoop_load_recipe grep --source pcre2
+source "$ROOT/scripts/emscripten-6-env.sh" grep "$WORK/grep-em"
 
 # grep -P: a static libpcre2-8 (no JIT) for grep's configure, which takes
 # PCRE_CFLAGS/PCRE_LIBS as given (homescoop#680).
@@ -36,6 +37,9 @@ if ! grep -q '^#define HAVE_LIBPCRE 1' "$SRC_DIR/config.h"; then
   echo "homescoop: grep $VERSION configured without PCRE2: grep -P would fail (homescoop#680)" >&2
   exit 1
 fi
+for check in musl-qsort stack-first; do
+  node "$ROOT/scripts/gate.mjs" "$check" -- node "$ROOT/scripts/$check.mjs" "$HOMESCOOP_PKG/package/bin/grep.wasm"
+done
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice "PCRE2 $PCRE2_VER (built from the pinned source tarball)" "$PCRE2_SRC"/LICENCE.md -
 homescoop_notice_emscripten

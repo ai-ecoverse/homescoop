@@ -1,5 +1,11 @@
 # py-kiwisolver: negative proof
 
+## pip-check.mjs: 1.5.1-13 has the old wheel tag (1.5.1-14; homescoop#2605; 2026-12-23)
+
+npm's 1.5.1-13 on wasix-python 3.15.3-9 fails it: `pip check` exits 1 with `kiwisolver 1.5.1 is not supported on this platform`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
+`scripts/test/build-python-pin.test.mjs` fails on 1.5.1-13's build.sh: its python check refuses the series range the package declares, so a build from source stops there (homescoop#2536).
+
 ## errors.mjs: a side module that catches nothing ends python at its first throw (homescoop#821, #1203; 2026-12-21)
 
 Before errors.mjs, no spec made the solver throw. The fixture is npm's `@ai-ecoverse/py-kiwisolver@1.5.1-13` tarball (sha256 3f181306…c4575), with its `_cext.cpython-315-wasm32-wasix.so` run through binaryen 132's `wasm-opt -g --detect-features --strip-eh`. That removes the side module's 351 legacy `try` blocks, its 233 `rethrow`s and its `env.__cpp_exception` tag import. kiwi's `throw`s still reach `__cxa_throw` in python.wasm, but nothing in the side module catches them. The fixture stands in for a rebuild whose side module no longer catches what python.wasm's libc++abi throws.

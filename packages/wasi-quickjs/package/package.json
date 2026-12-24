@@ -1,10 +1,10 @@
 {
   "name": "@ai-ecoverse/wasi-quickjs",
-  "version": "0.18.0-3",
+  "version": "0.18.0-4",
   "description": "QuickJS-NG, a small JavaScript interpreter (qjs).",
   "license": "MIT",
   "engines": {
-    "slicc-kernel": ">=1.132.1"
+    "slicc-kernel": ">=1.196.0"
   },
   "repository": {
     "type": "git",

@@ -124,3 +124,9 @@ too. The row after it reads which wasm-openjpeg `THIRD-PARTY-NOTICES.md` names,
 and 26.12.0-1, which links 2.5.4-1, fails there. The cert job runs the spec on
 the published 26.12.0-1 (`negatives` in `meta.json`). The problems themselves
 are not triggered.
+
+## 26.12.0-3: FreeType 2.15.0, libjpeg-turbo 3.2.1, Little CMS 2.20; a current Emscripten and libc (2026-12-24)
+
+The `cert` job runs `cert/libraries.mjs` on the published 26.12.0-2, which fails with `links FreeType 2.15 or later: 2.13`. FreeType 2.15.0 fixes CVE-2026-95512 and libjpeg-turbo 3.2.1 CVE-2026-75466. The problems themselves are not triggered.
+
+poppler is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The six libraries come from npm, built with 4.0.23.

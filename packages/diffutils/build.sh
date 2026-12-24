@@ -4,6 +4,8 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe diffutils
+source "$ROOT/scripts/emscripten-6-env.sh" diffutils "$WORK/diffutils-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 TB="$WORK/diffutils-$VER.tar.xz"
 SRC="$WORK/diffutils-$VER"
@@ -55,6 +57,8 @@ for cmd in diff cmp diff3 sdiff; do
   test -f "$STAGE/$cmd" || test -f "$STAGE/$cmd.wasm"
   homescoop_stage_cli "$STAGE" "$cmd"
 done
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG/package/bin/diff.wasm"
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "The diff, cmp, diff3 and sdiff wasm modules statically link the following."
 homescoop_notice_emscripten
