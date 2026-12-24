@@ -78,4 +78,6 @@ The fix itself was compared outside the kernel, with native builds of 1.35 with 
 
 tar is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 1.35.0-10, which fails with `musl-qsort: FAIL bin/tar.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
 
+Dates no longer crash tar. In the published 1.35.0-10, `--mtime`, `--newer`, `--after-date` and `--newer-mtime` with a date end with `RuntimeError: memory access out of bounds` in gnulib's `save_abbr`, and no archive is written: `dates.mjs` fails there on its first row. `@seconds` and `./file` work there.
+
 Tar -tv and --mtime follow TZ, through `shims/slicc/em6/slicc_tz.c`. The published 1.35.0-10 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
