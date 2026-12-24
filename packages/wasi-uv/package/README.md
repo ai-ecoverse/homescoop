@@ -67,10 +67,6 @@ Limits in seven:
   cache or an environment.
 - Files are copied from the cache into environments (`UV_LINK_MODE=copy`,
   set by the command).
-- **The cache takes more space:** since 0.14.0, uv keeps new packages about
-  twice in its cache, because slicc's root file system has no hard links.
-  `uv cache prune` removes the second copies and leaves your environments
-  as they are.
 - **Ending uv:** ^C at a terminal and `kill -9` end a running uv, and the
   kernel drops its locks, so the next uv on that cache or environment goes
   ahead (slicc-kernel ≥ 1.104.1, below the package's floor; older kernels

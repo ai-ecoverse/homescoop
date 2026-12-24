@@ -16,14 +16,18 @@ choices. WASI has no permission bits, file locks or descriptor dup:
   does the new RECORD when uv adds or removes REQUESTED;
 - hard links are counted (std::os::wasi::fs::MetadataExt::nlink), so
   uv cache prune and uv cache clean <package> can empty the shared files
-  bucket; where the file system has no hard links every count is 1;
+  bucket;
+- a file is not copied into that bucket when it can't be linked there
+  (EPERM, EXDEV or ENOTSUP: slicc's root has no hard links): the bucket
+  only saves space through links. Any other error is upstream's;
 - scripts are made executable with slicc's kernel slicc_fs.fd_chmod,
   which wasix-sysroot's libc uses too (ENOSYS without it: ignored).
 ---
  crates/uv-cache/src/lib.rs                         |   6 +-
+ .../uv-distribution/src/distribution_database.rs   |   9 +-
  crates/uv-distribution/src/source/mod.rs           |   4 +-
  .../uv-environment-operations/src/environment.rs   |   2 +-
- crates/uv-fs/src/lib.rs                            |  60 +++-
+ crates/uv-fs/src/lib.rs                            |  68 ++++-
  crates/uv-fs/src/link.rs                           |   6 +
  crates/uv-fs/src/locked_file.rs                    | 289 +++++++++++++++++++-
  crates/uv-fs/src/named_temp_file.rs                |   3 +
@@ -37,7 +41,7 @@ choices. WASI has no permission bits, file locks or descriptor dup:
  crates/uv-tool-commands/src/common.rs              |   4 +-
  crates/uv-tool/src/tool.rs                         |   2 +-
  crates/uv-virtualenv/src/virtualenv.rs             |   6 +-
- 17 files changed, 378 insertions(+), 46 deletions(-)
+ 18 files changed, 394 insertions(+), 47 deletions(-)
 
 diff --git a/crates/uv-cache/src/lib.rs b/crates/uv-cache/src/lib.rs
 index a7517ef..bac5e28 100644
@@ -69,6 +73,27 @@ index a7517ef..bac5e28 100644
 +    #[cfg(any(unix, target_os = "wasi"))]
      pub fn resolve_link(&self, path: impl AsRef<Path>) -> io::Result<PathBuf> {
          path.as_ref().canonicalize()
+     }
+diff --git a/crates/uv-distribution/src/distribution_database.rs b/crates/uv-distribution/src/distribution_database.rs
+index b5eec31..6f9b141 100644
+--- a/crates/uv-distribution/src/distribution_database.rs
++++ b/crates/uv-distribution/src/distribution_database.rs
+@@ -1785,8 +1785,15 @@ fn persist_archive_files(cache: &Cache, archive: &Path, files: &[HashedFile]) ->
+ fn persist_archive_file(src: &Path, dst: &Path) -> io::Result<()> {
+     // The shard already exists, and most objects are new, so try linking before checking for an
+     // existing object. This avoids an extra filesystem lookup for every new object.
+-    match fs_err::hard_link(src, dst) {
++    #[cfg(not(target_os = "wasi"))]
++    let linked = fs_err::hard_link(src, dst);
++    #[cfg(target_os = "wasi")]
++    #[expect(clippy::disallowed_methods)]
++    let linked = std::fs::hard_link(src, dst);
++    match linked {
+         Ok(()) => return Ok(()),
++        #[cfg(target_os = "wasi")]
++        Err(err) if uv_fs::is_hard_link_unsupported(&err) => return Ok(()),
+         Err(_) if dst.try_exists()? => {}
+         Err(_) => return uv_fs::copy_atomic_sync(src, dst),
      }
 diff --git a/crates/uv-distribution/src/source/mod.rs b/crates/uv-distribution/src/source/mod.rs
 index 00cbf55..2ea9adb 100644
@@ -106,7 +131,7 @@ index 0dda052..aad6c90 100644
          } else {
              interpreter.to_base_python()?
 diff --git a/crates/uv-fs/src/lib.rs b/crates/uv-fs/src/lib.rs
-index 403cd17..3ff6f75 100644
+index 403cd17..b934e8c 100644
 --- a/crates/uv-fs/src/lib.rs
 +++ b/crates/uv-fs/src/lib.rs
 @@ -1,9 +1,13 @@
@@ -141,7 +166,22 @@ index 403cd17..3ff6f75 100644
  pub fn hardlink_count(_path: &Path) -> io::Result<u64> {
      Err(io::Error::new(
          io::ErrorKind::Unsupported,
-@@ -330,16 +334,16 @@ fn replace_with_symlink_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
+@@ -72,6 +76,14 @@ pub fn hardlink_count(_path: &Path) -> io::Result<u64> {
+     ))
+ }
+ 
++#[cfg(target_os = "wasi")]
++pub fn is_hard_link_unsupported(err: &io::Error) -> bool {
++    const ENOTSUP: i32 = 58;
++    const EPERM: i32 = 63;
++    const EXDEV: i32 = 75;
++    matches!(err.raw_os_error(), Some(ENOTSUP | EPERM | EXDEV))
++}
++
+ /// Collect regular files whose only hardlink is their entry in this directory.
+ ///
+ /// Ignores symlink entries and uses bulk metadata reads on macOS. Returns `None` when the fast path
+@@ -330,16 +342,16 @@ fn replace_with_symlink_dir(src: &Path, dst: &Path) -> std::io::Result<()> {
  /// Create a symlink at `dst` pointing to `src`, replacing any existing symlink if necessary.
  ///
  /// On Unix, this method creates a temporary file, then moves it into place.
@@ -161,7 +201,7 @@ index 403cd17..3ff6f75 100644
              )?;
              fs_err::rename(temp_file.path(), dst.as_ref())?;
  
-@@ -386,6 +390,12 @@ pub fn create_symlink(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::io::
+@@ -386,6 +398,12 @@ pub fn create_symlink(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std::io::
      fs_err::os::unix::fs::symlink(src.as_ref(), dst.as_ref())
  }
  
@@ -174,7 +214,7 @@ index 403cd17..3ff6f75 100644
  /// Remove a symbolic link at `path` without following its target.
  pub fn remove_symlink(path: impl AsRef<Path>) -> io::Result<()> {
      let path = path.as_ref();
-@@ -482,6 +492,9 @@ pub fn symlink_or_copy_file(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std
+@@ -482,6 +500,9 @@ pub fn symlink_or_copy_file(src: impl AsRef<Path>, dst: impl AsRef<Path>) -> std
          unix => {
              fs_err::os::unix::fs::symlink(src.as_ref(), dst.as_ref())?;
          },
@@ -184,7 +224,7 @@ index 403cd17..3ff6f75 100644
      }
  
      Ok(())
-@@ -554,12 +567,19 @@ pub async fn write_atomic_with_permissions(
+@@ -554,12 +575,19 @@ pub async fn write_atomic_with_permissions(
      let permissions = permissions.or(existing_permissions);
      let temp_file = tempfile_in_with_permissions(parent, permissions.clone())?;
      // Write through the open handle: the umask may prevent reopening the temporary file.
@@ -208,7 +248,7 @@ index 403cd17..3ff6f75 100644
      if let Some(permissions) = permissions {
          temp_file.as_file().set_permissions(permissions)?;
      }
-@@ -1267,3 +1287,25 @@ mod tests {
+@@ -1267,3 +1295,25 @@ mod tests {
          Ok(())
      }
  }

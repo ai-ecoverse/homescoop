@@ -42,6 +42,18 @@ export const LINKS = [
   'print(json.dumps(sorted(links) if buckets else None))',
   '',
 ].join('\n');
+export const EMPTY_SHARDS = [
+  'import glob, os, shutil, sys',
+  'cache = sys.argv[1]',
+  "for d in glob.glob(cache + '/archive-v*') + glob.glob(cache + '/wheels-v*'):",
+  '    shutil.rmtree(d)',
+  "for shard in glob.glob(cache + '/files-v*/*'):",
+  '    for f in os.listdir(shard):',
+  '        os.unlink(os.path.join(shard, f))',
+  '    os.chmod(shard, 0o555)',
+  '',
+].join('\n');
+export const USER = 'uvhu';
 export const NAME_BEFORE_0_14 = 'content-addressed-cache';
 export const LINK_COUNT = 'uv counts the hard links of the files its cache shares';
 export const SHARED = "uv's cache shares files between wheels since 0.14.0; an older uv keeps each wheel's own";
@@ -71,7 +83,14 @@ export function checkSharedFiles (assert, where, r, want) {
   assert.equal(r.status, 0, show(where, r));
   const links = JSON.parse(r.stdout);
   assert.notEqual(links, null, `${show(where, r)}\n${SHARED}`);
-  assert.deepEqual(links, want, `${show(where, r)}\nthe files the cache shares, each with its hard links`);
+  assert.deepEqual(links, want, `${show(where, r)}\nthe files the cache shares, each with its hard links, and none where hard links are not possible`);
+}
+
+export function checkDenied (assert, script, r) {
+  assert.doesNotMatch(r.stderr, CRASH, `${show(script, r)}\nuv's own error, not a crash`);
+  assert.notEqual(r.status, 0, `${show(script, r)}\nuv reports a cache it may not write to`);
+  assert.match(r.stderr, /Permission denied/, show(script, r));
+  assert.doesNotMatch(r.stderr, /^Installed /m, `${show(script, r)}\nuv installs nothing`);
 }
 
 export function checkSame (assert, what, before, after) {
@@ -112,22 +131,30 @@ export default async function (ctx) {
     return listings;
   };
 
-  for (const { cache, hardlinks, features } of [
-    { cache: '/home/uvh/named', hardlinks: false, features: NAME_BEFORE_0_14 },
-    { cache: '/home/uvh/cache', hardlinks: false },
+  let plain;
+  for (const { cache, hardlinks, features, second, atOnce } of [
+    { cache: '/dev/shm/uvh-named', hardlinks: true, features: NAME_BEFORE_0_14 },
     { cache: '/dev/shm/uvh', hardlinks: true },
+    { cache: '/home/uvh/cache', hardlinks: false },
+    { cache: '/home/uvh/second', hardlinks: false, second: '/dev/shm/uvh-files' },
+    { cache: '/home/uvh/at-once', hardlinks: false, atOnce: true },
+    { cache: '/dev/shm/uvh-at-once', hardlinks: true, atOnce: true },
   ]) {
     const env = { UV_CACHE_DIR: cache, ...(features ? { UV_PREVIEW_FEATURES: features } : {}) };
     const venvs = ['copied', 'linked'].map((v) => `${cache.slice(1).replaceAll('/', '-')}-${v}`);
-    for (const venv of venvs) {
-      await ok(`uv venv -q ${venv}`, env);
-      await ok(`uv pip install --python ${venv} ${venv.endsWith('linked') ? '--link-mode symlink ' : ''}${names.join(' ')}`, env);
-    }
+    const install = venvs.map((venv) => `uv pip install --python ${venv} ${venv.endsWith('linked') ? '--link-mode symlink ' : ''}${names.join(' ')}`);
+    if (second) await ok(`mkdir ${cache} && cp -r ${second} ${cache}/$(basename /dev/shm/uvh/files-v*)`);
+    for (const venv of venvs) await ok(`uv venv -q ${venv}`, env);
+    if (atOnce) await ok(`${install[0]} & first=$!; ${install[1]}; second=$?; wait $first && test $second = 0`, env);
+    else for (const script of install) await ok(script, env);
     const before = await all(venvs);
+    plain ??= before[0];
+    before.forEach((listing, i) => checkSame(assert, `${venvs[i]} next to the first environment`, plain, listing));
     const shared = `python3 links.py ${cache}`;
     const links = await sh(shared);
     if (features) checkShares(assert, shared, links);
-    else checkSharedFiles(assert, shared, links, hardlinks ? [2, 2, 3] : [1, 1, 1]);
+    else checkSharedFiles(assert, shared, links, hardlinks ? [2, 2, 3] : second ? [1, 1, 1] : []);
+    if (cache === '/dev/shm/uvh') await ok(`cp -r ${cache}/files-v* /dev/shm/uvh-files`);
 
     const prune = 'uv cache prune';
     checkPruned(assert, prune, await sh(prune, env));
@@ -147,8 +174,25 @@ export default async function (ctx) {
     await ok(again, env);
     checkSame(assert, `${venvs[0]} after ${clean} and ${again}`, before[0], await installed(venvs[0]));
     assert.equal((await works(venvs[0])).stdout, 'alpha beta\n');
+    if (cache === '/dev/shm/uvh') continue;
     await ok('uv cache clean', env);
     assert.equal((await works(venvs[0])).stdout, 'alpha beta\n', 'the environment works without a cache');
   }
-  console.log('cache: uv cache prune and uv cache clean of one package empty the shared files (since uv 0.14.0) and change no installed environment, with and without hard links');
+
+  await ctx.addUser({ name: USER });
+  await write('/home/uvh/empty.py', EMPTY_SHARDS);
+  const mine = (script) => {
+    console.log(`wasi-uv: ${USER}$ ${script}`);
+    return run(['bash', '-c', `unset VIRTUAL_ENV CONDA_PREFIX; ${script}`], { cwd: '/tmp', user: USER, env: { UV_CONFIG_FILE: '/home/uvh.toml', UV_CACHE_DIR: `/dev/shm/${USER}` } });
+  };
+  const venv = `/tmp/${USER}-venv`;
+  const add = `uv pip install --python ${venv} --reinstall alpha`;
+  for (const script of [`uv venv -q ${venv}`, add, `python3 /home/uvh/empty.py /dev/shm/${USER}`]) {
+    const r = await mine(script);
+    assert.equal(r.status, 0, show(script, r));
+  }
+  checkDenied(assert, add, await mine(add));
+  const left = await mine(`${venv}/bin/python -c 'import alpha; print(alpha.NAME)' && python3 /home/uvh/links.py /dev/shm/${USER}`);
+  assert.equal(left.stdout, 'alpha\n[]\n', `${show(add, left)}\nthe environment still works and the cache has no part of a file`);
+  console.log('cache: uv cache prune and uv cache clean of one package empty the shared files (since uv 0.14.0) and change no installed environment; the cache shares files only where hard links are possible');
 }

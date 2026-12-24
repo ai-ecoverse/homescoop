@@ -866,18 +866,23 @@ test("refusals: uv 0.14.0's errors for a deeply nested marker and a script name 
 test("NEGATIVE: the published 0.13.17-1 overflows its stack on the marker, installs the script, and cert/meta.json's negatives expects the first failure (slicc-kernel 1.195.29, 2026-12-24)", () => {
   const [entry, ...more] = negativeOf('refusals.mjs', '0.13.17-1');
   assert.deepEqual(more, []);
-  for (const trap of ['function signature mismatch', 'memory access out of bounds']) {
-    const message = failure(() => checkNestedMarker(assert, NESTED_CMD, ran('', 134, `uv: wasm trap in thread 2: ${trap}\n`)));
+  for (const [status, stderr] of [
+    [70, 'RangeError: Maximum call stack size exceeded\n    at wasm://wasm/0826ce6a:wasm-function[42962]:0x1a72786\n'],
+    [134, 'uv: wasm trap in thread 2: function signature mismatch\n'],
+    [134, 'uv: wasm trap in thread 2: memory access out of bounds\n'],
+  ]) {
+    const message = failure(() => checkNestedMarker(assert, NESTED_CMD, ran('', status, stderr)));
     assert.ok(expectMatches(parseExpect(entry.expect), message), message);
   }
   assert.ok(!expectMatches(parseExpect(entry.expect), failure(() => checkNestedMarker(assert, NESTED_CMD, ran('', 1, 'error: No interpreter found\n')))));
+  assert.ok(!expectMatches(parseExpect(entry.expect), failure(() => checkNestedMarker(assert, NESTED_CMD, ran('', 70, 'Error: worker failed to start\n')))));
   assert.throws(() => checkScriptName(assert, PLUS_CMD, ran('', 0, PLUS_0_13_17)), /an older uv installs it/);
   assert.throws(() => checkScriptName(assert, PLUS_CMD, ran('', 1, 'error: Failed to install: plus\n')), /rc=1/);
   assert.throws(() => checkNestedMarker(assert, NESTED_CMD, ran('', 2, 'error: File not found: `nested.txt`\n')), /rc=2/);
 });
 
 const TREE_OF = (over = {}) => ran(`${JSON.stringify({ 'alpha/own.txt': 'a1', 'alpha/common.txt': 'c1', 'beta/own.txt': 'b1', 'beta/common.txt': 'c1', ...over })}\n`);
-const PRUNE_0_13_17 = 'Pruning cache at: named\nerror: Failed to prune cache at: named\n  cause: hardlink counts are not supported on this platform\n';
+const PRUNE_0_13_17 = 'Pruning cache at: /dev/shm/uvh-named\nerror: Failed to prune cache at: /dev/shm/uvh-named\n  cause: hardlink counts are not supported on this platform\n';
 
 test('cache: a prune and a clean that work, the expected link counts and unchanged environments pass every row', () => {
   assert.equal(olderThan(recipeVersion(), '0.14.0'), false, "recipe.yaml's uv is 0.14.0 or newer");
@@ -889,6 +894,7 @@ test('cache: a prune and a clean that work, the expected link counts and unchang
   cache.checkSharedFiles(assert, 'links.py', ran('[2, 2, 3]\n'), [2, 2, 3]);
   cache.checkSharedFiles(assert, 'links.py', ran('[]\n'), []);
   cache.checkSame(assert, 'v', TREE_OF(), TREE_OF());
+  cache.checkDenied(assert, 'uv pip install alpha', ran('', 2, `${IN_V}Resolved 1 package in 5ms\nerror: Failed to write to the distribution cache\n  cause: Permission denied (os error 2)\n`));
 });
 
 test("NEGATIVE: the published 0.13.17-1 can't prune a cache that shares files, and cert/meta.json's negatives expects that failure (slicc-kernel 1.195.29, 2026-12-24)", () => {
@@ -906,6 +912,9 @@ test('NEGATIVE: a cache row fails on a crash, a wrong count, a lost, changed or 
   assert.throws(() => cache.checkShares(assert, 'links.py', ran('[]\n')), /the cache shares files/);
   assert.throws(() => cache.checkSharedFiles(assert, 'links.py', ran('[1, 1, 1]\n'), [2, 2, 3]), /each with its hard links/);
   assert.throws(() => cache.checkSharedFiles(assert, 'links.py', ran('', 1, 'Traceback\n'), []), /rc=1/);
+  assert.throws(() => cache.checkSharedFiles(assert, 'links.py', ran('[1, 1, 1]\n'), []), /none where hard links are not possible/);
+  assert.throws(() => cache.checkDenied(assert, 'uv pip install alpha', ran('', 0, `${IN_V}Installed 1 package in 54ms\n ~ alpha==1.0\n`)), /a cache it may not write to/);
+  assert.throws(() => cache.checkDenied(assert, 'uv pip install alpha', ran('', 2, 'error: No interpreter found\n')), /rc=2/);
   for (const over of [{ 'alpha/own.txt': undefined }, { 'beta/common.txt': 'e3b0' }, { 'alpha/more.txt': 'd1' }]) {
     assert.throws(() => cache.checkSame(assert, 'v', TREE_OF(), TREE_OF(over)), /change no file of an installed environment/);
   }

@@ -270,11 +270,13 @@ about:
     0.13.17's changes. wasix-python 3.15.3-9 and engines.slicc-kernel
     >= 1.195.29 stay.
     0.14.0-1: uv 0.14.0. Its default cache keeps a wheel's files (1 KiB and
-    up) in files-v<N> too, as hard links, or as copies where the file system
-    has none (slicc's root). uv cache prune and uv cache clean <package>
-    remove such a file when its link count is 1, so 0003 reads the count on
-    WASI (std::os::wasi::fs::MetadataExt::nlink); on the root every count is
-    1 and prune removes the second copies. 0003 also skips the mode of the
+    up) in files-v<N> too, as hard links, or as copies where that fails.
+    slicc's root has no hard links, and there the copies would double the
+    cache and slow the first install without any use, so 0003 makes none
+    when link() gives EPERM, EXDEV or ENOTSUP; every other error is
+    upstream's. uv cache prune and uv cache clean <package> remove a file
+    there when its link count is 1, so 0003 reads the count on WASI
+    (std::os::wasi::fs::MetadataExt::nlink). 0003 also skips the mode of the
     new RECORD in uv-install-wheel's requested.rs, which uv 0.14.0 writes
     when a package becomes, or stops being, a direct requirement: WASI's std
     can't set a mode. 0001 has the icu_properties line as context; 0002,
