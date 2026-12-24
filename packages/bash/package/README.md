@@ -53,8 +53,8 @@ list with the files each one changes is in `THIRD-PARTY-NOTICES.md`):
   that natively too.
 
 Since 5.3.0-30 bash uses `TZ`, or `/etc/localtime` without it, for
-`printf '%(...)T'`, the prompt's times and `HISTTIMEFORMAT`. Until then it
-used the time zone of the computer.
+`printf '%(...)T'`, the prompt's times and `HISTTIMEFORMAT`. With neither, it
+shows UTC. Until then it used the time zone of the computer.
 
 Since 5.3.0-25 a ^Z typed while a command substitution reads the terminal is
 ignored, as in GNU bash; 5.3.0-24 stopped the next command of the line.
