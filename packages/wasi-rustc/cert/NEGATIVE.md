@@ -106,8 +106,17 @@ The `rustc --test` and std::thread rows moved from procmacro.mjs into `cert/thre
 
 - **What was wrong:** programs built with 1.98.1-11 link the stock wasi-libc. In slicc they open the working directory's `x` for `/x`, open `/tmp/x` for `tmp/x`, and write `/x` into the working directory. `current_dir` answers whatever folder `PWD` names, and `/` when it names none.
 - **The change:** the libc in `lib/rustlib/wasm32-wasip1` gets homescoop's path lookup with `--for-programs`, and patch 0013 is gone. A program decides once, at its start, from what the host grants. The new rules hold only if `/` is granted and `.` comes after it, which is slicc's order; that is where upstream's lookup opens the working directory's file for `/name`. Everywhere else it follows upstream's rules.
-- **Negative:** 1.98.1-11 fails `cert/compiled-names.mjs` with 49 of 194 rows wrong (slicc-kernel 1.195.3, users enforced).
+- **Negative:** 1.98.1-11 fails `cert/compiled-names.mjs` with 49 of 194 rows wrong (55 of 212 since 1.100.1-1) (slicc-kernel 1.195.3, users enforced).
 - **Both parts are needed:** 1.98.1-11 with only the libc replaced still fails 13 rows, all of them `current_dir`.
 - **A package command without `"preopenRoot"`:** slicc doesn't grant it `/`, so a program built with 1.98.1-12 follows upstream's rules there: `/name` is the working directory's, and `current_dir` is `/`. With 1.98.1-11 it was the folder in `PWD`. The README says what to set.
 - **Other hosts:** the pull request has the table for wasmtime, wasmer and Node. A host that grants `/` and then `.` gets the new rules too; there `current_dir` fails unless `PWD` names the folder.
 - **wasi-cargo** still builds with 0013, now `patches/rust-std-cwd-from-pwd.patch` in its own folder, so `cargo.wasm` doesn't change.
+
+## 1.100.1-1: Rust 1.100.1, and the lost change of folder (homescoop#3202, 2026-12-24)
+
+- **What was wrong in 1.98.1-12:** a program that isn't granted `/` in slicc's order and calls `chdir("/folder")` before its first relative path stayed where it was. The call reported success. The first relative path set the working directory back to its start value.
+- **The fix:** `chdir` in the `--for-programs` variant of `scripts/wasi-libc-paths.c` marks the working directory as known, and settles the rules before it reads the path. The strict library, which our own tools link, is byte-identical to before.
+- **Negative:** 1.98.1-12 fails `cert/compiled-names.mjs` with 4 of 212 rows wrong, all for a package command without `"preopenRoot"`.
+- **Why it was missed:** the comparison with upstream's libc was random, and hardly ever started with a `chdir` to an existing absolute folder. `scripts/wasi-libc-paths-check.mjs` now runs in every build and tries all orders of up to three calls. On 1.98.1-12's library it finds 899 differences.
+- **Changed messages:** Rust 1.100 says `couldn't find file` and `permission denied when opening file` for a source it can't open. `root-names.mjs` and `users.mjs` read both wordings where older versions need them.
+- **Proc macros:** Rust 1.100 refuses them for wasm targets without `-Zwasm-proc-macros`, its own experiment. Patch 0012 keeps ours working without the flag.

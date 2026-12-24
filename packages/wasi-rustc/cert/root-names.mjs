@@ -25,7 +25,7 @@ export default async function (ctx) {
     checked++;
     if (got !== want) wrong.push(`${what}: got ${got}, want ${want} ${text.replace(/\s+/g, ' ').slice(0, 200)}`);
   };
-  const shown = ({ status, text }) => /\bzz(\w+)/.exec(text)?.[1] ?? (/\(os error (\d+)\)/.exec(text) ? `errno ${/\(os error (\d+)\)/.exec(text)[1]}` : `rc ${status}`);
+  const shown = ({ status, text }) => /\bzz(\w+)/.exec(text)?.[1] ?? (/couldn't find file/.test(text) ? 'errno 44' : /permission denied when opening file/.test(text) ? 'errno 2' : /\(os error (\d+)\)/.exec(text) ? `errno ${/\(os error (\d+)\)/.exec(text)[1]}` : `rc ${status}`);
 
   for (const user of [undefined, 'rsname']) {
     const mine = (who) => (user ? 'errno 2' : who);
