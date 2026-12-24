@@ -7,7 +7,7 @@
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-25",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "runTimeoutMs": 300000,
@@ -40,6 +40,7 @@
     "12.9.1-22 (homescoop#1187), cert/sweep.mjs as bob: a leftover big_pacquet-stage_* (an update over a 500-mode entry) and its .pacquet-stage-leftovers record are removed after chmod -R u+w by a downgrade to big@1.0.0 (an install that changes the tree), by pnpm install --force, by the install of a hoisted workspace whose member pkgs/p1 updated big, and after pnpm add big@2.0.0; an unrecorded old_pacquet-stage_1_2_3 survives; a record that names a symlink to ~/precious, or a path through a symlinked directory, deletes neither ~/precious/keep.txt nor ~/precious2/x_pacquet-stage_1_2_3/keep.txt",
     "12.9.1-22 (homescoop#1187), cert/workspace.mjs as bob: a pnpm-workspace.yaml with packages/a and packages/b (a workspace:* dependency on a and a file: dependency on ../../local) installs with --offline (packages/b/node_modules/a links to ../../a, link:../a in the lockfile); pnpm -r run hello runs both members' scripts; npm run in packages/b runs its scripts and reads a through the link; pnpm remove local drops it from b's package.json and node_modules and keeps a; the workspace installs again",
     "12.9.1-23 (its patches/0015; upstream since 12.23.0), cert/global-settings.mjs as root and as bob: in a folder with a pnpm-workspace.yaml of its own, pnpm add, install, update, outdated, list, root, bin, prefix and remove with -g (and npm i -g, npm install -g) use the user's settings (~/.npmrc with a scope and its token, pnpm config set, pnpm_config_*), write nothing into the folder, install none of its configDependencies and don't trip over a broken workspace file or a pnpmfile; a project install in the same folder uses the project's settings",
+    "12.29.0-1 (upstream), cert/global-settings.mjs as root and as bob: in a folder whose pnpm-workspace.yaml sets a registry, pnpm config get registry -g and npm config get registry -g print the user's registry, and pnpm config get registry prints the folder's (homescoop#2910)",
     "12.9.1-23 (patches/0016), cert/root-workspace.mjs as root and as bob, started in a workspace: pnpm -C, --dir and --prefix to a folder without a package.json, with add, install, install -r, update, prune, dedupe, rebuild, remove, purge and clean, work in that folder and leave the name and sha256 of every file under /node_modules as they were; so does a plain cd into a folder without a package.json, inside and outside a workspace; pnpm in / still reads /pnpm-workspace.yaml and /package.json. test/e2e/protected-paths.test.mjs: the same with bios's protected paths",
     "12.29.0-1: every spec also runs on slicc-kernel 1.209.1, npm's latest when it was built, and on 1.132.1, the oldest one certified (extra_kernels), where a directory rename copies the tree",
     "12.29.0-1, cert/in-place-update.mjs as bob on one running kernel: 12.9.1-23 installs 30 packages and a global one; a second 30-package install is held at its first tarball while the package directory is replaced with this version, and ends with rc 0, all files and 'using pnpm v12.9.1'; then this version installs from the same store, node_modules, lockfile and global folder without asking for any tarball again, also with --offline, and adds a package and a global one; after swapping 12.9.1-23 back in, it does the same with what this version wrote",
@@ -142,6 +143,14 @@
       ],
       "expect": "carol: a command to install a fresh release",
       "why": "12.9.1-23 only says to pin the version, which pnpm refuses for users whose config file sets minimumReleaseAge"
+    },
+    {
+      "version": "12.9.1-23",
+      "specs": [
+        "global-settings.mjs"
+      ],
+      "expect": "root: pnpm config get registry -g in a folder with a registry of its own",
+      "why": "pnpm 12.9.1 reads the current folder's workspace file for pnpm config get -g"
     }
   ]
 }
