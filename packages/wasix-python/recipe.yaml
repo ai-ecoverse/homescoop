@@ -83,7 +83,11 @@ about:
     (homescoop#2993, cert/libraries.mjs and terminals.mjs) and SQLite 3.55.0
     with upstream's fixes for CVE-2026-152923, CVE-2026-154739,
     CVE-2026-154740, CVE-2026-154741 and CVE-2026-154742 in FTS5
-    (packages/sqlite3/fts5-cve-fixes.patch).
+    (packages/sqlite3/fts5-cve-fixes.patch). Since 3.15.3-10 config.site has
+    ac_cv_func_sigaltstack=no: wasix-libc's is a stub that always fails, so
+    faulthandler.enable() and pytest did too (homescoop#3236,
+    cert/faulthandler.mjs and pytest.mjs), and four fixes from CPython's
+    3.15 branch are in (cert/upstream-fixes.mjs), to drop with 3.15.4.
     cert/sysroot.mjs checks both binaries' slicc.libc marker against
     build.sh's pin.
     Since 3.14.2-25 a second configure + make with fork
