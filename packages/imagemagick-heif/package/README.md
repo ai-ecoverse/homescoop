@@ -3,7 +3,7 @@
 [ImageMagick](https://imagemagick.org/) 7.1.2-38 `magick` CLI for
 [slicc](https://github.com/ai-ecoverse/slicc)'s wasm realm, **with HEIC /
 HEIF / AVIF reading** through [libheif](https://github.com/strukturag/libheif)
-1.23.6. It is the same build as `@ai-ecoverse/wasm-imagemagick`, with the same
+1.23.7. It is the same build as `@ai-ecoverse/wasm-imagemagick`, with the same
 version line and the same commands (`magick`, plus `convert`, `identify` and
 `mogrify` as argv0 aliases), plus the HEIC delegate. Install one of the two,
 not both.
@@ -156,8 +156,8 @@ the same.
 ## Licences
 
 `LICENSE` is ImageMagick's. `THIRD-PARTY-NOTICES.md` has the licences of the
-libraries `bin/magick.wasm` links statically, among them libheif 1.23.6 and
-libde265 1.1.3 (LGPL-3.0-or-later), dav1d 1.5.4 (BSD-2-Clause) and
+libraries `bin/magick.wasm` links statically, among them libheif 1.23.7 and
+libde265 1.1.3 (LGPL-3.0-or-later), dav1d 1.5.5 (BSD-2-Clause) and
 Emscripten's runtime. The notice list is the same as wasm-imagemagick's, plus
 those three.
 The libheif, libde265 and dav1d builds are the ones in
@@ -181,7 +181,7 @@ at the same version as this package. Its `share/imagemagick-heif/relink/`
 holds magick's objects, every static library of the link, the link flags and
 `relink.sh`. libheif, libde265 and dav1d come from `@ai-ecoverse/wasm-libheif`
 (its `lib/`) or your own build.
-With Emscripten 4.0.23:
+With Emscripten 6.0.9:
 
 ```bash
 npm pack @ai-ecoverse/wasm-imagemagick-relink@<this version> && tar xzf ai-ecoverse-wasm-imagemagick-relink-*.tgz

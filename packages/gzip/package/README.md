@@ -16,3 +16,5 @@ of `gzip -k`/`gunzip` keeps the input's times on slicc-kernel ≥ 1.73.3 (#441:
 earlier kernels reset an mtime set on an open file when gzip then changed its
 owner, in the browser).
 
+Since 1.15.0-7 `gzip -lv` shows dates in the time zone that `TZ` names:
+`TZ=Asia/Tokyo gzip -lv README.md.gz`. Older versions use the browser's zone.

@@ -5,6 +5,7 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe imagemagick
+source "$ROOT/scripts/emscripten-6-env.sh" imagemagick "$WORK/imagemagick-em"
 
 TB="$WORK/ImageMagick-${VER}.tar.gz"
 SRC="$WORK/ImageMagick-${VER}"
@@ -60,7 +61,7 @@ im_config_ok() {
 # A tree built with others (an older build.sh, other delegates or flags) is
 # configured again (homescoop#350).
 CONFIGURE_ARGS=(
-  --host=wasm32-unknown-emscripten
+  --build=x86_64-pc-linux-gnu --host=wasm32-unknown-emscripten ac_cv_func_strtod=yes
   --disable-shared --enable-static --disable-openmp --without-threads
   --without-modules --disable-docs --without-perl --without-magick-plus-plus
   --without-x --without-bzlib --without-djvu --without-dps --without-fftw
@@ -135,6 +136,9 @@ if LC_ALL=C grep -aq 'heif_' "$UTIL/magick.wasm"; then
   echo "homescoop: $UTIL/magick.wasm links libheif; wasm-imagemagick must not (homescoop#350)" >&2
   exit 1
 fi
+for check in musl-qsort stack-first; do
+  node "$ROOT/scripts/gate.mjs" "$check" -- node "$ROOT/scripts/$check.mjs" "$UTIL/magick.wasm"
+done
 homescoop_stage_cli "$UTIL" magick
 
 # Ship XML configure files; package.json sets MAGICK_CONFIGURE_PATH → etc/ImageMagick-7.
@@ -175,8 +179,8 @@ for d in "$CFG_DEST" "$CFG_OPEN"; do
 done
 grep -q 'name="disk" value="0"' "$CFG_DEST/policy.xml"
 for d in "$CFG_DEST" "$CFG_OPEN"; do
-  HS_PREFIX="$PREFIX" HS_EMSDK="${EMSDK:-}" perl -i -pe 'BEGIN { @m = grep { $_->[0] ne "" } ([$ENV{HS_PREFIX}, "/prefix"], [$ENV{HS_EMSDK} ne "" ? "$ENV{HS_EMSDK}/install" : "", "/emsdk"]) } for my $x (@m) { my $q = quotemeta($x->[0]); s/$q/$x->[1]/g }' "$d/configure.xml"
-  for leak in "$HOMESCOOP_ROOT" "$WORK" "$PREFIX" "${EMSDK:-}"; do
+  HS_PREFIX="$PREFIX" HS_EMSDK="$(dirname "$EMSCRIPTEN_TREE")" perl -i -pe 'BEGIN { @m = grep { $_->[0] ne "" } ([$ENV{HS_PREFIX}, "/prefix"], [$ENV{HS_EMSDK}, "/emsdk"]) } for my $x (@m) { my $q = quotemeta($x->[0]); s/$q/$x->[1]/g }' "$d/configure.xml"
+  for leak in "$HOMESCOOP_ROOT" "$WORK" "$PREFIX" "$EMSCRIPTEN_TREE"; do
     [[ -z "$leak" ]] && continue
     if grep -qF "$leak" "$d/configure.xml"; then echo "homescoop: $d/configure.xml still holds the build path $leak (homescoop#937)" >&2; exit 1; fi
   done
@@ -192,13 +196,13 @@ ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/includ
 : "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
 homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
   "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
-homescoop_notice "libjpeg-turbo 3.1.2 (@ai-ecoverse/wasm-libjpeg-turbo)" \
-  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/LICENSE.md 2189dc45a8fe96204069f8124caa53a148dfdc193f50f584c6ca7849a6072872 \
-  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.1.2/README.ijg 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
+homescoop_notice "libjpeg-turbo 3.2.1 (@ai-ecoverse/wasm-libjpeg-turbo)" \
+  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.2.1/LICENSE.md ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579 \
+  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.2.1/README.ijg 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
 homescoop_notice "libpng 1.6.59 (@ai-ecoverse/wasm-libpng)" \
   https://raw.githubusercontent.com/pnggroup/libpng/v1.6.59/LICENSE bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526
-homescoop_notice "Little CMS 2.19.1 (@ai-ecoverse/wasm-lcms2)" \
-  https://raw.githubusercontent.com/mm2/Little-CMS/lcms2.19.1/LICENSE 6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31
+homescoop_notice "Little CMS 2.20 (@ai-ecoverse/wasm-lcms2)" \
+  https://raw.githubusercontent.com/mm2/Little-CMS/lcms2.20/LICENSE 6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31
 homescoop_notice "LibTIFF 4.7.2 (@ai-ecoverse/wasm-libtiff)" \
   https://gitlab.com/libtiff/libtiff/-/raw/v4.7.2/LICENSE.md 0e27c2382d7b8147972bbb746e04059a1152c8d0fda9d03ef1399d1a433c4ade
 homescoop_notice "libwebp 1.6.0 (@ai-ecoverse/wasm-libwebp)" \
@@ -207,15 +211,15 @@ homescoop_notice "libwebp 1.6.0 (@ai-ecoverse/wasm-libwebp)" \
 homescoop_notice "OpenJPEG 2.5.4 (@ai-ecoverse/wasm-openjpeg 2.5.4-3, with fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63)" \
   https://raw.githubusercontent.com/uclouvain/openjpeg/v2.5.4/LICENSE a6af136f3e15038a666b61f376612a07d9a4e48cb7c01adbf3e33b3f14ab49b6
 homescoop_notice "gsfonts 8.11 (URW Nimbus Sans Type 1 fonts in etc/fonts, the default font), GPL-2.0-only WITH Font-exception-2.0: the GNU GPL (etc/fonts/COPYING, version 2) with gsfonts' exception that you can put these fonts in your own non-GPLed documents (etc/fonts/README)" "$FONTS/README" - "$FONTS/COPYING" -
-homescoop_notice "FreeType 2.13.3 (@ai-ecoverse/wasm-freetype), used under the FreeType License" \
-  https://raw.githubusercontent.com/freetype/freetype/VER-2-13-3/LICENSE.TXT 2e3bbb7d7c5c396368dd0853a790ec29ce5b8647163dde42a0493fb0d6556b2b \
-  https://raw.githubusercontent.com/freetype/freetype/VER-2-13-3/docs/FTL.TXT 08c135755dd589039470f1fdbb400daaabaaa50d0b366d19cebff4d22986baa1
+homescoop_notice "FreeType 2.15.0 (@ai-ecoverse/wasm-freetype), used under the FreeType License" \
+  https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/LICENSE.TXT bd36c8b474855fa294c2ec5c184544478ef3720aad37d65a6296a4f264fd2d3b \
+  https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/docs/FTL.TXT 5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f
 homescoop_notice "libxml2 2.15.4 (@ai-ecoverse/wasm-libxml2)" \
   https://raw.githubusercontent.com/GNOME/libxml2/v2.15.4/Copyright 5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626
-ICONV_TB="$WORK/libiconv-1.19.tar.gz"
-homescoop_fetch https://mirrors.kernel.org/gnu/libiconv/libiconv-1.19.tar.gz 88dd96a8c0464eca144fc791ae60cd31cd8ee78321e67397e25fc095c4a19aa6 "$ICONV_TB"
-tar xzf "$ICONV_TB" -C "$WORK" libiconv-1.19/COPYING.LIB
-homescoop_notice "GNU libiconv 1.19 (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL-2.1-or-later; source and build: homescoop packages/libiconv (recipe.yaml, build.sh), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libiconv" "$WORK/libiconv-1.19/COPYING.LIB" -
+ICONV_TB="$WORK/libiconv-1.19.1.tar.gz"
+homescoop_fetch https://mirrors.kernel.org/gnu/libiconv/libiconv-1.19.1.tar.gz 9a06844846d664d7122161700c10a64480d7c7bcead3091925a785b38c91edab "$ICONV_TB"
+tar xzf "$ICONV_TB" -C "$WORK" libiconv-1.19.1/COPYING.LIB
+homescoop_notice "GNU libiconv 1.19.1 (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL-2.1-or-later; source and build: homescoop packages/libiconv (recipe.yaml, build.sh), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libiconv" "$WORK/libiconv-1.19.1/COPYING.LIB" -
 homescoop_notice_emscripten
 
 # kit_ldflags <kit> <flags>: write <kit>/ldflags.txt with every file the link

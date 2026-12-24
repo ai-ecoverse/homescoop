@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasm-nano",
-  "version": "8.7.1-8",
+  "version": "9.4.0-1",
   "description": "GNU nano, a small and friendly text editor for the terminal.",
   "license": "GPL-3.0-or-later",
   "repository": {
@@ -29,8 +29,8 @@
   },
   "homescoop": {
     "recipe": "nano",
-    "upstream": "8.7.1",
-    "ncurses": "6.5"
+    "upstream": "9.4",
+    "ncurses": "6.6"
   },
   "slicc": {
     "abi": "emscripten",

@@ -104,3 +104,7 @@ A probe on the same two tarballs shows that each of the spec's other checks fail
 ## 12.4.3-2: zlib 1.4 (homescoop#2810; 2026-12-23)
 
 `cert/zlib.mjs` fails on the published 12.4.3-1 at `bin/qpdf.wasm links the pinned zlib`, which the `cert` job checks (`negatives` in `meta.json`): that release links zlib 1.3.1. The rows after it, where `zlib-flate` and Node's zlib read each other's streams, pass on both.
+
+## 12.4.3-3: libjpeg-turbo 3.2.1 (2026-12-24)
+
+`cert/jpeg.mjs` fails on the published 12.4.3-2 at `bin/qpdf.wasm links the pinned libjpeg-turbo`, which the `cert` job checks (`negatives` in `meta.json`): that release links 3.1.2. The rows after it, which decode four ordinary JPEG images, pass on both.
