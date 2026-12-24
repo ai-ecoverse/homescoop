@@ -43,6 +43,8 @@ export default async function jpeg(ctx) {
   const notices = await ctx.read(`/node_modules/${ctx.npmName}/THIRD-PARTY-NOTICES.md`);
   assert.ok(notices.includes(`\n## libjpeg-turbo ${PINNED} (@ai-ecoverse/wasm-libjpeg-turbo)\n`), `THIRD-PARTY-NOTICES.md names libjpeg-turbo ${PINNED}`);
 
+  assert.deepEqual(ctx.installed[0].homescoop.patches, ['jpeg-error-message.patch'], "qpdf is built with our patch for libjpeg's errors");
+
   for (const [what, [areas, base64]] of Object.entries(JPEGS)) {
     const source = Buffer.from(base64, 'base64');
     await write(`${CWD}/in.pdf`, pdf(source, areas === GRAYS ? 'DeviceGray' : 'DeviceRGB'));

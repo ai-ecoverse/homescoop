@@ -29,7 +29,10 @@
   },
   "homescoop": {
     "recipe": "qpdf",
-    "upstream": "12.4.4"
+    "upstream": "12.4.4",
+    "patches": [
+      "jpeg-error-message.patch"
+    ]
   },
   "slicc": {
     "abi": "emscripten",
