@@ -72,7 +72,7 @@
       "specs": [
         "changes.mjs"
       ],
-      "expect": "/numpy 2\\.5\\.5's fixes: .*\"nanquantile\":\\[\"float64\",\"float32\"\\],\"structured\":\"StringDType/",
+      "expect": "/nanquantile and the StringDType cast: .*\"nanquantile\":\\[\"float64\",\"float32\"\\],\"structured\":\"StringDType/",
       "why": "2.5.4-7 is numpy 2.5.4, before both fixes"
     }
   ],

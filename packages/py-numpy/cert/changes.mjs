@@ -13,10 +13,11 @@ print(json.dumps(out))
 `;
 
 export default async function (ctx) {
-  const { run, assert } = ctx;
+  const { run, assert, installed } = ctx;
+  const { upstream } = installed[0].homescoop;
   const r = await run(['python3', '-c', SCRIPT], { cwd: '/tmp' });
   assert.equal(r.status, 0, `rc=${r.status} stderr=${r.stderr}`);
   const out = JSON.parse(r.stdout.trim());
-  assert.deepEqual(out, { version: '2.5.5', nanquantile: ['float64', 'float64'], structured: 'TypeError' }, `numpy 2.5.5's fixes: ${JSON.stringify(out)}`);
-  console.log(`numpy 2.5.5's fixes: nanquantile gives float64 wherever the all-NaN row is, and a structured dtype doesn't cast to StringDType`);
+  assert.deepEqual(out, { version: upstream, nanquantile: ['float64', 'float64'], structured: 'TypeError' }, `nanquantile and the StringDType cast: ${JSON.stringify(out)}`);
+  console.log(`numpy ${upstream}: nanquantile gives float64 wherever the all-NaN row is, and a structured dtype doesn't cast to StringDType`);
 }
