@@ -962,6 +962,13 @@
       "dependencyDashboardApproval": true
     },
     {
+      "description": "wasi-uv stays on uv 0.13 for now. From 0.14.0 on, uv's default cache counts hard links, which it can't do on WASI, and the root file system in slicc has none: uv cache prune and uv cache clean of one package fail, and the cache keeps each file twice. 0.14 comes by hand, with a patch for that cache.",
+      "matchDepNames": [
+        "astral-sh/uv"
+      ],
+      "allowedVersions": "/^0\\.13\\./"
+    },
+    {
       "description": "BIND 9.20 is the stable line; 9.21 is the development line.",
       "matchDepNames": [
         "bind9"
