@@ -498,7 +498,8 @@ export async function auditAdvisories(list, { config, net = network(), later = (
     unchecked.push({ name: source, problem: `not checked: ${why}: ${what.join(', ')}` });
   }
   const complete = !unchecked.length;
-  const stale = complete ? accepted.flatMap((a) => {
+  const asked = new Set(jobs.map((j) => JSON.stringify([j.owner, j.dep])));
+  const stale = complete ? accepted.filter((a) => asked.has(JSON.stringify([a.package, a.component]))).flatMap((a) => {
     const gone = a.advisories.filter((id) => !used.has(JSON.stringify([keyOf(a), id])));
     return gone.length ? [{ name: `${a.package} (${a.component} ${a.version})`, problem: `${gone.join(', ')} no longer applies; remove it from scripts/accepted-advisories.json` }] : [];
   }) : [];

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rustPackages } from '../crate-libraries.mjs';
 import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, firstFix, moduleFix, network, nvdAffects, nvdRanges, osvAffects, osvSays, patchedIn, spelled } from '../advisories.mjs';
 import { links, releases } from '../linked-libraries.mjs';
 import { ISSUE_TITLE, pins, plan } from '../renovate-audit.mjs';
@@ -341,7 +342,9 @@ test('every component we ship has a source with a vulnerability to test it by, o
   const list = components(pins(json('renovate.json')));
   const missing = list.filter((c) => !c.ecosystem && !sources.components[c.dep] && !sources.none[c.dep]).map((c) => `${c.owner} (${c.dep})`);
   assert.deepEqual(missing, [], 'add it to scripts/advisory-sources.json: docs/renovate.md, "The audit"');
-  const deps = new Set(list.map((c) => c.dep));
+  const inCrates = Object.values(sources.crates).map((c) => c.library).filter(Boolean);
+  for (const library of inCrates) assert.ok(sources.components[library], library);
+  const deps = new Set([...list.map((c) => c.dep), ...inCrates]);
   for (const dep of [...Object.keys(sources.components), ...Object.keys(sources.none)]) assert.ok(deps.has(dep), `nothing ships ${dep} any more; drop it from scripts/advisory-sources.json`);
   for (const [dep, spec] of Object.entries(sources.components)) {
     const probes = ['osv', 'nvd', 'debian'].flatMap((s) => Object.entries(spec[s] ?? {}));
@@ -357,11 +360,12 @@ test('each accepted advisory of a program or library names a component we ship, 
   const accepted = json('scripts/accepted-advisories.json').filter((a) => !a.lockfile);
   const { links: linking } = links(root);
   const own = releases(root);
+  const rust = new Set(rustPackages(root).map((p) => p.owner));
   assert.ok(accepted.length);
   for (const a of accepted) {
     assert.deepEqual(Object.keys(a), ['package', 'component', 'version', 'advisories', 'reason']);
     const makers = list.filter((c) => c.dep === a.component).map((c) => c.owner);
-    assert.ok(makers.includes(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
+    assert.ok(makers.includes(a.package) || rust.has(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
     assert.match(a.version, /^\d/);
     assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:(?:CVE|GHSA|TEMP|PSF)-|\d\S* without a number$)/.test(id)) && a.reason.length > 20, a.component);
   }
