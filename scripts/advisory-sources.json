@@ -1124,8 +1124,8 @@
       "recipe": true,
       "packages": {
         "box64": "^version: \"([^\"]+)\"",
-        "glibc": "version: \"(2\\.\\d[^\"]*?)(?:cross\\d+)?\"",
-        "gcc-14": "version: \"(14\\.\\d[^\"]*?)(?:cross\\d+)?\""
+        "glibc": "^ {2}libc6_amd64:\\n {4}version: \"(\\d[^\"]*)\"",
+        "gcc-14": "^ {2}libgcc_s1_amd64_cross:\\n {4}version: \"(\\d[^\"]*?)cross\\d+\""
       }
     },
     "js-vpod": {

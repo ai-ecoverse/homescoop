@@ -32,9 +32,10 @@ async function cves(guest, packages, net) {
     for (const vuln of await Promise.all(answers[i].map((id) => net.vuln(id)))) {
       const id = /CVE-\d{4}-\d+/.exec(vuln?.id ?? '')?.[0];
       if (!id || vuln.withdrawn) continue;
+      if (debian[name]?.[id]?.releases?.[guest.release]?.urgency === 'unimportant') continue;
       const here = vuln.affected.filter((a) => a.package?.name === name && a.package.ecosystem === guest.ecosystem);
       if (here.some((a) => (a.ranges ?? []).some((r) => r.events.some((e) => e.fixed)))) fixed.set(name, (fixed.get(name) ?? new Set()).add(id));
-      else if (debian[name]?.[id]?.releases?.[guest.release]?.urgency !== 'unimportant') open.add(`${name} ${id}`);
+      else open.add(`${name} ${id}`);
     }
   }));
   return { fixed: [...fixed].map(([name, ids]) => [name, ids.size]).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])), open: open.size };

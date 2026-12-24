@@ -9,11 +9,11 @@ const root = fileURLToPath(new URL('../..', import.meta.url));
 const { guests } = JSON.parse(readFileSync(new URL('../advisory-sources.json', import.meta.url), 'utf8'));
 const TABLE = '| Package | Version | Source package | Copyright in the image |\n| --- | --- | --- | --- |\n| libssl3t64 | 3.5.7-1~deb13u3 | openssl | /usr |\n| openssl | 3.5.7-1~deb13u3 | openssl | /usr |\n| bsdutils | 1:2.41.5-0+deb13u1 | util-linux | /usr |';
 const vuln = (id, name, fixed, ecosystem = 'Debian:13') => ({ id, affected: [{ package: { name, ecosystem }, ranges: [{ events: [{ introduced: '0' }, ...(fixed ? [{ fixed }] : [])] }] }] });
-const VULNS = [vuln('DEBIAN-CVE-2026-1001', 'openssl', '3.5.10-1~deb13u1'), vuln('DEBIAN-CVE-2026-1002', 'openssl'), vuln('DEBIAN-CVE-2026-1003', 'openssl'), vuln('DSA-1-1', 'openssl', '3.5.10-1~deb13u1'), vuln('DEBIAN-CVE-2026-1004', 'util-linux', '1:2.41.6-1'), vuln('ALPINE-CVE-2026-1005', 'zlib', '1.4-r0', 'Alpine:v3.23')];
+const VULNS = [vuln('DEBIAN-CVE-2026-1001', 'openssl', '3.5.10-1~deb13u1'), vuln('DEBIAN-CVE-2026-1002', 'openssl'), vuln('DEBIAN-CVE-2026-1003', 'openssl'), vuln('DEBIAN-CVE-2026-1006', 'openssl', '3.5.10-1~deb13u1'), vuln('DSA-1-1', 'openssl', '3.5.10-1~deb13u1'), vuln('DEBIAN-CVE-2026-1004', 'util-linux', '1:2.41.6-1'), vuln('ALPINE-CVE-2026-1005', 'zlib', '1.4-r0', 'Alpine:v3.23')];
 const net = {
   batch: async (queries) => queries.map((q) => VULNS.filter((v) => v.affected[0].package.name === q.package.name && v.affected[0].package.ecosystem === q.package.ecosystem).map((v) => v.id)),
   vuln: async (id) => VULNS.find((v) => v.id === id),
-  debian: async () => ({ openssl: { 'CVE-2026-1003': { releases: { trixie: { urgency: 'unimportant' } } } } }),
+  debian: async () => ({ openssl: { 'CVE-2026-1003': { releases: { trixie: { urgency: 'unimportant' } } }, 'CVE-2026-1006': { releases: { trixie: { urgency: 'unimportant' } } } } }),
 };
 const text = async () => JSON.stringify({ releases: [{ version: '7.4' }, { version: '7.3.11' }, { version: '6.18.71' }] });
 const run = (list, texts, binaries = []) => guestImages(root, list, { net, text, pack: async () => ({ texts, binaries }) });
@@ -47,6 +47,8 @@ test('the images we ship are there, and slicc-box64 names its Debian packages in
   for (const owner of ['slicc-debian', 'slicc-alpine', 'slicc-box64', 'js-vpod', 'unkernel', 'boxedwine-fs', 'wine64-fs']) assert.ok(guests[owner], owner);
   const found = packagesIn(guests['slicc-box64'], [readFileSync(`${root}/packages/slicc-box64/recipe.yaml`, 'utf8')]);
   assert.deepEqual(found.map((p) => p.name), ['box64', 'glibc', 'gcc-14']);
+  const recipe = 'version: "0.3.4"\nsources:\n  other:\n    version: "2.99"\n  libc6_amd64:\n    version: "2.41-12+deb13u6"\n  libgcc_s1_amd64_cross:\n    version: "14.2.0-19cross1"\n';
+  assert.deepEqual(packagesIn(guests['slicc-box64'], [recipe]).map((p) => p.version), ['0.3.4', '2.41-12+deb13u6', '14.2.0-19']);
   assert.ok(found.every((p) => /^\d/.test(p.version) && !/cross/.test(p.version)));
 });
 
