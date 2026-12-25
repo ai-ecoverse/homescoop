@@ -58,7 +58,7 @@ test('the native packages come from the py-* packages package.json pins, and onl
   assert.deepEqual(excluded, ['psutil']);
   assert.deepEqual(native.map((n) => n.name).sort(), ['bcrypt', 'cffi', 'cryptography', 'pycparser', 'pynacl', 'pyopenssl']);
   // Every @ai-ecoverse/py-* dependency is one of the lock's, at its pin, and
-  // the PyPI version is the pin's upstream (2.1.1-2 is cffi 2.1.1; py-pycparser
+  // the PyPI version is the pin's upstream (2.1.1-4 is cffi 2.1.1; py-pycparser
   // pads 3.12 to 3.12.0-1).
   const deps = Object.entries(manifest.dependencies).filter(([n]) => n.startsWith('@ai-ecoverse/py-'));
   assert.deepEqual(deps.map(([n, v]) => `${n}@${v}`).sort(), native.map((n) => `${n.npm}@${n.pin}`).sort());

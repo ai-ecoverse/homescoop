@@ -9,6 +9,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSyn
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pythonSeries } from '../../../scripts/check-exact-pins.mjs';
 
 const launcher = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'launcher.py');
 const PY = { abi: 'cp315', platform: 'wasix_wasm32' };
@@ -26,7 +27,7 @@ function pkg(dir, manifest) {
 }
 
 // A flat npm tree: python, az and the py-* packages side by side.
-function tree({ cffi = '2.1.1-2', cryptoRequires = PY, python = '3.15.0-10', nestedCffi = null, skip = [] } = {}) {
+function tree({ cffi = '2.1.1-2', cryptoRequires = PY, python = '3.15.0-10', nestedCffi = null, skip = [], range = PYRANGE } = {}) {
   const root = realpathSync(mkdtempSync(join(tmpdir(), 'az-launcher-')));
   const nm = join(root, 'node_modules', '@ai-ecoverse');
   pkg(join(nm, 'wasix-python'), { name: '@ai-ecoverse/wasix-python', version: python, slicc: { python: { ...PY, sitePackages: 'lib/python3.15/site-packages' } } });
@@ -36,10 +37,10 @@ function tree({ cffi = '2.1.1-2', cryptoRequires = PY, python = '3.15.0-10', nes
     slicc: { python: { sitePackages: requires ? 'lib/python3.15/site-packages' : 'lib/python3/site-packages', ...(requires ? { requires } : {}) } },
   });
   if (!skip.includes('py-pycparser')) pkg(join(nm, 'py-pycparser'), py('py-pycparser', '3.12.0-1', {}, null));
-  if (!skip.includes('py-cffi')) pkg(join(nm, 'py-cffi'), py('py-cffi', cffi, { '@ai-ecoverse/py-pycparser': '>=3.12.0-1 <3.12.1', '@ai-ecoverse/wasix-python': PYRANGE }, PY));
-  pkg(join(nm, 'py-cryptography'), py('py-cryptography', '50.0.2-1', { '@ai-ecoverse/wasix-python': PYRANGE, '@ai-ecoverse/py-cffi': '>=2.1.1-1 <2.1.2' }, cryptoRequires));
+  if (!skip.includes('py-cffi')) pkg(join(nm, 'py-cffi'), py('py-cffi', cffi, { '@ai-ecoverse/py-pycparser': '>=3.12.0-1 <3.12.1', '@ai-ecoverse/wasix-python': range }, PY));
+  pkg(join(nm, 'py-cryptography'), py('py-cryptography', '50.0.2-1', { '@ai-ecoverse/wasix-python': range, '@ai-ecoverse/py-cffi': '>=2.1.1-1 <2.1.2' }, cryptoRequires));
   if (nestedCffi) {
-    pkg(join(nm, 'py-cryptography', 'node_modules', '@ai-ecoverse', 'py-cffi'), py('py-cffi', nestedCffi, { '@ai-ecoverse/wasix-python': PYRANGE }, PY));
+    pkg(join(nm, 'py-cryptography', 'node_modules', '@ai-ecoverse', 'py-cffi'), py('py-cffi', nestedCffi, { '@ai-ecoverse/wasix-python': range }, PY));
   }
   return { root, nm };
 }
@@ -126,6 +127,18 @@ test('another version, a missing package, another ABI, another python: refused, 
     if (opts.cffi || opts.skip) {
       assert.match(got.refused['@ai-ecoverse/py-cryptography'], /^it needs @ai-ecoverse\/py-cffi, which az couldn't use: /);
     }
+  }
+});
+
+test('the py-* ranges cover later Python patch releases, also when a py-* finds no python from its own directory', (t) => {
+  const { root, nm } = tree({ range: pythonSeries('3.15.0-8') });
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const [version, refused] of [['3.15.0-10', false], ['3.15.3-10', false], ['3.15.0-7', true], ['3.16.0-1', true]]) {
+    const python = join(root, `python-${version}`);
+    pkg(python, { name: '@ai-ecoverse/wasix-python', version, slicc: { python: { ...PY } } });
+    rmSync(join(nm, 'wasix-python'), { recursive: true, force: true });
+    const got = own(join(nm, 'azure-cli'), python);
+    assert.equal('@ai-ecoverse/py-cffi' in got.refused, refused, `${version}: ${JSON.stringify(got.refused)}`);
   }
 });
 
