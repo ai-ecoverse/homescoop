@@ -54,7 +54,7 @@ export default async function (ctx) {
 
   await write(`${mono}/packages/c/package.json`, json({ name: 'a', version: '1.0.0' }));
   await run(['chown', '-R', 'bob', mono], { cwd: '/' });
-  r = await sh('pnpm install --offline --no-frozen-lockfile');
+  r = await sh('rm -rf pnpm-lock.yaml node_modules packages/*/node_modules; pnpm install --offline');
   assert.equal(r.status, 1, `two workspace projects with the same name and version: ${out(r)}`);
   assert.match(r.stdout + r.stderr, /ERR_PNPM_AMBIGUOUS_WORKSPACE_PACKAGE/, `pnpm says so: ${out(r)}`);
   console.log('workspace: workspace:* and file: dependencies, pnpm -r run, npm run in a member and pnpm remove, as bob, offline');

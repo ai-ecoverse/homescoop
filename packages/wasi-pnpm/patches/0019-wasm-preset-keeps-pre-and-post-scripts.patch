@@ -1,0 +1,170 @@
+config: on wasm, the package's ignoreScripts preset leaves pre and post
+scripts alone (homescoop)
+
+Since 12.31, ignoreScripts also makes `pnpm run <name>` skip pre<name> and
+post<name>. This package sets PNPM_CONFIG_IGNORE_SCRIPTS=true for everyone,
+to keep install-time scripts off, so `npm test` would skip pretest without a
+word. On wasm, that variable alone doesn't skip them any more. Someone who
+sets ignoreScripts to true themselves gets upstream's behaviour: with the
+option, the lowercase variable, pnpm-workspace.yaml or the global
+config.yaml. A user's own PNPM_CONFIG_IGNORE_SCRIPTS=true can't be told from
+the preset, so it counts as the preset. Install-time scripts stay off as
+before.
+
+Upstream: not filed (Lars decides).
+removeWhen: this package no longer presets PNPM_CONFIG_IGNORE_SCRIPTS.
+
+diff --git a/pnpm/crates/config/src/loading.rs b/pnpm/crates/config/src/loading.rs
+index 43e6fff..1b920d1 100644
+--- a/pnpm/crates/config/src/loading.rs
++++ b/pnpm/crates/config/src/loading.rs
+@@ -20,7 +20,11 @@ use super::{
+     ensure_windows_dir_envs,
+     resolve_configured_state_dir,
+ };
+-use crate::npmrc_auth::NpmrcAuth;
++use crate::{
++    EmptyEnvValue,
++    npmrc_auth::NpmrcAuth,
++    read_pnpm_config_env,
++};
+ use std::path::Path;
+ 
+ /// A failed [`Config::current_keeping_warnings`].
+@@ -374,6 +378,18 @@ impl Config {
+         Ok(global_settings)
+     }
+ 
++    /// Whether `PNPM_CONFIG_IGNORE_SCRIPTS=true`, which the wasm package
++    /// presets for every user, is the only source below the command line
++    /// that turns `ignoreScripts` on.
++    pub(super) fn only_preset_ignores_scripts<Sys: EnvVar>(&self) -> bool {
++        let preset = read_pnpm_config_env::<Sys>("ignore_scripts", EmptyEnvValue::Unset)
++            .is_some_and(|var| var.name == "PNPM_CONFIG_IGNORE_SCRIPTS" && var.value == "true");
++        let configured = self.explicit_settings
++            .get("ignoreScripts")
++            .and_then(serde_json::Value::as_bool);
++        preset && configured != Some(true)
++    }
++
+     /// Apply `PNPM_CONFIG_*` env vars *after* `pnpm-workspace.yaml`:
+     /// env vars override yaml.
+     ///
+@@ -400,6 +416,9 @@ impl Config {
+         // `PNPM_CONFIG_REGISTRY` comes from the environment, not the
+         // repository, so it overrides the bootstrap default registry too.
+         let env_registry_override = env_settings.settings.registry.clone();
++        if cfg!(target_family = "wasm") {
++            self.ignores_scripts_by_preset = self.only_preset_ignores_scripts::<Sys>();
++        }
+         collect_explicit_trusted_settings(&mut self.explicit_settings, &env_settings);
+         let configured_state_dir = env_settings.machine.state_dir.take();
+         let bootstrap = &mut self.package_manager_bootstrap;
+diff --git a/pnpm/crates/config/src/settings.rs b/pnpm/crates/config/src/settings.rs
+index 7446351..aec53ba 100644
+--- a/pnpm/crates/config/src/settings.rs
++++ b/pnpm/crates/config/src/settings.rs
+@@ -1354,6 +1354,10 @@ pub struct Config {
+     /// when set, leaving `ignoredBuilds` empty. Default `false`.
+     pub ignore_scripts: bool,
+ 
++    /// Whether [`ignore_scripts`](Self::ignore_scripts) is on only because
++    /// the wasm package presets it, not because the user asked for it.
++    pub ignores_scripts_by_preset: bool,
++
+     /// `ignorePnpmfile` (`--ignore-pnpmfile`). When `true`, no pnpmfile hooks
+     /// run: neither the pnpmfiles the project configures or ships nor those of
+     /// config-dependency plugins are loaded, so `readPackage`, `updateConfig`,
+@@ -2074,10 +2078,13 @@ impl Config {
+     /// Whether `pnpm run <name>` also runs `pre<name>` and `post<name>`:
+     /// [`enable_pre_post_scripts`](Self::enable_pre_post_scripts) unless
+     /// [`ignore_scripts`](Self::ignore_scripts) is set. As in npm,
+-    /// `ignoreScripts` still runs the named script but not its hooks.
++    /// `ignoreScripts` still runs the named script but not its hooks. The
++    /// wasm package's preset leaves them alone.
+     #[must_use]
+     pub fn runs_pre_post_scripts(&self) -> bool {
+-        self.enable_pre_post_scripts && !self.ignore_scripts
++        let by_preset =
++            self.ignores_scripts_by_preset && !self.cli_settings.contains("ignoreScripts");
++        self.enable_pre_post_scripts && (!self.ignore_scripts || by_preset)
+     }
+ 
+     /// [`tag`](Self::tag), or `latest` when it is unset or empty.
+diff --git a/pnpm/crates/config/src/tests.rs b/pnpm/crates/config/src/tests.rs
+index 742a4ce..5c27e14 100644
+--- a/pnpm/crates/config/src/tests.rs
++++ b/pnpm/crates/config/src/tests.rs
+@@ -418,6 +418,7 @@ mod global_packages;
+ 
+ mod dlx;
+ 
++mod preset_ignore_scripts;
+ mod publish_settings;
+ mod reference_time;
+ mod skills_dirs;
+diff --git a/pnpm/crates/config/src/tests/preset_ignore_scripts.rs b/pnpm/crates/config/src/tests/preset_ignore_scripts.rs
+new file mode 100644
+index 0000000..4e51d20
+--- /dev/null
++++ b/pnpm/crates/config/src/tests/preset_ignore_scripts.rs
+@@ -0,0 +1,59 @@
++use super::super::{
++    Config,
++    EnvVar,
++    EnvVarOs,
++    GetCurrentDir,
++    GetHomeDir,
++    LinkProbe,
++};
++use pretty_assertions::assert_eq;
++use std::{
++    ffi::OsString,
++    io,
++    path::{
++        Path,
++        PathBuf,
++    },
++};
++
++const PRESET: (&str, &str) = ("PNPM_CONFIG_IGNORE_SCRIPTS", "true");
++
++#[test]
++fn only_the_preset_variable_counts_as_the_preset() {
++    fake_env!();
++    for (vars, configured, expected) in [
++        (vec![PRESET], None, true),
++        (vec![PRESET], Some(false), true),
++        (vec![PRESET], Some(true), false),
++        (vec![("pnpm_config_ignore_scripts", "true")], None, false),
++        (vec![("PNPM_CONFIG_IGNORE_SCRIPTS", "false")], None, false),
++        (vec![], None, false),
++    ] {
++        set_fake_env(&vars);
++        let mut config = Config::default();
++        if let Some(configured) = configured {
++            config.explicit_settings.insert("ignoreScripts".to_string(), configured.into());
++        }
++        assert_eq!(
++            config.only_preset_ignores_scripts::<FakeEnv>(),
++            expected,
++            "{vars:?} {configured:?}",
++        );
++    }
++}
++
++#[test]
++fn the_preset_keeps_pre_and_post_scripts() {
++    let mut config = Config { ignore_scripts: true, ..Config::default() };
++    assert!(!config.runs_pre_post_scripts());
++
++    config.ignores_scripts_by_preset = true;
++    assert!(config.runs_pre_post_scripts());
++
++    config.cli_settings.insert("ignoreScripts".to_string());
++    assert!(!config.runs_pre_post_scripts());
++
++    config.cli_settings.clear();
++    config.enable_pre_post_scripts = false;
++    assert!(!config.runs_pre_post_scripts());
++}

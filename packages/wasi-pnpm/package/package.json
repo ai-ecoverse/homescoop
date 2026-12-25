@@ -46,7 +46,8 @@
       "0014-wasm-pin-of-another-pnpm-warns.patch",
       "0016-wasm-root-is-not-a-workspace.patch",
       "0017-install-trust-lockfile-flag-is-the-setting.patch",
-      "0018-wasm-lowercase-config-variable-wins.patch"
+      "0018-wasm-lowercase-config-variable-wins.patch",
+      "0019-wasm-preset-keeps-pre-and-post-scripts.patch"
     ]
   },
   "slicc": {

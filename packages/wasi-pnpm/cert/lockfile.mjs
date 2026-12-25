@@ -39,7 +39,7 @@ export default async function (ctx) {
   assert.ok(lock.includes(`\n${OWN_PEER_BLOCK}\n`), `a dependency that is also a peer is recorded as a peer: ${lock.slice(lock.indexOf('packages:'), lock.indexOf('snapshots:'))}`);
 
   const none = '/home/bob/no-lockfile';
-  await project(none, { 'package.json': '{"name":"none","version":"1.0.0","dependencies":{"dep":"1.1.0"}}', '.pnpmfile.cjs': '' });
+  await project(none, { 'package.json': '{"name":"none","version":"1.0.0","dependencies":{"dep":"1.2.0"}}', '.pnpmfile.cjs': '' });
   await run(['rm', `${none}/.pnpmfile.cjs`], { cwd: '/' });
   const install = `pnpm install --registry ${REGISTRY}`;
   r = await sh(none, install);

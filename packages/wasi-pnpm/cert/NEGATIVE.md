@@ -167,3 +167,5 @@ The `cert` job runs these rows itself. The published 12.30.1-1 fails each:
 - **`cert/hooks.mjs`:** someone who sets `pnpm_config_ignore_scripts=true` still gets the pre and post scripts. The rows before that one pass: they pin down what has to stay the same.
 - **`cert/workspace.mjs`:** two workspace projects have the same name and version, and pnpm links one of them.
 - **`cert/lockfile.mjs`:** `--frozen-lockfile` writes the missing lockfile.
+
+A build of 12.31.0 without patches/0019 fails `cert/hooks.mjs` at its first script (run 51763732525): `pnpm run build` prints `build` only, because this package presets `PNPM_CONFIG_IGNORE_SCRIPTS=true`.
