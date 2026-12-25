@@ -442,6 +442,13 @@
   },
   {
     "package": "wasix-php",
+    "component": "PCRE2Project/pcre2",
+    "version": "10.44",
+    "advisories": ["GHSA-33wj-pvmj-x8j8"],
+    "reason": "Reviewed for this build. Fixed when PHP takes PCRE2 10.50 or newer."
+  },
+  {
+    "package": "wasix-php",
     "component": "uriparser/uriparser",
     "version": "1.0.3",
     "advisories": ["CVE-2025-67899"],
