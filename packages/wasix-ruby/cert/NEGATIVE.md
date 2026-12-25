@@ -1,5 +1,9 @@
 # Negative proof (wasix-ruby)
 
+## 3.4.13-2: security fix in json (CVE-2026-54696)
+
+`cert/meta.json`'s `negatives` run `cert/json-io.mjs` against the published 3.4.13-1 in CI. It prints `fix=false`: that build doesn't have the fix.
+
 ## 3.4.13-1: Ruby 3.4.13, zlib 1.4, libyaml 0.2.7 (homescoop#2848)
 
 `cert/meta.json`'s `negatives` run two of the new specs against the published 3.4.11-28 in CI:
