@@ -1057,6 +1057,7 @@
     "libsqlite3-sys": {
       "library": "sqlite-amalgamation",
       "mark": "SQLite format 3",
+      "version": "(?<![\\d.])(3\\.\\d{2}\\.\\d+)\\0",
       "header": {
         "file": "sqlite3/sqlite3.h",
         "pattern": "^#define SQLITE_VERSION +\"([\\d.]+)\""
@@ -1067,7 +1068,7 @@
     "libz-sys": {
       "library": "madler/zlib",
       "mark": "[^\\w:]inflate_table[^\\w:]",
-      "version": "\\0(1\\.\\d+(?:\\.\\d+)*)\\0",
+      "version": "\\0(1\\.(?:[2-9]|\\d\\d)(?:\\.\\d+)*)\\0",
       "tags": "https://github.com/madler/zlib"
     },
     "onig_sys": {

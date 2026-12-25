@@ -620,10 +620,13 @@ libraries are in it (`scripts/crate-libraries.mjs`).
 - The crates and their versions come from the package's notices and from file paths in the wasm.
   A library also has a `mark` under `crates` in `scripts/advisory-sources.json`: text that is in
   the wasm when the library is.
-- The library's own version is behind the `+` of the crate's version, in the wasm, or in a header
-  of the crate (`header`).
-- It asks about the library, and about the crate itself on crates.io.
-- Listed as not checked: a mark without a version, a new `-sys` or `-src` crate that `crates`
+- The library's own version is in the wasm (`version`), behind the `+` of the crate's version, or
+  in a header of the crate (`header`). wasi-cargo compiles a newer SQLite into `libsqlite3-sys`,
+  so where the wasm has a version, `version` should read it.
+- It asks about the library, and about the crate itself on crates.io. A CVE of the crate that the
+  library's version already fixes is left out.
+- Listed as not checked: a mark without a version, two different versions in the wasm and in the
+  crate's name, a new `-sys` or `-src` crate that `crates`
   doesn't have, C code without a version of its own (`unversioned`), and the packages under
   `unseen`, with the reason.
 - It reads what is on npm. A fix that has just been merged counts once it is published.
@@ -635,8 +638,11 @@ packages, and asks OSV about each.
 - **Rust:** the crates that the notices or the file paths in the wasm name. wasi-rustc names none,
   so its line comes from rustc's dependency tree (`trees`) and says that the build may not have
   the crate. Advisories only for other processors are left out, and so is "unmaintained".
+  Notices can name a crate that isn't linked. So when the wasm has function names, an advisory
+  that lists functions counts only if the wasm has some function of that crate.
 - **Go:** the modules in the notices. When Go's vulnerability database lists the affected functions,
-  the advisory counts only if the wasm has one of them.
+  the advisory counts only if the wasm has one of them. Go's own copy of a module
+  (`vendor/golang.org/x/net`) doesn't count: it belongs to the Go version.
 - wasi-dig and wasix-websocat have their `Cargo.lock` here, so they are under "Rust crates" above.
 - **To accept one**, use the crate or module as `component`.
 
