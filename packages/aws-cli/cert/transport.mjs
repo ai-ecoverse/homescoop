@@ -12,6 +12,9 @@ const post = (path, more = {}) => ({ method: 'POST', path, host: LOCAL, signed: 
 const forwarded = (path) => post(path, { host: 'sts.local.test', absolute: 'sts.local.test', auth: AUTH });
 const tunnelled = [{ connect: 'sts.local.test:443', auth: AUTH }, post('/', { host: 'sts.local.test', tunnel: true })];
 const object = (path, more) => ({ rc: 0, stdout: 'gzip\n', stderr: '', log: [{ method: 'GET', path, host: LOCAL, signed: false }], ...more });
+const sent = (method, path) => ({ method, path, host: LOCAL, signed: true });
+const uploaded = 'upload: ./whole to s3://upload/whole\n';
+const lost = (verb, file, path) => ({ rc: 1, stderr: `${verb} failed: ./${file} to s3://upload/${file} Connection was closed before we received a valid response from endpoint URL: "http://${LOCAL}${path}".\n` });
 
 const EXPECTED = {
   direct: { ...answered, log: [post('/')] },
@@ -35,6 +38,21 @@ const EXPECTED = {
   'object cut short': object('/short-object/k', { ...failed('419000 read, but total bytes expected is 420000.'), object: 419000 }),
   'chunk size of 70,000 digits': { ...closed('/chunk-line'), log: [post('/chunk-line')] },
   'negative chunk size': { ...closed('/negative-chunk'), log: [post('/negative-chunk')] },
+  upload: { rc: 0, stdout: uploaded, stderr: '', log: [sent('PUT', '/upload/whole')], left: ['whole'] },
+  'upload with a dropped part': {
+    ...lost('upload', 'parts', '/upload/parts?uploadId=u&partNumber=2'),
+    stdout: '',
+    log: [sent('POST', '/upload/parts?uploads'), sent('PUT', '/upload/parts?uploadId=u&partNumber=1'), sent('PUT', '/upload/parts?uploadId=u&partNumber=2'), sent('DELETE', '/upload/parts?uploadId=u')],
+    left: ['parts'],
+  },
+  'mv, dropped': { ...lost('move', 'dropped', '/upload/dropped'), stdout: '', log: [sent('PUT', '/upload/dropped')], left: ['dropped'] },
+  'sync, one of two dropped': {
+    ...lost('upload', 'dropped', '/upload/dropped'),
+    stdout: uploaded,
+    log: [sent('GET', '/upload?list-type=2&prefix=&encoding-type=url'), sent('PUT', '/upload/dropped'), sent('PUT', '/upload/whole')],
+    left: ['dropped', 'whole'],
+  },
+  'result with an Error string': { rc: 0, stdout: 'ERROR: no such table\n', stderr: '', log: [post('/statement')] },
 };
 const PARTIAL = ['https proxy, --no-verify-ssl', 'gzip answer'];
 
