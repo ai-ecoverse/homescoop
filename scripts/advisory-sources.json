@@ -955,7 +955,6 @@
       "heading": "<h2>.*?Release (\\d+\\.\\d+(?:\\.\\d+)?)"
     },
     "emscripten-core/emscripten": {
-      "unread": true,
       "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/main/ChangeLog.md",
       "heading": "^(\\d+\\.\\d+\\.\\d+)(?: \\(| - )"
     },

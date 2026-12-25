@@ -397,5 +397,19 @@
     "version": "1.1.2",
     "advisories": ["RUSTSEC-2026-0486"],
     "reason": "Only the functions for extended attributes are affected, which WASI doesn't have."
+  },
+  {
+    "package": "scripts/install-emsdk.sh",
+    "component": "emscripten-core/emscripten",
+    "version": "4.0.23",
+    "advisories": ["CVE-2026-40200"],
+    "reason": "The packages still built with it are static libraries without a libc, and one program that doesn't have the affected function. Each moves with its next release."
+  },
+  {
+    "package": "boxedwine",
+    "component": "emscripten-core/emscripten",
+    "version": "5.0.7",
+    "advisories": ["CVE-2026-40200"],
+    "reason": "wasm-boxedwine is linked with a current qsort from musl (0003-current-qsort.patch), not the one in this Emscripten's libc."
   }
 ]
