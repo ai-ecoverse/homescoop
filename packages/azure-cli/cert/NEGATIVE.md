@@ -2,6 +2,12 @@
 
 `prove-negative.mjs` can't prove anything here. The package has no WebAssembly of its own: `bin/az` is a Python script, and the interpreter is wasix-python's. So each negative below is a tarball with one part of the packaging undone, repacked with `npm pack` and run through the spec that covers that part. Each spec fails.
 
+## 2.94.1-3: Python 3.15.3 with OpenSSL 3.5.10
+
+The `cert` job runs `cert/python.mjs` on the published 2.94.1-2, with the Python packages it pins. It fails with `OpenSSL 3.5.9 …: older than OpenSSL 3.5.10`.
+
+`test/launcher.test.mjs`: with 2.94.1-2's launcher, "the py-* ranges cover later Python patch releases" fails, because it read only a single patch line.
+
 ## 2.94.1-2: semver 3.1.3, ahead of upstream's pin (2026-12-24)
 
 The `cert` job runs `cert/semver.mjs` on the published 2.94.1-1 (`negatives` in `meta.json`). It fails with `semver is 3.1.3 or later: 3.0.4`. The other rows hold with both versions. The problem itself is not triggered.

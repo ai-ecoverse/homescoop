@@ -18,6 +18,7 @@ const SHADOW = `${NM}/py-certshadow`;
 // bundle. The launcher refuses any other name.
 export default async function (ctx) {
   const { assert, write } = ctx;
+  const pins = JSON.parse(await ctx.read(`${PKG}/package.json`)).dependencies;
   await ctx.serve(entraAndArm);
   const sp = (await ok(ctx, `python3 -c 'import site; print(site.getsitepackages()[0])'`)).stdout.trim();
   // In wasix-python's site-packages: a shadowing yaml (no dump), imported at
@@ -64,12 +65,12 @@ export default async function (ctx) {
 
     // A py-bcrypt of another version than package.json pins: az doesn't take
     // it, and az webapp (fabric, paramiko, bcrypt) says so.
-    await write(bcryptJson, bcryptManifest.replace(/"version": "5\.0\.0-1"/, '"version": "5.0.0-99"'));
+    await write(bcryptJson, bcryptManifest.replace(`"version": "${pins['@ai-ecoverse/py-bcrypt']}"`, '"version": "5.0.0-99"'));
     const plainBcrypt = await ok(ctx, `python3 -c 'import bcrypt; print(bcrypt.__file__)'`);
     assert.match(plainBcrypt.stdout, /py-bcrypt/, 'discovery still takes it for a plain python3');
     const wrong = await sh(ctx, `${cfg} az webapp list`);
     assert.equal(wrong.status, 1, `${wrong.stdout}\n${wrong.stderr}`);
-    assert.match(wrong.stderr, new RegExp(`^ERROR: This command needs bcrypt, from @ai-ecoverse/py-bcrypt, which az couldn't use: ${NM}/py-bcrypt is @ai-ecoverse/py-bcrypt 5\\.0\\.0-99, az needs @ai-ecoverse/py-bcrypt 5\\.0\\.0-1 \\(No module named 'bcrypt'\\)\\.$`, 'm'), wrong.stderr);
+    assert.match(wrong.stderr, new RegExp(`^ERROR: This command needs bcrypt, from @ai-ecoverse/py-bcrypt, which az couldn't use: ${NM}/py-bcrypt is @ai-ecoverse/py-bcrypt 5\\.0\\.0-99, az needs @ai-ecoverse/py-bcrypt ${pins['@ai-ecoverse/py-bcrypt'].replaceAll('.', '\\.')} \\(No module named 'bcrypt'\\)\\.$`, 'm'), wrong.stderr);
     assert.doesNotMatch(wrong.stderr, /Traceback|unexpected error/, wrong.stderr);
     await write(bcryptJson, bcryptManifest);
 
@@ -78,7 +79,7 @@ export default async function (ctx) {
     try {
       const kv = await sh(ctx, `${cfg} az keyvault list`);
       assert.equal(kv.status, 1, `${kv.stdout}\n${kv.stderr}`);
-      assert.match(kv.stderr, /^ERROR: This command needs cryptography, from @ai-ecoverse\/py-cryptography, which az couldn't use: it needs @ai-ecoverse\/py-cffi, which az couldn't use: it isn't installed beside az \(az needs 2\.1\.1-2\) \(No module named 'cryptography'\)\.$/m, kv.stderr);
+      assert.ok(kv.stderr.split('\n').includes(`ERROR: This command needs cryptography, from @ai-ecoverse/py-cryptography, which az couldn't use: it needs @ai-ecoverse/py-cffi, which az couldn't use: it isn't installed beside az (az needs ${pins['@ai-ecoverse/py-cffi']}) (No module named 'cryptography').`), kv.stderr);
       assert.doesNotMatch(kv.stderr, /Traceback|unexpected error/, kv.stderr);
       assert.doesNotMatch(kv.stderr, shadows, kv.stderr);
     } finally {
