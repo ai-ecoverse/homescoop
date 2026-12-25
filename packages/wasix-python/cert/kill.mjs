@@ -99,9 +99,9 @@ const WANT = [
 const OTHER = [0, 15, 9].map((sig) => `other user's process, ${sig}: PermissionError EPERM`);
 
 export default async function (ctx) {
-  const { run, write, kernel, assert } = ctx;
+  const { run, write, addUser, assert } = ctx;
   await write('/tmp/kill-check.py', SCRIPT);
-  await kernel.users.add({ name: 'kim' });
+  await addUser({ name: 'kim' });
   for (const env of [{}, { PYTHON_FORK: 'true' }]) {
     const label = env.PYTHON_FORK ? 'the fork build' : 'python.wasm';
     const python = async (argv, more = {}) => {
