@@ -154,7 +154,8 @@
     "3.15.3-10 (homescoop#3236): config.site has ac_cv_func_sigaltstack=no, as CPython's WASI build does for the libc functions that are only stubs, so faulthandler takes no separate signal stack; and four fixes from CPython's 3.15 branch, to drop with 3.15.4: cpython-ssl-server-certificate-hostname.patch (CVE-2026-19552), cpython-http-client-content-length.patch (CVE-2026-147483), cpython-venv-pip-import-path.patch and cpython-venv-activate-placeholders.patch. needsInstall and test/side-modules.json move to the py-* at npm latest: numpy 2.5.5-1, pandas 3.0.6-9, scipy 1.18.1-6, matplotlib 3.11.2-19, contourpy 1.4.0-15, kiwisolver 1.5.1-14, pillow 13.0.0-6, cffi 2.1.1-4, cryptography 51.0.1-3, pynacl 1.6.2-3, bcrypt 5.1.0-2",
     "cert/faulthandler.mjs (homescoop#3236), in both builds: faulthandler.enable() and disable(); register() prints the traceback for a caught SIGUSR1; python3 -X faulthandler, -X dev and PYTHONFAULTHANDLER=1 start; with it on, SIGSEGV and SIGABRT print the traceback and end python with that signal. 3.15.3-9: enable() raises OSError (negatives)",
     "cert/pytest.mjs (homescoop#3236): pytest 9.2.0, installed with pip in a venv from pinned wheels, runs a small suite (fixture with tmp_path, parametrize, monkeypatch, capsys, pytest.raises, a skip) with and without a terminal, and reports a failing test with exit 1. 3.15.3-9: exit 3 before the first test (negatives)",
-    "cert/upstream-fixes.mjs: normal use of what the four patches change. get_server_certificate from a localhost server with a certificate of the spec's own CA, with and without ca_certs; an HTTPS GET; a Content-Length listed twice with one value; a venv with pip updated to 26.3.1 and activated in bash. It also shows that the fixes are in: the name is checked when ca_certs is given, venv keeps the working directory off pip's import path and fills in the activation scripts in one pass. 3.15.3-9 fails it (negatives)"
+    "cert/upstream-fixes.mjs: normal use of what the four patches change. get_server_certificate from a localhost server with a certificate of the spec's own CA, with and without ca_certs; an HTTPS GET; a Content-Length listed twice with one value; a venv with pip updated to 26.3.1 and activated in bash. It also shows that the fixes are in: the name is checked when ca_certs is given, venv keeps the working directory off pip's import path and fills in the activation scripts in one pass. 3.15.3-9 fails it (negatives)",
+    "cert/kill.mjs (3.15.3-11, homescoop#3255, wasix-sysroot 2025.9.30-50), in both builds: os.kill and os.killpg raise ProcessLookupError for a missing process or group, PermissionError for another user's process (which lives on) and OSError EINVAL for signals 99 and 266; os.waitpid(-1, os.WNOHANG), os.wait3 and os.wait4 give (0, 0) while a child runs and ChildProcessError without one, a loop collects three finished children with their exit codes, and the resource usage is zero. os.kill of a child that has ended but hasn't been waited for depends on the kernel (slicc-kernel#2942) and has no row yet. 3.15.3-10: NEGATIVE.md (negatives)"
   ],
   "network": "The cert kernel has no network: the spec fetches pinned wheels (sha256-checked) and pip installs them with PIP_NO_INDEX/PIP_FIND_LINKS. cert/pip-zip.mjs also serves a PEP 503 index for a local hs-demo wheel with ctx.serve() at https://registry.cert.test/simple/, which pip reaches through the kernel's realm proxy (wasm-tls-engine terminates the CONNECT with the kernel CA).",
   "users": "enforce",
@@ -189,6 +190,14 @@
     }
   ],
   "negatives": [
+    {
+      "version": "3.15.3-10",
+      "specs": [
+        "kill.mjs"
+      ],
+      "expect": "os.kill and os.waitpid in python.wasm: kill absent, 0: None; killpg absent, 0: None",
+      "why": "3.15.3-10's libc is wasix-sysroot -49's, whose kill returns the error number instead of -1 (homescoop#3255)"
+    },
     {
       "version": "3.15.3-9",
       "specs": [

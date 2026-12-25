@@ -109,11 +109,13 @@ export default async function (ctx) {
       assert.equal(r.status, 0, `os.kill in ${label}: rc=${r.status}\n${r.stdout}${r.stderr}`);
       return r.stdout.trim().split('\n');
     };
-    assert.deepEqual(await python(['own']), WANT, `os.kill and os.waitpid in ${label}`);
+    const own = await python(['own']);
+    assert.deepEqual(own, WANT, `os.kill and os.waitpid in ${label}: ${own.join('; ')}`);
     const started = await run(['bash', '-c', 'rm -f /tmp/kill.pid; python3 /tmp/kill-check.py hold >/tmp/kill.pid & for i in $(seq 300); do [ -s /tmp/kill.pid ] && break; sleep 0.1; done; cat /tmp/kill.pid'], { cwd: '/tmp', env });
     const pid = Number(started.stdout.trim());
     assert.ok(pid > 1, `${started.stdout}${started.stderr}`);
-    assert.deepEqual(await python(['other', String(pid)], { user: 'kim' }), OTHER, `another user's process in ${label}`);
+    const other = await python(['other', String(pid)], { user: 'kim' });
+    assert.deepEqual(other, OTHER, `another user's process in ${label}: ${other.join('; ')}`);
     const end = await run(['bash', '-c', `kill -KILL ${pid}`], { cwd: '/tmp' });
     assert.equal(end.status, 0, `the refused signals left the process running: ${end.stderr}`);
   }
