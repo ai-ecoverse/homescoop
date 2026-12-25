@@ -129,6 +129,26 @@ if [[ ! -d "$SRC" || -n "${FORCE:-}" ]]; then
   tar xzf "$TARBALL" -C "$WORK"
 fi
 
+RUBY_BASERUBY="${BASERUBY:-$(
+  if [[ -x /opt/homebrew/opt/ruby/bin/ruby ]]; then echo /opt/homebrew/opt/ruby/bin/ruby
+  elif command -v ruby3.4 >/dev/null; then command -v ruby3.4
+  elif command -v ruby3 >/dev/null; then command -v ruby3
+  else command -v ruby
+  fi
+)}"
+homescoop_load_recipe wasix-ruby --source debug
+DEBUG_GEM="$(basename "$DEBUG_SRC_URL" .gem)"
+DEBUG_GEM_VER="${DEBUG_GEM#debug-}"
+if [[ ! -f "$SRC/gems/$DEBUG_GEM.gem" ]]; then
+  homescoop_fetch "$DEBUG_SRC_URL" "$DEBUG_SRC_SHA" "$WORK/$DEBUG_GEM.gem"
+  rm -rf "$SRC"/gems/debug-*.gem "$SRC"/.bundle/gems/debug-*
+  cp "$WORK/$DEBUG_GEM.gem" "$SRC/gems/$DEBUG_GEM.gem"
+  (cd "$SRC" && "$RUBY_BASERUBY" -I tool/lib -r bundled_gem -e 'BundledGem.unpack(ARGV[0], ".bundle")' "gems/$DEBUG_GEM.gem")
+  DEBUG_GEM_VER="$DEBUG_GEM_VER" perl -pi -e 's/^(debug\s+)\S+/$1$ENV{DEBUG_GEM_VER}/' "$SRC/gems/bundled_gems"
+fi
+test -f "$SRC/.bundle/gems/$DEBUG_GEM/$DEBUG_GEM.gemspec"
+grep -qE "^debug +${DEBUG_GEM_VER//./\\.} " "$SRC/gems/bundled_gems" || { echo "homescoop wasix-ruby: gems/bundled_gems does not list $DEBUG_GEM" >&2; exit 1; }
+
 STATIC_GEM_EXTS=(bigdecimal:ext/bigdecimal nkf:ext/nkf syslog:ext/syslog racc:ext/racc/cparse debug:ext/debug rbs:ext/rbs_extension)
 for entry in "${STATIC_GEM_EXTS[@]}"; do
   gem="${entry%%:*}" rel="${entry#*:}"
@@ -297,13 +317,6 @@ if [[ -f "$OPENSSL_PREFIX/lib/libssl.a" ]]; then
   RUBY_LDFLAGS="-L${OPENSSL_PREFIX}/lib -L${ZLIB_PREFIX}/lib -L${YAML_PREFIX}/lib"
 fi
 
-RUBY_BASERUBY="${BASERUBY:-$(
-  if [[ -x /opt/homebrew/opt/ruby/bin/ruby ]]; then echo /opt/homebrew/opt/ruby/bin/ruby
-  elif command -v ruby3.4 >/dev/null; then command -v ruby3.4
-  elif command -v ruby3 >/dev/null; then command -v ruby3
-  else command -v ruby
-  fi
-)}"
 STAGE_ROOT="$STAGE$RUBY_PREFIX"
 if [[ ! -f "$STAGE_ROOT/bin/ruby" && ! -f "$STAGE_ROOT/bin/ruby.wasm" ]] || [[ -n "${FORCE:-}" ]]; then
   # ASYNCIFY_BUF is baked into jmp_buf layout — never reuse a build tree that
@@ -746,6 +759,7 @@ homescoop_notice "Ruby $VER bundled third-party code (upstream LEGAL)" "$DEST/LE
 homescoop_notice "OpenSSL ${OPENSSL_UPSTREAM_VER} (@ai-ecoverse/wasix-openssl ${OPENSSL_PKG_VER}), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
 homescoop_notice "zlib ${ZLIB_UPSTREAM_VER} (@ai-ecoverse/wasix-zlib ${ZLIB_PKG_VER})" "$ZLIB_PREFIX/LICENSE" -
 homescoop_notice "libyaml $YAML_VER, MIT" "$YAML_SRC/License" -
+homescoop_notice "debug $DEBUG_GEM_VER (its C extension), Ruby OR BSD-2-Clause" "$SRC/.bundle/gems/$DEBUG_GEM/LICENSE.txt" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \

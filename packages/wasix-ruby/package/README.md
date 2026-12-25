@@ -36,6 +36,13 @@ fails. `io/console` is built, so `irb` and reline work.
 
 `TZ` works: POSIX rules (`EST5EDT,M3.2.0,M11.1.0`, from wasix-sysroot -18, homescoop#193) and zone names (`TZ=Europe/Berlin`) when `/usr/share/zoneinfo` has the zone files, which seven links to `@ai-ecoverse/tzdata`. `Time.now`, `Time#localtime` and `strftime('%Z')` follow it; with `TZ` unset ruby reads `/etc/localtime`, and with no zone files a zone name is UTC.
 
+## 3.4.13-3: debug 1.11.2
+
+`rdbg` and `require "debug"` are debug 1.11.2, a security release for remote
+debugging. Ruby 3.4.13 bundles 1.11.0. If you set a cookie (`--cookie` or
+`RUBY_DEBUG_COOKIE`), VS Code and Chrome DevTools can't attach any more,
+because they have no way to send one; `rdbg --attach --cookie` can.
+
 ## 3.4.13-2: security fix in json
 
 The json library bundled with Ruby has the fix for CVE-2026-54696, which Ruby
