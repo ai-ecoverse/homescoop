@@ -168,3 +168,13 @@ index 0000000..4e51d20
 +    config.enable_pre_post_scripts = false;
 +    assert!(!config.runs_pre_post_scripts());
 +}
+--- a/pnpm/crates/deps-restorer/src/install_package_from_registry/tests.rs
++++ b/pnpm/crates/deps-restorer/src/install_package_from_registry/tests.rs
+@@ -247,6 +247,7 @@
+         dangerously_allow_all_builds: false,
+         strict_dep_builds: true,
+         ignore_scripts: false,
++        ignores_scripts_by_preset: false,
+         ignore_pnpmfile: false,
+         git_checks: true,
+         publish_wait_timeout: 0,

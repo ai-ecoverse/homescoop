@@ -64,7 +64,7 @@ export default async function (ctx) {
   await prints('pnpm run build', ['build'], 0, configured);
   await prints('npm test', ['test'], 0, configured);
   await sh('mkdir -p ~/.config/pnpm && echo "ignoreScripts: true" > ~/.config/pnpm/config.yaml');
-  await prints('pnpm run build', ['build']);
+  await prints('pnpm_config_verify_deps_before_run=false pnpm run build', ['build']);
   await leaveNothing(ctx, app, configured, '/home/bob/.config/pnpm');
   console.log("hooks: pre and post scripts run around pnpm run, npm run and npm test, a failing one ends the run with its exit code, and nobody's install scripts run; someone who sets ignoreScripts themselves gets only the named script");
 }
