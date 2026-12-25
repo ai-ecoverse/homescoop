@@ -30,7 +30,7 @@ try {
   const version = (dir) => JSON.parse(readFileSync(join(dir, 'package.json'), 'utf8')).version;
   assert.equal(`@ai-ecoverse/slicc-kernel@${version(join(scope, 'slicc-kernel'))}`, kernelSpec);
   const { createNodeKernel } = await import(pathToFileURL(join(scope, 'slicc-kernel/dist/node.js')).href);
-  for (const spec of ['process.mjs', 'users.mjs', 'legacy-encodings.mjs']) {
+  for (const spec of ['process.mjs', 'kill.mjs', 'users.mjs', 'legacy-encodings.mjs']) {
     kernel = await createNodeKernel({ users: 'enforce' });
     const copyTree = async (src, dest) => {
       for (const e of readdirSync(src)) {

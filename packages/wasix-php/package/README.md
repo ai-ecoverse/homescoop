@@ -2,11 +2,12 @@
 
 PHP 8.5 for slicc WASIX: the `php` command line, with `php -S`, the built-in web server.
 
-- Built on wasix-sysroot 2025.9.30-49 (the asyncify tree, for real fork)
+- Built on wasix-sysroot 2025.9.30-50 (the asyncify tree, for real fork)
 - Cross-built with PHP's own configure and wasixcc, then `wasm-opt --asyncify`
 - SQLite 3.55.0's full-text search (FTS5) has upstream's fixes for CVE-2026-152923, CVE-2026-154739, CVE-2026-154740, CVE-2026-154741 and CVE-2026-154742 since 8.5.14-1
 - Extensions: bcmath, calendar, ctype, date, dom, exif, fileinfo, filter, hash, iconv, json, lexbor, libxml, mbstring, openssl, pcntl, pcre, PDO, pdo_sqlite, Phar, posix, random, Reflection, session, SimpleXML, SPL, sqlite3, standard, tokenizer, uri, xml, xmlreader, xmlwriter, Zend OPcache and zlib, all statically linked
 - `pcntl_fork`, `proc_open`, `exec`, `system` and backticks work (WASIX `proc_fork` and `posix_spawn`), and so do `pcntl_signal` handlers, `pcntl_alarm` and `posix_kill`. Since 8.5.14-1, `pcntl_exec` without its third argument passes the current environment on, as changed by `putenv`. Before, the new program got the environment PHP had started with, so changes were lost and a removed variable came back
+- Since 8.5.14-2, `posix_kill` returns false when no signal was sent, and `posix_get_last_error()` says why. Before, it always returned true, so `posix_kill($pid, 0)` took a process that had ended for a running one. `pcntl_waitpid(-1, $status, WNOHANG)` and `pcntl_wait($status, WNOHANG)` return 0 while child processes are still running; before, they returned -1
 - `http://` and `https://` streams (`file_get_contents`, `fopen`) go through the proxy in `http_proxy`/`https_proxy` when the stream context sets none, and skip it for `no_proxy` hosts, as curl does. `https://` in any case (`HTTPS://`, since PHP 8.5.13) is TLS through `https_proxy`. slicc-kernel sets these to its own proxy, and its CA in `SSL_CERT_FILE`, so https needs no settings (`patches/0007`)
 - `max_execution_time` and `set_time_limit()` count wall-clock time, as on macOS on Apple Silicon: WASIX has no CPU-time timer, so the limit is an `ITIMER_REAL` that also counts `sleep()`, and it shares `SIGALRM` with `pcntl_alarm()` (`patches/0008`)
 - The memory manager takes its 2 MiB chunks from a pool of aligned arenas (`patches/0004`), so the wasm memory stays close to `memory_get_usage(true)`
