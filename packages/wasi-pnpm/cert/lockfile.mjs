@@ -37,6 +37,18 @@ export default async function (ctx) {
   assert.equal(r.status, 0, `${RESOLVE} with a package that brings its own peer: ${report(r)}`);
   const lock = await read(`${own}/pnpm-lock.yaml`);
   assert.ok(lock.includes(`\n${OWN_PEER_BLOCK}\n`), `a dependency that is also a peer is recorded as a peer: ${lock.slice(lock.indexOf('packages:'), lock.indexOf('snapshots:'))}`);
-  await leaveNothing(ctx, locked, own);
+
+  const none = '/home/bob/no-lockfile';
+  await project(none, { 'package.json': '{"name":"none","version":"1.0.0","dependencies":{"dep":"1.1.0"}}', '.pnpmfile.cjs': '' });
+  await run(['rm', `${none}/.pnpmfile.cjs`], { cwd: '/' });
+  const install = `pnpm install --registry ${REGISTRY}`;
+  r = await sh(none, install);
+  assert.equal(r.status, 0, `${install}: ${report(r)}`);
+  for (const time of ['the first', 'the second']) {
+    r = await sh(none, `${time === 'the first' ? 'rm pnpm-lock.yaml; ' : ''}${install} --frozen-lockfile`);
+    assert.equal(r.status, 1, `--frozen-lockfile without a lockfile, ${time} time: ${report(r)}`);
+    assert.equal(await read(`${none}/pnpm-lock.yaml`), null, `--frozen-lockfile writes no lockfile, ${time} time`);
+  }
+  await leaveNothing(ctx, locked, own, none);
   console.log('lockfile: pnpm-lock.yaml is byte for byte the one native pnpm has written since 12.9.1, and --frozen-lockfile keeps it');
 }

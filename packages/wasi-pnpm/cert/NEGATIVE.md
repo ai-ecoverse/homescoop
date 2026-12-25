@@ -158,3 +158,12 @@ The dropped patches 0001, 0002, 0010, 0011 and 0013 have no negative any more: t
 ## 12.30.1-1: pnpm 12.30 (2026-12-24)
 
 - **`cert/environment.mjs`** (12.29.0-1): a user's `pnpm_config_node_linker=isolated` changes nothing. pnpm 12.29.0 reads `PNPM_CONFIG_*` first, and this package sets four of those. A build of 12.30.1 without patches/0018 fails the same spec one step later, with `npm`, on slicc-kernel 1.209.1 and 1.222.5: pnpm takes the variable that comes later in the environment, and bash passes them on in no useful order.
+
+## 12.31.0-1: pnpm 12.31 (2026-12-25)
+
+The `cert` job runs these rows itself. The published 12.30.1-1 fails each:
+
+- **`cert/undated.mjs`:** the registry leaves out the date of 1.0.0, and pnpm installs 1.2.0, a release of today, although `minimumReleaseAge` is 1440.
+- **`cert/hooks.mjs`:** someone who sets `pnpm_config_ignore_scripts=true` still gets the pre and post scripts. The rows before that one pass: they pin down what has to stay the same.
+- **`cert/workspace.mjs`:** two workspace projects have the same name and version, and pnpm links one of them.
+- **`cert/lockfile.mjs`:** `--frozen-lockfile` writes the missing lockfile.

@@ -60,8 +60,9 @@ pnpm goes on with the store, the lockfiles, `node_modules` and the global
 packages the older version wrote. Only its copy of the registry's metadata
 starts anew, so `pnpm install --offline` can fail with
 `ERR_PNPM_NO_OFFLINE_META` until pnpm has been online once. Without a network,
-`pnpm install --offline --frozen-lockfile --trust-lockfile` works at once. The old copy stays in `~/.cache/pnpm/v11`; if you have resolved large
-projects, `pnpm store prune` deletes it.
+`pnpm install --offline --frozen-lockfile --trust-lockfile` works at once. The
+old copy stays in `~/.cache/pnpm/v11`; if you have resolved large projects,
+`pnpm store prune` deletes it.
 
 ## A trap's frames (12.9.1-10)
 
@@ -210,7 +211,9 @@ that run pnpm, so the commands agents type every day work:
 `pnpm run` (and so `npm run`, `npm test`, `npm start`) runs package scripts
 through the kernel's `sh` (`host/pnpm-host.mjs` answers pnpm's `shell.spawn`), and
 `pnpm exec` runs the project's commands;
-install-time lifecycle scripts stay off (`ignore-scripts=true`).
+install-time lifecycle scripts stay off (`ignore-scripts=true`). A script's own
+`pre` and `post` scripts run with it. If you set `ignore-scripts=true`
+yourself, pnpm skips them, as elsewhere.
 
 pnpm skips releases less than a day old (`minimumReleaseAge`): an unpinned
 install takes the newest version that is older than that.

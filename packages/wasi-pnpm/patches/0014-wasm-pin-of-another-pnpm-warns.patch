@@ -15,18 +15,18 @@ removeWhen: upstream's wasm build runs a project that pins another release of
 its major version.
 
 diff --git a/pnpm/crates/cli/src/cli_args/pre_command/pin.rs b/pnpm/crates/cli/src/cli_args/pre_command/pin.rs
-index 88df35126..ce27ab987 100644
+index f6596a8f..c959faba 100644
 --- a/pnpm/crates/cli/src/cli_args/pre_command/pin.rs
 +++ b/pnpm/crates/cli/src/cli_args/pre_command/pin.rs
-@@ -5,6 +5,7 @@ use super::{
-     Invocation,
-     LogEvent,
-     PACKAGE_MANAGER_SWITCH_ENV_VARS,
+@@ -27,6 +27,7 @@ use super::{
+ use crate::engine_pm::channel::PackageManager;
+ use pnpm_config::{
+     Config,
 +    PNPM_VERSION,
-     PackageManager,
-     PackageManagerToSync,
-     PathBuf,
-@@ -333,13 +334,35 @@ pub(super) fn switch_target_from_pin(
+     PmOnFail,
+ };
+ use pnpm_lockfile::EnvLockfile;
+@@ -337,13 +338,35 @@ pub(super) fn switch_target_from_pin(
  }
  
  pub(super) fn effective_on_fail(config: &Config, pm: &WantedPackageManager) -> PmOnFail {
@@ -64,12 +64,12 @@ index 88df35126..ce27ab987 100644
  
  pub(super) fn package_manager_switch_disabled() -> bool {
 diff --git a/pnpm/crates/cli/src/cli_args/pre_command/tests/switch_target.rs b/pnpm/crates/cli/src/cli_args/pre_command/tests/switch_target.rs
-index 1db554d3d..e79fc4f0c 100644
+index f92b2b9b..865ea900 100644
 --- a/pnpm/crates/cli/src/cli_args/pre_command/tests/switch_target.rs
 +++ b/pnpm/crates/cli/src/cli_args/pre_command/tests/switch_target.rs
-@@ -10,6 +10,42 @@ use super::{
-     write_manifest,
+@@ -12,6 +12,42 @@ use pnpm_config::{
  };
+ use tempfile::TempDir;
  
 +#[test]
 +fn a_pin_allows_the_running_major() {
