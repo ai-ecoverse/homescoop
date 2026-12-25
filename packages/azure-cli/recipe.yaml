@@ -76,3 +76,5 @@ about:
     __pycache__ (version neutral), then trimmed with upstream's own
     scripts/trim_sdk.py. bin/az is a Python launcher in place of upstream's
     shell one.
+    py-cryptography stays below 51 while msal requires it; look again at each
+    azure-cli release and at OpenSSL 3.5.11 on 26 January 2027.
