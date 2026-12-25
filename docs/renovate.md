@@ -625,7 +625,8 @@ libraries are in it (`scripts/crate-libraries.mjs`).
   so where the wasm has a version, `version` should read it.
 - It asks about the library, and about the crate itself on crates.io. A CVE of the crate that the
   library's version already fixes is left out.
-- Listed as not checked: a mark without a version, a new `-sys` or `-src` crate that `crates`
+- Listed as not checked: a mark without a version, two different versions in the wasm and in the
+  crate's name, a new `-sys` or `-src` crate that `crates`
   doesn't have, C code without a version of its own (`unversioned`), and the packages under
   `unseen`, with the reason.
 - It reads what is on npm. A fix that has just been merged counts once it is published.

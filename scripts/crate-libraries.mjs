@@ -140,7 +140,11 @@ export function cratesIn({ texts, binaries }, crates) {
     const marked = binaries.some((b) => new RegExp(about.mark).test(b));
     if (!marked && !seen.length) continue;
     if (!seen.length) found.push({ name, library: read });
-    for (const { version } of seen) found.push({ name, crate: version, library: read ?? /\+(?:[a-z]+[.-])?v?(\d+(?:\.\d+)+)$/.exec(version)?.[1] });
+    for (const { version } of seen) {
+      const stated = /\+(?:[a-z]+[.-])?v?(\d+(?:\.\d+)+)$/.exec(version)?.[1];
+      const differ = read && stated && read !== stated;
+      found.push({ name, crate: version, library: differ ? undefined : read ?? stated, ...(differ && { differ: `${read} or ${stated}` }) });
+    }
   }
   return { found, unknown, unversioned: named.filter((m) => crates[m.name]?.unversioned).map((m) => `${m.name} ${m.version}`) };
 }
@@ -207,9 +211,13 @@ export async function crateLibraries(packages, { crates, unseen = {}, trees = {}
       const { found, unknown, unversioned } = cratesIn(pack, crates);
       if (unversioned.length) out.unchecked.push({ name: pkg.owner, problem: `not checked: the C code in ${[...new Set(unversioned)].join(', ')} has no version of its own` });
       if (unknown.length) out.unchecked.push({ name: pkg.owner, problem: `not checked: ${unknown.join(', ')}: scripts/advisory-sources.json doesn't say under "crates" whether it brings C code` });
-      for (const { name, crate, library } of found) {
+      for (const { name, crate, library, differ } of found) {
         const about = crates[name];
         const key = `${name} ${crate}`;
+        if (differ) {
+          out.unchecked.push({ name: `${pkg.owner} (${about.library})`, problem: `not checked: the wasm and its crate name different versions: ${differ}` });
+          continue;
+        }
         if (!library && crate && about.header && !versions.has(key)) versions.set(key, await net.header(name, crate, about.header));
         const version = library ?? versions.get(key);
         if (!version) {
