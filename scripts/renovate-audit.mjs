@@ -46,6 +46,7 @@ export const NOT_TRACKED = {
   'wasi-cargo/form_urlencoded': 'moves with url',
   'wasi-rustc-names': 'moves with wasi-rustc',
   'wasi-zig-libc-src': 'moves with wasi-zig',
+  'wasix-ruby/debug': 'newer than Ruby 3.4.13 bundles; goes when Ruby has it too',
   'wasix-f2c': 'CLAPACK 3.2.1, its last release',
   'wine64-fs': 'Wine stays at 10 until box64 runs Wine 11',
   zip: 'Info-ZIP\'s last release',
