@@ -41,6 +41,8 @@ Since 2025.9.30-18:
     `sleep` early with the seconds left.
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
+Since **2025.9.30-50**, `kill` and `killpg` return -1 and set `errno` when no signal was sent, for example `ESRCH` for a process that doesn't exist. Before, they returned the error number itself, which most programs take for success. `waitpid(-1, &status, WNOHANG)` returns 0 while children are still running; before, it failed with `ECHILD`. `wait3` and `wait4` set the right `errno`, and `struct rusage` is all zeros, because the kernel doesn't report a child's usage. `sigqueue` and `sigaltstack` aren't supported and now say so with -1 and `ENOSYS`. A prelinked command gets this when it is relinked against -50.
+
 Since **2025.9.30-49**, `execv` and `execl` pass the current environment to the new program, as musl does. Before, the new program got the environment the calling program had started with, so changes were lost and a variable removed with `unsetenv` came back. A null environment, also after `clearenv()`, is now an empty one in every `exec` function and in `posix_spawn`. `fexecve` still fails with `EINVAL`. A prelinked command gets the fix when it is relinked against -49.
 
 Since **2025.9.30-48**, `pselect` and `ppoll` called with a signal mask and no timeout return `EINTR` when a signal arrives that the mask unblocks. Before, only calls with a timeout did, and the others kept waiting for a descriptor. `iconv` now converts to and from UTF-8 in a program that never calls `setlocale`, as musl's does. A prelinked command gets both when it is relinked against -48.
