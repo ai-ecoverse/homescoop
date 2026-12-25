@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { auditAdvisories } from '../advisories.mjs';
-import { crateLibraries, cratesBelow, cratesIn, cratesNamed, goConcerns, goModules, goPackages, mentions, onWasm, rustPackages } from '../crate-libraries.mjs';
+import { crateLibraries, cratesBelow, cratesIn, cratesNamed, goConcerns, goModules, goPackages, hasNames, mentions, onWasm, rustConcerns, rustPackages } from '../crate-libraries.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const { crates, unseen } = JSON.parse(readFileSync(new URL('../advisory-sources.json', import.meta.url), 'utf8'));
@@ -111,4 +111,45 @@ test('an advisory for other processors is no finding, a package that names no cr
   assert.deepEqual(rustPackages(root).filter((p) => p.locked).map((p) => p.owner), ['wasi-dig', 'wasix-websocat']);
   const go = goPackages(root).map((p) => p.owner);
   for (const name of ['wasi-gh', 'wasi-buf', 'wasi-fastly', 'wasi-ntfy', 'wasi-html-to-markdown']) assert.ok(go.includes(name), name);
+});
+
+test("the version in the wasm wins over the crate's own: cargo compiles SQLite 3.55.0 into libsqlite3-sys 0.38.1", async () => {
+  const got = await ask({ texts: ['- SQLite 3.55.0 (built by libsqlite3-sys 0.38.1)'], binaries: ['SQLite format 3\0Some3.55.0\0\0d\n\0 \x001.0\0MALLOC_SOFT_LIMIT=1024\x001.4\0[inflate_table]'] });
+  assert.deepEqual(got.components.filter((c) => !c.ecosystem).map((c) => `${c.dep} ${c.version}`), ['sqlite-amalgamation 3.55.0', 'madler/zlib 1.4']);
+});
+
+test("Go's own copy of a module doesn't count for the module, nor do the functions of Go's library", () => {
+  const vuln = { id: 'GO-2026-7052', affected: [
+    { package: { name: 'stdlib' }, ecosystem_specific: { imports: [{ path: 'net/http', symbols: ['Server.Serve'] }] } },
+    { package: { name: 'golang.org/x/net' }, ecosystem_specific: { imports: [{ path: 'golang.org/x/net/idna', symbols: ['ToASCII'] }] } }] };
+  const at = (wasm) => goConcerns([wasm], 'golang.org/x/net')(vuln);
+  assert.ok(!at('net/http.(*Server).Serve\0vendor/golang.org/x/net/idna.ToASCII\0'));
+  assert.ok(at('vendor/golang.org/x/net/idna.ToASCII\0golang.org/x/net/idna.ToASCII\0'));
+});
+
+const wasm = (names, body = '') => `\0asm\x01\0\0\0\x01\x01\x60${names ? `\0${String.fromCharCode(5 + body.length)}\x04name${body}` : ''}`;
+
+test('a crate that is compiled but not linked: an advisory that lists functions counts only if the wasm has any function of that crate', () => {
+  assert.deepEqual([hasNames(wasm(true)), hasNames(wasm(false)), hasNames('other')], [true, false, false]);
+  const heapless = { affected: [{ ecosystem_specific: { affects: { functions: ['heapless::spsc::Spsc::peek'] } } }] };
+  const plain = { affected: [{ ecosystem_specific: { affects: { functions: [] } } }] };
+  assert.ok(!rustConcerns([wasm(true, 'faster_hex::encode')])(heapless));
+  assert.ok(rustConcerns([wasm(true, 'heapless::Vec::new')])(heapless));
+  assert.ok(rustConcerns([wasm(false)])(heapless), 'without function names nobody can tell');
+  assert.ok(rustConcerns([wasm(true, 'faster_hex::encode')])(plain), 'nor when the advisory lists none');
+});
+
+test("libsqlite3-sys: a CVE of SQLite is up to the SQLite that is in the wasm, and the crate's own problem stays", async () => {
+  const repo = 'https://github.com/sqlite/sqlite';
+  const records = {
+    'RUSTSEC-1': { id: 'RUSTSEC-1', aliases: ['CVE-2026-1001'], affected: [{ package: { name: 'libsqlite3-sys' }, ranges: [] }] },
+    'RUSTSEC-2': { id: 'RUSTSEC-2', affected: [{ package: { name: 'libsqlite3-sys' }, ranges: [] }] },
+    'CVE-2026-1001': { id: 'CVE-2026-1001', affected: [{ ranges: [{ type: 'GIT', repo, events: [], database_specific: { extracted_events: [{ range: [{ introduced: '3.7.0' }, { fixed: '3.54.0' }] }] } }] }] },
+  };
+  const run = (version) => auditAdvisories([{ owner: 'c', dep: 'libsqlite3-sys', version: '0.38.1', ecosystem: 'crates.io', library: { dep: 'sqlite-amalgamation', version } }], {
+    config: { ecosystems: {}, none: {}, components: { 'sqlite-amalgamation': { osv: { [repo]: ['1', 'CVE-1'] } } } }, patched: () => new Set(),
+    net: { batch: async (q) => q.map((x) => (x.package.name === 'libsqlite3-sys' ? ['RUSTSEC-1', 'RUSTSEC-2'] : [])), vuln: async (id) => records[id] ?? null, debian: async () => ({}) },
+  });
+  assert.match((await run('3.55.0')).unfixed[0].problem, /^0\.38\.1 has RUSTSEC-2 \(/);
+  assert.match((await run('3.53.2')).unfixed[0].problem, /^0\.38\.1 has CVE-2026-1001, RUSTSEC-2 \(/);
 });

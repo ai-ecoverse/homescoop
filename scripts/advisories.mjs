@@ -411,6 +411,12 @@ export async function auditAdvisories(list, { config, net = network(), later = (
   await canary('NVD', jobs.flatMap((j) => Object.entries(j.spec.nvd ?? {})));
   await canary('Debian', jobs.flatMap((j) => Object.entries(j.spec.debian ?? {})));
 
+  const libraryHasFix = ({ dep, version }, id, vuln) => {
+    const spec = config.components[dep] ?? {};
+    const nvd = Object.keys(spec.nvd ?? {}).flatMap((p) => (products.get(p) ?? []).filter((c) => c.id === id).flatMap((c) => nvdRanges(c, p)));
+    return clears(nvd, version) || Boolean(vuln && clears(osvRanges(vuln, Object.keys(spec.osv ?? {})), version));
+  };
+
   const advisories = [];
   const used = new Set();
   let checked = 0;
@@ -434,6 +440,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
         for (const { vuln, disputed, guess } of known) {
           if (j.concerns && !j.concerns(vuln, known.map((k) => k.vuln))) continue;
           const id = canonical(vuln);
+          if (j.library && /^CVE-/.test(id) && libraryHasFix(j.library, id, await net.vuln(id))) continue;
           if (guess && elsewhere(id)) continue;
           const fix = fixIn(vuln, name.replace(/^[\w.]+:/, ''), j.version);
           add(id, `${vuln.summary ?? ''} ${vuln.details ?? ''}`, (v) => Boolean(then.get(v)?.has(id)), [...endOf(osvRanges(vuln, [name]), j.version), ...(fix ? [fix] : [])], disputed);
