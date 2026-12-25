@@ -212,8 +212,10 @@ that run pnpm, so the commands agents type every day work:
 through the kernel's `sh` (`host/pnpm-host.mjs` answers pnpm's `shell.spawn`), and
 `pnpm exec` runs the project's commands;
 install-time lifecycle scripts stay off (`ignore-scripts=true`). A script's own
-`pre` and `post` scripts run with it. If you set `ignore-scripts=true`
-yourself, pnpm skips them, as elsewhere.
+`pre` and `post` scripts still run with it. To skip those too, use
+`--ignore-scripts`, `pnpm_config_ignore_scripts=true` or `ignoreScripts: true`
+in `pnpm-workspace.yaml`. The same variable in capitals is what this package
+sets itself, so it doesn't skip them.
 
 pnpm skips releases less than a day old (`minimumReleaseAge`): an unpinned
 install takes the newest version that is older than that.
