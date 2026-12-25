@@ -2,6 +2,7 @@
   "ecosystems": {
     "PyPI:pillow": ["12.1.0", "GHSA-22hg-r758-rrw9"],
     "npm:pnpm": ["12.9.1", "GHSA-jg5c-8mvg-5wph"],
+    "RubyGems:json": ["2.9.1", "GHSA-x2f5-4prf-w687"],
     "crates.io:mio": ["0.8.10", "RUSTSEC-2024-0019"],
     "Go:stdlib": ["1.24.0", "GO-2025-3503"]
   },
@@ -38,6 +39,27 @@
     }
   ],
   "components": {
+    "libexpat/libexpat": {
+      "osv": {
+        "https://github.com/libexpat/libexpat": ["2.9.0", "CVE-2026-118370"]
+      },
+      "nvd": {
+        "libexpat_project:libexpat": ["2.4.0", "CVE-2022-22822"]
+      }
+    },
+    "uriparser/uriparser": {
+      "osv": {
+        "https://github.com/uriparser/uriparser": ["0.9.5", "CVE-2021-46141"]
+      },
+      "nvd": {
+        "uriparser_project:uriparser": ["0.9.5", "CVE-2021-46141"]
+      }
+    },
+    "lexbor/lexbor": {
+      "osv": {
+        "https://github.com/lexbor/lexbor": ["2.6.0", "CVE-2026-29078"]
+      }
+    },
     "aws/aws-lc": {
       "osv": {
         "https://github.com/aws/aws-lc": ["1.60.0", "CVE-2026-4428"]
@@ -1154,6 +1176,69 @@
     },
     "wine64-fs": {
       "unread": "Wine isn't looked up"
+    }
+  },
+  "languages": {
+    "wasix-ruby": {
+      "gems": true
+    },
+    "wasix-python": {
+      "wheels": true,
+      "parts": {
+        "libexpat/libexpat": {
+          "version": "expat_(\\d+\\.\\d+\\.\\d+)",
+          "tags": "https://github.com/libexpat/libexpat",
+          "tag": "^R_(\\d+)_(\\d+)_(\\d+)$"
+        }
+      },
+      "none": {
+        "libmpdec": "no database has an advisory for it"
+      }
+    },
+    "wasix-php": {
+      "parts": {
+        "PCRE2Project/pcre2": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/pcre/pcre2lib/pcre2.h",
+          "pattern": "define PCRE2_MAJOR\\s+(\\d+).*?define PCRE2_MINOR\\s+(\\d+)",
+          "tags": "https://github.com/PCRE2Project/pcre2",
+          "tag": "^pcre2-(\\d+\\.\\d+)$"
+        },
+        "uriparser/uriparser": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/uri/uriparser/include/uriparser/UriBase.h",
+          "pattern": "define URI_VER_MAJOR\\s+(\\d+).*?define URI_VER_MINOR\\s+(\\d+).*?define URI_VER_RELEASE\\s+(\\d+)",
+          "tags": "https://github.com/uriparser/uriparser",
+          "tag": "^uriparser-(\\d+\\.\\d+\\.\\d+)$"
+        },
+        "lexbor/lexbor": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/lexbor/lexbor/core/base.h",
+          "pattern": "define LEXBOR_VERSION_MAJOR\\s+(\\d+).*?define LEXBOR_VERSION_MINOR\\s+(\\d+).*?define LEXBOR_VERSION_PATCH\\s+(\\d+)",
+          "tags": "https://github.com/lexbor/lexbor"
+        },
+        "file/file": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/fileinfo/libmagic/magic.h",
+          "pattern": "define MAGIC_VERSION\\s+(\\d+)",
+          "packed": true,
+          "tags": "https://github.com/file/file",
+          "tag": "^FILE(\\d+)_(\\d+)$"
+        }
+      },
+      "none": {
+        "libmbfl, libbcmath, timelib and libavifinfo": "PHP has its own copies, and no database goes by their versions"
+      }
+    },
+    "wasix-perl": {
+      "cpan": "https://cpan-security.github.io/cpansa-feed/cpansa.json",
+      "least": 20,
+      "skip": [
+        "perl"
+      ],
+      "modules": {
+        "libnet": "Net::Cmd",
+        "PathTools": "Cwd",
+        "podlators": "Pod::Man",
+        "Scalar-List-Utils": "List::Util",
+        "IO-Compress": "IO::Compress::Base"
+      }
     }
   }
 }

@@ -173,14 +173,17 @@ function unpacked(archive, work) {
 }
 
 export const registry = {
-  async pack({ name, version }) {
+  async open({ name, version }, work) {
     const base = `https://registry.npmjs.org/${name}`;
     const file = (v) => `${base}/-/${name.split('/').at(-1)}-${v}.tgz`;
     const archive = await get(file(version)).catch(async (err) => {
       if (err.status !== 404) throw err;
       return get(file(JSON.parse(await get(base))['dist-tags'].latest));
     });
-    return unpacked(archive, (_, files) => ({
+    return unpacked(archive, work);
+  },
+  pack(pkg) {
+    return registry.open(pkg, (_, files) => ({
       texts: files.filter((f) => /(?:LICENSE|NOTICE|NOTICES)[^/]*$/.test(f)).map((f) => readFileSync(f, 'utf8')),
       binaries: files.filter((f) => /\.(?:wasm|so)$/.test(f)).map((f) => readFileSync(f, 'latin1')),
     }));
