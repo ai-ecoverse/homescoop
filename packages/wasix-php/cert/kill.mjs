@@ -91,12 +91,12 @@ export default async function (ctx) {
   const own = (await phpOk(ctx, OWN)).trimEnd().split('\n');
   assert.deepEqual(own, WANT, `posix_kill and pcntl_waitpid: ${own.join('; ')}`);
 
-  await addUser({ name: 'kim' });
+  await addUser({ name: 'cone' });
   const started = await run(['bash', '-c', 'sleep 300 >/dev/null 2>&1 & echo $!'], { cwd: '/tmp' });
   const pid = Number(started.stdout.trim());
   assert.ok(pid > 1, `${started.stdout}${started.stderr}`);
   const code = `foreach ([0, 15, 9] as $s) { var_dump(posix_kill(${pid}, $s)); echo posix_strerror(posix_get_last_error()), "\\n"; }`;
-  const other = await run(['php', '-r', code], { cwd: '/tmp', user: 'kim' });
+  const other = await run(['php', '-r', code], { cwd: '/tmp', user: 'cone' });
   assert.equal(other.status, 0, `${other.stdout}${other.stderr}`);
   assert.equal(other.stdout, 'bool(false)\nOperation not permitted\n'.repeat(3), "posix_kill of another user's process");
   const end = await run(['bash', '-c', `kill -KILL ${pid}`], { cwd: '/tmp' });
