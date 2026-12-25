@@ -101,3 +101,13 @@ the slicc_spawn_capture block is followed by #if defined(UV_USE_APPLE_POSIX_SPAW
 ```
 
 The test carries 4.4.5-1's manifest, README line, PRESTAGE line, smoke line and process.c hunk as fixtures. In the cert, the published 4.4.5-1 fails `cert/cmake.mjs` at its first row, `cmake --version names cmake version 4.5.0, recipe.yaml's version: cmake version 4.4.5`, and its `-P` row would report `share/cmake-4.4`, not `share/cmake-4.5`. That wasn't run locally; CI's cert runs the specs on 4.5.0-1.
+
+## 4.5.2-1: curl 8.24 and zlib 1.4, relative paths, a C project (homescoop#2191; 2026-12-23)
+
+The `cert` job runs three specs on older releases (`negatives` in `meta.json`):
+
+- `platform.mjs` on 4.5.1-1: `THIRD-PARTY-NOTICES.md names curl / libcurl …` fails, because that release links curl 8.22.0, Mbed TLS 3.6.5 and zlib 1.3.1.
+- `parallel.mjs` on 4.5.0-1 and slicc-kernel 1.206.4: each line comes twice. CMake 4.5.0 passes `-Otarget` to make, and `make -O` printed everything twice before slicc-kernel 1.209.1. 4.5.1-1 passes on both kernels.
+- `cwd.mjs` on 4.5.1-1 and slicc-kernel 1.222.0: `cmake -P where.cmake` gives `Not a file: /where.cmake`. The kernel is what fails it: from 1.196.20 to 1.222.1 it ran a program's constructors before it entered the working directory, and cmake reads its working directory in one. The cert ran on 1.110.7 until now, so it did not show. It now runs on 1.222.2, which has the fix (slicc-kernel#2883).
+
+`test/c-project.mjs` is coverage. On slicc-kernel 1.196.19, 4.5.1-1 passes it as well.

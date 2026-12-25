@@ -1,3 +1,10 @@
+import { readFileSync } from 'node:fs';
+
+const recipe = readFileSync(new URL('../recipe.yaml', import.meta.url), 'utf8');
+const pinned = (name) => new RegExp(`^ {4}- "@ai-ecoverse/wasm-${name}@(\\d+\\.\\d+\\.\\d+)-\\d+"$`, 'm').exec(recipe)[1];
+const CURL = pinned('curl').replaceAll('.', '\\.');
+const ZLIB = pinned('zlib').replace(/\.0$/, '').replaceAll('.', '\\.');
+
 export default async function platform(ctx) {
   const { assert } = ctx;
   await ctx.addUser({ name: 'builder' });
@@ -20,6 +27,15 @@ export default async function platform(ctx) {
     '',
   ].join('\n'));
 
+  await ctx.write(`${cwd}/ftp.cmake`, [
+    'file(DOWNLOAD ftp://cert.test/f.txt ${CMAKE_CURRENT_LIST_DIR}/ftp.txt STATUS s)',
+    'message(STATUS "ftp ${s}")',
+    'file(DOWNLOAD file://${CMAKE_CURRENT_LIST_DIR}/f.txt ${CMAKE_CURRENT_LIST_DIR}/copy.txt STATUS s)',
+    'file(STRINGS ${CMAKE_CURRENT_LIST_DIR}/copy.txt t)',
+    'message(STATUS "file ${s} ${t}")',
+    '',
+  ].join('\n'));
+
   const cfg = await run(['cmake', '-S', '.', '-B', 'b']);
   assert.equal(cfg.status, 0, `configure: ${cfg.stdout}${cfg.stderr}`);
   assert.match(cfg.stdout, /-- id WASI WASI wasm32 WASI=1 UNIX=\n/, `the host is WASI (homescoop#1278): ${cfg.stdout}`);
@@ -32,9 +48,12 @@ export default async function platform(ctx) {
   assert.equal(await ctx.read(`${cwd}/f.txt`), body);
   assert.match(dl.stdout, /-- missing 22\n/, `a 404 is curl's 22: ${dl.stdout}`);
 
+  const other = await run(['cmake', '-P', 'ftp.cmake']);
+  assert.match(other.stdout, /-- ftp 1;"Unsupported protocol"\n-- file 0;"No error" downloaded by cmake\n/, `file:// works, and ftp:// is refused, as the README says (homescoop#1886): ${other.stdout}${other.stderr}`);
+
   const notices = await ctx.read('/node_modules/@ai-ecoverse/wasm-cmake/THIRD-PARTY-NOTICES.md');
   assert.ok(notices, 'THIRD-PARTY-NOTICES.md ships');
-  for (const name of ['Emscripten 6.0.9', 'cmlibuv', 'cmlibarchive', 'cmexpat', 'cmjsoncpp', 'cmzstd', 'cmbzip2', 'cmliblzma', 'cmlibrhash', 'cmllpkgc', 'curl / libcurl 8\\.22\\.0 \\(@ai-ecoverse/wasm-curl\\)', 'Mbed TLS 3\\.6\\.5', 'zlib 1\\.3\\.1 \\(@ai-ecoverse/wasm-zlib\\)']) {
+  for (const name of ['Emscripten 6.0.9', 'cmlibuv', 'cmlibarchive', 'cmexpat', 'cmjsoncpp', 'cmzstd', 'cmbzip2', 'cmliblzma', 'cmlibrhash', 'cmllpkgc', `curl / libcurl ${CURL} \\(@ai-ecoverse/wasm-curl\\)`, 'Mbed TLS 3\\.6\\.\\d+ \\(via @ai-ecoverse/wasm-curl', `zlib ${ZLIB} \\(@ai-ecoverse/wasm-zlib\\)`]) {
     assert.match(notices, new RegExp(`^## ${name}`, 'm'), `THIRD-PARTY-NOTICES.md names ${name} (homescoop#1279, #844, #1280)`);
   }
   for (const name of ['cmcurl', 'cmnghttp2', 'cmzlib']) {
