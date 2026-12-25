@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.88.0",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.222.6",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils",
@@ -10,12 +10,12 @@
     "@ai-ecoverse/wasm-mount"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-18",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-5",
-    "@ai-ecoverse/wasm-gzip@1.15.0-2",
-    "@ai-ecoverse/wasm-xz@5.8.4-1",
-    "@ai-ecoverse/wasm-bzip2@1.0.8-2",
-    "@ai-ecoverse/wasm-mount@1.0.0-1"
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19",
+    "@ai-ecoverse/wasm-gzip@1.15.0-6",
+    "@ai-ecoverse/wasm-xz@5.8.5-1",
+    "@ai-ecoverse/wasm-bzip2@1.0.8-7",
+    "@ai-ecoverse/wasm-mount@1.0.0-5"
   ],
   "checklist": [
     "tar --version: GNU tar 1.35",
@@ -26,13 +26,41 @@
     "errors: corrupt gzip (gzip message + 'Child returned status 1', rc 2), missing input file (Cannot stat, rc 2)",
     "users (users enforce, 1.35.0-5): tar links the slicc credentials (slicc_cred_js), so root is root: root tar -xf keeps the archive's owners (1000:1000, 1000:100) and modes (640, 4755, 2755) by default; --no-same-owner --no-same-permissions gives 0:0 with the umask applied (setuid/setgid dropped); cone (umask 077) gets 1000:1000 and 600/700. 1.35.0-4 (no credentials): root's tar -x gives 0:0 and 640/755/755 (NEGATIVE.md)",
     "glue-mode (1.35.0-6, scripts/command-modes.mjs via host-run.sh): bin/tar and bin/tar.wasm ship 0755; glue-mode.mjs checks they are installed 755 (slicc-kernel >= 1.86.0 applies the tarball modes) and that cone runs bin/tar --version by path under users enforce; 1.35.0-5 is 644 and gives rc 126 (NEGATIVE.md)",
-    "linkat (1.35.0-6, slicc_libc_gaps.c + slicc-linkat.js, slicc-kernel#563): tar.wasm imports env.__syscall_linkat; an archive with a hard-link member lists 'hl/b link to hl/a'; on slicc-kernel 1.88.0 (no wrapper) tar -x gives \"tar: hl/b: Cannot hard link to ‘hl/a’: Too many links\", rc 2, and still extracts hl/a; on 1.90.0 see extra_kernels. 1.35.0-5: no import (libc's weak stub answered EMLINK inside the wasm)",
-    "cert/formats.mjs (1.35.0-10): for 15 archives, tar -xv names the same members as tar -t, and from 13 of them everything comes back with its content, type and link target: a tree with long files, empty files and directories, dangling links and names with spaces in the v7, ustar, oldgnu, gnu and pax formats; a tree with a name of 140 characters, a long link target and a file with a hole in gnu and pax and with -S in the four sparse formats; a volume label; two incremental backups, whose restore also deletes the deleted file. Then -r, -A and --delete, -O and --to-command. The last row: package.json homescoop.patches names CVE-2026-5704.patch, which check-package-meta.mjs holds to the recipe's files, and build.sh stops if it doesn't apply. NEGATIVE: 1.35.0-9, which has no patch"
+    "linkat (1.35.0-6, slicc_libc_gaps.c + slicc-linkat.js, slicc-kernel#563): tar.wasm imports env.__syscall_linkat; an archive with a hard-link member lists 'hl/b link to hl/a'; on slicc-kernel 1.90.0 and later tar -x of it into a tmpfs mount makes a real link (hl/a and hl/b nlink 2, same inode), and tar -cf and -xf of that pair keep it; the browser's OPFS has no hard links, so there it is EMLINK, rc 2. 1.35.0-5: no import (libc's weak stub answered EMLINK inside the wasm)",
+    "cert/formats.mjs (1.35.0-10): for 15 archives, tar -xv names the same members as tar -t, and from 13 of them everything comes back with its content, type and link target: a tree with long files, empty files and directories, dangling links and names with spaces in the v7, ustar, oldgnu, gnu and pax formats; a tree with a name of 140 characters, a long link target and a file with a hole in gnu and pax and with -S in the four sparse formats; a volume label; two incremental backups, whose restore also deletes the deleted file. Then -r, -A and --delete, -O and --to-command. The last row: package.json homescoop.patches names CVE-2026-5704.patch, which check-package-meta.mjs holds to the recipe's files, and build.sh stops if it doesn't apply. NEGATIVE: 1.35.0-9, which has no patch",
+    "cert/libc.mjs (1.35.0-11): the installed tar.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); --sort=name with 300 files; -z, -j and -J; --wildcards, --transform, -r with --mtime, -d and --utc",
+    "cert/dates.mjs (1.35.0-11): --mtime with a date, a time, '+2 days' and yesterday, --clamp-mtime, --newer-mtime, --newer and --after-date. 1.35.0-10 ends with 'memory access out of bounds' on each (NEGATIVE.md)",
+    "cert/timezone.mjs (1.35.0-11): tar -tv and --mtime follow TZ, for UTC, Asia/Tokyo, America/New_York and IST-5:30. 1.35.0-10 ignores TZ (NEGATIVE.md)",
+    "cert/file-times.mjs, as root and as a user: tar -x and tar -x -C, plain and with -z, give the files the archive's times. tar -x -C fails on slicc-kernel 1.197.8 to 1.222.5 (slicc-kernel#2904, homescoop#3174)"
   ],
   "patches": {
     "CVE-2026-5704.patch": "upstream's fix for CVE-2026-5704, in Red Hat's backport to 1.35: tar -t and tar -x read every member the same way"
   },
   "negatives": [
+    {
+      "version": "1.35.0-10",
+      "specs": [
+        "dates.mjs"
+      ],
+      "expect": "/tar with a date: .*memory access out of bounds/",
+      "why": "1.35.0-10 crashes on every date that is not @seconds or a file"
+    },
+    {
+      "version": "1.35.0-10",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "/TZ='(UTC|Asia\\/Tokyo)': /",
+      "why": "1.35.0-10 has Emscripten's localtime(), which ignores TZ"
+    },
+    {
+      "version": "1.35.0-10",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/tar\\.wasm: .*current qsort 0 time/",
+      "why": "1.35.0-11 is built with a current Emscripten and libc"
+    },
     {
       "version": "1.35.0-9",
       "specs": ["formats.mjs"],
@@ -40,8 +68,5 @@
       "why": "built without CVE-2026-5704.patch"
     }
   ],
-  "users": "enforce",
-  "extra_kernels": [
-    "@ai-ecoverse/slicc-kernel@1.90.0 (slicc-kernel#568, the Emscripten __syscall_linkat wrapper), all specs with TAR_LINKAT=1: tar -x of the hard-link member into a tmpfs mount makes a real link (hl/a and hl/b nlink 2, same inode); tar -cf of that pair stores one 'link to' member and tar -x of it gives the link again; into the OPFS root it is EMLINK, rc 2; users.mjs (users enforce) passes unchanged as the 1.35.0-5 credential regression"
-  ]
+  "users": "enforce"
 }

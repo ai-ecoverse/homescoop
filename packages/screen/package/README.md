@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-screen`
 
-GNU screen 5.0.1 for slicc's wasm realm (Emscripten ABI, Asyncify fork), on
+GNU screen 5.0.4 for slicc's wasm realm (Emscripten ABI, Asyncify fork), on
 slicc-kernel's pseudo-terminals.
 
 ```bash
@@ -19,6 +19,18 @@ credentials), as root or as any user. Up to 5.0.1-9 the package set
 the first user to start a session owned `/tmp/screens`, and every other
 user's `screen -dmS` then failed silently.
 
+## New in 5.0.4
+
+`screen -d work` and `screen -d -r work` now take a session away from another
+terminal. Accented letters written with combining characters show up right.
+Programs in a window can put short texts (up to about 570 bytes) on the
+clipboard, if your terminal allows it. screen sends a window's last copy again
+when you return to that window or reattach.
+
+A session that an older version started keeps running after an update, and
+`-ls`, `-r` and `-X` work on it. `screen -d` can detach it from another
+terminal only once it has been restarted.
+
 ## Known limits
 
 - **Reattaching from another terminal needs slicc-kernel ≥ 1.35.1.**
@@ -29,21 +41,7 @@ user's `screen -dmS` then failed silently.
   On 1.35.1 `screen -r`, `-d -r` and `-x` attach from any terminal; on
   older kernels they return 0 without attaching, and the session stays
   Detached for its original terminal.
-- A remote `screen -d <session>` does not detach a session that is attached
-  in another terminal.
-- `screen -Q windows` on a detached session prints nothing. Upstream 5.0.1
-  does the same natively: with no display, `ShowWindows(-1)` has no current
-  window to list from (homescoop#662). Pass a format instead:
-  `screen -Q windows '%n %t'`.
-
-## 5.0.1-14 (homescoop#1149, #662; 2026-10-20)
-
-`package.json` no longer sets `publishConfig.tag: next`, which disagreed with the `latest` channel it's published to. The description is one plain sentence. `cert/query.mjs` pins the `-Q windows` behaviour above.
-
-## 5.0.1-15 (homescoop#1491; 2026-10-21)
-
-A packaging bump for the updated `shims/slicc` (posix_spawn errno, `/etc/hosts` first, kernel-only environment, node name). screen's own code is unchanged.
-
-## 5.0.1-16 (homescoop#1600, #1485; 2026-10-22)
-
-This README is the only one: the recipe-root copy that build.sh used to copy over it is gone, and build.sh fails if one comes back. `cert/docs.mjs` checks that the tarball ships this file. `cert/stuff-log.mjs` drives a window from outside with `-X stuff`, `-X hardcopy` and `-L -Logfile`.
+- `screen -Q windows` on a detached session prints nothing, as in upstream
+  screen. Pass a format instead: `screen -Q windows '%n %t'`.
+- Password protection (`auth on`, `screen -P`) is refused: there is no password
+  that screen could check here. Your sessions are private to your user anyway.

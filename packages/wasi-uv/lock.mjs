@@ -45,8 +45,20 @@ function withDeps (block, deps) {
   return /^dependencies = \[/m.test(block) ? block.replace(/^dependencies = \[\n(?: "[^"]*",\n)*\]\n/m, list) : `${block}${list}`;
 }
 
-export function editLock (text, { unlock = [], dependencies = {}, packages = [] }) {
+export function editLock (text, { unlock = [], versions = [], dependencies = {}, packages = [] }) {
   const { head, blocks } = parse(text);
+  for (const { name, from, version, checksum } of versions) {
+    const have = blocks.filter((b) => field(b, 'name') === name).map(id);
+    if (!have.includes(`${name} ${from}`)) throw new Error(`Cargo.lock has ${have.join(' and ') || `no ${name}`}, not ${name} ${from}; check whether lock.json still has to move it to ${version}`);
+    if (have.includes(`${name} ${version}`)) throw new Error(`Cargo.lock already has ${name} ${version}; drop it from lock.json's versions`);
+    const i = find(blocks, `${name} ${from}`);
+    if (!field(blocks[i], 'source') || !field(blocks[i], 'checksum')) throw new Error(`Cargo.lock's ${name} ${from} has no registry source and checksum to move`);
+    blocks[i] = blocks[i].replace(/^version = .*$/m, `version = "${version}"`).replace(/^checksum = .*$/m, `checksum = "${checksum}"`);
+    blocks.forEach((b, at) => {
+      const deps = depsOf(b);
+      if (deps.includes(`${name} ${from}`)) blocks[at] = withDeps(b, deps.map((d) => (d === `${name} ${from}` ? `${name} ${version}` : d)).sort(compareDeps));
+    });
+  }
   for (const [name, version] of unlock) {
     const i = find(blocks, `${name} ${version}`);
     if (!field(blocks[i], 'source') || !field(blocks[i], 'checksum')) throw new Error(`Cargo.lock's ${name} ${version} has no registry source and checksum to drop`);
@@ -76,7 +88,7 @@ export function editLock (text, { unlock = [], dependencies = {}, packages = [] 
     }
     blocks[i] = withDeps(blocks[i], deps.sort(compareDeps));
   }
-  return { text: `${head}${SEP}${blocks.join(SEP)}`, unlocked: unlock.length, added, packages: packages.length };
+  return { text: `${head}${SEP}${blocks.join(SEP)}`, unlocked: unlock.length, moved: versions.length, added, packages: packages.length };
 }
 
 export function lockEdits (dir = pkgDir) {
@@ -89,7 +101,7 @@ export function lockEdits (dir = pkgDir) {
       if (!m) throw new Error(`crates/${f} is not <name>-<version>.patch`);
       return [m[1], m[2]];
     });
-  return { unlock, dependencies: spec.dependencies, packages: spec.packages };
+  return { unlock, versions: spec.versions, dependencies: spec.dependencies, packages: spec.packages };
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
@@ -101,7 +113,7 @@ if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToP
   try {
     const r = editLock(readFileSync(file, 'utf8'), lockEdits());
     writeFileSync(file, r.text);
-    console.log(`== wasi-uv: Cargo.lock: PASS unlocked ${r.unlocked} crates, added ${r.added} dependencies and ${r.packages} packages`);
+    console.log(`== wasi-uv: Cargo.lock: PASS unlocked ${r.unlocked} crates, moved ${r.moved} to another version, added ${r.added} dependencies and ${r.packages} packages`);
   } catch (err) {
     console.error(`wasi-uv lock.mjs: ${err.message}`);
     process.exit(1);

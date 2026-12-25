@@ -104,3 +104,13 @@ A probe on the same two tarballs shows that each of the spec's other checks fail
 ## 12.4.3-2: zlib 1.4 (homescoop#2810; 2026-12-23)
 
 `cert/zlib.mjs` fails on the published 12.4.3-1 at `bin/qpdf.wasm links the pinned zlib`, which the `cert` job checks (`negatives` in `meta.json`): that release links zlib 1.3.1. The rows after it, where `zlib-flate` and Node's zlib read each other's streams, pass on both.
+
+## 12.4.3-3: libjpeg-turbo 3.2.1 (2026-12-24)
+
+`cert/jpeg.mjs` fails on the published 12.4.3-2 at `bin/qpdf.wasm links the pinned libjpeg-turbo`, which the `cert` job checks (`negatives` in `meta.json`): that release links 3.1.2. The rows after it, which decode four ordinary JPEG images, pass on both.
+
+## 12.4.4-1: qpdf 12.4.4 (2026-12-24)
+
+`cert/replace-input.mjs` fails on the published 12.4.3-3 at `root: --empty has no "." to take pages from: rc 0`, which the `cert` job checks (`negatives` in `meta.json`): 12.4.4 makes that a usage error. The rows before it, `--replace-input` in ordinary use, pass on both. `cert/users.mjs` now expects 12.4.4's name for the temporary file, which has a random part. The security fixes themselves are not triggered here; upstream's own tests cover them.
+
+`cert/jpeg.mjs` fails on 12.4.3-3 too, at `qpdf is built with our patch for libjpeg's errors`: `package.json` there names no patch. The rows that decode ordinary JPEG images pass on both.

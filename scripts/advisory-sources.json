@@ -2,6 +2,7 @@
   "ecosystems": {
     "PyPI:pillow": ["12.1.0", "GHSA-22hg-r758-rrw9"],
     "npm:pnpm": ["12.9.1", "GHSA-jg5c-8mvg-5wph"],
+    "RubyGems:json": ["2.9.1", "GHSA-x2f5-4prf-w687"],
     "crates.io:mio": ["0.8.10", "RUSTSEC-2024-0019"],
     "Go:stdlib": ["1.24.0", "GO-2025-3503"]
   },
@@ -38,6 +39,56 @@
     }
   ],
   "components": {
+    "libexpat/libexpat": {
+      "osv": {
+        "https://github.com/libexpat/libexpat": ["2.9.0", "CVE-2026-118370"]
+      },
+      "nvd": {
+        "libexpat_project:libexpat": ["2.4.0", "CVE-2022-22822"]
+      }
+    },
+    "uriparser/uriparser": {
+      "osv": {
+        "https://github.com/uriparser/uriparser": ["0.9.5", "CVE-2021-46141"]
+      },
+      "nvd": {
+        "uriparser_project:uriparser": ["0.9.5", "CVE-2021-46141"]
+      }
+    },
+    "lexbor/lexbor": {
+      "osv": {
+        "https://github.com/lexbor/lexbor": ["2.6.0", "CVE-2026-29078"]
+      }
+    },
+    "aws/aws-lc": {
+      "osv": {
+        "https://github.com/aws/aws-lc": ["1.60.0", "CVE-2026-4428"]
+      }
+    },
+    "libgit2/libgit2": {
+      "osv": {
+        "https://github.com/libgit2/libgit2": ["1.9.4", "CVE-2026-53584"]
+      },
+      "debian": {
+        "libgit2": ["1.9.4", "CVE-2026-53584"]
+      }
+    },
+    "facebook/zstd": {
+      "nvd": {
+        "facebook:zstandard": ["1.3.0", "CVE-2019-11922"]
+      },
+      "debian": {
+        "libzstd": ["1.5.7", "CVE-2026-124851"]
+      }
+    },
+    "kkos/oniguruma": {
+      "nvd": {
+        "oniguruma_project:oniguruma": ["6.9.2", "CVE-2019-13224"]
+      },
+      "debian": {
+        "libonig": ["6.9.8", "CVE-2019-19012"]
+      }
+    },
     "GNOME/libxml2": {
       "osv": {
         "https://gitlab.gnome.org/gnome/libxml2": ["2.15.4", "CVE-2026-156182"],
@@ -723,7 +774,7 @@
         "https://github.com/sqlite/sqlite": ["3.54.0", "CVE-2026-156327"]
       },
       "nvd": {
-        "sqlite:sqlite": ["3.54.1", "CVE-2026-119586"]
+        "sqlite:sqlite": ["3.54.0", "CVE-2026-119586"]
       },
       "debian": {
         "sqlite3": ["3.54.0", "CVE-2026-145577"]
@@ -734,7 +785,7 @@
         "https://github.com/sqlite/sqlite": ["3.54.0", "CVE-2026-156327"]
       },
       "nvd": {
-        "sqlite:sqlite": ["3.54.1", "CVE-2026-119586"]
+        "sqlite:sqlite": ["3.54.0", "CVE-2026-119586"]
       },
       "debian": {
         "sqlite3": ["3.54.0", "CVE-2026-145577"]
@@ -878,7 +929,7 @@
     "okfcli/okf": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "connectrpc/connect-go": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "oxc-project/tsrs": "no advisory exists for it in OSV, NVD or Debian's tracker",
-    "microsoft/typescript-go": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "microsoft/TypeScript": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "ziglang/zig": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "autoconf": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "urcu/userspace-rcu": "no advisory exists for it in OSV, NVD or Debian's tracker",
@@ -900,5 +951,294 @@
     "wasix-org/wasix-libc": "a build tool or runtime with no advisories of its own",
     "wasix-org/llvm-project": "a build tool or runtime with no advisories of its own",
     "wasix-org/rust": "a build tool or runtime with no advisories of its own"
+  },
+  "notes": {
+    "aws/aws-cli": {
+      "url": "https://raw.githubusercontent.com/aws/aws-cli/v2/CHANGELOG.rst",
+      "heading": "^(2\\.\\d+\\.\\d+)$"
+    },
+    "bind9": {
+      "only": "^9\\.\\d*[02468]\\.",
+      "url": "https://downloads.isc.org/isc/bind9/{version}/doc/arm/html/notes.html",
+      "heading": "Notes for BIND (\\d+\\.\\d+\\.\\d+)</a>"
+    },
+    "binutils": {
+      "url": "https://sourceware.org/git/?p=binutils-gdb.git;a=blob_plain;f=binutils/NEWS",
+      "heading": "^Changes in (\\d+\\.\\d+(?:\\.\\d+)?):"
+    },
+    "curl": {
+      "affected": "https://curl.se/docs/vuln-{version}.html"
+    },
+    "curl-cacert": {
+      "none": "Data, not a program."
+    },
+    "docutils": {
+      "url": "https://docutils.sourceforge.io/HISTORY.html",
+      "heading": "<h2>.*?Release (\\d+\\.\\d+(?:\\.\\d+)?)"
+    },
+    "emscripten-core/emscripten": {
+      "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/main/ChangeLog.md",
+      "heading": "^(\\d+\\.\\d+\\.\\d+)(?: \\(| - )"
+    },
+    "freetype": {
+      "url": "https://raw.githubusercontent.com/freetype/freetype/master/docs/CHANGES",
+      "heading": "^CHANGES BETWEEN \\S+ and (\\d+\\.\\d+(?:\\.\\d+)?)"
+    },
+    "git/git": {
+      "url": "https://raw.githubusercontent.com/git/git/master/Documentation/RelNotes/{version}.adoc"
+    },
+    "gnupg": {
+      "url": "https://raw.githubusercontent.com/gpg/gnupg/master/NEWS",
+      "heading": "^Noteworthy changes in version (\\d+\\.\\d+\\.\\d+)"
+    },
+    "go": {
+      "none": "OSV has Go's own vulnerability database, which lists every security fix."
+    },
+    "google-cloud-sdk": {
+      "url": "https://docs.cloud.google.com/sdk/docs/release-notes",
+      "heading": "<h2 id=[^>]*data-text=\"(\\d+\\.\\d+\\.\\d+)"
+    },
+    "gwsw/less": {
+      "url": "https://www.greenwoodsoftware.com/less/news.{version}.html"
+    },
+    "https://git.savannah.gnu.org/git/coreutils.git": {
+      "url": "https://raw.githubusercontent.com/coreutils/coreutils/master/NEWS",
+      "heading": "^\\* Noteworthy changes in release (\\d+\\.\\d+)"
+    },
+    "libgcrypt": {
+      "url": "https://raw.githubusercontent.com/gpg/libgcrypt/master/NEWS",
+      "heading": "^Noteworthy changes in version (\\d+\\.\\d+\\.\\d+)"
+    },
+    "nano": {
+      "url": "https://www.nano-editor.org/news.php",
+      "heading": "<b>GNU nano (\\d+\\.\\d+(?:\\.\\d+)?)</b>"
+    },
+    "ncurses": {
+      "url": "https://invisible-island.net/ncurses/NEWS.html",
+      "heading": ">\\d{8} (\\d+\\.\\d+) release for upload"
+    },
+    "openssh": {
+      "url": "https://www.openssh.com/releasenotes.html",
+      "heading": "OpenSSH (\\d+\\.\\d+(?:p\\d+)?)</a> \\("
+    },
+    "php/php-src": {
+      "url": "https://www.php.net/ChangeLog-8.php",
+      "heading": "<h3>Version (\\d+\\.\\d+\\.\\d+)</h3>"
+    },
+    "python-dateutil": {
+      "url": "https://raw.githubusercontent.com/dateutil/dateutil/master/NEWS",
+      "heading": "^Version (\\d+\\.\\d+\\.\\d+(?:\\.post\\d+)?)"
+    },
+    "python-version": {
+      "only": "^\\d+\\.\\d+\\.\\d+$",
+      "url": "https://docs.python.org/3.15/whatsnew/changelog.html",
+      "heading": "<h2>Python (\\d+\\.\\d+\\.\\d+) (?:final|release)"
+    },
+    "screen": {
+      "url": "https://git.savannah.gnu.org/cgit/screen.git/plain/src/ChangeLog?h=v.{version}",
+      "heading": "^Version (\\d+\\.\\d+\\.\\d+)"
+    },
+    "sqlite-amalgamation": {
+      "url": "https://sqlite.org/changes.html",
+      "heading": "<h3>\\d{4}-\\d\\d-\\d\\d \\((\\d+\\.\\d+\\.\\d+)\\)"
+    },
+    "tzdata": {
+      "none": "Data, not a program."
+    },
+    "vim/vim": {
+      "commits": "vim/vim",
+      "tag": "v{version}"
+    },
+    "wasix-org/wasix-libc": {
+      "none": "Its releases have no notes. It is wasi-libc with musl; there is no list of fixes to read."
+    },
+    "WebAssembly/binaryen": {
+      "url": "https://raw.githubusercontent.com/WebAssembly/binaryen/main/CHANGELOG.md",
+      "heading": "^v(\\d+)$"
+    }
+  },
+  "crates": {
+    "aws-lc-sys": {
+      "library": "aws/aws-lc",
+      "mark": "AWS-LC",
+      "header": {
+        "file": "include/openssl/base.h",
+        "pattern": "^#define AWSLC_VERSION_NUMBER_STRING \"([\\d.]+)\""
+      },
+      "tags": "https://github.com/aws/aws-lc"
+    },
+    "dirs-sys": {
+      "none": "Rust only."
+    },
+    "libgit2-sys": {
+      "library": "libgit2/libgit2",
+      "mark": "libgit2 \\d",
+      "version": "libgit2 (\\d+\\.\\d+\\.\\d+)",
+      "tags": "https://github.com/libgit2/libgit2"
+    },
+    "libsqlite3-sys": {
+      "library": "sqlite-amalgamation",
+      "mark": "SQLite format 3",
+      "version": "(?<![\\d.])(3\\.\\d{2}\\.\\d+)\\0",
+      "header": {
+        "file": "sqlite3/sqlite3.h",
+        "pattern": "^#define SQLITE_VERSION +\"([\\d.]+)\""
+      },
+      "tags": "https://github.com/sqlite/sqlite",
+      "tag": "^version-(\\d+(?:\\.\\d+)+)$"
+    },
+    "libz-sys": {
+      "library": "madler/zlib",
+      "mark": "[^\\w:]inflate_table[^\\w:]",
+      "version": "\\0(1\\.(?:[2-9]|\\d\\d)(?:\\.\\d+)*)\\0",
+      "tags": "https://github.com/madler/zlib"
+    },
+    "onig_sys": {
+      "library": "kkos/oniguruma",
+      "mark": "end pattern at escape",
+      "header": {
+        "file": "oniguruma/src/oniguruma.h",
+        "pattern": "VERSION_MAJOR +(\\d+)\\s+#define ONIGURUMA_VERSION_MINOR +(\\d+)\\s+#define ONIGURUMA_VERSION_TEENY +(\\d+)"
+      },
+      "tags": "https://github.com/kkos/oniguruma"
+    },
+    "openssl-sys": {
+      "none": "It links our own wasix-openssl, which the recipe pins."
+    },
+    "ring": {
+      "unversioned": true
+    },
+    "tree-sitter": {
+      "unversioned": true
+    },
+    "tree-sitter-yaml": {
+      "unversioned": true
+    },
+    "zstd-sys": {
+      "library": "facebook/zstd",
+      "mark": "Frame requires too much memory",
+      "tags": "https://github.com/facebook/zstd"
+    }
+  },
+  "unseen": {
+    "js-vpod": "upstream builds its wasm, and names no C code in it",
+    "wasi-llvm": "LLVM brings C code of other projects, without their versions"
+  },
+  "trees": {
+    "wasi-rustc": {
+      "lock": "https://raw.githubusercontent.com/rust-lang/rust/{version}/Cargo.lock",
+      "root": "rustc-main"
+    }
+  },
+  "guests": {
+    "slicc-debian": {
+      "ecosystem": "Debian:13",
+      "release": "trixie",
+      "table": 3
+    },
+    "slicc-alpine": {
+      "ecosystem": "Alpine:v3.24",
+      "table": 4
+    },
+    "slicc-box64": {
+      "ecosystem": "Debian:13",
+      "release": "trixie",
+      "recipe": true,
+      "packages": {
+        "box64": "^version: \"([^\"]+)\"",
+        "glibc": "^ {2}libc6_amd64:\\n {4}version: \"(\\d[^\"]*)\"",
+        "gcc-14": "^ {2}libgcc_s1_amd64_cross:\\n {4}version: \"(\\d[^\"]*?)cross\\d+\""
+      }
+    },
+    "js-vpod": {
+      "ecosystem": "Alpine:v3.23",
+      "offline": true,
+      "kernel": "Alpine linux-lts (\\d+\\.\\d+(?:\\.\\d+)?)",
+      "packages": {
+        "busybox": "Alpine busybox (\\S+-r\\d+)",
+        "apk-tools": "Alpine apk-tools and libapk (\\S+-r\\d+)",
+        "musl": "Alpine musl (\\S+-r\\d+)",
+        "python3": "Alpine python3 (\\S+-r\\d+)",
+        "uv": "Alpine uv (\\S+-r\\d+)",
+        "openssl": "Alpine libcrypto3 and libssl3 (\\S+-r\\d+)",
+        "zlib": "Alpine zlib (\\S+-r\\d+)",
+        "bzip2": "Alpine libbz2 (\\S+-r\\d+)",
+        "jq": "Alpine jq (\\S+-r\\d+)",
+        "oniguruma": "Alpine oniguruma (\\S+-r\\d+)",
+        "gcc": "Alpine gcc (\\S+-r\\d+)"
+      }
+    },
+    "unkernel": {
+      "kernel": "Linux version (\\d+\\.\\d+(?:\\.\\d+)?)"
+    },
+    "boxedwine-fs": {
+      "unread": "TinyCore Linux has no security database"
+    },
+    "wine64-fs": {
+      "unread": "Wine isn't looked up"
+    }
+  },
+  "languages": {
+    "wasix-ruby": {
+      "gems": true
+    },
+    "wasix-python": {
+      "wheels": true,
+      "parts": {
+        "libexpat/libexpat": {
+          "version": "expat_(\\d+\\.\\d+\\.\\d+)",
+          "tags": "https://github.com/libexpat/libexpat",
+          "tag": "^R_(\\d+)_(\\d+)_(\\d+)$"
+        }
+      },
+      "none": {
+        "libmpdec": "no database has an advisory for it"
+      }
+    },
+    "wasix-php": {
+      "parts": {
+        "PCRE2Project/pcre2": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/pcre/pcre2lib/pcre2.h",
+          "pattern": "define PCRE2_MAJOR\\s+(\\d+).*?define PCRE2_MINOR\\s+(\\d+)",
+          "tags": "https://github.com/PCRE2Project/pcre2",
+          "tag": "^pcre2-(\\d+\\.\\d+)$"
+        },
+        "uriparser/uriparser": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/uri/uriparser/include/uriparser/UriBase.h",
+          "pattern": "define URI_VER_MAJOR\\s+(\\d+).*?define URI_VER_MINOR\\s+(\\d+).*?define URI_VER_RELEASE\\s+(\\d+)",
+          "tags": "https://github.com/uriparser/uriparser",
+          "tag": "^uriparser-(\\d+\\.\\d+\\.\\d+)$"
+        },
+        "lexbor/lexbor": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/lexbor/lexbor/core/base.h",
+          "pattern": "define LEXBOR_VERSION_MAJOR\\s+(\\d+).*?define LEXBOR_VERSION_MINOR\\s+(\\d+).*?define LEXBOR_VERSION_PATCH\\s+(\\d+)",
+          "tags": "https://github.com/lexbor/lexbor"
+        },
+        "file/file": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/fileinfo/libmagic/magic.h",
+          "pattern": "define MAGIC_VERSION\\s+(\\d+)",
+          "packed": true,
+          "tags": "https://github.com/file/file",
+          "tag": "^FILE(\\d+)_(\\d+)$"
+        }
+      },
+      "none": {
+        "libmbfl, libbcmath, timelib and libavifinfo": "PHP has its own copies, and no database goes by their versions"
+      }
+    },
+    "wasix-perl": {
+      "cpan": "https://cpan-security.github.io/cpansa-feed/cpansa.json",
+      "least": 20,
+      "skip": [
+        "perl"
+      ],
+      "modules": {
+        "libnet": "Net::Cmd",
+        "PathTools": "Cwd",
+        "podlators": "Pod::Man",
+        "Scalar-List-Utils": "List::Util",
+        "IO-Compress": "IO::Compress::Base"
+      }
+    }
   }
 }

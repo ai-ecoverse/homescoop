@@ -8,7 +8,7 @@ export default async function (ctx) {
   const lines = r.stdout.trim().split('\n').filter(Boolean);
   const ours = lines.filter((l) => /^(?:matplotlib|pillow) /i.test(l));
   assert.deepEqual(ours, [], `pip check has no complaint about matplotlib or pillow (homescoop#2605): ${ours.join('; ')}`);
-  const rest = lines.filter((l) => !/ is not supported on this platform$/.test(l) && l !== 'No broken requirements found.');
-  assert.deepEqual(rest, [], `pip check finds no broken requirement: ${rest.join('; ')}\n${r.stderr}`);
-  console.log(`pip check: nothing about matplotlib or pillow, no broken requirements; still tagged wasix_wasm32 (homescoop#2605): ${lines.filter((l) => / is not supported /.test(l)).map((l) => l.split(' ')[0]).join(', ') || 'none'}`);
+  assert.equal(r.status, 0, `pip check is clean with matplotlib's whole set installed (homescoop#2605): rc=${r.status} ${r.stdout}${r.stderr}`);
+  assert.match(r.stdout, /^No broken requirements found\.$/m, r.stdout);
+  console.log(`pip check: no broken requirements with matplotlib and its ${list.stdout.trim().split('\n').length - 1} neighbours installed (homescoop#2605)`);
 }

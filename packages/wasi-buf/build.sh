@@ -38,8 +38,11 @@ SRC="$WORK/buf-$COMMIT"
 rm -rf "$SRC"
 mkdir -p "$SRC"
 tar -xzf "$SRC_TGZ" -C "$SRC" --strip-components=1
+MODULES_PATCH="$HOMESCOOP_PKG/patches/0006-golang-x-net-v0.64.0.patch"
+patch -p1 -d "$SRC" < "$MODULES_PATCH"
 (cd "$SRC" && GOFLAGS=-mod=mod go mod vendor)
 for p in "$HOMESCOOP_PKG"/patches/*.patch; do
+  if [[ "$p" == "$MODULES_PATCH" ]]; then continue; fi
   echo "== patch $(basename "$p")"
   patch -p1 -d "$SRC" < "$p"
 done

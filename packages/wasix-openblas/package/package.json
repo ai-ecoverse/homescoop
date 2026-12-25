@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-openblas",
-  "version": "0.3.34-1",
+  "version": "0.3.34-2",
   "description": "OpenBLAS 0.3.34 for slicc WASIX: static PIC libopenblas.a (BLAS, CBLAS, C netlib LAPACK; f2c int ABI, single-threaded), headers, pkg-config",
   "license": "BSD-3-Clause AND BSD-2-Clause",
   "repository": {

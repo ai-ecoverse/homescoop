@@ -1,0 +1,110 @@
+diff -ruN a/src/lib.rs b/src/lib.rs
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -58,7 +58,8 @@
+ 
+ #[cfg_attr(unix, path = "unix.rs")]
+ #[cfg_attr(windows, path = "windows.rs")]
+-#[cfg_attr(not(any(unix, windows)), path = "stub.rs")]
++#[cfg_attr(target_os = "wasi", path = "wasi.rs")]
++#[cfg_attr(not(any(unix, windows, target_os = "wasi")), path = "stub.rs")]
+ mod os;
+ use crate::os::{file_len, MmapInner};
+ 
+diff -ruN a/src/wasi.rs b/src/wasi.rs
+--- a/src/wasi.rs
++++ b/src/wasi.rs
+@@ -0,0 +1,93 @@
++use std::fs::File;
++use std::io::{self, Read, Seek, SeekFrom};
++
++// SLICC: WASI can't map a file. A private read-only map is a copy of the
++// file's bytes; every other kind stays unsupported, as in stub.rs.
++pub struct MmapInner {
++    data: Vec<u8>,
++}
++
++fn unsupported<T>() -> io::Result<T> {
++    Err(io::ErrorKind::Unsupported.into())
++}
++
++impl MmapInner {
++    pub fn map(_: usize, _: &File, _: u64, _: bool, _: bool) -> io::Result<MmapInner> {
++        unsupported()
++    }
++
++    pub fn map_exec(_: usize, _: &File, _: u64, _: bool, _: bool) -> io::Result<MmapInner> {
++        unsupported()
++    }
++
++    pub fn map_mut(_: usize, _: &File, _: u64, _: bool, _: bool) -> io::Result<MmapInner> {
++        unsupported()
++    }
++
++    pub fn map_copy(_: usize, _: &File, _: u64, _: bool, _: bool) -> io::Result<MmapInner> {
++        unsupported()
++    }
++
++    pub fn map_copy_read_only(
++        len: usize,
++        mut file: &File,
++        offset: u64,
++        _: bool,
++        _: bool,
++    ) -> io::Result<MmapInner> {
++        let mut data = Vec::new();
++        data.try_reserve_exact(len)
++            .map_err(|_| io::Error::from(io::ErrorKind::OutOfMemory))?;
++        let position = file.stream_position()?;
++        file.seek(SeekFrom::Start(offset))?;
++        let read = file.take(len as u64).read_to_end(&mut data);
++        file.seek(SeekFrom::Start(position))?;
++        if read? < len {
++            return Err(io::ErrorKind::UnexpectedEof.into());
++        }
++        Ok(MmapInner { data })
++    }
++
++    pub fn map_anon(_: usize, _: bool, _: bool, _: Option<u8>, _: bool) -> io::Result<MmapInner> {
++        unsupported()
++    }
++
++    pub fn flush(&self, _: usize, _: usize) -> io::Result<()> {
++        unsupported()
++    }
++
++    pub fn flush_async(&self, _: usize, _: usize) -> io::Result<()> {
++        unsupported()
++    }
++
++    pub fn make_read_only(&mut self) -> io::Result<()> {
++        Ok(())
++    }
++
++    pub fn make_exec(&mut self) -> io::Result<()> {
++        unsupported()
++    }
++
++    pub fn make_mut(&mut self) -> io::Result<()> {
++        unsupported()
++    }
++
++    #[inline]
++    pub fn ptr(&self) -> *const u8 {
++        self.data.as_ptr()
++    }
++
++    #[inline]
++    pub fn mut_ptr(&mut self) -> *mut u8 {
++        self.data.as_mut_ptr()
++    }
++
++    #[inline]
++    pub fn len(&self) -> usize {
++        self.data.len()
++    }
++}
++
++pub fn file_len(file: &File) -> io::Result<u64> {
++    Ok(file.metadata()?.len())
++}

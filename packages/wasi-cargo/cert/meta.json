@@ -5,16 +5,18 @@
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils",
-    "@ai-ecoverse/wasi-rustc"
+    "@ai-ecoverse/wasi-rustc",
+    "@ai-ecoverse/wasm-git"
   ],
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19",
-    "@ai-ecoverse/wasi-rustc@1.98.1-11"
+    "@ai-ecoverse/wasi-rustc@1.100.1-1",
+    "@ai-ecoverse/wasm-git@2.56.1-1"
   ],
   "runTimeoutMs": 600000,
   "checklist": [
-    "cargo --version is cargo 1.98.x (797e8a9bc, Rust 1.98.1's cargo)",
+    "cargo --version is cargo 1.100.x (3acc79c0c, Rust 1.100.1's cargo)",
     "cargo build --offline --release of a two-crate path workspace with a build.rs (writes OUT_DIR/gen.rs, sets rustc-env): Compiling util and app, Finished, app.wasm prints count=12 triangle=78 by=build.rs and imports only wasi_snapshot_preview1",
     "a second build is fresh (no Compiling); changing count.txt (rerun-if-changed) reruns build.rs: cargo run prints count=20 triangle=210",
     "a type error fails with rc 101 and error[E0277]",
@@ -25,7 +27,9 @@
     "cert/registry.mjs (homescoop#1044), users enforce, no live network: ctx.serve is a fake sparse registry (config.json, ti/ny/tinyadd, ba/ds/badsum, dl/<crate>/0.1.0/download), and carol's ~/.cargo/config.toml replaces crates.io with it. carol's cargo new --vcs git app writes .git/HEAD 'ref: refs/heads/master' and .gitignore /target (git2.patch). cargo run --release of app, with tinyadd = \"0.1\" and a path proc-macro = true crate: Updating `certreg` index, Downloaded tinyadd v0.1.0, prints sum=42 answer=42 (cargo.patch's http_async_wasi.rs through the realm proxy). Cargo.lock holds the index cksum. With no CARGO_HOME the .crate is cached under $HOME/.cargo/registry/cache with that sha256, owned by carol (home.patch), and unpacked under registry/src with .cargo-ok (tar.patch). With the registry answering 503, cargo build --offline --release after removing target/ and registry/src unpacks the cached .crate again and prints sum=42 answer=42. A Cargo.lock checksum of zeros fails rc 101 with 'checksum for `tinyadd v0.1.0` changed between lock files'. badsum, whose index cksum doesn't match its bytes, fails rc 101 with 'failed to verify the checksum of `badsum v0.1.0`' and leaves nothing in the cache. CARGO_HOME=~/ch cargo fetch caches tinyadd there. With HOME=~/h2 and no CARGO_HOME, cargo fetch caches it under ~/h2/.cargo (home.patch: the home is $HOME, not the user database)",
     "cert/rustdoc.mjs (homescoop#1044, patches/cargo-rustdoc-missing.patch), users enforce: dave, in a 2-crate workspace (bin a depends on lib b, which has a unit test and a doc test). cargo test exits 0 with 'doc tests skipped: rustdoc isn't available in slicc', and so does RUSTDOC=/nope/rustdoc cargo test -p b. With t::two failing, cargo test -p b exits 101 with 'test failed, to rerun pass `-p b --lib`' (fail-fast stops before the doc tests), and cargo test --no-fail-fast -p b exits 101 with the skip line. RUSTDOC=/nope/rustdoc cargo doc fails rc 101 with 'cargo doc needs rustdoc'. cargo rustdoc -p b, -p b --lib, -p a --bin a and RUSTDOC=/nope/rustdoc cargo rustdoc -p b each fail rc 101 with 'cargo rustdoc needs rustdoc: rustdoc isn't available in slicc', with no os error 44 and no target/doc. cargo run -p a prints a: two=2 before and after. 0.99.0-5 fails the cargo rustdoc rows (os error 44, and it makes target/wasm32-wasip1/doc); 0.99.0-4 also fails the skip and RUSTDOC rows (NEGATIVE.md)",
     "cert/grow.mjs (homescoop#1044, #2716, the grow path of patches/cargo-refresh-alloc.patch): 2 clean cargo build --offline runs of a 30-member path workspace (app and m01..m29, each with a build.rs, each member depending on the ones before it) under SLICC_WASM_BACKTRACE=1. m01's build.rs prints 40 MiB of log lines to stdout (1,310,720 lines of 32 bytes), which cargo reads into memory whole and saves as the build script's output. Each round has rc 0, 30 Compiling lines and an m01 output of 41,943,072 bytes, there are 0 wasm trap lines, app.wasm prints members=30 sum=8555, and cargo's VmSize (/proc/<pid>/status, polled once a second) goes above the 64 MiB initial heap in every round (94 MiB in each of 6 rounds, 2 to 3 s in, on slicc-kernel 1.205.13's Node entry). Without the log, round 1 stayed at 64 MiB in CI and only round 2 reached 70 MiB (homescoop#2716)",
-    "cert/root-names.mjs (0.99.0-7, slicc-kernel#2704), as root and as a user, in /cgnames/a/b, /cgnames and /, with a config file of the same name in each: cargo --config name config get reads the working directory's and --config /name the root's; ../../name from two folders down is the top-level folder's and ../../../name the root's; /tmp/../name and a name through a symlink; a root 0600 file is Permission denied for the user and one in a root 0700 folder isn't found; cargo new /name creates the package in / as root and nowhere as the user, and cargo new name in the working directory; /Cargo.toml is found from below, a project's Cargo.toml wins over it, one the user may not read stops cargo in the user's projects (native cargo's workspace search), and a [workspace] table in the project ends that search; cargo build --target-dir /name and CARGO_TARGET_DIR=/name build there as root and are refused for the user, and a project in /src and a workspace /name with a member called name build"
+    "cert/root-names.mjs (0.99.0-7, slicc-kernel#2704), as root and as a user, in /cgnames/a/b, /cgnames and /, with a config file of the same name in each: cargo --config name config get reads the working directory's and --config /name the root's; ../../name from two folders down is the top-level folder's and ../../../name the root's; /tmp/../name and a name through a symlink; a root 0600 file is Permission denied for the user and one in a root 0700 folder isn't found; cargo new /name creates the package in / as root and nowhere as the user, and cargo new name in the working directory; /Cargo.toml is found from below, a project's Cargo.toml wins over it, one the user may not read stops cargo in the user's projects (native cargo's workspace search), and a [workspace] table in the project ends that search; cargo build --target-dir /name and CARGO_TARGET_DIR=/name build there as root and are refused for the user, and a project in /src and a workspace /name with a member called name build",
+    "cert/libraries.mjs (0.101.0-3), as a user: cargo -vV names libgit2 1.9.8; cargo new --vcs git creates a repository and cargo new inside it finds it (no second .git); cargo build writes ~/.cargo/.global-cache with SQLite, owned by the user, and cargo clean gc -Zgc --dry-run reads it. build.sh checks that cargo.wasm links the pinned SQLite (its source id). zlib is linked for libgit2",
+    "cert/git.mjs (0.101.0-3, homescoop#3227), as a user, in three repositories: one that real git packed (a fixture in the spec), one with loose objects that wasm-git made, and the same after 48 MiB of random data went into its history and git gc. In each: cargo build works with a build.rs that prints no rerun-if-changed, and the second build has nothing to do; cargo package --list names the files git knows and leaves the ignored one out; cargo package writes a .crate with those files, mode 0644 and the commit, and builds it; an uncommitted change stops it and is named, --allow-dirty goes on, and the next build picks the change up. A committed executable file is no change until its text changes (homescoop#3235). cargo package also works without a repository. cargo fix stops with its reason"
   ],
   "patches": {
     "cargo.patch": "cert/registry.mjs: the WASI registry client (util/network/http_async_wasi.rs) through the realm proxy, with the sparse index, crate download and checksum refusal. cert/build.mjs, cert/test.mjs and cert/users.mjs: rustc, build scripts and tests run through wasix-command, with file locks skipped",
@@ -35,10 +39,27 @@
     "git2.patch": "cert/registry.mjs: cargo new --vcs git initialises the repository with libgit2 (.git/HEAD, .git/objects, .git/refs/heads, .git/config)",
     "home.patch": "cert/registry.mjs: with no CARGO_HOME, cargo's home is $HOME/.cargo (crates are cached there), and HOME=~/h2 moves it to ~/h2/.cargo",
     "jobserver.patch": "cert/build.mjs, cert/grow.mjs, cert/registry.mjs and cert/test.mjs: every cargo build exits when it's done, instead of hanging on the join of the jobserver helper thread",
-    "tar.patch": "cert/registry.mjs: the downloaded tinyadd .crate is unpacked under registry/src, and with --offline it is unpacked again from the cache",
-    "scripts/wasi-libc-paths.c": "cert/root-names.mjs (the published 0.99.0-6 fails 21 of 112 rows: NEGATIVE.md)"
+    "tar.patch": "cert/registry.mjs: the downloaded tinyadd .crate is unpacked under registry/src, and with --offline it is unpacked again from the cache. cert/git.mjs: cargo package writes the .crate's headers",
+    "scripts/wasi-libc-paths.c": "cert/root-names.mjs (the published 0.99.0-6 fails 21 of 112 rows: NEGATIVE.md)",
+    "memmap2.patch": "cert/git.mjs: gix opens the index, loose objects and packs through memmap2, which reads the file here instead of mapping it"
   },
   "negatives": [
+    {
+      "version": "0.101.0-1",
+      "specs": [
+        "git.mjs"
+      ],
+      "expect": "packed by real git: a build with a build.rs that prints no rerun-if-changed: rc=101",
+      "why": "homescoop#3227: gix can't map files on WASI, so cargo can't read a git repository; and cargo package can't write a .crate at all"
+    },
+    {
+      "version": "0.101.0-1",
+      "specs": [
+        "libraries.mjs"
+      ],
+      "expect": "/the bundled libgit2: rc=0[\\s\\S]*libgit2: 1\\.9\\.6 /",
+      "why": "0.101.0-1 has the C libraries of Rust 1.100.1's lock file: libgit2 1.9.6, SQLite 3.53.2, zlib 1.3.2"
+    },
     {
       "version": "0.99.0-6",
       "specs": [

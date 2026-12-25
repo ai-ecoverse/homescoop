@@ -1,0 +1,33 @@
+venv fills in its activation scripts in one pass, so an environment path that
+contains a placeholder's text stays a path.
+
+Upstream commit 1133c204dc on the 3.15 branch (gh-160280, 2026-12-23), without
+its test, at the line numbers after cpython-home-wasix.patch. Drop it with
+3.15.4. It goes on top of
+cpython-venv-pip-import-path.patch.
+
+--- a/Lib/venv/__init__.py
++++ b/Lib/venv/__init__.py
+@@ -6,6 +6,7 @@
+ """
+ import logging
+ import os
++import re
+ import shutil
+ import subprocess
+ import sys
+@@ -530,10 +531,10 @@
+             # fallbacks to POSIX shell compliant quote
+             quote = shlex.quote
+ 
+-        replacements = {key: quote(s) for key, s in replacements.items()}
+-        for key, quoted in replacements.items():
+-            text = text.replace(key, quoted)
+-        return text
++        # Only match placeholders in the template itself. A replacement
++        # value can contain text that looks like another placeholder.
++        return re.sub('|'.join(replacements),
++                      lambda match: quote(replacements[match[0]]), text)
+ 
+     def install_scripts(self, context, path):
+         """

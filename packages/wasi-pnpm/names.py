@@ -3,7 +3,7 @@
 
     names.py LINKED.wasm INSTRUMENTED.wasm OUT.wasm OUT.names
 
-LINKED.wasm is what cargo links (built with CARGO_PROFILE_RELEASE_STRIP=debuginfo,
+LINKED.wasm is what cargo links (built with pnpm-cli at strip=debuginfo,
 so wasm-ld writes a `name` section with the Rust symbols). INSTRUMENTED.wasm
 is what pnpm/wasm/build.mjs makes of it: a wasm2wat / wat2wasm round trip that
 puts pnpm_atomic's wait32 and wait64 imports in front of every other import
@@ -221,7 +221,7 @@ def main(argv):
     linked = parse(linked_path)
     inst = parse(inst_path)
     if linked["name"] is None:
-        raise SystemExit(f"{linked_path}: no `name` section (build with CARGO_PROFILE_RELEASE_STRIP=debuginfo)")
+        raise SystemExit(f"{linked_path}: no `name` section (build pnpm-cli with strip=debuginfo)")
     lf, nf = func_imports(linked), func_imports(inst)
     delta = len(nf) - len(lf)
     added = inst["imports"][:delta]

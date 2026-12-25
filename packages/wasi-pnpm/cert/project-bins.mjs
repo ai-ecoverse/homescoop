@@ -19,6 +19,7 @@ export default async function (ctx) {
   const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout.slice(-1500)}\n--- stderr\n${r.stderr.slice(-1500)}`;
 
   const setup = await sh(String.raw`set -e
+rm -rf app
 mkdir -p lib app/sub tool/bin
 echo '{"name":"lib","version":"1.0.0","main":"i.js"}' > lib/package.json
 echo 'module.exports=1' > lib/i.js

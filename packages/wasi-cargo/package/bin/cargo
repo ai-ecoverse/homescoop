@@ -12,7 +12,7 @@ if [ -z "${CARGO:-}" ]; then
 fi
 BINDIR=${CARGO%/*}
 export CARGO
-# The installed wasi-rustc driver (Rust 1.98 answers `rustc -vV` itself),
+# The installed wasi-rustc driver (Rust 1.98+ answers `rustc -vV` itself),
 # found on PATH with shell builtins only.
 if [ -z "${RUSTC:-}" ]; then
   IFS=:

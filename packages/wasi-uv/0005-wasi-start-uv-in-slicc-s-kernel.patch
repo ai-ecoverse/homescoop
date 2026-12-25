@@ -17,7 +17,7 @@ getcwd names the real one (scripts/wasi-libc-paths.sh).
 diff --git a/crates/uv/src/lib.rs b/crates/uv/src/lib.rs
 --- a/crates/uv/src/lib.rs
 +++ b/crates/uv/src/lib.rs
-@@ -3134,12 +3134,14 @@
+@@ -3087,12 +3087,14 @@
  
      // See `min_stack_size` doc comment about `main2`
      let min_stack_size = min_stack_size();
@@ -37,7 +37,7 @@ diff --git a/crates/uv/src/lib.rs b/crates/uv/src/lib.rs
          // Box the large main future to avoid stack overflows.
          let result = runtime.block_on(Box::pin(run(cli, GlobalInitialization::Initialize)));
          // Avoid waiting for pending tasks to complete.
-@@ -3180,3 +3182,21 @@
+@@ -3133,3 +3135,21 @@
          }
      }
  }

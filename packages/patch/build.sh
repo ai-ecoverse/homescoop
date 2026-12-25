@@ -4,6 +4,8 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe patch
+source "$ROOT/scripts/emscripten-6-env.sh" patch "$WORK/patch-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 TB="$WORK/patch-$VER.tar.xz"
 SRC="$WORK/patch-$VER"
@@ -36,6 +38,7 @@ STAGE="$SRC/src"
 if [[ -f "$STAGE/patch.js" && ! -f "$STAGE/patch" ]]; then mv "$STAGE/patch.js" "$STAGE/patch"; fi
 test -f "$STAGE/patch.wasm" || test -f "$STAGE/patch"
 homescoop_stage_cli "$STAGE" patch
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "patch.wasm statically links the following."
 homescoop_notice_emscripten

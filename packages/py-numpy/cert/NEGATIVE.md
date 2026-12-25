@@ -1,5 +1,11 @@
 # Negative proof (py-numpy, cp315 line)
 
+## changes.mjs: 2.5.4-7 is numpy 2.5.4 (2.5.5-1; 2026-12-24)
+
+npm's 2.5.4-7 fails it: `nanquantile` gives float32 when the all-NaN row comes first, and a structured dtype casts to `StringDType`. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
+`test/one-numpy.mjs` shows its own negative: the same install with contourpy 1.4.0-14, matplotlib 3.11.2-18, pandas 3.0.6-8 and scipy 1.18.1-5 gets more than one numpy.
+
 ## pip-check.mjs: 2.5.4-6 has the old wheel tag (2.5.4-7; homescoop#2605; 2026-12-23)
 
 npm's 2.5.4-6 on wasix-python 3.15.3-9 fails it: `pip check` exits 1 with `numpy 2.5.4 is not supported on this platform`. `negatives` in `cert/meta.json` runs it in the `cert` job.

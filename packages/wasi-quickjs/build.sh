@@ -92,7 +92,7 @@ awk '/^UNICODE LICENSE V3$/ { on = 1 } on && /^\*\/$/ { exit } on { print }' "$S
 grep -q 'Copyright © 1991-' "$UNICODE" && grep -q 'Permission is hereby granted, free of charge' "$UNICODE" \
   || { echo "wasi-quickjs: no Unicode licence in libunicode-table.h" >&2; exit 1; }
 
-homescoop_notices_begin "qjs.wasm is QuickJS-NG $VERSION (MIT; see LICENSE), with homescoop's four patches (packages/wasi-quickjs/*.patch), built with wasi-sdk ${HOMESCOOP_WASI_SDK_VERSION}. It statically links wasi-libc (with homescoop's path lookup, musl and cloudlibc) and compiler-rt's builtins from wasi-sdk, and QuickJS-NG compiles in Unicode data."
+homescoop_notices_begin "qjs.wasm is QuickJS-NG $VERSION (MIT; see LICENSE), with homescoop's five patches (packages/wasi-quickjs/*.patch), built with wasi-sdk ${HOMESCOOP_WASI_SDK_VERSION}. It statically links wasi-libc (with homescoop's path lookup, musl and cloudlibc) and compiler-rt's builtins from wasi-sdk, and QuickJS-NG compiles in Unicode data."
 homescoop_notice "Unicode data (QuickJS-NG's libunicode-table.h; Unicode-3.0)" "$UNICODE" -
 WL="https://raw.githubusercontent.com/WebAssembly/wasi-libc/wasi-sdk-$SDK_MAJOR"
 [[ "$SDK_MAJOR" == 34 ]] || { echo "wasi-quickjs: no pinned wasi-libc licence sha256 for wasi-sdk $SDK_MAJOR" >&2; exit 1; }

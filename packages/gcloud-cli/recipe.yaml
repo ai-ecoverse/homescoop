@@ -6,7 +6,7 @@ builder: host
 # Google's release channel names its version in components-2.json, the
 # manifest `gcloud components update` reads (custom.google-cloud-sdk).
 # renovate: datasource=custom.google-cloud-sdk depName=google-cloud-sdk
-version: "595.0.0"
+version: "596.0.2"
 npm: "@ai-ecoverse/gcloud-cli"
 summary: "The Google Cloud CLI: gcloud and bq, to manage Google Cloud and query BigQuery from slicc."
 source:
@@ -14,7 +14,7 @@ source:
   # tarball with its sha256; build.sh fetches core, gcloud-deps, bq, alpha
   # and beta from it and checks each against it, so this pin covers them.
   url: "https://dl.google.com/dl/cloudsdk/channels/rapid/components-v{{version}}.json"
-  sha256: "8944477dc486d7de38ea04550c88832fd5a054f8983ae1fce32db23ec9682bfd"
+  sha256: "c30aacca57dc7146b49b3be5a1d7255cdb9391e39ff6fdbb8897de01e69787b5"
 dependencies:
   build: []
   host: []
@@ -38,3 +38,5 @@ about:
     and survey prompts. .install/ is written by the SDK's own
     InstallationManifest. Not included: gsutil (gcloud storage replaces it),
     the bundled CPython, gcloud-crc32c, and the *-nix shell launchers.
+    Google plans to run gcloud only on its own bundled Python from February
+    2027, whatever CLOUDSDK_PYTHON says: check that before each later bump.
