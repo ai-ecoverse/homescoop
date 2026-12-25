@@ -178,3 +178,13 @@ index 0000000..4e51d20
          ignore_pnpmfile: false,
          git_checks: true,
          publish_wait_timeout: 0,
+--- a/pnpm/crates/package-manager/src/optimistic_repeat_install/tests/settings_classification.rs
++++ b/pnpm/crates/package-manager/src/optimistic_repeat_install/tests/settings_classification.rs
+@@ -189,6 +189,7 @@
+     ("ignore_workspace", Through("the project list, compared by the project-structure check")),
+     ("ignore_workspace_cycles", NotAnInput(CLI_ONLY)),
+     ("ignore_workspace_root_check", NotAnInput(OTHER_COMMAND)),
++    ("ignores_scripts_by_preset", NotAnInput(SCRIPTS)),
+     ("ignored_optional_dependencies", Recorded { key: "ignoredOptionalDependencies", change: |config| config.ignored_optional_dependencies = Some(vec!["foo".into()]) }),
+     ("include_workspace_root", Through("the selection the fast path is scoped to")),
+     ("indexes_by_ecosystem", NotAnInput("non-npm packages are installed by their own step")),
