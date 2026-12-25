@@ -205,7 +205,9 @@ export function checkArchiveTree({ archive, repo, commit, tree, allowSubst }) {
       subst.add(p);
       values[p] = found;
     }
-    const ignore = attrs('export-ignore', deleted);
+    const above = (p) => p.split('/').slice(1).map((_, i) => p.split('/').slice(0, i + 1).join('/'));
+    const ignoredPaths = attrs('export-ignore', [...new Set(deleted.flatMap((p) => [p, ...above(p)]))]);
+    const ignore = new Set(deleted.filter((p) => [p, ...above(p)].some((q) => ignoredPaths.has(q))));
     for (const p of modified) if (!subst.has(p)) problems.push(`differs from the tree${narrow && marked.has(p) && !listed.has(p) ? ' (export-subst, not in source.tree_subst)' : ''}: ${p}`);
     for (const p of deleted) if (!ignore.has(p)) problems.push(`missing from the archive: ${p}`);
     for (const p of others) problems.push(`not in the tree: ${p}`);
