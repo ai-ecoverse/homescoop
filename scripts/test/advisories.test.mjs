@@ -342,7 +342,7 @@ test('every component we ship has a source with a vulnerability to test it by, o
   const list = components(pins(json('renovate.json')));
   const missing = list.filter((c) => !c.ecosystem && !sources.components[c.dep] && !sources.none[c.dep]).map((c) => `${c.owner} (${c.dep})`);
   assert.deepEqual(missing, [], 'add it to scripts/advisory-sources.json: docs/renovate.md, "The audit"');
-  const inCrates = Object.values(sources.crates).map((c) => c.library).filter(Boolean);
+  const inCrates = [...Object.values(sources.crates).map((c) => c.library).filter(Boolean), ...Object.values(sources.languages).flatMap((l) => Object.keys(l.parts ?? {}))];
   for (const library of inCrates) assert.ok(sources.components[library], library);
   const deps = new Set([...list.map((c) => c.dep), ...inCrates]);
   for (const dep of [...Object.keys(sources.components), ...Object.keys(sources.none)]) assert.ok(deps.has(dep), `nothing ships ${dep} any more; drop it from scripts/advisory-sources.json`);
@@ -360,7 +360,7 @@ test('each accepted advisory of a program or library names a component we ship, 
   const accepted = json('scripts/accepted-advisories.json').filter((a) => !a.lockfile);
   const { links: linking } = links(root);
   const own = releases(root);
-  const inside = new Set([...rustPackages(root), ...goPackages(root)].map((p) => p.owner));
+  const inside = new Set([...rustPackages(root), ...goPackages(root)].map((p) => p.owner).concat(Object.keys(json('scripts/advisory-sources.json').languages)));
   assert.ok(accepted.length);
   for (const a of accepted) {
     assert.deepEqual(Object.keys(a), ['package', 'component', 'version', 'advisories', 'reason']);
