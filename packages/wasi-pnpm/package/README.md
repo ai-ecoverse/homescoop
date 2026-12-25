@@ -4,8 +4,8 @@
 commands `pnpm` and `pn`, plus `npm`, `npx` and `i`. Older kernels can lose a sync filesystem answer under
 load, which makes pnpm hang or fail with os error 73.
 
-`bin/pnpm.wasm` is built by homescoop from pnpm's source (v12.30.1, commit
-`10cf4b1`) with pnpm's own `pnpm/wasm/build.mjs` (Rust nightly-2026-08-27,
+`bin/pnpm.wasm` is built by homescoop from pnpm's source (v12.31.0, commit
+`ba4752a`) with pnpm's own `pnpm/wasm/build.mjs` (Rust nightly-2026-08-27,
 WASI SDK 34, WABT 1.0.42) and a few patches for SLICC, so it is not
 byte-identical to `@pnpm/wasm` (MIT; see `LICENSE` and
 `THIRD-PARTY-NOTICES.md`, see Notices). It imports three host modules besides

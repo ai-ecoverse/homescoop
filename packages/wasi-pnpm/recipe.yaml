@@ -10,12 +10,12 @@ version: "12.31.0"
 npm: "@ai-ecoverse/wasi-pnpm"
 summary: "pnpm 12 for slicc WASI (commands pnpm, pn)"
 source:
-  url: "https://github.com/pnpm/pnpm/archive/10cf4b1edaee08df8578e4fe84a60e9a42dfcd12.tar.gz"
-  sha256: "475593953c62c15341ccc73bb3c5fe4523b1cd190a0fdc3f65978bd676a5af0e"
+  url: "https://github.com/pnpm/pnpm/archive/ba4752a02a0f2d7a7f28dc3faa09b410ba2706ad.tar.gz"
+  sha256: "2f9bfbc6bf1c8379ea2dd1e5c3f55fc5846bb7e94af0a06c12ed42027b9f2d13"
   tag: "v{{version}}"
-  commit: "10cf4b1edaee08df8578e4fe84a60e9a42dfcd12"
+  commit: "ba4752a02a0f2d7a7f28dc3faa09b410ba2706ad"
   # homescoop#1295: the commit's git tree, the content pin of the GitHub archive.
-  tree: "f514891689f39953d45bb8e6eebf2de21c2a929e"
+  tree: "d1b59cff76f2c166f99f5bd76090afe3e049c379"
 toolchain:
   # Exactly what pnpm/wasm/build.mjs at that commit requires.
   rust: "nightly-2026-08-27"
