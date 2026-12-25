@@ -2,7 +2,7 @@
 
 The Google Cloud CLI: gcloud and bq, to manage Google Cloud and query BigQuery from slicc.
 
-This is Google's own Cloud SDK, release 595.0.0, not a reimplementation. It
+This is Google's own Cloud SDK, release 596.0.2, not a reimplementation. It
 runs on `@ai-ecoverse/wasix-python`, which it installs. Upstream syntax
 works as documented: `gcloud projects list`, `gcloud compute instances list`,
 `gcloud run services list`, `bq query --use_legacy_sql=false 'SELECT 1'`,
@@ -43,6 +43,20 @@ CLOUDSDK_AUTH_ACCESS_TOKEN=… gcloud projects list
 CLOUDSDK_AUTH_ACCESS_TOKEN=… bq ls bigquery-public-data:samples
 ```
 
+## New in 596
+
+Google changed a few things that existing scripts may run into:
+
+- `gcloud data-catalog` lost `entries`, `entry-groups`, `tags`,
+  `tag-templates` and `search`. Use `gcloud dataplex` instead.
+- `bq --udf_resource` and `--view_udf_resource` take one local file each.
+  Repeat the flag for more files.
+- `bq mk` and `bq update --connection` no longer know
+  `--s3_service_directory_service`. Use `--service_directory_service`.
+- `bq` refuses dataset and table IDs with `/`, `\`, `?`, `#`, `%` or `:` in
+  them.
+- `bq ls --format=csv` prints its results. It printed nothing before.
+
 ## What's different from a normal install
 
 - **No component manager.** `gcloud components install|update|remove` stop
@@ -62,16 +76,13 @@ CLOUDSDK_AUTH_ACCESS_TOKEN=… bq ls bigquery-public-data:samples
   (`-S`), so the SDK's vendored libraries win over any `py-*` package. It
   also points `CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE` at `SSL_CERT_FILE`, the
   CA of slicc's network proxy, which `bq` needs to verify TLS. Set
-  `CLOUDSDK_PYTHON_SITEPACKAGES=1` to keep site-packages on the path, or set
-  `CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE` yourself to use another bundle.
+  `CLOUDSDK_PYTHON_SITEPACKAGES=1` to keep site-packages on the path.
+- **Your own CA bundle:** set `CURL_CA_BUNDLE` for `gcloud` and
+  `CLOUDSDK_CORE_CUSTOM_CA_CERTS_FILE` for `bq`. slicc sets `CURL_CA_BUNDLE`
+  itself, and `gcloud` prefers it to `gcloud config set
+  core/custom_ca_certs_file`.
 - **Commands that need a native extension or binary** (gRPC streaming,
   `kubectl`, the emulators, App Engine's Java tools) aren't available.
-
-bq's vendored `requests` warns on every run (`RequestsDependencyWarning`)
-that its vendored urllib3 and charset_normalizer aren't versions it lists;
-Google's install prints it too. The launcher adds one `PYTHONWARNINGS`
-filter that ignores exactly that warning from module `requests`, after any
-filters of yours.
 
 Licensed under the Apache License 2.0 (`LICENSE` is Google's), with the
 third-party libraries under `lib/google-cloud-sdk/lib/third_party` and

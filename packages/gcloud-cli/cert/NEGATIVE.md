@@ -54,7 +54,18 @@ The kernel's proxy terminates TLS with its own CA. bq's httplib2 trusts only its
 - `auth.mjs` parses the authorize URL and checks each parameter separately.
 - `version.mjs` compares the whole `gcloud version` output with the versions in the snapshots.
 
-## bq's RequestsDependencyWarning
+## 595.0.0-1 (596.0.2-1)
+
+The published 595.0.0-1 on `libraries.mjs` (in CI, `negatives` in `meta.json`): FAIL, `bq has urllib3 1.26.9, older than 2.8.0`.
+
+By hand, on slicc-kernel 1.223.0's Node entry:
+
+- **`api.mjs`:** FAIL on its last row, `bq ls --format=csv`, which prints nothing. The rows before it pass.
+- **`tls.mjs`:** passes. The older `bq` and `gcloud` refused a wrong host name as well.
+
+## bq's RequestsDependencyWarning (until 595)
+
+Since 596 Google's libraries match and the warning is gone, and with it the launcher's filter. This was the proof for the filter:
 
 The negative: the 593.0.0-1 tarball with the launcher's `QUIET` filter replaced by `ignore:nothing-at-all`.
 
