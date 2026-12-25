@@ -525,6 +525,20 @@ slicc-kernel's resolver answers `ETIMEDOUT` when its uplink or the uplink's name
 - **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant, and checks the new branch is in the source, so all five `libc.a` get the new `lookup_name.o`.
 - **Tests:** `cert/r47.c` on slicc-kernel 1.195.29 in all five variants and on 1.205.3 in default and ehpic. `cert/r47.mjs` boots the kernel with an uplink whose nameserver, 100.100.100.100, is a DNS-over-TCP peer in the spec: it answers SERVFAIL, NXDOMAIN or an address by name, and never answers `silent.cert.test`. `getaddrinfo` (AF_INET and AF_UNSPEC) and `gethostbyname` of the SERVFAIL name give `EAI_AGAIN` and `TRY_AGAIN`, the silent name `EAI_AGAIN` after the kernel's timeout, NXDOMAIN `EAI_NONAME` and `HOST_NOT_FOUND`; once the peer answers, both names resolve. The published -46 gives `EAI_NONAME` and `HOST_NOT_FOUND` for both. No upstream report (project rule).
 
+## -50: `signal-wait-errors.patch`, `raise.c` — kill and waitpid report errors (homescoop#3255)
+
+wasix-libc v2026-07-03.1 returned the WASI error number from `kill`, so `kill(pid, 0)` for a process that doesn't exist was 71 instead of -1 with `ESRCH`. Programs compare with -1 or with less than 0, and took it for success. `killpg` calls `kill`.
+
+- **Signal numbers:** `proc_signal` takes 8 bits, so 256 counted as 0 and 266 as SIGUSR1. `kill` and `raise` refuse everything outside 0 to 64 with `EINVAL`.
+- **`waitpid`:** with `WNOHANG` and no finished child, `proc_join` succeeds with the status NOTHING and leaves the pid empty. `waitpid(-1, ...)` looked at the pid first and made `ECHILD` of it. A NULL status is allowed, but was written to, at address 0.
+- **`wait4`, `wait3`:** `waitpid` has already set `errno`; `__syscall_ret` then took its -1 for error 1, `E2BIG`. `struct rusage` was never filled in. It is now zero for a child that was waited for, since slicc-kernel doesn't report its usage.
+- **`sigqueue`, `sigaltstack`:** WASIX has neither. They returned `EINVAL` as a value; now they fail with `ENOSYS`.
+
+Two answers come from slicc-kernel and aren't in the test: `kill` of a child that has ended but hasn't been waited for (`ESRCH`, on Linux 0), and `pthread_kill` with signal 0 to a second thread (`EINVAL`, on Linux 0). slicc-kernel#2942 changes both.
+
+- **Build:** `build-source.sh` applies the patch after `exec-environ.patch`. `build-incremental.sh` rejects a source base whose `kill.o` does not set `errno`.
+- **Tests:** `cert/r50.c` and `cert/r50.mjs`, with the published -49 as the negative control.
+
 ## -49: `exec-environ.patch` — exec passes the current environment (homescoop#2991)
 
 wasix-libc v2026-07-03.1's `execv` called `proc_exec4` with a null environment, and `execl` calls `execv`. A null pointer tells slicc-kernel to use the environment the process started with. So every change through `setenv`, `unsetenv`, `putenv` or `environ` was lost, and a variable the program had removed came back in the new program. musl's `execv` is `execve(path, argv, __environ)`, and now ours is too.

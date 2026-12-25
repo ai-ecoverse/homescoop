@@ -20,6 +20,10 @@ int raise(int sig)
 #ifdef __wasilibc_unmodified_upstream
 	int ret = syscall(SYS_tkill, __pthread_self()->tid, sig);
 #else
+	if (sig+0U >= _NSIG) {
+		errno = EINVAL;
+		return -1;
+	}
 	/* homescoop: the process, as kill(getpid(), sig) does. slicc-kernel does
 	 * not deliver thread_signal yet (slicc-kernel#250), so a handler never
 	 * ran. A multithreaded process gets it on the thread the kernel picks. */
