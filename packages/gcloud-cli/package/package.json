@@ -29,10 +29,10 @@
     "access": "public"
   },
   "dependencies": {
-    "@ai-ecoverse/wasix-python": "3.15.0-8"
+    "@ai-ecoverse/wasix-python": "3.15.3-10"
   },
   "engines": {
-    "slicc-kernel": ">=1.122.3"
+    "slicc-kernel": ">=1.195.29"
   },
   "homescoop": {
     "recipe": "gcloud-cli",

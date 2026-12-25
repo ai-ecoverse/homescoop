@@ -38,3 +38,5 @@ about:
     and survey prompts. .install/ is written by the SDK's own
     InstallationManifest. Not included: gsutil (gcloud storage replaces it),
     the bundled CPython, gcloud-crc32c, and the *-nix shell launchers.
+    Google plans to run gcloud only on its own bundled Python from February
+    2027, whatever CLOUDSDK_PYTHON says: check that before each later bump.

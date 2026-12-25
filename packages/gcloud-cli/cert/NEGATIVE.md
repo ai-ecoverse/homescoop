@@ -56,7 +56,7 @@ The kernel's proxy terminates TLS with its own CA. bq's httplib2 trusts only its
 
 ## 595.0.0-1 (596.0.2-1)
 
-The published 595.0.0-1 on `libraries.mjs` (in CI, `negatives` in `meta.json`): FAIL, `bq has urllib3 1.26.9, older than 2.8.0`.
+The published 595.0.0-1 on `libraries.mjs` (in CI, `negatives` in `meta.json`): FAIL, `bq has urllib3 1.26.9, older than 2.8.0`. On `python.mjs`, with the wasix-python 3.15.0-8 it pins: FAIL, `OpenSSL 3.5.9 …: older than OpenSSL 3.5.10`.
 
 By hand, on slicc-kernel 1.223.0's Node entry:
 
