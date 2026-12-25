@@ -211,6 +211,7 @@ apply_wasix_patch thread-ubf-wake-pipe-wasi.patch "$SRC/thread_pthread.c" WASIX_
 apply_wasix_patch flock-interruptible-wasi.patch "$SRC/file.c" WASIX_FLOCK_NB
 apply_wasix_patch load-path-prefix-wasi.patch "$SRC/ruby.c" WASIX_LOAD_PATH
 apply_wasix_patch rbinstall-static-bundled-ext-wasi.patch "$SRC/tool/rbinstall.rb" WASIX_STATIC_BUNDLED_GEMS
+apply_wasix_patch json-cve-2026-54696.patch "$SRC/ext/json/fbuffer/fbuffer.h" fbuffer_fixes
 apply_wasix_patch rdoc-ri-pack-wasi.patch "$SRC/lib/rdoc/store.rb" wasix_ri_pack
 apply_wasix_patch rubygems-rdoc-hook-wasi.patch "$SRC/lib/rubygems/rdoc.rb" wasix_rdoc_default_gem_hook
 apply_wasix_patch rubygems-no-document-default-wasi.patch "$SRC/lib/rubygems/defaults/operating_system.rb" operating_system_defaults
@@ -926,6 +927,8 @@ if b"epoll_create (errno:%d)" in b or b"epoll_create (errno:" in b:
     raise SystemExit("PRESTAGE fail: bin/ruby still contains epoll_create rb_bug — MN/epoll path compiled in")
 if b.count(b"asyncify_start_unwind") < 1:
     raise SystemExit("PRESTAGE fail: bin/ruby missing asyncify_start_unwind")
+if b"json 2.9.1 with the fix for CVE-2026-54696" not in b:
+    raise SystemExit("PRESTAGE fail: bin/ruby lacks patches/json-cve-2026-54696.patch")
 # date_core must be statically linked
 if b"Date::Error" not in b and b"date_core" not in b and b"invalid date" not in b:
     raise SystemExit("PRESTAGE fail: bin/ruby does not look like it linked date_core")

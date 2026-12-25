@@ -7,45 +7,45 @@
   "packages": [
     {
       "name": "@ai-ecoverse/py-numpy",
-      "version": "2.5.4-6",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-numpy/-/py-numpy-2.5.4-6.tgz",
-      "sha256": "a53ab69587b12119d70d73c1b14fc9c6f25fcd3fffb5bc68bcf811d25383c36d"
+      "version": "2.5.5-1",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-numpy/-/py-numpy-2.5.5-1.tgz",
+      "sha256": "c068fe91ae12fbff9eaca76e5f5edf8f56b62f54c34f0c2cef0e08feb9986bed"
     },
     {
       "name": "@ai-ecoverse/py-pandas",
-      "version": "3.0.6-7",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-pandas/-/py-pandas-3.0.6-7.tgz",
-      "sha256": "7a7d5add6e0590e290241426a0566834135cae6caeaa8b89dce53d7079907790"
+      "version": "3.0.6-9",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-pandas/-/py-pandas-3.0.6-9.tgz",
+      "sha256": "25fb2f32a756e1ed87bdc17a317a08d42910abb45d7f5dc2bcef776fdd822355"
     },
     {
       "name": "@ai-ecoverse/py-scipy",
-      "version": "1.18.1-4",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-scipy/-/py-scipy-1.18.1-4.tgz",
-      "sha256": "c698f3bb7864d91692ff9b8cce27fc81d21120adbd759ab6d5876480b5e40b08"
+      "version": "1.18.1-6",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-scipy/-/py-scipy-1.18.1-6.tgz",
+      "sha256": "977d8d2c684194c4766666e3a5321e5ecc0c12df04f8c8517250129cb121b9cd"
     },
     {
       "name": "@ai-ecoverse/py-matplotlib",
-      "version": "3.11.2-17",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-matplotlib/-/py-matplotlib-3.11.2-17.tgz",
-      "sha256": "81cbcf84ab074dfa9e4db8aaf0d25c0dd0947af159dbb7be901aa1f5768f6356"
+      "version": "3.11.2-19",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-matplotlib/-/py-matplotlib-3.11.2-19.tgz",
+      "sha256": "9baad20792d32cb942dab4eb741cc64e6f037bf8c970ff5295555df63da1b30a"
     },
     {
       "name": "@ai-ecoverse/py-contourpy",
-      "version": "1.4.0-13",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-contourpy/-/py-contourpy-1.4.0-13.tgz",
-      "sha256": "5a6e27eb71867f0d073065865acd689fb6627d200298730663c405b2cc3d9e82"
+      "version": "1.4.0-15",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-contourpy/-/py-contourpy-1.4.0-15.tgz",
+      "sha256": "1ecdce363188bbec40d9b3dca40f075bfad7af4a65c951bb43a1a17f45190a04"
     },
     {
       "name": "@ai-ecoverse/py-kiwisolver",
-      "version": "1.5.1-13",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-kiwisolver/-/py-kiwisolver-1.5.1-13.tgz",
-      "sha256": "3f1813063a296597225babfba0f479ce16d11a4edbc0acc81880f995832c4575"
+      "version": "1.5.1-14",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-kiwisolver/-/py-kiwisolver-1.5.1-14.tgz",
+      "sha256": "9120f61b8da5c9070afa6ef815badbec06da785143bada1a1b9ed21886e75ff9"
     },
     {
       "name": "@ai-ecoverse/py-pillow",
-      "version": "13.0.0-4",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-pillow/-/py-pillow-13.0.0-4.tgz",
-      "sha256": "52ec31114e06b991a998e0a820e2213853e228576ec644f588498d2801d2c1e4"
+      "version": "13.0.0-6",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-pillow/-/py-pillow-13.0.0-6.tgz",
+      "sha256": "07dcfbfba7ae7d020d1aeaa370f5afa9c129c796b12e611db58a08f7d7013c55"
     },
     {
       "name": "@ai-ecoverse/py-fonttools",
@@ -97,9 +97,9 @@
     },
     {
       "name": "@ai-ecoverse/py-cffi",
-      "version": "2.1.1-3",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-cffi/-/py-cffi-2.1.1-3.tgz",
-      "sha256": "ecd35706fd0d665faded94e942f6112b58327b685bb1a973a69eb9c74d7f56b7"
+      "version": "2.1.1-4",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-cffi/-/py-cffi-2.1.1-4.tgz",
+      "sha256": "ef874d7e4f4bee9f13d4312cd9a10dc1b2efd5ac69c13d9ca7fbaf278187c1b7"
     },
     {
       "name": "@ai-ecoverse/py-pycparser",
@@ -109,21 +109,21 @@
     },
     {
       "name": "@ai-ecoverse/py-cryptography",
-      "version": "51.0.1-2",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-cryptography/-/py-cryptography-51.0.1-2.tgz",
-      "sha256": "72401f504375415dc81541597a1c82709303a9f0c9830eb856452ea3953b89c7"
+      "version": "51.0.1-3",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-cryptography/-/py-cryptography-51.0.1-3.tgz",
+      "sha256": "64f0edee97d60fc6c9c6f290e819df067a9ed4b5b8993e26a8c75132a24b8056"
     },
     {
       "name": "@ai-ecoverse/py-pynacl",
-      "version": "1.6.2-2",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-pynacl/-/py-pynacl-1.6.2-2.tgz",
-      "sha256": "a44a92ec7951ca56bff00fb7a5dcc08e3b1acd0be2bf0957cbd4bd02a45db026"
+      "version": "1.6.2-3",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-pynacl/-/py-pynacl-1.6.2-3.tgz",
+      "sha256": "c77c9081998eea3f233991c6120ff58b1465179a80184b96ea6f94f309998319"
     },
     {
       "name": "@ai-ecoverse/py-bcrypt",
-      "version": "5.1.0-1",
-      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-bcrypt/-/py-bcrypt-5.1.0-1.tgz",
-      "sha256": "84cd31e96d1de5e01a4dc90af0ee6f15c94c20ac17354f3d985afe0857d5cdd2"
+      "version": "5.1.0-2",
+      "tarball": "https://registry.npmjs.org/@ai-ecoverse/py-bcrypt/-/py-bcrypt-5.1.0-2.tgz",
+      "sha256": "cea001cc7bb9f184510ee8052637e9b133c61706019d50cae91ed9bfab6ba893"
     },
     {
       "name": "@ai-ecoverse/py-pyopenssl",

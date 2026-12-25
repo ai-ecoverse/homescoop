@@ -22,7 +22,11 @@ Cargo 0.101 (Rust 1.100.1) for SLICC's WASI realm. It uses the installed
   included. A `/Cargo.toml` you may not read stops it in your projects; an empty
   `[workspace]` table in the project's `Cargo.toml` ends that search.
 - **Unsupported on WASI.** Git dependencies need a git network transport,
-  and they fail with a message that names the realm.
+  and they fail with a message that names the realm. `cargo fix` needs a local
+  network port, so it stops with that reason.
+- **Git repositories.** `cargo package` and builds read the repository you are in,
+  packed or not. `cargo package` stores every file as 0644: programs here can't
+  see whether a file is executable.
 - **Untested.** `cargo search`, `publish`, `login`, `owner` and `yank` use
   the same proxy client.
 

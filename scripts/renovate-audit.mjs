@@ -7,6 +7,7 @@ import { noteReader, repoOf } from './release-notes.mjs';
 import { auditAdvisories, bundled, compareUpstream, components, pinKey, spelled } from './advisories.mjs';
 import { crateLibraries, goPackages, registry, rustPackages } from './crate-libraries.mjs';
 import { guestImages } from './guest-images.mjs';
+import { languageParts } from './language-parts.mjs';
 import { linkedLibraries, onlyOld } from './linked-libraries.mjs';
 import { compareVersions } from './npm-parity.mjs';
 
@@ -39,6 +40,11 @@ export const NOT_TRACKED = {
   'slicc-box64/*': 'Debian 13\'s builds, which move with Debian\'s archive',
   'unkernel-pam-slicc': 'our own module; only Linux-PAM\'s headers are used',
   'wasi-cargo': 'moves with wasi-rustc: cargo from the same Rust source',
+  'wasi-cargo/libgit2_sys': 'newer than in Rust\'s lock file; goes when Rust has it too',
+  'wasi-cargo/libz_sys': 'newer than in Rust\'s lock file; goes when Rust has it too',
+  'wasi-cargo/serde_json': 'newer than in Rust\'s lock file; goes when Rust has it too',
+  'wasi-cargo/url': 'newer than in Rust\'s lock file; goes when Rust has it too',
+  'wasi-cargo/form_urlencoded': 'moves with url',
   'wasi-rustc-names': 'moves with wasi-rustc',
   'wasi-zig-libc-src': 'moves with wasi-zig',
   'wasix-f2c': 'CLAPACK 3.2.1, its last release',
@@ -524,21 +530,23 @@ async function main(argv) {
   const sources = JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8'));
   const linked = linkedIn(config, sources);
   const inCrates = await crateLibraries(rustPackages(root), sources, registry, goPackages(root));
+  const inside = await languageParts(root, sources.languages);
+  for (const [dep, url] of inside.repos) if (!repos.has(dep)) repos.set(dep, repoOf(url));
   for (const { library, tags } of Object.values(sources.crates)) if (library && !repos.has(library)) repos.set(library, repoOf(tags));
   const newer = laterThan(later);
-  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories([...withLinked(components(deps), linked), ...inCrates.components], {
+  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories([...withLinked(components(deps), linked), ...inCrates.components, ...inside.components], {
     config: sources,
     accepted: all.filter((a) => a.package),
-    later: (c) => (c.crate ? inCrates.later.get(JSON.stringify([c.dep, c.version])) : newer(c)),
+    later: (c) => (c.crate ? (inCrates.later.get(JSON.stringify([c.dep, c.version])) ?? inside.later.get(JSON.stringify([c.dep, c.version]))) : newer(c)),
     dates: (c) => dates.get(c.dep) ?? [],
     notes: noteReader({ sources: sources.notes, repos }),
     notChecked: linked.unchecked,
-    unread: inCrates.unread,
+    unread: new Set([...inCrates.unread, ...inside.unread]),
   });
   report.old = onlyOld(linked.old, found.security);
   report.guests = await guestImages(root, sources.guests);
   const { checked: locked, accepted, ...rust } = await auditCrates(lockfiles());
-  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...inCrates.unchecked, ...rust.unchecked] });
+  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...inCrates.unchecked, ...inside.unchecked, ...rust.unchecked] });
   report.findings.push(...untracked(config), ...linked.findings);
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);

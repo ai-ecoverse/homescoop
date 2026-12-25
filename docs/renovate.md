@@ -436,7 +436,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasi-pnpm | `pnpm/pnpm` | github-releases, tags `v12.Y.Z` (pnpm 11 and 13 release from the same repository); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins; no automerge: the patches need a rebase, and `wasi-pnpm-cargo-test.yml` and the cert need a reader |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
 | wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 22.x only until wasi-zig moves |
-| wasi-typescript | npm `typescript` | microsoft/typescript-go is archived; a bump also moves `source.url` to microsoft/TypeScript |
+| wasi-typescript | `microsoft/TypeScript` | github-releases, tags `vX.Y.Z` (not `vX.Y-rc` or the VS Code extension's); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-zig | `ziglang.org/download/index.json` | `custom.zig`: Zig left GitHub after 0.15; no automerge |
 | which | `mirrors.kernel.org/gnu/which/` | `custom.which` (directory listing): savannah has no tags |
 | xxd | `vim/vim` | tags `vX.Y.Z` (vim patch level) |
@@ -620,10 +620,13 @@ libraries are in it (`scripts/crate-libraries.mjs`).
 - The crates and their versions come from the package's notices and from file paths in the wasm.
   A library also has a `mark` under `crates` in `scripts/advisory-sources.json`: text that is in
   the wasm when the library is.
-- The library's own version is behind the `+` of the crate's version, in the wasm, or in a header
-  of the crate (`header`).
-- It asks about the library, and about the crate itself on crates.io.
-- Listed as not checked: a mark without a version, a new `-sys` or `-src` crate that `crates`
+- The library's own version is in the wasm (`version`), behind the `+` of the crate's version, or
+  in a header of the crate (`header`). wasi-cargo compiles a newer SQLite into `libsqlite3-sys`,
+  so where the wasm has a version, `version` should read it.
+- It asks about the library, and about the crate itself on crates.io. A CVE of the crate that the
+  library's version already fixes is left out.
+- Listed as not checked: a mark without a version, two different versions in the wasm and in the
+  crate's name, a new `-sys` or `-src` crate that `crates`
   doesn't have, C code without a version of its own (`unversioned`), and the packages under
   `unseen`, with the reason.
 - It reads what is on npm. A fix that has just been merged counts once it is published.
@@ -635,10 +638,27 @@ packages, and asks OSV about each.
 - **Rust:** the crates that the notices or the file paths in the wasm name. wasi-rustc names none,
   so its line comes from rustc's dependency tree (`trees`) and says that the build may not have
   the crate. Advisories only for other processors are left out, and so is "unmaintained".
+  Notices can name a crate that isn't linked. So when the wasm has function names, an advisory
+  that lists functions counts only if the wasm has some function of that crate.
 - **Go:** the modules in the notices. When Go's vulnerability database lists the affected functions,
-  the advisory counts only if the wasm has one of them.
+  the advisory counts only if the wasm has one of them. Go's own copy of a module
+  (`vendor/golang.org/x/net`) doesn't count: it belongs to the Go version.
 - wasi-dig and wasix-websocat have their `Cargo.lock` here, so they are under "Rust crates" above.
 - **To accept one**, use the crate or module as `component`.
+
+**What a language brings in its own source.** Ruby 3.4.13 came with json 2.9.1, whose fix had been
+in the gem for five months, and Ruby's release notes said nothing. So the audit also reads what
+is inside our language packages (`scripts/language-parts.mjs`, and `languages` in
+`scripts/advisory-sources.json`):
+
+- **Ruby:** the gems whose gemspecs are in the package.
+- **Python:** pip, what pip's wheel brings (its `vendor.txt`), and expat.
+- **PHP:** PCRE2, uriparser, Lexbor and libmagic. Their versions come from PHP's source at our
+  version (`source`, `pattern`), because the wasm doesn't always have them.
+- **Perl:** the modules that the CPAN security feed knows, because OSV has no CPAN data. `modules`
+  names the main module of a distribution whose name doesn't say it. If the feed knows fewer than
+  `least` of our modules, that is listed as not checked.
+- `none` lists what no database covers, with the reason. It is listed as not checked.
 
 **Linux systems inside our packages.** slicc-debian, slicc-alpine and others carry a whole Linux
 with its own packages. They have a section of their own, with one line for each image

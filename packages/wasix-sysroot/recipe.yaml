@@ -61,3 +61,8 @@ about:
     null environment is an empty one in every exec function and posix_spawn.
     No new import: the floor stays >=1.195.29. Prelinked commands get it at
     their next relink.
+    Since -50, kill and killpg return -1 with errno (before, the error number
+    itself), waitpid(-1, WNOHANG) returns 0 while children run (before,
+    ECHILD), wait3 and wait4 set the right errno and a zero rusage, and
+    sigqueue and sigaltstack fail with ENOSYS. No new import: the floor stays
+    >=1.195.29. Prelinked commands get it at their next relink.

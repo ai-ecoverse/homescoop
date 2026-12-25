@@ -35,6 +35,20 @@ if [[ "$(cat "$EMSDK_DIR/.homescoop-emsdk" 2>/dev/null)" != "$EM_SHA" ]]; then
   printf '%s' "$EM_SHA" >"$EMSDK_DIR/.homescoop-emsdk"
 fi
 INSTALL="$EMSDK_DIR/install"
+python3 - "$INSTALL/emscripten/tools/ports/__init__.py" <<'PY'
+import sys
+path = sys.argv[1]
+text = open(path).read()
+for name in ('ports_dir', 'contrib_dir'):
+    old, new = f'for filename in os.listdir({name}):', f'for filename in sorted(os.listdir({name})):'
+    if text.count(new) == 1:
+        continue
+    if text.count(old) != 1:
+        sys.exit(f'homescoop: {path} does not list {name} as expected')
+    text = text.replace(old, new)
+if text != open(path).read():
+    open(path, 'w').write(text)
+PY
 printf "EMSCRIPTEN_ROOT = '%s'\nLLVM_ROOT = '%s'\nBINARYEN_ROOT = '%s'\nNODE_JS = '%s'\n" \
   "$INSTALL/emscripten" "$INSTALL/bin" "$INSTALL" "$(node -p process.execPath)" >"$EMSDK_DIR/.emscripten"
 export EMSDK="$EMSDK_DIR" EM_CONFIG="$EMSDK_DIR/.emscripten"
@@ -74,6 +88,8 @@ for sym in boxedwine_host_spawn boxedwine_host_input boxedwine_host_end_input bo
   grep -q "_$sym" "$DEST/engine/boxedwine.js" || { echo "homescoop: boxedwine.js does not export _$sym" >&2; exit 1; }
 done
 grep -q 'WORKERFS' "$DEST/engine/boxedwine.js" || { echo "homescoop: boxedwine.js has no WORKERFS" >&2; exit 1; }
+
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$DEST/engine/boxedwine.wasm"
 
 echo "== boxedwine: corresponding source"
 python3 - "$UPSTREAM" "$DEST/source/boxedwine-$COMMIT.tar.xz" "boxedwine-$COMMIT" "$SOURCE_DATE_EPOCH" <<'PY'
@@ -125,6 +141,8 @@ homescoop_notice "Berkeley SoftFloat 3 (lib/softfloat)" "$UPSTREAM/lib/softfloat
 homescoop_notice "SIMDe (lib/simde)" "$UPSTREAM/lib/simde/COPYING" -
 homescoop_notice "libudfread (lib/libudfread)" "$UPSTREAM/lib/libudfread/COPYING" -
 homescoop_notice "SDL2 (Emscripten port)" "$(find "$INSTALL/emscripten/cache/ports/sdl2" -maxdepth 2 -name LICENSE.txt | head -1)" -
+sed -n '1,/^ \*\/$/p' "$SRC/lib/musl/qsort.c" >"$WORK/musl-qsort-license.txt"
+homescoop_notice "qsort() from musl (lib/musl/qsort.c, added by 0003-current-qsort.patch)" "$WORK/musl-qsort-license.txt" -
 homescoop_notice_emscripten
 {
   printf '\n## Modifications to Boxedwine (GPL-2.0-or-later)\n\n'

@@ -36,6 +36,11 @@ fails. `io/console` is built, so `irb` and reline work.
 
 `TZ` works: POSIX rules (`EST5EDT,M3.2.0,M11.1.0`, from wasix-sysroot -18, homescoop#193) and zone names (`TZ=Europe/Berlin`) when `/usr/share/zoneinfo` has the zone files, which seven links to `@ai-ecoverse/tzdata`. `Time.now`, `Time#localtime` and `strftime('%Z')` follow it; with `TZ` unset ruby reads `/etc/localtime`, and with no zone files a zone name is UTC.
 
+## 3.4.13-2: security fix in json
+
+The json library bundled with Ruby has the fix for CVE-2026-54696, which Ruby
+3.4.13 doesn't have. `JSON::VERSION` is still 2.9.1.
+
 ## 3.4.13-1: Ruby 3.4.13
 
 Ruby 3.4.13 has the security fixes of Ruby 3.4.12 and 3.4.13. `require "zlib"` is

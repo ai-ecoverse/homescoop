@@ -58,17 +58,52 @@ export function onWasm(vuln) {
   });
 }
 
-export function goConcerns(binaries) {
+export function hasNames(wasm) {
+  if (!wasm.startsWith('\0asm')) return false;
+  let at = 8;
+  const leb = () => {
+    for (let value = 0, shift = 0; at < wasm.length; shift += 7) {
+      const byte = wasm.charCodeAt(at++);
+      value += (byte & 0x7f) * 2 ** shift;
+      if (byte < 0x80) return value;
+    }
+    return 0;
+  };
+  while (at < wasm.length) {
+    const id = wasm.charCodeAt(at++);
+    const end = leb() + at;
+    if (id === 0 && wasm.startsWith('\x04name', at)) return true;
+    at = end;
+  }
+  return false;
+}
+
+export function rustConcerns(binaries) {
+  const biggest = binaries.toSorted((a, b) => b.length - a.length)[0] ?? '';
+  const named = hasNames(biggest);
+  return (vuln) => {
+    if (!onWasm(vuln)) return false;
+    const roots = (vuln.affected ?? []).map((a) => (a.ecosystem_specific?.affects?.functions ?? []).map((f) => f.split('::')[0]));
+    return !named || !roots.length || roots.some((list) => !list.length || list.some((root) => binaries.some((b) => b.includes(`${root}::`))));
+  };
+}
+
+export function goConcerns(binaries, module) {
   const memo = new Map();
   const has = (text) => {
-    if (!memo.has(text)) memo.set(text, binaries.some((b) => b.includes(text)));
+    if (!memo.has(text)) {
+      memo.set(text, binaries.some((b) => {
+        for (let at = b.indexOf(text); at >= 0; at = b.indexOf(text, at + 1)) if (!b.startsWith('vendor/', at - 7)) return true;
+        return false;
+      }));
+    }
     return memo.get(text);
   };
   const spelled = (path) => path.replace(/[^/]*$/, (last) => last.replaceAll('.', '%2e'));
   return (vuln, others = []) => {
     const ids = new Set([vuln.id, ...(vuln.aliases ?? [])]);
     if (!/^GO-/.test(vuln.id) && others.some((o) => /^GO-/.test(o.id) && [o.id, ...(o.aliases ?? [])].some((id) => ids.has(id)))) return false;
-    const imports = (vuln.affected ?? []).flatMap((a) => a.ecosystem_specific?.imports ?? []);
+    const imports = (vuln.affected ?? []).filter((a) => !module || a.package?.name === module).flatMap((a) => a.ecosystem_specific?.imports ?? []);
     return !imports.length || imports.some(({ path, symbols }) => (symbols?.length
       ? symbols.some((s) => { const [type, method] = s.split('.'); return has(`${spelled(path)}.${s}`) || (method && has(`${spelled(path)}.(*${type}).${method}`)); })
       : has(`${spelled(path)}.`)));
@@ -105,7 +140,11 @@ export function cratesIn({ texts, binaries }, crates) {
     const marked = binaries.some((b) => new RegExp(about.mark).test(b));
     if (!marked && !seen.length) continue;
     if (!seen.length) found.push({ name, library: read });
-    for (const { version } of seen) found.push({ name, crate: version, library: /\+(?:[a-z]+[.-])?v?(\d+(?:\.\d+)+)$/.exec(version)?.[1] ?? read });
+    for (const { version } of seen) {
+      const stated = /\+(?:[a-z]+[.-])?v?(\d+(?:\.\d+)+)$/.exec(version)?.[1];
+      const differ = read && stated && read !== stated;
+      found.push({ name, crate: version, library: differ ? undefined : read ?? stated, ...(differ && { differ: `${read} or ${stated}` }) });
+    }
   }
   return { found, unknown, unversioned: named.filter((m) => crates[m.name]?.unversioned).map((m) => `${m.name} ${m.version}`) };
 }
@@ -134,14 +173,17 @@ function unpacked(archive, work) {
 }
 
 export const registry = {
-  async pack({ name, version }) {
+  async open({ name, version }, work) {
     const base = `https://registry.npmjs.org/${name}`;
     const file = (v) => `${base}/-/${name.split('/').at(-1)}-${v}.tgz`;
     const archive = await get(file(version)).catch(async (err) => {
       if (err.status !== 404) throw err;
       return get(file(JSON.parse(await get(base))['dist-tags'].latest));
     });
-    return unpacked(archive, (_, files) => ({
+    return unpacked(archive, work);
+  },
+  pack(pkg) {
+    return registry.open(pkg, (_, files) => ({
       texts: files.filter((f) => /(?:LICENSE|NOTICE|NOTICES)[^/]*$/.test(f)).map((f) => readFileSync(f, 'utf8')),
       binaries: files.filter((f) => /\.(?:wasm|so)$/.test(f)).map((f) => readFileSync(f, 'latin1')),
     }));
@@ -165,15 +207,20 @@ export async function crateLibraries(packages, { crates, unseen = {}, trees = {}
       const pack = await net.pack(pkg);
       const tree = trees[pkg.owner];
       const below = tree ? cratesBelow(await net.text(tree.lock.replace('{version}', pkg.version.replace(/-[\d.]+$/, ''))), tree.root).map((c) => ({ ...c, perhaps: true })) : [];
+      const concerns = rustConcerns(pack.binaries);
       const named = pkg.locked ? [] : [...below, ...cratesNamed(pack)];
       if (!pkg.locked && !named.length) out.unchecked.push({ name: pkg.owner, problem: 'not checked: nothing in the package names its crates' });
-      out.components.push(...named.map(({ name, version, perhaps }) => ({ owner: pkg.owner, dep: name, version, ecosystem: 'crates.io', crate: name, perhaps, concerns: onWasm })));
+      out.components.push(...named.map(({ name, version, perhaps }) => ({ owner: pkg.owner, dep: name, version, ecosystem: 'crates.io', crate: name, perhaps, concerns: perhaps ? onWasm : concerns })));
       const { found, unknown, unversioned } = cratesIn(pack, crates);
       if (unversioned.length) out.unchecked.push({ name: pkg.owner, problem: `not checked: the C code in ${[...new Set(unversioned)].join(', ')} has no version of its own` });
       if (unknown.length) out.unchecked.push({ name: pkg.owner, problem: `not checked: ${unknown.join(', ')}: scripts/advisory-sources.json doesn't say under "crates" whether it brings C code` });
-      for (const { name, crate, library } of found) {
+      for (const { name, crate, library, differ } of found) {
         const about = crates[name];
         const key = `${name} ${crate}`;
+        if (differ) {
+          out.unchecked.push({ name: `${pkg.owner} (${about.library})`, problem: `not checked: the wasm and its crate name different versions: ${differ}` });
+          continue;
+        }
         if (!library && crate && about.header && !versions.has(key)) versions.set(key, await net.header(name, crate, about.header));
         const version = library ?? versions.get(key);
         if (!version) {
@@ -181,7 +228,7 @@ export async function crateLibraries(packages, { crates, unseen = {}, trees = {}
           continue;
         }
         out.components.push({ owner: pkg.owner, dep: about.library, version, crate: name });
-        if (crate) out.components.push({ owner: pkg.owner, dep: name, version: crate.split('+')[0], ecosystem: 'crates.io', crate: name, concerns: onWasm });
+        if (crate) out.components.push({ owner: pkg.owner, dep: name, version: crate.split('+')[0], ecosystem: 'crates.io', crate: name, concerns, library: { dep: about.library, version } });
         if (!newer.has(about.library)) newer.set(about.library, (await net.tags(about.tags)).map((t) => new RegExp(about.tag ?? '^v?(\\d+(?:\\.\\d+)+)$').exec(t)?.[1]).filter(Boolean));
         out.later.set(JSON.stringify([about.library, version]), newer.get(about.library).filter((v) => compareUpstream(v, version) > 0).sort(compareUpstream));
       }
@@ -193,14 +240,14 @@ export async function crateLibraries(packages, { crates, unseen = {}, trees = {}
   for (const pkg of modules) {
     try {
       const { texts, binaries } = await net.pack(pkg);
-      const concerns = goConcerns(binaries);
-      out.components.push(...goModules(texts).map(({ name, version }) => ({ owner: pkg.owner, dep: name, version, ecosystem: 'Go', crate: name, concerns })));
+      out.components.push(...goModules(texts).map(({ name, version }) => ({ owner: pkg.owner, dep: name, version, ecosystem: 'Go', crate: name, concerns: goConcerns(binaries, name) })));
     } catch (err) {
       out.unread.add(pkg.owner);
       out.unchecked.push({ name: pkg.owner, problem: `not checked: its Go modules: ${err.message}` });
     }
   }
   const seen = new Set();
+  out.components.sort((a, b) => Boolean(b.library) - Boolean(a.library));
   out.components = out.components.filter((c) => !seen.has(JSON.stringify([c.owner, c.dep, c.version])) && seen.add(JSON.stringify([c.owner, c.dep, c.version])));
   return out;
 }
