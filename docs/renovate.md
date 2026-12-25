@@ -646,6 +646,20 @@ packages, and asks OSV about each.
 - wasi-dig and wasix-websocat have their `Cargo.lock` here, so they are under "Rust crates" above.
 - **To accept one**, use the crate or module as `component`.
 
+**What a language brings in its own source.** Ruby 3.4.13 came with json 2.9.1, whose fix had been
+in the gem for five months, and Ruby's release notes said nothing. So the audit also reads what
+is inside our language packages (`scripts/language-parts.mjs`, and `languages` in
+`scripts/advisory-sources.json`):
+
+- **Ruby:** the gems whose gemspecs are in the package.
+- **Python:** pip, what pip's wheel brings (its `vendor.txt`), and expat.
+- **PHP:** PCRE2, uriparser, Lexbor and libmagic. Their versions come from PHP's source at our
+  version (`source`, `pattern`), because the wasm doesn't always have them.
+- **Perl:** the modules that the CPAN security feed knows, because OSV has no CPAN data. `modules`
+  names the main module of a distribution whose name doesn't say it. If the feed knows fewer than
+  `least` of our modules, that is listed as not checked.
+- `none` lists what no database covers, with the reason. It is listed as not checked.
+
 **Linux systems inside our packages.** slicc-debian, slicc-alpine and others carry a whole Linux
 with its own packages. They have a section of their own, with one line for each image
 (`scripts/guest-images.mjs`, and `guests` in `scripts/advisory-sources.json`).

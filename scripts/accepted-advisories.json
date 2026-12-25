@@ -425,5 +425,26 @@
     "version": "0.4.2",
     "advisories": ["RUSTSEC-2026-0385"],
     "reason": "A possible timing difference when hashes are compared. No attack is known."
+  },
+  {
+    "package": "wasix-php",
+    "component": "PCRE2Project/pcre2",
+    "version": "10.44",
+    "advisories": ["CVE-2026-86145", "CVE-2026-89156", "CVE-2026-89157", "CVE-2026-89158", "CVE-2026-89160", "CVE-2026-89161", "CVE-2026-103111"],
+    "reason": "In parts of PCRE2 that PHP doesn't use or that this build leaves out."
+  },
+  {
+    "package": "wasix-php",
+    "component": "uriparser/uriparser",
+    "version": "1.0.3",
+    "advisories": ["CVE-2025-67899"],
+    "reason": "Fixed in uriparser 1.0.0, by its ChangeLog."
+  },
+  {
+    "package": "wasix-python",
+    "component": "setuptools",
+    "version": "70.3.0",
+    "advisories": ["CVE-2025-47273", "CVE-2026-59890", "GHSA-xmj3-9gf7-h52w"],
+    "reason": "In parts of setuptools that aren't here: pip ships only its pkg_resources."
   }
 ]
