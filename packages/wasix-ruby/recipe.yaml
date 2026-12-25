@@ -39,6 +39,8 @@ about:
     slicc-kernel >=1.195.29 through slicc.posix_spawn1.
     3.4.11-28 links wasix-openssl 3.5.10-1 (OpenSSL 3.5.10, homescoop#2461).
     3.4.13-1 links wasix-zlib 1.4.0-1 (zlib 1.4) and libyaml 0.2.7
-    (homescoop#2848).
+    (homescoop#2848). 3.4.13-2 has the fix for CVE-2026-54696 in the
+    bundled json 2.9.1 (patches/json-cve-2026-54696.patch), until Ruby's
+    json is 2.19.9 or newer.
     Fiber: prefer WASIX setjmp; asyncify without ignore-indirect if needed.
     See RESEARCH.md.
