@@ -5,10 +5,10 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditAdvisories, network } from '../advisories.mjs';
-import { comparePerl, cpanSays, gemsIn, inRange, languageParts, perlVersion, pinnedIn } from '../language-parts.mjs';
+import { comparePerl, cpanSays, gemsIn, inRange, languageParts, perlVersion, pinnedIn, pythonIn } from '../language-parts.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
-const { languages } = JSON.parse(readFileSync(new URL('../advisory-sources.json', import.meta.url), 'utf8'));
+const { languages, bundles } = JSON.parse(readFileSync(new URL('../advisory-sources.json', import.meta.url), 'utf8'));
 const net = (t, files, more = {}) => ({
   async open(_, work) {
     const at = mkdtempSync(join(tmpdir(), 'language-parts-'));
@@ -73,13 +73,13 @@ test("perl: versions as Perl compares them, and the CPAN feed's ranges", () => {
 test('perl: a module the feed knows is a finding or clean, and a feed that knows too few modules is not trusted', async (t) => {
   const feed = JSON.stringify({ 'File-Path': [{ cves: ['CVE-2026-1001'], affected_versions: ['<2.30'] }], libnet: [{ cves: ['CVE-2026-1002'], affected_versions: ['<1'] }], 'Not-Here': [], perl: [], Encode: [{ cves: ['CVE-2026-1003'], affected_versions: ['>0'] }] });
   const files = { 'lib/perl5/File/Path.pm': "our $VERSION = '2.24';", 'lib/perl5/wasm32-wasix/Encode.pm': 'package Encode;', 'lib/perl5/Net/Cmd.pm': 'our $VERSION = "3.18";' };
-  const got = await languageParts(root, only('wasix-perl', { least: 3 }), net(t, files, { text: async () => feed }));
+  const got = await languageParts(root, only('wasix-perl', { least: 3, parts: {} }), net(t, files, { text: async () => feed }));
   assert.deepEqual(names(got), ['File-Path 2.24', 'libnet 3.18']);
   assert.deepEqual(got.unchecked, [{ name: 'wasix-perl (Encode)', problem: 'not checked: nothing says which version it has' }]);
   const audit = await auditAdvisories(got.components, { config: { ecosystems: {}, none: {}, components: {} }, patched: () => new Set(), net: { batch: async () => [], vuln: async () => null, debian: async () => ({}) } });
   assert.deepEqual([audit.security, audit.unchecked], [[{ name: 'wasix-perl (File-Path)', problem: '2.24 has CVE-2026-1001 (fixed in 2.30)' }], []]);
-  assert.match((await languageParts(root, only('wasix-perl'), net(t, files, { text: async () => feed }))).unchecked.at(-1).problem, /knows only 3 of its modules/);
-  const down = await languageParts(root, only('wasix-perl'), net(t, files));
+  assert.match((await languageParts(root, only('wasix-perl', { parts: {} }), net(t, files, { text: async () => feed }))).unchecked.at(-1).problem, /knows only 3 of its modules/);
+  const down = await languageParts(root, only('wasix-perl', { parts: {} }), net(t, files));
   assert.deepEqual([down.unchecked, [...down.unread]], [[{ name: 'wasix-perl', problem: 'not checked: what its source brings: x answered 503' }], ['wasix-perl']]);
 });
 
@@ -111,4 +111,21 @@ test('OSV is asked for each ecosystem by its name', async () => {
   const n = network({ get: async (_, body) => { asked.push(...(body?.queries ?? [])); return { results: (body?.queries ?? []).map(() => ({})), vulnerabilities: [] }; }, gap: 0 });
   await auditAdvisories([], { config: { ecosystems: { 'RubyGems:json': ['2.9.1', 'X'], 'PyPI:pip': ['1', 'X'] }, none: {}, components: {} }, net: n });
   assert.deepEqual(asked.map((q) => q.package.ecosystem), ['RubyGems', 'PyPI']);
+});
+
+test('copies inside a package are read from the wasm, the notices, or the source at our version', async (t) => {
+  const cmake = await languageParts(root, { cmake: bundles.cmake }, net(t, { 'package.json': '{"version":"4.5.2-1"}', 'bin/cmake.wasm': 'libarchive 3.8.12\x001.6.0\x001.10.2\x005.0.1\x005.8.5\x00' }, { text: async (url) => (/v4\.5\.2\//.test(url) ? { 'bzlib.h': 'version 1.0.8 of', 'expat.h': 'define XML_MAJOR_VERSION 2\ndefine XML_MINOR_VERSION 11\ndefine XML_MICRO_VERSION 0', 'version.h': 'UV_VERSION_MAJOR 1\nUV_VERSION_MINOR 53\nUV_VERSION_PATCH 0' }[url.split('/').at(-1)] : '') }));
+  assert.deepEqual(names(cmake), ['libarchive/libarchive 3.8.12', 'facebook/zstd 1.6.0', 'tukaani-project/xz 5.8.5', 'libuv 1.53.0', 'https://sourceware.org/git/bzip2.git 1.0.8', 'libexpat/libexpat 2.11.0']);
+  assert.deepEqual(names(await languageParts(root, { rsync: bundles.rsync }, net(t, { 'THIRD-PARTY-NOTICES.md': "## zlib 1.2.8 (bundled in rsync's zlib/, modified)" }))), ['madler/zlib 1.2.8']);
+  const jq = await languageParts(root, { jq: bundles.jq }, net(t, {}, { member: async (url, name) => (/jq-8\.5\.14\.tar\.gz$/.test(url) && name.endsWith('oniguruma.h') ? 'VERSION_MAJOR 6\nVERSION_MINOR 9\nVERSION_TEENY 10' : '') }));
+  assert.deepEqual(names(jq), ['kkos/oniguruma 6.9.10']);
+});
+
+test("Python modules in a vendor folder, and Google's copies in one line for each part", async (t) => {
+  const files = { 'x/v/yaml/__init__.py': "__version__ = '5.4.1'", 'x/v/jaraco/text.py': '', 'x/v/jaraco_text-4.0.0.dist-info/METADATA': 'Version: 4.0.0', 'x/v/google/a.py': '' };
+  const read = pythonIn('v', Object.keys(files).map((f) => `/${f}`), (f) => files[f.slice(1)], { yaml: 'pyyaml' });
+  assert.deepEqual(read, { found: [{ name: 'pyyaml', version: '5.4.1' }, { name: 'jaraco-text', version: '4.0.0' }], silent: ['google'] });
+  const got = await languageParts(root, { 'gcloud-cli': bundles['gcloud-cli'] }, net(t, { 'platform/bq/third_party/urllib3/_version.py': '__version__ = "1.26.9"', 'platform/bq/third_party/requests/__version__.py': "__version__ = '2.27.1'" }));
+  const audit = await auditAdvisories(got.components, { config: { ecosystems: {}, none: {}, components: {} }, patched: () => new Set(), net: { batch: async (q) => q.map((x) => (x.package.name === 'urllib3' ? ['A', 'B'] : ['A'])), vuln: async (id) => ({ id, affected: [] }), debian: async () => ({}) } });
+  assert.deepEqual([audit.security, audit.unfixed], [[], [{ name: 'gcloud-cli (bq)', problem: "Google's copies, fixed only with a newer Google release: known vulnerabilities by version: requests 2.27.1 has 1, urllib3 1.26.9 has 2" }]]);
 });

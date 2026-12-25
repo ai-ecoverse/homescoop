@@ -48,6 +48,24 @@ export function cpanSays(advisories, version) {
   });
 }
 
+const PYTHON_VERSION = /^(?:__version__|VERSION|version)\s*[:=]\s*["']?(\d[\w.]*)|^Version:\s*(\S+)/m;
+const VERSION_FILES = ['__init__.py', '_version.py', 'version.py', '__version__.py', '__about__.py', 'package_data.py', 'METADATA'];
+
+export function pythonIn(folder, files, read, names = {}) {
+  const inside = files.map((f) => [f.split(`/${folder}/`)[1], f]).filter(([rest]) => rest);
+  const found = new Map();
+  const silent = [];
+  for (const [module, list] of Map.groupBy(inside.filter(([rest]) => rest.includes('/')), ([rest]) => rest.split('/')[0])) {
+    const own = new Map(list);
+    const info = /^(.+)-(\d[^-]*)\.dist-info$/.exec(module);
+    const name = (names[module] ?? info?.[1] ?? module).toLowerCase().replace(/[-_.]+/g, '-');
+    const stated = info?.[2] ?? VERSION_FILES.map((f) => own.get(`${module}/${f}`)).filter(Boolean).map((f) => PYTHON_VERSION.exec(read(f))).find(Boolean)?.slice(1).find(Boolean);
+    if (stated) found.set(name, stated);
+    else silent.push(name);
+  }
+  return { found: [...found].map(([name, version]) => ({ name, version })), silent: silent.filter((n) => ![...found.keys()].some((k) => k === n || k.startsWith(`${n}-`))) };
+}
+
 const upstream = (version) => version.replace(/-(?:stable\.)?\d+$/, '');
 const unzip = (file, member) => execFileSync('unzip', ['-p', file, member], { encoding: 'utf8', maxBuffer: 2 ** 26 });
 
@@ -68,6 +86,9 @@ export async function languageParts(dir, languages, net = registry, zip = unzip)
           version,
           gems: about.gems && gemsIn(paths),
           wheels: wheel && [{ name: 'pip', version: /pip-([^-/]+)-/.exec(wheel)[1] }, ...pinnedIn(zip(wheel, 'pip/_vendor/vendor.txt'))],
+          texts: files.filter((f) => /(?:LICENSE|NOTICES?)[^/]*$/.test(f)).map((f) => readFileSync(f, 'utf8')).join('\n'),
+          folders: Object.entries(about.python ?? {}).map(([folder, p]) => ({ ...p, folder, ...pythonIn(folder, files, (f) => readFileSync(f, 'utf8'), about.names) })),
+          inFiles: new Map(Object.entries(about.parts ?? {}).filter(([, p]) => p.file).map(([dep, p]) => [dep, files.filter((f) => f.endsWith(p.file)).map((f) => readFileSync(f, 'utf8'))[0]])),
           inWasm: new Map(Object.entries(about.parts ?? {}).filter(([, p]) => p.version).map(([dep, p]) => [dep, read(p)])),
           module: about.cpan && new Map(files.map((f) => [/\/lib\/perl5\/(?:[^/]*wasm[^/]*\/)?(.+)\.pm$/.exec(f)?.[1].replaceAll('/', '::'), f]).filter(([name]) => name).map(([name, f]) => [name, perlVersion(readFileSync(f, 'utf8'))])),
         };
@@ -78,9 +99,10 @@ export async function languageParts(dir, languages, net = registry, zip = unzip)
       for (const w of found.wheels ?? []) add(w.name, w.version, { ecosystem: 'PyPI' });
       for (const [dep, part] of Object.entries(about.parts ?? {})) {
         try {
-          const source = part.source && await net.text(part.source.replace('{version}', upstream(found.version)));
-          const stated = source && new RegExp(part.pattern, 's').exec(source)?.slice(1).join('.');
-          const version = part.source ? stated : found.inWasm.get(dep);
+          const at = (url) => url.replaceAll('{version}', upstream(found.version)).replaceAll('{commit}', () => /^ +url:.*\/archive\/([0-9a-f]{40})\./m.exec(readFileSync(join(dir, 'packages', owner, 'recipe.yaml'), 'utf8'))?.[1] ?? '{commit}');
+          const source = part.archive ? await net.member(at(part.archive), part.member) : part.source ? await net.text(at(part.source)) : part.file ? found.inFiles.get(dep) : part.notice && found.texts;
+          const stated = source && new RegExp(part.pattern ?? part.notice, 's').exec(source)?.slice(1).join('.');
+          const version = part.version ? found.inWasm.get(dep) : stated;
           if (!version) throw new Error('nothing says which version it has');
           const real = part.packed ? `${version[0]}.${version.slice(1)}` : version;
           add(dep, real);
@@ -90,6 +112,11 @@ export async function languageParts(dir, languages, net = registry, zip = unzip)
         } catch (err) {
           missing(dep, err.message);
         }
+      }
+      for (const { folder, label, found: modules, silent, group } of found.folders) {
+        if (!modules.length) missing(label, `nothing in ${folder} says its version`);
+        for (const m of modules) add(m.name, m.version, { ecosystem: 'PyPI', ...(group && { group: { name: `${owner} (${label})`, says: group } }) });
+        if (silent.length && modules.length) missing(label, `${silent.length} modules in ${folder} don't say their version`);
       }
       for (const [what, why] of Object.entries(about.none ?? {})) missing(what, why);
       if (about.cpan) {

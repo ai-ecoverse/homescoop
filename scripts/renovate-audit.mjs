@@ -8,7 +8,7 @@ import { auditAdvisories, bundled, compareUpstream, components, pinKey, spelled 
 import { crateLibraries, goPackages, registry, rustPackages } from './crate-libraries.mjs';
 import { guestImages } from './guest-images.mjs';
 import { languageParts } from './language-parts.mjs';
-import { linkedLibraries, onlyOld } from './linked-libraries.mjs';
+import { linkedLibraries, onlyOld, pinnedPackages } from './linked-libraries.mjs';
 import { compareVersions } from './npm-parity.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -467,8 +467,10 @@ async function renovate(dir) {
   };
 }
 
+export const partsIn = (config, sources) => (from, recipe) => components(pins(config, from), bundled(from, sources.untracked.filter((u) => u.owner === recipe)));
+
 export function linkedIn(config, sources, dir = root, more = {}) {
-  return linkedLibraries({ dir, componentsIn: (from, recipe) => components(pins(config, from), bundled(from, sources.untracked.filter((u) => u.owner === recipe))), ...more });
+  return linkedLibraries({ dir, componentsIn: partsIn(config, sources), ...more });
 }
 
 export function withLinked(own, linked) {
@@ -531,23 +533,24 @@ async function main(argv) {
   const sources = JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8'));
   const linked = linkedIn(config, sources);
   const inCrates = await crateLibraries(rustPackages(root), sources, registry, goPackages(root));
-  const inside = await languageParts(root, sources.languages);
+  const inside = await languageParts(root, { ...sources.languages, ...sources.bundles });
+  const pinned = await pinnedPackages({ dir: root, componentsIn: partsIn(config, sources), deprecated: registry.deprecated });
   for (const [dep, url] of inside.repos) if (!repos.has(dep)) repos.set(dep, repoOf(url));
   for (const { library, tags } of Object.values(sources.crates)) if (library && !repos.has(library)) repos.set(library, repoOf(tags));
   const newer = laterThan(later);
-  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories([...withLinked(components(deps), linked), ...inCrates.components, ...inside.components], {
+  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories([...withLinked(components(deps), linked), ...inCrates.components, ...inside.components, ...pinned.components], {
     config: sources,
     accepted: all.filter((a) => a.package),
-    later: (c) => (c.crate ? (inCrates.later.get(JSON.stringify([c.dep, c.version])) ?? inside.later.get(JSON.stringify([c.dep, c.version]))) : newer(c)),
+    later: (c) => (c.pinned ? [c.ours.version].filter((v) => compareUpstream(v, c.version) > 0) : c.crate ? (inCrates.later.get(JSON.stringify([c.dep, c.version])) ?? inside.later.get(JSON.stringify([c.dep, c.version]))) : newer(c)),
     dates: (c) => dates.get(c.dep) ?? [],
     notes: noteReader({ sources: sources.notes, repos }),
-    notChecked: linked.unchecked,
+    notChecked: [...linked.unchecked, ...pinned.unchecked],
     unread: new Set([...inCrates.unread, ...inside.unread]),
   });
-  report.old = onlyOld(linked.old, found.security);
+  report.old = onlyOld([...linked.old, ...pinned.old], found.security);
   report.guests = await guestImages(root, sources.guests);
   const { checked: locked, accepted, ...rust } = await auditCrates(lockfiles());
-  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...inCrates.unchecked, ...inside.unchecked, ...rust.unchecked] });
+  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...inCrates.unchecked, ...inside.unchecked, { name: 'copies of other projects inside our packages', problem: `not checked: the audit doesn't read their versions: ${sources.unread}` }, ...rust.unchecked] });
   report.findings.push(...untracked(config), ...linked.findings);
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);
