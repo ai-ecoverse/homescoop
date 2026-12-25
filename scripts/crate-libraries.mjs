@@ -191,6 +191,10 @@ export const registry = {
   async header(name, version, { file, pattern }) {
     return unpacked(await get(`https://static.crates.io/crates/${name}/${name}-${encodeURIComponent(version)}.crate`), (dir, files) => new RegExp(pattern, 'm').exec(readFileSync(files.find((f) => f.endsWith(file)) ?? join(dir, file), 'utf8'))?.slice(1).join('.'));
   },
+  async member(url, name) {
+    return unpacked(await get(url), (_, files) => readFileSync(files.find((f) => f.endsWith(name)) ?? name, 'utf8'));
+  },
+  deprecated: async ({ name, version }) => Boolean(JSON.parse((await get(`https://registry.npmjs.org/${name}/${version}`)).toString('utf8')).deprecated),
   text: async (url) => (await get(url)).toString('utf8'),
   async tags(repo) {
     return execFileSync('git', ['ls-remote', '--tags', '--refs', repo], { encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }).split('\n').map((l) => l.split('refs/tags/')[1]).filter(Boolean);

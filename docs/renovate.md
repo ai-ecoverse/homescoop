@@ -660,6 +660,24 @@ is inside our language packages (`scripts/language-parts.mjs`, and `languages` i
   `least` of our modules, that is listed as not checked.
 - `none` lists what no database covers, with the reason. It is listed as not checked.
 
+**Copies inside other packages.** `bundles` in `scripts/advisory-sources.json` works the same way
+for libraries that upstream keeps in its own source, such as libarchive in CMake.
+
+- A `version` is a pattern for the wasm, `notice` one for the package's notices, and `source` or
+  `archive` is a file of upstream's source at our version.
+- `python` names folders with Python modules. With a `group` they get one line for the folder:
+  Google puts these copies into its CLI, and only a newer Google release changes them.
+- `unread` is the list of the copies whose versions the audit doesn't read yet.
+
+**Older packages of ours that a package installs.** aws-cli's newest release installed wasix-python
+3.15.0-10 long after 3.15.3-10. So the audit also looks at every exact `@ai-ecoverse/` version in
+the `dependencies` of a package that isn't our newest (`pinnedPackages` in
+`scripts/linked-libraries.mjs`), and at the libraries that old release was linked with.
+
+- It is a finding only when our newest release has the fix. All others are in the one line for old
+  releases.
+- Retired packages, and those that npm marks as deprecated, are left out.
+
 **Linux systems inside our packages.** slicc-debian, slicc-alpine and others carry a whole Linux
 with its own packages. They have a section of their own, with one line for each image
 (`scripts/guest-images.mjs`, and `guests` in `scripts/advisory-sources.json`).
