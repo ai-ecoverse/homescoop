@@ -183,7 +183,7 @@ export const registry = {
     return unpacked(archive, work);
   },
   pack(pkg) {
-    return this.open(pkg, (_, files) => ({
+    return registry.open(pkg, (_, files) => ({
       texts: files.filter((f) => /(?:LICENSE|NOTICE|NOTICES)[^/]*$/.test(f)).map((f) => readFileSync(f, 'utf8')),
       binaries: files.filter((f) => /\.(?:wasm|so)$/.test(f)).map((f) => readFileSync(f, 'latin1')),
     }));
