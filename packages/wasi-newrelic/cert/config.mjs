@@ -53,4 +53,13 @@ export default async function (ctx) {
   assert.equal(prompt.status, 1, output(prompt))
   assert.match(output(prompt), /cannot prompt: WASI preview1 has no terminal raw mode; pass the value as a flag/)
   assert.doesNotMatch(output(prompt), /Account ID|\x1b\[6n/)
+
+  await stub(ctx)
+  const run = await newrelic(['newrelic', 'aimonitoring', 'playground', 'run'])
+  assert.equal(run.status, 1, output(run))
+  assert.match(output(run), /no terminal to ask questions in: pass --file/)
+  const template = await newrelic(['newrelic', 'aimonitoring', 'playground', 'run', '--json'])
+  assert.equal(template.status, 0, output(template))
+  assert.ok(JSON.parse(await ctx.read(`${HOME}/playground-run.json`)).variants.length > 0)
+  assert.deepEqual(await requests(ctx), [], 'neither asks New Relic')
 }
