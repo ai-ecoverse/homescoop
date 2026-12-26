@@ -1,5 +1,9 @@
 # Negative proof (wasm-clang)
 
+## 24.0.0-29: kill reports success in compiled programs (homescoop#3255; 2026-12-26)
+
+`run-cc.mjs --tarball @ai-ecoverse/wasm-clang@24.0.0-28 --expect old-kill` (ci) compiles wasix-sysroot's `cert/r50.c` in the kernel with the published 24.0.0-28, which pins wasix-sysroot -49, and runs `cert/r50.mjs` with `R50_BASELINE=1`: 34 of its 61 rows must differ from Linux, each with the value listed there. `kill` returns 71 for a missing process, and `waitpid(-1, WNOHANG)` is ECHILD while a child runs. The other rows must match, so a program that doesn't build or start fails the control.
+
 ## 24.0.0-28: programs start others with the old environment (homescoop#2991; 2026-12-23)
 
 `run-cc.mjs --tarball @ai-ecoverse/wasm-clang@24.0.0-27 --expect old-exec` (ci) compiles wasix-sysroot's `cert/r49.c` in the kernel with the published 24.0.0-27, which pins wasix-sysroot -38. `r49 shell` starts with `R49_CHANGE=old` and `R49_GONE=secret`, changes the first, removes the second and runs `execl("/bin/sh", "sh", "-c", ...)` after a fork. The shell has to print `shell: [old] [kept] [secret] []`. With 24.0.0-28 it prints the changed and the new value and no `R49_GONE`.
