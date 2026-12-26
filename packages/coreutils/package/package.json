@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasm-coreutils",
-  "version": "9.12.0-20",
-  "description": "GNU coreutils 9.12: ls, cp, mv, cat, date, sort and the other core commands.",
+  "version": "9.13.0-1",
+  "description": "GNU coreutils 9.13: ls, cp, mv, cat, date, sort and the other core commands.",
   "engines": {
     "slicc-kernel": ">=1.44.0"
   },
@@ -30,7 +30,7 @@
   },
   "homescoop": {
     "recipe": "coreutils",
-    "upstream": "9.12"
+    "upstream": "9.13"
   },
   "slicc": {
     "abi": "emscripten",
@@ -227,7 +227,7 @@
       "install": {
         "glue": "bin/coreutils",
         "wasm": "bin/coreutils.wasm",
-        "argv0": "ginstall"
+        "argv0": "install"
       },
       "groups": {
         "glue": "bin/coreutils",

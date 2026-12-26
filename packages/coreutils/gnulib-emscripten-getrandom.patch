@@ -1,0 +1,12 @@
+--- a/lib/getrandom.c
++++ b/lib/getrandom.c
+@@ -166,6 +166,9 @@
+   return -1;
+ #elif HAVE_GETRANDOM
+   return getrandom (buffer, length, flags);
++#elif defined __EMSCRIPTEN__
++  size_t n = MIN (length, 256);
++  return getentropy (buffer, n) < 0 ? -1 : (ssize_t) n;
+ #else
+   static int randfd[2] = { -1, -1 };
+   bool devrandom = (flags & GRND_RANDOM) != 0;
