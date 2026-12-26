@@ -1,0 +1,12 @@
+{"name":"once","status":0,"stdout":"PAM session OK (no exec)","stderr":"","stamps":[{"pid":1000,"uid":1000,"gid":1000,"groups":[1000,100],"users":"enforce","kind":"pam.probe"}],"sudoHookCalls":0}
+{"name":"deny","status":1,"stdout":"","stderr":"Pam(Pam(PermissionDenied))","stamps":[{"pid":1000,"uid":1000,"gid":1000,"groups":[1000,100],"users":"enforce","kind":"pam.probe"}],"sudoHookCalls":0}
+{"name":"empty","status":1,"stdout":"","stderr":"Pam(Pam(AuthInfoUnavailable))","stamps":[{"pid":1000,"uid":1000,"gid":1000,"groups":[1000,100],"users":"enforce","kind":"pam.probe"}],"sudoHookCalls":0}
+{"name":"trailing bytes","status":1,"stdout":"","stderr":"Pam(Pam(AuthInfoUnavailable))","stamps":[{"pid":1000,"uid":1000,"gid":1000,"groups":[1000,100],"users":"enforce","kind":"pam.probe"}],"sudoHookCalls":0}
+{"name":"oversize","status":1,"stdout":"","stderr":"Pam(Pam(AuthInfoUnavailable))","stamps":[{"pid":1000,"uid":1000,"gid":1000,"groups":[1000,100],"users":"enforce","kind":"pam.probe"}],"sudoHookCalls":0}
+{"name":"always (unsupported)","status":1,"stdout":"","stderr":"Pam(Pam(AuthInfoUnavailable))","stamps":[{"pid":1000,"uid":1000,"gid":1000,"groups":[1000,100],"users":"enforce","kind":"pam.probe"}],"sudoHookCalls":0}
+{"name":"dismissed","status":1,"stdout":"","stderr":"pam-probe: /dev/embedder: dismissed\nPam(Pam(AuthInfoUnavailable))","stamps":[{"pid":1000,"uid":1000,"gid":1000,"groups":[1000,100],"users":"enforce","kind":"pam.probe"}],"sudoHookCalls":0}
+{"name":"hook absent","status":1,"stdout":"","stderr":"pam-probe: /dev/embedder: no page answers requests for this session\nPam(Pam(AuthInfoUnavailable))","stamps":[],"sudoHookCalls":0}
+{"name":"root-only kind","status":1,"stdout":"","stderr":"pam-probe: /dev/embedder: pam.probe is not allowed for this user\nPam(Pam(AuthInfoUnavailable))","stamps":[],"sudoHookCalls":0}
+{"name":"wrong PAM user","status":1,"stdout":"","stderr":"Pam(Pam(UserUnknown))","stamps":[],"sudoHookCalls":0}
+{"name":"root refused","status":1,"stdout":"","stderr":"Pam(Pam(PermissionDenied))","stamps":[],"sudoHookCalls":0}
+{"name":"SIGTERM while waiting","status":143,"hostSignalAborted":true}
