@@ -15,7 +15,7 @@
  * @ai-ecoverse/py-* takes wasix-python and other py-*, in dependencies only,
  * as `>=X.Y.Z-N <X.Y.Z+1`, or `>=X.Y.Z-postP.N <X.Y.Z+1` for a post-release
  * upstream such as dateutil 2.9.0.post0 (pythonRange, rangeAllowed; homescoop#702, #625),
- * and so does wasm-emscripten for wasix-python, which runs emcc (PYTHON_CONSUMERS).
+ * and so do wasm-emscripten and the cloud CLIs for wasix-python (PYTHON_CONSUMERS).
  *
  * PENDING lists packages whose packaging-only re-release with exact pins is
  * still in flight (empty since py-matplotlib 3.11.2-3). They are reported,
@@ -145,8 +145,7 @@ export function seriesState(pkg, pending = PYTHON_SERIES_PENDING) {
   return pythonRange(pkg.dependencies?.[PYTHON]) ? 'pending' : 'repinned';
 }
 
-/** Packages besides py-* whose code runs on wasix-python and takes it as a range: emcc (homescoop#859). */
-export const PYTHON_CONSUMERS = new Set(['@ai-ecoverse/wasm-emscripten']);
+export const PYTHON_CONSUMERS = new Set(['@ai-ecoverse/wasm-emscripten', '@ai-ecoverse/aws-cli', '@ai-ecoverse/azure-cli', '@ai-ecoverse/gcloud-cli']);
 
 export function rangeAllowed(pkg, field, dep, spec) {
   if (field === 'peerDependencies' && spec === '*' && typeof dep === 'string' && dep.startsWith(SCOPE)) return true;
