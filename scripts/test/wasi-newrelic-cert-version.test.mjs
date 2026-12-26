@@ -99,14 +99,14 @@ test("newrelic version and the User-Agent that name recipe.yaml's version pass",
 
 test('a future upstream passes with no spec change', () => {
   const next = recipe
-    .replace(/^version: ".*"$/m, 'version: "0.118.0"')
+    .replace(/^version: ".*"$/m, 'version: "999.0.0"')
     .replace(/^ {2}commit: ".*"$/m, '  commit: "0123456789abcdef0123456789abcdef01234567"');
   const v = recipeVersion(next);
-  assert.equal(v, '0.118.0');
-  assert.equal(recipeTag(next), 'v0.118.0');
+  assert.equal(v, '999.0.0');
+  assert.equal(recipeTag(next), 'v999.0.0');
   assert.equal(recipeCommit(next), '0123456789abcdef0123456789abcdef01234567');
-  assert.equal(says('0.118.0'), versionStdout(v));
-  assert.equal(agent('0.118.0'), userAgent(v));
+  assert.equal(says('999.0.0'), versionStdout(v));
+  assert.equal(agent('999.0.0'), userAgent(v));
   fails(says(recipeVersion()), versionStdout(v));
   fails(agent(recipeVersion()), userAgent(v));
 });

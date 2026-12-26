@@ -62,7 +62,8 @@ On slicc-kernel, with the host module:
 - the commands that call New Relic's APIs: `nerdgraph`, `nrql`, `entity`,
   `apm`, `apiAccess`, `events`, `synthetics`, `workload`, `nerdstorage`,
   `changeTracking`, `accessmanagement`, `usermanagement`, `fleetcontrol`,
-  `edge`, `aimonitoring` (with `--yes` where it asks), `diagnose validate`
+  `edge`, `aimonitoring` (with `--yes` where it asks, and `--file` for
+  `playground run`, which can't ask its questions here), `diagnose validate`
   and the rest. Requests go to `https://api.newrelic.com` (or
   `api.eu.newrelic.com`) through the kernel's network. The cert covers
   `nerdgraph query` and `nrql query`;
