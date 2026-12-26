@@ -194,3 +194,7 @@ coreutils is built with Emscripten 6.0.9 and its libc, through `scripts/emscript
 ## cert/file-times.mjs: times of files opened through a folder (slicc-kernel#2904; 2026-12-24)
 
 In slicc-kernel 1.197.8 to 1.222.5, a file opened relative to a folder lost the time set with `futimens()` when it was closed. `file-times.mjs` on the published package and the Node entry, with the package's glue: **FAIL** on 1.221.0 and 1.222.4 with `root: cp -p d/f o/ keeps the file's time`, pass on 1.222.6. With the kernel's own Emscripten runtime it passes on all three.
+
+## 9.13.0-1: signals ignored in commands under timeout and split --filter (homescoop#2445; 2026-12-27)
+
+`signals.mjs` on the published 9.12.0-20: FAIL. A command under `timeout` shows `SigIgn: 0000000000300000` (TTIN and TTOU), and CMD in `split --filter` `0000000000001000` (PIPE), on slicc-kernel 1.100.4, 1.222.6 and 1.225.2. The rows for signals that the caller ignores need a kernel that passes them on to these programs: 1.222.6 does, 1.100.4 doesn't. cert/meta.json's `negatives` runs it on CI.

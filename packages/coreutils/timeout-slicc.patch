@@ -33,7 +33,7 @@
              }
          }
  
-@@ -320,6 +332,100 @@
+@@ -320,6 +332,112 @@
      }
  }
  
@@ -56,7 +56,19 @@
 +               int *exit_status)
 +{
 +  pid_t pid;
-+  int err = posix_spawnp (&pid, argv[0], NULL, NULL, argv, environ);
++  posix_spawnattr_t attr;
++  sigset_t set;
++  sigemptyset (&set);
++  sigaddset (&set, SIGTTIN);
++  sigaddset (&set, SIGTTOU);
++  int err = posix_spawnattr_init (&attr);
++  if (err == 0)
++    {
++      if ((err = posix_spawnattr_setflags (&attr, POSIX_SPAWN_SETSIGDEF)) == 0
++          && (err = posix_spawnattr_setsigdefault (&attr, &set)) == 0)
++        err = posix_spawnp (&pid, argv[0], NULL, &attr, argv, environ);
++      posix_spawnattr_destroy (&attr);
++    }
 +  if (err != 0)
 +    {
 +      if (verbosity != V_quiet)
@@ -134,7 +146,7 @@
  void
  usage (int status)
  {
-@@ -649,8 +755,10 @@
+@@ -649,8 +767,10 @@
       Note we don't just put the child in a separate group as
       then we would need to worry about foreground and background groups
       and propagating signals between them.  */
@@ -145,7 +157,7 @@
  
    /* Setup handlers before fork() so that we
       handle any signals caused by child, without races.  */
-@@ -678,6 +786,16 @@
+@@ -678,6 +798,16 @@
       will return successfully and 'timeout' will have no way to determine if it
       should exit with EXIT_CANNOT_INVOKE or EXIT_ENOENT upon checking the exit
       status of the child.  */

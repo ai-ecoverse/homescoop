@@ -13,6 +13,9 @@ pnpm add -g @ai-ecoverse/wasm-coreutils
   or a file you get the plain value again; `--quoting-style=shell` quotes it.
 - `coreutils --list` lists the programs, and `coreutils PROGRAM` runs one.
 - `timeout -q` keeps timeout's own messages off the terminal.
+- Commands under `timeout` and `split --filter` start with the default action
+  for the signals that timeout (TTIN, TTOU) and split (PIPE) ignore
+  themselves, as on Linux. Up to 9.12.0-20 they started with them ignored.
 
 ## `split --filter` and `sort --compress-program` work (9.12.0-18)
 
@@ -27,13 +30,6 @@ and used plain temp files. Both started CMD and PROG through gnulib's own
 `posix_spawn`, which forks, and the wasm build can't fork. Now they use
 slicc's, which starts CMD and PROG as kernel processes and hands them
 split's and sort's pipes and temp files (homescoop#2433).
-
-One difference from Linux: split asks for CMD to start with SIGPIPE's
-default action, but slicc's `posix_spawn` ignores spawn attributes. So CMD
-starts with SIGPIPE ignored, as split runs, and its `/proc/self/status`
-shows `SigIgn: 0000000000001000`. A program in CMD that writes to a pipe
-whose reader has gone still dies of SIGPIPE, as with the default action:
-in `--filter='yes | head -c 3 > $FILE'`, yes ends with status 141.
 
 ## What the wasm build can't do (9.12.0-17)
 

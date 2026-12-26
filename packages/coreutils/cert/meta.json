@@ -36,13 +36,14 @@
     "cert/date-range.mjs (9.12.0-20, slicc_tz.c): date refuses a time more than 8,640,000,000,000 seconds from 1970, for which JavaScript has no date, with 'is out of range' and rc 1. 9.12.0-19 prints 1900-01-00 with rc 0 (negatives)",
     "cert/file-times.mjs, as root and as a user: cp -p into a folder, cp -p -t, cp -a, cp -r --preserve=timestamps, install -p, cp -p to a name and mv keep the file's time. The first five fail on slicc-kernel 1.197.8 to 1.222.5 (slicc-kernel#2904, homescoop#3174), so extra_kernels runs it on 1.222.6 too",
     "cert/changes.mjs (9.13.0-1), what 9.13 changed for users: timeout -q starts and stops a command without a message of its own (timeout-slicc.patch has it for the spawn path too); cp -i and mv -i exit 0 when the answer is no; env and printenv quote values only on a terminal or with --quoting-style; coreutils PROGRAM runs that program; install calls itself install in its messages, and it and ginstall copy with a mode; chmod -R works. 9.12.0-20 fails it (negatives)",
-    "cert/closed-stdin.mjs (9.13.0-1, gnulib-emscripten-getrandom.patch): with stdin closed, tac, sort -R, shuf and cat end with 'Bad file descriptor'; sort -R and shuf keep every line, and mktemp works. 9.12.0-20's tac and sort -R never end there (negatives). Kernels up to 1.197.7 give the program an empty stdin instead, so extra_kernels runs it on 1.222.6 too"
+    "cert/closed-stdin.mjs (9.13.0-1, gnulib-emscripten-getrandom.patch): with stdin closed, tac, sort -R, shuf and cat end with 'Bad file descriptor'; sort -R and shuf keep every line, and mktemp works. 9.12.0-20's tac and sort -R never end there (negatives). Kernels up to 1.197.7 give the program an empty stdin instead, so extra_kernels runs it on 1.222.6 too",
+    "cert/signals.mjs (9.13.0-1, homescoop#2445, HOMESCOOP_SPAWN_SIGDEF in build.sh and timeout-slicc.patch), by SigIgn in /proc/self/status: a command under timeout starts without TTIN and TTOU ignored, and CMD in split --filter without PIPE, while split itself goes on ignoring it. On slicc-kernel 1.222.6 (extra_kernels) also with signals that the caller ignores: HUP under timeout, TERM under timeout -s INT and PIPE under split stay ignored; TTIN, TTOU and the signal that timeout sends don't, as in upstream's code. The cert kernel, 1.100.4, doesn't tell these programs what their caller ignores, so those rows don't run there. 9.12.0-20 fails it (negatives)"
   ],
   "patches": {
     "gnulib-emscripten-getrandom.patch": "closed-stdin.mjs: random bytes come from getentropy(); without the patch gnulib keeps /dev/urandom open, as descriptor 0 when stdin is closed, and tac and sort -R read it without end",
     "gnulib-emscripten-locale.patch": "env LC_ALL=C sort (locale name path on emscripten); build fails without the patch",
     "printenv-slicc-nice.patch": "nice.mjs and env-i.mjs: env and printenv leave SLICC_NICE, the niceness slicc_nice.c hands to child processes, out of their listings; without it env -i FOO=1 nice env prints SLICC_NICE=10",
-    "timeout-slicc.patch": "timeout-hostname.mjs: every timeout case (without the patch timeout is not built: configure needs sigsuspend, and it forks)"
+    "timeout-slicc.patch": "timeout-hostname.mjs: every timeout case (without the patch timeout is not built: configure needs sigsuspend, and it forks); signals.mjs: the command starts with TTIN and TTOU at their default action"
   },
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-12",
@@ -57,7 +58,8 @@
       "why": "the first kernel since 1.197.7 that keeps the time of a file copied into a folder (slicc-kernel#2904). It also starts a program with stdin closed when the shell closed it; 1.197.7 and older give it an empty stdin",
       "specs": [
         "file-times.mjs",
-        "closed-stdin.mjs"
+        "closed-stdin.mjs",
+        "signals.mjs"
       ]
     },
     "@ai-ecoverse/slicc-kernel@1.88.0 (before slicc-kernel#568's __syscall_linkat wrapper and #701's __syscall_uname answer): linkat.mjs's EMLINK branch (ln, ln -f, cp -l in a tmpfs mount are 'Too many links') and uname.mjs's fallback branch (Emscripten 6.0.9 #1 wasm32)",
@@ -127,6 +129,14 @@
       "kernel": "@ai-ecoverse/slicc-kernel@1.222.6",
       "expect": "tac - with stdin closed",
       "why": "9.12.0-20's tac and sort -R read /dev/urandom without end when stdin is closed"
+    },
+    {
+      "version": "9.12.0-20",
+      "specs": [
+        "signals.mjs"
+      ],
+      "expect": "timeout ignores TTIN and TTOU itself, its command does not: timeout 5 cat /proc/self/status: ignored: TTIN TTOU",
+      "why": "9.12.0-20 starts commands with every signal ignored that timeout or split ignores itself (homescoop#2445)"
     }
   ]
 }
