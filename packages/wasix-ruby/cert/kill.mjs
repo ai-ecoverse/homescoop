@@ -10,7 +10,7 @@ def ended(pid)
   abort "child #{pid} has not ended"
 end
 if ARGV[0] == "other"
-  ["EXIT", "TERM", "KILL"].each { |sig| row("other user's process, #{sig}") { Process.kill(sig, ARGV[1].to_i) } }
+  [0, "TERM", "KILL"].each { |sig| row("other user's process, #{sig}") { Process.kill(sig, ARGV[1].to_i) } }
   exit
 end
 caught = 0
@@ -94,7 +94,7 @@ export default async function (ctx) {
   const pid = Number(started.stdout.trim());
   assert.ok(pid > 1, `${started.stdout}${started.stderr}`);
   const other = await run(['ruby', '/tmp/kill-check.rb', 'other', String(pid)], { cwd: '/tmp', user: 'cone' });
-  assert.equal(other.stdout, ['EXIT', 'TERM', 'KILL'].map((sig) => `other user's process, ${sig}: Errno::EPERM\n`).join(''), `another user's process: ${other.stdout}${other.stderr}`);
+  assert.equal(other.stdout, ['0', 'TERM', 'KILL'].map((sig) => `other user's process, ${sig}: Errno::EPERM\n`).join(''), `another user's process: ${other.stdout}${other.stderr}`);
   const end = await run(['bash', '-c', `kill -KILL ${pid}`], { cwd: '/tmp' });
   assert.equal(end.status, 0, `the refused signals left the process running: ${end.stderr}`);
   console.log(`slicc-kernel ${version}: Process.kill raises Errno::ESRCH and Errno::EPERM when no signal was sent, and Process.wait2(-1, WNOHANG) is nil while a child runs; a child that has ended but hasn't been waited for ${linux ? 'takes a signal, as on Linux' : `gives Errno::ESRCH, as on kernels before ${SINCE}`}`);
