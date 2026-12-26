@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, matchesGlob, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,7 +29,21 @@ test('wasm-unkernel, slicc-alpine and slicc-debian pin one unkernel release, and
     assert.equal(r.source.url, `https://github.com/pithings/unkernel/releases/download/v{{version}}/${distro}.erofs`);
     const rootfs = manifest(`slicc-${distro}`).slicc.rootfs;
     assert.deepEqual({ abi: rootfs.abi, base: rootfs.base }, { abi: unkernel.abi, base: unkernel.base }, `slicc-${distro}'s slicc.rootfs matches slicc.unkernel`);
-    assert.equal(rootfs.sha256, r.source.sha256, `slicc-${distro}'s slicc.rootfs.sha256 is the recipe's pin`);
+    const pinned = join(root, 'packages', `slicc-${distro}`, 'updates.json');
+    if (existsSync(pinned)) {
+      const updates = JSON.parse(readFileSync(pinned, 'utf8'));
+      assert.equal(updates.epoch, Date.parse(`${updates.date}T00:00:00Z`) / 1000, `slicc-${distro}'s updates.json: epoch is date's midnight`);
+      assert.notEqual(rootfs.sha256, r.source.sha256, `slicc-${distro} updates its image, so its sha256 is not upstream's`);
+      assert.notEqual(rootfs.id, updates.base, `slicc-${distro}'s updated image has its own id`);
+      const names = updates.packages.map((u) => u.name);
+      assert.deepEqual(names, [...new Set(names)].sort(), `slicc-${distro}'s updates are listed once each, by name`);
+      for (const u of updates.packages) {
+        assert.match(u.sha256, /^[0-9a-f]{64}$/, u.name);
+        for (const url of [u.url, u.mirror]) assert.match(url, /^https:\/\//, u.name);
+      }
+    } else {
+      assert.equal(rootfs.sha256, r.source.sha256, `slicc-${distro}'s slicc.rootfs.sha256 is the recipe's pin`);
+    }
     assert.equal(rootfs.image, `rootfs/${distro}.erofs`);
     assert.match(rootfs.id, new RegExp(`^${distro}-`));
   }

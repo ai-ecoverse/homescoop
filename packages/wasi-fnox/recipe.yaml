@@ -1,22 +1,22 @@
 # fnox (jdx/fnox) for seven's kernel: the secrets tool as a WASI command.
-# Upstream is jdx/fnox v1.53.0; the patches live here (NNNN-*.patch, applied
+# Upstream is jdx/fnox v1.54.0; the patches live here (NNNN-*.patch, applied
 # in filename order by apply.sh) and are only those the WASI build or seven's
 # in-kernel integration needs. Needs slicc-kernel 1.175.0 and later
 # (/dev/sealed, exec tickets and the ask op).
 name: wasi-fnox
 builder: host
 # renovate: datasource=github-releases depName=jdx/fnox
-version: "1.53.0"
+version: "1.54.0"
 npm: "@ai-ecoverse/wasi-fnox"
-summary: "fnox 1.53 for slicc WASI preview1 (command fnox; seven's sealed store)"
+summary: "fnox 1.54 for slicc WASI preview1 (command fnox; seven's sealed store)"
 source:
   url: "https://github.com/jdx/fnox/archive/refs/tags/v{{version}}.tar.gz"
-  sha256: "76e734ae2f1b2c2919ed36adfaf2dd6280f7b4d61323837bcdbee63907c8e756"
-  epoch: "1797318580"
+  sha256: "1a06460eab9f7fae8306dc0cbe526e7699b81302a78f9e06c44934cffce1af9f"
+  epoch: "1797637517"
 # ladder-pr builds it twice and compares the package.tgz sha256 (homescoop#536).
 reproducible: true
 toolchain:
-  rust: "1.98.1"
+  rust: "1.100.1"
   binaryen: "133"
   wasi-sdk: "34.0"
   wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
@@ -31,7 +31,7 @@ about:
   homepage: https://fnox.jdx.dev
   license: MIT
   notes: |
-    Upstream is jdx/fnox v1.53.0; the patches live here, are not
+    Upstream is jdx/fnox v1.54.0; the patches live here, are not
     upstreamed (per Lars), and are kept only when (a) the WASI build
     needs them or (b) seven's in-kernel integration does. Host installs
     use upstream fnox as it is. apply.sh checks and applies the series
@@ -154,7 +154,7 @@ about:
            which 1.52.0 no longer passes through the base64 step
     cargo build --locked --release --bin fnox --target wasm32-wasip1
     with RUSTFLAGS --cfg tokio_unstable and SOURCE_DATE_EPOCH set to the
-    v1.53.0 commit time (source.epoch, 2026-12-15T07:09:40Z), so the
+    v1.54.0 commit time (source.epoch, 2026-12-18T23:45:17Z), so the
     build is byte-reproducible (homescoop#364), then wasm-opt -Oz
     (binaryen 133). No C toolchain. THIRD-PARTY-NOTICES.md from cargo metadata
     plus Rust's std and wasi-libc licences. 1.39.0-1 is certified and
@@ -358,3 +358,12 @@ about:
     "preopenRoot": true for a configuration in / and new top-level folders.
     The notices name wasi-sdk-33, which Rust 1.98.1 builds its libc from
     (they said 31).
+    1.54.0-1 rebases the series onto v1.54.0. Only 0003 stopped, at set.rs,
+    where upstream changed a comment next to our lines; it has the same added
+    and removed lines, and the other patches are unchanged. No provider,
+    spawn, network path or way to hand out a secret is new on WASI: the
+    sandbox's read list, the daemon's cache across worktrees, Parameter
+    Store, Doppler, Bitwarden and Touch ID are native-only and stay compiled
+    out. fnox set's new flags write fields a config file could already have;
+    as_file stays refused (0016). Built with Rust 1.100.1, whose libc is
+    wasi-sdk-34's; build.sh's usage-test notice moves to 7.6.1.

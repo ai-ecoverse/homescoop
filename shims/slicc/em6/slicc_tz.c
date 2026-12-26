@@ -452,6 +452,12 @@ time_t mktime(struct tm *tm) {
     zone_at(t, &gmt, &dst, &name);
     t = wall - gmt;
   }
+#ifdef SLICC_TZ_GAP
+  long after;
+  int after_dst;
+  zone_at(t, &after, &after_dst, &name);
+  if (after != gmt) t = wall - (after < gmt ? after : gmt);
+#endif
   if (cur.kind == 1 && cur.has_dst && want >= 0 && want != dst) t = wall - (want ? cur.dst_gmt : cur.std_gmt);
   __localtime_r(&t, tm);
   return t;

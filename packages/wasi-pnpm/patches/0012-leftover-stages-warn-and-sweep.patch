@@ -14,10 +14,10 @@ directories, not symlinks.
 removeWhen: upstream deletes the directories it left behind.
 
 diff --git a/pnpm/crates/deps-restorer/src/import_indexed_dir/staging.rs b/pnpm/crates/deps-restorer/src/import_indexed_dir/staging.rs
-index 452d2017b..7fb1a4d91 100644
+index f5b249c..a17247c 100644
 --- a/pnpm/crates/deps-restorer/src/import_indexed_dir/staging.rs
 +++ b/pnpm/crates/deps-restorer/src/import_indexed_dir/staging.rs
-@@ -131,8 +131,13 @@ pub(super) fn stage_and_swap<Reporter: self::Reporter>(
+@@ -133,8 +133,13 @@ pub(super) fn stage_and_swap<Reporter: self::Reporter>(
      if let Some(displaced) = displaced
          && let Err(error) = pnpm_fs::remove_dirent(&displaced)
      {
@@ -33,7 +33,7 @@ index 452d2017b..7fb1a4d91 100644
              pnpm_text_sanitize::sanitize_inline(&displaced.to_string_lossy()),
              error,
 diff --git a/pnpm/crates/deps-restorer/src/import_indexed_dir/tests/runtimes.rs b/pnpm/crates/deps-restorer/src/import_indexed_dir/tests/runtimes.rs
-index e84d96c30..0d95938f2 100644
+index e84d96c..e9744fa 100644
 --- a/pnpm/crates/deps-restorer/src/import_indexed_dir/tests/runtimes.rs
 +++ b/pnpm/crates/deps-restorer/src/import_indexed_dir/tests/runtimes.rs
 @@ -199,7 +199,9 @@ fn undeletable_stale_subtree_does_not_block_the_forced_replacement() {
@@ -58,7 +58,7 @@ index e84d96c30..0d95938f2 100644
  /// must surface as `InspectTarget`, not be swallowed as "nothing to
 diff --git a/pnpm/crates/deps-restorer/src/leftover_stages.rs b/pnpm/crates/deps-restorer/src/leftover_stages.rs
 new file mode 100644
-index 000000000..478db89d8
+index 0000000..478db89
 --- /dev/null
 +++ b/pnpm/crates/deps-restorer/src/leftover_stages.rs
 @@ -0,0 +1,163 @@
@@ -227,7 +227,7 @@ index 000000000..478db89d8
 +mod tests;
 diff --git a/pnpm/crates/deps-restorer/src/leftover_stages/tests.rs b/pnpm/crates/deps-restorer/src/leftover_stages/tests.rs
 new file mode 100644
-index 000000000..ecc3bf7ae
+index 0000000..ecc3bf7
 --- /dev/null
 +++ b/pnpm/crates/deps-restorer/src/leftover_stages/tests.rs
 @@ -0,0 +1,98 @@
@@ -330,7 +330,7 @@ index 000000000..ecc3bf7ae
 +    assert!(victim.join("lib/a.js").exists());
 +}
 diff --git a/pnpm/crates/deps-restorer/src/lib.rs b/pnpm/crates/deps-restorer/src/lib.rs
-index 5bf7abdaf..58fe97347 100644
+index 6efe3ad..20cc744 100644
 --- a/pnpm/crates/deps-restorer/src/lib.rs
 +++ b/pnpm/crates/deps-restorer/src/lib.rs
 @@ -21,6 +21,7 @@ pub mod install_frozen_lockfile;
@@ -341,7 +341,7 @@ index 5bf7abdaf..58fe97347 100644
  pub mod link_bins;
  pub mod link_file;
  pub mod link_hoisted_modules;
-@@ -102,6 +103,7 @@ pub use install_package_by_snapshot::*;
+@@ -106,6 +107,7 @@ pub use install_package_by_snapshot::*;
  pub use install_package_from_registry::*;
  pub use installability::*;
  pub use installed_hoisted_state::InstalledHoistedState;
@@ -350,34 +350,32 @@ index 5bf7abdaf..58fe97347 100644
  pub use link_file::*;
  pub use link_hoisted_modules::*;
 diff --git a/pnpm/crates/package-manager/src/install.rs b/pnpm/crates/package-manager/src/install.rs
-index 790ba495f..88c635ee9 100644
+index 42d0a23..bbe5d1c 100644
 --- a/pnpm/crates/package-manager/src/install.rs
 +++ b/pnpm/crates/package-manager/src/install.rs
-@@ -247,6 +247,9 @@ pub(super) fn project_dependency_groups(mut groups: Vec<DependencyGroup>) -> Vec
+@@ -175,6 +175,9 @@ pub(super) fn project_dependency_groups(mut groups: Vec<DependencyGroup>) -> Vec
  mod run;
  mod workspace_state;
  
 +mod leftover_stages;
 +pub(crate) use leftover_stages::remove_leftover_stages;
 +
- use apply_materialization::{
-     ApplyMaterializationInputs,
-     apply_materialization_result,
+ use materialize::materialize;
+ use prepare_modules_state::prepare_modules_state;
+ 
 diff --git a/pnpm/crates/package-manager/src/install/leftover_stages.rs b/pnpm/crates/package-manager/src/install/leftover_stages.rs
 new file mode 100644
-index 000000000..528bd26ee
+index 0000000..ebd18fa
 --- /dev/null
 +++ b/pnpm/crates/package-manager/src/install/leftover_stages.rs
-@@ -0,0 +1,26 @@
-+use super::{
-+    Config,
-+    PackageManifest,
-+    PathBuf,
-+    manifest_string_field,
-+};
+@@ -0,0 +1,24 @@
++use super::modules_state::manifest_string_field;
++use pnpm_config::Config;
++use pnpm_package_manifest::PackageManifest;
 +use std::{
 +    collections::BTreeSet,
 +    io,
++    path::PathBuf,
 +};
 +
 +/// Delete the replaced package directories that earlier installs of
@@ -396,10 +394,10 @@ index 000000000..528bd26ee
 +    pnpm_deps_restorer::sweep_leftover_stages(modules_dirs)
 +}
 diff --git a/pnpm/crates/package-manager/src/install/run/execution.rs b/pnpm/crates/package-manager/src/install/run/execution.rs
-index 0148767fc..85463c074 100644
+index c4d4cc7..b2f92f0 100644
 --- a/pnpm/crates/package-manager/src/install/run/execution.rs
 +++ b/pnpm/crates/package-manager/src/install/run/execution.rs
-@@ -69,6 +69,9 @@ impl<'a> RunExecution<'a> {
+@@ -81,6 +81,9 @@ impl<'a> RunExecution<'a> {
      ) -> Result<InstallRunOutcome, InstallError> {
          let mut scope = self.select_scope();
          capture_time_machine_exclusions(&self, &scope, time_machine_exclusions);
@@ -409,7 +407,7 @@ index 0148767fc..85463c074 100644
          scope.project_scripts_current = match self.traced_repeat_install_verdict(&scope).await? {
              RepeatInstallVerdict::Unchanged => {
                  return Ok(report_already_up_to_date::<Reporter>(self.workspace.prefix));
-@@ -109,6 +112,17 @@ impl<'a> RunExecution<'a> {
+@@ -121,6 +124,17 @@ impl<'a> RunExecution<'a> {
          .await
      }
  
@@ -428,10 +426,10 @@ index 0148767fc..85463c074 100644
          InstallRunOutcome::LockfileSettled {
              workspace_manifest_dir: std::mem::take(&mut self.workspace.dirs.workspace_manifest_dir),
 diff --git a/pnpm/crates/package-manager/src/optimistic_repeat_install/up_to_date.rs b/pnpm/crates/package-manager/src/optimistic_repeat_install/up_to_date.rs
-index 86c46836b..947633b5a 100644
+index 4212db3..0103df9 100644
 --- a/pnpm/crates/package-manager/src/optimistic_repeat_install/up_to_date.rs
 +++ b/pnpm/crates/package-manager/src/optimistic_repeat_install/up_to_date.rs
-@@ -295,7 +295,13 @@ fn check_fast_path_repeat_install(
+@@ -289,7 +289,13 @@ fn check_fast_path_repeat_install(
          Scope::Workspace,
      );
      match decision {

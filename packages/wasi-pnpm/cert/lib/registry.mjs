@@ -27,7 +27,7 @@ export function packument(name, versions, base) {
   return {
     name,
     'dist-tags': { latest: all.at(-1)[0] },
-    time: Object.fromEntries(all.map(([version, { published }]) => [version, published])),
+    time: Object.fromEntries(all.filter(([, { published }]) => published).map(([version, { published }]) => [version, published])),
     versions: Object.fromEntries(all.map(([version, { manifest, integrity }]) => [
       version,
       { ...manifest, dist: { tarball: `${base}${name}/-/${name.split('/').pop()}-${version}.tgz`, integrity } },

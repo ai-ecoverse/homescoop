@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-cmake`
 
-CMake 4.5.1 for slicc's wasm realm, built in CI from the release tarball with
+CMake 4.5.2 for slicc's wasm realm, built in CI from the release tarball with
 the patched emscripten 6.0.9 tree and linked against libslicc (spawn,
 select/poll for libuv, sockets, signals, kernel credentials) and wasm-curl's
 libcurl with Mbed TLS, so https downloads work. Honors `CMAKE_ROOT` (manifest default:
@@ -19,19 +19,23 @@ In slicc the host is **WASI**: `CMAKE_SYSTEM_NAME` is `WASI`, `WASI` is set and
 modules that run in slicc's realm (`try_run` works). Pass
 `-DCMAKE_SYSTEM_NAME=…` to choose another platform.
 
+## Archives
+
+`cmake -E tar`, `file(ARCHIVE_CREATE)` and `file(ARCHIVE_EXTRACT)` write and
+read tar (gzip, bzip2, xz, zstd), zip and 7z. Archives are always compressed
+with one thread: `THREADS` is accepted but doesn't make it faster.
+
 ## Downloads
 
 `file(DOWNLOAD)`, `file(UPLOAD)`, and `FetchContent`/`ExternalProject` with a
-`URL http://…` or `URL https://…` go through slicc's network. Since 4.4.3-14,
-`cmake.wasm` is linked against the libcurl 8.22.0 from
-[`@ai-ecoverse/wasm-curl`](https://www.npmjs.com/package/@ai-ecoverse/wasm-curl),
-which has Mbed TLS 3.6.5. It no longer uses CMake's bundled curl, which had no TLS
-backend here. Up to 4.4.3-13, `file(DOWNLOAD https://…)` returned
-`1;"Unsupported protocol"` (homescoop#1280).
+`URL http://…` or `URL https://…` go through slicc's network. `http`, `https`
+and `file` URLs work. `ftp` and curl's other protocols give
+`1;"Unsupported protocol"`. A server that asks for a Digest login must offer
+MD5 or SHA-256; SHA-512-256 alone doesn't work.
 
 ### TLS defaults
 
-These are CMake 4.5.1's upstream defaults, unchanged:
+These are CMake 4.5.2's upstream defaults, unchanged:
 
 - **Verification is on.** `TLS_VERIFY` on the call wins. Without it, the
   `CMAKE_TLS_VERIFY` variable applies, then the `CMAKE_TLS_VERIFY` environment
@@ -89,33 +93,8 @@ shows no `HOME`, `USER`, `LOGNAME`, `PATH` or `LANG`.
 
 ## Building
 
-`build.sh` compiles CMake with emcmake from the patched emscripten 6.0.9 tree
-(`scripts/emscripten-tree.sh`), with `-DCMAKE_USE_SYSTEM_CURL=ON`. That forces
-`CMAKE_USE_SYSTEM_ZLIB` on, so libarchive uses wasm-zlib too. recipe.yaml pins
-`@ai-ecoverse/wasm-curl@8.22.0-10` and `@ai-ecoverse/wasm-zlib@1.3.1-4` as host
-dependencies, and host-run unpacks their `lib/` and `include/` into `PREFIX`.
-
-Those archives are built with host-run's pinned emsdk (`scripts/install-emsdk.sh`), not the 6.0.9 tree. They link
-because they hold plain C objects for the same wasm32-emscripten libc. sizeof,
-alignment and the field offsets of the structs libcurl passes across
-(`stat`, `timeval`/`timespec`, `fd_set`, `pollfd`, `addrinfo`, the
-`sockaddr_*`, `passwd`, `dirent`, `sigaction`/`sigset_t`, the `pthread_*`
-types, `tm`, `ifaddrs`, `jmp_buf`) are the same in both toolchains.
-libcurl's alarm-based resolver timeout uses Emscripten's JS setjmp/longjmp
-(`invoke_*`, `__wasm_setjmp`), which is what cmake.wasm already links (it
-uses `-fexceptions`, not Wasm exceptions). qpdf links wasm-zlib and
-libjpeg-turbo from that emsdk into a 6.0.9-tree build the same way.
-
-Mbed TLS's entropy source, `shims/slicc/webcrypto-entropy.c`, is compiled
-with the tree into libslicc instead of using wasm-curl's prebuilt `.o`. The
-build fails if `cmake.wasm` still links `Utilities/cmcurl`, `cmnghttp2` or
-`cmzlib`.
-
-`libuv-emscripten.patch` gives CMake's bundled libuv the posix poll backend
-and no thread names on Emscripten. It starts every `uv_spawn` child
-(`execute_process`, the build tool `cmake --build` runs) through
-`slicc_spawn_capture` from `shims/slicc`, ahead of libuv's own posix_spawn and
-fork paths, because the realm has no fork. The child gets the child ends of
-the stdio pipes, and waitpid and SIGCHLD come through the kernel.
-`scripts/test/cmake-series.test.mjs` checks that the block still comes before
-libuv's posix_spawn probe.
+[`packages/cmake`](https://github.com/ai-ecoverse/homescoop/tree/main/packages/cmake)
+has the recipe, the three patches and the tests. curl and Mbed TLS come from
+[`@ai-ecoverse/wasm-curl`](https://www.npmjs.com/package/@ai-ecoverse/wasm-curl),
+zlib from
+[`@ai-ecoverse/wasm-zlib`](https://www.npmjs.com/package/@ai-ecoverse/wasm-zlib).

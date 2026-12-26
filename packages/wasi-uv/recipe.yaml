@@ -292,3 +292,11 @@ about:
     cert/cache.mjs, cert/requested.mjs and cert/zstd.mjs are new,
     cert/refusals.mjs has two of 0.14.0's refusals. wasix-python
     3.15.3-9 and engines.slicc-kernel >= 1.195.29 stay.
+    0.14.0-2: @ai-ecoverse/wasix-python 3.15.3-10, npm latest, for 3.15.3-9.
+    pytest and faulthandler work on it (homescoop#3236), and it has four
+    security fixes from CPython's 3.15 branch. The floor stays >= 1.195.29.
+    A rebuild; uv.wasm's source and Cargo.lock are as in 0.14.0-1.
+    0.14.0-3: @ai-ecoverse/wasix-python 3.15.3-11, npm latest, for 3.15.3-10.
+    Its os.kill raises an error when no signal was sent (homescoop#3255).
+    The floor stays >= 1.195.29. A rebuild; uv.wasm's source and Cargo.lock
+    are as in 0.14.0-1.

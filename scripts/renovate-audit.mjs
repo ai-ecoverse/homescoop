@@ -6,7 +6,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { noteReader, repoOf } from './release-notes.mjs';
 import { auditAdvisories, bundled, compareUpstream, components, pinKey, spelled } from './advisories.mjs';
 import { crateLibraries, goPackages, registry, rustPackages } from './crate-libraries.mjs';
-import { linkedLibraries, onlyOld } from './linked-libraries.mjs';
+import { guestImages } from './guest-images.mjs';
+import { languageParts } from './language-parts.mjs';
+import { linkedLibraries, onlyOld, pinnedPackages } from './linked-libraries.mjs';
 import { compareVersions } from './npm-parity.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -32,14 +34,21 @@ export const NOT_TRACKED = {
   'boxedwine-fs': 'moves with boxedwine, which boots it',
   'boxedwine-fs/boxedwine': 'moves with boxedwine',
   'boxedwine-fs/build.sh': 'a link in its notices, not a download',
+  'cmake/libraries': 'four libraries from CMake\'s master, until the recipe is at CMake 4.6.0',
   'emscripten-cache': 'moves with wasm-emscripten',
   'llvm-emscripten': 'the LLVM commit that wasm-emscripten\'s release names',
   'slicc-box64': 'Debian 13\'s build, which moves with Debian\'s archive',
   'slicc-box64/*': 'Debian 13\'s builds, which move with Debian\'s archive',
   'unkernel-pam-slicc': 'our own module; only Linux-PAM\'s headers are used',
   'wasi-cargo': 'moves with wasi-rustc: cargo from the same Rust source',
+  'wasi-cargo/libgit2_sys': 'newer than in Rust\'s lock file; goes when Rust has it too',
+  'wasi-cargo/libz_sys': 'newer than in Rust\'s lock file; goes when Rust has it too',
+  'wasi-cargo/serde_json': 'newer than in Rust\'s lock file; goes when Rust has it too',
+  'wasi-cargo/url': 'newer than in Rust\'s lock file; goes when Rust has it too',
+  'wasi-cargo/form_urlencoded': 'moves with url',
   'wasi-rustc-names': 'moves with wasi-rustc',
   'wasi-zig-libc-src': 'moves with wasi-zig',
+  'wasix-ruby/debug': 'newer than Ruby 3.4.13 bundles; goes when Ruby has it too',
   'wasix-f2c': 'CLAPACK 3.2.1, its last release',
   'wine64-fs': 'Wine stays at 10 until box64 runs Wine 11',
   zip: 'Info-ZIP\'s last release',
@@ -367,7 +376,7 @@ export async function audit(deps, look, { width = 8, now = Date.now(), again = a
   return { checked, findings, waiting: named(waiting) };
 }
 
-const count = ({ findings, security = [], waiting = [], crates = [], stale = [], unchecked = [] }) => findings.length + security.length + waiting.length + crates.length + stale.length + unchecked.length;
+const count = ({ findings, security = [], waiting = [], crates = [], stale = [], unchecked = [], guests = [] }) => guests.filter((g) => g.urgent).length + findings.length + security.length + waiting.length + crates.length + stale.length + unchecked.length;
 
 export function workedOn({ name }, prs) {
   const [, recipe, dep] = /^(\S+) \((.*)\)$/.exec(name) ?? [];
@@ -381,7 +390,7 @@ export function plan(report, open, run, prs = []) {
   const idle = (list = []) => list.filter((f) => !workedOn(f, prs).length);
   const going = new Map([...(report?.security ?? []), ...(report?.waiting ?? []), ...(report?.crates ?? [])].map((f) => [f.name, workedOn(f, prs)]).filter(([, by]) => by.length));
   const body = report
-    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${report.old?.length ? `## Old releases of our own libraries, without a known security fix\n\n${report.old.join('; ')}\n\n` : ''}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
+    ? `${section('Security fixes we don\'t ship yet', idle(report.security))}${section('Updates that have waited for a tick for more than 30 days', idle(report.waiting))}${section('Crates in our own lockfiles with a known vulnerability', idle(report.crates))}${section('Security fixes and old updates whose package has an open pull request', [...going].map(([name, by]) => ({ name, problem: by.join(', ') })))}${report.old?.length ? `## Old releases of our own libraries, without a known security fix\n\n${report.old.join('; ')}\n\n` : ''}${section('Linux systems inside our packages', report.guests)}${section('Accepted advisories that match nothing any more', report.stale)}${section('Not checked, so not known to be safe', report.unchecked)}${section('Pins Renovate can\'t follow', report.findings)}${report.findings.length ? 'Renovate says nothing about a pin it can\'t follow, and never offers its updates (#2800). ' : ''}What to do: docs/renovate.md, "The audit". This issue closes itself when the next audit finds nothing.\n\nLast run: ${run}`
     : `The audit didn't finish, so nobody knows whether Renovate can follow every pin: ${run}`;
   return issue ? { action: 'edit', number: issue.number, body } : { action: 'create', body };
 }
@@ -459,8 +468,10 @@ async function renovate(dir) {
   };
 }
 
+export const partsIn = (config, sources) => (from, recipe) => components(pins(config, from), bundled(from, sources.untracked.filter((u) => u.owner === recipe)));
+
 export function linkedIn(config, sources, dir = root, more = {}) {
-  return linkedLibraries({ dir, componentsIn: (from, recipe) => components(pins(config, from), bundled(from, sources.untracked.filter((u) => u.owner === recipe))), ...more });
+  return linkedLibraries({ dir, componentsIn: partsIn(config, sources), ...more });
 }
 
 export function withLinked(own, linked) {
@@ -523,26 +534,30 @@ async function main(argv) {
   const sources = JSON.parse(readFileSync(join(root, 'scripts/advisory-sources.json'), 'utf8'));
   const linked = linkedIn(config, sources);
   const inCrates = await crateLibraries(rustPackages(root), sources, registry, goPackages(root));
+  const inside = await languageParts(root, { ...sources.languages, ...sources.bundles });
+  const pinned = await pinnedPackages({ dir: root, componentsIn: partsIn(config, sources), deprecated: registry.deprecated });
+  for (const [dep, url] of inside.repos) if (!repos.has(dep)) repos.set(dep, repoOf(url));
   for (const { library, tags } of Object.values(sources.crates)) if (library && !repos.has(library)) repos.set(library, repoOf(tags));
   const newer = laterThan(later);
-  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories([...withLinked(components(deps), linked), ...inCrates.components], {
+  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories([...withLinked(components(deps), linked), ...inCrates.components, ...inside.components, ...pinned.components], {
     config: sources,
     accepted: all.filter((a) => a.package),
-    later: (c) => (c.crate ? inCrates.later.get(JSON.stringify([c.dep, c.version])) : newer(c)),
+    later: (c) => (c.pinned ? [c.ours.version].filter((v) => compareUpstream(v, c.version) > 0) : c.crate ? (inCrates.later.get(JSON.stringify([c.dep, c.version])) ?? inside.later.get(JSON.stringify([c.dep, c.version]))) : newer(c)),
     dates: (c) => dates.get(c.dep) ?? [],
     notes: noteReader({ sources: sources.notes, repos }),
-    notChecked: linked.unchecked,
-    unread: inCrates.unread,
+    notChecked: [...linked.unchecked, ...pinned.unchecked],
+    unread: new Set([...inCrates.unread, ...inside.unread]),
   });
-  report.old = onlyOld(linked.old, found.security);
+  report.old = onlyOld([...linked.old, ...pinned.old], found.security);
+  report.guests = await guestImages(root, sources.guests);
   const { checked: locked, accepted, ...rust } = await auditCrates(lockfiles());
-  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...inCrates.unchecked, ...rust.unchecked] });
+  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...inCrates.unchecked, ...inside.unchecked, { name: 'copies of other projects inside our packages', problem: `not checked: the audit doesn't read their versions: ${sources.unread}` }, ...rust.unchecked] });
   report.findings.push(...untracked(config), ...linked.findings);
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);
   const dashboard = option('--dashboard');
   if (dashboard) report.findings.push(...blocked(readFileSync(dashboard, 'utf8')));
-  for (const f of [...report.security, ...report.unfixed, ...report.waiting, ...report.crates, ...report.stale, ...report.unchecked, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
+  for (const f of [...report.security, ...report.unfixed, ...report.waiting, ...report.crates, ...report.guests, ...report.stale, ...report.unchecked, ...report.findings]) console.log(`renovate-audit: ${f.name}: ${f.problem}`);
   if (report.old.length) console.log(`renovate-audit: old releases of our own libraries, without a known security fix: ${report.old.join('; ')}`);
   if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `report=${JSON.stringify(report)}\n`);
   console.log(`renovate-audit: ${report.unfixed.length} package(s) with a known problem and no released fix`);

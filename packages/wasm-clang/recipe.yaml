@@ -9,9 +9,9 @@ source:
   sha256: "8b0a0da5d7bea4ef6dc3e5b6c23b241d34819018cfbb7dd26719e8fad25d17e2"
 sources:
   wasix_sysroot:
-    version: "2025.9.30-49"
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-sysroot/-/wasix-sysroot-2025.9.30-49.tgz"
-    sha256: "d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95"
+    version: "2025.9.30-50"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasix-sysroot/-/wasix-sysroot-2025.9.30-50.tgz"
+    sha256: "d082d9629a37bcbbd6e45194727d1724775db2b12f36ed77fac3dc4ddabf9409"
 inputs:
   - "packages/wasm-emscripten/patches/**"
   - "packages/wasm-emscripten/package-patches/**"

@@ -1,0 +1,40 @@
+{
+  "harness": "slicc-kernel",
+  "users": "enforce",
+  "needs": [
+    "@ai-ecoverse/wasm-bash",
+    "@ai-ecoverse/wasm-coreutils"
+  ],
+  "needsInstall": [
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-20"
+  ],
+  "notices": [
+    {
+      "name": "LLVM libc",
+      "license": "Apache-2.0 WITH LLVM-exception"
+    },
+    {
+      "name": "Arm Optimized Routines",
+      "license": "Apache-2.0 WITH LLVM-exception"
+    }
+  ],
+  "checklist": [
+    "cert/checklist.mjs: ftlc --version names recipe.yaml's version and wasm32-wasi; ftlc hello.c && ./a.out under bash (exit 3, output, an argument with a space, mode 0755); a C++23 program of two sources (vector, ranges, map, a caught out_of_range, iostream, std::filesystem::current_path, stdin) at -O3 in one command and at -O0 through -c and a link; an undeclared name is reported with file, line and column, exit 1, no output file; ftlc run says it is not available",
+    "cert/root-names.mjs, as root and as a user, with PWD the cwd, /tmp, /, a missing folder and empty: ftlc name, ./name and tmp/name compile the working directory's file, /name, /tmp/name and ../../name the root's; a program that ftlc compiled prints the real working directory and opens name and /name the same way; -o /name writes to / as root and is Permission denied as a user",
+    "cert/notices.mjs: THIRD-PARTY-NOTICES.md has LLVM libc and Arm Optimized Routines with the Apache-2.0 licence and LLVM exception"
+  ],
+  "patches": {
+    "0001-wasi-the-real-working-directory-and-root.patch": "cert/root-names.mjs, for ftlc and for a program it compiled: without it /name is the working directory's file and PWD=/tmp moves relative names (NEGATIVE.md)"
+  },
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.196.0",
+      "why": "the engines floor",
+      "specs": [
+        "checklist.mjs",
+        "root-names.mjs"
+      ]
+    }
+  ]
+}

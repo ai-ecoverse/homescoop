@@ -14,6 +14,7 @@ const RELEASE_SAYS = [
   /(?<!\bnot a )\bsecurity (?:and bug-?fix |bug-?fix )?release\b/i,
   /\bfix(?:es|ed)?(?: to| for| of)?(?: (?!and\b)\w+)? security (?:vulnerabilit(?:y|ies)|issues?|problems?|bugs?|flaws?|holes?)\b/i,
   /(?:^\s*(?:[*-]\s*)?|\b(?:carries|contains|includes|has|brings) (?:\w+ )?)security fix(?:es)?\b/im,
+  /\[CPANSec\]/,
 ];
 export const saysSecurity = (text) => RELEASE_SAYS.some((r) => r.test(text));
 

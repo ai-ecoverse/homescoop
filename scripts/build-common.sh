@@ -155,13 +155,13 @@ homescoop_stage_licenses() {
 
 homescoop_fetch() {
   # homescoop_fetch <url> <sha256> <tarball-path>
-  # When <url> fails, tries the recipe's mirrors for this pin
+  # When <url> fails or sends other bytes, tries the recipe's mirrors for this pin
   # (source.mirrors, exported by recipe-env.mjs as HOMESCOOP_MIRRORS_<sha256>)
   # in order, and keeps a mirror's bytes only when they match <sha256>.
   # An OCI registry URL (ghcr.io/v2/…/blobs/sha256:…) gets an anonymous pull
   # token first (scripts/registry-auth.mjs).
   local url="$1" sha="$2" tarball="$3"
-  local rc=0 mrc
+  local rc=0 mrc other=""
   local -a auth=() opts=(
     -fsSL
     --connect-timeout "${HOMESCOOP_FETCH_CONNECT_TIMEOUT:-20}"
@@ -174,9 +174,19 @@ homescoop_fetch() {
       mapfile -t auth < <(node "$HOMESCOOP_ROOT/scripts/registry-auth.mjs" "$url")
     fi
     curl "${opts[@]}" ${auth[@]+"${auth[@]}"} "$url" -o "$tarball" || rc=$?
-    if ((rc)); then
+    local pin mvar mirror got
+    pin="$(printf '%s' "$sha" | tr 'A-F' 'a-f')"
+    mvar="HOMESCOOP_MIRRORS_$pin"
+    if ((!rc)) && [[ "$pin" =~ ^[0-9a-f]{64}$ && -n "${!mvar:-}" ]]; then
+      got="$(shasum -a 256 "$tarball" | cut -d' ' -f1)"
+      if [[ "$got" != "$pin" ]]; then
+        echo "homescoop_fetch: $url has sha256 $got, not the pin $sha; trying the mirrors" >&2
+        mv "$tarball" "$tarball.other"
+        other=1
+      fi
+    fi
+    if ((rc)) || [[ -n "$other" ]]; then
       rm -f "$tarball"
-      local mvar="HOMESCOOP_MIRRORS_$(printf '%s' "$sha" | tr 'A-F' 'a-f')" mirror got
       if [[ "$sha" =~ ^[0-9a-fA-F]{64}$ && -n "${!mvar:-}" ]]; then
         while IFS= read -r mirror; do
           [[ -n "$mirror" ]] || continue
@@ -189,7 +199,7 @@ homescoop_fetch() {
             continue
           fi
           got="$(shasum -a 256 "$tarball.part" | cut -d' ' -f1)"
-          if [[ "$got" == "$(printf '%s' "$sha" | tr 'A-F' 'a-f')" ]]; then
+          if [[ "$got" == "$pin" ]]; then
             mv "$tarball.part" "$tarball"
             echo "source: ${NAME:-<package>} from mirror $mirror (sha256 match)"
             break
@@ -198,6 +208,8 @@ homescoop_fetch() {
           rm -f "$tarball.part"
         done <<<"${!mvar}"
       fi
+      if [[ -n "$other" && ! -f "$tarball" ]]; then mv "$tarball.other" "$tarball"; fi
+      rm -f "$tarball.other"
       if [[ ! -f "$tarball" ]]; then
         echo "homescoop_fetch: download failed ($url, curl exit $rc)" >&2
         case "$rc" in
@@ -315,15 +327,17 @@ homescoop_slicc_cred_archive() {
 
 homescoop_slicc_tz_archive() {
   local src key dir out name
+  local -a gap=()
   [[ -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]] || { echo "homescoop_slicc_tz_archive: HOMESCOOP_LOCAL_TIME needs scripts/emscripten-6-env.sh" >&2; return 1; }
+  [[ -z "${HOMESCOOP_MKTIME_GAP:-}" ]] || gap=(-DSLICC_TZ_GAP)
   src="$(homescoop_slicc_dir)/em6"
-  key="$({ cat "$src"/slicc_tz.c "$src"/slicc_timegm.c; command -v emcc; printf '%s' "${EM_CACHE:-}"; } | shasum -a 256 | cut -c1-16)"
+  key="$({ cat "$src"/slicc_tz.c "$src"/slicc_timegm.c; command -v emcc; printf '%s' "${EM_CACHE:-}" ${gap[@]+"${gap[@]}"}; } | shasum -a 256 | cut -c1-16)"
   dir="$WORK/slicc-tz-$key"
   out="$dir/libslicc_tz.a"
   if [[ ! -s "$out" ]]; then
     mkdir -p "$dir"
     for name in slicc_tz slicc_timegm; do
-      emcc -O2 -c "$src/$name.c" -o "$dir/$name.$$.o" >&2 || return 1
+      emcc -O2 ${gap[@]+"${gap[@]}"} -c "$src/$name.c" -o "$dir/$name.$$.o" >&2 || return 1
       mv "$dir/$name.$$.o" "$dir/$name.o"
     done
     rm -f "$dir/libslicc_tz.$$.a"
@@ -369,6 +383,7 @@ homescoop_slicc_archive() {
     if [[ "$base" == slicc_pwd && -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]]; then
       sep=(-D__wrap_getpwuid=getpwuid -D__wrap_getpwnam=getpwnam -D__wrap_getpwent=getpwent)
     fi
+    if [[ "$base" == slicc_spawn && -n "${HOMESCOOP_SPAWN_SIGDEF:-}" ]]; then sep+=(-DSLICC_SPAWN_SIGDEF); fi
     echo "== slicc shim: emcc -c $(basename "$src")"
     emcc -O2 "${sep[@]}" -c "$src" -o "$odir/$base.o"
     objs+=("$odir/$base.o")

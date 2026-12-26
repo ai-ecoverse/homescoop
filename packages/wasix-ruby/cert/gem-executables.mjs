@@ -1,5 +1,5 @@
 const TOOLS = [
-  ['rdbg', 'debug', /^rdbg 1\.11\.0$/m],
+  ['rdbg', 'debug', /^rdbg 1\.11\.2$/m],
   ['rbs', 'rbs', /^rbs 3\.8\.0$/m],
   ['racc', 'racc', /^racc version 1\.8\.1$/m],
   ['typeprof', 'typeprof', /^typeprof 0\.30\.1$/m],

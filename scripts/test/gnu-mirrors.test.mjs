@@ -266,6 +266,48 @@ test('homescoop_fetch: a dead mirrors.kernel.org url fails when no GNU mirror ha
   }
 });
 
+test('homescoop_fetch: a url that answers 200 with other bytes falls back to the mirror with the pinned bytes (homescoop#2842)', async () => {
+  const f = repo(recipe());
+  try {
+    serve({ 'mirrors.kernel.org': 'bad', 'ftpmirror.gnu.org': 'dead', 'ftp.gnu.org': 'good' });
+    const r = await f.fetch();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.ok(r.stderr.includes(`homescoop_fetch: ${KERNEL}fx/fx-1.0.tar.gz has sha256 ${sha(BAD)}, not the pin`), r.stderr);
+    assert.ok(r.stdout.includes(`source: fx from mirror ${FTP}fx/fx-1.0.tar.gz (sha256 match)`), r.stdout);
+    assert.ok(r.stdout.endsWith(good('fx-1.0.tar.gz')), r.stdout);
+    assert.deepEqual(readdirSync(join(f.dir, 'work')).filter((name) => name.startsWith('got')), ['got.tar.gz']);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('homescoop_fetch: a url and mirrors that all have other bytes fail as a sha256 mismatch of the url (homescoop#2842)', async () => {
+  const f = repo(recipe());
+  try {
+    serve({ 'mirrors.kernel.org': 'bad', 'ftpmirror.gnu.org': 'bad', 'ftp.gnu.org': 'dead' });
+    const r = await f.fetch();
+    assert.notEqual(r.status, 0, r.stdout);
+    assert.match(r.stderr, /homescoop_fetch: sha256 mismatch for /);
+    assert.ok(r.stderr.includes(`URL: ${KERNEL}fx/fx-1.0.tar.gz`), r.stderr);
+    assert.doesNotMatch(r.stderr, /^homescoop_fetch: download failed/m);
+    assert.deepEqual(hits, ['mirrors.kernel.org', 'ftpmirror.gnu.org', 'ftp.gnu.org']);
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('homescoop_fetch: a url with the pinned bytes tries no mirror', async () => {
+  const f = repo(recipe());
+  try {
+    serve({ 'mirrors.kernel.org': 'good', 'ftpmirror.gnu.org': 'good', 'ftp.gnu.org': 'good' });
+    const r = await f.fetch();
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.deepEqual(hits, ['mirrors.kernel.org']);
+  } finally {
+    f.cleanup();
+  }
+});
+
 test('homescoop_fetch: a dead url that is not on mirrors.kernel.org/gnu tries no GNU mirror', async () => {
   const f = repo(recipe({ url: 'https://example.org/fx-{{version}}.tar.gz' }));
   try {

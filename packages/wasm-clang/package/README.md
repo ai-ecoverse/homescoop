@@ -5,7 +5,15 @@ Clang/LLD 24 for the slicc wasm realm, linked in CI from
 emscripten 6.0.9 tree) against current libslicc (`Module.sliccKernel` spawn,
 kernel credentials) with `ENVIRONMENT=web,worker,node`.
 
-**Since 24.0.0-28**, your programs link wasix-sysroot 2025.9.30-49 (before: -38). A program that calls `system()`, or `posix_spawn` with attributes, needs slicc-kernel 1.195.29 or later to run. On an older kernel these calls fail with `ENOSYS`. Rebuild a program to get the fixes:
+**Since 24.0.0-29**, your programs link wasix-sysroot 2025.9.30-50. Rebuild a program to get the fixes:
+
+- `kill` and `killpg` return -1 and set `errno` when no signal was sent. Before, they returned the error number, so `kill(pid, 0) == -1` was never true and a process that had ended looked as if it was still running.
+- `waitpid(-1, &status, WNOHANG)` returns 0 while your child processes are still running. Before, it failed with `ECHILD`.
+- `wait3` and `wait4` set the right `errno`. `sigqueue` and `sigaltstack` aren't supported, and now fail with `ENOSYS`.
+
+`kill` on your own child that has ended but that you haven't waited for yet succeeds, as on Linux, from slicc-kernel 1.224.1. Older kernels answer `ESRCH`.
+
+**Since 24.0.0-28**, your programs link wasix-sysroot 2025.9.30-49 or later (before: -38). A program that calls `system()`, or `posix_spawn` with attributes, needs slicc-kernel 1.195.29 or later to run. On an older kernel these calls fail with `ENOSYS`. Rebuild a program to get the fixes:
 
 - `execv`, `execl`, `system()` and `popen` give the new program your current environment. Before, `execv` and `execl` passed the one your program had started with, so a variable removed with `unsetenv` came back, and `system()` passed none.
 - `posix_spawn` passes its attributes on: a new session, a process group, a signal mask.
@@ -30,6 +38,12 @@ no extra WASI/EH flags needed for typical builds.
 
 - Target: `--target=wasm32-wasip1` (sysroot ships a real `lib/wasm32-wasip1`).
 - C++ links `-lc++ -lc++abi -lunwind` (exnref exceptions, threads, iostream).
+- When you compile C++ for wasix, don't keep objects with destructors in a
+  function that calls `setjmp`. A `longjmp` back to that function destroys them
+  too early, and they are destroyed again when the function ends. Move them into
+  another function, or compile that file with `-Xclang -fexternc-nounwind`. With
+  that flag, a C++ exception that is thrown through a C function is no longer
+  caught.
 - Output is a **WASI program** SLICC runs directly (no separate host wrapper).
 - Executable link that imports `proc_fork` / `stack_checkpoint` runs
   `wasm-opt --asyncify` (from `@ai-ecoverse/wasm-binaryen`) automatically so

@@ -40,3 +40,17 @@ for (const { name, build } of moved) {
     assert.deepEqual(want.filter((input) => !inputs.includes(input)), []);
   });
 }
+
+const OLD_EMSDK = ['freetype', 'lcms2', 'libiconv', 'libjpeg-turbo', 'libpng', 'libtiff', 'libwebp', 'libxml2', 'openjpeg', 'webrtc-audio-processing', 'zlib'];
+const EMSCRIPTEN = /\b(?:emcc|em\+\+|emcmake|emconfigure|emmake|emar|emranlib)\b|build-gnu-cli\.sh/;
+const usesOldEmsdk = (recipe, build) => /^builder:\s*["']?host\b/m.test(recipe) && !/^ *emsdk:\s*(?:false|"\d)/m.test(recipe)
+  && !/scripts\/emscripten-(?:6-env|tree)\.sh/.test(build) && EMSCRIPTEN.test(build.replace(/^\s*#.*$/gm, ''));
+
+test('only the packages that always had it are built with scripts/install-emsdk.sh', () => {
+  const found = readdirSync(join(root, 'packages')).filter((name) => existsSync(buildOf(name)) && usesOldEmsdk(readFileSync(join(root, 'packages', name, 'recipe.yaml'), 'utf8'), readFileSync(buildOf(name), 'utf8')));
+  assert.deepEqual(found.filter((name) => !OLD_EMSDK.includes(name)), [], 'a new Emscripten package: use emscripten-6-env.sh');
+  assert.deepEqual(OLD_EMSDK.filter((name) => !found.includes(name)), [], 'no longer built with it: take it off OLD_EMSDK');
+  assert.ok(usesOldEmsdk('builder: host\n', 'emcc a.c'));
+  assert.ok(!usesOldEmsdk('builder: host\n', 'source "$ROOT/scripts/emscripten-6-env.sh" a "$WORK/a-em"\nemcc a.c'));
+  assert.ok(!usesOldEmsdk('builder: host\n', '# emcc is not used\ncargo build'));
+});

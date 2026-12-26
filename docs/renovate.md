@@ -222,6 +222,12 @@ against ours (name, version, licence, exports, types); `distros.json` against
 its pin; each image against its recipe's pin and its `distros.json` entry (size
 and sha256). Then it writes:
 
+When `packages/slicc-alpine/updates.json` or `packages/slicc-debian/updates.json`
+exists, that package installs the distribution's newer packages in unkernel's
+image. The updates belong to one image: when a bump brings another, the refresh
+and the build stop and name the file. Remove it if the new image has those
+updates, or pin the ones the new image needs.
+
 - wasm-unkernel: `homescoop.source` (`unkernel@<version>`), `homescoop.integrity`
   (the recipe's `source.integrity`) and `slicc.unkernel` (`{ abi, base, release }`
   from `distros.json`) in `package.json`; the README's `unkernel@<version>` and
@@ -428,9 +434,10 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-newrelic | `newrelic/newrelic-cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-pnpm | `pnpm/pnpm` | github-releases, tags `v12.Y.Z` (pnpm 11 and 13 release from the same repository); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins; no automerge: the patches need a rebase, and `wasi-pnpm-cargo-test.yml` and the cert need a reader |
+| wasi-ftlc | `rysana-os/ftlc` | github-releases, tags `X.Y.Z` |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
 | wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 22.x only until wasi-zig moves |
-| wasi-typescript | npm `typescript` | microsoft/typescript-go is archived; a bump also moves `source.url` to microsoft/TypeScript |
+| wasi-typescript | `microsoft/TypeScript` | github-releases, tags `vX.Y.Z` (not `vX.Y-rc` or the VS Code extension's); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-zig | `ziglang.org/download/index.json` | `custom.zig`: Zig left GitHub after 0.15; no automerge |
 | which | `mirrors.kernel.org/gnu/which/` | `custom.which` (directory listing): savannah has no tags |
 | xxd | `vim/vim` | tags `vX.Y.Z` (vim patch level) |
@@ -614,10 +621,13 @@ libraries are in it (`scripts/crate-libraries.mjs`).
 - The crates and their versions come from the package's notices and from file paths in the wasm.
   A library also has a `mark` under `crates` in `scripts/advisory-sources.json`: text that is in
   the wasm when the library is.
-- The library's own version is behind the `+` of the crate's version, in the wasm, or in a header
-  of the crate (`header`).
-- It asks about the library, and about the crate itself on crates.io.
-- Listed as not checked: a mark without a version, a new `-sys` or `-src` crate that `crates`
+- The library's own version is in the wasm (`version`), behind the `+` of the crate's version, or
+  in a header of the crate (`header`). wasi-cargo compiles a newer SQLite into `libsqlite3-sys`,
+  so where the wasm has a version, `version` should read it.
+- It asks about the library, and about the crate itself on crates.io. A CVE of the crate that the
+  library's version already fixes is left out.
+- Listed as not checked: a mark without a version, two different versions in the wasm and in the
+  crate's name, a new `-sys` or `-src` crate that `crates`
   doesn't have, C code without a version of its own (`unversioned`), and the packages under
   `unseen`, with the reason.
 - It reads what is on npm. A fix that has just been merged counts once it is published.
@@ -629,10 +639,58 @@ packages, and asks OSV about each.
 - **Rust:** the crates that the notices or the file paths in the wasm name. wasi-rustc names none,
   so its line comes from rustc's dependency tree (`trees`) and says that the build may not have
   the crate. Advisories only for other processors are left out, and so is "unmaintained".
+  Notices can name a crate that isn't linked. So when the wasm has function names, an advisory
+  that lists functions counts only if the wasm has some function of that crate.
 - **Go:** the modules in the notices. When Go's vulnerability database lists the affected functions,
-  the advisory counts only if the wasm has one of them.
+  the advisory counts only if the wasm has one of them. Go's own copy of a module
+  (`vendor/golang.org/x/net`) doesn't count: it belongs to the Go version.
 - wasi-dig and wasix-websocat have their `Cargo.lock` here, so they are under "Rust crates" above.
 - **To accept one**, use the crate or module as `component`.
+
+**What a language brings in its own source.** Ruby 3.4.13 came with json 2.9.1, whose fix had been
+in the gem for five months, and Ruby's release notes said nothing. So the audit also reads what
+is inside our language packages (`scripts/language-parts.mjs`, and `languages` in
+`scripts/advisory-sources.json`):
+
+- **Ruby:** the gems whose gemspecs are in the package.
+- **Python:** pip, what pip's wheel brings (its `vendor.txt`), and expat.
+- **PHP:** PCRE2, uriparser, Lexbor and libmagic. Their versions come from PHP's source at our
+  version (`source`, `pattern`), because the wasm doesn't always have them.
+- **Perl:** the modules that the CPAN security feed knows, because OSV has no CPAN data. `modules`
+  names the main module of a distribution whose name doesn't say it. If the feed knows fewer than
+  `least` of our modules, that is listed as not checked.
+- `none` lists what no database covers, with the reason. It is listed as not checked.
+
+**Copies inside other packages.** `bundles` in `scripts/advisory-sources.json` works the same way
+for libraries that upstream keeps in its own source, such as libarchive in CMake.
+
+- A `version` is a pattern for the wasm, `notice` one for the package's notices, and `source` or
+  `archive` is a file of upstream's source at our version.
+- `python` names folders with Python modules. With a `group` they get one line for the folder:
+  Google puts these copies into its CLI, and only a newer Google release changes them.
+- `unread` is the list of the copies whose versions the audit doesn't read yet.
+
+**Older packages of ours that a package installs.** aws-cli's newest release installed wasix-python
+3.15.0-10 long after 3.15.3-10. So the audit also looks at every exact `@ai-ecoverse/` version in
+the `dependencies` of a package that isn't our newest (`pinnedPackages` in
+`scripts/linked-libraries.mjs`), and at the libraries that old release was linked with.
+
+- It is a finding only when our newest release has the fix. All others are in the one line for old
+  releases.
+- Retired packages, and those that npm marks as deprecated, are left out.
+
+**Linux systems inside our packages.** slicc-debian, slicc-alpine and others carry a whole Linux
+with its own packages. They have a section of their own, with one line for each image
+(`scripts/guest-images.mjs`, and `guests` in `scripts/advisory-sources.json`).
+
+- The line gives the number of CVEs that the distribution has already fixed, by source package,
+  and only the number of those without a fix. What Debian rates unimportant isn't counted.
+- The packages come from the table in the published package's notices (`table` is the column with
+  the source package), or from `packages`: a pattern for each version, in the notices or in the
+  recipe (`recipe`).
+- For the kernel it compares only the version with the newest one of its series.
+- `offline` marks an image without a network. Its line doesn't keep the issue open or the job red.
+- `unread` gives the reason why an image isn't checked.
 
 **Two issues.** The audit's own issue lists only what someone can do today. It closes when that is
 empty, and only its entries make the job red. What no release fixes yet is in "Known problems without

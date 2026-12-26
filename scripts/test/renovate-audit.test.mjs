@@ -288,11 +288,11 @@ test('the pins that found nothing read a source with their releases; the recipes
     'https://git.savannah.gnu.org/git/which.git': 'custom.which',
     'file/file': 'custom.file',
     'ziglang/zig': 'custom.zig',
-    'microsoft/typescript-go': 'npm',
+    'microsoft/TypeScript': 'github-releases',
   };
   for (const [name, datasource] of Object.entries(want)) assert.equal(pin(name).datasource, datasource, name);
-  assert.equal(pin('microsoft/typescript-go').packageName, 'typescript');
-  assert.equal(new RegExp(pin('microsoft/typescript-go').extractVersion).exec('7.1.2').groups.version, '7.1.2');
+  const released = new RegExp(pin('microsoft/TypeScript').extractVersion);
+  assert.deepEqual(['v7.1.2', 'v7.1-rc', 'v7.1-beta', 'vscode-typescript/v1.1.0'].map((t) => released.exec(t)?.groups.version), ['7.1.2', undefined, undefined, undefined]);
   for (const { datasource } of recipePins(renovate)) {
     if (datasource.startsWith('custom.')) assert.ok(renovate.customDatasources[datasource.slice('custom.'.length)], datasource);
   }
@@ -320,11 +320,10 @@ test('wasi-llvm reads llvmorg tags and stays on 22.x, picocom\'s months are vers
   assert.equal(rule('matchPackageNames', 'unkernel').ignoreUnstable, false);
 });
 
-test('NEGATIVE: main\'s renovate.json before this change reads git and less from releases they don\'t have, and zig and TypeScript from repositories they left', () => {
+test('NEGATIVE: main\'s renovate.json before this change reads git and less from releases they don\'t have, and zig from a repository it left', () => {
   assert.equal(before('git/git').datasource, 'github-releases');
   assert.equal(before('gwsw/less').datasource, 'github-releases');
   assert.equal(before('ziglang/zig').datasource, 'github-releases');
-  assert.equal(before('microsoft/typescript-go').packageName, 'microsoft/typescript-go');
   assert.equal(before('llvm/llvm-project').extractVersion, undefined);
   assert.equal(before('wsakernel/picocom').versioning, undefined);
   assert.equal(new RegExp(before('file/file').extractVersion).exec('FILE5_48').groups.version, '5_48');

@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/slicc-alpine",
-  "version": "0.3.0-261211-8c60aa6-1",
-  "description": "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's alpine.erofs.",
+  "version": "0.3.0-261211-8c60aa6-2",
+  "description": "The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's alpine.erofs with Alpine Linux's updates of 24 December 2026.",
   "license": "GPL-2.0-only AND GPL-2.0-or-later AND MIT AND BSD-2-Clause AND ISC AND MPL-2.0 AND Apache-2.0 AND Zlib",
   "repository": {
     "type": "git",
@@ -38,9 +38,9 @@
       "image": "rootfs/alpine.erofs",
       "abi": 7,
       "base": "base-58433386540cfb09",
-      "id": "alpine-3.24.4-7709c4a26075de90",
-      "size": 4046848,
-      "sha256": "562fe5903b78ff621cb06ba89c16a07a62eb951fbbad3a2873975a09541c28bc"
+      "id": "alpine-3.24.4-fcf85a46807f886c",
+      "size": 4075520,
+      "sha256": "0cccf44593205608547c53885b27a0b36e5cb21c23cf2ac65b4ef869fe1c80b8"
     }
   }
 }

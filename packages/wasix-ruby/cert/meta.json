@@ -12,6 +12,10 @@
   ],
   "ci": ["bash packages/wasix-ruby/cert/spawn-baseline.sh", "bash packages/wasix-ruby/cert/openssl-baseline.sh"],
   "checklist": [
+    "cert/kill.mjs (3.4.13-4, homescoop#3255, wasix-sysroot 2025.9.30-50): Process.kill raises Errno::ESRCH for a missing process or group and Errno::EPERM for another user's process (which lives on); Process.wait2(-1, WNOHANG) is nil while a child runs, Errno::ECHILD without one, and a loop collects three finished children with their exit codes. A child that has ended but hasn't been waited for takes a signal on slicc-kernel 1.224.1 or later (slicc-kernel#2942), as on Linux, also from a thread and for an IO.popen; on older kernels, the cert kernel 1.195.29 included, it is Errno::ESRCH",
+    "cert/library-fixes.mjs (3.4.13-4), as root and cone: the fixes for stringio (ruby/stringio#233, #235), openssl (ruby/openssl#1140) and Bundler (GHSA-f5cg-m332-p2w3) are in the build; StringIO#gets with a limit in UTF-8, UTF-16 and UTF-32 and a StringIO shared by dup, Cipher#update with and without a buffer from 1 to 100,000 bytes, and bundle install with a CHECKSUMS section work",
+    "cert/rdbg-remote.mjs (3.4.13-3, debug 1.11.2: GHSA-7r39-x8rp-x2hf, GHSA-wg5r-4h8f-3w25), as root and cone: rdbg --version is 1.11.2; rdbg --open and rdbg --attach over a Unix socket, a port and a port with a cookie: a breakpoint stops the program, p x prints 3 and the program runs to its end; a client with another cookie is refused, and the right one connects after it. cert/gem-executables.mjs has rdbg without a port, cert/bundled-gems.mjs the gem's version and its extension",
+    "cert/json-io.mjs (3.4.13-2, CVE-2026-54696): bin/ruby has the fix for the bundled json; as root and cone, JSON.dump writes 300 records, nested data and texts of 10 to 1,000,000 characters with quotes, escapes and characters outside ASCII to a string, a StringIO and a file, each the same as JSON.generate, and JSON.parse reads them back. npm 3.4.13-1 doesn't have the fix (negatives)",
     "3.4.13-1 (homescoop#2848): Ruby 3.4.13 with wasix-zlib 1.4.0-1 and libyaml 0.2.7. cert/checklist.mjs wants ruby 3.4.13 and Zlib::ZLIB_VERSION 1.4, cert/licence.mjs the notices headings Ruby 3.4.13, zlib 1.4 (@ai-ecoverse/wasix-zlib 1.4.0-1) and libyaml 0.2.7. Every earlier spec passes on the rebuild",
     "cert/regexp-search.mjs (3.4.13-1), rows of upstream's test/ruby/test_regexp.rb, as root and cone: String#index finds the first match of a pattern whose leading .* follows ^, $, \\b, a lookahead or an alternation of them, String#rindex the last match of a leading .* in multiline mode, and a # comment in an extended Emacs-Mule pattern leaves the same groups and the same matches for an ASCII and an Emacs-Mule string; UTF-16 and UTF-32 patterns match a code point given by number and are a RegexpError for a surrogate or one past U+10FFFF. npm 3.4.11-28 returns nil for these index and rindex calls and takes those patterns (negatives)",
     "cert/regexp-case.mjs (3.4.13-1), rows of upstream's test/ruby/enc/test_case_mapping.rb and test_regexp.rb, as root and cone: upcase, downcase(:fold), swapcase, capitalize and casecmp? of 1 to 64 sharp s in 14 single-byte encodings; UTF-8 case mapping (sharp s, ligatures, digraphs, Turkic, ASCII only, 5,000 characters, invalid bytes are an ArgumentError); ignore-case matching and backreferences in UTF-8, UTF-16, UTF-32 and Emacs-Mule; Regexp#to_s; and a RegexpError or SyntaxError for half a surrogate pair, an undefined group in a condition, an unclosed group, and patterns with too many repeats, loops or ranges",
@@ -53,6 +57,10 @@
     "cert/stress.mjs (3.4.11-25, homescoop#1881, #1287, slicc-kernel#1172): bin/ruby is a threaded bulk-memory module linked with recipe.yaml's 96 MiB wasm.initial-memory. 3 rounds of ruby -e, 19 stdlib libraries with JSON/YAML/zlib/OpenSSL round trips and 200,000 objects, gem install --local of a built gem, ri String#upcase and irb from stdin, under SLICC_WASM_BACKTRACE=1: right output, 0 traps, and every row's VmSize is what ruby -e starts with (the initial heap plus at most 32 MiB of Ruby's startup mmap regions, 126.8 MiB), so the memory never grows after startup; then 8 threads each keeping 20 copied 1 MiB strings grow it past that while they copy, every string checked and 0 traps. The published 3.4.11-24 fails it (NEGATIVE.md)"
   ],
   "patches": {
+    "patches/stringio-3.2.1-fixes.patch": "two memory fixes of stringio 3.2.1 (ruby/stringio#233, #235) in the bundled 3.1.2, to drop when Ruby's stringio is 3.2.1 or newer: cert/library-fixes.mjs",
+    "patches/openssl-cipher-update.patch": "a memory fix of the openssl gem 4.1.0 (ruby/openssl#1140) in the bundled 3.3.3, to drop when Ruby's openssl has it: cert/library-fixes.mjs",
+    "patches/bundler-checksum-ghsa-f5cg-m332-p2w3.patch": "the fix for GHSA-f5cg-m332-p2w3 in the bundled Bundler 2.6.9, to drop when Ruby's Bundler has it: cert/library-fixes.mjs",
+    "patches/json-cve-2026-54696.patch": "the fix for CVE-2026-54696 in the bundled json 2.9.1, to drop when Ruby's json is 2.19.9 or newer: cert/json-io.mjs",
     "patches/process-posix-spawn-wasi.patch": "Process.spawn, system and backticks through posix_spawn (never fork): spawn-attributes.mjs (new, existing and inherited process groups), checklist.mjs (backticks, system, Process.spawn + wait, fork raises NotImplementedError), launcher.mjs (system(Gem.ruby), gem executables from ruby), signals.mjs (trap CHLD reaps spawned children)",
     "patches/io-posix-spawn-wasi.patch": "IO.popen through posix_spawn: checklist.mjs's IO.popen case",
     "patches/internal-process-posix-spawn-wasi.patch": "the posix_spawn declarations process.c and io.c share: every spawn case above (checklist.mjs, launcher.mjs, signals.mjs)",
@@ -67,7 +75,39 @@
     "patches/rubygems-rdoc-hook-wasi.patch": "RubyGems registers rdoc's default-gem install hook (RDoc::RubygemsHook.generation_hook) when rdoc is 6.9.0 or later but has no rubygems_plugin.rb: cert/gem-ri.mjs (every row)",
     "patches/rubygems-no-document-default-wasi.patch": "lib/rubygems/defaults/operating_system.rb sets gem: --no-document as the lowest-priority default, so ri data is opt-in: cert/gem-ri.mjs (a plain gem install writes none, ~/.gemrc and --document ri override it)"
   },
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.224.1",
+      "why": "slicc-kernel 1.224.1 (slicc-kernel#2942) accepts a signal to a child that has ended but hasn't been waited for, as Linux does. The cert kernel refuses it, and there kill.mjs checks that answer",
+      "specs": ["kill.mjs", "signals.mjs"],
+      "users": "enforce"
+    }
+  ],
   "negatives": [
+    {
+      "version": "3.4.13-3",
+      "specs": ["kill.mjs"],
+      "expect": "absent, 0: 1; absent, TERM: 1; absent group, 0: 1; self, 0: 1",
+      "why": "3.4.13-3's libc is wasix-sysroot 2025.9.30-45's, whose kill returns the error number instead of -1 (homescoop#3255)"
+    },
+    {
+      "version": "3.4.13-3",
+      "specs": ["library-fixes.mjs"],
+      "expect": "stringio=false\nopenssl=false\nbundler=false",
+      "why": "Ruby 3.4.13 bundles stringio 3.1.2, openssl 3.3.3 and Bundler 2.6.9 without these fixes"
+    },
+    {
+      "version": "3.4.13-2",
+      "specs": ["rdbg-remote.mjs"],
+      "expect": "rdbg --version: rdbg 1.11.0",
+      "why": "Ruby 3.4.13 bundles debug 1.11.0"
+    },
+    {
+      "version": "3.4.13-1",
+      "specs": ["json-io.mjs"],
+      "expect": "the fix for the bundled json is in the build: fix=false",
+      "why": "Ruby 3.4.13 bundles json 2.9.1 without the fix for CVE-2026-54696"
+    },
     {
       "version": "3.4.11-28",
       "specs": ["regexp-search.mjs"],
