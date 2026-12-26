@@ -4,7 +4,7 @@ CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
 ## Since 3.15.3-11
 
-- **`os.kill` and `os.killpg` raise an error when no signal was sent:** `ProcessLookupError` if there is no such process, `PermissionError` if it belongs to another user. Before, they always returned `None`, so `os.kill(pid, 0)` took a process that had ended for a running one.
+- **`os.kill` and `os.killpg` raise an error when no signal was sent:** `ProcessLookupError` if there is no such process, `PermissionError` if it belongs to another user. Before, they always returned `None`, so `os.kill(pid, 0)` took a process that had ended for a running one. For your own child that has ended but that you haven't waited for yet, `os.kill` succeeds, as on Linux, from slicc-kernel 1.224.1; older kernels raise `ProcessLookupError` there. `subprocess`, `asyncio` and `multiprocessing` handle both.
 - **`os.waitpid(-1, os.WNOHANG)` returns `(0, 0)` while your child processes are still running.** Before, it raised `ChildProcessError`. `os.wait3` and `os.wait4` raise the right error too. The resource usage they return is all zeros, because the kernel doesn't report it for child processes.
 
 ## Since 3.15.3-10
