@@ -10,7 +10,7 @@
     "@ai-ecoverse/wasm-coreutils",
     "@ai-ecoverse/wasm-bash@5.3.0-29"
   ],
-  "source": "jdx/fnox v1.53.0 + packages/wasi-fnox/NNNN-*.patch (apply.sh); each patch maps to cert cases below",
+  "source": "jdx/fnox v1.54.0 + packages/wasi-fnox/NNNN-*.patch (apply.sh); each patch maps to cert cases below",
   "checklist": [
     "fnox --version → the recipe's version; --help lists exec/get/set/proxy and no daemon, tui, mcp, plugin; provider add --help offers sealed",
     "with /etc/fnox/config.toml (default_provider seven, type sealed) via FNOX_CONFIG_DIR: get, export and env print the stored placeholder; no device needed",
@@ -53,7 +53,8 @@
     "1.52.0-2 (0022) cert/modes.mjs: as a user with umask 022, fnox set --source creates the source file 0600 (its new directory 0755) and leaves no temporary file; a set over a 0644 source file leaves it 0600; a 0600 fnox.toml stays 0600; the fnox.toml a set creates after the source file is 0644; all as upstream on Unix. 1.52.0-1 creates the source file 0644 (NEGATIVE.md)",
     "1.53.0-1 cert/native-only.mjs, as root and as a user: a fnox.toml with vault providers that keep their login in a secret (token = { secret = … } with a credential_command), a bitwarden provider with collection, bitwarden-sm and infisical loads; get and set of a secret of each fail without a trap, with nothing on stdout and no value in stderr (the vault login without a value with \"Secret 'EMPTY_LOGIN' not found in config or environment\", the others with \"provider type '<type>' is not available in the WASI build of fnox\"), no credential_command runs and fnox.toml keeps every byte; with [daemon] enabled and FNOX_DAEMON=1, get --if-missing error, warn, ignore and Error print the plain value and export --if-missing error the plain value and the sealed placeholder, all resolved in place; fnox daemon status is an unrecognized subcommand; scan --staged fails with \"Failed to run git: operation not supported on this platform\"; get, hook-env, export and exec with an as_file secret leave no file in TMPDIR or /tmp. 1.52.0-2 passes these rows and fails only the version (NEGATIVE.md)",
     "cert/users.mjs (users enforce, homescoop#819): kernel.users.add homes are 0700; as cone, get, set (its 0600 fnox.toml stays 0600 and cone's) and exec in its home; ctwo can't cat cone's fnox.toml, plain secrets file, global config or age source file (Permission denied), and fnox as ctwo fails with upstream's errors, rc 1, nothing on stdout, no value: -c naming cone's fnox.toml and cone's 0600 files in a shared 0755 /srv/cone give \"Failed to read configuration file\", \"plain provider: failed to read\" and, for the age source file, \"Failed to read secret file\", each with Permission denied; a stale PWD naming cone's project finds none (Secret 'LVL' not found) and FNOX_CONFIG_DIR at cone's directory gives \"No configuration file found\"; root's 0600 fnox.toml is refused to cone; with root's 0700 /opt/bin/fnox first on PATH, activate as cone names /usr/bin/fnox and root's names /opt/bin/fnox (homescoop#946). 1.52.0-1 creates cone's age source file 0644 (NEGATIVE.md)",
-    "cert/shell.mjs (homescoop#946): with PATH=/nonexistent, in bash, eval \"$(/usr/bin/fnox activate bash)\" loads LVL at the hook, fnox get runs through the fnox() wrapper and leaving the project drops LVL, status 0, no RangeError, and the hook skips a sealed as_file secret with exec's message; export --format env and json print the sealed as_file secret's placeholder and nothing else; exec -- env with two plain as_file secrets and CERT (and KEY) in the parent's environment gives the child neither their names nor a value. 1.39.0-4 fails with RangeError: Maximum call stack size exceeded (NEGATIVE.md)"
+    "cert/shell.mjs (homescoop#946): with PATH=/nonexistent, in bash, eval \"$(/usr/bin/fnox activate bash)\" loads LVL at the hook, fnox get runs through the fnox() wrapper and leaving the project drops LVL, status 0, no RangeError, and the hook skips a sealed as_file secret with exec's message; export --format env and json print the sealed as_file secret's placeholder and nothing else; exec -- env with two plain as_file secrets and CERT (and KEY) in the parent's environment gives the child neither their names nor a value. 1.39.0-4 fails with RangeError: Maximum call stack size exceeded (NEGATIVE.md)",
+    "1.54.0-1 cert/set-fields.mjs, as root and as a user: fnox set with --env, --daemon-cache, --cache-ttl, --max-cache-ttl, --as-file and --read-only records each field of a sealed secret and keeps its placeholder and provider; get after --as-file true is refused with nothing on stdout, and a piped value after --read-only true is refused; --json-path and --line replace each other and get reads the part they name; --line 0, an empty --json-path and an invalid TTL fail and leave fnox.toml as it was. test/sealed.mjs 6b2: on a terminal, set --description of a new secret opens the vault dialog with it as the prompt, and of an existing one asks nothing and keeps the value"
   ],
   "patches": {
     "0001-build-gate-non-WASI-dependencies-by-target.patch": "the build: wasm32-wasip1 links at all (no cloud SDKs, reqwest, keyring, TUI, and from 1.40.0 no kube or mlua's vendored Lua); from 1.51.0 fnox-core's libc and google-cloud-kms-v1 are in the non-WASI table too",
@@ -90,23 +91,24 @@
       "why": "1.53.0-1 links the stock wasi-libc (slicc-kernel#2704): fnox reads and writes the working directory's file for /name and never finds /fnox.toml; 27 of 140 rows are wrong"
     },
     {
-      "version": "1.52.0-2",
+      "version": "1.53.0-2",
       "specs": [
-        "checklist.mjs"
+        "set-fields.mjs"
       ],
-      "expect": "--version names the recipe's 1.53.0: fnox 1.52.0",
-      "why": "the published 1.52.0-2 is upstream 1.52.0; every other row passes on it too, since what 1.53.0 changes is compiled out on WASI (NEGATIVE.md)"
+      "expect": "/root: set GH --env exec: /",
+      "why": "1.53.0-2 is upstream 1.53.0, whose fnox set has none of these flags"
     }
   ],
   "extra_kernels": [
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.208.0",
-      "why": "a current kernel beside the 1.175.0 floor: the modes of the files fnox writes, what another user can read, 1.53.0's rows, and absolute and relative names (a locked folder that .. leaves is enforced from 1.195.3)",
+      "kernel": "@ai-ecoverse/slicc-kernel@1.222.0",
+      "why": "a current kernel beside the 1.175.0 floor: the modes of the files fnox writes, what another user can read, 1.53.0's and 1.54.0's rows, and absolute and relative names (a locked folder that .. leaves is enforced from 1.195.3)",
       "specs": [
         "modes.mjs",
         "users.mjs",
         "native-only.mjs",
-        "root-names.mjs"
+        "root-names.mjs",
+        "set-fields.mjs"
       ]
     }
   ],
@@ -115,8 +117,8 @@
     "node packages/wasi-fnox/test/sealed.mjs --tarball .homescoop-out/package.tgz"
   ],
   "sealedNeeds": [
-    "@ai-ecoverse/wasm-bash@5.3.0-18",
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils@9.12.0-5"
   ],
-  "reproducible": "build.sh sets SOURCE_DATE_EPOCH to the v1.53.0 tag's commit time (recipe source.epoch), so rust-embed's per-file times for age's i18n files no longer carry the machine's crate-unpack time (homescoop#364); two CI runs of the same head give the same fnox.wasm and package.tgz sha256"
+  "reproducible": "build.sh sets SOURCE_DATE_EPOCH to the v1.54.0 tag's commit time (recipe source.epoch), so rust-embed's per-file times for age's i18n files no longer carry the machine's crate-unpack time (homescoop#364); two CI runs of the same head give the same fnox.wasm and package.tgz sha256"
 }

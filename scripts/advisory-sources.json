@@ -2,6 +2,7 @@
   "ecosystems": {
     "PyPI:pillow": ["12.1.0", "GHSA-22hg-r758-rrw9"],
     "npm:pnpm": ["12.9.1", "GHSA-jg5c-8mvg-5wph"],
+    "RubyGems:json": ["2.9.1", "GHSA-x2f5-4prf-w687"],
     "crates.io:mio": ["0.8.10", "RUSTSEC-2024-0019"],
     "Go:stdlib": ["1.24.0", "GO-2025-3503"]
   },
@@ -38,6 +39,38 @@
     }
   ],
   "components": {
+    "libarchive/libarchive": {
+      "osv": {
+        "https://github.com/libarchive/libarchive": ["3.7.0", "CVE-2024-48957"]
+      },
+      "nvd": {
+        "libarchive:libarchive": ["3.7.0", "CVE-2024-48957"]
+      },
+      "debian": {
+        "libarchive": ["3.7.0", "CVE-2024-48957"]
+      }
+    },
+    "libexpat/libexpat": {
+      "osv": {
+        "https://github.com/libexpat/libexpat": ["2.9.0", "CVE-2026-118370"]
+      },
+      "nvd": {
+        "libexpat_project:libexpat": ["2.4.0", "CVE-2022-22822"]
+      }
+    },
+    "uriparser/uriparser": {
+      "osv": {
+        "https://github.com/uriparser/uriparser": ["0.9.5", "CVE-2021-46141"]
+      },
+      "nvd": {
+        "uriparser_project:uriparser": ["0.9.5", "CVE-2021-46141"]
+      }
+    },
+    "lexbor/lexbor": {
+      "osv": {
+        "https://github.com/lexbor/lexbor": ["2.6.0", "CVE-2026-29078"]
+      }
+    },
     "aws/aws-lc": {
       "osv": {
         "https://github.com/aws/aws-lc": ["1.60.0", "CVE-2026-4428"]
@@ -958,6 +991,11 @@
       "url": "https://raw.githubusercontent.com/emscripten-core/emscripten/main/ChangeLog.md",
       "heading": "^(\\d+\\.\\d+\\.\\d+)(?: \\(| - )"
     },
+    "facebook/zstd": {
+      "url": "https://raw.githubusercontent.com/facebook/zstd/dev/CHANGELOG",
+      "heading": "^[vV](\\d+\\.\\d+\\.\\d+)\\b",
+      "only": "^(?!1\\.4\\.10$)"
+    },
     "freetype": {
       "url": "https://raw.githubusercontent.com/freetype/freetype/master/docs/CHANGES",
       "heading": "^CHANGES BETWEEN \\S+ and (\\d+\\.\\d+(?:\\.\\d+)?)"
@@ -986,6 +1024,10 @@
     "libgcrypt": {
       "url": "https://raw.githubusercontent.com/gpg/libgcrypt/master/NEWS",
       "heading": "^Noteworthy changes in version (\\d+\\.\\d+\\.\\d+)"
+    },
+    "madler/zlib": {
+      "url": "https://raw.githubusercontent.com/madler/zlib/master/ChangeLog",
+      "heading": "^Changes in (\\d+(?:\\.\\d+)+) \\("
     },
     "nano": {
       "url": "https://www.nano-editor.org/news.php",
@@ -1155,5 +1197,189 @@
     "wine64-fs": {
       "unread": "Wine isn't looked up"
     }
-  }
+  },
+  "languages": {
+    "wasix-ruby": {
+      "gems": true
+    },
+    "wasix-python": {
+      "wheels": true,
+      "parts": {
+        "libexpat/libexpat": {
+          "version": "expat_(\\d+\\.\\d+\\.\\d+)",
+          "tags": "https://github.com/libexpat/libexpat",
+          "tag": "^R_(\\d+)_(\\d+)_(\\d+)$"
+        }
+      },
+      "none": {
+        "libmpdec": "no database has an advisory for it"
+      }
+    },
+    "wasix-php": {
+      "parts": {
+        "PCRE2Project/pcre2": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/pcre/pcre2lib/pcre2.h",
+          "pattern": "define PCRE2_MAJOR\\s+(\\d+).*?define PCRE2_MINOR\\s+(\\d+)",
+          "tags": "https://github.com/PCRE2Project/pcre2",
+          "tag": "^pcre2-(\\d+\\.\\d+)$"
+        },
+        "uriparser/uriparser": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/uri/uriparser/include/uriparser/UriBase.h",
+          "pattern": "define URI_VER_MAJOR\\s+(\\d+).*?define URI_VER_MINOR\\s+(\\d+).*?define URI_VER_RELEASE\\s+(\\d+)",
+          "tags": "https://github.com/uriparser/uriparser",
+          "tag": "^uriparser-(\\d+\\.\\d+\\.\\d+)$"
+        },
+        "lexbor/lexbor": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/lexbor/lexbor/core/base.h",
+          "pattern": "define LEXBOR_VERSION_MAJOR\\s+(\\d+).*?define LEXBOR_VERSION_MINOR\\s+(\\d+).*?define LEXBOR_VERSION_PATCH\\s+(\\d+)",
+          "tags": "https://github.com/lexbor/lexbor"
+        },
+        "file/file": {
+          "source": "https://raw.githubusercontent.com/php/php-src/php-{version}/ext/fileinfo/libmagic/magic.h",
+          "pattern": "define MAGIC_VERSION\\s+(\\d+)",
+          "packed": true,
+          "tags": "https://github.com/file/file",
+          "tag": "^FILE(\\d+)_(\\d+)$"
+        }
+      },
+      "none": {
+        "libmbfl, libbcmath, timelib and libavifinfo": "PHP has its own copies, and no database goes by their versions"
+      }
+    },
+    "wasix-perl": {
+      "cpan": "https://cpan-security.github.io/cpansa-feed/cpansa.json",
+      "least": 20,
+      "skip": [
+        "perl"
+      ],
+      "modules": {
+        "libnet": "Net::Cmd",
+        "PathTools": "Cwd",
+        "podlators": "Pod::Man",
+        "Scalar-List-Utils": "List::Util",
+        "IO-Compress": "IO::Compress::Base"
+      },
+      "parts": {
+        "https://sourceware.org/git/bzip2.git": {
+          "source": "https://raw.githubusercontent.com/Perl/perl5/v{version}/cpan/Compress-Raw-Bzip2/bzip2-src/bzlib.h",
+          "pattern": "version (\\d+\\.\\d+\\.\\d+)",
+          "tags": "https://sourceware.org/git/bzip2.git",
+          "tag": "^bzip2-(\\d+\\.\\d+\\.\\d+)$"
+        }
+      }
+    }
+  },
+  "bundles": {
+    "cmake": {
+      "parts": {
+        "libarchive/libarchive": {
+          "version": "libarchive (\\d+\\.\\d+\\.\\d+)",
+          "tags": "https://github.com/libarchive/libarchive"
+        },
+        "facebook/zstd": {
+          "version": "\\0(1\\.[5-9]\\.\\d+)\\0",
+          "tags": "https://github.com/facebook/zstd"
+        },
+        "tukaani-project/xz": {
+          "version": "\\0(5\\.[2-9]\\.\\d+)\\0",
+          "tags": "https://github.com/tukaani-project/xz"
+        },
+        "libuv": {
+          "source": "https://raw.githubusercontent.com/Kitware/CMake/v{version}/Utilities/cmlibuv/include/uv/version.h",
+          "pattern": "UV_VERSION_MAJOR\\s+(\\d+).*?UV_VERSION_MINOR\\s+(\\d+).*?UV_VERSION_PATCH\\s+(\\d+)",
+          "tags": "https://github.com/libuv/libuv"
+        },
+        "https://sourceware.org/git/bzip2.git": {
+          "source": "https://raw.githubusercontent.com/Kitware/CMake/v{version}/Utilities/cmbzip2/bzlib.h",
+          "pattern": "version (\\d+\\.\\d+\\.\\d+)",
+          "tags": "https://sourceware.org/git/bzip2.git",
+          "tag": "^bzip2-(\\d+\\.\\d+\\.\\d+)$"
+        },
+        "libexpat/libexpat": {
+          "source": "https://raw.githubusercontent.com/Kitware/CMake/v{version}/Utilities/cmexpat/lib/expat.h",
+          "pattern": "define XML_MAJOR_VERSION\\s+(\\d+).*?define XML_MINOR_VERSION\\s+(\\d+).*?define XML_MICRO_VERSION\\s+(\\d+)",
+          "tags": "https://github.com/libexpat/libexpat",
+          "tag": "^R_(\\d+)_(\\d+)_(\\d+)$"
+        }
+      }
+    },
+    "jq": {
+      "parts": {
+        "kkos/oniguruma": {
+          "archive": "https://github.com/jqlang/jq/releases/download/jq-{version}/jq-{version}.tar.gz",
+          "member": "vendor/oniguruma/src/oniguruma.h",
+          "pattern": "VERSION_MAJOR\\s+(\\d+).*?VERSION_MINOR\\s+(\\d+).*?VERSION_TEENY\\s+(\\d+)",
+          "tags": "https://github.com/kkos/oniguruma"
+        }
+      }
+    },
+    "binutils": {
+      "parts": {
+        "madler/zlib": {
+          "notice": "zlib (\\d+\\.\\d+(?:\\.\\d+)*) \\(bundled",
+          "tags": "https://github.com/madler/zlib"
+        }
+      }
+    },
+    "rsync": {
+      "parts": {
+        "madler/zlib": {
+          "notice": "zlib (\\d+\\.\\d+(?:\\.\\d+)*) \\(bundled",
+          "tags": "https://github.com/madler/zlib"
+        }
+      }
+    },
+    "boxedwine": {
+      "parts": {
+        "madler/zlib": {
+          "source": "https://raw.githubusercontent.com/danoon2/Boxedwine/{commit}/lib/zlib/zlib.h",
+          "pattern": "define ZLIB_VERSION \"([\\d.]+)\"",
+          "tags": "https://github.com/madler/zlib"
+        }
+      }
+    },
+    "js-v86": {
+      "parts": {
+        "facebook/zstd": {
+          "notice": "zstd (\\d+\\.\\d+\\.\\d+) decompressor",
+          "tags": "https://github.com/facebook/zstd"
+        }
+      }
+    },
+    "azure-cli": {
+      "python": {
+        "setuptools/_vendor": {
+          "label": "in setuptools"
+        },
+        "invoke/vendor": {
+          "label": "in invoke"
+        }
+      },
+      "names": {
+        "yaml": "pyyaml"
+      }
+    },
+    "gcloud-cli": {
+      "python": {
+        "platform/bq/third_party": {
+          "label": "bq",
+          "group": "Google's copies, fixed only with a newer Google release"
+        },
+        "google-cloud-sdk/lib/third_party": {
+          "label": "gcloud",
+          "group": "Google's copies, fixed only with a newer Google release"
+        }
+      },
+      "names": {
+        "yaml": "pyyaml",
+        "dateutil": "python-dateutil",
+        "socks": "pysocks",
+        "dotenv": "python-dotenv",
+        "websocket": "websocket-client",
+        "proto": "proto-plus",
+        "attr": "attrs"
+      }
+    }
+  },
+  "unread": "cmake: jsoncpp, librhash and llpkgc; jq: decNumber; js-v86: SeaBIOS and SoftFloat; boxedwine: SDL2, libudfread, SoftFloat and SIMDe; webrtc-audio-processing: pffft, rnnoise and ooura; wasm-binaryen: parts of LLVM, and FP16; rsync: popt; py-numpy: Highway, pocketfft and libdivide; py-matplotlib: Agg; py-pandas: ujson and klib; py-pillow: raqm; py-scipy: Boost.Math, HiGHS, UNU.RAN, Qhull and DUCC; aws-cli: requests and six in botocore"
 }

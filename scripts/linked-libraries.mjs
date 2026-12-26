@@ -153,6 +153,56 @@ export function linkedLibraries({ dir, componentsIn, at = open, reasons = NOT_LI
   return found;
 }
 
+export async function pinnedPackages({ dir, componentsIn, at = open, deprecated = async () => false }) {
+  const own = releases(dir);
+  const retired = (recipe) => /^builder:\s*["']?retired\b/m.test(recipeOf(dir, recipe));
+  const found = { components: [], old: [], unchecked: [] };
+  const cache = new Map();
+  const read = (recipe, version) => {
+    const key = `${recipe} ${version}`;
+    if (!cache.has(key)) {
+      const current = [...own.values()].some((o) => o.recipe === recipe && o.version === version);
+      const from = current ? dir : at(dir, recipe, version);
+      try {
+        cache.set(key, { parts: componentsIn(from, recipe).filter((c) => c.owner === recipe && !BUILD_TOOLS.has(c.dep)), patched: patchedIn(recipe, from), links: links(from).links.filter((l) => l.owner === recipe) });
+      } finally {
+        if (from !== dir) rmSync(from, { recursive: true, force: true });
+      }
+    }
+    return cache.get(key);
+  };
+  const compare = (then, now, more) => then.parts.flatMap(({ key: _, ...part }) => {
+    const today = now.parts.find((c) => c.dep === part.dep);
+    if (!today || (compareUpstream(today.version, part.version) === 0 && sameSet(now.patched, then.patched))) return [];
+    return [{ ...part, ...more, pinned: true, patched: then.patched, ours: { version: today.version, release: more.release, patched: now.patched } }];
+  });
+  for (const { recipe: owner, version: ours } of own.values()) {
+    if (retired(owner)) continue;
+    const { name: full, dependencies = {}, optionalDependencies = {} } = JSON.parse(readFileSync(join(dir, 'packages', owner, 'package/package.json'), 'utf8'));
+    const pins = Object.entries({ ...dependencies, ...optionalDependencies }).map(([k, version]) => ({ name: k.replace('@ai-ecoverse/', ''), scoped: k.startsWith('@ai-ecoverse/'), version }));
+    const behind = pins.filter((p) => p.scoped && /^\d/.test(p.version) && own.get(p.name) && own.get(p.name).version !== p.version && !retired(own.get(p.name).recipe));
+    if (!behind.length || await deprecated({ name: full, version: ours }).catch(() => false)) continue;
+    for (const { name, version } of behind) {
+      const latest = own.get(name);
+      try {
+        const [then, now] = [read(latest.recipe, version), read(latest.recipe, latest.version)];
+        const more = { owner, via: `${name}@${version}`, release: `${name}@${latest.version}` };
+        const list = compare(then, now, more);
+        for (const l of then.links) {
+          const today = now.links.find((x) => x.name === l.name);
+          const library = own.get(l.name);
+          if (today && library && today.version !== l.version) list.push(...compare(read(library.recipe, l.version), read(library.recipe, today.version), more));
+        }
+        found.components.push(...list);
+        found.old.push({ owner, library: `${name} ${version}, now ${latest.version}`, names: list.map((c) => `${owner} (${c.dep})`) });
+      } catch (err) {
+        found.unchecked.push({ name: `${owner} (${name}@${version})`, problem: `not checked: ${err.message}` });
+      }
+    }
+  }
+  return found;
+}
+
 export function onlyOld(old, security) {
   const named = new Set(security.map((f) => f.name));
   return [...Map.groupBy(old.filter((o) => !o.names.some((n) => named.has(n))), (o) => o.library)].map(([library, list]) => `${library} (${list.map((o) => o.owner).join(', ')})`);

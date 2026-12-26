@@ -43,13 +43,13 @@ export default async function (ctx) {
   assert.equal(get("racc"), "c,_racc_do_parse_c", `racc's parser runs on cparse:\n${out}`);
   assert.equal(get('nkf'), 'a4a2,EUC-JP', `NKF converts and guesses:\n${out}`);
   assert.equal(get('syslog'), 'true', `Syslog opens:\n${out}`);
-  assert.equal(get('debug'), '1.11.0,true', `debug's extension (debug/debug.so) extends DEBUGGER__ from debug/frame_info:\n${out}`);
+  assert.equal(get('debug'), '1.11.2,true', `debug's extension (debug/debug.so) extends DEBUGGER__ from debug/frame_info:\n${out}`);
   assert.equal(get('rbs'), 'Array[Integer]', `rbs parses a type through rbs_extension:\n${out}`);
-  assert.equal(get('gems'), 'bigdecimal-3.1.8:built,racc-1.8.1:built,nkf-0.2.0:built,syslog-0.2.0:built,debug-1.11.0:built,rbs-3.8.0:built', `the bundled gems are installed with their extensions marked built:\n${out}`);
+  assert.equal(get('gems'), 'bigdecimal-3.1.8:built,racc-1.8.1:built,nkf-0.2.0:built,syslog-0.2.0:built,debug-1.11.2:built,rbs-3.8.0:built', `the bundled gems are installed with their extensions marked built:\n${out}`);
   assert.doesNotMatch(r.stderr, /Ignoring|not part of the default gems|extensions are not built/, `no RubyGems warning:\n${out}`);
   const list = await run(['gem', 'list', '--local'], { cwd: '/tmp' });
   assert.equal(list.status, 0, `gem list: ${list.stdout}${list.stderr}`);
   const listed = list.stdout.split('\n').filter((l) => /^(bigdecimal|racc|nkf|syslog|debug|rbs) /.test(l)).join('\n');
-  assert.equal(listed, 'bigdecimal (3.1.8)\ndebug (1.11.0)\nnkf (0.2.0)\nracc (1.8.1)\nrbs (3.8.0)\nsyslog (0.2.0)', `gem list: ${list.stdout}${list.stderr}`);
+  assert.equal(listed, 'bigdecimal (3.1.8)\ndebug (1.11.2)\nnkf (0.2.0)\nracc (1.8.1)\nrbs (3.8.0)\nsyslog (0.2.0)', `gem list: ${list.stdout}${list.stderr}`);
   console.log(`bundled gems: ${r.stdout.trim().replace(/\n/g, ' | ')}; bundle install --local and bundle exec ruby -rbigdecimal/math with bigdecimal, racc and nkf, as root and cone`);
 }

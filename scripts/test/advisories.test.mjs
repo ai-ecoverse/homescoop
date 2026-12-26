@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -342,7 +342,7 @@ test('every component we ship has a source with a vulnerability to test it by, o
   const list = components(pins(json('renovate.json')));
   const missing = list.filter((c) => !c.ecosystem && !sources.components[c.dep] && !sources.none[c.dep]).map((c) => `${c.owner} (${c.dep})`);
   assert.deepEqual(missing, [], 'add it to scripts/advisory-sources.json: docs/renovate.md, "The audit"');
-  const inCrates = Object.values(sources.crates).map((c) => c.library).filter(Boolean);
+  const inCrates = [...Object.values(sources.crates).map((c) => c.library).filter(Boolean), ...Object.values({ ...sources.languages, ...sources.bundles }).flatMap((l) => Object.keys(l.parts ?? {}))];
   for (const library of inCrates) assert.ok(sources.components[library], library);
   const deps = new Set([...list.map((c) => c.dep), ...inCrates]);
   for (const dep of [...Object.keys(sources.components), ...Object.keys(sources.none)]) assert.ok(deps.has(dep), `nothing ships ${dep} any more; drop it from scripts/advisory-sources.json`);
@@ -360,7 +360,8 @@ test('each accepted advisory of a program or library names a component we ship, 
   const accepted = json('scripts/accepted-advisories.json').filter((a) => !a.lockfile);
   const { links: linking } = links(root);
   const own = releases(root);
-  const inside = new Set([...rustPackages(root), ...goPackages(root)].map((p) => p.owner));
+  const pinning = readdirSync(join(root, 'packages')).filter((name) => existsSync(join(root, 'packages', name, 'package/package.json')) && Object.keys(json(`packages/${name}/package/package.json`).dependencies ?? {}).some((d) => d.startsWith('@ai-ecoverse/')));
+  const inside = new Set([...rustPackages(root), ...goPackages(root)].map((p) => p.owner).concat(Object.keys({ ...json('scripts/advisory-sources.json').languages, ...json('scripts/advisory-sources.json').bundles }), pinning));
   assert.ok(accepted.length);
   for (const a of accepted) {
     assert.deepEqual(Object.keys(a), ['package', 'component', 'version', 'advisories', 'reason']);
@@ -391,4 +392,15 @@ test('the first fix is the latest one the sources give, and never a version that
   assert.equal(firstFix(['12.10.0'], '12.9.1', '12.30.1', (v) => v === '12.10.0'), '12.30.1');
   assert.equal(firstFix([], '12.9.1', '12.30.1'), '12.30.1');
   assert.equal(firstFix(['13.0.0'], '12.9.1', '12.30.1'), '12.30.1');
+});
+
+test("OpenSSL 3.5.9: Debian's entry has no fix for our series, but OSV does, and 3.5.10 is it", async () => {
+  const repo = 'https://github.com/openssl/openssl';
+  const range = [[{ introduced: '4.0.0' }, { fixed: '4.0.4' }], [{ introduced: '3.5.0' }, { fixed: '3.5.10' }]];
+  const vuln = { id: 'CVE-2026-107493', published: '2026-12-01', affected: [{ ranges: [{ type: 'GIT', repo, events: [], database_specific: { extracted_events: range.map((r) => ({ range: r })) } }] }] };
+  const got = await auditAdvisories([{ owner: 'a', dep: 'openssl', version: '3.5.9' }], {
+    config: { ecosystems: {}, none: {}, components: { openssl: { osv: { [repo]: ['3.5.9', vuln.id] }, debian: { openssl: ['3.5.9', vuln.id] } } } }, later: () => ['3.5.10'], patched: () => new Set(), now: Date.parse('2026-12-25'),
+    net: { batch: async (q) => q.map((x) => (x.version === '3.5.10' ? [] : [vuln.id])), vuln: async () => vuln, nvd: async () => [], debian: async () => ({ openssl: { [vuln.id]: { releases: { sid: { status: 'resolved', fixed_version: '4.0.4-1' } } } } }) },
+  });
+  assert.deepEqual([got.security, got.unfixed], [[{ name: 'a (openssl)', problem: '3.5.9 has CVE-2026-107493 (fixed in 3.5.10)' }], []]);
 });

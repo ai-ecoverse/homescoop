@@ -54,7 +54,7 @@ pins = {}
 for m in re.finditer(r"^([A-Za-z0-9_.-]+)==(\S+)((?:\s*\\\s*--hash=sha256:[0-9a-f]{64})+)", open(lock).read(), re.M):
     pins[norm(m[1])] = (m[2], set(re.findall(r"[0-9a-f]{64}", m[3])))
 wanted = {n: p for n, p in pins.items() if n not in native}
-order = lambda v: [int(n) for n in v.split(".")]
+order = lambda v: [int(n) for n in v.split(".")] if re.fullmatch(r"\d+(\.\d+)*", v) else None
 have = {}
 for line in open(listing):
     key, url, sha = line.split()
@@ -64,7 +64,7 @@ bad = []
 for n, (version, hashes) in sorted(wanted.items()):
     if n not in have:
         bad.append(f"the lock pins {n}=={version}, which the recipe has no source for")
-    elif n in ahead and order(have[n][0]) > order(version):
+    elif n in ahead and order(have[n][0]) and order(version) and order(have[n][0]) > order(version):
         print(f"  {n} {have[n][0]}, ahead of the lock's {version}")
     elif have[n][0] != version:
         bad.append(f"sources.{have[n][2]} is {n} {have[n][0]}, the lock pins {version}")

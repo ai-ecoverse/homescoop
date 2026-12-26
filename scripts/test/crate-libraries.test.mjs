@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { auditAdvisories } from '../advisories.mjs';
-import { crateLibraries, cratesBelow, cratesIn, cratesNamed, goConcerns, goModules, goPackages, hasNames, mentions, onWasm, rustConcerns, rustPackages } from '../crate-libraries.mjs';
+import { crateLibraries, cratesBelow, cratesIn, cratesNamed, goConcerns, goModules, goPackages, hasNames, mentions, onWasm, registry, rustConcerns, rustPackages } from '../crate-libraries.mjs';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
 const { crates, unseen } = JSON.parse(readFileSync(new URL('../advisory-sources.json', import.meta.url), 'utf8'));
@@ -158,4 +158,10 @@ test('when the wasm and the crate name different versions of a library, it is no
   const got = await ask({ texts: [''], binaries: ['x/libgit2-sys-0.18.5+1.9.4/libgit2/src\0libgit2 1.9.8\0'] });
   assert.ok(got.unchecked.some((u) => u.name === 'wasi-cargo (libgit2/libgit2)' && u.problem === 'not checked: the wasm and its crate name different versions: 1.9.8 or 1.9.4'));
   assert.deepEqual(got.components.filter((c) => c.dep === 'libgit2/libgit2'), []);
+});
+
+test('the package reader works on its own, as the guest images call it', async (t) => {
+  t.mock.method(registry, 'open', async (pkg, work) => work('', [pkg.name]));
+  const { pack } = registry;
+  assert.deepEqual(await pack({ name: 'a.txt' }), { texts: [], binaries: [] });
 });

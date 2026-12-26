@@ -77,10 +77,12 @@ other tools.
 - **One small patch** (in the recipe): plain `az login` checks for a browser
   on WASI as it does on Linux, so it falls back to the device code instead of
   waiting for a browser.
-- **Newer bcrypt and cffi than upstream pins.** azure-cli 2.94.1 pins
-  bcrypt 3.2.0 and cffi 2.0.0; this package has the homescoop builds of
-  bcrypt 5.0.0 and cffi 2.1.1. Its cryptography 50.0.2, pyOpenSSL 26.4.0 and
-  PyNaCl 1.6.2 are the versions upstream pins. Every range that azure-cli and
+- **Newer bcrypt, cffi and pyOpenSSL than upstream pins.** azure-cli 2.94.1
+  pins bcrypt 3.2.0, cffi 2.0.0 and pyOpenSSL 26.4.0; this package has the
+  homescoop builds of bcrypt 5.1.0, cffi 2.1.1 and pyOpenSSL 26.5.1. Its
+  cryptography 50.0.2 and PyNaCl 1.6.2 are the versions upstream pins. That
+  cryptography has its own OpenSSL, 3.5.9, for keys and signatures. TLS
+  connections use Python's 3.5.10. Every range that azure-cli and
   the packages it pins declare accepts them (paramiko takes bcrypt 3.2 or
   later; cryptography and PyNaCl take cffi 2.0.0 or later).
 - **A closed pipe** (`az vm list --help | head`) ends az quietly with status
@@ -132,7 +134,7 @@ package pins (an install that went wrong, or one replaced by hand), the
 command that needs it stops with one error that says which and why:
 
 ```
-ERROR: This command needs cryptography, from @ai-ecoverse/py-cryptography, which az couldn't use: it isn't installed beside az (az needs 50.0.2-1) (No module named 'cryptography').
+ERROR: This command needs cryptography, from @ai-ecoverse/py-cryptography, which az couldn't use: it isn't installed beside az (az needs 50.0.2-2) (No module named 'cryptography').
 ```
 
 Install `@ai-ecoverse/azure-cli` again to fix it.

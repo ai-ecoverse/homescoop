@@ -173,14 +173,17 @@ function unpacked(archive, work) {
 }
 
 export const registry = {
-  async pack({ name, version }) {
+  async open({ name, version }, work) {
     const base = `https://registry.npmjs.org/${name}`;
     const file = (v) => `${base}/-/${name.split('/').at(-1)}-${v}.tgz`;
     const archive = await get(file(version)).catch(async (err) => {
       if (err.status !== 404) throw err;
       return get(file(JSON.parse(await get(base))['dist-tags'].latest));
     });
-    return unpacked(archive, (_, files) => ({
+    return unpacked(archive, work);
+  },
+  pack(pkg) {
+    return registry.open(pkg, (_, files) => ({
       texts: files.filter((f) => /(?:LICENSE|NOTICE|NOTICES)[^/]*$/.test(f)).map((f) => readFileSync(f, 'utf8')),
       binaries: files.filter((f) => /\.(?:wasm|so)$/.test(f)).map((f) => readFileSync(f, 'latin1')),
     }));
@@ -188,6 +191,10 @@ export const registry = {
   async header(name, version, { file, pattern }) {
     return unpacked(await get(`https://static.crates.io/crates/${name}/${name}-${encodeURIComponent(version)}.crate`), (dir, files) => new RegExp(pattern, 'm').exec(readFileSync(files.find((f) => f.endsWith(file)) ?? join(dir, file), 'utf8'))?.slice(1).join('.'));
   },
+  async member(url, name) {
+    return unpacked(await get(url), (_, files) => readFileSync(files.find((f) => f.endsWith(name)) ?? name, 'utf8'));
+  },
+  deprecated: async ({ name, version }) => Boolean(JSON.parse((await get(`https://registry.npmjs.org/${name}/${version}`)).toString('utf8')).deprecated),
   text: async (url) => (await get(url)).toString('utf8'),
   async tags(repo) {
     return execFileSync('git', ['ls-remote', '--tags', '--refs', repo], { encoding: 'utf8', timeout: 120000, stdio: ['ignore', 'pipe', 'pipe'] }).split('\n').map((l) => l.split('refs/tags/')[1]).filter(Boolean);
