@@ -838,7 +838,7 @@ package.json: `check-package-meta.mjs --engines-floor --npm <pkg> --manifest
 fails when it can't. The wasix-perl range of wasix-autoconf and wasix-automake
 is compared with the highest floor among the perls it takes today: this
 checkout's, and with `--npm` every published one. Other ranges aren't compared
-(py-* packages and wasm-emscripten take wasix-python as `>=X.Y.Z-N <…`), since
+(py-* packages, wasm-emscripten and the cloud CLIs take wasix-python as `>=X.Y.Z-N <…`), since
 npm installs the newest match. Today's violations are listed in
 `ENGINES_FLOOR_KNOWN`, each at its exact version and dependencies
 (homescoop#2441). A listed package's next -N fails until it raises its floor

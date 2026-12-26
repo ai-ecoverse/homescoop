@@ -194,7 +194,10 @@ series range is a notice, not a failure, so the re-pin releases never edit
 changes it releases nothing); a cleanup PR drops the entries once the wave
 has published (empty since the 3.15.2 wave). A name that no package has
 fails. The same series is allowed for wasm-emscripten,
-which runs emcc on wasix-python (`PYTHON_CONSUMERS`), and nowhere else.
+aws-cli, azure-cli and gcloud-cli, which run on wasix-python
+(`PYTHON_CONSUMERS`), and nowhere else. With an exact pin they stay on an old
+Python and OpenSSL until their next release, and npm installs that Python next
+to the current one.
 
 A py-\* takes another py-\* as the patch-line range, e.g.
 py-python-dateutil's `"@ai-ecoverse/py-six": ">=1.17.0-3 <1.17.1"`
