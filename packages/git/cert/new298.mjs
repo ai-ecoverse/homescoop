@@ -36,7 +36,8 @@ export default async function new298(ctx) {
     assert.equal(once.status, 128, `${user}: no retry unless http.maxRetries is set: ${once.stdout}${once.stderr}`);
     assert.match(once.stderr, /returned error: 503/, `${user}: ${once.stderr}`);
     await sh('git ls-remote https://cert.test/r.git');
-    await ok('the reflog keeps 90 days, and 30 of what no branch has', 'cd ~/v && git init -q -b main rl && cd rl && now=$(date +%s) && at() { export GIT_COMMITTER_DATE="$((now - $1 * 86400)) +0000"; } && at 100 && git commit -q --allow-empty -m d100 && at 60 && git commit -q --allow-empty -m d60 && at 59 && git commit -q --allow-empty -m gone && at 58 && git reset -q --hard HEAD~1 && at 10 && git commit -q --allow-empty -m d10 && git reflog expire --all && git reflog --format=%gs main', 'commit: d10\ncommit: d60\n');
+    await ok('git reflog expire', 'cd ~/v && git init -q -b main rl && cd rl && now=$(date +%s) && at() { export GIT_COMMITTER_DATE="$((now - $1 * 86400)) +0000"; } && at 100 && git commit -q --allow-empty -m d100 && at 60 && git commit -q --allow-empty -m d60 && at 59 && git commit -q --allow-empty -m gone && at 58 && git reset -q --hard HEAD~1 && at 10 && git commit -q --allow-empty -m d10 && git reflog expire --all && git reflog --format=%gs main', 'commit: d10\ncommit: d60\n');
+    await ok('hook.<event>.enabled turns off the script in .git/hooks', 'cd ~/v/r && printf "#!/bin/sh\\nexit 1\\n" > .git/hooks/pre-commit && chmod +x .git/hooks/pre-commit && ! git commit -q --allow-empty -m no && git -c hook.pre-commit.enabled=false commit -q --allow-empty -m yes && git log -1 --format=%s', 'yes\n');
     const ro = await sh('cd ~/v && git init -q ro && chmod 444 ro/.git/config && git -C ro config user.name x; echo rc=$?; git -C ro config --get user.name');
     if (user === 'root') assert.equal(ro.stdout, 'rc=0\nx\n', `root writes a read-only configuration file: ${ro.stdout}${ro.stderr}`);
     else {
@@ -44,5 +45,5 @@ export default async function new298(ctx) {
       assert.match(ro.stderr, /config unwritable: Permission denied/, `${user}: ${ro.stderr}`);
     }
   }
-  console.log('git new298: as root and pat, git var with several names, history squash, both names of the ref storage option, .git-blame-ignore-revs, includeIf hostname, ls-remote --show-object-format, http.retryStatusCodes, reflog expiry, and a read-only configuration file');
+  console.log('git new298: as root and pat, git var with several names, history squash, both names of the ref storage option, .git-blame-ignore-revs, includeIf hostname, ls-remote --show-object-format, http.retryStatusCodes, hook.<event>.enabled, git reflog expire, and a read-only configuration file');
 }

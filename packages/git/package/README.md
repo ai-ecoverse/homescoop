@@ -19,25 +19,29 @@ pnpm add -g @ai-ecoverse/wasm-git
 git init && git add . && git commit -m ok
 ```
 
-## New in 2.98.0
+## What changed in 2.98.0
 
-- Commits, `--date=local` and dates without an offset are in the time zone of
-  `TZ`. Before, git always used the browser's time zone.
-- `git blame` skips the commits listed in a `.git-blame-ignore-revs` file at the
-  top of the repository. Turn it off with `git config blame.ignoreRevsFile ""`.
-- `git config` no longer changes a configuration file that you can't write to.
-- `git log --follow` no longer follows a file through both sides of a merge.
-  Use `--follow=merges` for that; it is slower.
-- `git repo info` calls `references.format` now `references.storageFormat`.
-- `git history squash` folds a range of commits into one.
+This version needs slicc-kernel 1.174.2 or later.
+
+- **Time zone:** git follows `TZ`, as `date` does. Before, it always used the
+  browser's time zone.
+- **`git blame`** skips the commits listed in a `.git-blame-ignore-revs` file at
+  the top of the repository. `git config blame.ignoreRevsFile ""` turns that off.
+- **`git config`** no longer replaces a configuration file you can't write to.
+- **`git log --follow`** no longer follows a file through both sides of a merge.
+  `--follow=merges` does, but is slower.
+- **`git repo info`** calls `references.format` now `references.storageFormat`.
+- **`hook.<event>.enabled=false`** now also turns off the script in `.git/hooks`.
+
+New are `git history squash`, `git var` with several names, and `includeIf` by
+host name.
 
 ## Shell subcommands and local clones (2.55.0-18)
 
 `git submodule`, `git mergetool` and the other shell-script subcommands run
 through `git-sh-setup`, which needs `sed`, so this package also needs
 `@ai-ecoverse/wasm-sed`. `git clone --local` copies the objects when the file
-system has no hard links (slicc's OPFS root), as `--no-hardlinks` does. It
-needs slicc-kernel 1.174.2 or later.
+system has no hard links (slicc's OPFS root), as `--no-hardlinks` does.
 
 ## bash and sed are peers (2.55.0-22)
 
