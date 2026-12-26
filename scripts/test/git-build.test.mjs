@@ -11,6 +11,7 @@ const recipe = readFileSync(join(root, 'packages/git/recipe.yaml'), 'utf8');
 test('git takes local time from TZ', () => {
   const env = build.indexOf('scripts/emscripten-6-env.sh');
   const local = build.indexOf('export HOMESCOOP_LOCAL_TIME=1');
+  assert.match(build, /^export HOMESCOOP_MKTIME_GAP=1$/m);
   assert.ok(env > 0 && local > env, 'git/build.sh sets no local time after scripts/emscripten-6-env.sh');
   assert.ok(build.indexOf('homescoop_em_cli_ldflags)') > local, 'git/build.sh reads the link flags before it asks for local time');
 });

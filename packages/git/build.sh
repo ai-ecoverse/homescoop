@@ -6,6 +6,7 @@ source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe git
 source "$ROOT/scripts/emscripten-6-env.sh" git "$WORK/git-em"
 export HOMESCOOP_LOCAL_TIME=1
+export HOMESCOOP_MKTIME_GAP=1
 
 TB="$WORK/git-${VER}.tar.xz"
 SRC="$WORK/git-${VER}"
