@@ -26,9 +26,7 @@ export const PRERELEASE_OK = {
   'vi/websocat': 'websocat 4 has only alphas, and Renovate offers the next alpha and 4.0.0 itself',
 };
 
-export const MISSING_OK = {
-  'danoon2/Boxedwine': 'pinned to a commit from before 26.1.1, its first release on GitHub',
-};
+export const MISSING_OK = {};
 
 export const NOT_TRACKED = {
   'boxedwine-fs': 'moves with boxedwine, which boots it',
@@ -97,7 +95,6 @@ export const NOT_TRACKED = {
   '*/toolchain.llvm': 'the version of our own wasi-llvm',
   '*/toolchain.wasix_sysroot': 'our own package; its builder moves the pin',
   '*/toolchain.zig': 'the cross-compiler of two small native modules, moved by hand',
-  'boxedwine/toolchain.emsdk_release': 'the hash of the tracked toolchain.emsdk',
   'kido/toolchain.rust': 'the Rust that built kido-wasm\'s own release',
   'kido-guest-agent/toolchain.rust': 'only for rust-lld, a build tool',
   'wasi-biome/toolchain.rust': 'the version biome\'s rust-toolchain.toml names',
