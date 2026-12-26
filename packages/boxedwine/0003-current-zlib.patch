@@ -1,0 +1,148 @@
+zlib's own release in lib/zlib (build.sh puts it there), with the functions that
+Boxedwine adds to minizip's unzip.c and unzip.h, and libz compiled from it instead
+of Emscripten's port. homescoop-only.
+
+diff --git a/lib/zlib/contrib/minizip/unzip.c b/lib/zlib/contrib/minizip/unzip.c
+--- a/lib/zlib/contrib/minizip/unzip.c
++++ b/lib/zlib/contrib/minizip/unzip.c
+@@ -1980,3 +1980,98 @@
+ extern int ZEXPORT unzSetOffset (unzFile file, uLong pos) {
+     return unzSetOffset64(file,pos);
+ }
++
++/* Boxedwine seek checkpoints retain the complete inflater, unread compressed
++   input, and CRC state. No pointers into a caller's output buffer are retained.
++   inflateCopy also preserves partial blocks, so checkpoints can be placed at
++   fixed uncompressed intervals without scanning for DEFLATE block boundaries. */
++struct unz_file_snapshot_s
++{
++    unzFile owner;
++    ZPOS64_T offset;
++    file_in_zip64_read_info_s* read;
++};
++
++local file_in_zip64_read_info_s* unz64local_copyReadState(file_in_zip64_read_info_s* source)
++{
++    file_in_zip64_read_info_s* copy = (file_in_zip64_read_info_s*)ALLOC(sizeof(*copy));
++    if (copy == NULL)
++        return NULL;
++    *copy = *source;
++    copy->read_buffer = (char*)ALLOC(UNZ_BUFSIZE);
++    if (copy->read_buffer == NULL)
++    {
++        free(copy);
++        return NULL;
++    }
++    if (inflateCopy(&copy->stream, &source->stream) != Z_OK)
++    {
++        free(copy->read_buffer);
++        free(copy);
++        return NULL;
++    }
++    memcpy(copy->read_buffer, source->read_buffer, UNZ_BUFSIZE);
++    copy->stream.next_in = source->stream.next_in == NULL ? NULL :
++        (Bytef*)copy->read_buffer + (source->stream.next_in - (Bytef*)source->read_buffer);
++    copy->stream.next_out = NULL;
++    copy->stream.avail_out = 0;
++    return copy;
++}
++
++extern unzFileSnapshot ZEXPORT unzSaveCurrentFile(unzFile file)
++{
++    unz64_s* s = (unz64_s*)file;
++    unzFileSnapshot snapshot;
++    if (s == NULL || s->encrypted || s->pfile_in_zip_read == NULL ||
++        s->pfile_in_zip_read->raw || s->pfile_in_zip_read->stream_initialised != Z_DEFLATED)
++        return NULL;
++    snapshot = (unzFileSnapshot)ALLOC(sizeof(*snapshot));
++    if (snapshot == NULL)
++        return NULL;
++    snapshot->read = unz64local_copyReadState(s->pfile_in_zip_read);
++    if (snapshot->read == NULL)
++    {
++        free(snapshot);
++        return NULL;
++    }
++    snapshot->owner = file;
++    /* unzSetOffset64 sets num_file to gi.number_entry, for which the public
++       unzGetOffset64 returns zero even though pos_in_central_dir is valid. */
++    snapshot->offset = s->pos_in_central_dir;
++    return snapshot;
++}
++
++extern void ZEXPORT unzFreeCurrentFileSnapshot(unzFileSnapshot snapshot)
++{
++    if (snapshot != NULL)
++    {
++        inflateEnd(&snapshot->read->stream);
++        free(snapshot->read->read_buffer);
++        free(snapshot->read);
++        free(snapshot);
++    }
++}
++
++extern int ZEXPORT unzRestoreCurrentFile(unzFile file, unzFileSnapshot snapshot)
++{
++    unz64_s* s = (unz64_s*)file;
++    file_in_zip64_read_info_s* copy;
++    int err;
++    if (s == NULL || snapshot == NULL || snapshot->owner != file)
++        return UNZ_PARAMERROR;
++    copy = unz64local_copyReadState(snapshot->read);
++    if (copy == NULL)
++        return UNZ_INTERNALERROR;
++    err = s->pfile_in_zip_read ? unzCloseCurrentFile(file) : UNZ_OK;
++    if (err == UNZ_OK)
++        err = unzSetOffset64(file, snapshot->offset);
++    if (err != UNZ_OK)
++    {
++        inflateEnd(&copy->stream);
++        free(copy->read_buffer);
++        free(copy);
++        return err;
++    }
++    s->pfile_in_zip_read = copy;
++    return UNZ_OK;
++}
+diff --git a/lib/zlib/contrib/minizip/unzip.h b/lib/zlib/contrib/minizip/unzip.h
+--- a/lib/zlib/contrib/minizip/unzip.h
++++ b/lib/zlib/contrib/minizip/unzip.h
+@@ -376,6 +376,14 @@
+ */
+ 
+ 
++/* Boxedwine: in-memory DEFLATE checkpoints. A snapshot belongs to the archive
++   that created it. Free snapshots before closing that archive. These functions
++   do not support encrypted, raw, stored, or bzip2 streams. */
++typedef struct unz_file_snapshot_s* unzFileSnapshot;
++extern unzFileSnapshot ZEXPORT unzSaveCurrentFile(unzFile file);
++extern int ZEXPORT unzRestoreCurrentFile(unzFile file, unzFileSnapshot snapshot);
++extern void ZEXPORT unzFreeCurrentFileSnapshot(unzFileSnapshot snapshot);
++
+ extern int ZEXPORT unzCloseCurrentFile(unzFile file);
+ /*
+   Close the file in zip opened with unzOpenCurrentFile
+diff --git a/project/emscripten/makefile b/project/emscripten/makefile
+--- a/project/emscripten/makefile
++++ b/project/emscripten/makefile
+@@ -220,6 +220,7 @@
+ 
+ SRCS += $(PROJDIR)/lib/libudfread/src/udfread.c $(PROJDIR)/lib/libudfread/src/ecma167.c
+ 
++SRCS += $(addprefix $(PROJDIR)/lib/zlib/,adler32.c compress.c crc32.c deflate.c inffast.c inflate.c inftrees.c trees.c uncompr.c zutil.c)
+ SRCS := $(sort $(SRCS))
+ OBJS := $(SRCS:%=$(BUILD_DIR)/%.o)
+ SOFT_OBJS := $(SOFT_SOURCES:%=$(BUILD_DIR)/%.o)
+@@ -245,10 +246,10 @@
+ LONGJMP_FLAG ?= -sSUPPORT_LONGJMP=0
+ EXCEPTION_CATCHING_ALLOWED ?= ["_Z8mainloopv","_ZN3CPU15runNextSingleOpEv","_ZL14platformThreadP3CPU"]
+ EXCEPTION_CATCHING_FLAG ?=
+-CPPFLAGS ?= $(OPTIMIZATION_FLAGS) $(TAIL_CALL_FLAG) $(COMPILE_EXCEPTION_FLAG) $(LONGJMP_FLAG) $(EXCEPTION_CATCHING_FLAG) -s USE_SDL=2 -s USE_ZLIB=1 -DBOXEDWINE_ZLIB -DSDL2=1 -DBOXEDWINE_DISABLE_UI -DBOXEDWINE_OPENGL_SDL -D'GLH=<GL/gl.h>' -DSIMDE_SSE2_NO_NATIVE $(GCC_EXTRA_FLAGS) -Wall -Wno-deprecated-pragma -Wno-format-security -Wno-unused-private-field -Wno-invalid-offsetof -Wno-delete-incomplete -Wno-unused-result -Wno-unknown-pragmas -Wno-unused-local-typedefs -Wno-unused-variable -Wno-unused-function -Wno-unused-but-set-variable $(INCLUDES) $(EXTRA_CPP_FLAGS)
++CPPFLAGS ?= $(OPTIMIZATION_FLAGS) $(TAIL_CALL_FLAG) $(COMPILE_EXCEPTION_FLAG) $(LONGJMP_FLAG) $(EXCEPTION_CATCHING_FLAG) -s USE_SDL=2 -DBOXEDWINE_ZLIB -DSDL2=1 -DBOXEDWINE_DISABLE_UI -DBOXEDWINE_OPENGL_SDL -D'GLH=<GL/gl.h>' -DSIMDE_SSE2_NO_NATIVE $(GCC_EXTRA_FLAGS) -Wall -Wno-deprecated-pragma -Wno-format-security -Wno-unused-private-field -Wno-invalid-offsetof -Wno-delete-incomplete -Wno-unused-result -Wno-unknown-pragmas -Wno-unused-local-typedefs -Wno-unused-variable -Wno-unused-function -Wno-unused-but-set-variable $(INCLUDES) $(EXTRA_CPP_FLAGS)
+ 
+ SHELL_LDFLAGS := $(if $(filter %.html,$(TARGET_EXEC)),--shell-file $(SHELL_FILE),)
+-LDFLAGS = $(OPTIMIZATION_FLAGS) $(TAIL_CALL_FLAG) -s FORCE_FILESYSTEM -lidbfs.js -s USE_SDL=2 -s USE_ZLIB=1 -sFULL_ES3 -s STACK_SIZE=1048576 $(LINK_EXCEPTION_FLAG) $(LONGJMP_FLAG) $(EXCEPTION_CATCHING_FLAG) -s INITIAL_MEMORY=536870912 $(SHELL_LDFLAGS) -s EXPORTED_RUNTIME_METHODS='["addRunDependency", "removeRunDependency","ERRNO_CODES","ccall","FS","IDBFS"]' $(EXTRA_LD_FLAGS)
++LDFLAGS = $(OPTIMIZATION_FLAGS) $(TAIL_CALL_FLAG) -s FORCE_FILESYSTEM -lidbfs.js -s USE_SDL=2 -sFULL_ES3 -s STACK_SIZE=1048576 $(LINK_EXCEPTION_FLAG) $(LONGJMP_FLAG) $(EXCEPTION_CATCHING_FLAG) -s INITIAL_MEMORY=536870912 $(SHELL_LDFLAGS) -s EXPORTED_RUNTIME_METHODS='["addRunDependency", "removeRunDependency","ERRNO_CODES","ccall","FS","IDBFS"]' $(EXTRA_LD_FLAGS)
+ LDFLAGS += --js-library=boxedwine-audio-worklet.js
+ LDFLAGS += --js-library=boxedwine-net.js
+ # Wine's WebGL streaming buffers start at 16 MiB. Client-array draws include

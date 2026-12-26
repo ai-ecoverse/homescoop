@@ -1366,15 +1366,6 @@
         }
       }
     },
-    "boxedwine": {
-      "parts": {
-        "madler/zlib": {
-          "source": "https://raw.githubusercontent.com/danoon2/Boxedwine/{commit}/lib/zlib/zlib.h",
-          "pattern": "define ZLIB_VERSION \"([\\d.]+)\"",
-          "tags": "https://github.com/madler/zlib"
-        }
-      }
-    },
     "js-v86": {
       "parts": {
         "facebook/zstd": {

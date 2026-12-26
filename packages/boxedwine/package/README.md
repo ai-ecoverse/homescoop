@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-boxedwine`
 
-Boxedwine 26.1.0 (danoon2/Boxedwine 0fa70a84) as a headless WebAssembly engine with host-exec stdio, which runs 32-bit Windows programs in Wine for slicc-windows.
+Boxedwine 26.1.1 (danoon2/Boxedwine 41560d5d) as a headless WebAssembly engine with host-exec stdio, which runs 32-bit Windows programs in Wine for slicc-windows.
 
 [Boxedwine](https://github.com/danoon2/Boxedwine) emulates an x86 Linux
 kernel and CPU, and runs Wine on it. This package is its `headless`
@@ -95,10 +95,11 @@ From the pinned commit, with three patches:
 - `0002-sorted-sources.patch`: sorts the makefile's source list, so the link
   order doesn't depend on how `find` lists the tree (homescoop only, for
   reproducible builds).
-- `0003-current-qsort.patch`: links the current `qsort()` from musl, which is newer
-  than the one in emsdk 5.0.7 (homescoop only, since 26.1.0-3).
+- `0003-current-zlib.patch`: builds the engine with zlib 1.4, both libz and
+  the minizip that reads the filesystem zip, instead of Boxedwine's zlib
+  1.2.11 (homescoop only, since 26.1.1-1).
 
-`make -C project/emscripten headless` with emsdk 5.0.7 builds it, with
+`make -C project/emscripten headless` with Emscripten 6.0.9 builds it, with
 `SOURCE_DATE_EPOCH` at the commit's time. Browsers need WebAssembly
 exception handling in the exnref encoding, SIMD and tail calls (Chrome 137+,
 Firefox 131+, Safari 18.4+).
@@ -107,13 +108,14 @@ Firefox 131+, Safari 18.4+).
 
 Boxedwine is GPL-2.0-or-later (`LICENSE`). `THIRD-PARTY-NOTICES.md` has the
 notices for what it compiles in (zlib and minizip, Berkeley SoftFloat,
-SIMDe, libudfread, musl's `qsort()`) and links (Emscripten's runtime, its SDL2 and zlib
-ports), and lists the modifications.
+SIMDe, libudfread) and links (Emscripten's runtime and its SDL2 port), and
+lists the modifications.
 
 `source/` and `patches/` are the complete corresponding source: the
 upstream tree at the pinned commit (`source/boxedwine-<commit>.tar.xz`),
-the three patches (`patches/`), the `build.sh`
-that built this package, and `pins.json`: the commit, its git tree, the
-`SOURCE_DATE_EPOCH`, the make target and the emsdk release with the sha256
-of its binaries. The recipe is in
+zlib's (`source/zlib-1.4.tar.gz`), the three patches (`patches/`), the
+`build.sh` that built this package, our patches to Emscripten
+(`source/emscripten-patches/`), and `pins.json`: the commit, its git tree,
+the `SOURCE_DATE_EPOCH`, the make target, and zlib's and Emscripten's
+versions with their sha256s. The recipe is in
 [homescoop](https://github.com/ai-ecoverse/homescoop/tree/main/packages/boxedwine).

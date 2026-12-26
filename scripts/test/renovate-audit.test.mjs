@@ -40,7 +40,6 @@ test('judge reports a version Renovate reads as a prerelease, unless prereleases
   assert.match(judge({ ...dep, currentValue: '1.0.0' }, { releases: [{ version: '1.0.0', isStable: false }] }, versioning), /as a prerelease/);
   assert.equal(judge({ ...dep, ignoreUnstable: false }, seen, versioning), null);
   assert.equal(judge({ ...dep, depName: 'vi/websocat' }, seen, versioning), null);
-  assert.equal(judge({ ...dep, depName: 'danoon2/Boxedwine' }, { releases: releases('2.0.0') }, versioning), null);
   for (const name of Object.keys(MISSING_OK)) assert.ok(pin(name), `no recipe pins ${name}; drop it from MISSING_OK`);
   for (const name of Object.keys(PRERELEASE_OK)) assert.ok(pin(name), `no recipe pins ${name}; drop it from PRERELEASE_OK`);
 });

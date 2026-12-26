@@ -506,14 +506,12 @@
     },
     {
       "customType": "regex",
-      "description": "Emscripten, whose libc ships in what it builds: scripts/install-emsdk.sh for most wasm-* packages, and boxedwine's own. A bump also moves the release hash and the sha256 pins.",
+      "description": "Emscripten, whose libc ships in what it builds: scripts/install-emsdk.sh for some wasm-* packages. A bump also moves the release hash and the sha256 pins.",
       "managerFilePatterns": [
-        "/(^|/)scripts/install-emsdk\\.sh$/",
-        "/(^|/)packages/boxedwine/recipe\\.yaml$/"
+        "/(^|/)scripts/install-emsdk\\.sh$/"
       ],
       "matchStrings": [
-        "# emscripten-releases hash for (?<currentValue>\\d+\\.\\d+\\.\\d+) ",
-        "\\n  emsdk: \"(?<currentValue>\\d+\\.\\d+\\.\\d+)\""
+        "# emscripten-releases hash for (?<currentValue>\\d+\\.\\d+\\.\\d+) "
       ],
       "depNameTemplate": "emscripten-core/emscripten",
       "datasourceTemplate": "github-tags",
