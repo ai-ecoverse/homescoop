@@ -19,6 +19,12 @@ In slicc the host is **WASI**: `CMAKE_SYSTEM_NAME` is `WASI`, `WASI` is set and
 modules that run in slicc's realm (`try_run` works). Pass
 `-DCMAKE_SYSTEM_NAME=…` to choose another platform.
 
+## Archives
+
+`cmake -E tar`, `file(ARCHIVE_CREATE)` and `file(ARCHIVE_EXTRACT)` write and
+read tar (gzip, bzip2, xz, zstd), zip and 7z. Archives are always compressed
+with one thread: `THREADS` is accepted but doesn't make it faster.
+
 ## Downloads
 
 `file(DOWNLOAD)`, `file(UPLOAD)`, and `FetchContent`/`ExternalProject` with a
