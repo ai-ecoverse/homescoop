@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-git`
 
-Git 2.56.1 for slicc. Local repos work out of the box; HTTP(S) remotes go
+Git 2.98.0 for slicc. Local repos work out of the box; HTTP(S) remotes go
 through `@ai-ecoverse/wasm-curl` (Mbed TLS) and the realm's CONNECT / TLS
 proxy (`http_proxy` / `https_proxy`, CA via `GIT_SSL_CAINFO`).
 HTTP Digest logins work with MD5 and SHA-256; since 2.56.1, git can no longer log
@@ -19,13 +19,25 @@ pnpm add -g @ai-ecoverse/wasm-git
 git init && git add . && git commit -m ok
 ```
 
+## New in 2.98.0
+
+- Commits, `--date=local` and dates without an offset are in the time zone of
+  `TZ`. Before, git always used the browser's time zone.
+- `git blame` skips the commits listed in a `.git-blame-ignore-revs` file at the
+  top of the repository. Turn it off with `git config blame.ignoreRevsFile ""`.
+- `git config` no longer changes a configuration file that you can't write to.
+- `git log --follow` no longer follows a file through both sides of a merge.
+  Use `--follow=merges` for that; it is slower.
+- `git repo info` calls `references.format` now `references.storageFormat`.
+- `git history squash` folds a range of commits into one.
+
 ## Shell subcommands and local clones (2.55.0-18)
 
 `git submodule`, `git mergetool` and the other shell-script subcommands run
 through `git-sh-setup`, which needs `sed`, so this package also needs
 `@ai-ecoverse/wasm-sed`. `git clone --local` copies the objects when the file
 system has no hard links (slicc's OPFS root), as `--no-hardlinks` does. It
-needs slicc-kernel 1.130.2 or later.
+needs slicc-kernel 1.174.2 or later.
 
 ## bash and sed are peers (2.55.0-22)
 
@@ -63,7 +75,7 @@ Across browser tabs, files one tab writes, lock files included, are coherent
 in the other tab since slicc-kernel 1.120.1 (slicc-kernel#949), and opens
 from two tabs no longer fail at random since 1.122.3 (slicc-kernel#950). So
 two tabs on one repository are safe on slicc-kernel 1.122.3 or later, and
-this package's floor (1.130.2) is above all of these.
+this package's floor (1.174.2) is above all of these.
 
 On older kernels, use one process per repository at a time: a tab can miss
 the other's lock file, and two tabs can lose or corrupt what the other wrote.

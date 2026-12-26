@@ -3,36 +3,24 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawnSync } from 'node:child_process';
-import { toolchainInputs } from '../list-touched-packages.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const build = readFileSync(join(root, 'packages/git/build.sh'), 'utf8');
 const recipe = readFileSync(join(root, 'packages/git/recipe.yaml'), 'utf8');
 
-test('git is compiled and linked with the emscripten tree wasm-curl is built on', () => {
-  assert.match(build, /eval "\$\(bash "\$ROOT\/scripts\/emscripten-tree\.sh" "\$WORK\/git-em"\)"/);
-  assert.match(build, /export EM_CONFIG="\$EMSCRIPTEN_TREE_CONFIG"/);
-  const path = build.search(/export PATH="\$EMSCRIPTEN_TREE:\$PATH"/);
-  assert.ok(path > 0, 'git/build.sh does not put the emscripten tree first on PATH');
-  for (const use of [/homescoop_slicc_archive /, /homescoop_em_cli_ldflags\)/, /emmake make/]) {
-    assert.ok(build.search(use) > path, `git/build.sh uses ${use} before it switches to the emscripten tree`);
-  }
+test('git takes local time from TZ', () => {
+  const env = build.indexOf('scripts/emscripten-6-env.sh');
+  const local = build.indexOf('export HOMESCOOP_LOCAL_TIME=1');
+  assert.ok(env > 0 && local > env, 'git/build.sh sets no local time after scripts/emscripten-6-env.sh');
+  assert.ok(build.indexOf('homescoop_em_cli_ldflags)') > local, 'git/build.sh reads the link flags before it asks for local time');
 });
 
-test("git links musl's passwd functions from the tree, not slicc_pwd.c, which defines them again", () => {
-  assert.match(build, /emar d "\$SLICC_A" slicc_pwd\.o/);
-  assert.doesNotMatch(build, /homescoop_slicc_link_archive|homescoop_slicc_wrap_pwd/);
+test('git checks every wasm it stages for the current qsort and the stack first', () => {
+  for (const check of ['musl-qsort', 'stack-first']) assert.match(build, new RegExp(`gate\\.mjs" ${check} -- node "\\$ROOT/scripts/${check}\\.mjs" "\\$HOMESCOOP_PKG"/package/bin/\\*\\.wasm "\\$LIBEXEC"/\\*\\.wasm`));
 });
 
-test('git rebuilds when the emscripten tree or its patches change', () => {
-  assert.ok(toolchainInputs('git').includes('scripts/emscripten-tree.sh'), toolchainInputs('git').join(' '));
-  const r = spawnSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), 'git', '--json'], { cwd: root, encoding: 'utf8' });
-  assert.equal(r.status, 0, r.stderr);
-  const inputs = JSON.parse(r.stdout).inputs || [];
-  for (const want of ['packages/wasm-emscripten/patches/**', 'packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch']) {
-    assert.ok(inputs.includes(want), inputs.join(' '));
-  }
+test('git stages no second git.wasm in libexec', () => {
+  assert.doesNotMatch(build, /cp "\$SRC\/git\.wasm" "\$(?:LIBEXEC|PREFIX\/libexec)/);
 });
 
 test('the notices take the versions of curl, Mbed TLS and zlib from the pinned packages', () => {

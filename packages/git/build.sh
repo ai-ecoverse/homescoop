@@ -4,6 +4,8 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 # shellcheck source=../../scripts/build-common.sh
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe git
+source "$ROOT/scripts/emscripten-6-env.sh" git "$WORK/git-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 TB="$WORK/git-${VER}.tar.xz"
 SRC="$WORK/git-${VER}"
@@ -28,29 +30,9 @@ for v in "$CURL_VER" "$MBED_VER" "$ZLIB_VER"; do
 done
 echo "git-deps: PASS curl $CURL_VER, Mbed TLS $MBED_VER, zlib $ZLIB_VER"
 
-eval "$(bash "$ROOT/scripts/emscripten-tree.sh" "$WORK/git-em")"
-patch -d "$EMSCRIPTEN_TREE" -p1 --batch --no-backup-if-mismatch -s < "$ROOT/packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
-if find "$EMSCRIPTEN_TREE" -name '*.rej' -o -name '*.orig' | grep -q .; then
-  echo "git: package patch leftovers in $EMSCRIPTEN_TREE" >&2
-  exit 1
-fi
-grep -q 'nlinks <= {{{ cDefs.SYMLOOP_MAX }}}' "$EMSCRIPTEN_TREE/src/lib/libfs.js"
-export EM_CONFIG="$EMSCRIPTEN_TREE_CONFIG"
-unset EM_CACHE
-export PATH="$EMSCRIPTEN_TREE:$PATH"
-[[ "$(command -v emcc)" == "$EMSCRIPTEN_TREE/emcc" && "$(command -v emmake)" == "$EMSCRIPTEN_TREE/emmake" ]] || { echo "git-toolchain: FAIL emcc is $(command -v emcc), not $EMSCRIPTEN_TREE/emcc" >&2; exit 1; }
-EMV="$(emcc -dumpversion)"
-[[ "$EMV" == 6.0.9* ]] || { echo "git-toolchain: FAIL emcc -dumpversion is $EMV, not 6.0.9" >&2; exit 1; }
-echo "git-toolchain: PASS emscripten $EMV on $("$EMSDK_RELEASE_LLVM/clang" --version | head -1)"
-
 SLICC_A="$WORK/libslicc-git.a"
 homescoop_slicc_archive "$SLICC_A" netfork
-emar d "$SLICC_A" slicc_pwd.o
-if emar t "$SLICC_A" | grep -q slicc_pwd; then
-  echo "git: $SLICC_A still has slicc_pwd.o, which clashes with the tree's musl getpwuid" >&2
-  exit 1
-fi
-SLICC_LINK="$(homescoop_slicc_keep_exports) $(homescoop_slicc_keep_spawn) -Wl,--whole-archive $SLICC_A -Wl,--no-whole-archive"
+SLICC_LINK="$(homescoop_slicc_link_archive "$SLICC_A")"
 
 export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1 -sINVOKE_RUN=0 -sEXPORTED_RUNTIME_METHODS=FS,callMain,sliccRunMain,sliccForkChild -lnodefs.js $(homescoop_slicc_fork_js_flags)"
 CLI_LDFLAGS="$(homescoop_em_cli_ldflags)"
@@ -90,6 +72,7 @@ GIT_MAKE_VARS=(
   NO_GETTEXT=YesPlease NO_ICONV=YesPlease NO_TCLTK=YesPlease
   NO_PERL=YesPlease NO_PYTHON=YesPlease NO_PTHREADS=YesPlease
   NO_UNIX_SOCKETS=YesPlease NO_MMAP=YesPlease NO_REGEX=NeedsStartEnd
+  NO_PRECOMPILED_HEADER=YesPlease
   "CURL_CFLAGS=-I$PREFIX/include"
   "CURL_LDFLAGS=$CURL_LDFLAGS"
   CFLAGS="-O2 -I$PREFIX/include"
@@ -142,10 +125,6 @@ LIBEXEC="$HOMESCOOP_PKG/package/libexec/git-core"
 BIN="$HOMESCOOP_PKG/package/bin"
 mkdir -p "$LIBEXEC" "$BIN" "$PREFIX/libexec/git-core" "$PREFIX/bin"
 
-# Shared wasm for argv0 builtins (glue always locateFile("git.wasm")).
-cp "$SRC/git.wasm" "$LIBEXEC/git.wasm"
-cp "$SRC/git.wasm" "$PREFIX/libexec/git-core/git.wasm"
-
 # Standalone programs: own glue + .wasm under libexec (GIT_EXEC_PATH).
 stage_standalone() {
   local name="$1"
@@ -180,6 +159,7 @@ for builtin in git-upload-pack git-receive-pack; do
 done
 # Drop stale libexec copies from prior packaging revs.
 rm -f \
+  "$LIBEXEC"/git.wasm "$PREFIX/libexec/git-core"/git.wasm \
   "$LIBEXEC"/git-upload-pack "$LIBEXEC"/git-receive-pack \
   "$LIBEXEC"/git-upload-archive "$LIBEXEC"/git-pack-objects \
   "$LIBEXEC"/git-index-pack "$LIBEXEC"/git-unpack-objects \
@@ -259,6 +239,9 @@ for w in "$HOMESCOOP_PKG"/package/bin/*.wasm "$LIBEXEC"/*.wasm; do
     exit 1
   fi
 done
+
+node "$ROOT/scripts/gate.mjs" musl-qsort -- node "$ROOT/scripts/musl-qsort.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm "$LIBEXEC"/*.wasm
+node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs" "$HOMESCOOP_PKG"/package/bin/*.wasm "$LIBEXEC"/*.wasm
 
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "The git wasm modules statically link the following."
