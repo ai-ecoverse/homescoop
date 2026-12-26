@@ -950,6 +950,7 @@
     "libassuan": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "JSON::PP": "only Debian has its CVEs, and it writes 4.19 as 4.19000, which counts as newer than ours",
     "Net::FTP": "OSV has libnet's CVEs only under perl's own repository, by perl's versions",
+    "Text::Balanced": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "Pod::Text": "OSV has podlators' CVEs only under perl's own repository, by perl's versions",
     "arsv/perl-cross": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "vi/websocat": "no advisory exists for it in OSV, NVD or Debian's tracker",
@@ -1090,6 +1091,10 @@
     "sqlite-amalgamation": {
       "url": "https://sqlite.org/changes.html",
       "heading": "<h3>\\d{4}-\\d\\d-\\d\\d \\((\\d+\\.\\d+\\.\\d+)\\)"
+    },
+    "Text::Balanced": {
+      "url": "https://raw.githubusercontent.com/steve-m-hay/Text-Balanced/master/Changes",
+      "heading": "^(\\d+\\.\\d+)\\s"
     },
     "tzdata": {
       "none": "Data, not a program."

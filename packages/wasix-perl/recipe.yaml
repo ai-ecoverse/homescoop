@@ -53,6 +53,11 @@ sources:
     version: "4.19"
     url: "https://cpan.metacpan.org/authors/id/I/IS/ISHIGAKI/JSON-PP-{{version}}.tar.gz"
     sha256: "d5340068c3f64393798fbb77cb792145b8ddbefda6fd389bb5cc7642bf213eff"
+  text_balanced:
+    # renovate: datasource=cpan depName=Text::Balanced
+    version: "2.08"
+    url: "https://cpan.metacpan.org/authors/id/S/SH/SHAY/Text-Balanced-{{version}}.tar.gz"
+    sha256: "adb4e896c003cd2c7c9a1b08a6d9660f44d12a4058c2746815f215325da3ecb8"
 wasm:
   initial-memory: 64MiB
   measured-peak: 44MiB
