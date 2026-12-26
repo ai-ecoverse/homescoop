@@ -2,6 +2,11 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-11
+
+- **`os.kill` and `os.killpg` raise an error when no signal was sent:** `ProcessLookupError` if there is no such process, `PermissionError` if it belongs to another user. Before, they always returned `None`, so `os.kill(pid, 0)` took a process that had ended for a running one. For your own child that has ended but that you haven't waited for yet, `os.kill` succeeds, as on Linux, from slicc-kernel 1.224.1; older kernels raise `ProcessLookupError` there. `subprocess`, `asyncio` and `multiprocessing` handle both.
+- **`os.waitpid(-1, os.WNOHANG)` returns `(0, 0)` while your child processes are still running.** Before, it raised `ChildProcessError`. `os.wait3` and `os.wait4` raise the right error too. The resource usage they return is all zeros, because the kernel doesn't report it for child processes.
+
 ## Since 3.15.3-10
 
 - **pytest works.** It stopped at startup, because `faulthandler.enable()` failed. `faulthandler.register()`, `python3 -X faulthandler`, `python3 -X dev` and `PYTHONFAULTHANDLER=1` work now too. If you run pytest with `-p no:faulthandler`, you can drop that.
@@ -164,7 +169,7 @@ Use `subprocess.Popen(..., start_new_session=True)` for a new session, `process_
 
 ## Features
 
-- PIE dynamic-main (`dylink.0`) on wasix-sysroot 2025.9.30-49's `sysroot-ehpic` (-48 in 3.15.3-8, -47 in 3.15.3-6 and -7, -45 in 3.15.2-2 through 3.15.3-5, -44 in 3.15.0-9 through 3.15.2-1, -40 in 3.15.0-5 to -8, -38 in 3.15.0-1 to -3, -39 in -4, -34 up to 3.14.2-28) (legacy wasm EH), SOABI `cpython-315-wasm32-wasix` (3.14.2-N: `cpython-314-wasm32-wasix`); native side modules (py-numpy, py-scipy, py-pandas, …) load by `dlopen`
+- PIE dynamic-main (`dylink.0`) on wasix-sysroot 2025.9.30-50's `sysroot-ehpic` (-49 in 3.15.3-9 and -10, -48 in 3.15.3-8, -47 in 3.15.3-6 and -7, -45 in 3.15.2-2 through 3.15.3-5, -44 in 3.15.0-9 through 3.15.2-1, -40 in 3.15.0-5 to -8, -38 in 3.15.0-1 to -3, -39 in -4, -34 up to 3.14.2-28) (legacy wasm EH), SOABI `cpython-315-wasm32-wasix` (3.14.2-N: `cpython-314-wasm32-wasix`); native side modules (py-numpy, py-scipy, py-pandas, …) load by `dlopen`
 - **File modes** (3.14.2-12, on slicc-kernel ≥ 1.35.1; older kernels keep the no-op modes): `os.umask`, `open()`/`os.mkdir` create modes, `os.chmod`, `tempfile.mkstemp` 600 / `mkdtemp` 700, pip console scripts 755
 - Built in: `ssl`/`hashlib` (OpenSSL 3.5.10, `@ai-ecoverse/wasix-openssl`), `zlib` 1.4, `bz2`, `lzma` (xz 5.8.5), `sqlite3` (3.55.0; FTS5, JSON, math, R*Tree; no WAL, no extensions), `readline` 8.3 (ncurses 6.6 terminfo compiled in: xterm, screen, tmux, vt100, linux), `ctypes` / `_ctypes` (wasix-org/libffi; needs slicc-kernel#306 step 1 for `call_dynamic` + `closure_{allocate,free}`), `mmap`, `fcntl`, `termios`, `resource`, `pwd`, `grp`, `select`
 - Two binaries (since 3.14.2-25): the default has no `fork`/`vfork`; `PYTHON_FORK=true` selects the fork-capable one (below). `subprocess` uses `os.posix_spawn` in both

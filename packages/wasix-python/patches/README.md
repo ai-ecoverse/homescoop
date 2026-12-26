@@ -1,6 +1,6 @@
 # wasix-python patches
 
-## CPython 3.15.3 (wasix-python 3.15.3-10)
+## CPython 3.15.3 (wasix-python 3.15.3-11)
 
 Four patches are upstream's own commits on the 3.15 branch, without their tests: `cpython-ssl-server-certificate-hostname.patch`, `cpython-http-client-content-length.patch`, `cpython-venv-pip-import-path.patch` and `cpython-venv-activate-placeholders.patch`. Each names its commit. Drop all four with 3.15.4. The two venv ones go on top of `cpython-home-wasix.patch`, in this order.
 

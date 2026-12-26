@@ -2,7 +2,7 @@
 
 MRI Ruby for slicc WASIX. No epoll (poll fallback). See PRESTAGE.md.
 
-Built on wasix-sysroot 2025.9.30-45. **Requires slicc-kernel ≥ 1.195.29.**
+Built on wasix-sysroot 2025.9.30-50. **Requires slicc-kernel ≥ 1.195.29.**
 
 ## The interpreter path (3.4.11-12)
 
@@ -35,6 +35,21 @@ rejects an exception set with ENOSYS, so `IO.select` with a third array still
 fails. `io/console` is built, so `irb` and reline work.
 
 `TZ` works: POSIX rules (`EST5EDT,M3.2.0,M11.1.0`, from wasix-sysroot -18, homescoop#193) and zone names (`TZ=Europe/Berlin`) when `/usr/share/zoneinfo` has the zone files, which seven links to `@ai-ecoverse/tzdata`. `Time.now`, `Time#localtime` and `strftime('%Z')` follow it; with `TZ` unset ruby reads `/etc/localtime`, and with no zone files a zone name is UTC.
+
+## 3.4.13-4: errors from Process.kill, and library fixes
+
+- **`Process.kill` raises an error when no signal was sent:** `Errno::ESRCH` if
+  there is no such process, `Errno::EPERM` if it belongs to another user.
+  Before, it always returned 1, so `Process.kill(0, pid)` took a process that
+  had ended for a running one. For your own child that has ended but that you
+  haven't waited for yet, it returns 1, as on Linux, from slicc-kernel 1.224.1;
+  older kernels raise `Errno::ESRCH` there.
+- **`Process.wait2(-1, Process::WNOHANG)`** returns nil while your child
+  processes are still running. Before, it raised `Errno::ECHILD`. The same goes
+  for `Process.wait` and `Process.waitpid2`.
+- **Library fixes from upstream** that Ruby 3.4.13 doesn't have: Bundler
+  (GHSA-f5cg-m332-p2w3), stringio and openssl. The version numbers of these
+  libraries stay the same.
 
 ## 3.4.13-3: debug 1.11.2
 
