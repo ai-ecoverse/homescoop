@@ -1308,7 +1308,7 @@
           "tags": "https://github.com/libarchive/libarchive"
         },
         "facebook/zstd": {
-          "version": "\\0(1\\.[5-9]\\.\\d+)\\0",
+          "version": "\\0(1\\.[5-8]\\.\\d+)\\0",
           "tags": "https://github.com/facebook/zstd"
         },
         "tukaani-project/xz": {
@@ -1327,7 +1327,7 @@
           "tag": "^bzip2-(\\d+\\.\\d+\\.\\d+)$"
         },
         "libexpat/libexpat": {
-          "source": "https://raw.githubusercontent.com/Kitware/CMake/v{version}/Utilities/cmexpat/lib/expat.h",
+          "source": "https://raw.githubusercontent.com/Kitware/CMake/{commit}/Utilities/cmexpat/lib/expat.h",
           "pattern": "define XML_MAJOR_VERSION\\s+(\\d+).*?define XML_MINOR_VERSION\\s+(\\d+).*?define XML_MICRO_VERSION\\s+(\\d+)",
           "tags": "https://github.com/libexpat/libexpat",
           "tag": "^R_(\\d+)_(\\d+)_(\\d+)$"
