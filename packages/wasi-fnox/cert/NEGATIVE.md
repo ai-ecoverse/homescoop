@@ -2,6 +2,10 @@
 
 Each run below is a build with patches removed, checked against the cert. Every one fails in the case that maps to the removed patches (`meta.json` `patches`). The full series (0001–0013) passes both `cert/checklist.mjs` and `test/sealed.mjs`. All runs were on slicc-kernel 1.83.0 (Node entry, macOS arm64, 2026-10-14).
 
+## 1.54.0-1: `fnox set`'s new flags (2026-12-24)
+
+The published 1.53.0-2 fails `cert/set-fields.mjs` at its first row: it doesn't know `--env`. CI runs this (`negatives` in `meta.json`).
+
 ## 1.53.0-2: `/name` and `name` (slicc-kernel#2704, 2026-12-22)
 
 wasi-libc drops the leading slash before it chooses a preopened folder, so `/name` and `name` were the same file. The published 1.53.0-1 fails 27 of `cert/root-names.mjs`'s 140 rows (slicc-kernel 1.175.0, users enforce, run on `createNodeKernel()`; `cert/meta.json` `negatives` runs it in the browser). From a folder below `/`:

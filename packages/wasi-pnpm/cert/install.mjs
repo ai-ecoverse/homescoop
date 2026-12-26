@@ -5,9 +5,8 @@
  * times with SLICC_WASM_THREADS=256 (the package's env) and must never trap.
  * Two users: bob's install in his home works, alice can't write into bob's
  * node_modules or store, and her own install works. Finally, pnpm.wasm
- * doesn't link parking_lot_core's panicking parker (patch 0001: without it
- * a contended lock traps `unreachable`) and carries no build path (patch
- * 0002, homescoop#522).
+ * doesn't link parking_lot_core's panicking parker (with it a contended lock
+ * traps `unreachable`) and carries no build path (homescoop#522).
  */
 import { createHash } from 'node:crypto';
 import { tarball } from '../test/fixtures/registry.mjs';
@@ -57,14 +56,15 @@ export default async function (ctx) {
   const out = (r) => `rc=${r.status}\n--- stdout\n${r.stdout}\n--- stderr\n${r.stderr}`;
   const TRAP = /wasm trap|unreachable|panicked|RuntimeError/;
 
+  const { homescoop: { upstream } } = JSON.parse(await read('/node_modules/@ai-ecoverse/wasi-pnpm/package.json'));
   for (const cmd of ['pnpm', 'pn']) {
     const v = await run([cmd, '--version'], { cwd: '/tmp' });
     assert.equal(v.status, 0, `${cmd}: ${out(v)}`);
-    assert.equal(v.stdout, '12.9.1\n', `${cmd}: ${out(v)}`);
+    assert.equal(v.stdout, `${upstream}\n`, `${cmd}: ${out(v)}`);
   }
   const npmV = await run(['npm', '-v'], { cwd: '/tmp' });
   assert.equal(npmV.status, 0, out(npmV));
-  assert.match(npmV.stdout, /^12\.9\.1$/m, out(npmV));
+  assert.equal(npmV.stdout, `${upstream}\n`, out(npmV));
 
   await serve(registry);
   await addUser({ name: 'bob' });
@@ -116,11 +116,10 @@ export default async function (ctx) {
 
   const wasm = await read('/node_modules/@ai-ecoverse/wasi-pnpm/bin/pnpm.wasm');
   assert.ok(wasm && wasm.length > 1_000_000, 'pnpm.wasm is installed');
-  // 0001: parking_lot_core's panicking wasm parker is not linked in. (The
-  // installs above don't make a lock park in this harness, with or without
-  // 0001: NEGATIVE.md.)
-  assert.ok(!wasm.includes('Parking not supported on this platform'), "pnpm.wasm links parking_lot_core's panicking wasm parker (0001 missing)");
-  // homescoop#522: no build path in pnpm.wasm (0002; 12.9.1-8 carried
+  // parking_lot_core's panicking wasm parker is not linked in. (The installs
+  // above don't make a lock park in this harness: NEGATIVE.md.)
+  assert.ok(!wasm.includes('Parking not supported on this platform'), "pnpm.wasm links parking_lot_core's panicking wasm parker");
+  // homescoop#522: no build path in pnpm.wasm (12.9.1-8 carried
   // /home/runner/work/_temp/homescoop-work/pnpm-<commit>/pnpm/crates/cli).
   for (const path of ['/home/runner', '/tmp/homescoop-work', 'homescoop-work/pnpm-']) {
     assert.ok(!wasm.includes(path), `pnpm.wasm contains a build path (${JSON.stringify(path)})`);

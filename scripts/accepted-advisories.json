@@ -56,6 +56,13 @@
     "reason": "A limit of chroot --userspec from 2016 that Debian rates unimportant. NVD's record names no version, so it matches every one."
   },
   {
+    "package": "coreutils",
+    "component": "https://git.savannah.gnu.org/git/coreutils.git",
+    "version": "9.12",
+    "advisories": ["CVE-2026-56391"],
+    "reason": "Fixed in 9.12: its NEWS says that uniq -w no longer overruns the read buffer. The record was written for 9.11 and names only the commit."
+  },
+  {
     "package": "wasix-openssh",
     "component": "openssh",
     "version": "10.6p2",
@@ -72,7 +79,7 @@
   {
     "package": "wasix-php",
     "component": "php/php-src",
-    "version": "8.5.13",
+    "version": "8.5.14",
     "advisories": ["CVE-2007-3205"],
     "reason": "parse_str without a second argument, which PHP 8 no longer has. NVD's record names no version, so it matches every one."
   },
@@ -171,7 +178,7 @@
     "package": "wasix-php",
     "component": "GNOME/libxml2",
     "version": "2.15.4",
-    "advisories": ["CVE-2026-137067", "CVE-2026-137068", "CVE-2026-137069", "CVE-2026-137072", "CVE-2026-137073", "CVE-2026-137075", "CVE-2026-137082", "CVE-2026-156182"],
+    "advisories": ["CVE-2026-137067", "CVE-2026-137068", "CVE-2026-137069", "CVE-2026-137072", "CVE-2026-137073", "CVE-2026-137074", "CVE-2026-137075", "CVE-2026-137082", "CVE-2026-156182"],
     "reason": "PHP doesn't make the calls that these need: it never reuses an xmlTextReader or a parser context, and doesn't use xmlReaderNewWalker, xmlTextReaderCurrentDoc, xmlBufferAddHead or XML_PARSE_SAX1. Its schema validation doesn't build the expressions that CVE-2026-156182 is about."
   },
   {
@@ -187,5 +194,327 @@
     "version": "1.0.8",
     "advisories": ["CVE-2026-42250"],
     "reason": "Only in the program bzip2recover. file links the library, and doesn't have that program."
+  },
+  {
+    "package": "git",
+    "component": "git/git",
+    "version": "2.56.1",
+    "advisories": ["CVE-2024-52005"],
+    "reason": "Fixed in 2.55.0, which masks control characters in messages from the remote (sideband.allowControlCharacters). The record names no version with the fix."
+  },
+  {
+    "package": "libpng",
+    "component": "pnggroup/libpng",
+    "version": "1.6.59",
+    "advisories": ["CVE-2026-3713"],
+    "reason": "In contrib/pngminus/pnm2png.c, an example program that we don't build."
+  },
+  {
+    "package": "poppler",
+    "component": "poppler/poppler",
+    "version": "26.12.0",
+    "advisories": ["CVE-2025-50422", "CVE-2026-131844", "CVE-2026-131845", "CVE-2026-131847"],
+    "reason": "They need cairo, libcurl or signing with NSS or GPGME, and build.sh turns all of these off. pdfsig isn't built either."
+  },
+  {
+    "package": "util-linux",
+    "component": "util-linux/util-linux",
+    "version": "2.42.4",
+    "advisories": ["CVE-2026-53613"],
+    "reason": "In mount, which this package doesn't build."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "llvm/llvm-project",
+    "version": "21.1.8",
+    "advisories": ["CVE-2026-13573", "CVE-2026-13574"],
+    "reason": "Need crafted LLVM bitcode or IR as input. LLVM says that this is outside what it treats as a security problem, and doubts both reports."
+  },
+  {
+    "package": "wasi-ntfy",
+    "component": "binwiederhier/ntfy",
+    "version": "2.38.4",
+    "advisories": ["GHSA-p5hf-29w6-882v", "GHSA-c2h8-3v6x-r22r"],
+    "reason": "Both are in the ntfy server: changing the account's e-mail address, and message templates. We build the client only (-tags noserver)."
+  },
+  {
+    "package": "wasix-ruby",
+    "component": "ruby",
+    "version": "3.4.13",
+    "advisories": ["GHSA-34m4-m9fh-gqp5", "GHSA-7x2q-68qv-6p8x", "GHSA-87fm-7w84-j2px", "GHSA-wpqw-5qxg-m68r", "GHSA-3p8q-wmhx-vm2w", "GHSA-7whj-cfh7-xgm4", "GHSA-pvgc-g7gj-pv6h"],
+    "reason": "The notes of Ruby 4.0.10 name them. 3.4.13 came out the same day with the same fixes for Regexp and for case conversion of strings; its own notes don't give the numbers."
+  },
+  {
+    "package": "wasix-ruby",
+    "component": "ruby",
+    "version": "3.4.13",
+    "advisories": ["CVE-2026-41316"],
+    "reason": "Fixed in erb 4.0.4.1, which Ruby 3.4.13 brings."
+  },
+  {
+    "package": "wasix-ruby",
+    "component": "ruby",
+    "version": "3.4.13",
+    "advisories": ["CVE-2026-33210"],
+    "reason": "In json since 2.14.0. Ruby 3.4.13 brings json 2.9.1."
+  },
+  {
+    "package": "xxd",
+    "component": "vim/vim",
+    "version": "9.2.1536",
+    "advisories": ["CVE-2026-154491", "CVE-2026-155333", "CVE-2026-155334", "CVE-2026-155335", "CVE-2026-155336", "CVE-2026-155337"],
+    "reason": "All six are in vim itself: its spell files, its terminal, and the scripts for C completion, file types and netrw. We build only xxd, and none of the fixes touches it."
+  },
+  {
+    "package": "js-vpod",
+    "component": "rustls",
+    "version": "0.23.40",
+    "advisories": ["CVE-2026-123609", "CVE-2026-123610", "CVE-2026-123611", "CVE-2026-123613"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "js-vpod",
+    "component": "rustls-webpki",
+    "version": "0.102.8",
+    "advisories": ["CVE-2026-93599", "CVE-2026-93600", "CVE-2026-93601", "CVE-2026-93602", "CVE-2026-111943"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "js-vpod",
+    "component": "rustls-webpki",
+    "version": "0.103.13",
+    "advisories": ["CVE-2026-111943"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "js-vpod",
+    "component": "webpki-roots",
+    "version": "1.0.7",
+    "advisories": ["CVE-2026-111943"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "js-vpod",
+    "component": "rsa",
+    "version": "0.9.10",
+    "advisories": ["CVE-2023-49092"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "js-vpod",
+    "component": "crypto-bigint",
+    "version": "0.5.5",
+    "advisories": ["RUSTSEC-2026-0387"],
+    "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
+  },
+  {
+    "package": "wasi-cargo",
+    "component": "gix",
+    "version": "0.85.0",
+    "advisories": ["GHSA-q54r-jf2p-rfr2"],
+    "reason": "It is about writing files into a working folder. Our cargo only reads repositories with gix, and gix's checkout and merge code isn't in cargo.wasm."
+  },
+  {
+    "package": "wasi-pnpm",
+    "component": "rsa",
+    "version": "0.9.10",
+    "advisories": ["CVE-2023-49092"],
+    "reason": "A timing side channel on private keys. pnpm uses this version to check the signatures of Node.js releases, which takes only a public key."
+  },
+  {
+    "package": "wasi-pnpm",
+    "component": "crypto-bigint",
+    "version": "0.5.5",
+    "advisories": ["RUSTSEC-2026-0387"],
+    "reason": "A timing side channel on secret numbers. pnpm uses this version to check the signatures of Node.js releases, which has none."
+  },
+  {
+    "package": "wasi-uv",
+    "component": "rsa",
+    "version": "0.9.10",
+    "advisories": ["CVE-2023-49092"],
+    "reason": "A timing side channel on private keys. uv uses one only to sign its own requests to cloud storage; no attack on that is known, and 0.10.0 is a new series."
+  },
+  {
+    "package": "wasi-uv",
+    "component": "ctutils",
+    "version": "0.4.2",
+    "advisories": ["RUSTSEC-2026-0385"],
+    "reason": "A possible timing difference when hashes are compared. No attack is known."
+  },
+  {
+    "package": "py-bcrypt",
+    "component": "ctutils",
+    "version": "0.4.2",
+    "advisories": ["RUSTSEC-2026-0385"],
+    "reason": "A possible timing difference when hashes are compared. No attack is known."
+  },
+  {
+    "package": "wasi-uv",
+    "component": "event-listener",
+    "version": "5.4.1",
+    "advisories": ["RUSTSEC-2026-0221"],
+    "reason": "Unsound only for code that sends a listener with a tag bound to one thread to another thread. No attack is known."
+  },
+  {
+    "package": "wasi-uv",
+    "component": "memmap2",
+    "version": "0.9.10",
+    "advisories": ["RUSTSEC-2026-0186"],
+    "reason": "Only the functions for a part of a mapping are affected. blake3 brings it here and doesn't call them."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "memmap2",
+    "version": "0.2.3",
+    "advisories": ["RUSTSEC-2026-0186"],
+    "reason": "Only the functions for a part of a mapping are affected. rustc doesn't call them."
+  },
+  {
+    "package": "wasi-cargo",
+    "component": "sized-chunks",
+    "version": "0.6.5",
+    "advisories": ["RUSTSEC-2026-0255"],
+    "reason": "Needs a stored value whose Drop panics. No attack is known, and the crate is no longer developed."
+  },
+  {
+    "package": "wasi-biome",
+    "component": "rand",
+    "version": "0.8.5",
+    "advisories": ["GHSA-cq8v-f236-94qc", "RUSTSEC-2026-0097"],
+    "reason": "Needs a logger of the program's own that draws random numbers while it logs. No attack is known."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "rustix",
+    "version": "1.1.2",
+    "advisories": ["RUSTSEC-2026-0486"],
+    "reason": "Only the functions for extended attributes are affected, which WASI doesn't have."
+  },
+  {
+    "package": "scripts/install-emsdk.sh",
+    "component": "emscripten-core/emscripten",
+    "version": "4.0.23",
+    "advisories": ["CVE-2026-40200"],
+    "reason": "The packages still built with it are static libraries without a libc, and one program that doesn't have the affected function. Each moves with its next release."
+  },
+  {
+    "package": "boxedwine",
+    "component": "emscripten-core/emscripten",
+    "version": "5.0.7",
+    "advisories": ["CVE-2026-40200"],
+    "reason": "wasm-boxedwine is linked with a current qsort from musl (0003-current-qsort.patch), not the one in this Emscripten's libc."
+  },
+  {
+    "package": "wasi-cargo",
+    "component": "rustix",
+    "version": "1.1.4",
+    "advisories": ["RUSTSEC-2026-0486"],
+    "reason": "Only the functions for extended attributes are affected, which WASI doesn't have."
+  },
+  {
+    "package": "wasi-cargo",
+    "component": "ctutils",
+    "version": "0.4.2",
+    "advisories": ["RUSTSEC-2026-0385"],
+    "reason": "A possible timing difference when hashes are compared. No attack is known."
+  },
+  {
+    "package": "wasix-php",
+    "component": "PCRE2Project/pcre2",
+    "version": "10.44",
+    "advisories": ["CVE-2026-86145", "CVE-2026-89156", "CVE-2026-89157", "CVE-2026-89158", "CVE-2026-89160", "CVE-2026-89161", "CVE-2026-103111", "GHSA-2p8c-ff85-vh9x", "GHSA-3r4p-g7gg-ppmf", "GHSA-9qww-pwc4-77qq", "GHSA-fmgr-6ggq-9859", "GHSA-q8g2-wprr-34m9", "GHSA-r9hj-j2rw-4q3m", "GHSA-46fg-xrp3-pq67", "GHSA-9j6p-q2hq-x8g6", "GHSA-mpcf-fc95-ww6h", "GHSA-pf7j-2p4h-chjw", "GHSA-rfj8-xwmg-p66r", "GHSA-vr8p-cpfq-gccg", "GHSA-x6q9-rrjj-fq64", "GHSA-x6g7-56qr-5xwv"],
+    "reason": "In parts of PCRE2 that PHP doesn't use or that this build leaves out."
+  },
+  {
+    "package": "wasix-php",
+    "component": "PCRE2Project/pcre2",
+    "version": "10.44",
+    "advisories": ["GHSA-q7rw-r7qq-2hx6", "GHSA-q7wc-m69v-h7mm", "GHSA-q9x7-hgmq-fm6m", "GHSA-v3wh-xwxv-7vgr", "GHSA-xp6h-2mfg-88g9"],
+    "reason": "Only in PCRE2 10.45 or newer, by the advisories themselves."
+  },
+  {
+    "package": "wasix-php",
+    "component": "PCRE2Project/pcre2",
+    "version": "10.44",
+    "advisories": ["GHSA-33wj-pvmj-x8j8"],
+    "reason": "Reviewed for this build. Fixed when PHP takes PCRE2 10.50 or newer."
+  },
+  {
+    "package": "wasix-php",
+    "component": "uriparser/uriparser",
+    "version": "1.0.3",
+    "advisories": ["CVE-2025-67899"],
+    "reason": "Fixed in uriparser 1.0.0, by its ChangeLog."
+  },
+  {
+    "package": "wasix-python",
+    "component": "setuptools",
+    "version": "70.3.0",
+    "advisories": ["CVE-2025-47273", "CVE-2026-59890", "GHSA-xmj3-9gf7-h52w"],
+    "reason": "In parts of setuptools that aren't here: pip ships only its pkg_resources."
+  },
+  {
+    "package": "binutils",
+    "component": "madler/zlib",
+    "version": "1.3.1",
+    "advisories": ["CVE-2026-3381", "CVE-2026-22184", "CVE-2026-27171", "CVE-2026-85091", "CVE-2026-4738"],
+    "reason": "In parts of zlib that binutils doesn't use, or in another program."
+  },
+  {
+    "package": "rsync",
+    "component": "madler/zlib",
+    "version": "1.2.8",
+    "advisories": ["CVE-2016-9840", "CVE-2016-9841", "CVE-2016-9842", "CVE-2016-9843", "CVE-2018-25032", "CVE-2022-37434"],
+    "reason": "Fixed in rsync's own copy, by its NEWS and its source."
+  },
+  {
+    "package": "rsync",
+    "component": "madler/zlib",
+    "version": "1.2.8",
+    "advisories": ["CVE-2023-45853", "CVE-2026-3381", "CVE-2026-22184", "CVE-2026-27171", "CVE-2026-4738"],
+    "reason": "In parts of zlib that rsync doesn't have or doesn't use."
+  },
+  {
+    "package": "js-v86",
+    "component": "facebook/zstd",
+    "version": "1.4.5",
+    "advisories": ["CVE-2021-24032", "CVE-2022-4899"],
+    "reason": "Only in zstd's command-line program, which isn't here."
+  },
+  {
+    "package": "js-v86",
+    "component": "facebook/zstd",
+    "version": "1.4.5",
+    "advisories": ["CVE-2026-124851"],
+    "reason": "Only in zstd 1.5.1 to 1.5.7, by its record."
+  },
+  {
+    "package": "cmake",
+    "component": "https://sourceware.org/git/bzip2.git",
+    "version": "1.0.8",
+    "advisories": ["CVE-2026-42250"],
+    "reason": "Only in the program bzip2recover, which isn't built here."
+  },
+  {
+    "package": "wasix-perl",
+    "component": "https://sourceware.org/git/bzip2.git",
+    "version": "1.0.8",
+    "advisories": ["CVE-2026-42250"],
+    "reason": "Only in the program bzip2recover, which isn't built here."
+  },
+  {
+    "package": "cmake",
+    "component": "libarchive/libarchive",
+    "version": "3.8.12",
+    "advisories": ["CVE-2016-6250"],
+    "reason": "Fixed in libarchive 3.2.1, by its record."
+  },
+  {
+    "package": "azure-cli",
+    "component": "openssl/openssl",
+    "version": "3.5.9",
+    "advisories": ["CVE-2026-35190", "CVE-2026-84785", "CVE-2026-84786", "CVE-2026-88822", "CVE-2026-88823", "CVE-2026-95691", "CVE-2026-95692", "CVE-2026-107493", "CVE-2026-107494", "CVE-2026-107496", "CVE-2026-120666", "CVE-2026-121482", "CVE-2026-124709"],
+    "reason": "In py-cryptography 50.0.2: msal 1.39.0 requires cryptography below 51. Looked at again at each azure-cli release."
   }
 ]

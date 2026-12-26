@@ -11,12 +11,32 @@
     "@ai-ecoverse/wasm-coreutils@9.12.0-8"
   ],
   "checklist": [
-    "tsc --version → Version 7.0.2",
+    "tsc --version → Version 7.1.2",
     "tsc --noEmit -p . on a multi-file project (tsconfig.json, nested dir, @types package in node_modules) → exit 0, no output, nothing emitted",
     "tsc -p . → exit 0; dist/*.js without types and dist/*.d.ts declarations",
-    "a return type changed in math.ts → --noEmit exits 1 with TS2322 in src/index.ts and TS2362 in src/shapes/area.ts (cross-file), none in math.ts",
+    "a return type changed in math.ts → --noEmit exits 2 with TS2322 in src/index.ts and TS2362 in src/shapes/area.ts (cross-file), none in math.ts",
     "the same errors with emit → exit 2, output still written",
     "tsc -p /home/nothere → exit 1, error TS5058",
-    "users enforce: alice checking bob's project with a 0600 file gets TS2307 for it (rc 1, no secret printed), emitting into his project fails TS5033 Permission denied and writes nothing; bob is refused alice's 0700 home (TS5058); each user's output is theirs; root checks everything"
+    "users enforce: alice checking bob's project with a 0600 file gets TS2307 for it (rc 2, no secret printed), emitting into his project fails TS5033 Permission denied and writes nothing; bob is refused alice's 0700 home (TS5058); each user's output is theirs; root checks everything",
+    "typescript71.mjs: es2026 is the default target (Map.getOrInsert, Math.sumPrecise); a distributed type parameter no longer satisfies a constraint on the original one (TS2344); import source is emitted as written; a content mapper with --runExternalCode → rc 2, TS18099 names it and the program that could not be started",
+    "modules.mjs: tsc.wasm links golang.org/x/text v0.39.0 or newer, and THIRD-PARTY-NOTICES.md has the modules the wasm records, at the same versions"
+  ],
+  "negatives": [
+    {
+      "version": "7.0.2-3",
+      "specs": [
+        "modules.mjs"
+      ],
+      "expect": "tsc.wasm links golang.org/x/text v0.38.0, older than v0.39.0",
+      "why": "upstream's go.mod held golang.org/x/text at v0.38.0, before the fix of CVE-2026-56852"
+    },
+    {
+      "version": "7.0.2-3",
+      "specs": [
+        "typescript71.mjs"
+      ],
+      "expect": "Property 'getOrInsert' does not exist on type 'Map<string, number>'",
+      "why": "es2026 is a target, and the default one, since 7.1"
+    }
   ]
 }

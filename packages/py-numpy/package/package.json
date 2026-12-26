@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/py-numpy",
-  "version": "2.5.4-7",
+  "version": "2.5.5-1",
   "description": "NumPy, the fundamental package for array computing in Python.",
   "license": "BSD-3-Clause",
   "repository": {
@@ -33,7 +33,7 @@
   },
   "homescoop": {
     "recipe": "py-numpy",
-    "upstream": "2.5.4"
+    "upstream": "2.5.5"
   },
   "slicc": {
     "commands": {

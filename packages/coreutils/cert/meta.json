@@ -33,7 +33,8 @@
     "cert/localtime.mjs (9.12.0-19, homescoop#1993, shims/slicc/em6/slicc_tz.c): with TZ unset, date, touch and stat read /etc/localtime as GNU coreutils on glibc or musl does (a TZif file: its transitions, then its POSIX TZ footer), and fall back to UTC when it is missing or not a zone file; the spec links /usr/share/zoneinfo to @ai-ecoverse/tzdata's share/zoneinfo (as slicc-bios does) and /etc/localtime to Europe/Dublin: env -u TZ date -d @1784116800 is 'Wed Jul 15 13:00:00 IST 2026', @1768478400 '12:00 GMT +0000', @0 '01:00 IST +0100', @-2500000000 '1890 DMT -00:25:21', mktime '2026-07-15 13:00' → 1784116800 and '2026-01-15 12:00' → 1768478400, 'TZ=\"Asia/Tokyo\" 2026-07-15 21:00' prints 13:00:00 IST, touch -d '2026-07-15 10:00' reads back as 1784106000 (stat -c %Y) and '10:00:00 +0100' (stat -c %y), '2026-03-29 01:30' (Dublin's DST gap) is rc 1 'invalid date'; TZ=:/etc/localtime is 13IST, TZ=/usr/share/zoneinfo/America/New_York 08EDT, TZ=:/usr/share/zoneinfo/Nowhere/Bogus 12UTC, TZ=Asia/Tokyo 21JST (a set TZ wins), TZ= (empty) is UTC ('Wed Jul 15 12:00:00 UTC 2026', mktime 1784116800), as with glibc and musl; /etc/localtime relinked to America/New_York is '08 EDT -0400', a copy of Australia/Sydney '22 AEST +1000', a text file or a dangling link '12 UTC +0000', and with no /etc/localtime 'Wed Jul 15 12:00:00 UTC 2026' and touch -d '2026-07-15 10:00' → 1784109600. The spec restores /etc/localtime and /usr/share/zoneinfo as it found them. 9.12.0-18 prints UTC for every /etc/localtime row (NEGATIVE.md)",
     "cert/waits.mjs (9.12.0-20): tee -p and tee --output-error=warn-nopipe write everything when their input pauses, and tee -p goes on with its file when the reader has left; tail -f --pid, sleep infinity and sort; coreutils.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too). 9.12.0-19's tee -p stops at the first pause and loses the rest (negatives)",
     "cert/umask.mjs (9.12.0-20): chmod +rx, chmod =x and mkdir -m =rx, without a letter for whom, leave out the bits the umask takes, as POSIX says; chmod a+rx doesn't. 9.12.0-19 always takes 022 there (negatives)",
-    "cert/date-range.mjs (9.12.0-20, slicc_tz.c): date refuses a time more than 8,640,000,000,000 seconds from 1970, for which JavaScript has no date, with 'is out of range' and rc 1. 9.12.0-19 prints 1900-01-00 with rc 0 (negatives)"
+    "cert/date-range.mjs (9.12.0-20, slicc_tz.c): date refuses a time more than 8,640,000,000,000 seconds from 1970, for which JavaScript has no date, with 'is out of range' and rc 1. 9.12.0-19 prints 1900-01-00 with rc 0 (negatives)",
+    "cert/file-times.mjs, as root and as a user: cp -p into a folder, cp -p -t, cp -a, cp -r --preserve=timestamps, install -p, cp -p to a name and mv keep the file's time. The first five fail on slicc-kernel 1.197.8 to 1.222.5 (slicc-kernel#2904, homescoop#3174), so extra_kernels runs it on 1.222.6 too"
   ],
   "patches": {
     "gnulib-emscripten-locale.patch": "env LC_ALL=C sort (locale name path on emscripten); build fails without the patch",
@@ -48,6 +49,13 @@
   ],
   "users": "enforce",
   "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.222.6",
+      "why": "the first kernel since 1.197.7 that keeps the time of a file copied into a folder (slicc-kernel#2904)",
+      "specs": [
+        "file-times.mjs"
+      ]
+    },
     "@ai-ecoverse/slicc-kernel@1.88.0 (before slicc-kernel#568's __syscall_linkat wrapper and #701's __syscall_uname answer): linkat.mjs's EMLINK branch (ln, ln -f, cp -l in a tmpfs mount are 'Too many links') and uname.mjs's fallback branch (Emscripten 6.0.9 #1 wasm32)",
     "@ai-ecoverse/slicc-kernel@1.98.0 (the first release that answers __syscall_uname, slicc-kernel#701): uname.mjs's Linux branch",
     {

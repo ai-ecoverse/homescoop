@@ -1,15 +1,12 @@
 /**
- * A package replaced in a hoisted node_modules is never seen half there
- * (12.9.1-18, patches/0010, homescoop#1128; on slicc-kernel >= 1.134.3,
- * where a directory rename is a cheap atomic move). A package new to
- * node_modules is still imported in place, so `fresh` is only logged. bob installs big@1.0.0 (240
+ * A package that pnpm replaces in, or adds to, a hoisted node_modules is
+ * never seen half there (homescoop#1128). bob installs big@1.0.0 (240
  * files), then updates to big@2.0.0 (260 files) and adds fresh@1.0.0 (200
  * files) while a second process polls both directories with bash builtins
  * only. Every observation must be "absent" or a complete version: a
- * directory with the wrong file count, or without its package.json, is the
- * upstream window (stage_and_swap removed the old tree file by file before
- * renaming the new one in), which a running agent reading its own package
- * during an update fell into.
+ * directory with the wrong file count, or without its package.json, is what
+ * a running agent reading its own package during an update fell into when
+ * pnpm deleted the old tree file by file and filled a new one in place.
  */
 import { createHash } from 'node:crypto';
 import { tarball } from '../test/fixtures/registry.mjs';
@@ -136,7 +133,7 @@ export default async function (ctx) {
   const summary = [...good, ...Object.entries(partial).map(([pkg, p]) => `${pkg} HALF THERE: ${p.obs} (lib/ ${p.min}-${p.max} files, ${p.nopj} without package.json)`)].join(', ');
   console.log(`update-readers: ${summary}`);
   assert.ok((counts['big 240 1.0.0'] ?? 0) > 0 && (counts['big 260 2.0.0'] ?? 0) > 0, `the poller saw big's old and new versions: ${summary}`);
-  for (const pkg of ['big']) {
+  for (const pkg of ['big', 'fresh']) {
     const n = partial[pkg]?.obs ?? 0;
     assert.ok(n <= allowed, `a reader saw ${pkg} half there ${n} times, more than the kernel's own directory rename allows (${allowed}; ${mvHalf} half-there samples over 10 plain mv's): ${summary}`);
   }

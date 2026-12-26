@@ -2,9 +2,9 @@ import { published } from './published.mjs';
 import { report } from './registry.mjs';
 
 const PREVIOUS = {
-  spec: '@ai-ecoverse/wasi-pnpm@12.9.1-22',
-  integrity: 'sha512-aG0cn7ewP11Lw4W6VH12WiTOpWj/iUSfXuNYGxLuhLd3w8H9HGkhgwPlXxlhn+6A2uuOAKUCkF4kuuW+/ttBkQ==',
-  upstream: '12.9.1',
+  spec: '@ai-ecoverse/wasi-pnpm@12.30.1-1',
+  integrity: 'sha512-GW8KkF3joA3RGt3t5hweJYlnoGcNlcVWtwBXF36MFRf9QGU3aF1W0pGFCLTYqeVmQ35/Wqf6MhVoLBEMj4thFA==',
+  upstream: '12.30.1',
 };
 
 export function canReplacePnpm({ kernel }, spec) {

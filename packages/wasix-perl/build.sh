@@ -14,10 +14,10 @@ SRC="$WORK/perl-build"
 STAGE="$WORK/stage"
 PREFIX_INSTALL="$STAGE"
 ZLIB_PREFIX="$WORK/wasix-zlib"
-CPAN_SOURCES=(module_load file_path libnet cpan_meta_yaml podlators cpan json_pp)
+CPAN_SOURCES=(module_load file_path libnet cpan_meta_yaml podlators cpan json_pp text_balanced)
 
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
-export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-50
+export HOMESCOOP_WASIX_SYSROOT_SHA=d082d9629a37bcbbd6e45194727d1724775db2b12f36ed77fac3dc4ddabf9409
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 test "$(node -p "require(process.argv[1]).version" "$WASIXCC_SYSROOT_PREFIX/package.json")" = "$HOMESCOOP_WASIX_SYSROOT_VERSION"
 WASM_OPT="${WASM_OPT:-${WASIXCC_BINARYEN_LOCATION:-$HOME/.wasixcc/binaryen}/bin/wasm-opt}"
@@ -465,7 +465,7 @@ done
 
 homescoop_stage_licenses "$SRC/Artistic" "$SRC/Copying"
 homescoop_notices_begin "perl.wasm statically links wasix-libc and zlib. The CPAN modules named here are newer than the ones in Perl $VER."
-homescoop_notice "Module-Load $MODULE_LOAD_VERSION, File-Path $FILE_PATH_VERSION, libnet $LIBNET_VERSION, CPAN-Meta-YAML $CPAN_META_YAML_VERSION, podlators $PODLATORS_VERSION, CPAN $CPAN_VERSION and JSON-PP $JSON_PP_VERSION, Artistic-1.0-Perl OR GPL-1.0-or-later" "$SRC/Artistic" - "$SRC/Copying" -
+homescoop_notice "Module-Load $MODULE_LOAD_VERSION, File-Path $FILE_PATH_VERSION, libnet $LIBNET_VERSION, CPAN-Meta-YAML $CPAN_META_YAML_VERSION, podlators $PODLATORS_VERSION, CPAN $CPAN_VERSION, JSON-PP $JSON_PP_VERSION and Text-Balanced $TEXT_BALANCED_VERSION, Artistic-1.0-Perl OR GPL-1.0-or-later" "$SRC/Artistic" - "$SRC/Copying" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $(node -p "require('${WASIXCC_SYSROOT_PREFIX:-$HOME/.wasixcc/sysroot}/package.json').version"); files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \

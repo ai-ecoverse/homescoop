@@ -1,0 +1,47 @@
+{
+  "name": "@ai-ecoverse/wasi-ftlc",
+  "version": "0.4.23-1",
+  "description": "FTLC, a fast C and C++ compiler whose programs run in SLICC.",
+  "license": "MIT",
+  "engines": {
+    "slicc-kernel": ">=1.196.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/wasi-ftlc/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasi-ftlc",
+  "keywords": [
+    "wasm",
+    "wasi",
+    "slicc",
+    "homescoop",
+    "compiler",
+    "c",
+    "c++",
+    "ftlc"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "bin"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "wasi-ftlc",
+    "upstream": "0.4.23"
+  },
+  "slicc": {
+    "abi": "wasi",
+    "commands": {
+      "ftlc": {
+        "wasm": "bin/ftlc.wasm",
+        "preopenRoot": true
+      }
+    }
+  }
+}

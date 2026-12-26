@@ -1,3 +1,7 @@
+pdfdetach saves an attachment only inside the chosen folder: whole path parts
+are compared, after following the links that exist. CVE-2026-131842, open
+upstream as issue 1826.
+
 --- a/utils/pdfdetach.cc
 +++ b/utils/pdfdetach.cc
 @@ -102,6 +102,19 @@

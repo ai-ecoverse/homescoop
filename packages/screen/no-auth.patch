@@ -1,0 +1,47 @@
+--- a/attacher.c
++++ b/attacher.c
+@@ -420,6 +420,9 @@
+ 	char *p;
+ 	int n;
+ 
++	if (av[0] && av[1] && !strcmp(av[0], "auth") && !strcmp(av[1], "on"))
++		Panic(0, NO_AUTH);
++
+ 	if (sty == NULL) {
+ 		i = FindSocket(&s, NULL, NULL, match);
+ 		if (i == 0)
+--- a/process.c
++++ b/process.c
+@@ -4340,7 +4340,10 @@
+         int msgok = display && !*rc_name;
+ 
+         (void)ParseSwitch(act, &do_auth);
+-        if (msgok)
++        if (do_auth) {
++                do_auth = false;
++                Msg(0, NO_AUTH);
++        } else if (msgok)
+                 OutputMsg(0, "Authentication: %s" , do_auth ? "enabled" : "disabled");
+ }
+ 
+--- a/screen.c
++++ b/screen.c
+@@ -422,7 +422,7 @@
+ 					ap = NULL;
+ 					break;
+ 				case 'P':
+-					do_auth = true;
++					Panic(0, "This screen can't check passwords. Start it without -P.");
+ 					break;
+ 				case 'c':
+ 					if (*++ap)
+--- a/screen.h
++++ b/screen.h
+@@ -269,6 +269,7 @@
+ extern bool cjkwidth;
+ extern bool default_startup;
+ extern bool do_auth;
++#define NO_AUTH "This screen can't check passwords, so authentication stays off."
+ extern bool hastruecolor;
+ extern bool iflag;
+ extern bool logtstamp_on;

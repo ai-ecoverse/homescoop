@@ -63,3 +63,7 @@ Three new specs fail on the published 8.7.1-8, as root in each case; the `cert` 
 - `version9.mjs`: `root: M-> scrolls the view to the right`. nano 8 uses `M->` for the next buffer.
 
 `programs.mjs` is coverage: 8.7.1-8 passes it too. nano starts every program from a child of `fork()`, and this build has no fork (`nano.wasm` imports none), so each command reports it and nano goes on.
+
+## 9.4.0-2: a current Emscripten and libc (2026-12-23)
+
+nano is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 9.4.0-1, which fails with `musl-qsort: FAIL bin/nano.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.

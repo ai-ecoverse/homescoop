@@ -108,8 +108,8 @@ fi
 "$HOSTPY" -c 'import platform, sys; assert platform.python_version() == sys.argv[1], (sys.version, sys.argv[1])' "$VER"
 
 # --- WASIX toolchain ---------------------------------------------------------
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-49
-export HOMESCOOP_WASIX_SYSROOT_SHA=d3b114bd6d23e642c2c8c0adee76440a34ae7d10b3232bd0eccea5006ffe6e95
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-50
+export HOMESCOOP_WASIX_SYSROOT_SHA=d082d9629a37bcbbd6e45194727d1724775db2b12f36ed77fac3dc4ddabf9409
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 # C++ runtime ABI of the side modules (README "Side modules"): py-*
 # extensions import _Unwind_CallPersonality, __cxa_thread_atexit and a plain
@@ -395,7 +395,7 @@ apply_cpython_patches() {
     echo "  applied $p.patch"
   done
 }
-apply_cpython_patches cpython-configure-wasix cpython-platform-triplet-wasix cpython-user-site-wasi cpython-subprocess-posix-spawn cpython-stdout-line-buffer-nonreg cpython-ensurepip-installed-pip cpython-multiprocessing-wasix cpython-multiprocessing-util-wasix cpython-multiprocessing-noshare-wasix cpython-multiprocessing-unix-listener-wasix cpython-thread-native-id-wasix cpython-fork-hint-wasix cpython-home-wasix
+apply_cpython_patches cpython-configure-wasix cpython-platform-triplet-wasix cpython-user-site-wasi cpython-subprocess-posix-spawn cpython-stdout-line-buffer-nonreg cpython-ensurepip-installed-pip cpython-multiprocessing-wasix cpython-multiprocessing-util-wasix cpython-multiprocessing-noshare-wasix cpython-multiprocessing-unix-listener-wasix cpython-thread-native-id-wasix cpython-fork-hint-wasix cpython-home-wasix cpython-ssl-server-certificate-hostname cpython-http-client-content-length cpython-venv-pip-import-path cpython-venv-activate-placeholders
 grep -q -- '--initial-memory=41943040' "$SRCDIR/configure" \
   || { echo "homescoop wasix-python: configure no longer appends --initial-memory=41943040 on WASI" >&2; exit 1; }
 perl -pi -e "s/--initial-memory=41943040/--initial-memory=$WASM_INITIAL_MEMORY/g" "$SRCDIR/configure"
@@ -407,7 +407,7 @@ PY_LDFLAGS="-O3 -flto -fPIC -pthread -Wl,-pie -Wl,--export-dynamic -Wl,--shared-
 # netpacket header (no AF_PACKET) and memfd_create, both off as on -11.
 printf '%s\n' ac_cv_file__dev_ptmx=no ac_cv_file__dev_ptc=no ax_cv_c_float_words_bigendian=no \
   ac_cv_func_fork=no ac_cv_func_vfork=no \
-  ac_cv_header_netpacket_packet_h=no ac_cv_func_memfd_create=no \
+  ac_cv_header_netpacket_packet_h=no ac_cv_func_memfd_create=no ac_cv_func_sigaltstack=no \
   ac_cv_working_tzset=yes >"$B/config.site"
 # CPython 3.15's configure no longer has a default HOSTRUNNER for WASI (3.14
 # picked this wasmtime line). Only `make pythoninfo`/the tests use it, so

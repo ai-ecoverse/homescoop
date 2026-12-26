@@ -1,5 +1,17 @@
 # Negative proof (wasi-typescript)
 
+## 7.1.2-1: TypeScript 7.1, golang.org/x/text v0.44.0
+
+**Date:** 2026-12-24. CI runs both specs on the published 7.0.2-3:
+
+- `modules.mjs` fails with `tsc.wasm links golang.org/x/text v0.38.0, older
+  than v0.39.0`. v0.39.0 has the fix of CVE-2026-56852.
+- `typescript71.mjs` fails at its first row, with `Property 'getOrInsert' does
+  not exist on type 'Map<string, number>'`: 7.0's default target is es2025.
+
+`tsc --noEmit` with type errors exits 2 since 7.1 (7.0.2: 1), as TypeScript 5
+does, so `checklist.mjs` and `users.mjs` expect 2.
+
 ## 7.0.2-2: users enforce (#819)
 
 **Date:** 2026-10-17. 7.0.2-2 is a CI rebuild of 7.0.2-1 (#864) with the
@@ -41,7 +53,7 @@ No SLICC patches on this package.
 `cert/checklist.mjs` asserts the exact `--version` line, an empty `--noEmit`
 run on a clean project, the emitted JS and declarations, and, after one return
 type changes, the exact cross-file diagnostics (file, line, column, code) with
-tsc's exit statuses: 1 when output is skipped, 2 when it is emitted with
-errors, 1 for a missing project (TS5058). A tsc that ignored the type error,
+tsc's exit statuses: 2 for errors, with or without --noEmit, and 1 for a
+missing project (TS5058). A tsc that ignored the type error,
 stopped at the first file, or reported success with errors fails these
 asserts.

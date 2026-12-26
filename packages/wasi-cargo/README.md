@@ -1,7 +1,7 @@
 # wasi-cargo (recipe)
 
-Cargo 0.99 is Rust 1.98.1's own `src/tools/cargo` (rust-lang/cargo `797e8a9`).
-`build.sh` takes it from the sha256-pinned `rustc-1.98.1-src.tar.xz` that
+Cargo 0.101 is Rust 1.100.1's own `src/tools/cargo` (rust-lang/cargo `3acc79c`).
+`build.sh` takes it from the sha256-pinned `rustc-1.100.1-src.tar.xz` that
 `packages/wasi-rustc` builds from, applies `packages/wasi-rustc/patches` to the
 Rust tree and builds the stage1 compiler and its wasm32-wasip1-threads std
 (`x.py build library --stage 1`), so Cargo links the same patched std as
@@ -9,7 +9,7 @@ wasi-rustc's. Cargo is then built for wasm32-wasip1-threads with stage0's
 cargo, `--locked --offline` against the tarball's `vendor/`.
 
 - `patches/cargo.patch` is applied, and `wasix-command/` (the WASIX Command bridge) is added.
-- `git2`, `home`, `filetime`, `tar` and `jobserver` come from the tarball's
+- `git2`, `home`, `filetime`, `tar`, `jobserver` and `memmap2` come from the tarball's
   `vendor/` with one small WASI patch each (`patches/<name>.patch`,
   `[patch.crates-io]` in cargo.patch).
 - libgit2 builds with the headers in `wasi-compat/`. Cargo uses it only for

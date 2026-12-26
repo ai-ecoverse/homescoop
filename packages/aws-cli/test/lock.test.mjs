@@ -36,6 +36,16 @@ test('they may not fall behind the lock, and at its version they need its hash',
   assert.equal(check(t, {}).status, 0);
 });
 
+test('a version that is not plain numbers is named like any other mismatch, without a traceback', (t) => {
+  for (const version of ['0.23.1.post1', '0.24rc1']) {
+    const r = check(t, { docutils: version }, { docutils: 'c' });
+    assert.equal(r.status, 1, r.out);
+    assert.match(r.out, /don't match lock\.txt:\n {2}sources\.docutils is docutils 0\.\S+, the lock pins 0\.19\n/);
+    assert.ok(r.out.includes(`docutils ${version},`), r.out);
+    assert.doesNotMatch(r.out, /Traceback/);
+  }
+});
+
 test('every other wheel has to be the lock\'s', (t) => {
   const r = check(t, { six: '1.18.0' });
   assert.equal(r.status, 1, r.out);

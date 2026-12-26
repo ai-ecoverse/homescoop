@@ -298,3 +298,51 @@ The published 0.13.6-2 fails `cert/cwd.mjs` at `PWD=/tmp` (`No pyproject.toml fo
 - **What was wrong:** the published 0.13.16-1 depends on `@ai-ecoverse/wasix-python` 3.15.3-8, exactly. Next to 3.15.3-9 (homescoop#2991: `os.execv` and `os.execl` pass the current environment), npm nests 3.15.3-8 under uv: a second python, with the old bug.
 - **The re-pin:** 0.13.16-2 pins 3.15.3-9, and `cert/meta.json`'s `needsInstall` installs it beside uv, so every row runs on it. It is still CPython 3.15.3 with `engines.slicc-kernel` `>=1.195.29`. uv's own source is 0.13.16-1's.
 - **Negative:** `scripts/test/wasi-uv-cert.test.mjs` takes 0.13.16-1's manifest (`scripts/test/fixtures/wasi-uv/wasi-uv-0.13.16-1.package.json`) and checks that it differs from the published 0.13.15-7's only in its version and its upstream. Next to 3.15.3-9, one-python.mjs and python.mjs's first row refuse it, and offline npm has to fetch another python for it (`ENOTCACHED`).
+
+## 0.13.17-1: uv 0.13.17 on Rust 1.100.1 (Renovate #3131, 2026-12-24)
+
+- **What failed on b00c2485:** `host-build (wasi-uv)` stopped in apply.sh with `patch failed: crates/uv-tool-commands/src/common.rs:26`. Upstream's `use uv_errors` line there has one more name, and it is context in 0003. With Rust 1.100.1, `rust/0001` no longer applied either: std's `sys/paths/mod.rs` was reformatted. Both hunks make the same change as before.
+- **New in 0003:** uv 0.13.17 has two new `cfg!(unix)` choices, in `crates/uv-python-discovery/src/project_environment.rs`. The cache now records which environment belongs to a project (preview feature `centralized-project-envs`), as a symlink on unix and as a text file elsewhere. On WASI it is a symlink too, like uv's other links in the cache.
+- **`cert/redirect.mjs` and `cert/redirect-symlink.mjs`:** uv 0.13.17 follows a PEP 832 `.venv` redirect file without calling it experimental, and `uv venv` follows it too. The published 0.13.16-2 prints the warning and fails both specs at their first row. Its `uv venv` stops with ``File exists at `.venv` ``.
+- **`cert/refusals.mjs`:** `uv lock` compares a local archive with the `#sha256=` in its file URL. The published 0.13.16-2 locks an archive whose sha256 is wrong, and runs its build backend first. For a script, `uv export --all-extras` is now an error; 0.13.16-2 panics (`rc=134`).
+- **`cert/centralized.mjs`, new:** the record in the cache is a symlink, and uv finds and uses the environment through it when `.venv` is gone. The published 0.13.16-2 keeps no record.
+- All four run in the cert job as `negatives` in `cert/meta.json`, and `scripts/test/wasi-uv-cert.test.mjs` checks their `expect` on 0.13.16-2's output.
+- **Names:** `cert/root-names.mjs` passes on both versions, so it is no negative.
+- **Kernel and Python:** slicc-kernel 1.195.29 with wasix-python 3.15.3-9 beside uv, and `engines.slicc-kernel` `>=1.195.29`, as in 0.13.16-2.
+
+## 0.14.0-1: uv 0.14.0 and its content-addressed cache (2026-12-24)
+
+- **The link count:** uv 0.14.0 keeps the files of a wheel (1 KiB and up) in the cache's `files-v<N>` as well, as hard links, or as copies where the file system has none. `uv cache prune` and `uv cache clean <package>` remove such a file when its link count is 1. Upstream reads that count on unix and Windows only. 0003 now reads it on WASI too.
+- **No second copy:** where a hard link isn't possible, upstream copies each file into `files-v<N>`. slicc's root file system has no hard links, so the copies were never shared: with requests, rich and django the cache had 62 MB instead of 32 MB, and the first install took about half as long again. 0003 now makes no copy when `link()` gives `EPERM`, `EXDEV` or `ENOTSUP`. A build with only the link count fails `cert/cache.mjs` on the root with three second copies. A build that passed over every error of `link()` fails its last row: a user without write permission in the cache got no error.
+- **`cert/cache.mjs`, new:** the published 0.13.17-1 has the same cache behind the preview feature `content-addressed-cache`. Its `uv cache prune` stops with `hardlink counts are not supported on this platform` (`rc=2`).
+- **The mode of RECORD:** uv 0.14.0 writes `REQUESTED` only for the packages you ask for, and rewrites an installed package's RECORD when that changes. It then sets the file's mode, which std can't do on WASI. A build of 0.14.0 without 0003's line in `requested.rs` fails `cert/requested.mjs` at `uv pip install needed`, for a package that is there as a dependency: ``Failed to update `REQUESTED` for needed==1.0``, `Function not implemented (os error 52)`, `rc=2`.
+- **`cert/requested.mjs`, new:** the published 0.13.17-1 marks every package and fails at the first check.
+- **`cert/refusals.mjs`:** the published 0.13.17-1 overflows its stack on a marker with 20,000 nested parentheses (`Maximum call stack size exceeded`, `rc=70` in the browser; a wasm trap, `rc=134`, in Node), and installs a wheel whose console script has a `+` in its name. uv 0.14.0 refuses both. Its error for `uv run --locked --script` without a lockfile now has the advice as a `hint:` line, and the row takes both forms.
+- **Crates with security fixes:** uv 0.14.0's Cargo.lock has the same old versions as 0.13.17's. `lock.json` moves them, and `lock.mjs` gives the same Cargo.lock as `cargo update --precise`:
+
+  | Crate | From | To | Fixes |
+  |---|---|---|---|
+  | zstd-sys | 2.1.0+zstd.1.5.7 | 2.2.0+zstd.1.6.0 | RUSTSEC-2026-0410, CVE-2026-124851 |
+  | zstd-safe | 7.2.4, 8.0.0 | 7.4.0, 8.2.0 | RUSTSEC-2026-0395 to 0406 |
+  | zstd | 0.13.3, 0.14.0 | 0.13.4, 0.14.3 | RUSTSEC-2026-0391 |
+  | serde_json | 1.0.154 | 1.0.157 | RUSTSEC-2026-0650 |
+  | url | 2.5.8 | 2.5.9 | RUSTSEC-2026-0592 |
+  | form_urlencoded | 1.2.2 | 1.2.3 | needed by url 2.5.9 |
+
+  RUSTSEC-2026-0410 is fixed from zstd-sys 2.1.2 on, and CVE-2026-124851 from zstd 1.6.0 on, which zstd-sys has from 2.2.0 on. `cert/zstd.mjs` names those two versions. The notices name one crate, so `cert/notices.mjs` asks for 2.2.0, which has both.
+- **`cert/zstd.mjs`, new:** the published 0.13.17-1 reads the same wheel, `.tar.zst`, index page and list of Pythons, and fails at the zstd version its uv.wasm links.
+- **`cert/notices.mjs`:** the published 0.13.17-1 names an older version of each crate in the table but form_urlencoded, which has no row.
+- All five run in the cert job as `negatives` in `cert/meta.json`, and `scripts/test/wasi-uv-cert.test.mjs` checks their `expect` on 0.13.17-1's output.
+- **Kernel and Python:** slicc-kernel 1.195.29 with wasix-python 3.15.3-9 beside uv, and `engines.slicc-kernel` `>=1.195.29`, as in 0.13.17-1.
+
+## 0.14.0-2: wasix-python 3.15.3-10 (2026-12-24)
+
+- **What was wrong:** the published 0.14.0-1 depends on `@ai-ecoverse/wasix-python` 3.15.3-9, exactly. Next to 3.15.3-10 (homescoop#3236: pytest and `faulthandler` work; four security fixes from CPython's 3.15 branch), npm nests 3.15.3-9 under uv: a second python, without them.
+- **The re-pin:** 0.14.0-2 pins 3.15.3-10, and `cert/meta.json`'s `needsInstall` installs it beside uv, so every row runs on it. It is still CPython 3.15.3 with `engines.slicc-kernel` `>=1.195.29`. uv's own source is 0.14.0-1's.
+- **Negative:** `scripts/test/wasi-uv-cert.test.mjs` takes 0.14.0-1's manifest (`scripts/test/fixtures/wasi-uv/wasi-uv-0.14.0-1.package.json`). Next to 3.15.3-10, one-python.mjs and python.mjs's first row refuse it, and offline npm has to fetch another python for it (`ENOTCACHED`).
+
+## 0.14.0-3: wasix-python 3.15.3-11 (2026-12-26)
+
+- **What was wrong:** the published 0.14.0-2 depends on `@ai-ecoverse/wasix-python` 3.15.3-10, exactly. Next to 3.15.3-11 (homescoop#3255: `os.kill` raises an error when no signal was sent), npm nests 3.15.3-10 under uv: a second python, with the old bug.
+- **The re-pin:** 0.14.0-3 pins 3.15.3-11, and `cert/meta.json`'s `needsInstall` installs it beside uv, so every row runs on it. It is still CPython 3.15.3 with `engines.slicc-kernel` `>=1.195.29`. uv's own source is 0.14.0-1's.
+- **Negative:** `scripts/test/wasi-uv-cert.test.mjs` takes 0.14.0-2's manifest (`scripts/test/fixtures/wasi-uv/wasi-uv-0.14.0-2.package.json`). Next to 3.15.3-11, one-python.mjs and python.mjs's first row refuse it, and offline npm has to fetch another python for it (`ENOTCACHED`).

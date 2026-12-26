@@ -54,7 +54,7 @@ inputs:
 wasm:
   initial-memory: 160MiB
   measured-peak: 81MiB
-  measured-by: "thr_qs2r6rukqt on 3.15.0-5 (on the -40 sysroot; 3.15.3-9 uses wasix-sysroot 2025.9.30-49, whose changes since -40 are paths, hostname, getcwd, tty ioctls, spawn attributes, the environment system() and exec pass, resolver errors, pselect and ppoll, iconv, qsort and regcomp, not malloc; slicc-kernel 1.125.0, users enforce), in the importing thread: after python imports numpy, pandas, scipy and matplotlib, 79 MiB more of 1 MiB buffers fit before sbrk(0) moves, so python's data, its 16 MiB stack and the heap use 81 MiB of the 160 MiB. The memory itself grows from 160 to 170.5 MiB during the imports, exactly the 10.5 MiB of data of the 114 side modules, which slicc-kernel's loader places by memory.grow above the current size whatever the initial size (homescoop#1573). A numpy/pandas/scipy/matplotlib workload peaks at about 3.7 GiB, which the 4 GiB --max-memory holds. cert/heap-size.mjs checks the linked size, that 48 MiB of mallocs after start stay in it, that the imports grow the memory by no more than the side modules' data, and that 48 MiB more fit after them"
+  measured-by: "thr_qs2r6rukqt on 3.15.0-5 (on the -40 sysroot; 3.15.3-11 uses wasix-sysroot 2025.9.30-50, whose changes since -40 are paths, hostname, getcwd, tty ioctls, spawn attributes, the environment system() and exec pass, resolver errors, pselect and ppoll, iconv, qsort, regcomp and the errors of kill and waitpid, not malloc; slicc-kernel 1.125.0, users enforce), in the importing thread: after python imports numpy, pandas, scipy and matplotlib, 79 MiB more of 1 MiB buffers fit before sbrk(0) moves, so python's data, its 16 MiB stack and the heap use 81 MiB of the 160 MiB. The memory itself grows from 160 to 170.5 MiB during the imports, exactly the 10.5 MiB of data of the 114 side modules, which slicc-kernel's loader places by memory.grow above the current size whatever the initial size (homescoop#1573). A numpy/pandas/scipy/matplotlib workload peaks at about 3.7 GiB, which the 4 GiB --max-memory holds. cert/heap-size.mjs checks the linked size, that 48 MiB of mallocs after start stay in it, that the imports grow the memory by no more than the side modules' data, and that 48 MiB more fit after them"
 dependencies:
   build: []
   host: []
@@ -83,7 +83,13 @@ about:
     (homescoop#2993, cert/libraries.mjs and terminals.mjs) and SQLite 3.55.0
     with upstream's fixes for CVE-2026-152923, CVE-2026-154739,
     CVE-2026-154740, CVE-2026-154741 and CVE-2026-154742 in FTS5
-    (packages/sqlite3/fts5-cve-fixes.patch).
+    (packages/sqlite3/fts5-cve-fixes.patch). Since 3.15.3-10 config.site has
+    ac_cv_func_sigaltstack=no: wasix-libc's is a stub that always fails, so
+    faulthandler.enable() and pytest did too (homescoop#3236,
+    cert/faulthandler.mjs and pytest.mjs), and four fixes from CPython's
+    3.15 branch are in (cert/upstream-fixes.mjs), to drop with 3.15.4.
+    Since 3.15.3-11 they use wasix-sysroot 2025.9.30-50, whose kill and
+    waitpid report errors as on Linux (homescoop#3255, cert/kill.mjs).
     cert/sysroot.mjs checks both binaries' slicc.libc marker against
     build.sh's pin.
     Since 3.14.2-25 a second configure + make with fork
@@ -97,7 +103,7 @@ about:
     locks are --wrap stubs; user ids and pwd/grp come from the sysroot's libc
     (slicc-kernel process credentials, -20). The C++
     runtime side modules import (libc++/libc++abi/libunwind) is the pinned
-    wasix-sysroot's sysroot-ehpic (-38 since 3.15.0-1, -40 in -5 to -8, -44 in 3.15.0-9 through 3.15.2-1, -45 in 3.15.2-2 through 3.15.3-5, -47 in 3.15.3-6 and -7, -48 in 3.15.3-8, -49 since 3.15.3-9; the same globals as
+    wasix-sysroot's sysroot-ehpic (-38 since 3.15.0-1, -40 in -5 to -8, -44 in 3.15.0-9 through 3.15.2-1, -45 in 3.15.2-2 through 3.15.3-5, -47 in 3.15.3-6 and -7, -48 in 3.15.3-8, -49 in 3.15.3-9 and -10, -50 since 3.15.3-11; the same globals as
     upstream wasix-libc v2026-07-03.1's, which 3.14.2-N linked; README
     "Side modules").
     stdlib/ adds sys.executable from PATH and puts py-* packages from python's

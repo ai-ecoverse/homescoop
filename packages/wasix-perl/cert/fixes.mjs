@@ -13,10 +13,11 @@ const MODULES = {
   'IO::Compress': '2.223',
   'JSON::PP': '4.19',
   'Module::Load': '0.40',
-  'Net::FTP': '3.18',
+  'Net::FTP': '3.19',
   'Pod::Text': 'v6.1.1',
   Socket: '2.041',
   Storable: '3.41',
+  'Text::Balanced': '2.08',
 };
 const VERSIONS = String.raw`
 print "perl ", $^V =~ s/^v//r, "\n";
@@ -160,7 +161,7 @@ print "list ", join(" ", $ftp->ls), "\n"; $ftp->quit; waitpid $pid, 0;
   modules: {
     code: String.raw`
 use strict; use warnings; use File::Temp "tempdir"; use File::Path qw(make_path remove_tree);
-use JSON::PP; use Module::Load; use CPAN::Meta::YAML; use Pod::Text;
+use JSON::PP; use Module::Load; use CPAN::Meta::YAML; use Pod::Text; use Text::Balanced qw(extract_bracketed extract_codeblock extract_tagged extract_multiple extract_quotelike);
 chdir tempdir(CLEANUP => 1) or die $!;
 my @made = make_path("a/b/c", "a/d", { mode => 0750 }); printf "made %s %o", join(",", @made), (stat "a/b")[2] & 07777;
 print " removed ", remove_tree("a"), -e "a" ? " left\n" : "\n";
@@ -169,9 +170,11 @@ print "json ", $json->ascii->encode($json->decode($text)), "\n";
 load "Text::Abbrev"; autoload "Text::Wrap"; print "load ", join(",", sort keys %{ Text::Abbrev::abbrev("ab") }), " ", defined &wrap ? "wrap" : "none", "\n";
 my $yaml = CPAN::Meta::YAML->read_string("---\nname: x\nlist:\n  - one\n  - 'two three'\n"); print "yaml $yaml->[0]{name} $yaml->[0]{list}[1]\n";
 my $pod = Pod::Text->new(width => 40); $pod->output_string(\my $out); $pod->parse_string_document("=over 4\n\n=item one\n\nText\n\n=back\n"); print "pod", $out =~ s/\s+/ /gr, "\n";
+my @bracket = extract_bracketed("(a (b) c) rest", "()"); my @code = extract_codeblock("{ my \$x = '}'; } rest", "{}"); my @tag = extract_tagged("<b>bold <b>more</b></b> rest");
+my @parts = extract_multiple("a 'b c' d", [sub { extract_quotelike($_[0]) }], undef, 0); print "balanced ", join("|", $bracket[0], $code[0], $tag[0], @parts), "\n";
 chdir "/";
 `,
-    want: ['made a,a/b,a/b/c,a/d 750 removed 4', 'json {"a":[1,2.5,true,null],"b":"\\u20ac"}', 'load a,ab wrap', 'yaml x two three', 'pod one Text'],
+    want: ['made a,a/b,a/b/c,a/d 750 removed 4', 'json {"a":[1,2.5,true,null],"b":"\\u20ac"}', 'load a,ab wrap', 'yaml x two three', 'pod one Text', 'balanced (a (b) c)|{ my $x = \'}\'; }|<b>bold <b>more</b></b>|a |\'b c\'| d'],
     what: 'the modules that are newer than perl\'s own work',
   },
   alternatives: {

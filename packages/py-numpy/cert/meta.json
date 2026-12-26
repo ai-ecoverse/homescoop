@@ -3,14 +3,41 @@
   "users": "enforce",
   "kernel": "@ai-ecoverse/slicc-kernel@1.205.12",
   "needs": [
-    "@ai-ecoverse/wasix-python"
+    "@ai-ecoverse/wasix-python",
+    "@ai-ecoverse/py-scipy",
+    "@ai-ecoverse/py-pandas",
+    "@ai-ecoverse/py-contourpy",
+    "@ai-ecoverse/py-matplotlib",
+    "@ai-ecoverse/py-kiwisolver",
+    "@ai-ecoverse/py-pillow",
+    "@ai-ecoverse/py-fonttools",
+    "@ai-ecoverse/py-cycler",
+    "@ai-ecoverse/py-packaging",
+    "@ai-ecoverse/py-pyparsing",
+    "@ai-ecoverse/py-python-dateutil",
+    "@ai-ecoverse/py-six",
+    "@ai-ecoverse/py-tzdata"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasix-python@3.15.3-9"
+    "@ai-ecoverse/wasix-python@3.15.3-9",
+    "@ai-ecoverse/py-scipy@1.18.1-6",
+    "@ai-ecoverse/py-pandas@3.0.6-9",
+    "@ai-ecoverse/py-contourpy@1.4.0-15",
+    "@ai-ecoverse/py-matplotlib@3.11.2-19",
+    "@ai-ecoverse/py-kiwisolver@1.5.1-14",
+    "@ai-ecoverse/py-pillow@13.0.0-6",
+    "@ai-ecoverse/py-fonttools@4.69.1-1",
+    "@ai-ecoverse/py-cycler@0.12.1-11",
+    "@ai-ecoverse/py-packaging@26.4.0-1",
+    "@ai-ecoverse/py-pyparsing@3.3.4-1",
+    "@ai-ecoverse/py-python-dateutil@2.9.0-post0.5",
+    "@ai-ecoverse/py-six@1.17.0-5",
+    "@ai-ecoverse/py-tzdata@2026.6.0-1"
   ],
   "ci": [
     "node scripts/browser-cert/python-range.mjs py-numpy",
-    "node packages/py-numpy/test/py-vs-sdist.mjs --tarball .homescoop-out/package.tgz"
+    "node packages/py-numpy/test/py-vs-sdist.mjs --tarball .homescoop-out/package.tgz",
+    "node packages/py-numpy/test/one-numpy.mjs --tarball .homescoop-out/package.tgz"
   ],
   "negatives": [
     {
@@ -39,6 +66,14 @@
       ],
       "expect": "numpy 2.5.4 is not supported on this platform",
       "why": "2.5.4-6's WHEEL names only wasix_wasm32, a tag pip doesn't compute for wasix-python (homescoop#2605)"
+    },
+    {
+      "version": "2.5.4-7",
+      "specs": [
+        "changes.mjs"
+      ],
+      "expect": "/nanquantile and the StringDType cast: .*\"nanquantile\":\\[\"float64\",\"float32\"\\],\"structured\":\"StringDType/",
+      "why": "2.5.4-7 is numpy 2.5.4, before both fixes"
     }
   ],
   "checklist": [
@@ -67,7 +102,11 @@
     "2.5.4-6 (homescoop#2556): built from source again instead of repacked (the repack block is gone), from the same sources and inputs as 2.5.4-4: numpy 2.5.4's sdist, wasix-python 3.15.0-1's headers, wasix-openblas 0.3.34-1, Cython 3.3.0, wasix-sysroot -38. build.sh drops every tests directory after the __pycache__ prune and before RECORD, and its wasix-python pin check now compares package.json with pythonSeries() of the headers' python, as py-cryptography's does (scripts/test/build-python-pin.test.mjs; the old range-floor check refused the series range, homescoop#2536). The package still imports and every earlier spec passes: import, numpy, patches, linalg-errors, linalg-large, signatures, wasm32, commands, notices, python-range",
     "cert-only on 2.5.4-6 (homescoop#1159, #1177): the linalg-errors.mjs, linalg-large.mjs and workflow.mjs rows above; \"kernel\" pinned to slicc-kernel 1.205.12 (users enforce, wasix-python 3.15.3-6's floor is 1.195.29); needsInstall at the newest wasix-python, 3.15.3-6. The published tarball is certified as is, so no new revision",
     "2.5.4-7 (homescoop#2605): built from source, same upstream sources and the same wasix-python floor, on wasix-sysroot 2025.9.30-49. Every earlier spec runs on this build, on wasix-python 3.15.3-9",
-    "cert/pip-check.mjs (homescoop#2605): with py-numpy installed pip lists numpy 2.5.4 and `pip check` finds no broken requirements: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 2.5.4-6 is tagged wasix_wasm32: 'numpy 2.5.4 is not supported on this platform' (negatives)"
+    "cert/pip-check.mjs (homescoop#2605): with py-numpy installed pip lists numpy 2.5.4 and `pip check` finds no broken requirements: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 2.5.4-6 is tagged wasix_wasm32: 'numpy 2.5.4 is not supported on this platform' (negatives)",
+    "2.5.5-1: numpy 2.5.5 from the PyPI sdist (5cddc243\u2026) and @ai-ecoverse/wasix-openblas 0.3.34-2, whose LAPACK prints no debug lines; the four patches apply unchanged, wasix-sysroot 2025.9.30-49, wasix-python 3.15.0-1's headers and the python range as before. numpy/linalg is the same source as 2.5.4's, so linalg-errors.mjs keeps its Linux reference. workflow.mjs's addmmodule.c hash is numpy 2.5.5's f2py on CPython (four lines name the version; the same run of 2.5.4 gives the hash recorded for 2.5.4)",
+    "cert/changes.mjs: numpy 2.5.5's nanquantile gives float64 for a float64 q wherever the all-NaN row is, and casting a structured dtype to StringDType raises TypeError. 2.5.4-7 fails it (negatives)",
+    "cert/users.mjs: scipy 1.18.1-6, pandas 3.0.6-9, contourpy 1.4.0-15 and matplotlib 3.11.2-19, all built or certified with numpy 2.5.4, take this numpy and work on it: py-scipy's cert/calculations.mjs (40 calculations, no value more than 1e-10 off numpy 2.5.4-7's with scipy 1.18.1-5), a contour, a groupby and CSV round trip, and a PNG with contourf and a pandas plot",
+    "test/one-numpy.mjs (ci): a plain npm install of the tarball with those four resolves one py-numpy; with the releases before them it resolves more than one"
   ],
   "notices": [
     {

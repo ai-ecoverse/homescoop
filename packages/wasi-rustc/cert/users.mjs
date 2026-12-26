@@ -25,7 +25,7 @@ export default async function (ctx) {
 
   r = await as(['rustc', '/home/bob/src/secret.rs', '-o', 'stolen.wasm'], 'alice');
   assert.equal(r.status, 1, `alice can't compile bob's 0600 source: ${out(r)}`);
-  assert.match(r.stderr, /couldn't read `\/home\/bob\/src\/secret\.rs`: Permission denied/, out(r));
+  assert.match(r.stderr, /permission denied when opening file `\/home\/bob\/src\/secret\.rs`/, out(r));
   assert.equal(await read('home/alice/stolen.wasm'), null, 'nothing written for a refused source');
 
   r = await as(['rustc', '/home/bob/src/open.rs', '-o', '/home/bob/src/alice.wasm'], 'alice');

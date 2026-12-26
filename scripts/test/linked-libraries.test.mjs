@@ -6,8 +6,8 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { auditAdvisories, bundled, components } from '../advisories.mjs';
-import { NOT_LINKED, links, onlyOld, releases, versionThen } from '../linked-libraries.mjs';
-import { ISSUE_TITLE, laterThan, linkedIn, pins, plan, withLinked, workedOn } from '../renovate-audit.mjs';
+import { NOT_LINKED, links, onlyOld, pinnedPackages, releases, versionThen } from '../linked-libraries.mjs';
+import { ISSUE_TITLE, laterThan, linkedIn, partsIn, pins, plan, withLinked, workedOn } from '../renovate-audit.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const renovate = JSON.parse(readFileSync(join(root, 'renovate.json'), 'utf8'));
@@ -87,7 +87,7 @@ test('a package that links an old release of our own library is asked about unde
   ]);
   const got = await ask(dir, withLinked(own(dir), linked));
   assert.deepEqual(got.security, [
-    { name: 'cmake (Mbed-TLS/mbedtls)', problem: '3.6.5 has CVE-2026-73064 (fixed in 3.6.8), linked from wasm-curl@8.22.0-10' },
+    { name: 'cmake (Mbed-TLS/mbedtls)', problem: '3.6.5 has CVE-2026-73064 (fixed in 3.6.7, we would move to 3.6.8), linked from wasm-curl@8.22.0-10' },
     { name: 'file (bzip2)', problem: '1.0.8 has CVE-2026-42250 (fixed in wasm-bzip2@1.0.8-8), linked from wasm-bzip2@1.0.8-7' },
     { name: 'imagemagick (freetype)', problem: '2.13.3 has CVE-2026-95512 (fixed in 2.15.0), linked from wasm-freetype@2.13.3-4' },
   ]);
@@ -158,4 +158,33 @@ test('every pin of our own packages in a recipe is read, names one of our recipe
 test('the audit checks out the history that the old releases are read from', () => {
   const audit = readFileSync(join(root, '.github/workflows/renovate-audit.yml'), 'utf8').split(/^ {2}report:$/m)[0];
   assert.match(audit, /fetch-depth: 0\n\s+filter: blob:none\n/);
+});
+
+test('a package that installs an older one of ours: a finding only for what our latest has fixed, also in what the old one links', async (t) => {
+  const { dir, put } = repository(t);
+  put('packages/python/recipe.yaml', '');
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@example.org', '-c', 'commit.gpgsign=false', ...args], { cwd: dir });
+  const python = (version, freetype) => {
+    put('packages/python/recipe.yaml', `${library('python-version', version.split('-')[0])}dependencies:\n  build:\n    - "@ai-ecoverse/wasm-freetype@${freetype}"\n  host: []\n`);
+    put('packages/python/package/package.json', JSON.stringify({ name: '@ai-ecoverse/wasix-python', version }));
+    git('add', '-A');
+    git('commit', '-q', '-m', version);
+  };
+  python('3.15.0-8', '2.13.3-4');
+  python('3.15.3-1', '2.15.0-1');
+  const app = (name, deps, recipe = 'builder: host\nversion: "1"\n') => {
+    put(`packages/${name}/recipe.yaml`, recipe);
+    put(`packages/${name}/package/package.json`, JSON.stringify({ name: `@ai-ecoverse/${name}`, version: '1.0.0-1', dependencies: deps }));
+  };
+  app('aws', { '@ai-ecoverse/wasix-python': '3.15.0-8' });
+  app('fresh', { '@ai-ecoverse/wasix-python': '3.15.3-1', other: '1.0.0' });
+  app('gone', { '@ai-ecoverse/wasix-python': '3.15.0-8' }, 'builder: retired\nversion: "1"\n');
+  app('replaced', { '@ai-ecoverse/wasix-python': '3.15.0-8' });
+  const got = await pinnedPackages({ dir, componentsIn: partsIn(renovate, SOURCES), deprecated: async ({ name }) => name.endsWith('/replaced') });
+  assert.deepEqual(got.unchecked, []);
+  assert.deepEqual(got.components.map((c) => `${c.owner} ${c.dep} ${c.version} -> ${c.ours.version} ${c.via}`), ['aws python-version 3.15.0 -> 3.15.3 wasix-python@3.15.0-8', 'aws freetype 2.13.3 -> 2.15.0 wasix-python@3.15.0-8']);
+  assert.deepEqual(got.old.map((o) => `${o.owner}: ${o.library}`), ['aws: wasix-python 3.15.0-8, now 3.15.3-1']);
+  const affects = (before) => ({ configurations: [{ nodes: [{ cpeMatch: [{ vulnerable: true, criteria: 'cpe:2.3:a:x:freetype:*:*:*:*:*:*:*:*', ...(before && { versionEndExcluding: before }) }] }] }] });
+  const audit = await auditAdvisories(got.components.filter((c) => c.dep === 'freetype'), { config: { ecosystems: {}, none: {}, components: { freetype: { nvd: { 'x:freetype': ['2.9', 'CVE-2026-1'] } } } }, later: (c) => [c.ours.version], notes: async () => { throw new Error('our own latest is asked about its release notes, not the old one'); }, patched: () => new Set(), net: { batch: async () => [], vuln: async () => null, nvd: async () => [{ id: 'CVE-2026-1', ...affects('2.15.0') }, { id: 'CVE-2026-2', ...affects() }], debian: async () => ({}) } });
+  assert.deepEqual([audit.security, audit.unfixed], [[{ name: 'aws (freetype)', problem: '2.13.3 has CVE-2026-1 (fixed in 2.15.0), in the wasix-python@3.15.0-8 it installs' }], []]);
 });

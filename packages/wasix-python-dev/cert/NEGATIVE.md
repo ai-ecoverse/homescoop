@@ -1,3 +1,11 @@
+## pair.mjs: 3.15.3-10 is not this release's pair (3.15.3-11; homescoop#3255; 2026-12-25)
+
+`node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-10`, with npm wasix-python 3.15.3-10 as `--runtime`, fails one row: `@ai-ecoverse/wasix-python-dev@3.15.3-10: packages/wasix-python is 3.15.3-11; the two are one version, bump them together`. The spec is unchanged. This release comes from the same build as wasix-python 3.15.3-11, against wasix-sysroot 2025.9.30-50.
+
+## pair.mjs: 3.15.3-9 is not this release's pair (3.15.3-10; homescoop#3236; 2026-12-24)
+
+`node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-9`, with npm wasix-python 3.15.3-9 as `--runtime`, fails one row: `@ai-ecoverse/wasix-python-dev@3.15.3-9: packages/wasix-python is 3.15.3-10; the two are one version, bump them together`. The spec is unchanged. This release comes from the same build as wasix-python 3.15.3-10; its `pyconfig.h` no longer has `HAVE_SIGALTSTACK`.
+
 ## pair.mjs: 3.15.3-8 is not this release's pair (3.15.3-9; homescoop#2991, #2993; 2026-12-23)
 
 `node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-8`, with npm wasix-python 3.15.3-8 as `--runtime`, fails one row: `@ai-ecoverse/wasix-python-dev@3.15.3-8: packages/wasix-python is 3.15.3-9; the two are one version, bump them together`. The spec is unchanged. This release comes from the same build as wasix-python 3.15.3-9, against wasix-sysroot 2025.9.30-49 and ncurses 6.6.

@@ -6,6 +6,7 @@ source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe procps
 homescoop_load_recipe procps --source lgpl21
 source "$ROOT/scripts/emscripten-6-env.sh" procps "$WORK/procps-em"
+export HOMESCOOP_LOCAL_TIME=1
 
 # Dist dir is procps-ng-<ver>/ (recipe name is procps).
 TB="$WORK/procps-ng-$VERSION.tar.xz"

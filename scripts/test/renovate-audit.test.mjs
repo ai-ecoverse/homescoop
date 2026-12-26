@@ -288,11 +288,11 @@ test('the pins that found nothing read a source with their releases; the recipes
     'https://git.savannah.gnu.org/git/which.git': 'custom.which',
     'file/file': 'custom.file',
     'ziglang/zig': 'custom.zig',
-    'microsoft/typescript-go': 'npm',
+    'microsoft/TypeScript': 'github-releases',
   };
   for (const [name, datasource] of Object.entries(want)) assert.equal(pin(name).datasource, datasource, name);
-  assert.equal(pin('microsoft/typescript-go').packageName, 'typescript');
-  assert.equal(new RegExp(pin('microsoft/typescript-go').extractVersion).exec('7.1.2').groups.version, '7.1.2');
+  const released = new RegExp(pin('microsoft/TypeScript').extractVersion);
+  assert.deepEqual(['v7.1.2', 'v7.1-rc', 'v7.1-beta', 'vscode-typescript/v1.1.0'].map((t) => released.exec(t)?.groups.version), ['7.1.2', undefined, undefined, undefined]);
   for (const { datasource } of recipePins(renovate)) {
     if (datasource.startsWith('custom.')) assert.ok(renovate.customDatasources[datasource.slice('custom.'.length)], datasource);
   }
@@ -305,12 +305,6 @@ test('less takes only versions released for general use, from 713 on (CVE-2026-1
   const tags = ['v716', 'v714', 'v710-rel', 'v710', 'v668-rel'];
   assert.deepEqual(tags.map((t) => new RegExp(extractVersion).exec(t)?.groups.version).filter(Boolean), ['710', '668']);
   assert.equal(rule('matchDepNames', 'gwsw/less').allowedVersions, '>=713');
-});
-
-test("wasi-uv takes uv 0.13's releases and waits for a worker from 0.14 on, whose default cache counts hard links", () => {
-  assert.equal(pin('astral-sh/uv').currentValue.split('.').slice(0, 2).join('.'), '0.13');
-  const allowed = new RegExp(rule('matchDepNames', 'astral-sh/uv').allowedVersions.slice(1, -1));
-  assert.deepEqual(['0.13.17', '0.13.18', '0.14.0', '0.14.1', '0.130.0', '1.0.0'].filter((v) => allowed.test(v)), ['0.13.17', '0.13.18']);
 });
 
 test('wasi-llvm reads llvmorg tags and stays on 22.x, picocom\'s months are versions, unkernel\'s builds are offered', () => {
@@ -326,11 +320,10 @@ test('wasi-llvm reads llvmorg tags and stays on 22.x, picocom\'s months are vers
   assert.equal(rule('matchPackageNames', 'unkernel').ignoreUnstable, false);
 });
 
-test('NEGATIVE: main\'s renovate.json before this change reads git and less from releases they don\'t have, and zig and TypeScript from repositories they left', () => {
+test('NEGATIVE: main\'s renovate.json before this change reads git and less from releases they don\'t have, and zig from a repository it left', () => {
   assert.equal(before('git/git').datasource, 'github-releases');
   assert.equal(before('gwsw/less').datasource, 'github-releases');
   assert.equal(before('ziglang/zig').datasource, 'github-releases');
-  assert.equal(before('microsoft/typescript-go').packageName, 'microsoft/typescript-go');
   assert.equal(before('llvm/llvm-project').extractVersion, undefined);
   assert.equal(before('wsakernel/picocom').versioning, undefined);
   assert.equal(new RegExp(before('file/file').extractVersion).exec('FILE5_48').groups.version, '5_48');
@@ -342,9 +335,9 @@ test('every active recipe and bundled source is tracked, or is in NOT_TRACKED wi
   for (const [name, reason] of Object.entries(NOT_TRACKED)) assert.ok(reason.length > 10, name);
 });
 
-test('NEGATIVE: main\'s renovate.json before this change tracks neither ruby, openssh and pnpm nor the libraries bundled in python and gnupg', () => {
+test('NEGATIVE: main\'s renovate.json before this change tracks neither ruby and openssh nor the libraries bundled in python and gnupg', () => {
   const missing = untracked(mainBeforeCoverage).map((f) => f.name);
-  for (const name of ['wasix-ruby', 'wasix-openssh', 'wasix-gnupg', 'wasi-pnpm', 'wasi-gh', 'screen', 'nano', 'wasix-python/sqlite', 'wasix-python/xz', 'wasix-ruby/libyaml', 'py-pillow/freetype']) assert.ok(missing.includes(name), name);
+  for (const name of ['wasix-ruby', 'wasix-openssh', 'wasix-gnupg', 'wasi-gh', 'screen', 'nano', 'wasix-python/sqlite', 'wasix-python/xz', 'wasix-ruby/libyaml', 'py-pillow/freetype']) assert.ok(missing.includes(name), name);
 });
 
 const recipe = (name, text, file = 'recipe.yaml') => ({ name, file, packageFile: `packages/${name}/${file}`, text });

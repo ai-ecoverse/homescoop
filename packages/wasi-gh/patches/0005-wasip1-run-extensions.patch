@@ -3,9 +3,10 @@ Run script extensions on wasip1.
 Reason: gh starts an extension with os/exec, which wasip1 doesn't have, so
 `gh <extension>` failed with "fork/exec ...: Not implemented on wasip1" after
 an install that worked. The host module now starts it, with gh's own stdin,
-stdout and stderr, and gh exits with its status, as upstream does. Like every
-command gh starts here, it gets no GH_TOKEN, GITHUB_TOKEN,
-GH_ENTERPRISE_TOKEN or GITHUB_ENTERPRISE_TOKEN (credentialEnv, patch 0002).
+stdout and stderr, and gh exits with its status, as upstream does. It also
+gets GH_TOKEN, GITHUB_TOKEN, GH_ENTERPRISE_TOKEN and GITHUB_ENTERPRISE_TOKEN,
+as upstream passes them: extensions call `gh api`. Everything else gh starts,
+git included, still gets none of them (credentialEnv, patch 0002).
 
 Upstream: not filed (Lars decides).
 removeWhen: wasip1 can spawn.
@@ -46,7 +47,7 @@ diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/sliccho
  
 +// RunAttached starts name with this process's own stdin, stdout and stderr and
 +// waits for it. An extension can then ask a question and read the answer, and
-+// its output shows as it is written.
++// its output shows as it is written. It gets env as it is, tokens included.
 +func RunAttached(name string, args []string, env []string, dir string) error {
 +	var result struct {
 +		Status int `json:"status"`
@@ -54,7 +55,7 @@ diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/sliccho
 +	if err := call(map[string]any{
 +		"op":     "run",
 +		"argv":   append([]string{name}, args...),
-+		"env":    credentialEnv(env),
++		"env":    env,
 +		"dir":    dir,
 +		"attach": true,
 +	}, &result); err != nil {
@@ -67,7 +68,7 @@ diff --git a/internal/slicchost/slicchost_wasip1.go b/internal/slicchost/sliccho
 +}
 +
  // credentialEnv drops tokens before a child starts. git, a browser command,
- // and a pager do not need them, and an extension is code from somebody else.
+ // and a pager do not need them. Only an extension gets them (RunAttached).
  func credentialEnv(env []string) []string {
 diff --git a/pkg/cmd/extension/manager.go b/pkg/cmd/extension/manager.go
 --- a/pkg/cmd/extension/manager.go

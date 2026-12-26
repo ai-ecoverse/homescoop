@@ -1,4 +1,18 @@
+## kill.mjs: in 3.15.3-10 os.kill always succeeds, and waiting for any child fails while one runs (3.15.3-11; homescoop#3255; 2026-12-25)
+
+npm `@ai-ecoverse/wasix-python@3.15.3-10`: `os.kill` and `os.killpg` return `None` for a process that doesn't exist, for another user's process and for signal 99, and signal 266 arrives as SIGUSR1. `os.waitpid(-1, os.WNOHANG)` raises `ChildProcessError` while a child runs, so the loop that collects finished children ends at once. `os.wait3` and `os.wait4` raise `OSError` with E2BIG and return random numbers as resource usage. The other rows pass. `cert/meta.json` `negatives` runs it in CI.
+
 ## exec-environ.mjs, libraries.mjs and sysroot.mjs: 3.15.3-8 starts programs with the old environment, and links ncurses 6.5 and wasix-sysroot -48 (3.15.3-9; homescoop#2991, #2993; 2026-12-23)
+
+## faulthandler.mjs, pytest.mjs and upstream-fixes.mjs: 3.15.3-9 can't turn faulthandler on, and is CPython 3.15.3 without later fixes (3.15.3-10; homescoop#3236; 2026-12-24)
+
+npm `@ai-ecoverse/wasix-python@3.15.3-9`:
+
+- **`cert/faulthandler.mjs`:** `faulthandler.enable()` raises `OSError`. `register()`, `python3 -X faulthandler`, `-X dev` and `PYTHONFAULTHANDLER=1` fail too.
+- **`cert/pytest.mjs`:** pytest exits 3 before the first test, with `INTERNALERROR` from `faulthandler.enable()`.
+- **`cert/upstream-fixes.mjs`:** everything works, but the rows that show the fixes are the old ones: `checks the name [False, False]`, no length for `Content-Length: 5, 5`, `PYTHONSAFEPATH` not set for pip, and no single pass over the activation scripts.
+
+`cert/meta.json` `negatives` runs all three in CI.
 
 npm `@ai-ecoverse/wasix-python@3.15.3-8` with wasm-bash 5.3.0-29 and wasm-coreutils 9.12.0-19, on slicc-kernel 1.195.29's Node entry (users enforce, as root):
 

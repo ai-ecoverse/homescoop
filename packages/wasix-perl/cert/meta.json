@@ -33,9 +33,25 @@
       "why": "the kernel seven runs today; the cert kernel, 1.206.0, is the floor itself",
       "specs": true,
       "users": "enforce"
+    },
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.224.1",
+      "why": "slicc-kernel 1.224.1 (slicc-kernel#2942) accepts a signal to a child that has ended but hasn't been waited for, as Linux does. The cert kernel refuses it, and there kill.mjs checks that answer",
+      "specs": [
+        "kill.mjs"
+      ],
+      "users": "enforce"
     }
   ],
   "negatives": [
+    {
+      "version": "5.44.0-2",
+      "specs": [
+        "kill.mjs"
+      ],
+      "expect": "kill absent, 0: 0; kill absent group, 0: 0; kill absent, TERM: 0",
+      "why": "5.44.0-2's libc is wasix-sysroot -49's, whose kill returns the error number instead of -1, so perl never sees an error (homescoop#3255)"
+    },
     {
       "version": "5.42.0-24",
       "specs": [
@@ -49,8 +65,16 @@
       "specs": [
         "fixes.mjs"
       ],
-      "expect": "perl and its fixed modules: perl 5.42.3, Archive::Tar 3.12, CPAN 2.38, CPAN::Meta::YAML 0.020, Compress::Raw::Bzip2 2.218, Compress::Raw::Zlib 2.222, File::Path 2.18, HTTP::Tiny 0.096, IO::Compress 2.223, JSON::PP 4.16, Module::Load 0.36, Net::FTP 3.15, Pod::Text v6.0.2, Socket 2.041, Storable 3.37_01, zlib 1.3.2",
+      "expect": "perl and its fixed modules: perl 5.42.3, Archive::Tar 3.12, CPAN 2.38, CPAN::Meta::YAML 0.020, Compress::Raw::Bzip2 2.218, Compress::Raw::Zlib 2.222, File::Path 2.18, HTTP::Tiny 0.096, IO::Compress 2.223, JSON::PP 4.16, Module::Load 0.36, Net::FTP 3.15, Pod::Text v6.0.2, Socket 2.041, Storable 3.37_01, Text::Balanced 2.06, zlib 1.3.2",
       "why": "5.42.3-1 has the modules and the zlib that perl brings. The spec stops at the versions, so none of its other rows runs on the old modules"
+    },
+    {
+      "version": "5.44.0-1",
+      "specs": [
+        "libnet.mjs"
+      ],
+      "expect": "the files of libnet, each once: Cmd 3.18 1, Config 3.18 1, Domain 3.18 1, FTP 3.18 1, FTP/A 3.18 1, FTP/E 3.18 1, FTP/I 3.18 1, FTP/L 3.18 1, FTP/dataconn 3.18 1, NNTP 3.18 1, Netrc 3.18 1, POP3 3.18 1, SMTP 3.18 1, Time 3.18 1",
+      "why": "5.44.0-1 has libnet 3.18. The spec stops at the versions, so none of its other rows runs on it"
     },
     {
       "version": "5.42.3-1",
@@ -123,7 +147,9 @@
     "cert/heap.mjs (5.42.0-22, homescoop#1287, slicc-kernel#1172): perl.wasm is a threaded bulk-memory module (shared memory, memory.fill/copy). Built on wasix-sysroot 2025.9.30-42 (build.sh's HOMESCOOP_WASIX_SYSROOT_VERSION/SHA override; -40's dlmalloc uses the initial pages) with recipe.yaml wasm.initial-memory 64MiB over a measured 44 MiB peak. 3 rounds, under SLICC_WASM_BACKTRACE=1, of loading 14 core modules, a 100000-key hash, an automake-style parse of 30000 Makefile.am lines, a fork child's 4 MiB s///g and a 4.5 MiB configure-script rewrite: rc 0, the right output, 0 wasm traps; VmSize stays at 65,536 kB (no memory.grow) for all but the rewrite, which grows past it (84 MiB) through the allocator refresh. 5.42.0-21 (13 MiB initial memory, sysroot -39) grows to 17-44 MiB (NEGATIVE.md). check-threaded-heap: PASS; off scripts/threaded-heap-allowlist.txt",
     "cert/users.mjs (5.42.0-22, homescoop#819): cert/meta.json has users: enforce, so every spec runs with the kernel's permission checks; as kernel.users.add cone, opening /root/cone-was-here for writing is 'Permission denied' and -w /root is false, while a file cone writes into /home/cone is owned by uid 1000",
     "cert/busy-signals.mjs (5.42.0-24, homescoop#1634, slicc-kernel#2736): package.json's perl command sets loopSignals: true; on slicc-kernel >= 1.206.0 (the extra_kernels leg) perl -e 'eval { local $SIG{ALRM} = sub { die \"t\\n\" }; alarm 1; my $i = 0; $i++ while 1 }; print \"got=$@\"' prints got=t in under 5 s, kill -TERM reaches a busy loop's $SIG{TERM} handler (rc 7 from the handler's exit), and a #!/usr/bin/env perl script (as prove and cpan are) gets the alarm too, each under a 10 s limit; on every kernel kill -TERM with the default action ends a busy perl with 143 and kill -KILL with 137. On the cert kernel 1.132.1 the handler rows don't run (it ignores loopSignals; older kernels run a handler at the next WASI call). 5.42.0-23 on 1.206.0: the one-liner hangs until killed after 10 s (negatives)",
-    "cert/fixes.mjs (5.42.3-1, 5.44.0-1): perl, its modules with security fixes since 5.42.0 and Compress::Raw::Zlib's zlib have the fixed versions; seven modules are newer than the ones in perl's own release (recipe.yaml sources), and zlib is wasix-zlib. Then, as root and as a user: HTTP::Tiny drops Authorization and Cookie on a redirect to another server and keeps them on the same one; it follows a redirect from https to http only with allow_downgrade; Archive::Tar extracts no link that leaves the directory, and a hard link as a copy, and with $INSECURE_EXTRACT_MODE = 1 it extracts such links too; Net::FTP takes the data from the server it is connected to, whatever address the PASV reply names; File::Path, JSON::PP, Module::Load, CPAN::Meta::YAML and Pod::Text do their ordinary work; deflate, gzip, bzip2, zip and a gzip glob read back what they write; an alternation of all 17576 three-letter words matches 100 of them and none in capitals (CVE-2026-13221); perl is 5.42.3 or later and Storable 3.37_01 or later, the first with the fixes for CVE-2026-8376, CVE-2026-57432 and CVE-2026-57433 (homescoop#2992), and the code they changed does its ordinary work: a pattern of 80 joined literals with wide characters, pack and unpack with groups, counts and alignment, and Storable with blessed, hooked and self-referencing data; POSIX::strftime names EDT and EST in the two hours when the clock goes back; a two-variable for loop over a method call compiles, and both branches of ?: autovivify. Inputs that can hang or crash an older version have no row",
+    "cert/fixes.mjs (5.42.3-1, 5.44.0-1): perl, its modules with security fixes since 5.42.0 and Compress::Raw::Zlib's zlib have the fixed versions; eight modules are newer than the ones in perl's own release (recipe.yaml sources), and zlib is wasix-zlib. Then, as root and as a user: HTTP::Tiny drops Authorization and Cookie on a redirect to another server and keeps them on the same one; it follows a redirect from https to http only with allow_downgrade; Archive::Tar extracts no link that leaves the directory, and a hard link as a copy, and with $INSECURE_EXTRACT_MODE = 1 it extracts such links too; Net::FTP takes the data from the server it is connected to, whatever address the PASV reply names; File::Path, JSON::PP, Module::Load, CPAN::Meta::YAML, Pod::Text and Text::Balanced do their ordinary work; deflate, gzip, bzip2, zip and a gzip glob read back what they write; an alternation of all 17576 three-letter words matches 100 of them and none in capitals (CVE-2026-13221); perl is 5.42.3 or later and Storable 3.37_01 or later, the first with the fixes for CVE-2026-8376, CVE-2026-57432 and CVE-2026-57433 (homescoop#2992), and the code they changed does its ordinary work: a pattern of 80 joined literals with wide characters, pack and unpack with groups, counts and alignment, and Storable with blessed, hooked and self-referencing data; POSIX::strftime names EDT and EST in the two hours when the clock goes back; a two-variable for loop over a method call compiles, and both branches of ?: autovivify. Inputs that can hang or crash an older version have no row",
+    "cert/libnet.mjs (5.44.0-2): the security release libnet 3.19. Every file of libnet has this version and is there once, and cpan's own FTP client fetches a file with it. As root and as a user, against servers on 127.0.0.1: Net::SMTP sends a mail to two people and refuses an address with a stray >; Net::POP3 logs in, lists and reads; Net::FTP logs in, puts, gets and lists; Net::Config reads ~/.libnetrc. The package has no IO::Socket::SSL, so can_ssl is false. A small stand-in for it, which encrypts nothing, shows what the modules do around TLS: after starttls they work as before; when TLS does not start, starttls returns false and the connection is closed; Net::FTP's starttls returns false when the server refuses to protect data connections",
+    "cert/kill.mjs (5.44.0-3, wasix-sysroot 2025.9.30-50, homescoop#3255): kill returns 0 and sets $! to ESRCH for a missing process or group, to EPERM for another user's process, which lives on, and to EINVAL for signals 99 and 266. waitpid(-1, WNOHANG) returns 0 while a child runs and -1 with ECHILD without one, and both a loop and a $SIG{CHLD} handler collect every child with its exit code. A child that has ended but hasn't been waited for: on slicc-kernel 1.224.1 or later kill returns 1, as on Linux; older kernels refuse it, so there it returns 0 with ESRCH",
     "cert/upgrade.mjs (5.42.3-1, 5.44.0-1): modules installed with 5.42.0 and 5.42.3 load: from /usr/lib/perl5/site_perl/<version> and its wasm32-wasix directory (inc_version_list in hints/wasix), and from ~/.local/share/perl5 with PERL5LIB, perl -I, PERL5OPT=-I (INSTALL_BASE) and use lib. 5.42.3's copy comes before 5.42.0's, and one in 5.44.0's own site directory before both",
     "cert/changes.mjs (5.44.0-1): what perl 5.44 changed, as upstream has it: goto into a loop is an error; a circled letter in a group name is an error; a backslash before a space in qw() warns; an unescaped # in a character class under /xx is deprecated; warnings about two undefined operands come from left to right; signatures take named parameters; Unicode 17.0",
     "cert/child-env.mjs (5.44.0-1, wasix-sysroot 2025.9.30-49): what a script changes, adds or deletes in %ENV reaches backticks, open, exec and system, with and without a shell, and local restores it. After %ENV = () a command starts with an empty environment, and with one variable left it gets that one. Up to 5.42.3-1 (sysroot -48) execl passed on the environment the process started with, and so did execvp once %ENV was empty",

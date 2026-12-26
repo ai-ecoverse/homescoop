@@ -1,5 +1,9 @@
 # wasix-python patches
 
+## CPython 3.15.3 (wasix-python 3.15.3-11)
+
+Four patches are upstream's own commits on the 3.15 branch, without their tests: `cpython-ssl-server-certificate-hostname.patch`, `cpython-http-client-content-length.patch`, `cpython-venv-pip-import-path.patch` and `cpython-venv-activate-placeholders.patch`. Each names its commit. Drop all four with 3.15.4. The two venv ones go on top of `cpython-home-wasix.patch`, in this order.
+
 ## CPython 3.15.2 (wasix-python 3.15.2-1)
 
 All 13 `cpython-*.patch` files were checked against pristine 3.15.2 in `build.sh`'s order with `git apply -v`, which reports every hunk's offset (`patch -s` doesn't). They apply at offset 0 with no fuzz, so a hunk can't drift to a similar block.

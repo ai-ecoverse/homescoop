@@ -1,10 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, moduleFix, network, nvdAffects, nvdRanges, osvAffects, patchedIn, spelled } from '../advisories.mjs';
+import { goPackages, rustPackages } from '../crate-libraries.mjs';
+import { auditAdvisories, bundled, candidates, clears, compareUpstream, components, debianAffects, debianVersion, firstFix, moduleFix, network, nvdAffects, nvdRanges, osvAffects, osvSays, patchedIn, spelled } from '../advisories.mjs';
 import { links, releases } from '../linked-libraries.mjs';
 import { ISSUE_TITLE, pins, plan } from '../renovate-audit.mjs';
 
@@ -30,7 +31,7 @@ const CONFIG = {
   components: { perl: { osv: { [PERL]: ['5.42.0', 'CVE-2026-8376'] }, nvd: { 'perl:perl': ['5.42.0', 'CVE-2026-57432'] }, debian: { perl: ['5.42.0', 'CVE-2026-9538'] } } },
 };
 const net = (over = {}) => ({
-  batch: async (queries) => queries.map((q) => (q.package.name === PERL ? Object.values(VULNS).filter((v) => osvAffects(v, q.version)).map((v) => v.id) : [])),
+  batch: async (queries) => queries.map((q) => (q.package.name === PERL ? Object.values(VULNS).filter((v) => !q.version || osvAffects(v, q.version)).map((v) => v.id) : [])),
   vuln: async (id) => VULNS[id] ?? null,
   nvd: async (p) => PRODUCTS[p],
   debian: async () => DEBIAN,
@@ -206,6 +207,78 @@ test('osvAffects trusts the version ranges over the tags: pnpm 12.9.1 is not in 
   assert.ok(!osvAffects({ id: 'R', affected: [{ database_specific: { informational: 'unmaintained' } }] }, '1'));
 });
 
+const POPPLER = 'https://gitlab.freedesktop.org/poppler/poppler';
+const poppler = (id, { from = '0', last = '26.11.0', versions = ['poppler-26.11.0', 'poppler-26.10.0'], commit, published = '2026-11-17T23:42:34Z' } = {}) => ({
+  id,
+  published,
+  affected: [{
+    versions,
+    ranges: [{
+      type: 'GIT',
+      repo: POPPLER,
+      events: [{ introduced: '0' }, commit ? { fixed: commit } : { last_affected: '8'.repeat(40) }],
+      database_specific: { extracted_events: [{ source: 'AFFECTED_FIELD', range: [{ introduced: from }, { last_affected: last }] }, ...(commit ? [{ source: 'REFERENCES_COMMIT', range: [{ fixed: commit }] }] : [])] },
+    }],
+  }],
+});
+const RECORDS = {
+  'CVE-2026-131842': poppler('CVE-2026-131842', { from: '24.03.0', versions: [], commit: 'd8e7a8a9dd4ddd642c35f5fd1538396be2a68aa9' }),
+  'CVE-2026-131843': poppler('CVE-2026-131843'),
+  'CVE-2026-131846': poppler('CVE-2026-131846', { from: '0.76.1' }),
+};
+const RELEASES = [['26.10.0', '2026-10-01T22:00:00Z'], ['26.11.0', '2026-11-02T22:00:00Z'], ['26.12.0', '2026-12-02T23:54:42Z']];
+const TODAY = Date.parse('2026-12-24');
+const popplerRun = ({ records = RECORDS, sid: debian = {}, nvd = [], ...over } = {}) => auditAdvisories([{ owner: 'poppler', dep: 'poppler/poppler', version: '26.12.0' }], {
+  config: { ecosystems: {}, none: {}, components: { 'poppler/poppler': { osv: { [POPPLER]: ['26.11.0', 'CVE-2026-131843'] }, nvd: { 'freedesktop:poppler': ['1', 'CVE-1'] }, debian: { poppler: ['1', 'CVE-1'] } } } },
+  net: {
+    batch: async (queries) => queries.map((q) => Object.values(records).filter((r) => !q.version || r.affected[0].versions.includes(`poppler-${q.version}`)).map((r) => r.id)),
+    vuln: async (id) => records[id] ?? null,
+    nvd: async () => [cve('CVE-1', cpe('freedesktop:poppler', {}, '1')), ...nvd],
+    debian: async () => ({ poppler: { 'CVE-1': sid('1'), ...debian } }),
+  },
+  later: () => [],
+  dates: () => RELEASES,
+  now: TODAY,
+  patched: () => new Set(),
+  ...over,
+});
+
+test('OSV: "last affected" without a fix means the newest version of that day, so poppler 26.12.0 still has what 26.11.0 had', async () => {
+  assert.equal(osvSays(RECORDS['CVE-2026-131843'], POPPLER, '26.11.0', { listed: true, now: TODAY }).disputed, false);
+  assert.deepEqual(osvSays(RECORDS['CVE-2026-131843'], POPPLER, '26.12.0', { dates: RELEASES, now: TODAY }), { guess: true });
+  const got = await popplerRun();
+  assert.deepEqual(got.unchecked, []);
+  assert.deepEqual(got.unfixed, [{ name: 'poppler (poppler/poppler)', problem: '26.12.0 has CVE-2026-131842 (the sources disagree whether we have the fix); CVE-2026-131843, CVE-2026-131846 (no release fixes it yet)' }]);
+});
+
+test('that ends when a source names a fix we have, when a newer version was out that day, and after two years', async () => {
+  const only = { 'CVE-2026-131843': RECORDS['CVE-2026-131843'] };
+  const none = async (over) => assert.deepEqual((await popplerRun({ records: only, ...over })).unfixed, []);
+  await none({ sid: { 'CVE-2026-131843': sid('26.12.0-1', '26.12.0-1') } });
+  await none({ nvd: [cve('CVE-2026-131843', cpe('freedesktop:poppler', { versionEndExcluding: '26.12.0' }))] });
+  await none({ records: { 'CVE-2026-131843': { ...only['CVE-2026-131843'], published: '2026-12-10T00:00:00Z' } } });
+  await none({ now: Date.parse('2028-12-01') });
+  assert.equal((await popplerRun({ records: only, sid: { 'CVE-2026-131843': sid('26.07.0-4') } })).unfixed.length, 1, 'Debian has it open');
+  assert.equal((await popplerRun({ records: only, dates: () => [] })).unfixed.length, 1, 'without dates the record counts');
+});
+
+test('a fix that OSV names only as a commit counts when it came after the last affected version; when it is older, the sources disagree', () => {
+  const commit = 'd8e7a8a9dd4ddd642c35f5fd1538396be2a68aa9';
+  const says = (record, version = '26.12.0', listed = false) => osvSays(record, POPPLER, version, { listed, dates: RELEASES, now: TODAY });
+  assert.equal(says(poppler('CVE-1', { commit })), null, 'after 26.11.0, so 26.12.0 has it');
+  assert.deepEqual(says(poppler('CVE-1', { commit, versions: [] })), { disputed: true, guess: true });
+  assert.deepEqual(says(poppler('CVE-1', { commit, last: '26.12.0' })), { disputed: true }, 'the text says 26.12.0 has it, the commit says no');
+  assert.deepEqual(says(poppler('CVE-1', { commit, last: '26.12.0', versions: ['poppler-26.12.0'] }), '26.12.0', true), { disputed: false });
+});
+
+test('a version inside the range a record gives counts, also when OSV does not list it for that version: php 8.5.13 and the 15 fixes of 8.5.14', () => {
+  const PHP = 'https://github.com/php/php-src';
+  const php = { id: 'CVE-2026-150185', published: '2026-12-17T14:18:14Z', affected: [{ versions: ['php-8.3.34'], ranges: [{ type: 'GIT', repo: PHP, events: [{ introduced: '0' }, { fixed: 'a'.repeat(40) }], database_specific: { extracted_events: [['8.4.0', '8.4.29'], ['8.5.0', '8.5.14']].map(([introduced, fixed]) => ({ range: [{ introduced }, { fixed }] })) } }] }] };
+  assert.deepEqual(osvSays(php, PHP, '8.5.13', { now: TODAY }), { disputed: false });
+  assert.equal(osvSays(php, PHP, '8.5.14', { now: TODAY }), null);
+  assert.equal(osvSays({ ...php, withdrawn: '2026-12-18' }, PHP, '8.5.13', { now: TODAY }), null);
+});
+
 test('candidates are the newest release of our series and the newest of all', () => {
   assert.deepEqual(candidates('5.42.0', LATER), ['5.42.3', '5.44.0']);
   assert.deepEqual(candidates('5.42.0', ['5.42.3']), ['5.42.3']);
@@ -269,7 +342,9 @@ test('every component we ship has a source with a vulnerability to test it by, o
   const list = components(pins(json('renovate.json')));
   const missing = list.filter((c) => !c.ecosystem && !sources.components[c.dep] && !sources.none[c.dep]).map((c) => `${c.owner} (${c.dep})`);
   assert.deepEqual(missing, [], 'add it to scripts/advisory-sources.json: docs/renovate.md, "The audit"');
-  const deps = new Set(list.map((c) => c.dep));
+  const inCrates = [...Object.values(sources.crates).map((c) => c.library).filter(Boolean), ...Object.values({ ...sources.languages, ...sources.bundles }).flatMap((l) => Object.keys(l.parts ?? {}))];
+  for (const library of inCrates) assert.ok(sources.components[library], library);
+  const deps = new Set([...list.map((c) => c.dep), ...inCrates]);
   for (const dep of [...Object.keys(sources.components), ...Object.keys(sources.none)]) assert.ok(deps.has(dep), `nothing ships ${dep} any more; drop it from scripts/advisory-sources.json`);
   for (const [dep, spec] of Object.entries(sources.components)) {
     const probes = ['osv', 'nvd', 'debian'].flatMap((s) => Object.entries(spec[s] ?? {}));
@@ -285,12 +360,47 @@ test('each accepted advisory of a program or library names a component we ship, 
   const accepted = json('scripts/accepted-advisories.json').filter((a) => !a.lockfile);
   const { links: linking } = links(root);
   const own = releases(root);
+  const pinning = readdirSync(join(root, 'packages')).filter((name) => existsSync(join(root, 'packages', name, 'package/package.json')) && Object.keys(json(`packages/${name}/package/package.json`).dependencies ?? {}).some((d) => d.startsWith('@ai-ecoverse/')));
+  const inside = new Set([...rustPackages(root), ...goPackages(root)].map((p) => p.owner).concat(Object.keys({ ...json('scripts/advisory-sources.json').languages, ...json('scripts/advisory-sources.json').bundles }), pinning));
   assert.ok(accepted.length);
   for (const a of accepted) {
     assert.deepEqual(Object.keys(a), ['package', 'component', 'version', 'advisories', 'reason']);
     const makers = list.filter((c) => c.dep === a.component).map((c) => c.owner);
-    assert.ok(makers.includes(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
+    assert.ok(makers.includes(a.package) || inside.has(a.package) || linking.some((l) => l.owner === a.package && makers.includes(own.get(l.name)?.recipe)), `${a.package} (${a.component})`);
     assert.match(a.version, /^\d/);
-    assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:CVE|GHSA|TEMP|PSF)-/.test(id)) && a.reason.length > 20, a.component);
+    assert.ok(a.advisories.length && a.advisories.every((id) => /^(?:(?:CVE|GHSA|TEMP|PSF|RUSTSEC)-|\d\S* without a number$)/.test(id)) && a.reason.length > 20, a.component);
   }
+});
+
+test("pnpm 12.9.1: 'fixed in' is the first version with the fix, 12.10.0, and 12.30.1 is only where we would move to", async () => {
+  const repo = 'https://github.com/pnpm/pnpm';
+  const range = [{ introduced: '12.0.0' }, { fixed: '12.10.0' }];
+  const records = {
+    'CVE-2026-145650': { id: 'CVE-2026-145650', aliases: ['GHSA-jg5c-8mvg-5wph'], published: '2026-12-06', affected: [{ ranges: [{ type: 'GIT', repo, events: [], database_specific: { extracted_events: [{ range }] } }] }] },
+    'GHSA-jg5c-8mvg-5wph': { id: 'GHSA-jg5c-8mvg-5wph', aliases: ['CVE-2026-145650'], affected: [{ package: { name: 'pnpm', ecosystem: 'npm' }, ranges: [{ type: 'SEMVER', events: range }] }] },
+  };
+  const ask = (source) => auditAdvisories([{ owner: 'wasi-pnpm', dep: 'pnpm/pnpm', version: '12.9.1' }], {
+    config: { ecosystems: {}, none: {}, components: { 'pnpm/pnpm': { osv: { [source]: ['12.0.0', source === repo ? 'CVE-2026-145650' : 'GHSA-jg5c-8mvg-5wph'] } } } },
+    net: { batch: async (queries) => queries.map((q) => (q.version && compareUpstream(q.version, '12.10.0') >= 0 ? [] : [source === repo ? 'CVE-2026-145650' : 'GHSA-jg5c-8mvg-5wph'])), vuln: async (id) => records[id] ?? null, nvd: async () => [], debian: async () => ({}) },
+    later: () => ['12.10.0', '12.29.0', '12.30.1'], patched: () => new Set(),
+  });
+  for (const source of [repo, 'npm:pnpm']) assert.deepEqual((await ask(source)).security, [{ name: 'wasi-pnpm (pnpm/pnpm)', problem: '12.9.1 has CVE-2026-145650 (fixed in 12.10.0, we would move to 12.30.1)' }], source);
+});
+
+test('the first fix is the latest one the sources give, and never a version that one of them calls affected', () => {
+  assert.equal(firstFix(['12.10.0', '12.11.0'], '12.9.1', '12.30.1'), '12.11.0');
+  assert.equal(firstFix(['12.10.0'], '12.9.1', '12.30.1', (v) => v === '12.10.0'), '12.30.1');
+  assert.equal(firstFix([], '12.9.1', '12.30.1'), '12.30.1');
+  assert.equal(firstFix(['13.0.0'], '12.9.1', '12.30.1'), '12.30.1');
+});
+
+test("OpenSSL 3.5.9: Debian's entry has no fix for our series, but OSV does, and 3.5.10 is it", async () => {
+  const repo = 'https://github.com/openssl/openssl';
+  const range = [[{ introduced: '4.0.0' }, { fixed: '4.0.4' }], [{ introduced: '3.5.0' }, { fixed: '3.5.10' }]];
+  const vuln = { id: 'CVE-2026-107493', published: '2026-12-01', affected: [{ ranges: [{ type: 'GIT', repo, events: [], database_specific: { extracted_events: range.map((r) => ({ range: r })) } }] }] };
+  const got = await auditAdvisories([{ owner: 'a', dep: 'openssl', version: '3.5.9' }], {
+    config: { ecosystems: {}, none: {}, components: { openssl: { osv: { [repo]: ['3.5.9', vuln.id] }, debian: { openssl: ['3.5.9', vuln.id] } } } }, later: () => ['3.5.10'], patched: () => new Set(), now: Date.parse('2026-12-25'),
+    net: { batch: async (q) => q.map((x) => (x.version === '3.5.10' ? [] : [vuln.id])), vuln: async () => vuln, nvd: async () => [], debian: async () => ({ openssl: { [vuln.id]: { releases: { sid: { status: 'resolved', fixed_version: '4.0.4-1' } } } } }) },
+  });
+  assert.deepEqual([got.security, got.unfixed], [[{ name: 'a (openssl)', problem: '3.5.9 has CVE-2026-107493 (fixed in 3.5.10)' }], []]);
 });

@@ -17,6 +17,10 @@ const OLD = [
     spec: '@ai-ecoverse/wasm-bash@5.3.0-28',
     integrity: 'sha512-PU96arCnRlPjfyIIxdQzpd580pCnTMriHnTfEt0G4xH4Q6s9JYLyl644e4kRNdGDFBdmYFeZmZ4NjskBnmr4Jw==',
   },
+  {
+    spec: '@ai-ecoverse/wasm-bash@5.3.0-29',
+    integrity: 'sha512-zYmY8TaVyBBFaoAIzM3wBwPQSREW56thGOLDnQONR73FibNcvWx6OxHq2Ob66n0HqfcBGwBkMacx3iwE4/naRw==',
+  },
 ];
 const FILES = ['README.md', 'LICENSE', 'THIRD-PARTY-NOTICES.md', 'bin/bash', 'bin/bash.wasm', 'package.json'];
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');

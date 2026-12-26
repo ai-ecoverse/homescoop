@@ -38,8 +38,8 @@ ZLIB_PREFIX="${WASIX_ZLIB_PREFIX:-$DEPS/wasix-zlib/package}"
 YAML_VER="0.2.7"
 YAML_SRC="$WORK/yaml-$YAML_VER"
 
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-45
-export HOMESCOOP_WASIX_SYSROOT_SHA=5837de1938b76012edd58de055beba1ee0da01f056ca49192fd6df7d2d1632bf
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-50
+export HOMESCOOP_WASIX_SYSROOT_SHA=d082d9629a37bcbbd6e45194727d1724775db2b12f36ed77fac3dc4ddabf9409
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 SYSROOT_VER="$(node -p "require(process.argv[1]).version" "$WASIXCC_SYSROOT_PREFIX/package.json")"
 [[ "$SYSROOT_VER" == "$HOMESCOOP_WASIX_SYSROOT_VERSION" ]] || { echo "homescoop: installed wasix-sysroot $SYSROOT_VER, not $HOMESCOOP_WASIX_SYSROOT_VERSION" >&2; exit 1; }
@@ -129,6 +129,26 @@ if [[ ! -d "$SRC" || -n "${FORCE:-}" ]]; then
   tar xzf "$TARBALL" -C "$WORK"
 fi
 
+RUBY_BASERUBY="${BASERUBY:-$(
+  if [[ -x /opt/homebrew/opt/ruby/bin/ruby ]]; then echo /opt/homebrew/opt/ruby/bin/ruby
+  elif command -v ruby3.4 >/dev/null; then command -v ruby3.4
+  elif command -v ruby3 >/dev/null; then command -v ruby3
+  else command -v ruby
+  fi
+)}"
+homescoop_load_recipe wasix-ruby --source debug
+DEBUG_GEM="$(basename "$DEBUG_SRC_URL" .gem)"
+DEBUG_GEM_VER="${DEBUG_GEM#debug-}"
+if [[ ! -f "$SRC/gems/$DEBUG_GEM.gem" ]]; then
+  homescoop_fetch "$DEBUG_SRC_URL" "$DEBUG_SRC_SHA" "$WORK/$DEBUG_GEM.gem"
+  rm -rf "$SRC"/gems/debug-*.gem "$SRC"/.bundle/gems/debug-*
+  cp "$WORK/$DEBUG_GEM.gem" "$SRC/gems/$DEBUG_GEM.gem"
+  (cd "$SRC" && "$RUBY_BASERUBY" -I tool/lib -r bundled_gem -e 'BundledGem.unpack(ARGV[0], ".bundle")' "gems/$DEBUG_GEM.gem")
+  DEBUG_GEM_VER="$DEBUG_GEM_VER" perl -pi -e 's/^(debug\s+)\S+/$1$ENV{DEBUG_GEM_VER}/' "$SRC/gems/bundled_gems"
+fi
+test -f "$SRC/.bundle/gems/$DEBUG_GEM/$DEBUG_GEM.gemspec"
+grep -qE "^debug +${DEBUG_GEM_VER//./\\.} " "$SRC/gems/bundled_gems" || { echo "homescoop wasix-ruby: gems/bundled_gems does not list $DEBUG_GEM" >&2; exit 1; }
+
 STATIC_GEM_EXTS=(bigdecimal:ext/bigdecimal nkf:ext/nkf syslog:ext/syslog racc:ext/racc/cparse debug:ext/debug rbs:ext/rbs_extension)
 for entry in "${STATIC_GEM_EXTS[@]}"; do
   gem="${entry%%:*}" rel="${entry#*:}"
@@ -211,6 +231,10 @@ apply_wasix_patch thread-ubf-wake-pipe-wasi.patch "$SRC/thread_pthread.c" WASIX_
 apply_wasix_patch flock-interruptible-wasi.patch "$SRC/file.c" WASIX_FLOCK_NB
 apply_wasix_patch load-path-prefix-wasi.patch "$SRC/ruby.c" WASIX_LOAD_PATH
 apply_wasix_patch rbinstall-static-bundled-ext-wasi.patch "$SRC/tool/rbinstall.rb" WASIX_STATIC_BUNDLED_GEMS
+apply_wasix_patch json-cve-2026-54696.patch "$SRC/ext/json/fbuffer/fbuffer.h" fbuffer_fixes
+apply_wasix_patch stringio-3.2.1-fixes.patch "$SRC/ext/stringio/stringio.c" strio_fixes
+apply_wasix_patch openssl-cipher-update.patch "$SRC/ext/openssl/ossl_cipher.c" ossl_cipher_fixes
+apply_wasix_patch bundler-checksum-ghsa-f5cg-m332-p2w3.patch "$SRC/lib/bundler/checksum.rb" 'sources == other.sources'
 apply_wasix_patch rdoc-ri-pack-wasi.patch "$SRC/lib/rdoc/store.rb" wasix_ri_pack
 apply_wasix_patch rubygems-rdoc-hook-wasi.patch "$SRC/lib/rubygems/rdoc.rb" wasix_rdoc_default_gem_hook
 apply_wasix_patch rubygems-no-document-default-wasi.patch "$SRC/lib/rubygems/defaults/operating_system.rb" operating_system_defaults
@@ -296,13 +320,6 @@ if [[ -f "$OPENSSL_PREFIX/lib/libssl.a" ]]; then
   RUBY_LDFLAGS="-L${OPENSSL_PREFIX}/lib -L${ZLIB_PREFIX}/lib -L${YAML_PREFIX}/lib"
 fi
 
-RUBY_BASERUBY="${BASERUBY:-$(
-  if [[ -x /opt/homebrew/opt/ruby/bin/ruby ]]; then echo /opt/homebrew/opt/ruby/bin/ruby
-  elif command -v ruby3.4 >/dev/null; then command -v ruby3.4
-  elif command -v ruby3 >/dev/null; then command -v ruby3
-  else command -v ruby
-  fi
-)}"
 STAGE_ROOT="$STAGE$RUBY_PREFIX"
 if [[ ! -f "$STAGE_ROOT/bin/ruby" && ! -f "$STAGE_ROOT/bin/ruby.wasm" ]] || [[ -n "${FORCE:-}" ]]; then
   # ASYNCIFY_BUF is baked into jmp_buf layout — never reuse a build tree that
@@ -745,6 +762,7 @@ homescoop_notice "Ruby $VER bundled third-party code (upstream LEGAL)" "$DEST/LE
 homescoop_notice "OpenSSL ${OPENSSL_UPSTREAM_VER} (@ai-ecoverse/wasix-openssl ${OPENSSL_PKG_VER}), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
 homescoop_notice "zlib ${ZLIB_UPSTREAM_VER} (@ai-ecoverse/wasix-zlib ${ZLIB_PKG_VER})" "$ZLIB_PREFIX/LICENSE" -
 homescoop_notice "libyaml $YAML_VER, MIT" "$YAML_SRC/License" -
+homescoop_notice "debug $DEBUG_GEM_VER (its C extension), Ruby OR BSD-2-Clause" "$SRC/.bundle/gems/$DEBUG_GEM/LICENSE.txt" -
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
 homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \
@@ -926,6 +944,11 @@ if b"epoll_create (errno:%d)" in b or b"epoll_create (errno:" in b:
     raise SystemExit("PRESTAGE fail: bin/ruby still contains epoll_create rb_bug — MN/epoll path compiled in")
 if b.count(b"asyncify_start_unwind") < 1:
     raise SystemExit("PRESTAGE fail: bin/ruby missing asyncify_start_unwind")
+if b"json 2.9.1 with the fix for CVE-2026-54696" not in b:
+    raise SystemExit("PRESTAGE fail: bin/ruby lacks patches/json-cve-2026-54696.patch")
+for patch, mark in (("stringio-3.2.1-fixes", b"stringio 3.1.2 with the fixes GH-233 and GH-235"), ("openssl-cipher-update", b"openssl 3.3.3 with the fix GH-1140")):
+    if mark not in b:
+        raise SystemExit(f"PRESTAGE fail: bin/ruby lacks patches/{patch}.patch")
 # date_core must be statically linked
 if b"Date::Error" not in b and b"date_core" not in b and b"invalid date" not in b:
     raise SystemExit("PRESTAGE fail: bin/ruby does not look like it linked date_core")

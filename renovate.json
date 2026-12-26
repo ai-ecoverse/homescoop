@@ -869,15 +869,6 @@
       "allowedVersions": "/^22\\./"
     },
     {
-      "description": "microsoft/typescript-go is archived: TypeScript 7.1 and later are developed in microsoft/TypeScript and published as typescript on npm, as 7.0.2 was. A bump also has to move the recipe's source.url to that repository, so its refresh fails until a person does.",
-      "matchDepNames": [
-        "microsoft/typescript-go"
-      ],
-      "overrideDatasource": "npm",
-      "overridePackageName": "typescript",
-      "extractVersion": "^(?<version>.+)$"
-    },
-    {
       "description": "Every unkernel version looks like a prerelease (0.3.0-261211-8c60aa6), and Renovate offers a prerelease only within the same x.y.z, so 0.3.0 was never offered to 0.2.0. Take them all, up to npm's latest tag (respectLatest).",
       "matchDatasources": [
         "npm"
@@ -960,13 +951,6 @@
         "major"
       ],
       "dependencyDashboardApproval": true
-    },
-    {
-      "description": "wasi-uv stays on uv 0.13 for now. From 0.14.0 on, uv's default cache counts hard links, which it can't do on WASI, and the root file system in slicc has none: uv cache prune and uv cache clean of one package fail, and the cache keeps each file twice. 0.14 comes by hand, with a patch for that cache.",
-      "matchDepNames": [
-        "astral-sh/uv"
-      ],
-      "allowedVersions": "/^0\\.13\\./"
     },
     {
       "description": "BIND 9.20 is the stable line; 9.21 is the development line.",

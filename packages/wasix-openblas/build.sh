@@ -46,6 +46,7 @@ exec wasixcc "${args[@]}"
 WRAP
 chmod +x "$WRAP"
 
+homescoop_apply_patches "$SRC"
 (cd "$SRC" && python3 "$HOMESCOOP_PKG/wasm-abi.py")
 
 JOBS="${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu 2>/dev/null || echo 4)}"

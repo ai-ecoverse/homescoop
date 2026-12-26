@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate a Rust 1.98 bootstrap config for a static WASI-hosted rustc."""
+"""Generate a Rust 1.100 bootstrap config for a static WASI-hosted rustc."""
 
 import argparse
 from pathlib import Path

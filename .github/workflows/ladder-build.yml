@@ -845,7 +845,7 @@ jobs:
   pipeline:
     needs: [detect, recipe-sha, host-build, rebuild, reproducible, npm-parity, test, cert, shims, emsdk-cache, crates-host, crates-kernel, crates-consumer, group]
     if: ${{ !cancelled() && (github.event_name == 'pull_request' || github.event_name == 'merge_group') }}
-    uses: ai-ecoverse/slicc-shared-web/.github/workflows/pipeline.yml@v3.17.3
+    uses: ai-ecoverse/slicc-shared-web/.github/workflows/pipeline.yml@v3.17.5
     secrets:
       AWS_BEARER_TOKEN_BEDROCK: ${{ secrets.AWS_BEARER_TOKEN_BEDROCK }}
     permissions:
@@ -899,7 +899,7 @@ jobs:
         7. Try the changed package the way someone in seven would, in the head browsers: its commands on real input, what the change touches, what looks fragile. The committed specs only check what someone already thought of.
         For a change to `scripts/`, the workflow or the docs: the publish path (`.github/workflows/ladder-build.yml`, `scripts/ladder-merge-resolve.mjs`, `scripts/merge-group-check.mjs`, `scripts/assert-certified-publish.mjs`, `scripts/npm-publish.mjs`, `scripts/list-touched-packages.mjs`) must still publish only a green, reviewed pull request's own artifact, and a bug fix comes with a test in `scripts/test/`.
 
-        Security fixes: when a change takes a fix for a vulnerability, the test it needs is one that shows the fix is in the built package and that normal use still works. Don't ask for a test with an input that triggers the vulnerability, and never put such an input, or how to make one, into a review, a comment or an issue: they are public. If the fix looks incomplete, deny, and name the component and what is missing in general terms.
+        Security fixes: when a change takes a fix for a vulnerability, the test it needs is one that shows the fix is in the built package and that normal use still works. Don't ask for a test with an input that triggers the vulnerability, and never put such an input, or how to make one, into a review, a comment or an issue: they are public. The same goes for the summary of an approval: for a security fix, name only the identifier, the package, the versions and whether the fix is in the build. Don't describe how the fault is triggered, which input or function it needs, or what it does to an older version. If the fix looks incomplete, deny, and say only that it is incomplete and which file the maintainer should look at.
 
         Severity (roll forward, don't reject over minor issues): deny only for a security or secret exposure, data loss or corruption, a supply-chain problem (a hash that doesn't match, an unexplained non-reproducible build), a licence violation, a crash or a kernel that doesn't boot with the package, a regression that breaks a common workflow or a base-set command without a workaround, or a publish-path change that could ship bytes nobody reviewed. For everything else, and for anything that also fails on the baseline: approve.
 

@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-pnpm",
-  "version": "12.9.1-23",
+  "version": "12.31.0-1",
   "description": "The pnpm package manager for SLICC, with npm, npx and i commands, to install and run JavaScript packages.",
   "license": "MIT",
   "repository": {
@@ -33,23 +33,21 @@
   },
   "homescoop": {
     "recipe": "wasi-pnpm",
-    "upstream": "12.9.1",
-    "source": "pnpm/pnpm@5dafb0980042af99fb1aa24478d16f03b8474b50",
+    "upstream": "12.31.0",
+    "source": "pnpm/pnpm@ba4752a02a0f2d7a7f28dc3faa09b410ba2706ad",
     "patches": [
-      "0001-parking-lot-core-nightly.patch",
-      "0002-cli-no-source-checkout-path-on-wasm.patch",
       "0003-wasm-build-keep-linked-module.patch",
       "0005-wasi-fewer-mode-calls.patch",
       "0006-wasi-kernel-copy-file.patch",
       "0007-wasm-init-pins-the-running-pnpm.patch",
       "0008-wasm-root-is-not-a-local-prefix.patch",
       "0009-wasm-alloc-refreshes-memory-view.patch",
-      "0010-gated-hoisted-swap.patch",
-      "0011-hoisted-swap-on-every-kernel.patch",
       "0012-leftover-stages-warn-and-sweep.patch",
-      "0013-wasi-link-permission-error-falls-back.patch",
-      "0015-global-commands-skip-the-folder-workspace.patch",
-      "0016-wasm-root-is-not-a-workspace.patch"
+      "0014-wasm-pin-of-another-pnpm-warns.patch",
+      "0016-wasm-root-is-not-a-workspace.patch",
+      "0017-install-trust-lockfile-flag-is-the-setting.patch",
+      "0018-wasm-lowercase-config-variable-wins.patch",
+      "0019-wasm-preset-keeps-pre-and-post-scripts.patch"
     ]
   },
   "slicc": {

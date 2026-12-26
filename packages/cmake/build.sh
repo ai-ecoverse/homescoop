@@ -17,12 +17,32 @@ for lib in "${CURL_LIBS[@]}"; do
   test -f "$PREFIX/lib/$lib" || { echo "homescoop: missing $PREFIX/lib/$lib (host-run unpacks wasm-curl and wasm-zlib)" >&2; exit 1; }
 done
 test -f "$PREFIX/include/curl/curl.h" && test -f "$PREFIX/include/zlib.h"
-grep -q 'define LIBCURL_VERSION "8.22.0"' "$PREFIX/include/curl/curlver.h"
+CURL_VER="$(sed -n 's/^#define LIBCURL_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/curl/curlver.h")"
+MBED_VER="$(strings "$PREFIX/lib/libmbedcrypto.a" | sed -n 's/^Mbed TLS \([0-9.]*\)$/\1/p' | sort -u)"
+ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
+for v in "$CURL_VER" "$MBED_VER" "$ZLIB_VER"; do
+  [[ "$v" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]] || { echo "cmake: no single version in PREFIX for curl '$CURL_VER', Mbed TLS '$MBED_VER' or zlib '$ZLIB_VER'" >&2; exit 1; }
+done
+echo "cmake-deps: PASS curl $CURL_VER, Mbed TLS $MBED_VER, zlib $ZLIB_VER"
 
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$TB"
 rm -rf "$SRC"
 mkdir -p "$SRC"
 tar -xzf "$TB" -C "$SRC" --strip-components=1
+[[ "$SERIES" == 4.5 ]] || { echo "cmake: CMake $VERSION has newer libraries of its own; remove sources.libraries from recipe.yaml and its lines from build.sh" >&2; exit 1; }
+homescoop_load_recipe cmake --source libraries
+LIB_TB="$WORK/cmake-libraries.tar.gz"
+LIB_SRC="$WORK/cmake-libraries"
+homescoop_fetch "$LIBRARIES_SRC_URL" "$LIBRARIES_SRC_SHA" "$LIB_TB"
+rm -rf "$LIB_SRC"
+mkdir -p "$LIB_SRC"
+tar -xzf "$LIB_TB" -C "$LIB_SRC" --strip-components=1
+diff -r "$SRC/Utilities/cm3p" "$LIB_SRC/Utilities/cm3p"
+for path in Utilities/cmlibarchive Utilities/cmliblzma Utilities/cmzstd Utilities/cmexpat Source/Modules/CMakeBuildUtilities.cmake; do
+  test -e "$SRC/$path" && test -e "$LIB_SRC/$path"
+  rm -rf "${SRC:?}/$path"
+  cp -R "$LIB_SRC/$path" "$SRC/$path"
+done
 homescoop_apply_patches "$SRC"
 grep -q 'defined(__EMSCRIPTEN__) ||' "$SRC/Utilities/cmlibuv/include/uv/unix.h"
 grep -q 'GetEnv("CMAKE_ROOT", root)' "$SRC/Source/cmSystemTools.cxx"
@@ -163,14 +183,15 @@ for lib in cmcurl cmnghttp2 cmzlib; do
     exit 1
   fi
 done
-homescoop_notice "curl / libcurl 8.22.0 (@ai-ecoverse/wasm-curl)" \
-  https://raw.githubusercontent.com/curl/curl/curl-8_22_0/COPYING 82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681
-homescoop_notice "Mbed TLS 3.6.5 (via @ai-ecoverse/wasm-curl; with Everest and p256-m)" \
-  https://raw.githubusercontent.com/Mbed-TLS/mbedtls/mbedtls-3.6.5/LICENSE 9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b \
-  https://raw.githubusercontent.com/Mbed-TLS/mbedtls/mbedtls-3.6.5/3rdparty/everest/README.md 96a16739f1453480c84b1c787f0d48ea15c1d307af0a2e9baea4d98b0f1d83f2 \
-  https://raw.githubusercontent.com/Mbed-TLS/mbedtls/mbedtls-3.6.5/3rdparty/p256-m/README.md 9708f7be7a7775254eacf8d7b3b2961e0905d203bda67c8be95e61c471664e39
-homescoop_notice "zlib 1.3.1 (@ai-ecoverse/wasm-zlib)" \
-  https://raw.githubusercontent.com/madler/zlib/v1.3.1/LICENSE 845efc77857d485d91fb3e0b884aaa929368c717ae8186b66fe1ed2495753243
+homescoop_notice "curl / libcurl $CURL_VER (@ai-ecoverse/wasm-curl)" \
+  "https://raw.githubusercontent.com/curl/curl/curl-${CURL_VER//./_}/COPYING" 82f2f4427d6545ee5aaac4f0b80428da6cc8ba41c2cf5da3a03680ec327b9681
+MBED_RAW="https://raw.githubusercontent.com/Mbed-TLS/mbedtls/mbedtls-$MBED_VER"
+homescoop_notice "Mbed TLS $MBED_VER (via @ai-ecoverse/wasm-curl; with Everest and p256-m)" \
+  "$MBED_RAW/LICENSE" 9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b \
+  "$MBED_RAW/3rdparty/everest/README.md" 96a16739f1453480c84b1c787f0d48ea15c1d307af0a2e9baea4d98b0f1d83f2 \
+  "$MBED_RAW/3rdparty/p256-m/README.md" 9708f7be7a7775254eacf8d7b3b2961e0905d203bda67c8be95e61c471664e39
+homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
+  "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
 echo "== cmake: notices for the Emscripten runtime, ${#BUNDLED[@]} bundled libraries (${BUNDLED[*]}), wasm-curl's curl and Mbed TLS, and wasm-zlib"
 node -e '
 const j = require(process.argv[1]);

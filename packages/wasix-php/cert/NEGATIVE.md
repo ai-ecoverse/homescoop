@@ -1,8 +1,20 @@
-# Negative proof (wasix-php 8.5.14-1)
+# Negative proof (wasix-php 8.5.14-2)
 
-**Date:** 2026-12-23
+**Date:** 2026-12-25
+
+## 8.5.14-2: posix_kill and pcntl_waitpid (#3255)
+
+`cert/meta.json`'s `negatives` runs the published
+`@ai-ecoverse/wasix-php@8.5.14-1` against `cert/kill.mjs` in the `cert` job.
+`posix_kill` returns true for a process that doesn't exist and for signal 99,
+and signal 266 arrives as SIGUSR1. `pcntl_waitpid(-1, $st, WNOHANG)` is -1
+while a child runs, so a loop that collects finished children gets none, and
+`pcntl_wait` gives "Argument list too long" for every error. The other rows
+pass.
 
 ## 8.5.14-1: pcntl_exec's environment (#2991) and the new stack checks
+
+(Recorded for 8.5.14-1 on 2026-12-23.)
 
 `cert/meta.json`'s `negatives` runs the published
 `@ai-ecoverse/wasix-php@8.5.13-3` against three specs in the `cert` job:
