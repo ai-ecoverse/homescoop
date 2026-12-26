@@ -1,0 +1,52 @@
+Two memory fixes of stringio 3.2.1 in the bundled stringio 3.1.2.
+
+Upstream commits 1bb5e9d0cab4 (ruby/stringio#233) and 66110f7df299
+(ruby/stringio#235), without their tests. The string lets a test see that the
+fixes are in the build. Drop this patch when Ruby's stringio is 3.2.1 or newer.
+
+--- ext/stringio/stringio.c
++++ ext/stringio/stringio.c
+@@ -136,6 +136,8 @@
+     return enc_subseq(str, pos, len, enc);
+ }
+ 
++__attribute__((used)) static const char strio_fixes[] = "stringio 3.1.2 with the fixes GH-233 and GH-235";
++
+ #define StringIO(obj) get_strio(obj)
+ 
+ #define STRIO_READABLE FL_USER4
+@@ -633,18 +635,20 @@
+ strio_copy(VALUE copy, VALUE orig)
+ {
+     struct StringIO *ptr, *old_ptr;
+-    VALUE old_string = Qundef;
+ 
+     orig = rb_convert_type(orig, T_DATA, "StringIO", "to_strio");
+     if (copy == orig) return copy;
+     ptr = StringIO(orig);
+     old_ptr = check_strio(copy);
+     if (old_ptr) {
+-	old_string = old_ptr->string;
+ 	strio_free(old_ptr);
+     }
++    /* copy and orig share ptr now.  A write barrier through one of them
++     * can't notify the other, so the generational GC can miss an
++     * old-to-young reference in ptr->string.  Unprotect both. */
++    RB_OBJ_WB_UNPROTECT(copy);
++    RB_OBJ_WB_UNPROTECT(orig);
+     DATA_PTR(copy) = ptr;
+-    RB_OBJ_WRITTEN(copy, old_string, ptr->string);
+     RBASIC(copy)->flags &= ~STRIO_READWRITE;
+     RBASIC(copy)->flags |= RBASIC(orig)->flags & STRIO_READWRITE;
+     ++ptr->count;
+@@ -1258,7 +1262,10 @@
+     e = s + RSTRING_LEN(ptr->string);
+     s += ptr->pos;
+     if (limit > 0 && (size_t)limit < (size_t)(e - s)) {
++	const char *const end = e;
+ 	e = rb_enc_right_char_head(s, s + limit, e, get_enc(ptr));
++	/* a fixed-width encoding may step past a truncated last character */
++	if (e > end) e = end;
+     }
+     if (NIL_P(str)) {
+ 	if (arg->chomp) {
