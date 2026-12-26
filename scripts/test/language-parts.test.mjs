@@ -73,13 +73,13 @@ test("perl: versions as Perl compares them, and the CPAN feed's ranges", () => {
 test('perl: a module the feed knows is a finding or clean, and a feed that knows too few modules is not trusted', async (t) => {
   const feed = JSON.stringify({ 'File-Path': [{ cves: ['CVE-2026-1001'], affected_versions: ['<2.30'] }], libnet: [{ cves: ['CVE-2026-1002'], affected_versions: ['<1'] }], 'Not-Here': [], perl: [], Encode: [{ cves: ['CVE-2026-1003'], affected_versions: ['>0'] }] });
   const files = { 'lib/perl5/File/Path.pm': "our $VERSION = '2.24';", 'lib/perl5/wasm32-wasix/Encode.pm': 'package Encode;', 'lib/perl5/Net/Cmd.pm': 'our $VERSION = "3.18";' };
-  const got = await languageParts(root, only('wasix-perl', { least: 3, parts: {} }), net(t, files, { text: async () => feed }));
+  const got = await languageParts(root, only('wasix-perl', { least: 3, parts: {}, none: {} }), net(t, files, { text: async () => feed }));
   assert.deepEqual(names(got), ['File-Path 2.24', 'libnet 3.18']);
   assert.deepEqual(got.unchecked, [{ name: 'wasix-perl (Encode)', problem: 'not checked: nothing says which version it has' }]);
   const audit = await auditAdvisories(got.components, { config: { ecosystems: {}, none: {}, components: {} }, patched: () => new Set(), net: { batch: async () => [], vuln: async () => null, debian: async () => ({}) } });
   assert.deepEqual([audit.security, audit.unchecked], [[{ name: 'wasix-perl (File-Path)', problem: '2.24 has CVE-2026-1001 (fixed in 2.30)' }], []]);
-  assert.match((await languageParts(root, only('wasix-perl', { parts: {} }), net(t, files, { text: async () => feed }))).unchecked.at(-1).problem, /knows only 3 of its modules/);
-  const down = await languageParts(root, only('wasix-perl', { parts: {} }), net(t, files));
+  assert.match((await languageParts(root, only('wasix-perl', { parts: {}, none: {} }), net(t, files, { text: async () => feed }))).unchecked.at(-1).problem, /knows only 3 of its modules/);
+  const down = await languageParts(root, only('wasix-perl', { parts: {}, none: {} }), net(t, files));
   assert.deepEqual([down.unchecked, [...down.unread]], [[{ name: 'wasix-perl', problem: 'not checked: what its source brings: x answered 503' }], ['wasix-perl']]);
 });
 

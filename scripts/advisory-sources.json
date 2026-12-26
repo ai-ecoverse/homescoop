@@ -1277,6 +1277,9 @@
     "wasix-perl": {
       "cpan": "https://cpan-security.github.io/cpansa-feed/cpansa.json",
       "least": 20,
+      "none": {
+        "modules that perl brings": "security fixes without a CVE number, in a newer release of a module that the recipe doesn't pin"
+      },
       "skip": [
         "perl"
       ],
