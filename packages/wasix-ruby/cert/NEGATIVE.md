@@ -1,5 +1,12 @@
 # Negative proof (wasix-ruby)
 
+## 3.4.13-4: Process.kill (#3255), and the fixes for stringio, openssl and Bundler
+
+`cert/meta.json`'s `negatives` run two specs against the published 3.4.13-3 in CI:
+
+- **`cert/kill.mjs`:** `Process.kill` returns 1 for a process that doesn't exist, and `Process.wait2(-1, WNOHANG)` is `Errno::ECHILD` while a child runs, so a loop that collects finished children gets none.
+- **`cert/library-fixes.mjs`:** `stringio=false`, `openssl=false`, `bundler=false`: that build doesn't have the fixes.
+
 ## 3.4.13-3: debug 1.11.2
 
 `cert/meta.json`'s `negatives` run `cert/rdbg-remote.mjs` against the published 3.4.13-2 in CI. It has debug 1.11.0, as Ruby 3.4.13 does: `rdbg 1.11.0`.

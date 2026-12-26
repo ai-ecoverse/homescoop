@@ -38,8 +38,8 @@ ZLIB_PREFIX="${WASIX_ZLIB_PREFIX:-$DEPS/wasix-zlib/package}"
 YAML_VER="0.2.7"
 YAML_SRC="$WORK/yaml-$YAML_VER"
 
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-45
-export HOMESCOOP_WASIX_SYSROOT_SHA=5837de1938b76012edd58de055beba1ee0da01f056ca49192fd6df7d2d1632bf
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-50
+export HOMESCOOP_WASIX_SYSROOT_SHA=d082d9629a37bcbbd6e45194727d1724775db2b12f36ed77fac3dc4ddabf9409
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 SYSROOT_VER="$(node -p "require(process.argv[1]).version" "$WASIXCC_SYSROOT_PREFIX/package.json")"
 [[ "$SYSROOT_VER" == "$HOMESCOOP_WASIX_SYSROOT_VERSION" ]] || { echo "homescoop: installed wasix-sysroot $SYSROOT_VER, not $HOMESCOOP_WASIX_SYSROOT_VERSION" >&2; exit 1; }
@@ -232,6 +232,9 @@ apply_wasix_patch flock-interruptible-wasi.patch "$SRC/file.c" WASIX_FLOCK_NB
 apply_wasix_patch load-path-prefix-wasi.patch "$SRC/ruby.c" WASIX_LOAD_PATH
 apply_wasix_patch rbinstall-static-bundled-ext-wasi.patch "$SRC/tool/rbinstall.rb" WASIX_STATIC_BUNDLED_GEMS
 apply_wasix_patch json-cve-2026-54696.patch "$SRC/ext/json/fbuffer/fbuffer.h" fbuffer_fixes
+apply_wasix_patch stringio-3.2.1-fixes.patch "$SRC/ext/stringio/stringio.c" strio_fixes
+apply_wasix_patch openssl-cipher-update.patch "$SRC/ext/openssl/ossl_cipher.c" ossl_cipher_fixes
+apply_wasix_patch bundler-checksum-ghsa-f5cg-m332-p2w3.patch "$SRC/lib/bundler/checksum.rb" 'sources == other.sources'
 apply_wasix_patch rdoc-ri-pack-wasi.patch "$SRC/lib/rdoc/store.rb" wasix_ri_pack
 apply_wasix_patch rubygems-rdoc-hook-wasi.patch "$SRC/lib/rubygems/rdoc.rb" wasix_rdoc_default_gem_hook
 apply_wasix_patch rubygems-no-document-default-wasi.patch "$SRC/lib/rubygems/defaults/operating_system.rb" operating_system_defaults
@@ -943,6 +946,9 @@ if b.count(b"asyncify_start_unwind") < 1:
     raise SystemExit("PRESTAGE fail: bin/ruby missing asyncify_start_unwind")
 if b"json 2.9.1 with the fix for CVE-2026-54696" not in b:
     raise SystemExit("PRESTAGE fail: bin/ruby lacks patches/json-cve-2026-54696.patch")
+for patch, mark in (("stringio-3.2.1-fixes", b"stringio 3.1.2 with the fixes GH-233 and GH-235"), ("openssl-cipher-update", b"openssl 3.3.3 with the fix GH-1140")):
+    if mark not in b:
+        raise SystemExit(f"PRESTAGE fail: bin/ruby lacks patches/{patch}.patch")
 # date_core must be statically linked
 if b"Date::Error" not in b and b"date_core" not in b and b"invalid date" not in b:
     raise SystemExit("PRESTAGE fail: bin/ruby does not look like it linked date_core")
