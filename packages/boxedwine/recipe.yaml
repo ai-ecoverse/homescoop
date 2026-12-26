@@ -15,9 +15,8 @@ source:
   source_date_epoch: 1797819101
 sources:
   zlib:
-    # renovate: datasource=github-releases depName=madler/zlib extractVersion=^v(?<version>.*)$
     version: "1.4"
-    url: "https://github.com/madler/zlib/releases/download/v{{version}}/zlib-{{version}}.tar.gz"
+    url: "https://github.com/madler/zlib/releases/download/v1.4/zlib-1.4.tar.gz"
     sha256: "02dd159783677a749c04adbdd02b55b8a2bcc7e054f51b76b549199a916ad584"
     mirrors:
       - "https://zlib.net/fossils/zlib-{{version}}.tar.gz"
