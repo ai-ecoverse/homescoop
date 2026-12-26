@@ -34,6 +34,7 @@ export const NOT_TRACKED = {
   'boxedwine-fs': 'moves with boxedwine, which boots it',
   'boxedwine-fs/boxedwine': 'moves with boxedwine',
   'boxedwine-fs/build.sh': 'a link in its notices, not a download',
+  'cmake/libraries': 'four libraries from CMake\'s master, until the recipe is at CMake 4.6.0',
   'emscripten-cache': 'moves with wasm-emscripten',
   'llvm-emscripten': 'the LLVM commit that wasm-emscripten\'s release names',
   'slicc-box64': 'Debian 13\'s build, which moves with Debian\'s archive',

@@ -207,6 +207,32 @@ test('a re-rolled archive whose tree matches needs --reroll, then refreshes with
   }
 });
 
+const DIRS = { ...PLAIN, 'ci/run.sh': 'run\n', 'ci/deep/er.sh': 'deeper\n', 'src/.ci/x': 'x\n', '.gitattributes': 'crlf.txt text eol=crlf\nci export-ignore\n.ci export-ignore\n' };
+
+test('a directory marked export-ignore is left out of the archive with all its files', () => {
+  const f = rerollFixture({ files: DIRS });
+  try {
+    const r = f.run('--reroll');
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.match(r.stdout, new RegExp(`source-tree: PASS archive matches tree ${f.tree} \\(export-ignore 3\\)`));
+  } finally {
+    f.cleanup();
+  }
+});
+
+test('NEGATIVE: a file missing beside a directory marked export-ignore still fails', () => {
+  const f = rerollFixture({ files: DIRS, drop: 'src/a.c' });
+  try {
+    const r = f.run('--reroll');
+    assert.notEqual(r.status, 0, r.stdout);
+    assert.match(r.stdout, /missing from the archive: src\/a\.c/);
+    assert.doesNotMatch(r.stdout, /missing from the archive: (?:ci|src\/\.ci)\//);
+    assert.equal(f.read(), f.text);
+  } finally {
+    f.cleanup();
+  }
+});
+
 test('a shallow checkout with no origin/main (ladder-build build jobs) compares a re-roll against the base tip, not "can\'t resolve the base"', () => {
   const f = rerollFixture();
   const clone = mkdtempSync(join(tmpdir(), 'recipe-sha-shallow-'));

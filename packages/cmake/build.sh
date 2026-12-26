@@ -29,6 +29,20 @@ homescoop_fetch "$SRC_URL" "$SRC_SHA" "$TB"
 rm -rf "$SRC"
 mkdir -p "$SRC"
 tar -xzf "$TB" -C "$SRC" --strip-components=1
+[[ "$SERIES" == 4.5 ]] || { echo "cmake: CMake $VERSION has newer libraries of its own; remove sources.libraries from recipe.yaml and its lines from build.sh" >&2; exit 1; }
+homescoop_load_recipe cmake --source libraries
+LIB_TB="$WORK/cmake-libraries.tar.gz"
+LIB_SRC="$WORK/cmake-libraries"
+homescoop_fetch "$LIBRARIES_SRC_URL" "$LIBRARIES_SRC_SHA" "$LIB_TB"
+rm -rf "$LIB_SRC"
+mkdir -p "$LIB_SRC"
+tar -xzf "$LIB_TB" -C "$LIB_SRC" --strip-components=1
+diff -r "$SRC/Utilities/cm3p" "$LIB_SRC/Utilities/cm3p"
+for path in Utilities/cmlibarchive Utilities/cmliblzma Utilities/cmzstd Utilities/cmexpat Source/Modules/CMakeBuildUtilities.cmake; do
+  test -e "$SRC/$path" && test -e "$LIB_SRC/$path"
+  rm -rf "${SRC:?}/$path"
+  cp -R "$LIB_SRC/$path" "$SRC/$path"
+done
 homescoop_apply_patches "$SRC"
 grep -q 'defined(__EMSCRIPTEN__) ||' "$SRC/Utilities/cmlibuv/include/uv/unix.h"
 grep -q 'GetEnv("CMAKE_ROOT", root)' "$SRC/Source/cmSystemTools.cxx"
