@@ -13,7 +13,7 @@ const MODULES = {
   'IO::Compress': '2.223',
   'JSON::PP': '4.19',
   'Module::Load': '0.40',
-  'Net::FTP': '3.18',
+  'Net::FTP': '3.19',
   'Pod::Text': 'v6.1.1',
   Socket: '2.041',
   Storable: '3.41',

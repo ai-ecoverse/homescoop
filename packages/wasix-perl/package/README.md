@@ -29,6 +29,16 @@ Perl 5.44 no longer lets `goto` jump into a loop or another block, and it warns 
 - **`%ENV`:** commands that perl runs through a shell now see the changes your script made, and after `%ENV = ()` a command starts with an empty environment.
 - **Newer modules:** CPAN, CPAN::Meta::YAML, File::Path, JSON::PP, Module::Load, libnet and podlators are newer than the ones in Perl 5.44.0, for their security fixes.
 
+## 5.44.0-2: security release of libnet
+
+libnet is 3.19, with Net::FTP, Net::SMTP, Net::POP3 and Net::NNTP. Nothing else changed. Three things are different for your scripts:
+
+- **`starttls` closes the connection when TLS fails to start,** in Net::SMTP, Net::POP3 and Net::NNTP. It returns false, as before.
+- **`starttls` in Net::FTP returns false when the server refuses to protect data connections.** Up to 3.18 it returned true.
+- **Net::SMTP refuses an address with a stray `<` or `>`.** It sends nothing for that address, and `code` returns 553.
+
+TLS needs `IO::Socket::SSL`. This package doesn't have it, and `cpan` can't add it, because it needs a module with C code and this perl loads none. `can_ssl` tells you whether TLS is there.
+
 ## 5.42.3-1: security fixes
 
 Two modules became stricter:

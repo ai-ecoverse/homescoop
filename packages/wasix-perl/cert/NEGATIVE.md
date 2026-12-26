@@ -151,3 +151,7 @@ cert/meta.json's `negatives` runs four specs against the published 5.42.3-1 on C
 ## 5.44.0-1: three CVEs by version, and Archive::Tar's opt-out (homescoop#2992; 2026-12-23)
 
 `fixes.mjs` against the published 5.42.0-24: FAIL at its first row, `perl 5.42.0 lacks the fix for CVE-2026-8376 and CVE-2026-57432; Storable 3.37 lacks the fix for CVE-2026-57433`. cert/meta.json's `negatives` runs it on CI, and the spec stops there. The rows for the code those fixes changed (joined literals in a pattern, pack and unpack, Storable) use ordinary data.
+
+## 5.44.0-2: libnet 3.19 (2026-12-26)
+
+`libnet.mjs` against the published 5.44.0-1: FAIL at its first row, the versions of libnet's files, all 3.18. cert/meta.json's `negatives` runs it on CI, and the spec stops there.
