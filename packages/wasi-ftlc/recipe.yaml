@@ -1,0 +1,37 @@
+name: wasi-ftlc
+builder: host
+emsdk: false
+reproducible: true
+# renovate: datasource=github-releases depName=rysana-os/ftlc
+version: "0.4.23"
+npm: "@ai-ecoverse/wasi-ftlc"
+summary: "FTLC 0.4.23, a fast C and C++ compiler, for slicc WASI preview1 (command ftlc)"
+source:
+  url: "https://github.com/rysana-os/ftlc/archive/refs/tags/{{version}}.tar.gz"
+  sha256: "ac4d05ac23fecc9037ccf8f9ad1ac5ec265d16f2c105f8de6c09c1322cfada3e"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://rysana.com/ftlc
+  license: MIT
+  notes: |
+    FTLC compiles itself, so build.sh needs no other toolchain. It fetches
+    the release's own binary for the build machine (ftlc-x64-linux, which
+    needs AVX2 and BMI2, or ftlc-a64-macos), checks it against the
+    checksums.txt in the pinned source tarball, and follows docs/build.md
+    for the target wasm32-wasi: a cross compiler first, then ftlc.wasm with
+    it. ftlc.wasm then compiles its own source under Node's WASI, and the
+    result must be the same file.
+    There is no -target option: each ftlc compiles for one target, and this
+    one's programs are WASI preview1 modules, which slicc-kernel runs by
+    path. The published binaries' cache of precompiled runtime code
+    (docs/build.md, rtmemo) is left out.
+    0001-wasi-the-real-working-directory-and-root.patch changes FTLC's WASI
+    runtime (src/rt/os/wasi.c), which is in ftlc.wasm and in every program
+    it compiles. Upstream takes the preopen "." for / and the working
+    directory from PWD: /name opened the working directory's file, and a
+    stale PWD moved relative paths. Now "/" is the root when it is
+    preopened, and the working directory is what /proc/self/cwd names, with
+    PWD as before where there is no such link.

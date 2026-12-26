@@ -207,6 +207,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasi-eza`](https://www.npmjs.com/package/@ai-ecoverse/wasi-eza) | [recipe](packages/wasi-eza) | eza, a modern replacement for ls, to list files with colours, icons, trees and long views in SLICC. |
 | [`@ai-ecoverse/wasi-fastly`](https://www.npmjs.com/package/@ai-ecoverse/wasi-fastly) | [recipe](packages/wasi-fastly) | The Fastly CLI 18.0.0 (fastly) for slicc: manage Fastly services, domains, TLS, stores and stats through slicc's network. |
 | [`@ai-ecoverse/wasi-fnox`](https://www.npmjs.com/package/@ai-ecoverse/wasi-fnox) | [recipe](packages/wasi-fnox) | fnox, a secrets manager that keeps values in SLICC's sealed store and hands commands placeholders. |
+| [`@ai-ecoverse/wasi-ftlc`](https://www.npmjs.com/package/@ai-ecoverse/wasi-ftlc) | [recipe](packages/wasi-ftlc) | FTLC, a fast C and C++ compiler whose programs run in SLICC. |
 | [`@ai-ecoverse/wasi-gh`](https://www.npmjs.com/package/@ai-ecoverse/wasi-gh) | [recipe](packages/wasi-gh) | The GitHub CLI: gh, to work with GitHub repositories, issues and pull requests. |
 | [`@ai-ecoverse/wasi-html-to-markdown`](https://www.npmjs.com/package/@ai-ecoverse/wasi-html-to-markdown) | [recipe](packages/wasi-html-to-markdown) | Convert HTML to Markdown in SLICC. |
 | [`@ai-ecoverse/wasi-impeccable`](https://www.npmjs.com/package/@ai-ecoverse/wasi-impeccable) | [recipe](packages/wasi-impeccable) | The Impeccable design engine for SLICC, to check web pages for design problems and run Impeccable's skill commands. |

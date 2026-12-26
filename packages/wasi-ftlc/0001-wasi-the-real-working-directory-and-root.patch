@@ -1,0 +1,56 @@
+diff --git a/src/rt/os/wasi.c b/src/rt/os/wasi.c
+index e79bf42..223c004 100644
+--- a/src/rt/os/wasi.c
++++ b/src/rt/os/wasi.c
+@@ -236,21 +236,33 @@ static long __ftl_wasi_path(int dir, const char* path, char* out, uint32_t* fd)
+ 
+ static void __ftl_wasi_preopens(void) {
+   char* at = __ftl_wasi_names;
++  int dot = -1, root = 0;
+   for (int fd = 3; __ftl_wasi_npre < __FTL_WASI_PREOPENS; fd++) {
+     struct __wasi_prestat p;
+     if (__wasi_fd_prestat_get((uint32_t)fd, __ftl_wasi_lo(&p, sizeof p)) || p.tag != 0) break;
+     char raw[__FTL_PATH_MAX];
+     if (p.name_len >= sizeof raw || __wasi_fd_prestat_dir_name((uint32_t)fd, __ftl_wasi_lo(raw, p.name_len), p.name_len)) continue;
+     raw[p.name_len] = 0;
++    if (raw[0] != '/') {
++      if (dot < 0) dot = fd;
++      continue;
++    }
+     char norm[__FTL_PATH_MAX];
+     long n = __ftl_wasi_absolute("/", raw, norm);
+     if (n < 0 || at + n + 1 > __ftl_wasi_names + sizeof __ftl_wasi_names) continue;
++    root |= n == 1;
+     memcpy(at, norm, n + 1);
+     __ftl_wasi_pre[__ftl_wasi_npre].fd = fd;
+     __ftl_wasi_pre[__ftl_wasi_npre].len = (int)n;
+     __ftl_wasi_pre[__ftl_wasi_npre++].name = at;
+     at += n + 1;
+   }
++  if (!root && dot >= 0 && __ftl_wasi_npre < __FTL_WASI_PREOPENS) {
++    static char slash[] = "/";
++    __ftl_wasi_pre[__ftl_wasi_npre].fd = dot;
++    __ftl_wasi_pre[__ftl_wasi_npre].len = 1;
++    __ftl_wasi_pre[__ftl_wasi_npre++].name = slash;
++  }
+ }
+ 
+ static uint32_t __ftl_wasi_held[__FTL_WASI_FDS];
+@@ -930,6 +942,17 @@ void __ftl_wasi_init(void) {
+   environ = (char**)(v + 2 + argc);
+ #endif
+   __ftl_envp = v + 2 + argc;
++  static char self[] = "/proc/self/cwd";
++  uint32_t link_fd, link_len = 0;
++  long link_n = __ftl_wasi_path(-100, self, __ftl_wasi_path1, &link_fd);
++  if (link_n > 0 && !__wasi_path_readlink(link_fd, __ftl_wasi_lo(__ftl_wasi_path1, link_n), (uint32_t)link_n,
++                                          __ftl_wasi_lo(__ftl_wasi_path2, __FTL_PATH_MAX), __FTL_PATH_MAX - 1,
++                                          __ftl_wasi_lo(&link_len, 4)) &&
++      link_len < __FTL_PATH_MAX && __ftl_wasi_path2[0] == '/') {
++    __ftl_wasi_path2[link_len] = 0;
++    if (__ftl_wasi_absolute("/", __ftl_wasi_path2, __ftl_wasi_cwd) > 0) return;
++    memcpy(__ftl_wasi_cwd, "/", 2);
++  }
+   for (uint32_t k = 0; k < envc; k++) {
+     const char* e = (const char*)(unsigned long)envp[k];
+     char norm[__FTL_PATH_MAX];
