@@ -9,7 +9,9 @@ variables on in the order of its hash table, so
 `pnpm_config_node_linker=isolated npm install` stayed hoisted, while
 `pnpm_config_ignore_scripts=false npm install` took effect. A lowercase
 variable never comes from this package, so it is the user's and wins. A
-user's PNPM_CONFIG_* variable replaces the preset itself.
+user's PNPM_CONFIG_* variable replaces the preset itself. The same function
+reads npm_config_* variables, so there the lowercase spelling wins too. pnpm
+reads only npm_config_userconfig that way, which this package doesn't preset.
 
 Upstream: not filed (Lars decides).
 removeWhen: this package no longer presets settings as PNPM_CONFIG_*
