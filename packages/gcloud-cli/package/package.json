@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/gcloud-cli",
-  "version": "595.0.0-1",
+  "version": "596.0.2-1",
   "description": "The Google Cloud CLI: gcloud and bq, to manage Google Cloud and query BigQuery from slicc.",
   "license": "Apache-2.0",
   "repository": {
@@ -29,14 +29,14 @@
     "access": "public"
   },
   "dependencies": {
-    "@ai-ecoverse/wasix-python": "3.15.0-8"
+    "@ai-ecoverse/wasix-python": "3.15.3-10"
   },
   "engines": {
-    "slicc-kernel": ">=1.122.3"
+    "slicc-kernel": ">=1.195.29"
   },
   "homescoop": {
     "recipe": "gcloud-cli",
-    "upstream": "595.0.0"
+    "upstream": "596.0.2"
   },
   "slicc": {
     "abi": "wasi",

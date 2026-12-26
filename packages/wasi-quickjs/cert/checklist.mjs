@@ -30,7 +30,7 @@ export default async function (ctx) {
   ok('qjs -v', r, `${upstream}\n`);
   r = await run(['qjs', '--help'], { cwd: home });
   assert.equal(r.status, 0, out('qjs --help', r));
-  assert.match(r.stdout, new RegExp(`^QuickJS-ng version ${upstream.replaceAll('.', '\\.')}\nusage: qjs \\[options\\] \\[file \\[args\\]\\]\n`), out('qjs --help', r));
+  assert.match(r.stdout, new RegExp(`^QuickJS-ng version ${upstream.replaceAll('.', '\\.')}\nusage: qjs \\[options\\] \\[file \\| - \\[args\\]\\]\n`), out('qjs --help', r));
 
   r = await sh(`qjs -e 'console.log(1+1, JSON.stringify({a:[1,2,3].map(x=>x*2)}))'`);
   ok('qjs -e', r, '2 {"a":[2,4,6]}\n');

@@ -7,6 +7,8 @@ ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 source "$ROOT/scripts/build-common.sh"
 homescoop_load_recipe bash
 homescoop_load_recipe bash --source ncurses
+source "$ROOT/scripts/emscripten-6-env.sh" bash "$WORK/bash-em"
+export HOMESCOOP_LOCAL_TIME=1
 SRC_DIR="$WORK/bash-$VERSION"
 TARBALL="$WORK/bash-$VERSION.tar.gz"
 
@@ -48,7 +50,7 @@ if [[ ! -x "$HOST_PREFIX/bin/tic" ]]; then
   tar xzf "$NC_TB" -C "$HOST_SRC"
   (
     cd "$HOST_SRC/ncurses-$NCURSES_VER"
-    ./configure --prefix="$HOST_PREFIX" \
+    env -u ac_cv_host ./configure --prefix="$HOST_PREFIX" \
       --without-shared --without-cxx --without-ada --without-tests \
       --without-manpages --enable-widec
     make -j"$(jobs_n)"
@@ -111,7 +113,11 @@ export HOMESCOOP_EM_CLI_LDFLAGS_EXTRA="-sSTACK_SIZE=1048576 -sFORCE_FILESYSTEM=1
 LINK="$PRLIMIT_O $SIGACTION_O $REGCOMP_O -Wl,--wrap=__syscall_prlimit64 -Wl,--wrap=prlimit -Wl,--wrap=__sigaction -Wl,--wrap=sigaction $(homescoop_slicc_link_archive "$SLICC_A") $(homescoop_em_cli_ldflags)"
 
 export bash_cv_wexitstatus_offset=8 bash_cv_dev_fd=standard bash_cv_dev_stdin=absent \
-  bash_cv_signal_vintage=posix bash_cv_getcwd_malloc=yes ac_cv_header_sys_random_h=no
+  bash_cv_signal_vintage=posix bash_cv_getcwd_malloc=yes ac_cv_header_sys_random_h=no \
+  ac_cv_func_chown_works=yes ac_cv_func_strcoll_works=yes bash_cv_func_strchrnul_works=yes \
+  bash_cv_sys_named_pipes=present bash_cv_unusable_rtsigs=no bash_cv_pgrp_pipe=yes \
+  bash_cv_printf_a_format=yes bash_cv_func_sbrk=yes bash_cv_func_sigsetjmp=missing \
+  bash_cv_func_snprintf=yes bash_cv_func_vsnprintf=yes
 
 if [[ ! -f "$SRC_DIR/bash" && ! -f "$SRC_DIR/bash.js" || -n "${FORCE:-}" ]]; then
   echo "== bash: emconfigure + emmake (readline + history + curses)"
@@ -122,10 +128,17 @@ if [[ ! -f "$SRC_DIR/bash" && ! -f "$SRC_DIR/bash.js" || -n "${FORCE:-}" ]]; the
     fi
     CPPFLAGS="-I$WASM_PREFIX/include -I$WASM_PREFIX/include/ncursesw" \
       LDFLAGS="-L$WASM_PREFIX/lib" \
-      emconfigure ./configure --host=wasm32-unknown-emscripten --without-bash-malloc \
+      emconfigure ./configure --build=x86_64-pc-linux-gnu --host=wasm32-unknown-emscripten --without-bash-malloc \
         --disable-nls --with-curses --enable-readline --enable-history \
         --without-installed-readline \
         CC_FOR_BUILD=cc
+    for macro in HAVE_CHOWN HAVE_STRCOLL HAVE_PRINTF_A_FORMAT HAVE_SBRK PGRP_PIPE HAVE_DEV_FD PROCESS_SUBSTITUTION; do
+      grep -q "^#define $macro 1" config.h || { echo "bash: config.h does not define $macro" >&2; exit 1; }
+    done
+    if grep -E '^#define (UNUSABLE_RT_SIGNALS|NAMED_PIPES_MISSING|HAVE_POSIX_SIGSETJMP)' config.h >&2; then
+      echo "bash: config.h defines what this bash must not have" >&2
+      exit 1
+    fi
     homescoop_fix_darwin_ar Makefile
     rm -f bash bash.wasm shell.o
     if ! grep -q 'extern char \*signal_names' lsignames.h 2>/dev/null; then
@@ -138,6 +151,9 @@ if [[ ! -f "$SRC_DIR/bash" && ! -f "$SRC_DIR/bash.js" || -n "${FORCE:-}" ]]; the
 fi
 test -f "$SRC_DIR/bash" || test -f "$SRC_DIR/bash.js"
 bash "$ROOT/scripts/musl-regcomp.sh" check "$SRC_DIR/bash.wasm"
+for check in musl-qsort stack-first; do
+  node "$ROOT/scripts/gate.mjs" "$check" -- node "$ROOT/scripts/$check.mjs" "$SRC_DIR/bash.wasm"
+done
 homescoop_stage_cli "$SRC_DIR" bash
 homescoop_stage_license "$SRC_DIR"/COPYING "$SRC_DIR"/LICENSE
 homescoop_notices_begin "bash.wasm statically links the following. (readline and history are part of bash, under bash's own GPL-3.0-or-later.)"

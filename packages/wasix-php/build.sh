@@ -37,8 +37,8 @@ OPENSSL_PREFIX="$DEPS/wasix-openssl/package"
 
 # Literal values, so cert-review's input rule can read them; they must match
 # the recipe's toolchain.wasix_sysroot.
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-48
-export HOMESCOOP_WASIX_SYSROOT_SHA=9ca9d944641195acddd1c4bbaee17251db206d36d98faacae513a2edb03761b3
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-50
+export HOMESCOOP_WASIX_SYSROOT_SHA=d082d9629a37bcbbd6e45194727d1724775db2b12f36ed77fac3dc4ddabf9409
 field() { node "$HOMESCOOP_ROOT/scripts/read-recipe.mjs" wasix-php --field "$1"; }
 [[ "$HOMESCOOP_WASIX_SYSROOT_VERSION" == "$(field toolchain.wasix_sysroot)" && "$HOMESCOOP_WASIX_SYSROOT_SHA" == "$(field toolchain.wasix_sysroot_sha256)" ]] \
   || { echo "homescoop wasix-php: build.sh's wasix-sysroot pin isn't recipe.yaml's toolchain.wasix_sysroot" >&2; exit 1; }
@@ -129,6 +129,7 @@ if [[ -z "$REUSE" || ! -f "$DEPS/lib/libsqlite3.a" ]]; then
   rm -rf "$SQ_DIR" && mkdir -p "$SQ_DIR"
   unzip -q -o "$SQ_ZIP" -d "$SQ_DIR"
   SQ="$(echo "$SQ_DIR"/sqlite-amalgamation-*)"
+  patch -d "$SQ" -p1 --no-backup-if-mismatch <"$HOMESCOOP_ROOT/packages/sqlite3/fts5-cve-fixes.patch"
   # shellcheck disable=SC2086
   wasixcc $DEP_CFLAGS -DSQLITE_THREADSAFE=0 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_WAL \
     -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_DBSTAT_VTAB -DSQLITE_ENABLE_FTS5 \
@@ -368,8 +369,8 @@ for path in sorted(list(src.glob("Zend/*.[ch]")) + list(src.glob("ext/*/*.[ch]")
             raise SystemExit(f"homescoop wasix-php: {fn} pads ZEND_WASI_PAD_{m.group(1)}, which zend_call_stack.h doesn't define")
         sites[fn] = (m.group(1), pads[m.group(1)])
 unused = sorted(set(pads) - {k for k, _ in sites.values()})
-if unused or len(sites) < 42:
-    raise SystemExit(f"homescoop wasix-php: patches/0009 pads {len(sites)} functions (42 expected), and no function uses ZEND_WASI_PAD_{unused}")
+if unused or len(sites) < 45:
+    raise SystemExit(f"homescoop wasix-php: patches/0009 pads {len(sites)} functions (45 expected), and no function uses ZEND_WASI_PAD_{unused}")
 def uleb(buf, i):
     r = s = 0
     while True:
@@ -519,6 +520,8 @@ homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files fro
   echo "| [$(basename "$SQLITE_SRC_URL")]($SQLITE_SRC_URL) | \`$SQLITE_SRC_SHA\` |"
   echo "| [@ai-ecoverse/wasix-zlib $ZLIB_PKG]($WASIX_ZLIB_SRC_URL) | \`$WASIX_ZLIB_SRC_SHA\` |"
   echo "| [@ai-ecoverse/wasix-openssl $OPENSSL_PKG]($WASIX_OPENSSL_SRC_URL) | \`$WASIX_OPENSSL_SRC_SHA\` |"
+  echo
+  echo "SQLite has [upstream's fixes for five CVEs in FTS5](https://github.com/ai-ecoverse/homescoop/blob/main/packages/sqlite3/fts5-cve-fixes.patch) applied."
   echo
   echo "Build recipe: https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-php"
 } >"$DEST/SOURCES.md"

@@ -19,6 +19,10 @@ sources:
   libyaml:
     url: "https://github.com/yaml/libyaml/releases/download/0.2.7/yaml-0.2.7.tar.gz"
     sha256: "0c39256b8be0fc689f5c7bfdea1bc9f3fb1fd648468fd3cc6fd375e09ffb6f13"
+  debug:
+    version: "1.11.2"
+    url: "https://rubygems.org/downloads/debug-{{version}}.gem"
+    sha256: "8f124b8f1811a1f02b28087fea6febd663176311ff378e148fbdffbcf001b894"
 wasm:
   initial-memory: 96MiB
   measured-peak: 80MiB
@@ -39,6 +43,9 @@ about:
     slicc-kernel >=1.195.29 through slicc.posix_spawn1.
     3.4.11-28 links wasix-openssl 3.5.10-1 (OpenSSL 3.5.10, homescoop#2461).
     3.4.13-1 links wasix-zlib 1.4.0-1 (zlib 1.4) and libyaml 0.2.7
-    (homescoop#2848).
+    (homescoop#2848). 3.4.13-2 has the fix for CVE-2026-54696 in the
+    bundled json 2.9.1 (patches/json-cve-2026-54696.patch), until Ruby's
+    json is 2.19.9 or newer. 3.4.13-3 has debug 1.11.2 instead of Ruby's
+    bundled 1.11.0, until Ruby bundles 1.11.2 or newer.
     Fiber: prefer WASIX setjmp; asyncify without ignore-indirect if needed.
     See RESEARCH.md.

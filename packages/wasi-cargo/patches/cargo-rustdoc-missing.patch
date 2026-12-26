@@ -1,7 +1,7 @@
 cargo (WASI): without rustdoc, cargo test skips doc tests with one line; cargo test --doc, cargo doc and cargo rustdoc fail with the reason (homescoop#1463, homescoop#1540)
 
---- a/src/cargo/util/mod.rs
-+++ b/src/cargo/util/mod.rs
+--- a/src/util/mod.rs
++++ b/src/util/mod.rs
 @@ -213,3 +213,20 @@
          );
      }
@@ -23,8 +23,8 @@ cargo (WASI): without rustdoc, cargo test skips doc tests with one line; cargo t
 +#[cfg(target_os = "wasi")]
 +pub const RUSTDOC_UNAVAILABLE: &str = "rustdoc isn't available in slicc (@ai-ecoverse/wasi-rustc ships no rustdoc)";
 +
---- a/src/cargo/ops/cargo_test.rs
-+++ b/src/cargo/ops/cargo_test.rs
+--- a/src/ops/cargo_test.rs
++++ b/src/ops/cargo_test.rs
 @@ -75,8 +75,19 @@
      }
      let mut errors = run_unit_tests(ws, options, test_args, &compilation, TestKind::Test)?;

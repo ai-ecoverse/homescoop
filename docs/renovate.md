@@ -222,6 +222,12 @@ against ours (name, version, licence, exports, types); `distros.json` against
 its pin; each image against its recipe's pin and its `distros.json` entry (size
 and sha256). Then it writes:
 
+When `packages/slicc-alpine/updates.json` or `packages/slicc-debian/updates.json`
+exists, that package installs the distribution's newer packages in unkernel's
+image. The updates belong to one image: when a bump brings another, the refresh
+and the build stop and name the file. Remove it if the new image has those
+updates, or pin the ones the new image needs.
+
 - wasm-unkernel: `homescoop.source` (`unkernel@<version>`), `homescoop.integrity`
   (the recipe's `source.integrity`) and `slicc.unkernel` (`{ abi, base, release }`
   from `distros.json`) in `package.json`; the README's `unkernel@<version>` and
@@ -427,9 +433,10 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasix-openssl, wasix-openssl-cli | `openssl/openssl` | github-releases, tags `openssl-3.5.Z` (the 3.5 LTS line); one branch bumps both recipes. wasix-openssl-cli's roots follow `curl-cacert` with tls-engine's |
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-newrelic | `newrelic/newrelic-cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
+| wasi-pnpm | `pnpm/pnpm` | github-releases, tags `v12.Y.Z` (pnpm 11 and 13 release from the same repository); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins; no automerge: the patches need a rebase, and `wasi-pnpm-cargo-test.yml` and the cert need a reader |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
 | wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 22.x only until wasi-zig moves |
-| wasi-typescript | npm `typescript` | microsoft/typescript-go is archived; a bump also moves `source.url` to microsoft/TypeScript |
+| wasi-typescript | `microsoft/TypeScript` | github-releases, tags `vX.Y.Z` (not `vX.Y-rc` or the VS Code extension's); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-zig | `ziglang.org/download/index.json` | `custom.zig`: Zig left GitHub after 0.15; no automerge |
 | which | `mirrors.kernel.org/gnu/which/` | `custom.which` (directory listing): savannah has no tags |
 | xxd | `vim/vim` | tags `vX.Y.Z` (vim patch level) |
@@ -554,6 +561,39 @@ does, in three places, because each misses some: OSV, NVD, and Debian's
 security tracker, which also counts what a program bundles. It names the newest release of our own series that
 has the fix, even when a newer series is out.
 
+OSV's records need some reading, so the audit fetches every record of a repository and
+applies the version ranges itself:
+
+- **"Last affected" without a fix** means the newest version on the day someone wrote the
+  record. So a newer version of ours counts as affected until a source names a fix.
+  poppler 26.12.0 had CVE-2026-131843, and OSV said "26.11.0". This doesn't apply when a
+  newer version was already out that day, or when the record is over two years old.
+- **"The sources disagree"** means that OSV names a commit as the fix which is older than a
+  version the same record calls affected. Read upstream's issue to find out who is right.
+  Often it is the commit of an earlier, incomplete fix.
+
+**"Fixed in"** is the first version that has the fix. "We would move to" beside it is the newest
+release of our series, or the newest of all, when that is another version. If the sources name
+different first versions, the latest counts. If none gives one, as with most of Debian's
+entries, "fixed in" is the version we would move to, and an earlier one may have the fix too.
+
+**Release notes.** No database listed our PHP 8.5.13 on the day 8.5.14 fixed 15
+vulnerabilities, though PHP's ChangeLog named them all. So when there is a newer version of
+something we ship, the audit also reads what upstream says about every version after ours,
+and lists each CVE and GHSA number in it that isn't known yet (`scripts/release-notes.mjs`).
+
+- It doesn't judge. A number that doesn't concern our build goes into
+  `scripts/accepted-advisories.json`, with the reason. It leaves a number out only when a
+  database clears our version, or when the notes of our own series up to our version name it.
+- A release that says it fixes security problems without giving a number is listed with these
+  words. To accept it, use `12.4.4 without a number` in place of the CVE.
+- It reads the releases of the GitHub repository Renovate knows. `notes` in
+  `scripts/advisory-sources.json` names something else where that isn't enough: a page with a
+  `heading` that catches the version, a page per version (`{version}` in the `url`), a page of
+  what is wrong with ours (`affected`, for curl), or the commits, for a project like vim. `only` picks the versions that count, and `none` gives the
+  reason why there is nothing to read.
+- A version without notes, a page that doesn't answer and `unread` are listed as not checked.
+
 **Our own libraries.** qpdf links `@ai-ecoverse/wasm-libjpeg-turbo` at the version its
 `recipe.yaml` names, so a fix in the library reaches qpdf only when that pin moves. Renovate
 doesn't move these pins, and the library's own recipe is up to date. So the audit also asks about
@@ -572,6 +612,85 @@ the version each package links: every `@ai-ecoverse/<library>@<version>` under
 - `NOT_LINKED` in `scripts/linked-libraries.mjs` names the pins of which nothing ships, such as
   headers, each with its reason. The versions a cert installs aren't read at all.
 
+**C libraries inside Rust crates.** wasi-cargo had libgit2 1.9.4 for five months after 1.9.5 fixed
+five vulnerabilities. It comes from the crate `libgit2-sys`, so no recipe names it. So the audit
+downloads the published package of each recipe that builds Rust code, and reads which of these
+libraries are in it (`scripts/crate-libraries.mjs`).
+
+- The crates and their versions come from the package's notices and from file paths in the wasm.
+  A library also has a `mark` under `crates` in `scripts/advisory-sources.json`: text that is in
+  the wasm when the library is.
+- The library's own version is in the wasm (`version`), behind the `+` of the crate's version, or
+  in a header of the crate (`header`). wasi-cargo compiles a newer SQLite into `libsqlite3-sys`,
+  so where the wasm has a version, `version` should read it.
+- It asks about the library, and about the crate itself on crates.io. A CVE of the crate that the
+  library's version already fixes is left out.
+- Listed as not checked: a mark without a version, two different versions in the wasm and in the
+  crate's name, a new `-sys` or `-src` crate that `crates`
+  doesn't have, C code without a version of its own (`unversioned`), and the packages under
+  `unseen`, with the reason.
+- It reads what is on npm. A fix that has just been merged counts once it is published.
+
+**Crates and Go modules.** Most of our Rust and Go programs use upstream's own lock file, which
+isn't in this repository. So the audit takes the crates and modules from the same published
+packages, and asks OSV about each.
+
+- **Rust:** the crates that the notices or the file paths in the wasm name. wasi-rustc names none,
+  so its line comes from rustc's dependency tree (`trees`) and says that the build may not have
+  the crate. Advisories only for other processors are left out, and so is "unmaintained".
+  Notices can name a crate that isn't linked. So when the wasm has function names, an advisory
+  that lists functions counts only if the wasm has some function of that crate.
+- **Go:** the modules in the notices. When Go's vulnerability database lists the affected functions,
+  the advisory counts only if the wasm has one of them. Go's own copy of a module
+  (`vendor/golang.org/x/net`) doesn't count: it belongs to the Go version.
+- wasi-dig and wasix-websocat have their `Cargo.lock` here, so they are under "Rust crates" above.
+- **To accept one**, use the crate or module as `component`.
+
+**What a language brings in its own source.** Ruby 3.4.13 came with json 2.9.1, whose fix had been
+in the gem for five months, and Ruby's release notes said nothing. So the audit also reads what
+is inside our language packages (`scripts/language-parts.mjs`, and `languages` in
+`scripts/advisory-sources.json`):
+
+- **Ruby:** the gems whose gemspecs are in the package.
+- **Python:** pip, what pip's wheel brings (its `vendor.txt`), and expat.
+- **PHP:** PCRE2, uriparser, Lexbor and libmagic. Their versions come from PHP's source at our
+  version (`source`, `pattern`), because the wasm doesn't always have them.
+- **Perl:** the modules that the CPAN security feed knows, because OSV has no CPAN data. `modules`
+  names the main module of a distribution whose name doesn't say it. If the feed knows fewer than
+  `least` of our modules, that is listed as not checked.
+- `none` lists what no database covers, with the reason. It is listed as not checked.
+
+**Copies inside other packages.** `bundles` in `scripts/advisory-sources.json` works the same way
+for libraries that upstream keeps in its own source, such as libarchive in CMake.
+
+- A `version` is a pattern for the wasm, `notice` one for the package's notices, and `source` or
+  `archive` is a file of upstream's source at our version.
+- `python` names folders with Python modules. With a `group` they get one line for the folder:
+  Google puts these copies into its CLI, and only a newer Google release changes them.
+- `unread` is the list of the copies whose versions the audit doesn't read yet.
+
+**Older packages of ours that a package installs.** aws-cli's newest release installed wasix-python
+3.15.0-10 long after 3.15.3-10. So the audit also looks at every exact `@ai-ecoverse/` version in
+the `dependencies` of a package that isn't our newest (`pinnedPackages` in
+`scripts/linked-libraries.mjs`), and at the libraries that old release was linked with.
+
+- It is a finding only when our newest release has the fix. All others are in the one line for old
+  releases.
+- Retired packages, and those that npm marks as deprecated, are left out.
+
+**Linux systems inside our packages.** slicc-debian, slicc-alpine and others carry a whole Linux
+with its own packages. They have a section of their own, with one line for each image
+(`scripts/guest-images.mjs`, and `guests` in `scripts/advisory-sources.json`).
+
+- The line gives the number of CVEs that the distribution has already fixed, by source package,
+  and only the number of those without a fix. What Debian rates unimportant isn't counted.
+- The packages come from the table in the published package's notices (`table` is the column with
+  the source package), or from `packages`: a pattern for each version, in the notices or in the
+  recipe (`recipe`).
+- For the kernel it compares only the version with the newest one of its series.
+- `offline` marks an image without a network. Its line doesn't keep the issue open or the job red.
+- `unread` gives the reason why an image isn't checked.
+
 **Two issues.** The audit's own issue lists only what someone can do today. It closes when that is
 empty, and only its entries make the job red. What no release fixes yet is in "Known problems without
 a released fix". The audit rewrites that list every day and never closes it, and a line
@@ -580,7 +699,8 @@ moves over by itself once there is a release with the fix.
 `scripts/advisory-sources.json` says where each component is found. OSV's repository names are
 case-sensitive, and a wrong one answers "no vulnerabilities". So each name comes with
 an old version and a CVE that it must report. When it doesn't, or when a source
-is down, the issue lists it as not checked. `none` holds the components that no source has
+is down, the issue lists it as not checked. A source that only corrected
+the versions of that CVE still counts, as long as its other tested CVEs match. `none` holds the components that no source has
 an advisory for, and `scripts/test/advisories.test.mjs` fails for one
 that is in neither list.
 

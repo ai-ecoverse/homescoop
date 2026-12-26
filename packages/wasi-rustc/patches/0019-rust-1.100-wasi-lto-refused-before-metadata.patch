@@ -1,0 +1,54 @@
+diff --git a/compiler/rustc_codegen_ssa/src/back/write.rs b/compiler/rustc_codegen_ssa/src/back/write.rs
+index 87fa8c3..a9f723e 100644
+--- a/compiler/rustc_codegen_ssa/src/back/write.rs
++++ b/compiler/rustc_codegen_ssa/src/back/write.rs
+@@ -427,25 +427,6 @@ pub(crate) fn start_async_codegen<B: WriteBackendMethods>(
+     allocator_config: Arc<ModuleConfig>,
+     allocator_module: Option<ModuleCodegen<B::Module>>,
+ ) -> OngoingCodegen<B> {
+-    // homescoop#1237: this rustc's LLVM (wasi-llvm 21) can't read the
+-    // standard library's bitcode, which Rust's own LLVM 22 wrote ("Unknown
+-    // attribute kind (105)"), so cross-crate LTO fails on its first upstream
+-    // module. Say so before codegen starts, on the main thread, instead of
+-    // from a ThinLTO worker that can't report on WASI. Local ThinLTO (the
+-    // default) only reads this crate's own modules and still runs.
+-    // Only crate types that link upstream crates read their bitcode: an rlib
+-    // (or a proc macro) with -C lto builds as before (homescoop#1464).
+-    #[cfg(target_os = "wasi")]
+-    if matches!(tcx.sess.lto(), rustc_session::config::Lto::Fat | rustc_session::config::Lto::Thin)
+-        && tcx.crate_types().iter().any(|t| {
+-            matches!(t, CrateType::Executable | CrateType::Dylib | CrateType::Cdylib | CrateType::StaticLib)
+-        })
+-    {
+-        tcx.sess.dcx().fatal(
+-            "-C lto=fat and -C lto=thin aren't available in this rustc: its LLVM 22 can't read the standard library's LLVM 23 bitcode; build without -C lto (Cargo: lto = false)",
+-        );
+-    }
+-
+     let (coordinator_send, coordinator_receive) = channel();
+ 
+     let (shared_emitter, shared_emitter_main) = SharedEmitter::new();
+diff --git a/compiler/rustc_interface/src/passes.rs b/compiler/rustc_interface/src/passes.rs
+index 1971160..b23f9ab 100644
+--- a/compiler/rustc_interface/src/passes.rs
++++ b/compiler/rustc_interface/src/passes.rs
+@@ -1315,6 +1315,19 @@ pub(crate) fn start_codegen<'tcx>(
+ 
+     info!("Pre-codegen\n{:?}", tcx.debug_stats());
+ 
++    #[cfg(target_os = "wasi")]
++    if !tcx.sess.opts.unstable_opts.no_codegen
++        && tcx.sess.opts.output_types.should_codegen()
++        && matches!(tcx.sess.lto(), rustc_session::config::Lto::Fat | rustc_session::config::Lto::Thin)
++        && tcx.crate_types().iter().any(|t| {
++            matches!(t, CrateType::Executable | CrateType::Dylib | CrateType::Cdylib | CrateType::StaticLib)
++        })
++    {
++        tcx.sess.dcx().fatal(
++            "-C lto=fat and -C lto=thin aren't available in this rustc: its LLVM 22 can't read the standard library's LLVM 23 bitcode; build without -C lto (Cargo: lto = false)",
++        );
++    }
++
+     let metadata = match rustc_metadata::fs::encode_and_write_metadata(tcx) {
+         Ok(metadata) => metadata,
+         Err(guar) => guar.raise_fatal(),

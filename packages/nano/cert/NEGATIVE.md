@@ -53,3 +53,17 @@ The published 8.7.1-4 also has 13 occurrence(s) of the CI build directory `/tmp/
 #1450 (locking.mjs crashed on the old 1.26.6 pin, which has no `kernel.users`) was fixed by 8.7.1-6's move to 1.132.1. The new `scripts/test/cert-users-kernel.test.mjs` keeps it fixed for every recipe: a cert spec that calls `addUser` or runs as `user:` must pin a kernel at or above 1.44.0. With `packages/nano/cert/meta.json` from before that move (`slicc-kernel@1.26.6`), the test fails with `nano: locking.mjs add or switch users, but the cert kernel 1.26.6 has no kernel.users (slicc-kernel >= 1.44.0)`.
 
 8.7.1-8 also comes off `scripts/reproducible-pending.json` (homescoop#808): ladder-pr's `reproducible` job rebuilds it from a second path and compares the tarballs byte for byte.
+
+## 9.4.0-1: nano 9.4 (homescoop#2848; 2026-12-22)
+
+Three new specs fail on the published 8.7.1-8, as root in each case; the `cert` job runs them (`negatives` in `meta.json`):
+
+- `history-dir.mjs` (CVE-2026-6842, fixed in 9.0): `root: what nano makes for its history is only for the user`.
+- `percent-names.mjs` (CVE-2026-6390 and CVE-2026-6843, fixed in 9.0): `root: nano shows a name with a % in it as it is, at the start and after a switch to that buffer`.
+- `version9.mjs`: `root: M-> scrolls the view to the right`. nano 8 uses `M->` for the next buffer.
+
+`programs.mjs` is coverage: 8.7.1-8 passes it too. nano starts every program from a child of `fork()`, and this build has no fork (`nano.wasm` imports none), so each command reports it and nano goes on.
+
+## 9.4.0-2: a current Emscripten and libc (2026-12-23)
+
+nano is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 9.4.0-1, which fails with `musl-qsort: FAIL bin/nano.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.

@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasi-newrelic
 
-The [New Relic CLI](https://github.com/newrelic/newrelic-cli) 0.117.11 as a
+The [New Relic CLI](https://github.com/newrelic/newrelic-cli) 0.118.0 as a
 WASI preview1 command for SLICC: `newrelic`. On
 `@ai-ecoverse/slicc-kernel` ≥ 1.187.0, `host/newrelic-host.mjs` (loaded
 through `slicc.commands.newrelic.imports`) sends its HTTP requests
@@ -12,8 +12,8 @@ pnpm add -g @ai-ecoverse/wasi-newrelic
 NEW_RELIC_API_KEY=NRAK-… newrelic nerdgraph query '{ actor { user { name } } }'
 ```
 
-`bin/newrelic.wasm` is built by homescoop from New Relic's source (v0.117.11,
-commit `3009b9a`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
+`bin/newrelic.wasm` is built by homescoop from New Relic's source (v0.118.0,
+commit `3f36ff3`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
 -trimpath`) and upstream's release ldflags, so it is not an upstream
 release. The patches:
 
@@ -62,7 +62,8 @@ On slicc-kernel, with the host module:
 - the commands that call New Relic's APIs: `nerdgraph`, `nrql`, `entity`,
   `apm`, `apiAccess`, `events`, `synthetics`, `workload`, `nerdstorage`,
   `changeTracking`, `accessmanagement`, `usermanagement`, `fleetcontrol`,
-  `edge`, `aimonitoring` (with `--yes` where it asks), `diagnose validate`
+  `edge`, `aimonitoring` (with `--yes` where it asks, and `--file` for
+  `playground run`, which can't ask its questions here), `diagnose validate`
   and the rest. Requests go to `https://api.newrelic.com` (or
   `api.eu.newrelic.com`) through the kernel's network. The cert covers
   `nerdgraph query` and `nrql query`;

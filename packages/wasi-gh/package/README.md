@@ -10,8 +10,9 @@ the kernel preopens `/` and gh can walk up from a repository to find `.git`.
 `2f28d66`) with Go 1.27.5 (`GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0 -trimpath`),
 `patches/0001-wasip1-slicc-host.patch`,
 `patches/0002-wasip1-gh-browser.patch`,
-`patches/0003-wasip1-slim-for-dynamic-workers.patch` and
-`patches/0004-wasip1-http-timeouts.patch`, then `wasm-opt -Oz`,
+`patches/0003-wasip1-slim-for-dynamic-workers.patch`,
+`patches/0004-wasip1-http-timeouts.patch` and
+`patches/0005-wasip1-run-extensions.patch`, then `wasm-opt -Oz`,
 so it is not an upstream gh release. The patches stub terminals
 for wasip1, take file locks through slicc-kernel, copy text through `pbcopy` or `xclip` when one of those is
 on `PATH`, route `http.DefaultTransport` (what go-gh uses) and commands
@@ -65,6 +66,9 @@ On slicc-kernel, with the host module:
 - local git operations gh performs itself (`git rev-parse`, reading remotes)
   when `git` is `@ai-ecoverse/wasm-git`. The process stdin is inherited by
   that git, so an interactive shell is not read to EOF before git starts
+- script extensions: `gh extension install`, `list` and `upgrade`, and running
+  them. An extension gets gh's token (`GH_TOKEN` and the like), so install only
+  extensions you trust
 
 ## What does not work
 

@@ -55,3 +55,7 @@ jq is built with Emscripten 6.0.9 and its libc, as curl, git and cmake are. The 
 | `libc.mjs` | `musl-qsort: FAIL bin/jq.wasm: … musl current qsort 0 time(s), want 1` |
 
 `dates.mjs` is coverage for the new libc: 1.8.2-6 passes it too. `scripts/test/jq-build.test.mjs` fails on main, where `build.sh` uses emsdk 4.0.23.
+
+## 1.8.2-8: the time zone and its name (homescoop#3008; 2026-12-24)
+
+`strftime("%Z")` and `strflocaltime("%Z")` fail on the published 1.8.2-7 with `unknown system failure`, because Emscripten's `timegm()` and `localtime()` leave the zone's name empty. They also ignore `TZ`. The `cert` job runs `dates.mjs` there, which stops at `shtest: strftime names its zone`. 1.8.2-8 links `shims/slicc/em6/slicc_tz.c` and `slicc_timegm.c`.

@@ -1,23 +1,68 @@
 {
   "harness": "slicc-kernel",
   "users": "enforce",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.221.0",
   "needs": [
     "@ai-ecoverse/wasm-bash",
     "@ai-ecoverse/wasm-coreutils"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasm-bash@5.3.0-8",
-    "@ai-ecoverse/wasm-coreutils@9.12.0-3"
+    "@ai-ecoverse/wasm-bash@5.3.0-29",
+    "@ai-ecoverse/wasm-coreutils@9.12.0-19"
+  ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.132.1",
+      "why": "the cert kernel up to 8.7.1-8: nano needs nothing newer",
+      "specs": [
+        "checklist.mjs",
+        "locking.mjs",
+        "history-dir.mjs"
+      ]
+    }
   ],
   "checklist": [
-    "nano --version: GNU nano 8.7.1, --enable-utf8",
-    "nano --help: usage line and option table",
-    "not a tty: 'Standard input is not a terminal', rc 1, no file created",
-    "pty, new file: type two lines, ^O + Enter ('Write to File: new.txt', '[ Wrote 2 lines ]'), ^X exits 0; bytes compared",
-    "pty, existing file: '[ Read 2 lines ]', ^E + UTF-8 text, ^O + Enter, ^X; bytes compared",
-    "pty, modified buffer: ^X asks 'Save modified buffer?', n discards, file unchanged",
-    "cert/locking.mjs (8.7.1-6, homescoop#866): as an added user ed, nano -G f.txt on a pty shows no \"Couldn't determine my identity for lock file\"; while it's open /home/ed/.f.txt.swp exists and holds 'ed' at nano's user-name offset 28; after ^X it's gone (build.sh links homescoop_slicc_wrap_pwd, so getpwuid is the slicc passwd shim's). 8.7.1-5: the identity message, no lock file (NEGATIVE.md)",
-    "cert/locking.mjs (8.7.1-8, homescoop#1451): while ed has f.txt open with -G, a second nano -G f.txt shows \"being edited by ed (with nano 8.7.1, PID …)\"; ^R ~ed/f.txt in a new g.txt inserts f.txt (the ~user expansion goes through the getpwent wrap) and the saved bytes are compared. 8.7.1-5: neither (NEGATIVE.md)"
+    "cert/checklist.mjs, as root and as cone: nano --version is GNU nano 9.4 with --enable-utf8; --help has the usage line and the option table; without a terminal: \"Standard output is not a terminal\", rc 1, no file created",
+    "cert/checklist.mjs, on a pty: a new file (two lines, ^O + Enter, \"[ Wrote 2 lines ]\", ^X exits 0), an existing file edited with UTF-8 text, and a modified buffer that ^X and n discard; the bytes are compared",
+    "cert/locking.mjs (homescoop#866, #1451), as ed and as root: while nano -G f.txt is open, .f.txt.swp exists and names the user at offset 28; a second nano -G f.txt says \"being edited by <user> (with nano 9.4, PID …)\"; the lock goes on ^X; ^R ~<user>/f.txt inserts the file",
+    "cert/history-dir.mjs (CVE-2026-6842, fixed in 9.0), as root and as cone: ~/.local, ~/.local/share and ~/.local/share/nano are 700 and the history files 600 when nano makes them, and the next nano remembers the search",
+    "cert/percent-names.mjs (CVE-2026-6390 and CVE-2026-6843, fixed in 9.0), as root and as cone: messages show a file or directory name with a % in it as it is, also after a switch to that buffer",
+    "cert/programs.mjs, as root and as cone: Execute, a pipe, the formatter and the linter say \"Could not fork: Function not implemented\"; nano goes on, the text is unchanged and can be saved, and no files are left behind",
+    "cert/version9.mjs, as root and as cone: M-> and M-< scroll the view sideways, all lines scroll with the cursor (only its own with --solosidescroll), M-. and M-, switch buffers, a lone carriage return is shown as ^M, nano refuses to start when its output is not a terminal, and with \"set modernbindings\" in ~/.nanorc ^S saves and ^Q quits",
+    "cert/libc.mjs (9.4.0-2): the installed nano.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); nano -l on 3,000 lines with UTF-8: the word count, go to a line, a search with a regular expression, cut and save; the file browser sorts 30 files"
+  ],
+  "negatives": [
+    {
+      "version": "9.4.0-1",
+      "specs": [
+        "libc.mjs"
+      ],
+      "expect": "/musl-qsort: FAIL bin\\/nano\\.wasm: .*current qsort 0 time/",
+      "why": "9.4.0-2 is built with a current Emscripten and libc"
+    },
+    {
+      "version": "8.7.1-8",
+      "specs": [
+        "history-dir.mjs"
+      ],
+      "expect": "root: what nano makes for its history is only for the user",
+      "why": "fixed in nano 9.0 (CVE-2026-6842)"
+    },
+    {
+      "version": "8.7.1-8",
+      "specs": [
+        "percent-names.mjs"
+      ],
+      "expect": "root: nano shows a name with a % in it as it is, at the start and after a switch to that buffer",
+      "why": "fixed in nano 9.0 (CVE-2026-6390, CVE-2026-6843)"
+    },
+    {
+      "version": "8.7.1-8",
+      "specs": [
+        "version9.mjs"
+      ],
+      "expect": "root: M-> scrolls the view to the right",
+      "why": "nano 8 uses M-> for the next buffer"
+    }
   ]
 }

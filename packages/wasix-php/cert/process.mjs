@@ -66,6 +66,23 @@ if ($pid === 0) { pcntl_exec("/bin/sh", ["-c", "echo execd; exit 9"]); exit(99);
 pcntl_waitpid($pid, $st); echo "status ", pcntl_wexitstatus($st), "\\n";
 `), "execd\nstatus 9\n");
 
+  const show = 'echo "[$PHP_CERT_CHANGE] [$PHP_CERT_NEW] [${PHP_CERT_GONE-unset}] [$PHP_CERT_KEEP]"';
+  const change = 'putenv("PHP_CERT_CHANGE=changed"); putenv("PHP_CERT_NEW=a = b"); putenv("PHP_CERT_GONE");';
+  const env = { PHP_CERT_CHANGE: 'old', PHP_CERT_GONE: 'secret', PHP_CERT_KEEP: 'kept' };
+  for (const [name, code, want] of [
+    ['pcntl_exec, nothing changed', `pcntl_exec("/bin/sh", ["-c", '${show}']);`, '[old] [] [secret] [kept]\n'],
+    ['pcntl_exec', `${change} pcntl_exec("/bin/sh", ["-c", '${show}']);`, '[changed] [a = b] [unset] [kept]\n'],
+    ['pcntl_exec after pcntl_fork', `${change} $pid = pcntl_fork(); if ($pid === 0) { pcntl_exec("/bin/sh", ["-c", '${show}']); exit(99); } pcntl_waitpid($pid, $st);`, '[changed] [a = b] [unset] [kept]\n'],
+    ['pcntl_exec with getenv()', `${change} pcntl_exec("/bin/sh", ["-c", '${show}'], getenv());`, '[changed] [a = b] [unset] [kept]\n'],
+    ['pcntl_exec with its own environment', `${change} pcntl_exec("/bin/sh", ["-c", '${show}'], ["PHP_CERT_NEW" => "given"]);`, '[] [given] [unset] []\n'],
+    ['shell_exec', `${change} echo shell_exec('${show}');`, '[changed] [a = b] [unset] [kept]\n'],
+    ['proc_open', `${change} $p = proc_open(["/bin/sh", "-c", '${show}'], [], $pipes); proc_close($p);`, '[changed] [a = b] [unset] [kept]\n'],
+  ]) {
+    const r = await ctx.run(['php', '-r', code], { cwd: '/tmp', env });
+    assert.equal(r.status, 0, `${name}: rc ${r.status}\n${r.stdout}\n${r.stderr}`);
+    assert.equal(r.stdout, want, `${name}: the new program's environment`);
+  }
+
   // Signals: async handlers, dispatch, SIGALRM, SIGCHLD, a killed child, ignore.
   assert.equal(await phpOk(ctx, `<?php
 pcntl_async_signals(true);

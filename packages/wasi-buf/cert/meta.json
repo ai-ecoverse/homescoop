@@ -27,13 +27,15 @@
     "an unreachable registry (buf.build/…) → rc 1 'the server hosted at that remote is unavailable'; a git input without git → 'exec: \"git\": executable file not found in $PATH'; beta registry plugin push → 'buf on wasip1 cannot reach a Docker engine'",
     "buf format --stdin-filepath formats stdin and leaves the file alone; generate with types writes only the file that defines the type, not the ones it refers to; two inputs of one buf.gen.yaml that name the same HTTP image fetch it once (inputs.mjs)",
     "a file in edition 2026 (editions.mjs, homescoop#2891): buf build gives an image with EDITION_2026 and the field's IMPLICIT presence, lint and format -d --exit-code pass, and generate hands the file to a local plugin (a shell script that says it takes editions 2023 to 2026) as edition 2026 and writes the plugin's file",
+    "modules.mjs: buf.wasm links golang.org/x/net v0.64.0 or newer, and THIRD-PARTY-NOTICES.md names every module the wasm records, at the same version",
     "test/e2e/buf.test.mjs (Node entry, slicc-kernel 1.30.0): convert, config init, a git input over smart HTTP through wasm-git, and the commands without the host module"
   ],
   "patches": {
     "0001-wasip1-unix-build-tags.patch": "the build: buf compiles for GOOS=wasip1 at all (every case runs buf.wasm)",
     "0002-diff-without-exec-on-wasip1.patch": "format -d prints the unified diff in-process (NEGATIVE.md: without 0002, format -d runs `diff -u`, which seven doesn't have)",
     "0003-no-docker-engine-on-wasip1.patch": "beta registry plugin push fails with 'buf on wasip1 cannot reach a Docker engine' (without 0003 the moby client doesn't compile for wasip1)",
-    "0005-host-module-on-wasip1.patch": "generate starts the plugins, ls-files/breaking read the image over HTTP, the registry error (NEGATIVE.md: without 0005, generate and the HTTP input fail with ENOSYS)"
+    "0005-host-module-on-wasip1.patch": "generate starts the plugins, ls-files/breaking read the image over HTTP, the registry error (NEGATIVE.md: without 0005, generate and the HTTP input fail with ENOSYS)",
+    "0006-golang-x-net-v0.64.0.patch": "modules.mjs: buf.wasm links golang.org/x/net v0.64.0 (NEGATIVE.md: 1.76.0-2, without 0006, links v0.63.0)"
   },
   "negatives": [
     {
@@ -51,6 +53,14 @@
       ],
       "expect": "unrecognized `edition` declaration value",
       "why": "buf knows edition 2026 since 1.76.0"
+    },
+    {
+      "version": "1.76.0-2",
+      "specs": [
+        "modules.mjs"
+      ],
+      "expect": "buf.wasm links golang.org/x/net v0.63.0, older than v0.64.0",
+      "why": "upstream's go.mod holds golang.org/x/net at v0.63.0, before the fix of CVE-2026-97044"
     }
   ]
 }

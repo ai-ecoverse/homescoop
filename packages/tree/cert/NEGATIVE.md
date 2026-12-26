@@ -53,3 +53,7 @@ The rows are new, but tree's code hasn't changed since 2.3.2-1. `links.mjs` pass
 ## 2.3.2-8: a current Emscripten and libc (2026-12-23)
 
 tree is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 2.3.2-7, which fails with `musl-qsort: FAIL bin/tree.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
+
+## 2.3.2-9: dates follow TZ (homescoop#3117; 2026-12-24)
+
+`tree -D` and `--timefmt` show dates in TZ, through `shims/slicc/em6/slicc_tz.c`. The published 2.3.2-8 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.

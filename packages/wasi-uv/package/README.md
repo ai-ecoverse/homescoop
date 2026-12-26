@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-uv`
 
-[Astral's uv](https://github.com/astral-sh/uv) 0.13 as a WASI command for
+[Astral's uv](https://github.com/astral-sh/uv) 0.14 as a WASI command for
 [slicc](https://github.com/ai-ecoverse/slicc)'s kernel, running against
 [`@ai-ecoverse/wasix-python`](https://www.npmjs.com/package/@ai-ecoverse/wasix-python).
 It replaces [`@ai-ecoverse/wasix-uv-shim`](https://www.npmjs.com/package/@ai-ecoverse/wasix-uv-shim)
@@ -13,7 +13,7 @@ It runs on the Python 3.15 series, the one seven's catalog and the
 older Python (homescoop#2431).
 
 It needs slicc-kernel 1.195.29 or later, the floor of the
-`@ai-ecoverse/wasix-python` 3.15.3-9 it depends on: `engines.slicc-kernel`
+`@ai-ecoverse/wasix-python` 3.15.3-10 it depends on: `engines.slicc-kernel`
 says so since 0.13.12-1. 0.13.10-2 still declared 1.104.1, uv's own floor,
 so on a kernel between the two it claimed support its Python doesn't
 (homescoop#2440, homescoop#2441).
@@ -83,7 +83,7 @@ Limits in seven:
 `uvx` (since 0.13.1-4, homescoop#771) is the same `uv.wasm` with `tool uvx`
 in front, as upstream's `uvx` binary does: `uvx <command>` and
 `uvx --from <package> <command>` run a package's command in a cached tool
-environment, and `uvx --version` prints `uvx 0.13.16`. Only tools that are
+environment, and `uvx --version` prints `uvx 0.14.0`. Only tools that are
 pure Python (or have a `wasi_0_0_0_wasm32` build) run: ruff, for example,
 ships native wheels and a Rust sdist only, so `uvx ruff` can't install it
 (homescoop#1486).

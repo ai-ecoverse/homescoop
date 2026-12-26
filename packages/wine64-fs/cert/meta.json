@@ -1,6 +1,6 @@
 {
   "harness": "host-node",
-  "host": "node packages/wine64-fs/cert/check.mjs --tarball <package.tgz | npm spec>: unpacks the tarball, checks slicc.layer against the image, then boots slicc-debian's pinned image with unkernel's SDK under Node with the layer as its second disk, installs box64 from slicc-box64's pinned .debs with dpkg (so no unpublished tarball is needed), mounts the layer and runs Wine with box64 as the user. A layer has no commands of its own.",
+  "host": "node packages/wine64-fs/cert/check.mjs --tarball <package.tgz | npm spec>: unpacks the tarball, checks slicc.layer against the image, then boots slicc-debian's pinned image with unkernel's SDK under Node with the layer as its second disk, unpacks box64 and its x86-64 libraries from slicc-box64's pinned .debs (so no unpublished tarball is needed), mounts the layer and runs Wine with box64 as the user. A layer has no commands of its own.",
   "checklist": [
     "slicc.layer is { id: wine64, image: layer/wine64.erofs, format: erofs, rootfs: debian, requires: [box64], size, sha256, unpacked, binds: {} }; size and sha256 are the image's; the image is erofs with 4 KiB blocks (check.mjs)",
     "the layer mounts read-only; bin/wine and lib/wine/x86_64-windows/cmd.exe are there, and lib/wine has only x86_64-unix and x86_64-windows (check.mjs)",

@@ -40,8 +40,8 @@ but no CLI flags for them, so these flags exit 1 (`unknown flag: -b`).
 
 ## Build
 
-`html2markdown.wasm` is html-to-markdown `2.5.2` (tag `v2.5.2`, commit
-`290df46`), `./cli/html2markdown` built by homescoop with Go 1.27.5,
+`html2markdown.wasm` is html-to-markdown `2.5.3` (tag `v2.5.3`, commit
+`9bb19d5`), `./cli/html2markdown` built by homescoop with Go 1.27.5,
 `GOOS=wasip1 GOARCH=wasm`, from vendored modules (go.sum checked), with the
 version, commit and date upstream's release build sets. It needs no
 slicc-kernel imports beyond WASI preview1. The build is reproducible.

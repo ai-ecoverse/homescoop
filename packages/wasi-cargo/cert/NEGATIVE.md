@@ -67,3 +67,22 @@ This is a cert-only change, and the published 0.99.0-6 is certified as it is.
 - **With which rustc:** 0.99.0-6 with wasi-rustc 1.98.1-10 builds `--target-dir /name` into the working directory; with 1.98.1-11 that build fails, because only rustc looks in `/`. This version builds into `/name` with either. A project in `/src` needs wasi-rustc 1.98.1-11.
 - **The kernel floor:** `>=1.195.3`, the package's first. `bin/cargo` starts cargo.wasm by its path in `node_modules`, and kernels before 1.95.0 don't apply `"preopenRoot"` to that: there, 0.99.0-7 can't open `/root/.cargo/.package-cache` and no build starts.
 - **New for users:** cargo finds a `/Cargo.toml`, as on Linux. Its workspace search looks there from every project without a `[workspace]` table, so one that a user may not read stops cargo in that user's projects.
+
+## 0.101.0-1: Cargo 0.101 from Rust 1.100.1 (2026-12-24)
+
+- **No new negative:** the published 0.99.0-7 passes every spec of this version except the two that name a version or a place: `build.mjs` (`cargo --version`) and `grow.mjs`. Cargo 1.100 keeps a build script's output in `build/<package>/<hash>/run/stdout`, 0.99 in `build/<package>-<hash>/output`.
+- **Working directory:** cargo's std no longer takes it from `PWD` unchecked; wasi-rustc's old patch 0013 is gone here too. `root-names.mjs` and `users.mjs` pass without it, and 356 names each for manifests and config files read the same as with 0.99.0-7.
+
+## 0.101.0-3: newer C libraries and crates (2026-12-24)
+
+- **What changes:** libgit2 1.9.6 to 1.9.8, SQLite 3.53.2 to 3.55.0 with wasm-sqlite3's `fts5-cve-fixes.patch`, zlib 1.3.2 to 1.4, serde_json 1.0.150 to 1.0.157, url 2.5.8 to 2.5.9 with form_urlencoded 1.2.3. No change in cargo's own code.
+- **Negative:** 0.101.0-1 fails `cert/libraries.mjs` at `cargo -vV`, which names libgit2 1.9.6. The other rows pass there: they show that normal use still works.
+- **LICENSE:** it said that no C zlib is linked. libgit2 brings it in, in every version so far; the text and its notice are there now.
+
+## 0.101.0-3: cargo reads git repositories, and cargo package works (homescoop#3227, 2026-12-24)
+
+- **What was wrong, in every version so far:** gix maps the files of a git repository into memory, and memmap2 answers "unsupported" on WASI. So a build failed inside a repository if `build.rs` printed no `rerun-if-changed`, and `cargo package` failed there too. Outside a repository `cargo package` crashed as well: the tar crate has no file headers for wasm.
+- **The change:** `patches/memmap2.patch` reads the file for the one kind of map gix uses, private and read-only; every other kind stays unsupported. gix has no switch for reading, except for packed-refs. `patches/tar.patch` fills the headers as on Windows: 0755 for folders, 0644 for files. `cargo fix` says why it can't work.
+- **Executable files (homescoop#3235):** WASI says no file is executable, so a file that git has as 100755 looked changed, and `cargo package` stopped. cargo now sets `core.fileMode` to false for its check, in submodules too.
+- **Memory:** a pack is read whole. `cargo package --list` in a repository with a 300 MB pack took 0.5 s on the Node kernel.
+- **Negative:** 0.101.0-1 fails `cert/git.mjs` at the first build.

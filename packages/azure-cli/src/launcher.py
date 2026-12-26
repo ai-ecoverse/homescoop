@@ -174,10 +174,7 @@ def resolve(start, name):
         d = parent
 
 
-def in_range(version, spec):
-    """A py-* package's wasix-python range, ">=X.Y.Z-N <X.Y.Z+1" (homescoop#702)."""
-    if not isinstance(spec, str) or not isinstance(version, str) or not spec.startswith(">="):
-        return False
+def in_patch_line(version, spec):
     low, _, high = spec[2:].partition(" <")
     try:
         base, _, n = low.partition("-")
@@ -188,6 +185,14 @@ def in_range(version, spec):
         return not vn or int(vn) >= int(n)
     except ValueError:
         return False
+
+
+def in_range(version, spec):
+    """A py-* package's wasix-python range: patch lines, ">=X.Y.Z-N <X.Y.Z+1", joined by " || "."""
+    if not isinstance(spec, str) or not isinstance(version, str):
+        return False
+    lines = spec.split(" || ")
+    return all(line.startswith(">=") for line in lines) and any(in_patch_line(version, line) for line in lines)
 
 
 def own_packages():

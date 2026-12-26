@@ -1,4 +1,54 @@
 {
+  "versions": [
+    {
+      "name": "form_urlencoded",
+      "from": "1.2.2",
+      "version": "1.2.3",
+      "checksum": "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e"
+    },
+    {
+      "name": "serde_json",
+      "from": "1.0.154",
+      "version": "1.0.157",
+      "checksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc"
+    },
+    {
+      "name": "url",
+      "from": "2.5.8",
+      "version": "2.5.9",
+      "checksum": "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a"
+    },
+    {
+      "name": "zstd",
+      "from": "0.13.3",
+      "version": "0.13.4",
+      "checksum": "cdb02c3132d251ab1606e9fc913a7da6c6ed08cc263df15edf082e1dc497d157"
+    },
+    {
+      "name": "zstd",
+      "from": "0.14.0",
+      "version": "0.14.3",
+      "checksum": "db3ae9bf90af6e40197bef767eeefc46ad6397420fe873830bd85e5fbbfb3c70"
+    },
+    {
+      "name": "zstd-safe",
+      "from": "7.2.4",
+      "version": "7.4.0",
+      "checksum": "1c8ea04668f5de8d8d51051714ba560c9536519cadcdb8829bba4fe2ad159b03"
+    },
+    {
+      "name": "zstd-safe",
+      "from": "8.0.0",
+      "version": "8.2.0",
+      "checksum": "ded520f16b29e1a9b771c722221b2b0a0398c2316d9bb3c42b458a5414d7434b"
+    },
+    {
+      "name": "zstd-sys",
+      "from": "2.1.0+zstd.1.5.7",
+      "version": "2.2.0+zstd.1.6.0",
+      "checksum": "c3f4089cda6dda4dc43c43dd9f8964140064fd2f752f3da46c3a483c3c175160"
+    }
+  ],
   "dependencies": {
     "hyper-util": ["wasix-net"],
     "indicatif": ["web-time"],

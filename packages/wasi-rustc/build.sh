@@ -85,6 +85,12 @@ test -d dist/lib/rustlib/wasm32-wasip1
 rm -rf "$DEST/bin" "$DEST/lib"
 mkdir -p "$DEST/bin" "$DEST/lib/rustlib"
 cp -R dist/lib/rustlib/wasm32-wasip1 "$DEST/lib/rustlib/"
+PROGRAM_LIBC="$DEST/lib/rustlib/wasm32-wasip1/lib/self-contained/libc.a"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$WASI_SDK_PATH" wasm32-wasip1 \
+  "$PROGRAM_LIBC" "wasi-sdk-${HOMESCOOP_WASI_SDK_VERSION%%.*}" "$PKG_WORK/wasi-rustc-program-libc" --for-programs
+node --no-warnings "$ROOT/scripts/wasi-libc-paths-check.mjs" "$WASI_SDK_PATH" "$PROGRAM_LIBC" \
+  "$PKG_WORK/wasi-rustc-program-libc" "wasi-sdk-${HOMESCOOP_WASI_SDK_VERSION%%.*}"
+cp "$PKG_WORK/wasi-rustc-program-libc/libc.a" "$PROGRAM_LIBC"
 python3 "$ROOT/scripts/split-name-section.py" "$rustc_wasm" "$DEST/bin/rustc.wasm" "$PKG_WORK/rustc.wasm.names" --strip-debug
 cp "$HOMESCOOP_PKG/rustc-driver.sh" "$DEST/bin/rustc"
 chmod 755 "$DEST/bin/rustc" "$DEST/bin/rustc.wasm"
@@ -102,7 +108,7 @@ homescoop_notice "wasi-libc and libc++/libc++abi from wasi-sdk 34 (rustc.wasm's 
   "$WASI_LIBC/LICENSE-MIT" 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3 \
   "$WASI_LIBC/libc-top-half/musl/COPYRIGHT" b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b \
   "$WASI_LIBC/libc-bottom-half/cloudlibc/LICENSE" c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0
-homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0; in rustc.wasm)" "$HOMESCOOP_ROOT/LICENSE" -
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0; in rustc.wasm and in the libc that compiled programs link)" "$HOMESCOOP_ROOT/LICENSE" -
 if find "$DEST" -type l | grep -q .; then
   echo "homescoop: symlinks in the package" >&2
   exit 1

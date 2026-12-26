@@ -98,3 +98,7 @@ gawk is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-
 ## 5.4.2-2: an empty FS with --traditional (homescoop#2815; 2026-12-23)
 
 `cert/traditional.mjs` on the published 5.4.1-7: **FAIL**, `an empty FS with --traditional: '1 \n'` instead of `3 b\n`, because 5.4.1 ignores an empty `FS` in traditional mode. The `cert` job runs this row (`negatives` in `cert/meta.json`).
+
+## 5.4.2-3: strftime() and mktime() follow TZ (homescoop#3117; 2026-12-24)
+
+The published 5.4.2-2 uses Emscripten's `localtime()` and `mktime()`, which ignore `TZ` and take the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone. 5.4.2-3 links `shims/slicc/em6/slicc_tz.c`.

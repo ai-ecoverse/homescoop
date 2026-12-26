@@ -59,13 +59,13 @@ about:
     the release tag, resolved by src/lock.py into wheels.lock (uv, Linux,
     CPython 3.15, nothing newer than the release). The native packages come
     from homescoop's npm packages instead, which package/package.json pins
-    exactly: @ai-ecoverse/py-cryptography 50.0.2-1, py-pynacl 1.6.2-1,
-    py-bcrypt 5.0.0-1, py-pyopenssl 26.4.0-1, py-cffi 2.1.1-2 and
+    exactly: @ai-ecoverse/py-cryptography 50.0.2-2, py-pynacl 1.6.2-3,
+    py-bcrypt 5.1.0-2, py-pyopenssl 26.5.1-1, py-cffi 2.1.1-4 and
     py-pycparser 3.12.0-1. The lock records each as a "homescoop" line, with
     its npm pin and upstream's own pin (cryptography 50.0.2, bcrypt 3.2.0,
     pyOpenSSL 26.4.0, cffi 2.0.0, PyNaCl 1.6.2), and fetches nothing from PyPI
     for them; uv resolves the closure with their versions as requirements, so
-    every declared range holds them. bin/az (src/launcher.py) puts exactly
+    every declared range holds them (msal 1.39.0 takes no cryptography 51). bin/az (src/launcher.py) puts exactly
     those py-* packages on sys.path, found from its own directory as Node
     would and checked against the pins, and no other site-packages. paramiko,
     fabric, invoke, scp and sshtunnel, which import them at module level, are
@@ -76,3 +76,5 @@ about:
     __pycache__ (version neutral), then trimmed with upstream's own
     scripts/trim_sdk.py. bin/az is a Python launcher in place of upstream's
     shell one.
+    py-cryptography stays below 51 while msal requires it; look again at each
+    azure-cli release and at OpenSSL 3.5.11 on 26 January 2027.
