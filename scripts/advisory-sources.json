@@ -978,6 +978,14 @@
       "url": "https://sourceware.org/git/?p=binutils-gdb.git;a=blob_plain;f=binutils/NEWS",
       "heading": "^Changes in (\\d+\\.\\d+(?:\\.\\d+)?):"
     },
+    "CPAN": {
+      "url": "https://fastapi.metacpan.org/source/ANDK/CPAN-{version}/Changes",
+      "heading": "^\\s*\\* release (\\d+\\.\\d+)$"
+    },
+    "CPAN::Meta::YAML": {
+      "url": "https://raw.githubusercontent.com/Perl-Toolchain-Gang/CPAN-Meta-YAML/master/Changes",
+      "heading": "^(\\d+\\.\\d+)\\s"
+    },
     "curl": {
       "affected": "https://curl.se/docs/vuln-{version}.html"
     },
@@ -996,6 +1004,10 @@
       "url": "https://raw.githubusercontent.com/facebook/zstd/dev/CHANGELOG",
       "heading": "^[vV](\\d+\\.\\d+\\.\\d+)\\b",
       "only": "^(?!1\\.4\\.10$)"
+    },
+    "File::Path": {
+      "url": "https://raw.githubusercontent.com/jkeenan/File-Path/master/Changes",
+      "heading": "^(\\d+\\.\\d+)\\s"
     },
     "freetype": {
       "url": "https://raw.githubusercontent.com/freetype/freetype/master/docs/CHANGES",
@@ -1022,6 +1034,10 @@
       "url": "https://raw.githubusercontent.com/coreutils/coreutils/master/NEWS",
       "heading": "^\\* Noteworthy changes in release (\\d+\\.\\d+)"
     },
+    "JSON::PP": {
+      "url": "https://raw.githubusercontent.com/makamaka/JSON-PP/master/Changes",
+      "heading": "^(\\d+\\.\\d+)\\s"
+    },
     "libgcrypt": {
       "url": "https://raw.githubusercontent.com/gpg/libgcrypt/master/NEWS",
       "heading": "^Noteworthy changes in version (\\d+\\.\\d+\\.\\d+)"
@@ -1029,6 +1045,10 @@
     "madler/zlib": {
       "url": "https://raw.githubusercontent.com/madler/zlib/master/ChangeLog",
       "heading": "^Changes in (\\d+(?:\\.\\d+)+) \\("
+    },
+    "Module::Load": {
+      "url": "https://raw.githubusercontent.com/jib/module-load/master/CHANGES",
+      "heading": "^(\\d+\\.\\d+)\\s"
     },
     "nano": {
       "url": "https://www.nano-editor.org/news.php",
@@ -1038,6 +1058,10 @@
       "url": "https://invisible-island.net/ncurses/NEWS.html",
       "heading": ">\\d{8} (\\d+\\.\\d+) release for upload"
     },
+    "Net::FTP": {
+      "url": "https://raw.githubusercontent.com/steve-m-hay/perl-libnet/master/Changes",
+      "heading": "^(\\d+\\.\\d+)\\s"
+    },
     "openssh": {
       "url": "https://www.openssh.com/releasenotes.html",
       "heading": "OpenSSH (\\d+\\.\\d+(?:p\\d+)?)</a> \\("
@@ -1045,6 +1069,10 @@
     "php/php-src": {
       "url": "https://www.php.net/ChangeLog-8.php",
       "heading": "<h3>Version (\\d+\\.\\d+\\.\\d+)</h3>"
+    },
+    "Pod::Text": {
+      "url": "https://raw.githubusercontent.com/rra/podlators/main/Changes",
+      "heading": "^(v\\d+\\.\\d+\\.\\d+) - "
     },
     "python-dateutil": {
       "url": "https://raw.githubusercontent.com/dateutil/dateutil/master/NEWS",
@@ -1250,6 +1278,9 @@
     "wasix-perl": {
       "cpan": "https://cpan-security.github.io/cpansa-feed/cpansa.json",
       "least": 20,
+      "none": {
+        "modules that perl brings": "security fixes without a CVE number, in a newer release of a module that the recipe doesn't pin"
+      },
       "skip": [
         "perl"
       ],
@@ -1278,7 +1309,7 @@
           "tags": "https://github.com/libarchive/libarchive"
         },
         "facebook/zstd": {
-          "version": "\\0(1\\.[5-9]\\.\\d+)\\0",
+          "version": "\\0(1\\.[5-8]\\.\\d+)\\0",
           "tags": "https://github.com/facebook/zstd"
         },
         "tukaani-project/xz": {
@@ -1297,7 +1328,7 @@
           "tag": "^bzip2-(\\d+\\.\\d+\\.\\d+)$"
         },
         "libexpat/libexpat": {
-          "source": "https://raw.githubusercontent.com/Kitware/CMake/v{version}/Utilities/cmexpat/lib/expat.h",
+          "source": "https://raw.githubusercontent.com/Kitware/CMake/{commit}/Utilities/cmexpat/lib/expat.h",
           "pattern": "define XML_MAJOR_VERSION\\s+(\\d+).*?define XML_MINOR_VERSION\\s+(\\d+).*?define XML_MICRO_VERSION\\s+(\\d+)",
           "tags": "https://github.com/libexpat/libexpat",
           "tag": "^R_(\\d+)_(\\d+)_(\\d+)$"
