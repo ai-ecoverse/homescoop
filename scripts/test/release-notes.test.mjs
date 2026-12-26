@@ -66,7 +66,7 @@ test('vim has no release notes, so its commits are read, each for itself', async
 });
 
 test('a release counts as a security release only when it says so of itself', () => {
-  for (const yes of ['This is a security release.', 'This release consists of fixes to multiple security vulnerabilities because', 'It also carries several security fixes, including one', '* Security fixes by @someone', 'Fixes a security issue in the parser']) assert.ok(saysSecurity(yes), yes);
+  for (const yes of ['This is a security release.', 'This release consists of fixes to multiple security vulnerabilities because', 'It also carries several security fixes, including one', '* Security fixes by @someone', 'Fixes a security issue in the parser', 'Refuse such addresses.  [CPANSec]']) assert.ok(saysSecurity(yes), yes);
   for (const no of ['pnpm audit reports security advisories', 'and thus did not pose a security risk', 'This is not a security release', "improves uv's default security posture", 'v1 will keep receiving bug fixes and security patches', 'zlib was upgraded, which fixes multiple bugs and security issues', 'Reword security guarantees']) assert.ok(!saysSecurity(no), no);
 });
 
@@ -103,4 +103,11 @@ test('the audit lists what the notes name under the known vulnerabilities, unles
   assert.deepEqual([clean.security, clean.stale], [[], []]);
   assert.deepEqual((await run(async () => ({ found: [], problem: 'no release notes for 1.2.0' }))).unchecked, [{ name: 'a (a)', problem: 'not checked: no release notes for 1.2.0' }]);
   assert.deepEqual((await run(async () => { throw new Error('x answered 503'); })).unchecked, [{ name: 'a (a)', problem: 'not checked: its release notes: x answered 503' }]);
+});
+
+test('Perl modules: libnet names its security fixes only with [CPANSec]', async () => {
+  const page = 'Revision history\n\n3.20 Development\n\n3.19 2026-12-24\n\n    - Refuse such addresses.  [CPANSec]\n\n3.18 2026-12-12\n\n    - Validate the peer.  [CVE-2026-140091]\n';
+  const notes = reader({ 'https://raw.githubusercontent.com/steve-m-hay/perl-libnet/': page });
+  assert.deepEqual(await notes({ dep: 'Net::FTP', version: '3.18' }, ['3.19']), { found: [], silent: ['3.19'] });
+  assert.deepEqual(ids(await notes({ dep: 'Net::FTP', version: '3.17' }, ['3.18'])), ['CVE-2026-140091 3.18']);
 });
