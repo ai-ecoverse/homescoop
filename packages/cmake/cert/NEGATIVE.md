@@ -111,3 +111,7 @@ The `cert` job runs three specs on older releases (`negatives` in `meta.json`):
 - `cwd.mjs` on 4.5.1-1 and slicc-kernel 1.222.0: `cmake -P where.cmake` gives `Not a file: /where.cmake`. The kernel is what fails it: from 1.196.20 to 1.222.1 it ran a program's constructors before it entered the working directory, and cmake reads its working directory in one. The cert ran on 1.110.7 until now, so it did not show. It now runs on 1.222.2, which has the fix (slicc-kernel#2883).
 
 `test/c-project.mjs` is coverage. On slicc-kernel 1.196.19, 4.5.1-1 passes it as well.
+
+## 4.5.2-2: newer archive libraries, and zstd archives (2026-12-25)
+
+`archives.mjs` fails on the published 4.5.1-1 in 10 of 32 rows, which the `cert` job checks (`negatives` in `meta.json`): four name the older libarchive, liblzma, zstd and expat, and six show that it can't write a `tar.zst`, or XZ with `THREADS 2`. The other 22 rows, archives in ordinary use, pass there too.
