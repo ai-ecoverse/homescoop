@@ -4,8 +4,8 @@
 commands `pnpm` and `pn`, plus `npm`, `npx` and `i`. Older kernels can lose a sync filesystem answer under
 load, which makes pnpm hang or fail with os error 73.
 
-`bin/pnpm.wasm` is built by homescoop from pnpm's source (v12.30.1, commit
-`10cf4b1`) with pnpm's own `pnpm/wasm/build.mjs` (Rust nightly-2026-08-27,
+`bin/pnpm.wasm` is built by homescoop from pnpm's source (v12.31.0, commit
+`ba4752a`) with pnpm's own `pnpm/wasm/build.mjs` (Rust nightly-2026-08-27,
 WASI SDK 34, WABT 1.0.42) and a few patches for SLICC, so it is not
 byte-identical to `@pnpm/wasm` (MIT; see `LICENSE` and
 `THIRD-PARTY-NOTICES.md`, see Notices). It imports three host modules besides
@@ -60,8 +60,9 @@ pnpm goes on with the store, the lockfiles, `node_modules` and the global
 packages the older version wrote. Only its copy of the registry's metadata
 starts anew, so `pnpm install --offline` can fail with
 `ERR_PNPM_NO_OFFLINE_META` until pnpm has been online once. Without a network,
-`pnpm install --offline --frozen-lockfile --trust-lockfile` works at once. The old copy stays in `~/.cache/pnpm/v11`; if you have resolved large
-projects, `pnpm store prune` deletes it.
+`pnpm install --offline --frozen-lockfile --trust-lockfile` works at once. The
+old copy stays in `~/.cache/pnpm/v11`; if you have resolved large projects,
+`pnpm store prune` deletes it.
 
 ## A trap's frames (12.9.1-10)
 
@@ -210,7 +211,11 @@ that run pnpm, so the commands agents type every day work:
 `pnpm run` (and so `npm run`, `npm test`, `npm start`) runs package scripts
 through the kernel's `sh` (`host/pnpm-host.mjs` answers pnpm's `shell.spawn`), and
 `pnpm exec` runs the project's commands;
-install-time lifecycle scripts stay off (`ignore-scripts=true`).
+install-time lifecycle scripts stay off (`ignore-scripts=true`). A script's own
+`pre` and `post` scripts still run with it. To skip those too, use
+`--ignore-scripts`, `pnpm_config_ignore_scripts=true` or `ignoreScripts: true`
+in `pnpm-workspace.yaml`. The same variable in capitals is what this package
+sets itself, so it doesn't skip them.
 
 pnpm skips releases less than a day old (`minimumReleaseAge`): an unpinned
 install takes the newest version that is older than that.

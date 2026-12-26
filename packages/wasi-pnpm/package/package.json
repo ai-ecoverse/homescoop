@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-pnpm",
-  "version": "12.30.1-1",
+  "version": "12.31.0-1",
   "description": "The pnpm package manager for SLICC, with npm, npx and i commands, to install and run JavaScript packages.",
   "license": "MIT",
   "repository": {
@@ -33,8 +33,8 @@
   },
   "homescoop": {
     "recipe": "wasi-pnpm",
-    "upstream": "12.30.1",
-    "source": "pnpm/pnpm@10cf4b1edaee08df8578e4fe84a60e9a42dfcd12",
+    "upstream": "12.31.0",
+    "source": "pnpm/pnpm@ba4752a02a0f2d7a7f28dc3faa09b410ba2706ad",
     "patches": [
       "0003-wasm-build-keep-linked-module.patch",
       "0005-wasi-fewer-mode-calls.patch",
@@ -46,7 +46,8 @@
       "0014-wasm-pin-of-another-pnpm-warns.patch",
       "0016-wasm-root-is-not-a-workspace.patch",
       "0017-install-trust-lockfile-flag-is-the-setting.patch",
-      "0018-wasm-lowercase-config-variable-wins.patch"
+      "0018-wasm-lowercase-config-variable-wins.patch",
+      "0019-wasm-preset-keeps-pre-and-post-scripts.patch"
     ]
   },
   "slicc": {
