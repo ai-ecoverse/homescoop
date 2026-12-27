@@ -11,6 +11,7 @@ inputs:
   - crates/wasix-ureq/**
   - crates/wasix-command/**
   - scripts/build-common.sh
+  - scripts/pin-added-crates.mjs
   - scripts/rust-wasm-refresh-alloc.rs
   - scripts/wasi-libc-paths.c
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
