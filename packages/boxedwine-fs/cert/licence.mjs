@@ -39,6 +39,8 @@ export default async function ({ read, assert }) {
   for (const where of ['db11d0fe6a169c457e23d007e20404643d067aa8', 'TinyCore15WineBase.zip', 'tinycorelinux.net/15.x/x86/tcz/src', 'cnc-ddraw', '0fa70a84992fb5bf638f05eaf889e0b465282d90']) {
     assert.ok(sources.includes(where), `SOURCES.md names ${where}`);
   }
+  for (const text of [licence, sources]) assert.match(text, /changed by homescoop on 27 December 2026/, 'both say what homescoop changed, and when');
+  assert.match(await read(`${PKG}/patches/homescoop/fix-exit-codes.py`), /wldap32\.dll\.so/, 'and patches/ has how');
   const manifest = JSON.parse(await read(`${PKG}/package.json`));
   assert.equal(manifest.slicc.boxedwine.zip, 'fs/TinyCore15Wine11.0-web.zip');
   assert.equal(manifest.slicc.boxedwine.filesystem, 48);

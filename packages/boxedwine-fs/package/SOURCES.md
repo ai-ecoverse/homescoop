@@ -3,8 +3,8 @@
 `fs/TinyCore15Wine11.0-web.zip` is
 <https://boxedwine.org/v2/48/TinyCore15Wine11.0-web.zip> (96,629,131 bytes,
 sha256 `be55b078d6937d4ad5d0fb45d152307121b193a6e51c43d7cab3ae26e001d64e`)
-with one change: `patches/homescoop/fix-exit-codes.py` turns off a destructor
-of OpenLDAP's libldap in Wine's `wldap32.dll`. boxedwine.org no longer has
+with one file changed by homescoop on 27 December 2026: in Wine's `wldap32.dll`,
+`patches/homescoop/fix-exit-codes.py` turns off a destructor of OpenLDAP's libldap. boxedwine.org no longer has
 revision 48; [our release](https://github.com/ai-ecoverse/homescoop/releases/tag/boxedwine-fs-48) has
 the unchanged zip. homescoop doesn't build it. Boxedwine's builder makes it, in
 [`tools/buildWine`](https://github.com/danoon2/Boxedwine/tree/0fa70a84992fb5bf638f05eaf889e0b465282d90/tools/buildWine)

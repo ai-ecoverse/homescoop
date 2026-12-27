@@ -1,7 +1,8 @@
 fs/TinyCore15Wine11.0-web.zip is Boxedwine's Wine 11.0 web filesystem, revision 48,
 as published at https://boxedwine.org/v2/48/TinyCore15Wine11.0-web.zip,
-with one change by homescoop: patches/homescoop/fix-exit-codes.py turns off a
-destructor in Wine's wldap32.dll.
+with one file changed by homescoop on 27 December 2026: in Wine's wldap32.dll
+(/opt/wine/lib/wine/i386-unix/wldap32.dll.so), patches/homescoop/fix-exit-codes.py
+turns off a destructor.
 It is an aggregate of separately licensed programs, each under its own licence:
 
 - Wine 11.0 (/opt/wine, and the prefix in /home/username/.wine):

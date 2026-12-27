@@ -82,8 +82,9 @@ cnc="$(fetch_text https://raw.githubusercontent.com/FunkyFr3sh/cnc-ddraw/v6.9.0.
   printf '%s\n' \
     "fs/$HOMESCOOP_TARBALL_NAME is Boxedwine's Wine 11.0 web filesystem, revision $VERSION," \
     "as published at $SRC_URL," \
-    "with one change by homescoop: patches/homescoop/fix-exit-codes.py turns off a" \
-    "destructor in Wine's wldap32.dll." \
+    "with one file changed by homescoop on 27 December 2026: in Wine's wldap32.dll" \
+    "(/opt/wine/lib/wine/i386-unix/wldap32.dll.so), patches/homescoop/fix-exit-codes.py" \
+    "turns off a destructor." \
     "It is an aggregate of separately licensed programs, each under its own licence:" \
     "" \
     "- Wine 11.0 (/opt/wine, and the prefix in /home/username/.wine):" \
