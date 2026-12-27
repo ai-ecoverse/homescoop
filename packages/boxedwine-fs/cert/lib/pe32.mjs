@@ -43,7 +43,7 @@ export function program({ code, socket = false, ldap = false }) {
   head.writeUInt16LE(0x10b, optional);
   const fields = { 4: body.length, 16: RVA, 20: RVA, 24: RVA, 28: BASE, 32: 0x1000, 36: RAW, 56: 0x2000, 60: RAW, 72: 0x100000, 76: 0x1000, 80: 0x100000, 84: 0x1000, 92: 16, 104: RVA + table, 108: 20 * (imports.length + 1) };
   for (const [offset, value] of Object.entries(fields)) head.writeUInt32LE(value, optional + Number(offset));
-  [[40, 4], [48, 4], [68, 3]].forEach(([offset, value]) => head.writeUInt16LE(value, optional + offset));
+  [[0x28, 4], [0x30, 4], [0x44, 3]].forEach(([offset, value]) => head.writeUInt16LE(value, optional + offset));
   const section = optional + 0xe0;
   head.write('.text', section, 'latin1');
   [body.length, RVA, body.length, RAW].forEach((value, n) => head.writeUInt32LE(value, section + 8 + 4 * n));
