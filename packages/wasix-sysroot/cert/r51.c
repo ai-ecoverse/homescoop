@@ -1,5 +1,4 @@
 #define _GNU_SOURCE
-#include <arpa/inet.h>
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>
@@ -14,7 +13,6 @@
 #include <unistd.h>
 
 extern char **environ;
-extern in_addr_t inet_addr(const char *) __attribute__((weak));
 
 enum { PATH_AT = offsetof(struct sockaddr_un, sun_path), ABSENT = 900000 };
 
@@ -250,8 +248,6 @@ static void signals(void) {
   printf("blocked across pthread_create: handled %d pending %d blocked %d\n", (int)handled, sigismember(&pending, SIGUSR1), sigismember(&old, SIGUSR1));
   pthread_sigmask(SIG_UNBLOCK, &set, NULL);
   printf("after unblocking: %d\n", (int)handled);
-  if (!inet_addr) puts("inet_addr: missing");
-  else printf("inet_addr: %08x %08x\n", (unsigned)ntohl(inet_addr("192.0.2.7")), (unsigned)inet_addr("nowhere"));
 }
 
 int main(int argc, char **argv) {

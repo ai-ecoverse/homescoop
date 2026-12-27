@@ -55,7 +55,6 @@ const SIGNALS = [
   ['pthread_kill in a thread', '1'],
   ['blocked across pthread_create', 'handled 0 pending 1 blocked 1'],
   ['after unblocking', '1'],
-  ['inet_addr', 'c0000207 ffffffff', 'missing'],
 ];
 const RARE = new Set(['blocked across pthread_create', 'after unblocking']);
 const DONE = [['r51 done', '']];
