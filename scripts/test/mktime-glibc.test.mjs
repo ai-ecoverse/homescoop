@@ -15,6 +15,7 @@ const DATA = '/usr/share/zoneinfo';
 const isRule = (zone) => !/[a-z]/.test(zone);
 const NEGATIVE = new Set(['Europe/Dublin', 'Africa/Casablanca']);
 const NO_FLAG = ['2011 12 29 23 59 59 0', '2011 12 29 23 59 59 1', '2011 12 31 00 00 00 0'].map((row) => `Pacific/Apia ${row}`);
+const zoneFile = ([zone]) => isRule(zone) || (existsSync(join(DATA, zone)) && (!NEGATIVE.has(zone) || /\nIST-1GMT0[^\n]*\n$/.test(readFileSync(join(DATA, 'Europe/Dublin'), 'latin1'))));
 const cc = spawnSync('cc', ['--version']).status === 0;
 const needs = { skip: !cc && 'no C compiler' };
 
@@ -72,13 +73,16 @@ async function within(t, run) {
 }
 
 test('the table is what glibc answers', { skip: !cc || process.platform !== 'linux' || !process.report.getReport().header.glibcVersionRuntime || !existsSync(DATA) ? 'no glibc with zone files' : false }, (t) =>
-  within(t, async (dir) => assert.deepEqual(differ(ROWS, await answers(dir, build(dir, 'glibc', []), ROWS)), [])));
+  within(t, async (dir) => {
+    const rows = ROWS.filter(zoneFile);
+    assert.deepEqual(differ(rows, await answers(dir, build(dir, 'glibc', []), rows)), []);
+  }));
 
 test('mktime with HOMESCOOP_MKTIME_GAP=2 answers as glibc, for a TZ rule and for a zone file', needs, (t) =>
   within(t, async (dir) => {
     const program = shim(dir, 'shim');
     const refused = ([, , , want]) => want.every((v) => v === -1);
-    const rows = ROWS.filter((row) => !refused(row) && (isRule(row[0]) || (existsSync(join(DATA, row[0])) && (process.platform === 'linux' || !NEGATIVE.has(row[0])))));
+    const rows = ROWS.filter((row) => !refused(row) && zoneFile(row));
     assert.ok(rows.filter(([zone]) => isRule(zone)).length > 80);
     assert.deepEqual(differ(rows, await answers(dir, program, rows, (z) => (isRule(z) ? z : `:${DATA}/${z}`))), []);
   }));
