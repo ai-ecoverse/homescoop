@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-imagemagick`
 
-[ImageMagick](https://imagemagick.org/) 7.1.2-38 `magick` CLI for
+[ImageMagick](https://imagemagick.org/) 7.1.2-39 `magick` CLI for
 [slicc](https://github.com/ai-ecoverse/slicc)'s wasm realm. `convert`,
 `identify`, and `mogrify` are argv0 aliases of the same binary.
 
@@ -47,13 +47,22 @@ authorized by the security policy`, rc 1), as upstream does since 7.1.2-36.
 
 `mogrify` over several files goes on with the rest when one fails (missing,
 undecodable, a failed encode, or a refused write), reports each failure and
-exits 1; the failed file is left as it was (homescoop#1655; until
-7.1.2-34-9.6, as upstream, every file after the first failure was silently
-left unchanged).
+exits 1; the failed file is left as it was (homescoop#1655).
+
+Since 7.1.2-39 an SVG or MVG file that names another image file (`<image
+xlink:href="logo.png"/>`) no longer loads it: `magick page.svg out.png` says
+`NotAuthorized` with the file's name, exits 1 and writes nothing. For files
+you trust, allow it:
+
+```bash
+magick -define svg:external-references=true page.svg out.png
+```
+
+Images inside the SVG (`data:`) and `-draw "image …"` work as before.
 
 `identify` over several files (`identify '*'`, a list, or `img%d.png[1-5]`)
 goes on after one that isn't an image or can't be read, reports it and
-exits 1 (homescoop#2218; upstream 7.1.2-38 drops every image after the
+exits 1 (homescoop#2218; upstream 7.1.2-39 drops every image after the
 first failure, and this package patches that). A refused open reports the
 real reason, such as `Permission denied` (homescoop#2217).
 
@@ -64,11 +73,10 @@ discarded, because the failed read's error was still pending when the write
 decided whether to keep its temporary file). A write that fails by itself
 still leaves the target as it was and no temporary file behind.
 
-Since 7.1.2-37, upstream's `magick composite` (and `composite`) takes the
-first image as the base and the second as the overlay, the reverse of its
-documented `composite overlay base output`: `magick composite logo.png
-photo.png out.png` gives a logo-sized image. `magick photo.png logo.png
--composite out.png` puts the logo on the photo, as before.
+`magick composite` (and `composite`) takes the overlay first and the base
+second: `magick composite logo.png photo.png out.png` puts the logo on the
+photo, and so does `magick photo.png logo.png -composite out.png`. Until
+7.1.2-38-4 `magick composite` had the two the other way round.
 
 ```bash
 pnpm add -g @ai-ecoverse/wasm-imagemagick
@@ -139,9 +147,8 @@ input's own format (PNG here) under the `.heic` name and exits **0**
 (homescoop#940). Only a built-in source such as `gradient:` fails with rc 1.
 Check the result with `identify out.heic`, or write PNG, JPEG, WebP or TIFF.
 `mogrify -format` to a format ImageMagick can only read (such as dng or
-xcf) empties an existing file of that name and leaves the image in a file
-named like `dng:f.dng-1a2b3c4d~` beside it, rc 0; upstream ImageMagick does
-the same.
+xcf) exits 1 and keeps an existing file of that name. The image is left in
+a file named like `dng:f.dng-1a2b3c4d~` beside it.
 
 ## Licences
 

@@ -17,9 +17,9 @@ test('the imagemagick patch set: read-own-errors.patch and path-policy-keep-errn
   assert.equal(existsSync(join(im, 'mogrify-format-over-existing.patch')), false);
   const patches = readdirSync(im).filter((f) => f.endsWith('.patch')).sort();
   assert.deepEqual(patches, [
+    'ghsa-444q-5mgv-7gm9.patch',
     'jp2-tile-large.patch',
     'mogrify-inplace-keep-mode-owner.patch',
-    'mogrify-per-file-status.patch',
     'path-policy-keep-errno.patch',
     'read-own-errors.patch',
     'timer-monotonic-emscripten.patch',

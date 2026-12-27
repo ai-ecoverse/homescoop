@@ -14,12 +14,12 @@ inputs:
   - "scripts/stack-first.mjs"
   - "shims/slicc/em6/**"
 # renovate: datasource=github-releases depName=ImageMagick/ImageMagick versioning=loose
-version: "7.1.2-38"
+version: "7.1.2-39"
 npm: "@ai-ecoverse/wasm-imagemagick-heif"
 summary: "ImageMagick magick CLI with HEIC/HEIF/AVIF through libheif (optional, HEVC)"
 source:
   url: "https://github.com/ImageMagick/ImageMagick/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "87b7fa4c3190143d77acf1ecf0006f2ac8b492bccbab018f7189ed0cc82e1605"
+  sha256: "963130f248a8282fc5caa3cb65b1dada8cd6092229b08976839a24c9ee5a5f74"
 sources:
   gsfonts:
     version: "8.11"
@@ -28,7 +28,7 @@ sources:
 dependencies:
   build:
     - "@ai-ecoverse/wasm-zlib@1.4.0-1"
-    - "@ai-ecoverse/wasm-libjpeg-turbo@3.2.1-1"
+    - "@ai-ecoverse/wasm-libjpeg-turbo@3.2.2-1"
     - "@ai-ecoverse/wasm-libpng@1.6.59-5"
     - "@ai-ecoverse/wasm-lcms2@2.20.0-1"
     - "@ai-ecoverse/wasm-libtiff@4.7.2-5"
@@ -113,3 +113,5 @@ about:
     fixes, and wasm-zlib 1.4.0-1.
     7.1.2-38-4: the libraries and the toolchain of wasm-imagemagick
     7.1.2-38-4, and wasm-libheif 1.23.7-4 with dav1d 1.5.5.
+    7.1.2-39-1: upstream, patches and libraries of wasm-imagemagick
+    7.1.2-39-1.
