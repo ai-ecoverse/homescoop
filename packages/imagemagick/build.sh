@@ -199,26 +199,32 @@ PKG_VERSION="$(node -p 'require(process.argv[1]).version' "$HOMESCOOP_PKG/packag
 homescoop_notices_begin "magick.wasm statically links the following delegate libraries (no MPEG-family codec; video formats would need an external ffmpeg, which is not shipped). The relink kit, magick's objects and every library it links, so that it can be relinked against a modified GNU libiconv (LGPL-2.1-or-later) or any other of them, is the package @ai-ecoverse/wasm-imagemagick-relink@$PKG_VERSION, this version, on the same registry (share/imagemagick/relink; README.md, Relinking)."
 TEXTS="$HOMESCOOP_ROOT/packages/imagemagick/licenses"
 (cd "$TEXTS" && shasum -a 256 -c SHA256SUMS)
-library_notice() {
-  local heading="$1" library="$2" version f
-  local -a texts=()
-  version="$(sed -E 's/^[^(]* ([0-9][0-9.]*) \(.*$/\1/' <<<"$heading")"
-  for f in "${@:3}"; do texts+=("$TEXTS/$library-$version-$f" -); done
-  homescoop_notice "$heading" "${texts[@]}"
-}
 ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
 : "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
-library_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" zlib LICENSE
-library_notice "libjpeg-turbo 3.2.2 (@ai-ecoverse/wasm-libjpeg-turbo)" libjpeg-turbo LICENSE.md README.ijg
-library_notice "libpng 1.6.59 (@ai-ecoverse/wasm-libpng)" libpng LICENSE
-library_notice "Little CMS 2.20 (@ai-ecoverse/wasm-lcms2)" lcms2 LICENSE
-library_notice "LibTIFF 4.7.2 (@ai-ecoverse/wasm-libtiff)" libtiff LICENSE.md
-library_notice "libwebp 1.6.0 (@ai-ecoverse/wasm-libwebp)" libwebp COPYING PATENTS
-library_notice "OpenJPEG 2.5.4 (@ai-ecoverse/wasm-openjpeg 2.5.4-3, with fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63)" openjpeg LICENSE
+homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
+  "$TEXTS/zlib-$ZLIB_VER-LICENSE" -
+homescoop_notice "libjpeg-turbo 3.2.2 (@ai-ecoverse/wasm-libjpeg-turbo)" \
+  "$TEXTS/libjpeg-turbo-3.2.2-LICENSE.md" - \
+  "$TEXTS/libjpeg-turbo-3.2.2-README.ijg" -
+homescoop_notice "libpng 1.6.59 (@ai-ecoverse/wasm-libpng)" \
+  "$TEXTS/libpng-1.6.59-LICENSE" -
+homescoop_notice "Little CMS 2.20 (@ai-ecoverse/wasm-lcms2)" \
+  "$TEXTS/lcms2-2.20-LICENSE" -
+homescoop_notice "LibTIFF 4.7.2 (@ai-ecoverse/wasm-libtiff)" \
+  "$TEXTS/libtiff-4.7.2-LICENSE.md" -
+homescoop_notice "libwebp 1.6.0 (@ai-ecoverse/wasm-libwebp)" \
+  "$TEXTS/libwebp-1.6.0-COPYING" - \
+  "$TEXTS/libwebp-1.6.0-PATENTS" -
+homescoop_notice "OpenJPEG 2.5.4 (@ai-ecoverse/wasm-openjpeg 2.5.4-3, with fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63)" \
+  "$TEXTS/openjpeg-2.5.4-LICENSE" -
 homescoop_notice "gsfonts 8.11 (URW Nimbus Sans Type 1 fonts in etc/fonts, the default font), GPL-2.0-only WITH Font-exception-2.0: the GNU GPL (etc/fonts/COPYING, version 2) with gsfonts' exception that you can put these fonts in your own non-GPLed documents (etc/fonts/README)" "$FONTS/README" - "$FONTS/COPYING" -
-library_notice "FreeType 2.15.0 (@ai-ecoverse/wasm-freetype), used under the FreeType License" freetype LICENSE.TXT FTL.TXT
-library_notice "libxml2 2.15.4 (@ai-ecoverse/wasm-libxml2)" libxml2 Copyright
-library_notice "GNU libiconv 1.19.1 (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL-2.1-or-later; source and build: homescoop packages/libiconv (recipe.yaml, build.sh), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libiconv" libiconv COPYING.LIB
+homescoop_notice "FreeType 2.15.0 (@ai-ecoverse/wasm-freetype), used under the FreeType License" \
+  "$TEXTS/freetype-2.15.0-LICENSE.TXT" - \
+  "$TEXTS/freetype-2.15.0-FTL.TXT" -
+homescoop_notice "libxml2 2.15.4 (@ai-ecoverse/wasm-libxml2)" \
+  "$TEXTS/libxml2-2.15.4-Copyright" -
+homescoop_notice "GNU libiconv 1.19.1 (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL-2.1-or-later; source and build: homescoop packages/libiconv (recipe.yaml, build.sh), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libiconv" \
+  "$TEXTS/libiconv-1.19.1-COPYING.LIB" -
 homescoop_notice_emscripten
 
 # kit_ldflags <kit> <flags>: write <kit>/ldflags.txt with every file the link
