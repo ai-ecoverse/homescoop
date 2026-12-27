@@ -152,4 +152,7 @@ about:
     mogrify-per-file-status.patch is gone: upstream keeps a status per
     file now, and mogrify.mjs checks it. SVG and MVG files load other
     image files only with -define svg:external-references=true
-    (svg-references.mjs). libjpeg-turbo 3.2.2.
+    (svg-references.mjs). magick composite takes the overlay first again
+    (composite.mjs), and mogrify -format to a format with no encoder
+    keeps an existing target and exits 1 (atomic-write.mjs).
+    libjpeg-turbo 3.2.2.

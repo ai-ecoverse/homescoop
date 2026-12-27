@@ -17,6 +17,6 @@ export default async function composite(ctx) {
   const cmd = await run(['magick', 'composite', '-geometry', '+5+5', 'logo.png', 'photo.png', 'cmd.png']);
   assert.equal(cmd.status, 0, `magick composite -geometry +5+5 logo.png photo.png cmd.png: rc ${cmd.status} ${cmd.stderr}`);
   assert.doesNotMatch(cmd.stderr, FATAL);
-  assert.equal(await what('cmd.png', '%m %w %h %[pixel:p{0,0}] %[pixel:p{1,1}]'), 'PNG 2 2 srgb(255,0,0) srgb(255,0,0)', 'upstream 7.1.2-38 magick composite takes the first image as the base: logo.png photo.png gives the 2x2 logo, the photo placed outside it');
-  console.log('composite: magick photo.png logo.png -geometry +5+5 -composite puts the logo on the photo (100x80); magick composite logo.png photo.png follows upstream 7.1.2-38, which takes the first image as the base (2x2)');
+  assert.equal(await what('cmd.png', PLACED), 'PNG 100 80 srgb(0,0,255) srgb(255,0,0) srgb(255,0,0) srgb(0,0,255)', 'magick composite takes the overlay first and the base second: logo.png photo.png puts the logo at +5+5 on the photo');
+  console.log('composite: magick photo.png logo.png -geometry +5+5 -composite puts the logo on the photo (100x80); and so does magick composite -geometry +5+5 logo.png photo.png');
 }

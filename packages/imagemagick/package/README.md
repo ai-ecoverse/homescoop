@@ -73,11 +73,10 @@ discarded, because the failed read's error was still pending when the write
 decided whether to keep its temporary file). A write that fails by itself
 still leaves the target as it was and no temporary file behind.
 
-Since 7.1.2-37, upstream's `magick composite` (and `composite`) takes the
-first image as the base and the second as the overlay, the reverse of its
-documented `composite overlay base output`: `magick composite logo.png
-photo.png out.png` gives a logo-sized image. `magick photo.png logo.png
--composite out.png` puts the logo on the photo, as before.
+`magick composite` (and `composite`) takes the overlay first and the base
+second: `magick composite logo.png photo.png out.png` puts the logo on the
+photo. 7.1.2-38 had the two the other way round. `magick photo.png logo.png
+-composite out.png` gives the same image and works in every version.
 
 ```bash
 pnpm add -g @ai-ecoverse/wasm-imagemagick
@@ -148,9 +147,8 @@ input's own format (PNG here) under the `.heic` name and exits **0**
 (homescoop#940). Only a built-in source such as `gradient:` fails with rc 1.
 Check the result with `identify out.heic`, or write PNG, JPEG, WebP or TIFF.
 `mogrify -format` to a format ImageMagick can only read (such as dng or
-xcf) empties an existing file of that name and leaves the image in a file
-named like `dng:f.dng-1a2b3c4d~` beside it, rc 0; upstream ImageMagick does
-the same.
+xcf) exits 1 and keeps an existing file of that name. The image is left in
+a file named like `dng:f.dng-1a2b3c4d~` beside it.
 
 ## Licences
 
