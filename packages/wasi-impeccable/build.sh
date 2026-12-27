@@ -16,6 +16,7 @@ homescoop_extract "$TARBALL" "$SRC_DIR"
 # HTTP verbs use crates/wasix-ureq (ureq 2's API over the kernel's sockets and
 # proxy), live mode wasix-net and wasix-command; the patch depends on them at
 # homescoop-crates/.
+[[ -f "$SRC_DIR/Cargo.lock.upstream" ]] || cp "$SRC_DIR/Cargo.lock" "$SRC_DIR/Cargo.lock.upstream"
 homescoop_vendor_crates "$SRC_DIR" wasix-ureq wasix-command
 homescoop_apply_patches "$SRC_DIR"
 
@@ -72,7 +73,7 @@ REMAP=(
 homescoop_rust_wasm_refresh_alloc
 : "${WASM_INITIAL_MEMORY:?recipe.yaml wasm.initial-memory}"
 LINK=("-Lnative=$LIBC" "-Clink-arg=--initial-memory=$WASM_INITIAL_MEMORY")
-KEY="$( { printf '%s\n' "$RUST" "$TARGET" "${REMAP[@]}" "${LINK[@]}"; cat "$HOMESCOOP_PKG"/*.patch "$HOMESCOOP_WASM_ALLOC_RS" "$LIBC/libc.a"; homescoop_tree_digest "$SRC_DIR/homescoop-crates"; } | shasum -a 256 | cut -c1-12)"
+KEY="$( { printf '%s\n' "$RUST" "$TARGET" "${REMAP[@]}" "${LINK[@]}"; cat "$HOMESCOOP_PKG"/{*.patch,added-crates.txt} "$HOMESCOOP_WASM_ALLOC_RS" "$LIBC/libc.a"; homescoop_tree_digest "$SRC_DIR/homescoop-crates"; } | shasum -a 256 | cut -c1-12)"
 OUT="$WORK/wasi-impeccable-${VERSION}-$KEY"
 mkdir -p "$OUT/bin"
 
@@ -80,11 +81,12 @@ if [[ ! -f "$OUT/bin/impeccable.wasm" || -n "${FORCE:-}" ]]; then
   echo "== wasi-impeccable: cargo build -p impeccable ($TARGET, stripped)"
   (
     cd "$SRC_DIR"
+    node "$HOMESCOOP_ROOT/scripts/pin-added-crates.mjs" Cargo.lock.upstream "$HOMESCOOP_PKG/added-crates.txt" "${CARGO[@]}"
     # CARGO_ENCODED_RUSTFLAGS keeps each flag whole, spaces in paths included.
     CARGO_ENCODED_RUSTFLAGS="$(IFS=$'\x1f'; printf '%s' "${REMAP[*]}${IFS}${LINK[*]}")" \
     CARGO_PROFILE_RELEASE_DEBUG=0 \
     CARGO_PROFILE_RELEASE_STRIP=true \
-      "${CARGO[@]}" build --release -p impeccable --target "$TARGET"
+      "${CARGO[@]}" build --release --locked -p impeccable --target "$TARGET"
   )
   cp "$SRC_DIR/target/$TARGET/release/impeccable.wasm" "$OUT/bin/impeccable.wasm"
 fi
