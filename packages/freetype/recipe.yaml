@@ -9,6 +9,8 @@ summary: "FreeType font engine"
 source:
   url: "https://download.savannah.gnu.org/releases/freetype/freetype-{{version}}.tar.gz"
   sha256: "9186627467a616d9a9e3e574748ac0c45fa77398e6364edef3041a8ba8d92f64"
+  mirrors:
+    - "https://downloads.sourceforge.net/project/freetype/freetype2/{{version}}/freetype-{{version}}.tar.gz"
 dependencies:
   build: []
   host: []
