@@ -168,7 +168,7 @@ for v in "${VARIANTS[@]}"; do
   rm -rf "$old" && mkdir -p "$old"
   (cd "$old" && arx "$lib" pselect.o chdir.o __tz.o getpgid.o sigaction.o getcwd.o getpgrp.o tcgetpgrp.o)
   for m in pselect chdir __tz getpgid sigaction getcwd; do
-    missing="$(comm -23 <(defined "$old/$m.o") <(defined "$R18_OBJ/$flavour/$m.o"))"
+    missing="$(comm -23 <(exported "$old/$m.o") <(exported "$R18_OBJ/$flavour/$m.o"))"
     if [[ -n "$missing" ]]; then
       echo "homescoop: $v $m.o: patched source lacks: $missing" >&2
       exit 1
