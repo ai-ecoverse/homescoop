@@ -34,7 +34,7 @@ function build(dir, name, flags) {
   return out;
 }
 
-function shim(dir, name, flags = ['-DSLICC_TZ_GAP']) {
+function shim(dir, name, flags = ['-DSLICC_TZ_GAP=2']) {
   const object = join(dir, `${name}.o`);
   const names = ['mktime', 'localtime_r', '__localtime_r', 'tzset'].map((f) => `-D${f}=slicc_${f.replace(/^_+/, 'internal_')}`);
   const r = spawnSync('cc', ['-w', '-O1', ...flags, ...names, '-D__tm_gmtoff=tm_gmtoff', '-D__tm_zone=tm_zone', '-Drestrict=__restrict', `-I${fixtures}`, '-c', SHIM, '-o', object], { encoding: 'utf8' });
@@ -49,14 +49,18 @@ async function answers(dir, program, rows, zone = (z) => z) {
   const ended = new Promise((done) => child.on('close', done));
   const ask = intl();
   const out = [];
+  let asked = 0;
   for await (const line of createInterface({ input: child.stdout })) {
     const [kind, a, b] = line.split(' ');
-    if (kind === 'intl') child.stdin.write(`${ask(a, Number(b))}\n`);
+    if (kind === 'intl') {
+      asked++;
+      child.stdin.write(`${ask(a, Number(b))}\n`);
+    }
     else out.push(Number(a));
   }
   assert.equal(await ended, 0);
   assert.equal(out.length, rows.length);
-  return out;
+  return Object.assign(out, { asked });
 }
 
 const differ = (rows, got) => rows.flatMap(([zone, wall, flag, want], i) => (want.includes(got[i]) ? [] : [`${zone} ${wall} ${flag}: ${got[i]}, glibc ${want.join(' or ')}`]));
@@ -70,7 +74,7 @@ async function within(t, run) {
 test('the table is what glibc answers', { skip: !cc || process.platform !== 'linux' || !process.report.getReport().header.glibcVersionRuntime || !existsSync(DATA) ? 'no glibc with zone files' : false }, (t) =>
   within(t, async (dir) => assert.deepEqual(differ(ROWS, await answers(dir, build(dir, 'glibc', []), ROWS)), [])));
 
-test('mktime with HOMESCOOP_MKTIME_GAP answers as glibc, for a TZ rule and for a zone file', needs, (t) =>
+test('mktime with HOMESCOOP_MKTIME_GAP=2 answers as glibc, for a TZ rule and for a zone file', needs, (t) =>
   within(t, async (dir) => {
     const program = shim(dir, 'shim');
     const refused = ([, , , want]) => want.every((v) => v === -1);
@@ -93,6 +97,24 @@ test('a skipped time that glibc refuses has an answer next to the change', needs
     const both = ROWS.filter(([zone, wall, flag]) => flag === -1 && rows.some((r) => r[0] === zone && r[1] === wall));
     const got = await answers(dir, shim(dir, 'shim'), rows);
     rows.forEach(([zone, wall, flag], i) => assert.ok(Math.abs(got[i] - both.find((r) => r[0] === zone && r[1] === wall)[3][0]) <= 86400, `${zone} ${wall} ${flag}: ${got[i]}`));
+  }));
+
+test('a flag that finds nothing is not looked for again, and the order of the calls changes no answer', needs, (t) =>
+  within(t, async (dir) => {
+    const program = shim(dir, 'shim');
+    const days = (zone, flag) => Array.from({ length: 300 }, (_, i) => [zone, `${1990 + ((i * 7) % 30)} ${1 + ((i * 5) % 12)} ${1 + (i % 28)} 12 00 00`, flag]);
+    const tokyo = days('Asia/Tokyo', 1);
+    const got = await answers(dir, program, tokyo);
+    tokyo.forEach(([, wall], i) => {
+      const [y, m, d] = wall.split(' ').map(Number);
+      assert.equal(got[i], Date.UTC(y, m - 1, d, 2) / 1000, wall);
+    });
+    assert.ok(got.asked < 300 * 40, `${got.asked} questions to Intl`);
+    const rows = [...days('America/New_York', 0), ...days('Australia/Lord_Howe', 1)];
+    const forth = await answers(dir, program, rows);
+    const back = await answers(dir, program, rows.toReversed());
+    assert.deepEqual(forth.slice(), back.toReversed());
+    assert.ok(forth.asked < rows.length * 40, `${forth.asked} questions to Intl`);
   }));
 
 test('NEGATIVE: without the switch a flag and a skipped hour go wrong', needs, (t) =>

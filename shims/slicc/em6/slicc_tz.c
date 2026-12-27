@@ -439,17 +439,42 @@ struct tm *__localtime_r(const time_t *restrict t, struct tm *restrict tm) {
 
 struct tm *localtime_r(const time_t *restrict t, struct tm *restrict tm) { return __localtime_r(t, tm); }
 
-#ifdef SLICC_TZ_GAP
+#if defined SLICC_TZ_GAP && SLICC_TZ_GAP >= 2
+static struct {
+  char zone[sizeof key];
+  int next[2];
+  struct { long long from, to; } spans[2][32];
+} lacks;
+
 static time_t with_flag(time_t t, time_t wall, int want) {
   long gmt;
-  int dst;
+  int dst, i = 0;
   const char *name;
-  for (long away = 601200; away <= 400 * 86400L; away += 601200)
+  if (strcmp(lacks.zone, key)) {
+    memset(&lacks, 0, sizeof lacks);
+    strcpy(lacks.zone, key);
+  }
+  while (i < 32 && (t < lacks.spans[want][i].from || t > lacks.spans[want][i].to)) i++;
+  if (i == 32) {
+    i = lacks.next[want]++ % 32;
+    lacks.spans[want][i].from = lacks.spans[want][i].to = t;
+  }
+  long long *from = &lacks.spans[want][i].from, *to = &lacks.spans[want][i].to, near = 0;
+  time_t found = t + (want ? -3600 : 3600);
+  for (long long away = 601200; away <= 400 * 86400; near = away, away += 601200)
     for (int side = -1; side <= 1; side += 2) {
-      zone_at(t + side * away, &gmt, &dst, &name);
-      if (dst == want) return wall - gmt;
+      long long at = t + side * away;
+      if (at >= *from && at <= *to) continue;
+      zone_at(at, &gmt, &dst, &name);
+      if (dst == want) {
+        found = wall - gmt;
+        goto done;
+      }
     }
-  return t + (want ? -3600 : 3600);
+done:
+  if (t - near < *from) *from = t - near;
+  if (t + near > *to) *to = t + near;
+  return found;
 }
 
 time_t mktime(struct tm *tm) {
@@ -489,6 +514,12 @@ time_t mktime(struct tm *tm) {
     zone_at(t, &gmt, &dst, &name);
     t = wall - gmt;
   }
+#ifdef SLICC_TZ_GAP
+  long after;
+  int after_dst;
+  zone_at(t, &after, &after_dst, &name);
+  if (after != gmt) t = wall - (after < gmt ? after : gmt);
+#endif
   if (cur.kind == 1 && cur.has_dst && want >= 0 && want != dst) t = wall - (want ? cur.dst_gmt : cur.std_gmt);
   __localtime_r(&t, tm);
   return t;
