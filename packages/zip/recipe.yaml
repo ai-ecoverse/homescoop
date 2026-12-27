@@ -47,7 +47,11 @@ about:
     unzip-ubuntu-cve-2021-4217.patch is Ubuntu's, verbatim, from
     unzip_6.0-29ubuntu1.debian.tar.xz (sha256
     dfb7ec244ef99e7d60f30bc365dbec9abd22121615d467340380dc35982dfd6a).
-    Then ours: escape-bound (unzip -U), mapname-keep-ff (#602),
+    unzip-ubuntu-alt-iconv-utf8.patch and unzip-ubuntu-fix-code-pages.patch
+    are Ubuntu's too, verbatim, from unzip_6.0-31ubuntu1.debian.tar.xz (sha256
+    7a39f16123ec664073b997690bddd68f5e9d1c8cc36e8b2a249c3ba8b73b221c): -O and
+    -I, and names from Windows archives. Then ours: windows-names (their
+    default code page here, and what happens to other names), escape-bound (unzip -U), mapname-keep-ff (#602),
     pkbit-mode (a Unix entry with the PKWARE verification bit gets a
     default mode, not 000, #1401), unipath-short (#582), unipath-utf8
     (#570) and utf8-escape (unzip -%, the opt-in escape mode, #1224). slicc-strict-paths.js

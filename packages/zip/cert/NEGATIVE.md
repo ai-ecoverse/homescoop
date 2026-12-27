@@ -232,3 +232,7 @@ macOS's unzip 6.0 without Debian's `29` does the same on that archive ("reported
 - **An extra field longer than the file.** 3.0.0-12 goes on with memory it never filled: `unzip -t` says `t.txt OK` and then ends with rc 51. 3.0.0-13 says `bad extra field length (central)`, rc 2.
 
 zip and unzip are built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. `libc.mjs` fails on 3.0.0-12 with `musl-qsort: FAIL bin/zip.wasm: … current qsort 0 time(s), want 1`.
+
+## 3.0.0-14: names from Windows archives, and TZ (2026-12-27)
+
+`windows.mjs` on the published 3.0.0-13: FAIL at its first row. `unzip` of an archive with `M\x81ller.txt` (CP850, no UTF-8 flag) exits 50 with `Illegal byte sequence`, and the file is missing. cert/meta.json's `negatives` runs it on CI. `badnames.mjs` has the old behaviour under `--%`.
