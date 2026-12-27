@@ -10,6 +10,10 @@ Since 5.4.2-3 `strftime()` and `mktime()` follow `TZ`:
 `TZ=Asia/Tokyo gawk 'BEGIN { print strftime("%T %Z") }'`. Older versions use the
 browser's zone.
 
+Since 5.4.2-4 a time that the clock skips in spring moves forward, as with
+glibc: `TZ=Europe/Berlin gawk 'BEGIN { print mktime("2024 03 31 02 30 00") }'`
+is 03:30 summer time, 1711848600. In 5.4.2-3 it was 01:30.
+
 ## Not built: extensions and -M (homescoop#681)
 
 gawk is configured with `--disable-extensions --disable-mpfr`, so none of the bundled extensions load:

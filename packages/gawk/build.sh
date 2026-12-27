@@ -9,6 +9,7 @@ homescoop_load_recipe gawk
 export HOMESCOOP_SLICC_PROFILE=clinet
 source "$ROOT/scripts/emscripten-6-env.sh" gawk "$WORK/gawk-em"
 export HOMESCOOP_LOCAL_TIME=1
+export HOMESCOOP_MKTIME_GAP=1
 # shellcheck source=../../scripts/build-gnu-cli.sh
 source "$ROOT/scripts/build-gnu-cli.sh"
 for check in musl-qsort stack-first; do

@@ -102,3 +102,7 @@ gawk is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-
 ## 5.4.2-3: strftime() and mktime() follow TZ (homescoop#3117; 2026-12-24)
 
 The published 5.4.2-2 uses Emscripten's `localtime()` and `mktime()`, which ignore `TZ` and take the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone. 5.4.2-3 links `shims/slicc/em6/slicc_tz.c`.
+
+## 5.4.2-4: a time that the clock skips (homescoop#3176; 2026-12-27)
+
+`timezone.mjs` on the published 5.4.2-3: FAIL. `mktime("2024 03 31 02 30 00")` with `TZ=Europe/Berlin` is 1711845000, 01:30 before the change, and not 1711848600, 03:30 after it. cert/meta.json's `negatives` runs it on CI.
