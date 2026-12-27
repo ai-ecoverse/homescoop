@@ -543,7 +543,8 @@ updates it, when
   isn't retired) has a vulnerability OSV knows, also one that another crate brings
   in, which Renovate doesn't follow. Lockfiles inside upstream tarballs aren't
   read. If OSV doesn't answer, the lockfile is listed as not checked;
-- an entry in `scripts/accepted-advisories.json` matches nothing any more.
+- an entry in `scripts/accepted-advisories.json` matches nothing any more. This counts when the entry's
+  own package and its sources could be read, whatever else is not checked that day.
 
 An advisory that our build can't reach goes into that file, with the lockfile,
 the crate, its version as the lockfile has it, the ids and the reason. It is

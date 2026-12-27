@@ -118,7 +118,6 @@ test('an accepted advisory, one a patch of the recipe names, and one outside the
   const other = await run({ accepted: [{ ...entry, version: '5.42.1' }] });
   assert.match(other.unfixed[0].problem, /15534/);
   assert.match(other.stale[0].problem, /^CVE-2026-15534, CVE-2026-139841 no longer applies/);
-  assert.deepEqual((await run({ accepted: [{ ...entry, version: '5.42.1' }], net: net({ debian: down('x') }) })).stale, [], 'nothing is stale while a source is down');
   assert.doesNotMatch((await run({ patched: () => new Set(['CVE-2026-8376']) })).security[0].problem, /8376/);
   assert.ok(patchedIn('zip').has('CVE-2014-8139'));
   const only = structuredClone(CONFIG);
@@ -403,4 +402,31 @@ test("OpenSSL 3.5.9: Debian's entry has no fix for our series, but OSV does, and
     net: { batch: async (q) => q.map((x) => (x.version === '3.5.10' ? [] : [vuln.id])), vuln: async () => vuln, nvd: async () => [], debian: async () => ({ openssl: { [vuln.id]: { releases: { sid: { status: 'resolved', fixed_version: '4.0.4-1' } } } } }) },
   });
   assert.deepEqual([got.security, got.unfixed], [[{ name: 'a (openssl)', problem: '3.5.9 has CVE-2026-107493 (fixed in 3.5.10)' }], []]);
+});
+
+test('an accepted advisory is outdated when its own package was checked, whatever else was not', async () => {
+  const entry = { package: 'wasix-perl', component: 'perl', version: '5.42.0', advisories: ['CVE-2026-15534', 'CVE-2020-1'], reason: 'r' };
+  const outdated = async (more) => (await run({ accepted: [entry], ...more })).stale.map((s) => `${s.name}: ${s.problem.split(' no longer')[0]}`);
+  const gone = ['wasix-perl (perl 5.42.0): CVE-2020-1'];
+  assert.deepEqual(await outdated({ notChecked: [{ name: 'js-v86 (v86)', problem: 'not checked: x' }, { name: 'wasix-perl', problem: 'not checked: x' }] }), gone);
+  assert.deepEqual(await outdated({ net: net({ debian: down('x') }) }), [], 'its own source is down');
+  assert.deepEqual(await outdated({ later: () => ['5.42.1'], notes: async () => ({ found: [], problem: 'no release notes for 5.42.1' }) }), [], 'its own release notes are missing');
+  assert.deepEqual(await outdated({ net: net({ vuln: async () => { throw new Error('x'); } }) }), [], 'its own check failed');
+
+  const old = { ...entry, version: '5.41.0' };
+  const both = ['wasix-perl (perl 5.41.0): CVE-2026-15534, CVE-2020-1'];
+  assert.deepEqual(await outdated({ accepted: [old], net: net({ debian: down('x') }) }), both, 'we no longer ship this version');
+  for (const gaps of [[{ name: 'wasix-perl (File-Temp)' }], [{ name: 'other (perl)' }]]) assert.deepEqual(await outdated({ accepted: [old], gaps }), both);
+  for (const name of ['wasix-perl', 'wasix-perl (perl)', 'wasix-perl (wasix-zlib@1.4.0-1)']) assert.deepEqual(await outdated({ accepted: [old], gaps: [{ name }] }), [], `${name} could not be read`);
+  assert.deepEqual(await outdated({ accepted: [old], unread: new Set(['wasix-perl']) }), []);
+});
+
+test('when OSV no longer knows one ecosystem, no accepted advisory of a package in it is outdated', async () => {
+  const outdated = async (knows) => (await auditAdvisories([{ owner: 'a', dep: 'rsa', version: '0.9.8', ecosystem: 'crates.io' }, { owner: 'b', dep: 'idna', version: '3.4', ecosystem: 'PyPI' }], {
+    config: { ecosystems: { 'crates.io:mio': ['0.8.10', 'RUSTSEC-1'], 'PyPI:pillow': ['9.0.0', 'PYSEC-1'] }, none: {}, components: {} }, patched: () => new Set(),
+    accepted: [{ package: 'a', component: 'rsa', version: '0.9.8', advisories: ['RUSTSEC-2'], reason: 'r' }, { package: 'b', component: 'idna', version: '3.4', advisories: ['PYSEC-2'], reason: 'r' }],
+    net: { batch: async (q) => q.map((x) => (knows[x.package.name] ? [knows[x.package.name]] : [])), vuln: async (id) => ({ id, affected: [] }), debian: async () => ({}) },
+  })).stale.map((s) => s.name);
+  assert.deepEqual(await outdated({ mio: 'RUSTSEC-1', pillow: 'PYSEC-1' }), ['a (rsa 0.9.8)', 'b (idna 3.4)']);
+  assert.deepEqual(await outdated({ pillow: 'PYSEC-1' }), ['b (idna 3.4)']);
 });

@@ -546,6 +546,7 @@ async function main(argv) {
     dates: (c) => dates.get(c.dep) ?? [],
     notes: noteReader({ sources: sources.notes, repos }),
     notChecked: [...linked.unchecked, ...pinned.unchecked],
+    gaps: [...inCrates.unchecked, ...inside.unchecked],
     unread: new Set([...inCrates.unread, ...inside.unread]),
   });
   report.old = onlyOld([...linked.old, ...pinned.old], found.security);
