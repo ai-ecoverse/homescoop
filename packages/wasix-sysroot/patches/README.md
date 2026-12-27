@@ -549,7 +549,7 @@ slicc-kernel has no WASIX call for process groups, but `/proc/<pid>/stat` has th
 - **`getpgrp()` and `getpgid(0)`** give the same number, no longer 0. After `setpgid(0, n)`, which only stores a number in the program, both give that number, as before.
 - **`tcgetpgrp`** has to agree with `getpgrp`, because programs compare the two to see whether they are in the foreground. It gives the terminal's group from the same file, or ours when the kernel names none or our own group there. So a program that called `setpgid(0, n)`, which the kernel doesn't hear of, still finds itself in the foreground. A descriptor that isn't a terminal is `ENOTTY`; before, it was 0.
 - **`tcsetpgrp`** still only stores a number in the program, but in a variable of its own that `tcgetpgrp` reads. Upstream writes it over our own group, so after `tcsetpgrp(tty, child)` a program looked as if it were in the foreground. A descriptor that isn't a terminal is `ENOTTY`.
-- **Background jobs** still look like foreground ones: slicc-kernel (up to 1.227.1) writes the process's own group in the field for the terminal's group. `cert/r51` compares our answer with that field, so it stays right when the kernel changes.
+- **Background jobs** are recognised on slicc-kernel 1.227.3 and later. Older kernels write the process's own group in the field for the terminal's group, so there a background job still looks like a foreground one.
 - **Unchanged:** `getsid`, `setsid` and `setpgid` for another process fail with `EINVAL`.
 
 ## -50: `signal-wait-errors.patch`, `raise.c` — kill and waitpid report errors (homescoop#3255)

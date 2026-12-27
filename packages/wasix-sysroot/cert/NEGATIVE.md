@@ -2,7 +2,7 @@
 
 ## 2025.9.30-50: getpgid knows no process, and abstract socket names are refused (-51)
 
-CI builds `cert/r51.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-50` (`slicc.libc` exactly `wasix-sysroot 2025.9.30-50`) and runs it on slicc-kernel 1.195.29 and 1.227.1. On 1.227.1, 26 of the 42 rows must differ from Linux, each with the value listed in `cert/r51.mjs`: `getpgrp()` is 0 and `getpgid` fails with `EINVAL` for every process but 0; `tcgetpgrp` returns 0 for a pipe and for a closed descriptor, and `tcsetpgrp` returns 0 for a pipe; `bind` to a name that starts with NUL is `EINVAL` and `connect` `ECONNREFUSED`.
+CI builds `cert/r51.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-50` (`slicc.libc` exactly `wasix-sysroot 2025.9.30-50`) and runs it on slicc-kernel 1.195.29 and 1.227.3. On 1.227.3, 26 of the 42 rows must differ from Linux, each with the value listed in `cert/r51.mjs`: `getpgrp()` is 0 and `getpgid` fails with `EINVAL` for every process but 0; `tcgetpgrp` returns 0 for a pipe and for a closed descriptor, and `tcsetpgrp` returns 0 for a pipe; `bind` to a name that starts with NUL is `EINVAL` and `connect` `ECONNREFUSED`.
 
 ## 2025.9.30-49: kill reports success, and waiting for any child fails while one runs (-50, #3255)
 
