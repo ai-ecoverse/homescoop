@@ -77,9 +77,16 @@ static inline int wasi_to_sockaddr(const struct __wasi_addr_port_t *restrict pee
       struct sockaddr_un addrun;
       memset(&addrun, 0, sizeof(addrun));
       addrun.sun_family = AF_UNIX;
-      memcpy(&addrun.sun_path, &peer_addr->u.unix.b0, sizeof(addrun.sun_path) - 1);
-      size_t pathlen = strlen(addrun.sun_path);
-      socklen_t unlen = pathlen ? offsetof(struct sockaddr_un, sun_path) + pathlen + 1 : sizeof(sa_family_t);
+      size_t namelen = ((const uint8_t *)peer_addr)[1];
+      socklen_t unlen;
+      if (peer_addr->u.unix.b0 == 0 && namelen >= 1 && namelen <= sizeof(addrun.sun_path)) {
+        memcpy(&addrun.sun_path, &peer_addr->u.unix.b0, namelen);
+        unlen = offsetof(struct sockaddr_un, sun_path) + namelen;
+      } else {
+        memcpy(&addrun.sun_path, &peer_addr->u.unix.b0, sizeof(addrun.sun_path) - 1);
+        size_t pathlen = strlen(addrun.sun_path);
+        unlen = pathlen ? offsetof(struct sockaddr_un, sun_path) + pathlen + 1 : sizeof(sa_family_t);
+      }
       memcpy(addr, &addrun, MIN(unlen, *addrlen));
       *addrlen = unlen;
     } else {
@@ -114,6 +121,12 @@ static inline int sockaddr_to_wasi(const struct sockaddr *restrict addr, const s
     peer_addr->tag = __WASI_ADDRESS_FAMILY_UNIX;
     size_t avail = addrlen - offsetof(struct sockaddr_un, sun_path);
     if (avail > sizeof(addrun->sun_path)) avail = sizeof(addrun->sun_path);
+    if (addrun->sun_path[0] == '\0') {
+      if (addrlen > sizeof(struct sockaddr_un)) return EINVAL;
+      ((uint8_t *)peer_addr)[1] = (uint8_t)avail;
+      memcpy(&peer_addr->u.unix.b0, &addrun->sun_path, avail);
+      return 0;
+    }
     size_t pathlen = strnlen(addrun->sun_path, avail);
     if (pathlen > 107) {
       return EINVAL;

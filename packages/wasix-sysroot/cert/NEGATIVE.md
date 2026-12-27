@@ -1,5 +1,9 @@
 # Negative proof (wasix-sysroot)
 
+## 2025.9.30-50: getpgid knows no process, and abstract socket names are refused (-51)
+
+CI builds `cert/r51.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-50` (`slicc.libc` exactly `wasix-sysroot 2025.9.30-50`) and runs it on slicc-kernel 1.195.29 and 1.227.1. On 1.227.1, 26 of the 40 rows must differ from Linux, each with the value listed in `cert/r51.mjs`: `getpgrp()` is 0 and `getpgid` fails with `EINVAL` for every process but 0; `tcgetpgrp` returns 0 for a pipe and for a closed descriptor; `bind` to a name that starts with NUL is `EINVAL` and `connect` `ECONNREFUSED`; `inet_addr` is missing.
+
 ## 2025.9.30-49: kill reports success, and waiting for any child fails while one runs (-50, #3255)
 
 CI builds `cert/r50.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-49` (`slicc.libc` exactly `wasix-sysroot 2025.9.30-49`) and runs it on slicc-kernel 1.195.29 and 1.223.0. 34 of the 61 rows must differ from Linux, each with the value listed in `cert/r50.mjs`: `kill` and `killpg` return 71 for a missing process, 63 for another user's and 28 for a signal that doesn't exist, all without `errno`; signal 256 counts as 0 and `SIGUSR1 + 256` as SIGUSR1, in `raise` too; `waitpid(-1, WNOHANG)` gives ECHILD while a child runs, so a loop that collects finished children stops early; `wait3` and `wait4` give E2BIG for every error and leave `struct rusage` as it was; `waitpid` with a NULL status writes to address 0; `sigqueue` and `sigaltstack` return 28. The other 27 rows must match the candidate's, so a program that doesn't build or start fails the control.
