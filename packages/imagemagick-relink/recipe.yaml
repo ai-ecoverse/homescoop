@@ -74,3 +74,4 @@ about:
     need Emscripten 6.0.9.
     7.1.2-39-1: the kits follow wasm-imagemagick(-heif) 7.1.2-39-1 and
     carry wasm-libjpeg-turbo 3.2.2-1.
+    7.1.2-39-2: the kits follow wasm-imagemagick(-heif) 7.1.2-39-2.

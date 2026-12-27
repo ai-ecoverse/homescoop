@@ -370,7 +370,7 @@
     },
     {
       "customType": "regex",
-      "description": "dav1d in libheif. imagemagick-heif's build.sh fetches it only for the licence text of the dav1d in our own wasm-libheif (#2912).",
+      "description": "dav1d in libheif.",
       "managerFilePatterns": [
         "/(^|/)packages/[^/]+/recipe\\.ya?ml$/"
       ],

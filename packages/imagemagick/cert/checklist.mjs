@@ -43,6 +43,10 @@ export default async function (ctx) {
   assert.equal(blank, 0, `blank canvas has ink: ${blank}`);
   assert.ok(text > 300 && text < 6000, `freetype -annotate drew ${text} dark pixels of 12000`);
 
+  const colours = async (...args) => (await ok(['magick', 'rose:', ...args, '-format', '%[colors]', 'info:'])).trim();
+  assert.equal(await colours(), '3019', '%[colors] counts the colours of rose:');
+  assert.equal(await colours('-colors', '8'), '8', '%[colors] after -colors 8');
+
   await write('/tmp/r.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#ff0000"/><rect x="20" width="20" height="20" fill="#0000ff"/></svg>');
   const rgb = (x, y) => `%[fx:int(255*p{${x},${y}}.r)],%[fx:int(255*p{${x},${y}}.g)],%[fx:int(255*p{${x},${y}}.b)]`;
   const svg = await ok(['magick', 'msvg:/tmp/r.svg', '-format', `%w %h ${rgb(5, 5)} ${rgb(30, 10)}`, 'info:']);
@@ -52,5 +56,5 @@ export default async function (ctx) {
   await ok(['magick', 'msl:/tmp/m.msl', 'null:']);
   assert.equal((await ok(['magick', 'identify', '-format', '%m %w %h', '/tmp/m.png'])).trim(), 'PNG 64 48', 'MSL (libxml2) resize script');
 
-  console.log(`checklist: delegates ${builtIn.join(' ')}; webp rw (160x120, lossless back to png); freetype annotate ${text} dark px; SVG red/blue; MSL resize 64x48`);
+  console.log(`checklist: delegates ${builtIn.join(' ')}; webp rw (160x120, lossless back to png); freetype annotate ${text} dark px; %[colors] of rose: 3019, 8 after -colors 8; SVG red/blue; MSL resize 64x48`);
 }

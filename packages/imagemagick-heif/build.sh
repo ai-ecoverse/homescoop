@@ -188,42 +188,31 @@ homescoop_stage_license "$SRC"/LICENSE "$SRC"/COPYING "$SRC"/Copyright.txt
 # The notices name the relink kit package of exactly this version (homescoop#678).
 PKG_VERSION="$(node -p 'require(process.argv[1]).version' "$HOMESCOOP_PKG/package/package.json")"
 homescoop_notices_begin "magick.wasm statically links the following delegate libraries, including libheif and libde265 (LGPL-3.0-or-later; libde265 is an HEVC decoder, and HEVC is patent-encumbered) from @ai-ecoverse/wasm-libheif. No MPEG-family video codec. The relink kit, magick's objects and every other library it links, so that it can be relinked against a modified libheif, libde265 or GNU libiconv, is the package @ai-ecoverse/wasm-imagemagick-relink@$PKG_VERSION, this version, on the same registry (share/imagemagick-heif/relink; README.md, Relinking)."
+TEXTS="$HOMESCOOP_ROOT/packages/imagemagick/licenses"
+(cd "$TEXTS" && shasum -a 256 -c SHA256SUMS)
+library_notice() {
+  local heading="$1" library="$2" version f
+  local -a texts=()
+  version="$(sed -E 's/^[^(]* ([0-9][0-9.]*) \(.*$/\1/' <<<"$heading")"
+  for f in "${@:3}"; do texts+=("$TEXTS/$library-$version-$f" -); done
+  homescoop_notice "$heading" "${texts[@]}"
+}
 ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
 : "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
-homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
-  "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
-homescoop_notice "libjpeg-turbo 3.2.2 (@ai-ecoverse/wasm-libjpeg-turbo)" \
-  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.2.2/LICENSE.md ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579 \
-  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.2.2/README.ijg 357a81da5557c265bee5306722ca22836ce79b1e0a6486c58023873fa6ce7233
-homescoop_notice "libpng 1.6.59 (@ai-ecoverse/wasm-libpng)" \
-  https://raw.githubusercontent.com/pnggroup/libpng/v1.6.59/LICENSE bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526
-homescoop_notice "Little CMS 2.20 (@ai-ecoverse/wasm-lcms2)" \
-  https://raw.githubusercontent.com/mm2/Little-CMS/lcms2.20/LICENSE 6dbd60437f8ef91d8de1f08ad75882547fd4931bfcc3566a0735f28db1484d31
-homescoop_notice "LibTIFF 4.7.2 (@ai-ecoverse/wasm-libtiff)" \
-  https://gitlab.com/libtiff/libtiff/-/raw/v4.7.2/LICENSE.md 0e27c2382d7b8147972bbb746e04059a1152c8d0fda9d03ef1399d1a433c4ade
-homescoop_notice "libwebp 1.6.0 (@ai-ecoverse/wasm-libwebp)" \
-  https://raw.githubusercontent.com/webmproject/libwebp/v1.6.0/COPYING 5aec868f669e384a22372a4e8a1a6cd7d44c64cd451f960ca69cc170d1e13acf \
-  https://raw.githubusercontent.com/webmproject/libwebp/v1.6.0/PATENTS cc3273e0694ea5896145e0677699b53471b03ea43021ddc50e7923fbb9f5023c
-homescoop_notice "OpenJPEG 2.5.4 (@ai-ecoverse/wasm-openjpeg 2.5.4-3, with fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63)" \
-  https://raw.githubusercontent.com/uclouvain/openjpeg/v2.5.4/LICENSE a6af136f3e15038a666b61f376612a07d9a4e48cb7c01adbf3e33b3f14ab49b6
+library_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" zlib LICENSE
+library_notice "libjpeg-turbo 3.2.2 (@ai-ecoverse/wasm-libjpeg-turbo)" libjpeg-turbo LICENSE.md README.ijg
+library_notice "libpng 1.6.59 (@ai-ecoverse/wasm-libpng)" libpng LICENSE
+library_notice "Little CMS 2.20 (@ai-ecoverse/wasm-lcms2)" lcms2 LICENSE
+library_notice "LibTIFF 4.7.2 (@ai-ecoverse/wasm-libtiff)" libtiff LICENSE.md
+library_notice "libwebp 1.6.0 (@ai-ecoverse/wasm-libwebp)" libwebp COPYING PATENTS
+library_notice "OpenJPEG 2.5.4 (@ai-ecoverse/wasm-openjpeg 2.5.4-3, with fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63)" openjpeg LICENSE
 homescoop_notice "gsfonts 8.11 (URW Nimbus Sans Type 1 fonts in etc/fonts, the default font), GPL-2.0-only WITH Font-exception-2.0: the GNU GPL (etc/fonts/COPYING, version 2) with gsfonts' exception that you can put these fonts in your own non-GPLed documents (etc/fonts/README)" "$FONTS/README" - "$FONTS/COPYING" -
-homescoop_notice "FreeType 2.15.0 (@ai-ecoverse/wasm-freetype), used under the FreeType License" \
-  https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/LICENSE.TXT bd36c8b474855fa294c2ec5c184544478ef3720aad37d65a6296a4f264fd2d3b \
-  https://raw.githubusercontent.com/freetype/freetype/VER-2-15-0/docs/FTL.TXT 5a5ee54c5001bbad1cdc1a57cc3dd4c42199b2da09d39c7ee41fab002d02967f
-homescoop_notice "libxml2 2.15.4 (@ai-ecoverse/wasm-libxml2)" \
-  https://raw.githubusercontent.com/GNOME/libxml2/v2.15.4/Copyright 5d4873884a890122a4b9b20ad56ac6f7da1d796a5bfcf04a427970ac96217626
-ICONV_TB="$WORK/libiconv-1.19.1.tar.gz"
-homescoop_fetch https://mirrors.kernel.org/gnu/libiconv/libiconv-1.19.1.tar.gz 9a06844846d664d7122161700c10a64480d7c7bcead3091925a785b38c91edab "$ICONV_TB"
-tar xzf "$ICONV_TB" -C "$WORK" libiconv-1.19.1/COPYING.LIB
-homescoop_notice "GNU libiconv 1.19.1 (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL-2.1-or-later; source and build: homescoop packages/libiconv (recipe.yaml, build.sh), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libiconv" "$WORK/libiconv-1.19.1/COPYING.LIB" -
-homescoop_notice "libheif 1.23.7 (@ai-ecoverse/wasm-libheif); source and build: homescoop packages/libheif (recipe.yaml, build.sh, patches), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libheif" \
-  https://raw.githubusercontent.com/strukturag/libheif/v1.23.7/COPYING fa81ce652315b013359d6e8e4744335f31a50c7c192907176d3632f78a3b4596
-homescoop_notice "libde265 1.1.3 (@ai-ecoverse/wasm-libheif); source and build: homescoop packages/libheif (recipe.yaml, build.sh, patches), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libheif" \
-  https://raw.githubusercontent.com/strukturag/libde265/v1.1.3/COPYING 02cc1585a20677992e0ba578fa692635dc193735f2691dc81de924b51c4e8020
-DAV1D_TB="$WORK/dav1d-1.5.5.tar.xz"
-homescoop_fetch https://downloads.videolan.org/pub/videolan/dav1d/1.5.5/dav1d-1.5.5.tar.xz ca96b1d0ba3f01f55de7231d775892b64994ba061aaeeaaa4f662a390b3abf9e "$DAV1D_TB"
-tar xJf "$DAV1D_TB" -C "$WORK" dav1d-1.5.5/COPYING
-homescoop_notice "dav1d 1.5.5 (@ai-ecoverse/wasm-libheif); source and build: homescoop packages/libheif (recipe.yaml, build.sh, patches), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libheif" "$WORK/dav1d-1.5.5/COPYING" -
+library_notice "FreeType 2.15.0 (@ai-ecoverse/wasm-freetype), used under the FreeType License" freetype LICENSE.TXT FTL.TXT
+library_notice "libxml2 2.15.4 (@ai-ecoverse/wasm-libxml2)" libxml2 Copyright
+library_notice "GNU libiconv 1.19.1 (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL-2.1-or-later; source and build: homescoop packages/libiconv (recipe.yaml, build.sh), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libiconv" libiconv COPYING.LIB
+library_notice "libheif 1.23.7 (@ai-ecoverse/wasm-libheif); source and build: homescoop packages/libheif (recipe.yaml, build.sh, patches), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libheif" libheif COPYING
+library_notice "libde265 1.1.3 (@ai-ecoverse/wasm-libheif); source and build: homescoop packages/libheif (recipe.yaml, build.sh, patches), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libheif" libde265 COPYING
+library_notice "dav1d 1.5.5 (@ai-ecoverse/wasm-libheif); source and build: homescoop packages/libheif (recipe.yaml, build.sh, patches), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libheif" dav1d COPYING
 homescoop_notice_emscripten
 
 # kit_ldflags <kit> <flags>: write <kit>/ldflags.txt with every file the link
