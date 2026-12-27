@@ -17,7 +17,7 @@ filesystem it boots is a separate package,
 ```text
 engine/boxedwine.js     Emscripten glue (ENVIRONMENT=web,worker,node)
 engine/boxedwine.wasm   the engine
-patches/                the three patches on upstream (below)
+patches/                the four patches on upstream (below)
 source/                 the rest of the GPL corresponding source (below)
 ```
 
@@ -86,7 +86,7 @@ slicc's proxy.
 
 ## How it's built
 
-From the pinned commit, with three patches:
+From the pinned commit, with four patches:
 
 - `0001-headless-host-exec.patch`: the `headless` make target, the
   host-exec exports (`source/sdl/emscripten/hostexec.cpp`), the main-loop
@@ -98,6 +98,9 @@ From the pinned commit, with three patches:
 - `0003-current-zlib.patch`: builds the engine with zlib 1.4, both libz and
   the minizip that reads the filesystem zip, instead of Boxedwine's zlib
   1.2.11 (homescoop only, since 26.1.1-1).
+- `0004-zip-read-cache.patch`: reads the filesystem zip in blocks of 128 KiB and
+  keeps the last 64, so the engine starts faster (homescoop only, since
+  26.1.1-1).
 
 `make -C project/emscripten headless` with Emscripten 6.0.9 builds it, with
 `SOURCE_DATE_EPOCH` at the commit's time. Browsers need WebAssembly
@@ -113,7 +116,7 @@ lists the modifications.
 
 `source/` and `patches/` are the complete corresponding source: the
 upstream tree at the pinned commit (`source/boxedwine-<commit>.tar.xz`),
-zlib's (`source/zlib-1.4.tar.gz`), the three patches (`patches/`), the
+zlib's (`source/zlib-1.4.tar.gz`), the four patches (`patches/`), the
 `build.sh` that built this package, our patches to Emscripten
 (`source/emscripten-patches/`), and `pins.json`: the commit, its git tree,
 the `SOURCE_DATE_EPOCH`, the make target, and zlib's and Emscripten's

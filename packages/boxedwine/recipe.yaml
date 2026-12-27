@@ -39,9 +39,11 @@ about:
     (sources.zlib) in the place of its lib/zlib, applies
     0001-headless-host-exec.patch (the slicc-bios spike's headless.patch,
     proposed upstream), 0002-sorted-sources.patch (homescoop-only: a
-    sorted source list, so the link order doesn't follow find(1)) and
+    sorted source list, so the link order doesn't follow find(1)),
     0003-current-zlib.patch (homescoop-only: Boxedwine's own functions in
-    minizip, on the current one, and libz from the same tree), and runs
+    minizip, on the current one, and libz from the same tree) and
+    0004-zip-read-cache.patch (homescoop-only: a cache for reads of the
+    zip through WORKERFS), and runs
     `make -C project/emscripten headless` with Emscripten 6.0.9
     (scripts/emscripten-6-env.sh). It links no slicc shims. The headless
     target is the ST WASM JIT in a worker: no window, no SDL audio, WORKERFS
@@ -50,7 +52,7 @@ about:
     Module.boxedwineHost.output/exit callbacks and a custom
     boxedwineNetworking.transport that gets the socket table (net) and heap.
     Boxedwine is GPL-2.0-or-later, so the package carries its complete
-    corresponding source: the three patches in patches/, and in source/ the
+    corresponding source: the four patches in patches/, and in source/ the
     upstream tree at the pinned commit, zlib's tarball, build.sh, our patches
     to Emscripten and pins.json (the commit, tree and the toolchain with its
     sha256s).

@@ -45,5 +45,9 @@ the first release, 26.1.0-1):
    the published 26.1.0-3 (`negatives` in `meta.json`), which fails with
    `the engine opens its zip with zlib 1.4: 1.2.11`.
 
+7. **26.1.0-3, reads of the zip (2026-12-27).** `cert/exec.mjs` fails on the
+   published 26.1.0-3 with `the engine starts with fewer than 1,000 reads of
+   the zip: …`: about 60,000.
+
 `0002-sorted-sources.patch` changes no behaviour; the `reproducible` job
 checks it (host-build and rebuild link the same wasm).
