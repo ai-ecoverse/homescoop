@@ -92,8 +92,8 @@ still leaves the target as it was and no temporary file behind.
 
 `magick composite` (and `composite`) takes the overlay first and the base
 second: `magick composite logo.png photo.png out.png` puts the logo on the
-photo. 7.1.2-38 had the two the other way round. `magick photo.png logo.png
--composite out.png` gives the same image and works in every version.
+photo, and so does `magick photo.png logo.png -composite out.png`. Until
+7.1.2-38-4 `magick composite` had the two the other way round.
 
 ## Switching
 
