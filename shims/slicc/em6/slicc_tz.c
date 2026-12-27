@@ -439,6 +439,43 @@ struct tm *__localtime_r(const time_t *restrict t, struct tm *restrict tm) {
 
 struct tm *localtime_r(const time_t *restrict t, struct tm *restrict tm) { return __localtime_r(t, tm); }
 
+#ifdef SLICC_TZ_GAP
+static time_t with_flag(time_t t, time_t wall, int want) {
+  long gmt;
+  int dst;
+  const char *name;
+  for (long away = 601200; away <= 400 * 86400L; away += 601200)
+    for (int side = -1; side <= 1; side += 2) {
+      zone_at(t + side * away, &gmt, &dst, &name);
+      if (dst == want) return wall - gmt;
+    }
+  return t + (want ? -3600 : 3600);
+}
+
+time_t mktime(struct tm *tm) {
+  tzset();
+  int want = tm->tm_isdst;
+  struct tm u = *tm;
+  time_t wall = timegm(&u), t = wall;
+  long gmt, after;
+  int dst, after_dst;
+  const char *name;
+  for (int k = 0; k < 3; k++) {
+    zone_at(t, &gmt, &dst, &name);
+    t = wall - gmt;
+  }
+  zone_at(t, &after, &after_dst, &name);
+  if (after != gmt) {
+    if (cur.kind == 2 && after_dst == dst && labs(after - gmt) == 3600) after_dst = after > gmt, dst = !after_dst;
+    if (after_dst == dst) t = wall - (after > gmt ? after : gmt);
+    else t = wall - (after_dst == (want > 0) ? after : gmt);
+  } else if (want >= 0 && dst != (want > 0)) {
+    t = with_flag(t, wall, want > 0);
+  }
+  __localtime_r(&t, tm);
+  return t;
+}
+#else
 time_t mktime(struct tm *tm) {
   tzset();
   int want = tm->tm_isdst;
@@ -452,13 +489,8 @@ time_t mktime(struct tm *tm) {
     zone_at(t, &gmt, &dst, &name);
     t = wall - gmt;
   }
-#ifdef SLICC_TZ_GAP
-  long after;
-  int after_dst;
-  zone_at(t, &after, &after_dst, &name);
-  if (after != gmt) t = wall - (after < gmt ? after : gmt);
-#endif
   if (cur.kind == 1 && cur.has_dst && want >= 0 && want != dst) t = wall - (want ? cur.dst_gmt : cur.std_gmt);
   __localtime_r(&t, tm);
   return t;
 }
+#endif
