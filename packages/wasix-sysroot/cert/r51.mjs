@@ -103,7 +103,7 @@ export default async function ({ assert, run, pty, wasm, variant, kernelVersion 
     rows++;
   }
   if (!baseline) {
-    const tty = (name, where) => `tty ${name}: ${where}, group known, kernel says ${where}, after tcsetpgrp 0: terminal 4242, own group kept`;
+    const tty = (name, where) => `tty ${name}: ${where}, group known, kernel says ${where}, after setpgid ${where}, after tcsetpgrp 0: terminal 4242, own group kept`;
     const lines = (t) => t.out.match(/tty \w+: [^\r\n]*/g);
     const alone = await pty(['r51', 'tty', 'alone'], { cwd: '/tmp' });
     assert.deepEqual(lines(alone), [tty('alone', 'foreground')], `started without a shell: ${alone.out}`);

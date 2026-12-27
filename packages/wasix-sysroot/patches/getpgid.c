@@ -65,11 +65,11 @@ pid_t getpgid(pid_t pid)
 
 pid_t tcgetpgrp(int fd)
 {
-	pid_t group;
+	pid_t group, own;
 	if (!isatty(fd)) return -1;
 	if (terminal_group) return terminal_group;
 	int saved = errno;
-	if (from_stat(0, FOREGROUND, &group) || group <= 0) group = getpgrp();
+	if (from_stat(0, FOREGROUND, &group) || group <= 0 || (!from_stat(0, GROUP, &own) && group == own)) group = getpgrp();
 	errno = saved;
 	return group;
 }

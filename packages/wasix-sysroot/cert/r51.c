@@ -314,6 +314,9 @@ int main(int argc, char **argv) {
     char *end = strrchr(text, ')');
     if (!end || sscanf(end + 1, " %*c %*d %d %*d %*d %d", &kernel_own, &kernel_front) != 2) puts("no stat");
     printf("kernel says %s, ", kernel_front == kernel_own ? "foreground" : "background");
+    setpgid(0, 4343);
+    own = getpgrp();
+    printf("after setpgid %s, ", tcgetpgrp(0) == own ? "foreground" : "background");
     int set = tcsetpgrp(0, 4242);
     printf("after tcsetpgrp %d: terminal %d, own group %s\n", set, (int)tcgetpgrp(0), getpgrp() == own ? "kept" : "changed");
     return 0;
