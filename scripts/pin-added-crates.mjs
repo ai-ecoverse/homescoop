@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 export function registryCrates(lock) {
   return lock.split(/^\[\[package\]\]$/m).slice(1).filter((p) => /^source = "registry\+/m.test(p)).map((p) => `${/^name = "(.+)"$/m.exec(p)[1]}@${/^version = "(.+)"$/m.exec(p)[1]}`);
@@ -34,7 +34,7 @@ export function pinAddedCrates(upstream, pins, read, cargo) {
   throw new Error('the added crates do not settle on the listed versions');
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   const [upstreamFile, pinsFile, ...cargo] = process.argv.slice(2);
   if (!cargo.length) {
     console.error('usage: pin-added-crates.mjs <upstream Cargo.lock> <list of name@version> <cargo command...>, in the source directory');
