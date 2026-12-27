@@ -224,13 +224,6 @@
     "reason": "In mount, which this package doesn't build."
   },
   {
-    "package": "wasi-rustc",
-    "component": "llvm/llvm-project",
-    "version": "21.1.8",
-    "advisories": ["CVE-2026-13573", "CVE-2026-13574"],
-    "reason": "Need crafted LLVM bitcode or IR as input. LLVM says that this is outside what it treats as a security problem, and doubts both reports."
-  },
-  {
     "package": "wasi-ntfy",
     "component": "binwiederhier/ntfy",
     "version": "2.38.4",
@@ -257,13 +250,6 @@
     "version": "3.4.13",
     "advisories": ["CVE-2026-33210"],
     "reason": "In json since 2.14.0. Ruby 3.4.13 brings json 2.9.1."
-  },
-  {
-    "package": "xxd",
-    "component": "vim/vim",
-    "version": "9.2.1536",
-    "advisories": ["CVE-2026-154491", "CVE-2026-155333", "CVE-2026-155334", "CVE-2026-155335", "CVE-2026-155336", "CVE-2026-155337"],
-    "reason": "All six are in vim itself: its spell files, its terminal, and the scripts for C completion, file types and netrw. We build only xxd, and none of the fixes touches it."
   },
   {
     "package": "js-vpod",
