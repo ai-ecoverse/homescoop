@@ -17,3 +17,7 @@ here. Recorded on slicc-kernel 1.194.5 with wasm-boxedwine 26.1.0-1
 2. **In every run:** `dir /b C:\no-such-dir` must exit non-zero, so the
    `C:\webgl\wined3d.dll` hit comes from this image, not from something the
    engine brings.
+
+3. **48.0.0-1, exit codes (homescoop#3308, 2026-12-27).** The `cert` job runs
+   `cert/exit.mjs` on the published 48.0.0-1 (`negatives` in `meta.json`),
+   which fails with `exits with 60 after a socket, and got 0`.

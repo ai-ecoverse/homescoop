@@ -141,7 +141,7 @@ function worker() {
     if (data.type === 'kill') return postMessage({ type: 'killed', id: data.id, result: Module._boxedwine_host_kill(data.id, data.signal) });
     if (data.type === 'write') {
       const path = cstrings([data.path]);
-      const content = new TextEncoder().encode(data.text);
+      const content = typeof data.text === 'string' ? new TextEncoder().encode(data.text) : Uint8Array.from(data.text);
       const p = bytes(content);
       const result = Module._boxedwine_host_write(path, p, content.length);
       Module._free(p);

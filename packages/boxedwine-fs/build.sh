@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Boxedwine's Wine 11.0 web filesystem, repackaged byte for byte as
-# fs/TinyCore15Wine11.0-web.zip, with a LICENSE assembled from the pinned
-# Wine and GNU licence texts. Needs curl, shasum and unzip.
+# Boxedwine's Wine 11.0 web filesystem as fs/TinyCore15Wine11.0-web.zip, with
+# one DLL changed (fix-exit-codes.py), and a LICENSE assembled from the pinned
+# Wine and GNU licence texts. Needs curl, python3, shasum and unzip.
 set -euo pipefail
 ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
 export HOMESCOOP_ROOT="$ROOT"
@@ -25,6 +25,15 @@ rm -rf "$DEST/fs"
 mkdir -p "$DEST/fs"
 cp "$ZIP" "$DEST/fs/$HOMESCOOP_TARBALL_NAME"
 chmod 644 "$DEST/fs/$HOMESCOOP_TARBALL_NAME"
+python3 "$HOMESCOOP_PKG/fix-exit-codes.py" "$DEST/fs/$HOMESCOOP_TARBALL_NAME"
+node -e '
+const [zip, manifest] = process.argv.slice(1);
+const bytes = require("fs").readFileSync(zip);
+const sha256 = require("crypto").createHash("sha256").update(bytes).digest("hex");
+const want = JSON.parse(require("fs").readFileSync(manifest, "utf8")).slicc.boxedwine;
+if (want.bytes !== bytes.length || want.sha256 !== sha256) throw new Error(`boxedwine-fs: the zip is ${bytes.length} bytes, sha256 ${sha256}; package.json says ${want.bytes}, ${want.sha256}`);
+' "$DEST/fs/$HOMESCOOP_TARBALL_NAME" "$DEST/package.json"
+size="$(wc -c <"$DEST/fs/$HOMESCOOP_TARBALL_NAME" | tr -d ' ')"
 
 homescoop_load_recipe boxedwine-fs --source boxedwine
 BW_COMMIT="$(field sources.boxedwine.commit)"
@@ -45,6 +54,9 @@ while read -r sha path; do
   chmod 644 "$DEST/patches/$path"
   patches=$((patches + 1))
 done < <(node -e 'const j = JSON.parse(process.argv[1]); for (const l of j.filesystem_patches) console.log(l)' "$(node "$ROOT/scripts/read-recipe.mjs" boxedwine-fs --json)")
+mkdir -p "$DEST/patches/homescoop"
+cp "$HOMESCOOP_PKG/fix-exit-codes.py" "$DEST/patches/homescoop/"
+chmod 644 "$DEST/patches/homescoop/fix-exit-codes.py"
 find "$DEST/patches" -type d -exec chmod 755 {} +
 wanted="$(node -e 'const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); console.log(j.production_patches.length)' "$BW_SRC/tools/testing/wine/webgl-test-divergences-v58.json")"
 for p in $(node -e 'const j = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")); for (const x of j.production_patches) console.log(x.path)' "$BW_SRC/tools/testing/wine/webgl-test-divergences-v58.json") \
@@ -69,7 +81,9 @@ cnc="$(fetch_text https://raw.githubusercontent.com/FunkyFr3sh/cnc-ddraw/v6.9.0.
 {
   printf '%s\n' \
     "fs/$HOMESCOOP_TARBALL_NAME is Boxedwine's Wine 11.0 web filesystem, revision $VERSION," \
-    "as published at $SRC_URL." \
+    "as published at $SRC_URL," \
+    "with one change by homescoop: patches/homescoop/fix-exit-codes.py turns off a" \
+    "destructor in Wine's wldap32.dll." \
     "It is an aggregate of separately licensed programs, each under its own licence:" \
     "" \
     "- Wine 11.0 (/opt/wine, and the prefix in /home/username/.wine):" \
@@ -99,7 +113,7 @@ cnc="$(fetch_text https://raw.githubusercontent.com/FunkyFr3sh/cnc-ddraw/v6.9.0.
     "- cnc-ddraw 6.9: https://github.com/FunkyFr3sh/cnc-ddraw/tree/v6.9.0.0" \
     "  (commit a902db06e9830a9feafda69da05c766a81722b9b), with" \
     "  patches/tools/third_party/cnc-ddraw/patches/." \
-    "- The TinyCore Linux 15 base (https://boxedwine.org/v2/37/TinyCore15WineBase.zip):" \
+    "- The TinyCore Linux 15 base (TinyCore15WineBase.zip, revision 37):" \
     "  http://tinycorelinux.net/15.x/x86/release/src/ and, for each extension" \
     "  in /installed.txt, http://tinycorelinux.net/15.x/x86/tcz/src/" \
     "- The XF86VidMode gamma bridge (/usr/local/lib/libXxf86vm.so.1):" \

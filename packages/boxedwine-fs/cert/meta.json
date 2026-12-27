@@ -12,9 +12,20 @@
   ],
   "runTimeoutMs": 600000,
   "checklist": [
-    "cert/boot.mjs: wasm-boxedwine (this run's peer artifact, else the registry's) boots in a dedicated worker from fs/TinyCore15Wine11.0-web.zip, a File out of OPFS (96629131 bytes) mounted with WORKERFS (packages/boxedwine/cert/lib/engine.mjs)",
+    "cert/boot.mjs: wasm-boxedwine (this run's peer artifact, else the registry's) boots in a dedicated worker from fs/TinyCore15Wine11.0-web.zip, a File out of OPFS (97075337 bytes) mounted with WORKERFS (packages/boxedwine/cert/lib/engine.mjs)",
     "cert/boot.mjs: /version.txt, /wineVersion.txt and /dist.txt in the image say 48, 11.0 and TinyCore15; wine cmd /c ver answers Microsoft Windows 10.0.<build>",
+    "cert/exit.mjs (48.0.0-2, homescoop#3308): a PE32 program (cert/lib/pe32.mjs) that links wldap32.dll and opens a socket ends with the code it exits with (60, 7 and 0), to the host and to busybox sh; on 48.0.0-1 all are 0. Without the socket (37) or without wldap32.dll (9) the code was right before",
     "cert/boot.mjs: wine cmd /c in /home/username: %USERNAME% is username and C:\\webgl\\wined3d.dll is there; NEGATIVE in-spec: dir of a missing directory exits non-zero",
     "cert/licence.mjs: the packed tarball's LICENSE has Wine's licence, the LGPL 2.1, the GPL 2 and cnc-ddraw's copyright and MIT permission notice (v6.9.0.0 LICENSE, for C:\\ddraw\\ddraw.dll), and points at each part's upstream source (Wine db11d0fe, Boxedwine 0fa70a84 tools/buildWine and tools/d3dToWebGL, cnc-ddraw v6.9.0.0, the TinyCore 15.x release/src and tcz/src trees, Xxf86vm.c, the GStreamer build scripts); patches/ has wine_builds.json, filesystem_wine11.json, every patch wine_builds.json applies, the 80 v58 WebGL production patches and cnc-ddraw's patch; SOURCES.md names the same sources; package.json slicc.boxedwine names the zip and revision 48"
+  ],
+  "negatives": [
+    {
+      "version": "48.0.0-1",
+      "specs": [
+        "exit.mjs"
+      ],
+      "expect": "/exits with 60 after a socket, and got 0/",
+      "why": "48.0.0-2 turns off a destructor in wldap32.dll that ended the process with 0"
+    }
   ]
 }

@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/boxedwine-fs",
-  "version": "48.0.0-1",
+  "version": "48.0.0-2",
   "description": "Boxedwine's Wine 11.0 web filesystem, revision 48 (TinyCore Linux 15 with Wine), the zip wasm-boxedwine boots to run 32-bit Windows programs.",
   "license": "LicenseRef-Boxedwine-Filesystem",
   "repository": {
@@ -36,8 +36,8 @@
       "zip": "fs/TinyCore15Wine11.0-web.zip",
       "filesystem": 48,
       "wine": "11.0",
-      "bytes": 96629131,
-      "sha256": "be55b078d6937d4ad5d0fb45d152307121b193a6e51c43d7cab3ae26e001d64e"
+      "bytes": 97075337,
+      "sha256": "6ff7a20704cb3985929f72d6ca749c69686d1646ced9e393b6c80c1b15795d14"
     }
   }
 }

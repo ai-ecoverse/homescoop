@@ -3,7 +3,7 @@ import { boot, spawn } from '../../boxedwine/cert/lib/engine.mjs';
 export default async function (ctx) {
   const { assert } = ctx;
   const ready = await boot(ctx);
-  assert.equal(ready.size, 96629131, 'the engine reads the whole zip from OPFS');
+  assert.equal(ready.size, JSON.parse(await ctx.read('/node_modules/@ai-ecoverse/boxedwine-fs/package.json')).slicc.boxedwine.bytes, 'the engine reads the whole zip from OPFS');
 
   const version = await spawn(ctx, ['/bin/busybox', 'cat', '/version.txt', '/wineVersion.txt', '/dist.txt']);
   assert.equal(version.code, 0, JSON.stringify(version));
