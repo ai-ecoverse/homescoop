@@ -420,3 +420,13 @@ test('an accepted advisory is outdated when its own package was checked, whateve
   for (const name of ['wasix-perl', 'wasix-perl (perl)', 'wasix-perl (wasix-zlib@1.4.0-1)']) assert.deepEqual(await outdated({ accepted: [old], gaps: [{ name }] }), [], `${name} could not be read`);
   assert.deepEqual(await outdated({ accepted: [old], unread: new Set(['wasix-perl']) }), []);
 });
+
+test('when OSV no longer knows one ecosystem, no accepted advisory of a package in it is outdated', async () => {
+  const outdated = async (knows) => (await auditAdvisories([{ owner: 'a', dep: 'rsa', version: '0.9.8', ecosystem: 'crates.io' }, { owner: 'b', dep: 'idna', version: '3.4', ecosystem: 'PyPI' }], {
+    config: { ecosystems: { 'crates.io:mio': ['0.8.10', 'RUSTSEC-1'], 'PyPI:pillow': ['9.0.0', 'PYSEC-1'] }, none: {}, components: {} }, patched: () => new Set(),
+    accepted: [{ package: 'a', component: 'rsa', version: '0.9.8', advisories: ['RUSTSEC-2'], reason: 'r' }, { package: 'b', component: 'idna', version: '3.4', advisories: ['PYSEC-2'], reason: 'r' }],
+    net: { batch: async (q) => q.map((x) => (knows[x.package.name] ? [knows[x.package.name]] : [])), vuln: async (id) => ({ id, affected: [] }), debian: async () => ({}) },
+  })).stale.map((s) => s.name);
+  assert.deepEqual(await outdated({ mio: 'RUSTSEC-1', pillow: 'PYSEC-1' }), ['a (rsa 0.9.8)', 'b (idna 3.4)']);
+  assert.deepEqual(await outdated({ pillow: 'PYSEC-1' }), ['b (idna 3.4)']);
+});

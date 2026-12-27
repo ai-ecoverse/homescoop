@@ -330,6 +330,7 @@ const queryOf = (name, version) => {
 };
 
 const isRepo = (name) => /^https:/.test(name);
+const ecosystemOf = (name) => `${name.split(':')[0]}:`;
 
 export async function auditAdvisories(list, { config, net = network(), later = () => undefined, dates = () => [], notes = async () => ({ found: [] }), now = Date.now(), accepted = [], patched = patchedIn, notChecked = [], gaps = [], unread = new Set() }) {
   const unchecked = [...notChecked];
@@ -409,7 +410,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
     const failed = probes.filter(([name, probe]) => !known[source](name, probe));
     for (const [name, probe] of failed) {
       const corrected = failed.length < probes.length && await Promise.resolve(lists[source](name, probe)).catch(() => false);
-      if (!corrected) blind(source, 'it no longer lists a vulnerability we know, so it may be blind', `${name} (${probe[1]} in ${probe[0]})`, name);
+      if (!corrected) blind(source, 'it no longer lists a vulnerability we know, so it may be blind', `${name} (${probe[1]} in ${probe[0]})`, isRepo(name) || source !== 'OSV' ? name : ecosystemOf(name));
     }
   };
   await canary('OSV', canaries);
@@ -427,7 +428,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
   const used = new Set();
   let checked = 0;
   for (const j of jobs) {
-    j.unsure = [['OSV', j.osv], ['NVD', j.spec.nvd], ['Debian', j.spec.debian]].some(([source, names]) => Object.keys(names ?? {}).some((name) => lost.has(`${source}\0`) || lost.has(`${source}\0${name}`)));
+    j.unsure = [['OSV', j.osv], ['NVD', j.spec.nvd], ['Debian', j.spec.debian]].some(([source, names]) => Object.keys(names ?? {}).some((name) => lost.has(`${source}\0`) || lost.has(`${source}\0${name}`) || lost.has(`${source}\0${ecosystemOf(name)}`)));
     try {
       const add = (id, text, at, ends = [], disputed = false) => {
         const hit = j.hits.get(id) ?? { id, text: '', at: [], ends: [], disputed };
