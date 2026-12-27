@@ -34,11 +34,6 @@ int fcntl(int fildes, int cmd, ...) {
       int flags = va_arg(ap, int);
       va_end(ap);
 
-      /* Homescoop fix: `|` binds tighter than `?:`, so the upstream
-       * `flags | FD_CLOEXEC ? ... : 0` is always true and EVERY F_SETFD
-       * (including clear-with-0) sets CLOEXEC — stdio then vanishes on exec.
-       * Correct test is (flags & FD_CLOEXEC). Upstream wasix-libc main still
-       * has the bug; do not report upstream (project rule). */
       __wasi_fdflagsext_t fd_flags =
           (flags & FD_CLOEXEC) ? __WASI_FDFLAGSEXT_CLOEXEC : 0;
       __wasi_errno_t error =

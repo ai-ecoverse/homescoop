@@ -525,6 +525,33 @@ slicc-kernel's resolver answers `ETIMEDOUT` when its uplink or the uplink's name
 - **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant, and checks the new branch is in the source, so all five `libc.a` get the new `lookup_name.o`.
 - **Tests:** `cert/r47.c` on slicc-kernel 1.195.29 in all five variants and on 1.205.3 in default and ehpic. `cert/r47.mjs` boots the kernel with an uplink whose nameserver, 100.100.100.100, is a DNS-over-TCP peer in the spec: it answers SERVFAIL, NXDOMAIN or an address by name, and never answers `silent.cert.test`. `getaddrinfo` (AF_INET and AF_UNSPEC) and `gethostbyname` of the SERVFAIL name give `EAI_AGAIN` and `TRY_AGAIN`, the silent name `EAI_AGAIN` after the kernel's timeout, NXDOMAIN `EAI_NONAME` and `HOST_NOT_FOUND`; once the peer answers, both names resolve. The published -46 gives `EAI_NONAME` and `HOST_NOT_FOUND` for both. No upstream report (project rule).
 
+## -51: wasix-libc v2026-10-02.1
+
+Upstream has four commits after v2026-07-03.1: `socketpair` and `F_SETFD` honour CLOEXEC, `inet_addr` is back, scripts start with `env bash`, and signals (67b2ecc).
+
+- **`socketpair.c` is gone.** It was the backport of the first one. `fcntl.c` stays, for the record locks; its `F_SETFD` is upstream's now.
+- **Signals, upstream:** `struct pthread` has a signal mask and a pending set. `block.c` uses them for libc's own critical sections, instead of a second callback for the whole process. `pthread_sigmask`, `sigpending` and the handler use them too, because plain WASIX has no mask in the host.
+- **Signals, ours:** the mask of a program stays in slicc-kernel (`sigmask.c`), where it also covers `ppoll`, `sigwait` and a new program after `exec`. So the mask in `struct pthread` has only the signals that libc blocks for itself. `sigaction.c` holds a signal back while libc blocks it (`__sig_deliver_pending` runs it afterwards) and has `__sig_register_callback`, which `_Fork` calls in the child.
+- **SA_SIGINFO and SA_RESETHAND** are upstream's now as well. Ours stay: they have the sender from the kernel, and tell the kernel about the reset.
+
+## -51: `common/net.h`, `socket-address.patch` — abstract Unix sockets
+
+An AF_UNIX name that starts with NUL is abstract: its length is `addrlen` without the family, and every byte counts. The WASIX address has room for it: byte 1, which was padding, is the length (1 to 108), and the name follows from byte 2, with its NUL. slicc-kernel reads and writes that since 1.227.0.
+
+- **To the kernel:** all bytes are copied and byte 1 is set. `sizeof(struct sockaddr_un)` is 112 here because of its alignment, so that length counts as 108; a longer one is `EINVAL`, as on Linux.
+- **From the kernel:** a first byte of 0 with byte 1 between 1 and 108 is an abstract name, and `*addrlen` says how long. The callers start with a zeroed address (`socket-address.patch`), because an older kernel leaves byte 1 as it is.
+- **Older kernels** see an empty path, as before: `EINVAL` from `bind`, `ECONNREFUSED` from `connect`, and no file.
+
+## -51: `getpgid.c` — process groups
+
+slicc-kernel has no WASIX call for process groups, but `/proc/<pid>/stat` has them. `getpgid` reads the group there and fails with `ESRCH` when there is no such process. Before, it was `EINVAL` for every pid but 0.
+
+- **`getpgrp()` and `getpgid(0)`** give the same number, no longer 0. After `setpgid(0, n)`, which only stores a number in the program, both give that number, as before.
+- **`tcgetpgrp`** has to agree with `getpgrp`, because programs compare the two to see whether they are in the foreground. It gives the terminal's group from the same file, or ours when the kernel names none or our own group there. So a program that called `setpgid(0, n)`, which the kernel doesn't hear of, still finds itself in the foreground. A descriptor that isn't a terminal is `ENOTTY`; before, it was 0.
+- **`tcsetpgrp`** still only stores a number in the program, but in a variable of its own that `tcgetpgrp` reads. Upstream writes it over our own group, so after `tcsetpgrp(tty, child)` a program looked as if it were in the foreground. A descriptor that isn't a terminal is `ENOTTY`.
+- **Background jobs** are recognised on slicc-kernel 1.227.3 and later. Older kernels write the process's own group in the field for the terminal's group, so there a background job still looks like a foreground one.
+- **Unchanged:** `getsid`, `setsid` and `setpgid` for another process fail with `EINVAL`.
+
 ## -50: `signal-wait-errors.patch`, `raise.c` — kill and waitpid report errors (homescoop#3255)
 
 wasix-libc v2026-07-03.1 returned the WASI error number from `kill`, so `kill(pid, 0)` for a process that doesn't exist was 71 instead of -1 with `ESRCH`. Programs compare with -1 or with less than 0, and took it for success. `killpg` calls `kill`.

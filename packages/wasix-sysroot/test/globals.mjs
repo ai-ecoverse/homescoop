@@ -18,6 +18,7 @@ if (!arg(args, '--tarball') || !arg(args, '--against')) {
 
 // Removals that are explained: "<variant>:<archive>:<symbol>" (variant or archive "*"), or "include:<path>".
 const REMOVED = {
+  '*:libc.a:__wasm_signal_blocked': "v2026-10-02.1 keeps libc's own signal blocks in struct pthread, without a second callback (-51)",
   '*:libc.a:__musl_sem_shm_mapname': "-14's private rename in sem.c; v2026-07-03.1's sem_open uses shm_open.c's __shm_mapname (-33)",
   // -33's runtimes are upstream libc++ 20.1 (homescoop#935): the C++ libraries' symbols are not compared.
 };

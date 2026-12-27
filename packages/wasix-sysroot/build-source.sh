@@ -10,7 +10,7 @@ JOBS="${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu)}"
 export SOURCE_DATE_EPOCH=1756800000 ZERO_AR_DATE=1
 DL="$WORK/source-dl"
 mkdir -p "$DL"
-# The recipe's source: wasix-libc v2026-07-03.1 (SRC_URL/SRC_SHA from recipe.yaml).
+# The recipe's source: wasix-libc v2026-10-02.1 (SRC_URL/SRC_SHA from recipe.yaml).
 LIBC_TGZ="$DL/$(basename "$SRC_URL")"
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$LIBC_TGZ"
 
