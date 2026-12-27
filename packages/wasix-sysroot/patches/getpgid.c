@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 int __wasilibc_pgrp = 0;
+static pid_t terminal_group;
 
 enum { STATE, PARENT, GROUP, SESSION, TERMINAL, FOREGROUND };
 
@@ -64,11 +65,18 @@ pid_t getpgid(pid_t pid)
 
 pid_t tcgetpgrp(int fd)
 {
-	pid_t group = __wasilibc_pgrp;
+	pid_t group;
 	if (!isatty(fd)) return -1;
-	if (group) return group;
+	if (terminal_group) return terminal_group;
 	int saved = errno;
 	if (from_stat(0, FOREGROUND, &group) || group <= 0) group = getpgrp();
 	errno = saved;
 	return group;
+}
+
+int tcsetpgrp(int fd, pid_t group)
+{
+	if (!isatty(fd)) return -1;
+	terminal_group = group;
+	return 0;
 }

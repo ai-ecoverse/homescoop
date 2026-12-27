@@ -68,6 +68,6 @@ about:
     >=1.195.29. Prelinked commands get it at their next relink.
     Since -51, wasix-libc is v2026-10-02.1. AF_UNIX addresses can be abstract
     (sun_path starts with NUL), which slicc-kernel knows since 1.227.0, and
-    getpgid, getpgrp and tcgetpgrp answer from /proc/<pid>/stat. No new
-    import: the floor stays >=1.195.29. Prelinked commands get it at their
-    next relink.
+    getpgid, getpgrp and tcgetpgrp answer from /proc/<pid>/stat. tcsetpgrp
+    no longer changes getpgrp. No new import: the floor stays >=1.195.29.
+    Prelinked commands get it at their next relink.

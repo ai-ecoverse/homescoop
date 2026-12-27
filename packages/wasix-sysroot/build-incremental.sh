@@ -128,7 +128,7 @@ done
 
 # -18: select/pselect accept exceptfds (homescoop#195), chdir keeps
 # the physical cwd (#196), musl's TZ handling (POSIX rules, TZif files;
-# #193), and -51: getpgid, getpgrp and tcgetpgrp from /proc; sigaction reports dispositions to the kernel through
+# #193), and -51: getpgid, getpgrp, tcgetpgrp and tcsetpgrp; sigaction reports dispositions to the kernel through
 # slicc.sigaction_set (ENOSYS on older kernels, ignored). See patches/README.md.
 echo "== wasix-sysroot: -18 members (pselect, chdir, __tz, sigaction; -51: getpgid; -32: sigaction seeds inherited SIG_IGN from slicc.sigaction_inherited; -43: getcwd, chdir revalidates the fd 3 cwd, homescoop#1571)"
 LIBC_TGZ="$WORK/$(basename "$SRC_URL")"
@@ -166,7 +166,7 @@ for v in "${VARIANTS[@]}"; do
   [[ "$PIC_VARIANTS" == *" $v "* ]] && flavour=pic
   old="$R18_OBJ/old-$v"
   rm -rf "$old" && mkdir -p "$old"
-  (cd "$old" && arx "$lib" pselect.o chdir.o __tz.o getpgid.o sigaction.o getcwd.o getpgrp.o tcgetpgrp.o)
+  (cd "$old" && arx "$lib" pselect.o chdir.o __tz.o getpgid.o sigaction.o getcwd.o getpgrp.o tcgetpgrp.o tcsetpgrp.o)
   for m in pselect chdir __tz getpgid sigaction getcwd; do
     missing="$(comm -23 <(exported "$old/$m.o") <(exported "$R18_OBJ/$flavour/$m.o"))"
     if [[ -n "$missing" ]]; then
@@ -174,11 +174,11 @@ for v in "${VARIANTS[@]}"; do
       exit 1
     fi
   done
-  for m in getpgrp tcgetpgrp; do
+  for m in getpgrp tcgetpgrp tcsetpgrp; do
     missing="$(comm -23 <(exported "$old/$m.o") <(exported "$R18_OBJ/$flavour/getpgid.o"))"
     [[ -z "$missing" ]] || { echo "homescoop: $v getpgid.o lacks $m.o's $missing" >&2; exit 1; }
   done
-  "$LLVM_AR" d "$lib" getpgrp.o tcgetpgrp.o
+  "$LLVM_AR" d "$lib" getpgrp.o tcgetpgrp.o tcsetpgrp.o
   "$LLVM_AR" r "$lib" "$R18_OBJ/$flavour/pselect.o" "$R18_OBJ/$flavour/chdir.o" "$R18_OBJ/$flavour/__tz.o" "$R18_OBJ/$flavour/getpgid.o" "$R18_OBJ/$flavour/sigaction.o" "$R18_OBJ/$flavour/getcwd.o"
   grep -q __slicc_sigaction_set <<<"$("$LLVM_NM" -u "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks slicc.sigaction_set" >&2; exit 1; }
   grep -q __slicc_sigaction_inherited <<<"$("$LLVM_NM" -u "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks slicc.sigaction_inherited" >&2; exit 1; }

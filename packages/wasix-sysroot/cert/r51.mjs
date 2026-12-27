@@ -18,6 +18,7 @@ const GROUPS = [
   ['getpgid -5', ESRCH, INVALID],
   ['tcgetpgrp of a pipe', '-1 Not a tty', '0 -'],
   ['tcgetpgrp of a closed descriptor', CLOSED, '0 -'],
+  ['tcsetpgrp of a pipe', '-1 Not a tty', '0 -'],
   ['getpgid child, waited for', ESRCH, INVALID],
   ['getpgrp after setpgid', '4242'],
 ];
@@ -64,7 +65,7 @@ const since = (version, want) => {
   return at < 0 || a[at] > b[at];
 };
 
-export default async function ({ assert, run, wasm, variant, kernelVersion }) {
+export default async function ({ assert, run, pty, wasm, variant, kernelVersion }) {
   const baseline = process.env.R51_BASELINE === '1';
   const sections = WebAssembly.Module.customSections(new WebAssembly.Module(readFileSync(wasm)), 'slicc.libc');
   assert.equal(sections.length, 1, `${wasm}: ${sections.length} slicc.libc sections`);
@@ -90,6 +91,28 @@ export default async function ({ assert, run, wasm, variant, kernelVersion }) {
     assert.deepEqual(pick(got), pick([...table, ...DONE]).map(([row, linux, published]) => [row, baseline ? published ?? linux : linux]), name);
     rows += table.length;
     wrong += table.filter((row) => row.length > 2).length;
+  }
+  const ending = (mode) => `
+    mkfifo /tmp/r51.in /tmp/r51.out; r51 ending ${mode} </tmp/r51.in >/tmp/r51.out & p=$!
+    exec 4>/tmp/r51.in 5</tmp/r51.out; rm /tmp/r51.in /tmp/r51.out; read -r line <&5
+    for ((i = 0; i < 200; i++)); do kill -USR1 $p; printf x >&4; read -r line <&5; done
+    exec 4>&-; cat <&5; wait $p`;
+  for (const [mode, where] of [['', 'all'], ['blocked', 'none']]) {
+    const t = await run(['bash', '-c', ending(mode)], { cwd: '/tmp' });
+    assert.equal(t.stdout, `threads end: 200 answered 0 lost, ${where} in the first thread\nr51 done\n`, `each signal is handled while threads start and end: ${t.stdout}${t.stderr}`);
+    rows++;
+  }
+  if (!baseline) {
+    const tty = (name, where) => `tty ${name}: ${where}, group known, kernel says ${where}, after tcsetpgrp 0: terminal 4242, own group kept`;
+    const lines = (t) => t.out.match(/tty \w+: [^\r\n]*/g);
+    const alone = await pty(['r51', 'tty', 'alone'], { cwd: '/tmp' });
+    assert.deepEqual(lines(alone), [tty('alone', 'foreground')], `started without a shell: ${alone.out}`);
+    const steps = [['front', 'r51 tty front'], ['back', 'r51 tty back & wait'], ['again', 'r51 tty again']].map(([name, write]) => [{ write: `${write}\n` }, { expect: `tty ${name}: [^\n]*\n` }]).flat();
+    const shell = await pty(['bash', '--norc', '--noediting', '-i'], { cwd: '/tmp', env: { PS1: '$ ' }, steps: [{ expect: '\\$ ' }, ...steps, { write: 'exit\n' }] });
+    const back = /tty back:.*kernel says background/.test(shell.out) ? 'background' : 'foreground';
+    assert.deepEqual(lines(shell), [tty('front', 'foreground'), tty('back', back), tty('again', 'foreground')], `started by bash: ${shell.out}`);
+    console.log(`r51: the kernel puts a background job in the ${back}`);
+    rows += 4;
   }
   const left = await run(['bash', '-c', 'ls -A /tmp'], { cwd: '/tmp' });
   assert.doesNotMatch(left.stdout, /r51/, `no socket file stays behind: ${left.stdout}`);

@@ -1,5 +1,6 @@
 #define _GNU_SOURCE
 #include <errno.h>
+#include <fcntl.h>
 #include <pthread.h>
 #include <signal.h>
 #include <spawn.h>
@@ -52,6 +53,7 @@ static void groups(void) {
   if (pipe(p)) exit(4);
   ROW("tcgetpgrp of a pipe", tcgetpgrp(p[0]));
   ROW("tcgetpgrp of a closed descriptor", tcgetpgrp(99));
+  ROW("tcsetpgrp of a pipe", tcsetpgrp(p[0], getpid()));
   kill(own, SIGKILL);
   kill(ours, SIGKILL);
   waitpid(own, &status, 0);
@@ -207,13 +209,61 @@ static void sockets(int known) {
 }
 
 static volatile sig_atomic_t handled;
-static void handler(int sig) { (void)sig; handled++; }
+static volatile sig_atomic_t elsewhere;
+static pthread_t first;
+static void handler(int sig) {
+  (void)sig;
+  if (!pthread_equal(pthread_self(), first)) elsewhere++;
+  handled++;
+}
 static void *nothing(void *arg) { return arg; }
 static void *signalled(void *arg) {
   int before = handled;
   pthread_kill(pthread_self(), SIGUSR1);
   usleep(1000);
   return (void *)(long)(handled - before);
+}
+
+static volatile int churning = 1;
+static void *brief(void *arg) { return arg; }
+static void *churn(void *arg) {
+  (void)arg;
+  while (churning) {
+    pthread_t t[4];
+    int n = 0;
+    while (n < 4 && !pthread_create(&t[n], NULL, brief, NULL)) n++;
+    while (n) pthread_join(t[--n], NULL);
+  }
+  return NULL;
+}
+
+static void ending(int blocked) {
+  first = pthread_self();
+  struct sigaction sa = {.sa_handler = handler, .sa_flags = SA_RESTART};
+  sigaction(SIGUSR1, &sa, NULL);
+  pthread_t t;
+  if (pthread_create(&t, NULL, churn, NULL)) exit(7);
+  if (blocked) {
+    sigset_t set;
+    sigemptyset(&set);
+    sigaddset(&set, SIGUSR1);
+    pthread_sigmask(SIG_BLOCK, &set, NULL);
+  }
+  puts("ready");
+  int answered = 0, lost = 0;
+  char go;
+  for (;;) {
+    ssize_t n = read(0, &go, 1);
+    if (n < 0 && errno == EINTR) continue;
+    if (n <= 0) break;
+    int waited = 0;
+    while (handled <= answered && waited++ < 2000) usleep(1000);
+    if (handled > answered) answered = handled, puts("got");
+    else lost++, puts("lost");
+  }
+  churning = 0;
+  pthread_join(t, NULL);
+  printf("threads end: %d answered %d lost, %s\n", answered, lost, elsewhere == handled ? "none in the first thread" : elsewhere ? "some in the first thread" : "all in the first thread");
 }
 
 static void signals(void) {
@@ -254,11 +304,23 @@ int main(int argc, char **argv) {
   setvbuf(stdout, NULL, _IOLBF, 0);
   const char *what = argc > 1 ? argv[1] : "";
   if (!strcmp(what, "tty")) {
-    printf("tcgetpgrp of our terminal: %s\n", tcgetpgrp(0) == getpgrp() ? "our group" : "another");
+    pid_t own = getpgrp(), front = tcgetpgrp(0);
+    printf("tty %s: %s, group %s, ", argc > 2 ? argv[2] : "", front == own ? "foreground" : "background", own > 0 && front > 0 ? "known" : "missing");
+    char text[512];
+    int fd = open("/proc/self/stat", O_RDONLY), kernel_own = 0, kernel_front = 0;
+    ssize_t n = read(fd, text, sizeof text - 1);
+    close(fd);
+    text[n > 0 ? n : 0] = 0;
+    char *end = strrchr(text, ')');
+    if (!end || sscanf(end + 1, " %*c %*d %d %*d %*d %d", &kernel_own, &kernel_front) != 2) puts("no stat");
+    printf("kernel says %s, ", kernel_front == kernel_own ? "foreground" : "background");
+    int set = tcsetpgrp(0, 4242);
+    printf("after tcsetpgrp %d: terminal %d, own group %s\n", set, (int)tcgetpgrp(0), getpgrp() == own ? "kept" : "changed");
     return 0;
   }
   if (!strcmp(what, "groups")) groups();
   else if (!strcmp(what, "signals")) signals();
+  else if (!strcmp(what, "ending")) ending(argc > 2);
   else sockets(!strcmp(what, "abstract"));
   puts("r51 done");
   return 0;
