@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-imagemagick`
 
-[ImageMagick](https://imagemagick.org/) 7.1.2-38 `magick` CLI for
+[ImageMagick](https://imagemagick.org/) 7.1.2-39 `magick` CLI for
 [slicc](https://github.com/ai-ecoverse/slicc)'s wasm realm. `convert`,
 `identify`, and `mogrify` are argv0 aliases of the same binary.
 
@@ -47,13 +47,22 @@ authorized by the security policy`, rc 1), as upstream does since 7.1.2-36.
 
 `mogrify` over several files goes on with the rest when one fails (missing,
 undecodable, a failed encode, or a refused write), reports each failure and
-exits 1; the failed file is left as it was (homescoop#1655; until
-7.1.2-34-9.6, as upstream, every file after the first failure was silently
-left unchanged).
+exits 1; the failed file is left as it was (homescoop#1655).
+
+Since 7.1.2-39 an SVG or MVG file that names another image file (`<image
+xlink:href="logo.png"/>`) no longer loads it: `magick page.svg out.png` says
+`NotAuthorized` with the file's name, exits 1 and writes nothing. For files
+you trust, allow it:
+
+```bash
+magick -define svg:external-references=true page.svg out.png
+```
+
+Images inside the SVG (`data:`) and `-draw "image …"` work as before.
 
 `identify` over several files (`identify '*'`, a list, or `img%d.png[1-5]`)
 goes on after one that isn't an image or can't be read, reports it and
-exits 1 (homescoop#2218; upstream 7.1.2-38 drops every image after the
+exits 1 (homescoop#2218; upstream 7.1.2-39 drops every image after the
 first failure, and this package patches that). A refused open reports the
 real reason, such as `Permission denied` (homescoop#2217).
 

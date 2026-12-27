@@ -57,9 +57,19 @@
     "mogrify.mjs (7.1.2-38-2, homescoop#1209, mogrify-per-file-status.patch): mogrify -resize 50% f1.png fbad.png f2.png, with fbad.png a PNG cut at 100 bytes, exits 1 with one error, naming fbad.png, leaves fbad.png byte-identical and resizes f1.png and f2.png (40x20 to 20x10). mogrify -path out -resize 50% fbad.png f3.png f4.png and -path out2 -resize 50% nope.png f5.png exit 1 and write only the good files to out and out2 (20x10), leaving the sources at 40x20; mogrify -format jpg -resize 50% fbad.png f3.png f4.png writes f3.jpg and f4.jpg (JPEG 20x10) and no fbad.jpg; no stray files. 7.1.2-34-9.6: f2.png stays 40x20, and nothing is written to out, out2 or as .jpg (NEGATIVE.md)",
     "mogrify-users.mjs (7.1.2-38-2, homescoop#1209, #1656, write-temp-then-rename.patch): as kim over root's 0666 w.png in root's 0755 /tmp/rd, TMPDIR=~/afile (a regular file) mogrify, MAGICK_TEMPORARY_PATH= TMPDIR=/tmp/rd mogrify, MAGICK_TEMPORARY_PATH=/tmp/rd TMPDIR=/tmp/rd magick, and a 4200-character TMPDIR (mogrify) or MAGICK_TEMPORARY_PATH (magick and mogrify) all succeed through /tmp, root root 666, with no *~ in /tmp, /tmp/rd, $TMPDIR or ~. With /tmp made 0755 for one row, the first three are refused and w.png is left: 'tried /home/kim/afile (Not a directory), /tmp (Permission denied)', and 'tried /tmp/rd (Permission denied), /tmp (Permission denied)' for both the empty and the repeated directory (an empty one is skipped, a repeated one tried once). kim's magick over her own 0640 kim:users mine.png and root's magick over it print kim users 640 before and after. 7.1.2-34-9.6: all six good writes are refused (Not a directory, Permission denied, Filename too long) (NEGATIVE.md)",
     "delegates.mjs (7.1.2-38-3): THIRD-PARTY-NOTICES.md names wasm-openjpeg 2.5.4-3 and its fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63. The rows before it read and write JPEG 2000. NEGATIVE: 7.1.2-38-2 links 2.5.4-1",
-    "cert/libraries.mjs (7.1.2-38-4): THIRD-PARTY-NOTICES.md names FreeType 2.15.0, libjpeg-turbo 3.2.1, Little CMS 2.20 and GNU libiconv 1.19.1 or later, magick.wasm has libjpeg-turbo's own version text, and it links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too)"
+    "cert/libraries.mjs (7.1.2-39-1): THIRD-PARTY-NOTICES.md names FreeType 2.15.0, libjpeg-turbo 3.2.2, Little CMS 2.20 and GNU libiconv 1.19.1 or later, magick.wasm has libjpeg-turbo's own version text, and it links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too)",
+    "svg-references.mjs (7.1.2-39-1): magick page.svg out.png, where page.svg names logo.png beside it, exits 1 naming logo.png and writes nothing, and so does mvg:page.mvg; with -define svg:external-references=true both show logo.png; an SVG with the image inside it (data:) and -draw image need no -define",
+    "mogrify.mjs, mogrify-users.mjs (7.1.2-39-1): the homescoop#1655 rows pass on upstream's own status per file, without mogrify-per-file-status.patch"
   ],
   "negatives": [
+    {
+      "version": "7.1.2-38-4",
+      "specs": [
+        "svg-references.mjs"
+      ],
+      "expect": "page.svg names logo.png and is refused without -define svg:external-references=true: rc 0",
+      "why": "7.1.2-38 loads the image file that an SVG names without asking"
+    },
     {
       "version": "7.1.2-38-3",
       "specs": [
@@ -128,6 +138,6 @@
     "jp2-tile-large.patch": "homescoop#561: openjpeg encodes an untiled image as one tile, and at 48 MP that no longer fits the 2 GiB wasm heap; the patch encodes images above 16 MP in 1024x1024 tiles unless -extract sets a tile size. defaults.mjs: a 16000x3000 gradient encodes to JP2 16000x3000 (7.1.2-34-9.1: 'unable to encode image file', rc 1); delegates.mjs: a small JP2 still round-trips losslessly (NEGATIVE.md)",
     "timer-monotonic-emscripten.patch": "homescoop#679: ImageMagick's timer prefers CLOCK_MONOTONIC_RAW, which Emscripten's clock_gettime refuses with EINVAL, so the timespec was left uninitialized; the patch uses CLOCK_MONOTONIC there and returns 0 on failure. defaults.mjs: identify rose: logo: prints an elapsed time 0:ss.mmm (7.1.2-34-9.1: 4294967295:10.000) (NEGATIVE.md)",
     "mogrify-inplace-keep-mode-owner.patch": "homescoop#1381, #1608, #1656: in-place mogrify gives its temporary file the target's owner, group and mode (HomescoopPrepareReplace), creates it in $MAGICK_TEMPORARY_PATH, $TMPDIR or /tmp when the target's directory can't take it (HomescoopFallbackTemp), and replaces the target through HomescoopReplaceFile (a rename, or a copy into the target for a symlink, another user's file or a fallback temporary file), dating the target again after a copy under -define preserve-timestamp=true (upstream 7.1.2-37). mogrify-users.mjs, mogrify.mjs, links.mjs; without it 7.1.2-34-9.4 left kim kim 600 and root root 600 and replaced a symlink with a file (NEGATIVE.md)",
-    "mogrify-per-file-status.patch": "homescoop#1655: each file of a mogrify starts with its own status, and the errors so far are reported (CatchException) and kept for the exit code, so a missing, corrupt or refused file doesn't stop the others. mogrify.mjs (in place, -path and -format jpg), mogrify-users.mjs; without it (7.1.2-34-9.6, as upstream) every file after the first failure is left unchanged and nothing is written to -path (NEGATIVE.md)"
+    "ghsa-444q-5mgv-7gm9.patch": "GHSA-444q-5mgv-7gm9: upstream's own fix, made after 7.1.2-39. build.sh stops at 7.1.2-40 or newer while the patch is here"
   }
 }
