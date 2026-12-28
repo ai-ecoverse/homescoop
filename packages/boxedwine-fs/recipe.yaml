@@ -180,11 +180,13 @@ about:
   notes: |
     A repackage: build.sh fetches the published zip (sha256- and
     size-pinned), checks its version.txt and wineVersion.txt, and ships it
-    byte for byte as fs/TinyCore15Wine11.0-web.zip. boxedwine.org has removed
+    as fs/TinyCore15Wine11.0-web.zip. fix-exit-codes.py changes one member:
+    wldap32.dll loses libldap's destructor, which runs in exit() after Wine
+    has left its server and made the exit code 0 (homescoop#3308). boxedwine.org has removed
     revision 48 (homescoop#2844); source.mirrors is our release boxedwine-fs-48,
     the zip from the npm tarball of 48.0.0-1. Upstream builds it with
     tools/buildWine (filesystem_wine11.json, revision 48) from the pinned
-    TinyCore 15 base (boxedwine.org/v2/37/TinyCore15WineBase.zip), Wine 11.0
+    TinyCore 15 base (TinyCore15WineBase.zip, revision 37), Wine 11.0
     (db11d0fe) with Boxedwine's patches, and the addons that profile pins.
     It contains no licence files of its own, so build.sh writes LICENSE
     from Wine's, the GNU and cnc-ddraw's licences (pinned), with each part's

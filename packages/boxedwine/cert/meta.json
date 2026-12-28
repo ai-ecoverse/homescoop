@@ -18,7 +18,7 @@
     "0004-zip-read-cache.patch": "cert/exec.mjs: the engine starts with fewer than 1,000 reads of the zip; 26.1.0-3 makes about 60,000 and fails it (NEGATIVE.md)"
   },
   "checklist": [
-    "cert/exec.mjs: the engine boots in a dedicated worker (Module.arguments -root /root -zip /zips/<zip> -novideo -nosound wineserver -p -f, locateFile into engine/) with boxedwine-fs's zip, a File taken from OPFS (node_modules/@ai-ecoverse/boxedwine-fs/fs/TinyCore15Wine11.0-web.zip, 96629131 bytes) and mounted with WORKERFS; until the runtime is ready it reads the File fewer than 1,000 times (26.1.1-1)",
+    "cert/exec.mjs: the engine boots in a dedicated worker (Module.arguments -root /root -zip /zips/<zip> -novideo -nosound wineserver -p -f, locateFile into engine/) with boxedwine-fs's zip, a File taken from OPFS (node_modules/@ai-ecoverse/boxedwine-fs/fs/TinyCore15Wine11.0-web.zip) and mounted with WORKERFS; until the runtime is ready it reads the File fewer than 1,000 times (26.1.1-1)",
     "cert/exec.mjs: _boxedwine_host_spawn starts /bin/busybox echo with a positive pid; Module.boxedwineHost.output gets 'hello from boxedwine\\n' on fd 1 and boxedwineHost.exit code 0",
     "cert/exec.mjs: sh -c 'echo to-stderr >&2; exit 7': stderr on fd 2 only, exit code 7",
     "cert/exec.mjs: _boxedwine_host_input then _boxedwine_host_end_input: cat echoes two lines and ends; 200000 bytes into wc -c count 200000 (stdin queued past the pipe buffer); seq 1 20000 arrives whole (stdout past the 64 KiB host buffer)",
