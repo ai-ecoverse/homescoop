@@ -112,10 +112,10 @@ Before -19 the variants differed: `sysroot-ehpic` and `sysroot-exnref-ehpic` had
   - An explicit EINTR from the kernel is honoured too. That is what the PIC variants see, since their modules import `fd_fdflags_set`.
   - `rqtp` and `rmtp` may be the same struct (`sleep()`, `nanosleep(&ts, &ts)` retry loops): the request is copied first and `*rmtp` written last.
 - **`sleep.c`:** an interrupted `sleep()` returns the whole seconds left (`rem.tv_sec`), as musl does. Upstream returned all of them.
-- **`raise.c`:** `raise()` signals the process through `proc_signal(getpid())`, as `kill()` does, and sets errno on failure.
+- **`raise.c`** (until -51): `raise()` signals the process through `proc_signal(getpid())`, as `kill()` does, and sets errno on failure.
   - Upstream used `thread_signal`, which slicc-kernel does not deliver for the main thread, so the handler never ran. slicc-kernel#250 will add per-thread delivery.
   - Upstream also returned the WASI errno as `raise()`'s result.
-- **`pthread_kill.c`:** a target with the main thread's placeholder tid (`0x3fffffff`, which the kernel does not know: ESRCH) is signalled through `proc_signal(getpid())`. Other threads keep `thread_signal`. A bad signal number is EINVAL.
+- **`pthread_kill.c`** (until -51): a target with the main thread's placeholder tid (`0x3fffffff`, which the kernel does not know: ESRCH) is signalled through `proc_signal(getpid())`. Other threads keep `thread_signal`. A bad signal number is EINVAL.
 ## -20: `../slicc_identity.c` — credentials from slicc-kernel (homescoop#207)
 
 Needs slicc-kernel ≥ 1.44.0 (K1, slicc-kernel#251).
@@ -359,7 +359,7 @@ Linux and POSIX give ENOENT for an empty pathname. Up to -25 libc's path resolut
   - ENOSYS (an older kernel) comes back as -1 ENOSYS.
   - `<sys/stat.h>` declares the four (wasi-libc hid them).
 - **Probe `test/r34.c`** (`R34_KERNEL=1`, slicc-kernel ≥ 1.120.0): FIFO creation, the umask, EEXIST (also over a dangling link), ENOENT, `mkfifoat` with a dirfd and with AT_FDCWD, each `mknod` type, and a forked writer and a reader meeting through the FIFO. On the cert kernel: ENOSYS.
-- **Not changed:** `pthread_kill` of the main thread still goes through `kill(getpid())` (the placeholder tid), so it arrives as SI_USER, not SI_TKILL.
+- **Not changed until -52:** `pthread_kill` of the main thread went through `kill(getpid())` (the placeholder tid), so it arrived as SI_USER, not SI_TKILL.
 
 ## -35: `sigaction.c` — sa_mask and SA_NODEFER (slicc-kernel#975)
 
@@ -524,6 +524,16 @@ slicc-kernel's resolver answers `ETIMEDOUT` when its uplink or the uplink's name
 
 - **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant, and checks the new branch is in the source, so all five `libc.a` get the new `lookup_name.o`.
 - **Tests:** `cert/r47.c` on slicc-kernel 1.195.29 in all five variants and on 1.205.3 in default and ehpic. `cert/r47.mjs` boots the kernel with an uplink whose nameserver, 100.100.100.100, is a DNS-over-TCP peer in the spec: it answers SERVFAIL, NXDOMAIN or an address by name, and never answers `silent.cert.test`. `getaddrinfo` (AF_INET and AF_UNSPEC) and `gethostbyname` of the SERVFAIL name give `EAI_AGAIN` and `TRY_AGAIN`, the silent name `EAI_AGAIN` after the kernel's timeout, NXDOMAIN `EAI_NONAME` and `HOST_NOT_FOUND`; once the peer answers, both names resolve. The published -46 gives `EAI_NONAME` and `HOST_NOT_FOUND` for both. No upstream report (project rule).
+
+## -52: `pthread_kill.c`, `raise.c` — a signal for one thread (slicc-kernel#3016)
+
+wasix-libc gives the first thread the placeholder tid `0x3fffffff`. slicc-kernel calls it thread 1. Since -19 both functions signalled the process instead, because the kernel didn't deliver to a single thread then. So when the first thread blocked a signal that was meant for it, another thread handled it.
+
+- **`pthread_kill`** to the first thread calls `thread_signal(1, sig)`. Signal 0 still asks for the process: before slicc-kernel 1.224.1, `thread_signal` answers `EINVAL` to it.
+- **`raise`** calls `thread_signal` with the calling thread's own tid. In a second thread the handler now runs in that thread, before `raise` returns. With -51 it ran in the first thread, or after `raise` had returned. Signal 0 goes the old way here too.
+- **`si_code`** is `SI_TKILL` for both.
+- **Kernels before 1.228.0** treat a signal for the first thread as one for the process: another thread may still take it when the first one blocks it. Everything else is the same there, down to 1.132.1.
+- **Tests:** `cert/r52.c`. Its output is the same as on Linux with musl. `cert/r52.mjs` also checks how a program ends or stops with bash as its parent, for `abort`, `raise` and `pthread_kill` in the first and in a second thread. -51 is the negative control.
 
 ## -51: wasix-libc v2026-10-02.1
 

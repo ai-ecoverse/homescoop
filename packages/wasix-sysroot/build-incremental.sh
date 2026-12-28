@@ -189,9 +189,8 @@ done
 # sysroot-exnref-ehpic had wasix-python's setitimer/EINTR patches, the others
 # upstream's): setitimer/alarm take it_value through proc_raise_interval2
 # (ITIMER_REAL only; getitimer and `old` report it), clock_nanosleep returns
-# EINTR with the time left and sleep() the seconds left, raise() signals the
-# process (slicc-kernel does not deliver thread_signal; slicc-kernel#250), and
-# so does pthread_kill() to the main thread (placeholder tid).
+# EINTR with the time left and sleep() the seconds left. Since -52, raise() and
+# pthread_kill() to the main thread (placeholder tid) use thread_signal.
 # See patches/README.md. Since -22, getitimer() is in setitimer.c (its helper
 # is static: a dynamic-main exports hidden symbols too) and getitimer.o goes.
 echo "== wasix-sysroot: -19 members (setitimer+getitimer, clock_nanosleep, sleep, raise, pthread_kill)"

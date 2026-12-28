@@ -83,7 +83,7 @@ export default async function ({ assert, run, pty, wasm, variant, kernelVersion 
   let wrong = 0;
   for (const [name, arg, table] of parts) {
     let r = await run(['r51', arg], { cwd: '/tmp' });
-    for (let i = 0; i < 4 && r.stdout.includes(LOST); i++) r = await run(['r51', arg], { cwd: '/tmp' });
+    for (let i = since(kernelVersion, '1.227.5') ? 4 : 0; i < 4 && r.stdout.includes(LOST); i++) r = await run(['r51', arg], { cwd: '/tmp' });
     assert.equal(r.status, 0, `${name}: ${r.stdout}\n${r.stderr}`);
     const got = r.stdout.trimEnd().split('\n').map((line) => {
       const at = line.indexOf(': ');
