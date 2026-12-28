@@ -14,7 +14,7 @@ export default async function badnames(ctx) {
   await sh(ctx, 'mkdir -p bad');
   await writeBytes(ctx, `${HOME}/bad/b.zip`, zip);
   const cwd = `${HOME}/bad`;
-  const ex = await ctx.run(['unzip', '-o', '-d', 'out', 'b.zip'], { cwd, user: USER });
+  const ex = await ctx.run(['unzip', '-o', '--%', '-d', 'out', 'b.zip'], { cwd, user: USER });
   const out = `${ex.stdout}${ex.stderr}`;
   const ok = await ctx.run(['cat', 'out/ok.txt'], { cwd, user: USER });
   assert.equal(ok.stdout, 'ok\n', `the valid entry is extracted: ${out}`);
@@ -50,6 +50,9 @@ export default async function badnames(ctx) {
     assert.equal(c.stdout, data, `esc/${name} holds its entry's bytes: ${c.stderr}`);
     if (name !== 'ok.txt') assert.match(escOut, new RegExp(`escaped: esc/${name.replace(/[.%]/g, (m) => `\\${m}`)}`), `unzip -% reports ${name} as escaped: ${escOut}`);
   }
+  const auto = await run(['unzip', '-o', '-d', 'auto', 'b.zip']);
+  assert.equal(auto.status, 1, `without an option the names are escaped too, with a warning: ${auto.stdout}${auto.stderr}`);
+  assert.deepEqual(await listing('auto'), Object.keys(escaped).sort(), `the same names as with -%: ${auto.stderr}`);
   const stored = [b('rep', [0xff], '1.txt'), b('rep', [0xfe], '2.txt'), b('caf', [0xe9], '.txt'), b('n', [0xff, 0xc0, 0x80, 0xed, 0xa0, 0x80], '.t'), b('ok.txt')];
   assert.deepEqual(Object.keys(escaped).map((n) => unescape(n).toString('hex')), stored.map((n) => n.toString('hex')), 'each escaped name reverses to its stored name');
   assert.doesNotMatch(escOut, /escaped: esc\/ok\.txt/, 'a UTF-8 name is not escaped');
@@ -93,7 +96,7 @@ export default async function badnames(ctx) {
     { name: b('lnk'), data: b('t', [0xe9]), external: (0o120777 << 16) >>> 0 },
     { name: b('ok.txt'), data: Buffer.from('ok\n') },
   ]));
-  const dirs = await run(['unzip', '-o', '-d', 'dirs', 'dirs.zip']);
+  const dirs = await run(['unzip', '-o', '--%', '-d', 'dirs', 'dirs.zip']);
   const dirsOut = `${dirs.stdout}${dirs.stderr}`;
   assert.notEqual(dirs.status, 0, `a directory component that isn't UTF-8 is refused: ${dirsOut}`);
   assert.deepEqual(await listing('dirs'), ['ok.txt'], `no d/ and no lnk: ${dirsOut}`);
@@ -105,5 +108,5 @@ export default async function badnames(ctx) {
   const escDirsOut = `${escDirs.stdout}${escDirs.stderr}`;
   assert.equal((await run(['cat', 'escdirs/d%FF/x.txt'])).stdout, 'x\n', `unzip -% escapes the directory component: ${escDirsOut}`);
   assert.deepEqual(await listing('escdirs'), ['d%FF', 'ok.txt'], `unzip -% escapes names, not symlink targets: lnk is still refused: ${escDirsOut}`);
-  console.log(`zip: unzip of non-UTF-8 names exits ${ex.status} and names each refused entry (Illegal byte sequence), also a directory component and a symlink target; nothing is written under another name; with -% each is written under a reversible %XX name, and an escaped name that collides with an entry or a file is refused, never overwriting`);
+  console.log(`zip: unzip --% of non-UTF-8 names exits ${ex.status} and names each refused entry (Illegal byte sequence), also a directory component and a symlink target; nothing is written under another name; with -% each is written under a reversible %XX name, and an escaped name that collides with an entry or a file is refused, never overwriting`);
 }

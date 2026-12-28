@@ -41,6 +41,8 @@ Since 2025.9.30-18:
     `sleep` early with the seconds left.
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
+Since **2025.9.30-51**, wasix-libc is v2026-10-02.1, which has `inet_addr` again. Unix sockets take abstract names (`sun_path` starts with NUL) on slicc-kernel 1.227.0 or later; older kernels answer `EINVAL` to `bind` and `ECONNREFUSED` to `connect`. `getpgid` works for other processes and fails with `ESRCH` for one that doesn't exist, `getpgrp` returns the real group instead of 0, `tcgetpgrp` and `tcsetpgrp` fail with `ENOTTY` for a descriptor that isn't a terminal, and `tcsetpgrp` no longer changes what `getpgrp` returns. A prelinked command gets this when it is relinked against -51.
+
 Since **2025.9.30-50**, `kill` and `killpg` return -1 and set `errno` when no signal was sent, for example `ESRCH` for a process that doesn't exist. Before, they returned the error number itself, which most programs take for success. `waitpid(-1, &status, WNOHANG)` returns 0 while children are still running; before, it failed with `ECHILD`. `wait3` and `wait4` set the right `errno`, and `struct rusage` is all zeros, because the kernel doesn't report a child's usage. `sigqueue` and `sigaltstack` aren't supported and now say so with -1 and `ENOSYS`. A prelinked command gets this when it is relinked against -50.
 
 Since **2025.9.30-49**, `execv` and `execl` pass the current environment to the new program, as musl does. Before, the new program got the environment the calling program had started with, so changes were lost and a variable removed with `unsetenv` came back. A null environment, also after `clearenv()`, is now an empty one in every `exec` function and in `posix_spawn`. `fexecve` still fails with `EINVAL`. A prelinked command gets the fix when it is relinked against -49.
@@ -99,7 +101,7 @@ Since 2025.9.30-34 (slicc-kernel ≥ 1.120.0 for all of it; older kernels keep -
 - **`mkfifo`, `mkfifoat`, `mknod(S_IFIFO)`** make real FIFOs through `slicc_fs.path_mkfifo` (slicc-kernel#957, **1.120.0**, homescoop#878). On older kernels they are ENOSYS. Up to -33 libc had none of them.
 
 Since 2025.9.30-33 the package is **built from source in CI** (homescoop#890). Up to -32 it was npm -14, a local build, with our libc changes patched in.
-- **Inputs:** wasix-libc v2026-07-03.1, built per variant by its own `build32-general.sh` (libc, compiler-rt, and libc++/libc++abi/libunwind from llvm-project 6bb93a24), and wasix-org's LLVM 21.1.206. All are public and sha256-pinned.
+- **Inputs:** wasix-libc v2026-10-02.1, built per variant by its own `build32-general.sh` (libc, compiler-rt, and libc++/libc++abi/libunwind from llvm-project 6bb93a24), and wasix-org's LLVM 21.1.206. All are public and sha256-pinned.
 - **libc:** our libc changes are layered on top as before. Every exported libc symbol and `libc.imports` is the same as -32's.
 - **The C++ runtimes are upstream's:**
   - legacy wasm EH in `sysroot-eh`/`sysroot-ehpic`, exnref in the `exnref-*` trees, LLVM 20.1;

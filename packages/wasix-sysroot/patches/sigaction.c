@@ -11,6 +11,7 @@
 #include "libc.h"
 #include "lock.h"
 #include "ksigaction.h"
+#include "sigmask.h"
 
 /* homescoop (wasix-sysroot -18): tell slicc-kernel each disposition change,
  * so it applies SIG_DFL itself and delivers only handled signals to
@@ -229,6 +230,11 @@ void __wasm_signal(int sig) {
 	if (sig-32U < 3 || sig-1U >= _NSIG-1) {
 		return;
 	}
+	pthread_t self = __pthread_self();
+	if (__sigset_test(&self->sigmask, sig)) {
+		__sigset_add(&self->sigpending, sig);
+		return;
+	}
 	__slicc_signals_run++;
 	LOCK(__eintr_handler_lock);
 	struct k_sigaction ksa = __eintr_handler_callbacks[sig];
@@ -274,6 +280,23 @@ void __wasm_signal(int sig) {
 		default_handler(sig);
 		__restore_sigs(&set);
 	}
+}
+
+void __sig_deliver_pending(void)
+{
+	pthread_t self = __pthread_self();
+	for (int sig = 1; sig < _NSIG; sig++) {
+		if (sig-32U < 3 || !__sigset_test(&self->sigpending, sig) || __sigset_test(&self->sigmask, sig)) continue;
+		__sigset_del(&self->sigpending, sig);
+		__wasm_signal(sig);
+		sig = 0;
+	}
+}
+
+void __sig_register_callback(void)
+{
+	a_store(&__eintr_callback_registered, 1);
+	__wasi_callback_signal("__wasm_signal");
 }
 #endif
 

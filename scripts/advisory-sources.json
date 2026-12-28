@@ -1099,6 +1099,10 @@
     "tzdata": {
       "none": "Data, not a program."
     },
+    "videolan/dav1d": {
+      "url": "https://raw.githubusercontent.com/videolan/dav1d/master/NEWS",
+      "heading": "^Changes for (\\d+\\.\\d+\\.\\d+) '"
+    },
     "vim/vim": {
       "commits": "vim/vim",
       "tag": "v{version}"
@@ -1362,15 +1366,6 @@
       "parts": {
         "madler/zlib": {
           "notice": "zlib (\\d+\\.\\d+(?:\\.\\d+)*) \\(bundled",
-          "tags": "https://github.com/madler/zlib"
-        }
-      }
-    },
-    "boxedwine": {
-      "parts": {
-        "madler/zlib": {
-          "source": "https://raw.githubusercontent.com/danoon2/Boxedwine/{commit}/lib/zlib/zlib.h",
-          "pattern": "define ZLIB_VERSION \"([\\d.]+)\"",
           "tags": "https://github.com/madler/zlib"
         }
       }

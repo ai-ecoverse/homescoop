@@ -4,6 +4,7 @@ export default async function (ctx) {
   const { assert } = ctx;
   const ready = await boot(ctx);
   assert.ok(ready.size > 96_000_000, `WORKERFS hands the engine the OPFS File of boxedwine-fs: ${ready.size} bytes`);
+  assert.ok(ready.reads > 0 && ready.reads < 1000, `the engine starts with fewer than 1,000 reads of the zip: ${ready.reads}`);
 
   const echo = await spawn(ctx, ['/bin/busybox', 'echo', 'hello from boxedwine']);
   assert.ok(echo.pid > 0, `host spawn gives a guest pid: ${JSON.stringify(echo)}`);
@@ -60,5 +61,5 @@ export default async function (ctx) {
   const wine = await spawn(ctx, ['/opt/wine/bin/wine', 'cmd', '/c', 'echo wine-ok'], { cwd: '/home/username' });
   assert.equal(wine.code, 0, `wine cmd runs: ${wine.stderr}`);
   assert.match(wine.stdout, /wine-ok\r?\n/, 'Wine 11 runs cmd.exe in the engine');
-  console.log(`boxedwine: boot ${ready.ms} ms, echo ${echo.ms} ms, wine cmd ${wine.ms} ms`);
+  console.log(`boxedwine: boot ${ready.ms} ms with ${ready.reads} reads, echo ${echo.ms} ms, wine cmd ${wine.ms} ms`);
 }

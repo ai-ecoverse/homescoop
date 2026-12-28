@@ -15,6 +15,8 @@ sources:
   freetype:
     url: "https://download.savannah.gnu.org/releases/freetype/freetype-2.15.0.tar.gz"
     sha256: "9186627467a616d9a9e3e574748ac0c45fa77398e6364edef3041a8ba8d92f64"
+    mirrors:
+      - "https://downloads.sourceforge.net/project/freetype/freetype2/2.15.0/freetype-2.15.0.tar.gz"
   wasix_zlib:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasix-zlib/-/wasix-zlib-1.4.0-1.tgz"
     sha256: "0fdc6988647260b484f97675fc2824abb6771848124e2354601b57a4d121d553"

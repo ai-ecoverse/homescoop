@@ -18,7 +18,8 @@
     "OpenJPEG 2.5.4 (homescoop#1957): both kits carry the exact libopenjp2.a of the wasm-openjpeg that recipe.yaml pins, since 7.1.2-38-3 2.5.4-3, with its fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63",
     "7.1.2-36-1 (homescoop#2218, #2217): the kits' objects carry read-own-errors.patch (constitute.o) and path-policy-keep-errno.patch (policy.o); relink-check.mjs relinks both kits as before",
     "7.1.2-36-2 (homescoop#2219): the kits' constitute.o carries write-temp-then-rename.patch, which keeps or drops the temporary file on the write's own errors; relink-check.mjs relinks both kits as before",
-    "7.1.2-38-2 (homescoop#1209, #2515, #1741): the kits follow wasm-imagemagick and wasm-imagemagick-heif 7.1.2-38-2, whose etc/ files are 0644 (the kits hold no etc/); relink-check.mjs finds each runtime through scripts/peer-tarball.mjs, so a reviewer's run takes $RUNNER_TEMP/review/artifacts/host-<recipe>-prN with no HOMESCOOP_CERT_PEERS"
+    "7.1.2-38-2 (homescoop#1209, #2515, #1741): the kits follow wasm-imagemagick and wasm-imagemagick-heif 7.1.2-38-2, whose etc/ files are 0644 (the kits hold no etc/); relink-check.mjs finds each runtime through scripts/peer-tarball.mjs, so a reviewer's run takes $RUNNER_TEMP/review/artifacts/host-<recipe>-prN with no HOMESCOOP_CERT_PEERS",
+    "7.1.2-39-1: the kits' objects come from upstream 7.1.2-39 with wasm-imagemagick 7.1.2-39-1's patches and wasm-libjpeg-turbo 3.2.2-1; relink-check.mjs relinks both kits as before"
   ],
   "ci": [
     "node packages/imagemagick-relink/cert/relink-check.mjs"

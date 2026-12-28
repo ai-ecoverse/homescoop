@@ -9,6 +9,11 @@ TB="$WORK/ImageMagick-${VER}.tar.gz"
 mkdir -p "$WORK/imagemagick-heif"
 SRC="$WORK/imagemagick-heif/ImageMagick-${VER}"
 
+if [[ -f "$HOMESCOOP_ROOT/packages/imagemagick/ghsa-444q-5mgv-7gm9.patch" && "$(printf '%s\n' 7.1.2-40 "$VER" | sort -V | head -n 1)" == 7.1.2-40 ]]; then
+  echo "homescoop: ImageMagick $VER has the fix for GHSA-444q-5mgv-7gm9; drop packages/imagemagick/ghsa-444q-5mgv-7gm9.patch" >&2
+  exit 1
+fi
+
 homescoop_fetch "$URL" "$SHA" "$TB"
 if [[ -n "${FORCE:-}" ]]; then rm -rf "$SRC"; fi
 homescoop_extract "$TB" "$SRC"
@@ -187,9 +192,9 @@ ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/includ
 : "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
 homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
   "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
-homescoop_notice "libjpeg-turbo 3.2.1 (@ai-ecoverse/wasm-libjpeg-turbo)" \
-  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.2.1/LICENSE.md ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579 \
-  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.2.1/README.ijg 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
+homescoop_notice "libjpeg-turbo 3.2.2 (@ai-ecoverse/wasm-libjpeg-turbo)" \
+  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.2.2/LICENSE.md ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579 \
+  https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/3.2.2/README.ijg 357a81da5557c265bee5306722ca22836ce79b1e0a6486c58023873fa6ce7233
 homescoop_notice "libpng 1.6.59 (@ai-ecoverse/wasm-libpng)" \
   https://raw.githubusercontent.com/pnggroup/libpng/v1.6.59/LICENSE bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526
 homescoop_notice "Little CMS 2.20 (@ai-ecoverse/wasm-lcms2)" \

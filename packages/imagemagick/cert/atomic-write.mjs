@@ -93,8 +93,12 @@ export default async function atomicWrite(ctx) {
     assert.ok(await isPng(`n${fmt}.${fmt}`), `mogrify -format ${fmt} with no n${fmt}.${fmt} yet writes PNG bytes under that name`);
     await ctx.write(`${nd}/p.${fmt}`, 'old');
     const before = await lsN();
-    warned(await runN(['mogrify', '-format', fmt, 'p.png']), fmt);
-    assert.equal((await ctx.readBytes(`${nd}/p.${fmt}`))?.length, 0, `mogrify -format ${fmt} over an existing p.${fmt} leaves it empty (upstream 7.1.2-38 does the same; the image goes to the next file)`);
+    const over = await runN(['mogrify', '-format', fmt, 'p.png']);
+    assert.equal(over.status, 1, `mogrify -format ${fmt} over an existing p.${fmt} exits 1: rc ${over.status} ${over.stderr}`);
+    assert.match(over.stderr, new RegExp(`no encode delegate for this image format \`${fmt.toUpperCase()}'`), over.stderr);
+    assert.match(over.stderr, new RegExp(`unable to write file \`p\\.${fmt}'`), over.stderr);
+    assert.doesNotMatch(over.stderr, FATAL);
+    assert.equal(await ctx.read(`${nd}/p.${fmt}`), 'old', `mogrify -format ${fmt} leaves the existing p.${fmt} as it was`);
     const stray = (await lsN()).filter((f) => !before.includes(f));
     assert.equal(stray.length, 1, `one new file after mogrify -format ${fmt} over p.${fmt}: ${stray}`);
     assert.match(stray[0], new RegExp(`^${fmt}:p\\.${fmt}-[0-9a-f]{8}~$`), `the image lands in a file named ${fmt}:p.${fmt}-xxxxxxxx~ (upstream's backup name with -format's prefix)`);
@@ -130,5 +134,5 @@ export default async function atomicWrite(ctx) {
   assert.equal((await runM(['ls', '-A'])).stdout, '.keep\no.cache\no.mpc\n', 'and leaves no file');
   console.log('atomic-write: mpr: registers, tile:mpr: and unknown prefixes keep upstream\'s write (homescoop#1244, #1209)');
   console.log('atomic-write: a failed -depth 8 PNG write (cache resources exhausted) leaves the existing target byte-identical and creates no new one, no *~ left; good writes replace the target, adjoined frames intact');
-  console.log(`atomic-write: no encoder (${noEncoder.join(', ')}): magick writes PNG bytes under the name, dng:m.dng writes a literal dng:m.dng; mogrify -format over an existing target empties it and leaves fmt:p.fmt-xxxxxxxx~, as upstream 7.1.2-38 does; MPC writes o.mpc and o.cache directly, and the tab policy's refusal leaves both (homescoop#1209)`);
+  console.log(`atomic-write: no encoder (${noEncoder.join(', ')}): magick writes PNG bytes under the name, dng:m.dng writes a literal dng:m.dng; mogrify -format over an existing target exits 1, keeps it and leaves fmt:p.fmt-xxxxxxxx~; MPC writes o.mpc and o.cache directly, and the tab policy's refusal leaves both (homescoop#1209)`);
 }
