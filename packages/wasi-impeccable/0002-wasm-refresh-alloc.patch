@@ -13,16 +13,16 @@ can reach them, or the wasi-libc malloc Rust links does.
 
 --- a/crates/cli/src/main.rs
 +++ b/crates/cli/src/main.rs
-@@ -11,6 +11,12 @@
+@@ -10,6 +10,12 @@
+ use std::io::Write;
  
  use impeccable_common::Io;
- 
++
 +// homescoop#1287: threaded wasm takes homescoop's allocator refresh
 +// (scripts/rust-wasm-refresh-alloc.rs) against V8's stale per-thread memory
 +// length after another thread's memory.grow.
 +#[cfg(target_family = "wasm")]
 +include!(env!("HOMESCOOP_WASM_ALLOC_RS"));
-+
+ 
  fn main() {
-     let args: Vec<String> = std::env::args().skip(1).collect();
-     let mut io = Io::stdio();
+     #[cfg_attr(target_family = "wasm", allow(unused_mut))]
