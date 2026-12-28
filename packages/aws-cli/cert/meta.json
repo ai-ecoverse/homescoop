@@ -75,7 +75,7 @@
   ],
   "checklist": [
     "cert/version.mjs: aws --version is aws-cli/<homescoop.upstream> Python/3.15.x, nothing on stderr; in wasix-python, the only awscrt is lib/aws-cli/awscrt (homescoop's crypto-only one: no _awscrt, awscrt.auth, awscrt.s3 or awscrt.checksums) and botocore.compat.HAS_CRT is False; aws help and aws s3 cp help print text (Description, the synopsis, \"--checksum-algorithm\" (string), Examples) with no groff or mandoc; aws_completer completes 'aws s3 c', 'aws sts get-caller-i' and '--instance-i' from the generated ac.index; urllib3 and docutils in lib/aws-cli are the recipe's, which are newer than AWS's lock file pins (NEGATIVE.md)",
-    "cert/completion.mjs (2.44.7-1): aws_completer on 'aws glue get-crawler --name ni' asks AWS for the crawlers and offers nightly and nightly-orders; every name it offers is one word in bash, also one with a space. 2.44.2-1 offers a name with a space unquoted (negatives)",
+    "cert/completion.mjs (2.44.8-1): aws_completer on 'aws glue get-crawler --name ni' asks AWS for the crawlers and offers nightly and nightly-orders, and not a name with a space: tab completion only offers names that need no quoting. 2.44.5-1 offers it (negatives)",
     "cert/python.mjs: ssl.OPENSSL_VERSION and sys.version as the process that runs aws sees them (a line added to bin/aws for the run): OpenSSL 3.5.10 or later, and the CPython of the wasix-python installed, which package.json's range takes (2.44.2-1: 3.5.9, negatives)",
     "cert/sts.mjs: aws sts get-caller-identity over https through the kernel proxy returns the fake's identity; the one request is POST https://sts.us-east-1.amazonaws.com/ with Action=GetCallerIdentity, its SigV4 signature verified in Node with the secret key, no md/awscrt in the user agent; --query Account --output text, --output yaml (exactly) and table; --region eu-west-1 goes to sts.eu-west-1; keys written by aws configure set to ~/.aws/credentials sign the call; AccessDenied is rc 254 with the CLI's message; no credentials is rc 253 'Unable to locate credentials'",
     "cert/s3.mjs: aws s3 ls; aws s3 cp up sends aws-chunked with a CRC32 trailer equal to Node's CRC32, SigV4 verified; s3api put-object --checksum-algorithm CRC32C and CRC64NVME send Node's values (pure Python); XXHASH64 is rc 255 'Missing Dependency: … requires awscrt'; aws s3 cp down asks for the checksum (x-amz-checksum-mode ENABLED), validates the object's CRC64NVME and gets the bytes, and a wrong checksum is rc 1 'did not match calculated checksum'; with 5 MB multipart settings an 11 MiB + 1 upload is CreateMultipartUpload, 3 UploadParts each with Node's CRC32 of its slice, CompleteMultipartUpload; a 6 MiB + 3 CRC64NVME object downloads in 2 ranged GETs whose combined checksum is validated (--debug 'Full object crc64nvme checksum validated'), and a wrong one fails",
@@ -181,17 +181,17 @@
       "why": "2.44.2-1 runs on wasix-python 3.15.0-10, with OpenSSL 3.5.9"
     },
     {
-      "version": "2.44.2-1",
+      "version": "2.44.5-1",
       "specs": [
         "completion.mjs"
       ],
-      "expect": "bash reads each name that aws_completer offers as one word, the name itself",
+      "expect": "aws_completer only offers names that need no quoting",
       "needsInstall": [
-        "@ai-ecoverse/wasix-python@3.15.0-10",
-        "@ai-ecoverse/py-cffi@2.1.1-2",
-        "@ai-ecoverse/py-cryptography@50.0.2-1"
+        "@ai-ecoverse/wasix-python@3.15.3-10",
+        "@ai-ecoverse/py-cffi@2.1.1-4",
+        "@ai-ecoverse/py-cryptography@51.0.1-3"
       ],
-      "why": "before 2.44.3, a resource name with a space is offered unquoted, so bash reads two words"
+      "why": "before 2.44.8, a name with a space is offered in quotes"
     }
   ]
 }

@@ -6,12 +6,12 @@ builder: host
 # AWS CLI v2 tags are plain versions (2.40.4); v1 tags (1.x) are in the same
 # repo, and renovate.json keeps this pin on 2.x.
 # renovate: datasource=github-tags depName=aws/aws-cli
-version: "2.44.7"
+version: "2.44.8"
 npm: "@ai-ecoverse/aws-cli"
 summary: "The AWS Command Line Interface v2: aws, to manage AWS services from slicc."
 source:
   url: "https://awscli.amazonaws.com/awscli-{{version}}.tar.gz"
-  sha256: "dad4dd8ca96a5dbcc7a05d1ce4e9f69d6afa974752ca89f6663d143aa248733a"
+  sha256: "8748d1b0956bcda8f985ea29f53c22578cc9db415ad0e0332b354f5142de1119"
 sources:
   colorama:
     url: "https://files.pythonhosted.org/packages/py2.py3/c/colorama/colorama-0.4.6-py2.py3-none-any.whl"
