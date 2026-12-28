@@ -22,5 +22,5 @@ test('npm installs one Python for it and the newest wasix-python', (t) => {
   t.after(() => rmSync(work, { recursive: true, force: true }));
   const newest = sh('npm', ['view', PYTHON, 'version']).trim();
   assert.deepEqual(beside(work, dependencies, newest), [], `${PYTHON} ${newest} is out: package.json has ${dependencies[PYTHON]}`);
-  assert.match(beside(work, { ...dependencies, [PYTHON]: '3.15.0-10' }, newest).join('\n'), /a second python: .* 3\.15\.0-10/, 'NEGATIVE: the old pin brings a second one');
+  assert.match(beside(work, { ...dependencies, [PYTHON]: '3.15.3-10' }, newest).join('\n'), /a second python: .* 3\.15\.3-10/, 'NEGATIVE: the exact pin brings a second one');
 });
