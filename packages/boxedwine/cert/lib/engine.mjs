@@ -79,6 +79,12 @@ function worker() {
     },
     close: () => 0,
   };
+  let reads = 0;
+  const readBlob = FileReaderSync.prototype.readAsArrayBuffer;
+  FileReaderSync.prototype.readAsArrayBuffer = function (blob) {
+    reads++;
+    return readBlob.call(this, blob);
+  };
   const runs = new Map();
   let Module;
   onmessage = async ({ data }) => {
@@ -112,7 +118,7 @@ function worker() {
           Module.FS.mount(Module.WORKERFS, { files: [zip] }, '/zips');
           Module.FS.mkdirTree('/root');
         }],
-        onRuntimeInitialized: () => setTimeout(() => postMessage({ type: 'ready', ms: Math.round(performance.now() - began), size: zip.size }), 0),
+        onRuntimeInitialized: () => setTimeout(() => postMessage({ type: 'ready', ms: Math.round(performance.now() - began), size: zip.size, reads }), 0),
         onAbort: (what) => postMessage({ type: 'abort', what: String(what) }),
       };
       importScripts(`${data.engine}boxedwine.js`);
