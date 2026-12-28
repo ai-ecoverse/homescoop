@@ -197,13 +197,15 @@ test('nvdAffects reads ranges, exact versions with their update, and skips rejec
   assert.equal(nvdRanges(cve('C', cpe('a:b', { versionEndExcluding: '2' })), 'a:b')[0].before, '2');
 });
 
-test('an NVD record that names no version counts, unless Debian has the fix in a version we are past', async () => {
+test('an NVD record that names no version counts, unless Debian got the fix with an upstream release we are past', async () => {
   const found = async (match, entry) => {
     const got = await run({ net: net({ nvd: async () => [...PRODUCTS['perl:perl'], cve('CVE-2017-1', match)], debian: async () => ({ perl: { ...DEBIAN.perl, ...(entry && { 'CVE-2017-1': entry }) } }) }) });
     return JSON.stringify(got).includes('CVE-2017-1');
   };
   const any = cpe('perl:perl');
   assert.equal(await found(any, sid('5.44.0-3', '5.24.1-1')), false);
+  assert.equal(await found(any, sid('5.44.0-3', '0')), false);
+  assert.equal(await found(any, sid('5.44.0-3', '5.24.1-3')), true);
   assert.equal(await found(any, sid('5.44.0-3', '5.42.3-1')), true);
   assert.equal(await found(any, sid('5.44.0-3')), true);
   assert.equal(await found(any), true);

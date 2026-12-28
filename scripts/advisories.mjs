@@ -306,6 +306,8 @@ const debianHasFix = (entry, version) => {
   return sid?.status === 'resolved' && (sid.fixed_version === '0' || compareUpstream(debianVersion(sid.fixed_version).upstream, version) <= 0);
 };
 
+const cameWithRelease = (entry) => /^0$|-1$/.test(entry?.releases.sid?.fixed_version ?? '');
+
 const fixedByCommit = (vuln) => (vuln.affected ?? []).flatMap((a) => a.ranges ?? []).some((r) => r.type === 'GIT' && (r.events ?? []).some((e) => COMMIT.test(e.fixed ?? '')));
 
 export function inputGlobs(recipe) {
@@ -441,7 +443,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
         j.hits.set(id, hit);
       };
       const fallback = new Map();
-      const inDebian = (id) => Object.keys(j.spec.debian ?? {}).some((name) => debianHasFix(debian?.[name]?.[id], j.spec.snapshots?.[j.version] ?? j.version));
+      const inDebian = (id, counts = () => true) => Object.keys(j.spec.debian ?? {}).some((name) => debianHasFix(debian?.[name]?.[id], j.spec.snapshots?.[j.version] ?? j.version) && counts(debian[name][id]));
       const elsewhere = (id) => inDebian(id)
         || Object.keys(j.spec.nvd ?? {}).some((p) => (products.get(p) ?? []).some((c) => c.id === id && nvdRanges(c, p).some((r) => r.before && compareUpstream(j.version, r.before) >= 0)));
       for (const name of Object.keys(j.osv)) {
@@ -459,7 +461,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
         }
       }
       for (const name of Object.keys(j.spec.nvd ?? {})) {
-        for (const cve of products.get(name) ?? []) if (nvdAffects(cve, name, j.version) && !(namesNoVersion(cve, name, j.version) && inDebian(cve.id))) add(cve.id, cve.descriptions?.[0]?.value ?? '', (v) => nvdAffects(cve, name, v), endOf(nvdRanges(cve, name), j.version));
+        for (const cve of products.get(name) ?? []) if (nvdAffects(cve, name, j.version) && !(namesNoVersion(cve, name, j.version) && inDebian(cve.id, cameWithRelease))) add(cve.id, cve.descriptions?.[0]?.value ?? '', (v) => nvdAffects(cve, name, v), endOf(nvdRanges(cve, name), j.version));
       }
       for (const name of Object.keys(j.spec.debian ?? {})) {
         for (const [id, entry] of Object.entries(debian?.[name] ?? {})) {

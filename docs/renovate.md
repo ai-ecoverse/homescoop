@@ -570,8 +570,8 @@ applies the version ranges itself:
   record. So a newer version of ours counts as affected until a source names a fix.
   poppler 26.12.0 had CVE-2026-131843, and OSV said "26.11.0". This doesn't apply when a
   newer version was already out that day, or when the record is over two years old.
-- **An NVD record that names no version** matches every one. It is dropped when Debian names a
-  fix in a version we are past, and counts otherwise.
+- **An NVD record that names no version** matches every one. It is dropped when Debian got the
+  fix with an upstream release that we are past (`9.4-1`, not `9.4-3`), and counts otherwise.
 - **"The sources disagree"** means that OSV names a commit as the fix which is older than a
   version the same record calls affected. Read upstream's issue to find out who is right.
   Often it is the commit of an earlier, incomplete fix.
