@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasix-libsodium",
-  "version": "1.0.22-1",
-  "description": "libsodium 1.0.22 for slicc WASIX: static (lib/) and PIC (lib-pic/) libsodium.a, headers, pkg-config",
+  "version": "1.0.23-1",
+  "description": "libsodium 1.0.23 for slicc WASIX: static (lib/) and PIC (lib-pic/) libsodium.a, headers, pkg-config",
   "license": "ISC",
   "repository": {
     "type": "git",
@@ -20,7 +20,7 @@
   ],
   "homescoop": {
     "recipe": "wasix-libsodium",
-    "upstream": "1.0.22"
+    "upstream": "1.0.23"
   },
   "files": [
     "README.md",

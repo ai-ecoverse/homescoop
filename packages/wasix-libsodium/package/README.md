@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasix-libsodium
 
-[libsodium](https://libsodium.org) 1.0.22 for [slicc](https://github.com/ai-ecoverse/slicc)
+[libsodium](https://libsodium.org) 1.0.23 for [slicc](https://github.com/ai-ecoverse/slicc)
 WASIX programs and side modules, built with the pinned wasixcc on
 wasix-sysroot 2025.9.30-40 (the sysroot of wasix-python 3.15.0-8).
 A build-time package: no commands. py-pynacl's `nacl._sodium` links it.
