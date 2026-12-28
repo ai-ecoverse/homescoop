@@ -43,7 +43,7 @@ test('HOMESCOOP_LOCAL_TIME links em6/slicc_tz.c, only where it is set, and only 
   }
 });
 
-test('HOMESCOOP_SPAWN_SIGDEF and HOMESCOOP_MKTIME_GAP reach the compiler only where they are set', () => {
+test('HOMESCOOP_SPAWN_SIGDEF, HOMESCOOP_ABSTRACT_SOCKETS and HOMESCOOP_MKTIME_GAP reach the compiler only where they are set', () => {
   const dir = mkdtempSync(join(tmpdir(), 'spawn-sigdef-'));
   try {
     writeFileSync(join(dir, 'emcc'), '#!/usr/bin/env bash\necho "$*" >>"$WORK/compiled"\nwhile (($#)); do [[ "$1" != -o ]] || out="$2"; shift; done\necho o >"$out"\n');
@@ -51,17 +51,19 @@ test('HOMESCOOP_SPAWN_SIGDEF and HOMESCOOP_MKTIME_GAP reach the compiler only wh
     for (const tool of ['emcc', 'emar']) chmodSync(join(dir, tool), 0o755);
     const compiled = (extra) => {
       rmSync(join(dir, 'compiled'), { force: true });
-      const r = spawnSync('bash', ['-c', 'set -euo pipefail; source "$HOMESCOOP_ROOT/scripts/build-common.sh"; homescoop_slicc_archive "$WORK/lib.a" cli'], {
+      const r = spawnSync('bash', ['-c', 'set -euo pipefail; source "$HOMESCOOP_ROOT/scripts/build-common.sh"; homescoop_slicc_archive "$WORK/lib.a" "$PROFILE"'], {
         encoding: 'utf8',
-        env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOMESCOOP_ROOT: root, HOMESCOOP_WORK: dir, WORK: dir, PREFIX: join(dir, 'prefix'), HOMESCOOP_EMSCRIPTEN_6: '1', HOMESCOOP_SPAWN_SIGDEF: '', EM_CACHE: '', ...extra },
+        env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, HOMESCOOP_ROOT: root, HOMESCOOP_WORK: dir, WORK: dir, PREFIX: join(dir, 'prefix'), HOMESCOOP_EMSCRIPTEN_6: '1', HOMESCOOP_SPAWN_SIGDEF: '', HOMESCOOP_ABSTRACT_SOCKETS: '', PROFILE: 'net', EM_CACHE: '', ...extra },
       });
       assert.equal(r.status, 0, r.stderr);
       return readFileSync(join(dir, 'compiled'), 'utf8').trim().split('\n');
     };
     const plain = compiled({});
-    const set = compiled({ HOMESCOOP_SPAWN_SIGDEF: '1' });
-    assert.deepEqual(set.filter((line) => line.includes('-DSLICC_SPAWN_SIGDEF')).map((line) => /(\w+)\.c /.exec(line)[1]), ['slicc_spawn']);
-    assert.deepEqual(set.map((line) => line.replace('-DSLICC_SPAWN_SIGDEF ', '')), plain);
+    for (const [name, file] of [['SPAWN_SIGDEF', 'slicc_spawn'], ['ABSTRACT_SOCKETS', 'slicc_socket']]) {
+      const set = compiled({ [`HOMESCOOP_${name}`]: '1' });
+      assert.deepEqual(set.filter((line) => line.includes(`-DSLICC_${name}`)).map((line) => /(\w+)\.c /.exec(line)[1]), [file]);
+      assert.deepEqual(set.map((line) => line.replace(`-DSLICC_${name} `, '')), plain);
+    }
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -384,6 +384,7 @@ homescoop_slicc_archive() {
       sep=(-D__wrap_getpwuid=getpwuid -D__wrap_getpwnam=getpwnam -D__wrap_getpwent=getpwent)
     fi
     if [[ "$base" == slicc_spawn && -n "${HOMESCOOP_SPAWN_SIGDEF:-}" ]]; then sep+=(-DSLICC_SPAWN_SIGDEF); fi
+    if [[ "$base" == slicc_socket && -n "${HOMESCOOP_ABSTRACT_SOCKETS:-}" ]]; then sep+=(-DSLICC_ABSTRACT_SOCKETS); fi
     echo "== slicc shim: emcc -c $(basename "$src")"
     emcc -O2 "${sep[@]}" -c "$src" -o "$odir/$base.o"
     objs+=("$odir/$base.o")

@@ -96,6 +96,33 @@ EM_JS(int, slicc_listen_js, (int fd, int backlog), {
  * getpeername (op 2):
  * the address goes to `out`; accept answers the new fd.
  */
+#ifdef SLICC_ABSTRACT_SOCKETS
+EM_JS(int, slicc_addr_call_js, (int op, int fd, int arg, struct slicc_addr *out), {
+  const net = Module.sliccKernel.net;
+  const r = op === 0 ? net.accept(fd, !!(arg & 1), !!(arg & 2)) : net.name(fd, op === 2);
+  if (typeof r === 'number') return r;
+  const a = op === 0 ? r.peer : r;
+  if (a && a.family === 'unix') {
+    HEAP32[out >> 2] = 1;
+    const abstract = a.path.charCodeAt(0) === 0;
+    const bytes = new TextEncoder().encode(a.path).subarray(0, abstract ? 108 : 107);
+    HEAPU8.set(bytes, out + 12);
+    if (bytes.length < 108) HEAPU8[out + 12 + bytes.length] = 0;
+    HEAP32[(out + 8) >> 2] = abstract ? bytes.length : 0;
+  } else if (a) {
+    const q = a.host.split('.').map(Number);
+    HEAP32[out >> 2] = 2;
+    HEAPU32[(out + 4) >> 2] = ((q[0] << 24) | (q[1] << 16) | (q[2] << 8) | q[3]) >>> 0;
+    HEAP32[(out + 8) >> 2] = a.port;
+  }
+  return op === 0 ? r.fd : 0;
+});
+
+static int addr_call(int op, int fd, int arg, struct slicc_addr *out) {
+  out->port = 0;
+  return slicc_addr_call_js(op, fd, arg, out);
+}
+#else
 EM_JS(int, slicc_addr_call_js, (int op, int fd, int arg, struct slicc_addr *out), {
   const net = Module.sliccKernel.net;
   const r = op === 0 ? net.accept(fd, !!(arg & 1), !!(arg & 2)) : net.name(fd, op === 2);
@@ -114,6 +141,8 @@ EM_JS(int, slicc_addr_call_js, (int op, int fd, int arg, struct slicc_addr *out)
   }
   return op === 0 ? r.fd : 0;
 });
+#define addr_call slicc_addr_call_js
+#endif
 
 EM_JS(int, slicc_shutdown_js, (int fd, int how), {
   return Module.sliccKernel.net.shutdown(fd, how);
@@ -158,13 +187,25 @@ static int addr_in(const struct sockaddr *sa, socklen_t len, struct slicc_addr *
     const struct sockaddr_un *un = (const struct sockaddr_un *)sa;
     size_t n = len - offsetof(struct sockaddr_un, sun_path);
     if (len <= offsetof(struct sockaddr_un, sun_path)) return -EINVAL;
+#ifdef SLICC_ABSTRACT_SOCKETS
+    if (un->sun_path[0] == '\0') {
+      if (n > sizeof out->path) return -EINVAL;
+      out->family = 1;
+      out->port = (int)n;
+      memcpy(out->path, un->sun_path, n);
+      return 0;
+    }
+#endif
     if (n > sizeof out->path - 1) n = sizeof out->path - 1;
     out->family = 1;
+#ifndef SLICC_ABSTRACT_SOCKETS
     if (un->sun_path[0] == '\0') {
       /* Linux's abstract namespace: the name after the NUL, shown as '@name'. */
       out->path[0] = '@';
       memcpy(out->path + 1, un->sun_path + 1, n > 1 ? n - 1 : 0);
-    } else {
+    } else
+#endif
+    {
       memcpy(out->path, un->sun_path, n);
     }
     out->path[strnlen(out->path, sizeof out->path - 1)] = '\0';
@@ -189,6 +230,12 @@ static void addr_out(const struct slicc_addr *a, struct sockaddr *sa, socklen_t 
   struct sockaddr_un un;
   memset(&un, 0, sizeof un);
   un.sun_family = AF_UNIX;
+#ifdef SLICC_ABSTRACT_SOCKETS
+  int abstract = a->path[0] == '\0' && a->port > 0 && a->port <= (int)sizeof a->path;
+  size_t n = abstract ? (size_t)a->port : strnlen(a->path, sizeof a->path - 1);
+  memcpy(un.sun_path, a->path, n);
+  socklen_t full = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + n + (abstract ? 0 : 1));
+#else
   size_t n = strlen(a->path);
   if (a->path[0] == '@') {
     memcpy(un.sun_path + 1, a->path + 1, n - 1);
@@ -196,6 +243,7 @@ static void addr_out(const struct slicc_addr *a, struct sockaddr *sa, socklen_t 
     memcpy(un.sun_path, a->path, n);
   }
   socklen_t full = (socklen_t)(offsetof(struct sockaddr_un, sun_path) + n + (a->path[0] == '@' ? 0 : 1));
+#endif
   memcpy(sa, &un, *len < full ? *len : full);
   *len = full;
 }
@@ -245,7 +293,7 @@ int __syscall_accept4(int fd, struct sockaddr *sa, socklen_t *len, int flags, in
   memset(&peer, 0, sizeof peer);
   peer.family = 2;
   int arg = ((flags & SOCK_NONBLOCK) != 0) | ((flags & SOCK_CLOEXEC) != 0) << 1;
-  int r = slicc_addr_call_js(0, fd, arg, &peer);
+  int r = addr_call(0, fd, arg, &peer);
   if (r >= 0) addr_out(&peer, sa, len);
   return r;
 }
@@ -254,7 +302,7 @@ static int name(int fd, struct sockaddr *sa, socklen_t *len, int peer) {
   struct slicc_addr a;
   if (!slicc_net_ready()) return -ENOSYS;
   if (!sa || !len) return -EFAULT;
-  int r = slicc_addr_call_js(peer ? 2 : 1, fd, 0, &a);
+  int r = addr_call(peer ? 2 : 1, fd, 0, &a);
   if (r == 0) addr_out(&a, sa, len);
   return r;
 }
@@ -308,7 +356,7 @@ int __syscall_recvfrom(int fd, void *buf, size_t len, int flags, struct sockaddr
   int r = slicc_recv_js(fd, buf, len, (flags & MSG_DONTWAIT) != 0, (flags & MSG_PEEK) != 0);
   if (r >= 0 && sa && alen) {
     struct slicc_addr peer;
-    if (slicc_addr_call_js(2, fd, 0, &peer) == 0) addr_out(&peer, sa, alen);
+    if (addr_call(2, fd, 0, &peer) == 0) addr_out(&peer, sa, alen);
   }
   return r;
 }
@@ -344,7 +392,7 @@ int __syscall_recvmsg(int fd, struct msghdr *msg, int flags, int u1, int u2, int
   if (msg->msg_name && msg->msg_namelen) {
     struct slicc_addr peer;
     socklen_t len = msg->msg_namelen;
-    if (slicc_addr_call_js(2, fd, 0, &peer) == 0) {
+    if (addr_call(2, fd, 0, &peer) == 0) {
       addr_out(&peer, msg->msg_name, &len);
       msg->msg_namelen = len;
     }
