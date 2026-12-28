@@ -80,6 +80,7 @@ EM_JS(int, slicc_socketpair_js, (int unix_domain, int nonblock, int cloexec, int
   return 0;
 });
 
+/* An abstract name looks empty here: slicc-kernel 1.227.0 and later wraps this import and reads the name with its length from `port`; an older kernel gets the empty path, hence EINVAL and ECONNREFUSED. */
 EM_JS(int, slicc_bind_js, (int fd, int family, unsigned ip, int port, const char *path, int connect), {
   const host = [ ip >>> 24, (ip >>> 16) & 255, (ip >>> 8) & 255, ip & 255 ].join('.');
   const addr = family === 1 ? { family : 'unix', path : UTF8ToString(path) } : { family : 'inet', host, port };
