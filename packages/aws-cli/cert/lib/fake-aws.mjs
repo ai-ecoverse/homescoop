@@ -162,6 +162,10 @@ export async function awsResponder(req) {
   if (/^cloudtrail\./.test(u.hostname) && /\.ListPublicKeys$/.test(target)) {
     return json(200, { PublicKeyList: st.publicKeys || [] }, [['content-type', 'application/x-amz-json-1.1']]);
   }
+  if (/^glue\./.test(u.hostname) && /\.(Get|List)Crawlers$/.test(target)) {
+    const names = st.crawlers || [];
+    return json(200, /List/.test(target) ? { CrawlerNames: names } : { Crawlers: names.map((Name) => ({ Name })) }, [['content-type', 'application/x-amz-json-1.1']]);
+  }
   // AWS Sign-In (aws login): CreateOAuth2Token, rest-json, the body is tokenInput
   if (/\.signin\.aws\.amazon\.com$/.test(u.hostname) && u.pathname === '/v1/token') {
     const t = text ? JSON.parse(text) : {};
