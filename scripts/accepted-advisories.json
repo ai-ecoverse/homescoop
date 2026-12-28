@@ -28,34 +28,6 @@
     "reason": "Never compiled: it comes with websocat's ssl feature (native-tls), which is off."
   },
   {
-    "package": "imagemagick",
-    "component": "ImageMagick/ImageMagick",
-    "version": "7.1.2-38",
-    "advisories": ["CVE-2017-5506"],
-    "reason": "Fixed in 2017. NVD's record names no version, so it matches every one."
-  },
-  {
-    "package": "imagemagick-heif",
-    "component": "ImageMagick/ImageMagick",
-    "version": "7.1.2-38",
-    "advisories": ["CVE-2017-5506"],
-    "reason": "Fixed in 2017. NVD's record names no version, so it matches every one."
-  },
-  {
-    "package": "imagemagick-relink",
-    "component": "ImageMagick/ImageMagick",
-    "version": "7.1.2-38",
-    "advisories": ["CVE-2017-5506"],
-    "reason": "Fixed in 2017. NVD's record names no version, so it matches every one."
-  },
-  {
-    "package": "coreutils",
-    "component": "https://git.savannah.gnu.org/git/coreutils.git",
-    "version": "9.12",
-    "advisories": ["CVE-2016-2781"],
-    "reason": "A limit of chroot --userspec from 2016 that Debian rates unimportant. NVD's record names no version, so it matches every one."
-  },
-  {
     "package": "coreutils",
     "component": "https://git.savannah.gnu.org/git/coreutils.git",
     "version": "9.12",
