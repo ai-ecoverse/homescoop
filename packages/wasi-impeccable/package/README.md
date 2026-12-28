@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-impeccable`
 
-[Impeccable](https://impeccable.style) engine **0.1.54** for
+[Impeccable](https://impeccable.style) engine **0.1.55** for
 [slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm
 (`abi: "wasi"`: a module only, no Emscripten glue).
 
@@ -12,7 +12,7 @@ impeccable install --providers=claude -y   # downloads and verifies the signed s
 impeccable check
 impeccable generate-image --prompt "…" --out comps/hero.png   # needs OPENAI_API_KEY
 impeccable concept-seed --scope surface
-impeccable --version   # prints the engine version (e.g. 0.1.54)
+impeccable --version   # prints the engine version (e.g. 0.1.55)
 ```
 
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
@@ -31,6 +31,9 @@ without naming a harness gets upstream's `No harness chosen and no more
 input to read. …` instead. Since 0.1.47 `update` asks nothing: without
 `-y` it stops at once, as upstream does when stdin isn't a terminal, and
 names the command to run with `--yes`.
+Since 0.1.55 an install for all your projects (`--scope=user`) writes the design
+hook into the agents' own settings only with `-y`; without it, it installs the
+skill and says it skipped the hook.
 **Sampled contrast** (since 0.1.27): `detect` measures text over a local or
 data-URI `background-image` against the image's pixels, decoded in the
 engine, and caches the samples under `~/.impeccable/sample-cache/`, which the
@@ -45,6 +48,8 @@ Since 0.1.51 `detect` and the edit hook take a file's settings from the
 closest `.impeccable/config.json` above it, so a scan from a parent folder
 follows each project's own. `detect --element` (since 0.1.54) measures an
 element in a browser, so it refuses here, as URL scans do.
+`detect --gitlab` (since 0.1.55) writes a GitLab Code Quality report: `[]` for
+a clean scan, and nothing when a target could not be scanned.
 **Fixes** (`detect --fix`, since 0.1.38): the mechanical findings `detect`
 itself reports (gradient text, dark glows, radial halos and spotlights,
 extreme negative tracking, the grid background) are rewritten through the
@@ -124,7 +129,11 @@ put to the person (`impeccable telemetry ask` prints it too), and
 opt-out (`telemetry off`, `DO_NOT_TRACK=1` or `IMPECCABLE_NO_TELEMETRY=1`)
 or `IMPECCABLE_OFFLINE=1` skip the question. Opted out, impeccable still
 fetches design seeds and checks for updates but sends no choice;
-`IMPECCABLE_OFFLINE=1` skips those two requests too. Since 0.1.38 a `beta`
+`IMPECCABLE_OFFLINE=1` skips those two requests too. Since 0.1.55 Impeccable's
+server can name the oldest skill version that may still pick a look for new
+pages. Below it `context` and `concept-seed` tell the agent to stop and ask you
+for an update (`npx impeccable update --yes`); `IMPECCABLE_NO_UPDATE_CHECK=1`
+turns that off. Since 0.1.38 a `beta`
 channel install (`IMPECCABLE_CHANNEL=beta` or `"channel": "beta"` in that
 file) names the channel in its client header and gets beta skill bundles.
 
@@ -184,6 +193,8 @@ and `measure` (since 0.1.38) drive a Chrome and refuse the same way, and so
 do `agents running` (since 0.1.27), which lists the sessions `mcp` records,
 `harnesses --catalog` (since 0.1.38), which names the harnesses `mcp` sees
 running, and `walkthrough` (since 0.1.24), which needs the system's ffmpeg.
+Since 0.1.55 upstream's `context` tells the agent that `measure align` is there
+for `polish`; this build leaves that line out.
 `hooks install-codex` isn't available in SLICC: Codex's design hooks run
 the native engine binary, so it refuses and writes nothing. Nor is
 `hooks trust` (since 0.1.47), which approves the hooks through Codex's and
