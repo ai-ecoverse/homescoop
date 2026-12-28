@@ -6,7 +6,7 @@ builder: host
 runner: pool
 reproducible: true
 # renovate: datasource=github-releases depName=jedisct1/libsodium extractVersion=^(?<version>\d+\.\d+\.\d+)-RELEASE$
-version: "1.0.22"
+version: "1.0.23"
 npm: "@ai-ecoverse/wasix-libsodium"
 summary: "libsodium for slicc WASIX: static libsodium.a (lib/) and PIC (lib-pic/), headers, pkg-config"
 source:
