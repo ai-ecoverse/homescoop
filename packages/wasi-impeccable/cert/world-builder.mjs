@@ -1,5 +1,5 @@
 export default async function ({ run, write, read, assert }) {
-  const H = '/home/impworld';
+  const H = '/home/impbuilder';
   const show = (label, r) => `${label} → rc=${r.status}\n--- stdout\n${r.stdout.slice(0, 2500)}\n--- stderr\n${r.stderr.slice(0, 800)}`;
   const put = (path, text) => write(`${H.slice(1)}/${path}`, text);
   await put('site/PRODUCT.md', '# App\n\n## Platform\nweb\n');
