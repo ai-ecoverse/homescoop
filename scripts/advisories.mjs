@@ -109,6 +109,8 @@ export function cpeMatches(match, product, version) {
 
 export const nvdRanges = (cve, product) => (cve.configurations ?? []).flatMap((c) => c.nodes).flatMap((n) => n.cpeMatch).filter((m) => m.vulnerable && split(m.criteria).slice(3, 6).join(':') === `${product}:*`).map(boundsOf);
 
+export const namesNoVersion = (cve, product, version) => (cve.configurations ?? []).flatMap((c) => c.nodes).flatMap((n) => n.cpeMatch).filter((m) => cpeMatches(m, product, version)).every((m) => split(m.criteria)[5] === '*' && !Object.values(boundsOf(m)).some(Boolean));
+
 const ELSEWHERE = /^cpe:2\.3:o:(?:microsoft|apple|google):/;
 
 export function nvdAffects(cve, product, version) {
@@ -439,7 +441,8 @@ export async function auditAdvisories(list, { config, net = network(), later = (
         j.hits.set(id, hit);
       };
       const fallback = new Map();
-      const elsewhere = (id) => Object.keys(j.spec.debian ?? {}).some((name) => debianHasFix(debian?.[name]?.[id], j.spec.snapshots?.[j.version] ?? j.version))
+      const inDebian = (id) => Object.keys(j.spec.debian ?? {}).some((name) => debianHasFix(debian?.[name]?.[id], j.spec.snapshots?.[j.version] ?? j.version));
+      const elsewhere = (id) => inDebian(id)
         || Object.keys(j.spec.nvd ?? {}).some((p) => (products.get(p) ?? []).some((c) => c.id === id && nvdRanges(c, p).some((r) => r.before && compareUpstream(j.version, r.before) >= 0)));
       for (const name of Object.keys(j.osv)) {
         const then = new Map();
@@ -456,7 +459,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
         }
       }
       for (const name of Object.keys(j.spec.nvd ?? {})) {
-        for (const cve of products.get(name) ?? []) if (nvdAffects(cve, name, j.version)) add(cve.id, cve.descriptions?.[0]?.value ?? '', (v) => nvdAffects(cve, name, v), endOf(nvdRanges(cve, name), j.version));
+        for (const cve of products.get(name) ?? []) if (nvdAffects(cve, name, j.version) && !(namesNoVersion(cve, name, j.version) && inDebian(cve.id))) add(cve.id, cve.descriptions?.[0]?.value ?? '', (v) => nvdAffects(cve, name, v), endOf(nvdRanges(cve, name), j.version));
       }
       for (const name of Object.keys(j.spec.debian ?? {})) {
         for (const [id, entry] of Object.entries(debian?.[name] ?? {})) {
