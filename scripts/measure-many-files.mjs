@@ -18,15 +18,16 @@ for (let round = 0; round < rounds; round++) {
       continue;
     }
     run.got.push(JSON.parse(got));
+    for (const line of r.stdout.split('\n').filter((l) => l.startsWith('PROFILE'))) console.log(`${run.kernel} ${line}`);
     console.log(`measured ${run.kernel}: ${got} (${Math.round((Date.now() - started) / 1000)} s into the job)`);
   }
 }
-const cell = (run, step, what) => run.got.map((g) => g[step][what]).join(', ');
-const heads = ['bare', 'looped'].flatMap((step) => ['wall', 'kernel', 'all', 'idle'].map((what) => [step, what]));
+const heads = ['wall', 'kernel', 'all', 'idle'];
+const cell = (run, what) => run.got.map((g) => g[what]).join(', ');
 const table = [
-  `| slicc-kernel | ${heads.map((h) => h.join(' ')).join(' | ')} |`,
+  `| slicc-kernel | ${heads.join(' | ')} |`,
   `| --- |${' --- |'.repeat(heads.length)}`,
-  ...runs.map((run) => `| ${run.kernel} | ${heads.map((h) => cell(run, ...h)).join(' | ')} |`),
+  ...runs.map((run) => `| ${run.kernel} | ${heads.map((h) => cell(run, h)).join(' | ')} |`),
 ].join('\n');
 console.log(`\nTABLE (s)\n${table}`);
 if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${table}\n`);
