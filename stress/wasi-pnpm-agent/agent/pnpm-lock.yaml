@@ -13,10 +13,10 @@ importers:
     dependencies:
       '@ai-ecoverse/slicc-agent':
         specifier: 10.20.1
-        version: 10.20.1(@ai-ecoverse/slicc-kernel@1.227.9)
+        version: 10.20.1(@ai-ecoverse/slicc-kernel@1.227.10)
       '@ai-ecoverse/slicc-kernel':
-        specifier: 1.227.9
-        version: 1.227.9
+        specifier: 1.227.10
+        version: 1.227.10
 
 packages:
 
@@ -30,14 +30,14 @@ packages:
       '@ai-ecoverse/slicc-spectrum':
         optional: true
 
-  '@ai-ecoverse/slicc-kernel@1.227.9':
-    resolution: {integrity: sha512-syC5f3xryvHmfMX2Sw9j4c/nHIi80VIObnA49YPqvtp5cjJNzZL4X6P3+ULpR9wGgZLBFJ63C0zpgiAj6C80xg==}
+  '@ai-ecoverse/slicc-kernel@1.227.10':
+    resolution: {integrity: sha512-j+NzIgHikfMt3bVznhmQXLApnQUg/dk6L8v8xJpk17Z3eUtBo1FDmChjFZtxIcKlRtvesk1MqbqrkONCRt2EGg==}
     engines: {node: '>=26.12.1'}
 
 snapshots:
 
-  '@ai-ecoverse/slicc-agent@10.20.1(@ai-ecoverse/slicc-kernel@1.227.9)':
+  '@ai-ecoverse/slicc-agent@10.20.1(@ai-ecoverse/slicc-kernel@1.227.10)':
     dependencies:
-      '@ai-ecoverse/slicc-kernel': 1.227.9
+      '@ai-ecoverse/slicc-kernel': 1.227.10
 
-  '@ai-ecoverse/slicc-kernel@1.227.9': {}
+  '@ai-ecoverse/slicc-kernel@1.227.10': {}
