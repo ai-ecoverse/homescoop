@@ -396,7 +396,7 @@ apply_cpython_patches() {
     echo "  applied $p.patch"
   done
 }
-apply_cpython_patches cpython-configure-wasix cpython-platform-triplet-wasix cpython-user-site-wasi cpython-subprocess-posix-spawn cpython-stdout-line-buffer-nonreg cpython-ensurepip-installed-pip cpython-multiprocessing-wasix cpython-multiprocessing-util-wasix cpython-multiprocessing-noshare-wasix cpython-multiprocessing-unix-listener-wasix cpython-thread-native-id-wasix cpython-fork-hint-wasix cpython-home-wasix cpython-ssl-server-certificate-hostname cpython-http-client-content-length cpython-venv-pip-import-path cpython-venv-activate-placeholders
+apply_cpython_patches cpython-configure-wasix cpython-platform-triplet-wasix cpython-user-site-wasi cpython-subprocess-posix-spawn cpython-stdout-line-buffer-nonreg cpython-semaphore-wasix cpython-ensurepip-installed-pip cpython-multiprocessing-wasix cpython-multiprocessing-util-wasix cpython-multiprocessing-noshare-wasix cpython-multiprocessing-unix-listener-wasix cpython-thread-native-id-wasix cpython-fork-hint-wasix cpython-home-wasix cpython-ssl-server-certificate-hostname cpython-http-client-content-length cpython-venv-pip-import-path cpython-venv-activate-placeholders
 grep -q -- '--initial-memory=41943040' "$SRCDIR/configure" \
   || { echo "homescoop wasix-python: configure no longer appends --initial-memory=41943040 on WASI" >&2; exit 1; }
 perl -pi -e "s/--initial-memory=41943040/--initial-memory=$WASM_INITIAL_MEMORY/g" "$SRCDIR/configure"
