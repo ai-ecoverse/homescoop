@@ -4,9 +4,9 @@ const SIZE = 300000;
 const QUOTA = 1000000;
 
 export default async function ({ page, run, addUser, assert, write }) {
-  await addUser({ name: 'bea' });
-  const cwd = '/home/bea/ib';
-  const sh = (script) => run(['bash', '-c', script], { cwd, user: 'bea' });
+  await addUser({ name: 'cone' });
+  const cwd = '/home/cone/ib';
+  const sh = (script) => run(['bash', '-c', script], { cwd, user: 'cone' });
   const root = async (...argv) => {
     const r = await run(argv, { cwd: '/' });
     assert.equal(r.status, 0, `${argv.join(' ')}: ${r.stderr}`);
@@ -14,8 +14,8 @@ export default async function ({ page, run, addUser, assert, write }) {
   await root('mkdir', '-p', `${cwd}/s`, `${cwd}/d`);
   await write(`${cwd}/old`, noise('rsync old', SIZE));
   await write(`${cwd}/s/f`, noise('rsync new', SIZE + 5));
-  await root('chown', '-R', 'bea:', cwd);
-  const quota = (bytes) => page.evaluate((n) => window.kernel.users.setQuota('bea', n), bytes);
+  await root('chown', '-R', 'cone:', cwd);
+  const quota = (bytes) => page.evaluate((n) => window.kernel.users.setQuota('cone', n), bytes);
   await quota(QUOTA);
   try {
     for (const mode of ['--whole-file', '--no-whole-file']) {

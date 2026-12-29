@@ -45,7 +45,7 @@
       "specs": [
         "search-only-dir.mjs"
       ],
-      "expect": "/below one that sue can enter but not list: rc=3/",
+      "expect": "/below one that cone can enter but not list: rc=3/",
       "why": "3.5.3-1's configure answered no for search-only directory descriptors"
     },
     {
