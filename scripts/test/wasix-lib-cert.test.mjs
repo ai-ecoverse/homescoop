@@ -88,7 +88,7 @@ test('a probe with "fork": true goes through wasm-opt --asyncify in place, and n
   assert.equal(pass[0], '--asyncify');
   assert.ok(pass.includes('--pass-arg=asyncify-imports@wasix_32v1.proc_fork'));
   assert.deepEqual(pass.slice(-3), ['p.wasm', '-o', 'p.wasm']);
-  assert.match(harness, /if \(p\.fork\) \{\n[^}]*wasm-opt'\), forkPass\(out\)/);
+  assert.match(harness, /if \(p\.fork\) \{\n.*\n.*wasm-opt'\), forkPass\(out\)/);
   assert.equal(harness.match(/forkPass\(/g).length, 1);
   const probe = Object.fromEntries(certMetas())['wasix-libsodium'].probes[0];
   assert.equal(probe.fork, true, "wasix-libsodium's probe forks");
