@@ -9,7 +9,6 @@
 #include <sys/time.h>
 #include <unistd.h>
 #include <sys/file.h>
-#include <sys/socket.h>
 #include <fcntl.h>
 #include <time.h>
 
@@ -47,18 +46,6 @@ _Noreturn void siglongjmp(sigjmp_buf, int);
  * read-only handle. -15 to -18 emulated flock here with whole-file fcntl
  * record locks (per process, regular files only).
  */
-
-static inline int homescoop_shutdown(int fd, int how) {
-  if (how < 0 || how > 2) { errno = EINVAL; return -1; }
-  return shutdown(fd, how == 0 ? SHUT_RD : how == 1 ? SHUT_WR : SHUT_RDWR);
-}
-#define shutdown(fd, how) homescoop_shutdown((fd), (how))
-#undef SHUT_RD
-#undef SHUT_WR
-#undef SHUT_RDWR
-#define SHUT_RD 0
-#define SHUT_WR 1
-#define SHUT_RDWR 2
 
 #undef lockf
 static inline int homescoop_lockf(int fd, int cmd, off_t len) {
