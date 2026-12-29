@@ -6,7 +6,7 @@ export default async function same(ctx) {
   const now = { ssh: 'ssh', 'ssh-keygen': 'ssh-keygen', 'ssh-add': 'ssh-add' };
   const sh = async (script) => {
     const r = await run(['bash', '-c', script]);
-    return { status: r.status, stdout: r.stdout, stderr: r.stderr.replace(/\/tmp\/published\/[^/]+\//g, '') };
+    return { status: r.status, stdout: r.stdout, stderr: r.stderr.replace(/\r\n/g, '\n').replace(/\/tmp\/published\/[^/]+\//g, '') };
   };
   const setup = await sh([
     `rm -rf ${DIR} && mkdir -p -m 700 ${DIR} && cd ${DIR}`,
@@ -59,9 +59,13 @@ export default async function same(ctx) {
   const moved = settings[1].filter((l) => !settings[0].includes(l));
   const gone = settings[0].filter((l) => !settings[1].includes(l));
   assert.ok(settings[1].length > 50, settings[1].join('\n'));
-  assert.deepEqual([...moved, ...gone].filter((l) => !l.startsWith('casignaturealgorithms ')), [], 'ssh -G: another default changed');
+  const keys = [...new Set([...moved, ...gone].map((l) => l.split(' ')[0]))].sort();
+  assert.deepEqual(keys, ['casignaturealgorithms', 'hostbasedacceptedalgorithms', 'hostkeyalgorithms', 'identityfile', 'kexalgorithms', 'pubkeyacceptedalgorithms'], 'ssh -G: the defaults that OpenSSH 10.7 changes');
+  const values = (lines, key) => lines.filter((l) => l.startsWith(`${key} `)).flatMap((l) => l.slice(key.length + 1).split(','));
+  assert.deepEqual(values(settings[1], 'kexalgorithms').sort(), values(settings[0], 'kexalgorithms').sort(), 'the same key exchange algorithms, in another order');
+  assert.deepEqual(values(settings[1], 'identityfile').map((f) => f.replace('~/.ssh/id_', '')), ['mldsa44_ed25519', 'mldsa87_p384', 'ecdsa384_sk', 'ecdsa_sk', 'ecdsa', 'ed25519_sk', 'ed25519', 'rsa'], 'the order in which ssh tries the default keys');
 
   const wiped = await runAs('root', ['rm', '-rf', DIR]);
   assert.equal(wiped.status, 0, wiped.stderr);
-  console.log(`same: ${rows} host-key, known_hosts, agent and key-file commands give the same bytes and exit status as the published build; ssh -G has the same ${settings[1].length - 1} defaults but for casignaturealgorithms`);
+  console.log(`same: ${rows} host-key, known_hosts, agent and key-file commands give the same bytes and exit status as the published build; ssh -G has the same defaults but for ${keys.join(', ')}`);
 }

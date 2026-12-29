@@ -37,7 +37,7 @@
   {
     "package": "wasix-openssh",
     "component": "openssh",
-    "version": "10.6p2",
+    "version": "10.7p1",
     "advisories": ["CVE-2007-2768", "CVE-2008-3844"],
     "reason": "The first needs PAM with OPIE, and we build without PAM. The second is about Red Hat packages that someone tampered with in 2008."
   },

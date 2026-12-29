@@ -185,14 +185,13 @@ async function main() {
   }
 
   // --- none-auth server ---
-  const noneKey = join(work, 'none_host_rsa');
-  const none = spawn('python3', [join(here, 'none-auth-server.py'), '--host', '127.0.0.1', '--port', '0', '--host-key', noneKey], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  children.push(none);
-  const nonePort = await new Promise((resolvePort, reject) => {
+  const paramikoServer = (name, ...extra) => new Promise((resolvePort, reject) => {
+    const none = spawn('python3', [join(here, 'none-auth-server.py'), '--host', '127.0.0.1', '--port', '0', '--host-key', join(work, `${name}_host_rsa`), ...extra], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    children.push(none);
     let buf = '';
-    const t = setTimeout(() => reject(new Error('none-auth-server: no PORT=')), 10000);
+    const t = setTimeout(() => reject(new Error('none-auth-server: no PORT=')), 60000);
     none.stdout.on('data', (c) => {
       buf += c;
       const m = buf.match(/PORT=(\d+)/);
@@ -207,6 +206,9 @@ async function main() {
       reject(new Error(`none-auth-server exited ${code}`));
     });
   });
+  const nonePort = await paramikoServer('none');
+  const password = 'cert pass-word';
+  const passwordPort = await paramikoServer('password', '--password', password);
 
   // --- host bare git repo (clone/push over sshd) ---
   const xferDir = join(work, 'xfer');
@@ -250,12 +252,14 @@ async function main() {
       'sshd.cert.internal': ['100.64.1.10'],
       'none.cert.internal': ['100.64.1.11'],
       'ca.cert.internal': ['100.64.1.12'],
+      'password.cert.internal': ['100.64.1.13'],
     },
     routes: { prefixes: ['100.64.0.0/10'] },
     peers: {
       '100.64.1.10:22': tcpProxy('127.0.0.1', sshdPort),
       '100.64.1.11:22': tcpProxy('127.0.0.1', nonePort),
       '100.64.1.12:22': (conn) => tcpProxy('127.0.0.1', second.port)(conn),
+      '100.64.1.13:22': tcpProxy('127.0.0.1', passwordPort),
     },
   });
 
@@ -337,6 +341,8 @@ async function main() {
     sshdPort,
     sshdVersion,
     nonePort,
+    password,
+    freePort,
     hostUser,
     hostXfer: xferDir,
     hostBare: bareDir,
