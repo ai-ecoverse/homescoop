@@ -23,7 +23,7 @@ export default async function (ctx) {
   const all = Object.fromEntries(names.map((name) => [name, '^1.0.0']));
   const install = `pnpm install --registry ${REGISTRY}`;
 
-  await withPrevious(ctx, async ({ swapIn, root, what, upstream }) => {
+  await withPrevious(ctx, '12.31.0-1', async ({ swapIn, root, what, upstream }) => {
     const ok = async (dir, line, why) => {
       const r = await bob(dir, line);
       assert.equal(r.status, 0, `${what}: ${why}: ${line}: ${report(r)}`);
