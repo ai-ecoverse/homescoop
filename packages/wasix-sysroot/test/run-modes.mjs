@@ -30,7 +30,7 @@ import { ptySession } from '../../../scripts/browser-cert/context.mjs';
 
 const args = process.argv.slice(2);
 if (!arg(args, '--tarball')) {
-  console.error('usage: run-modes.mjs --tarball <wasix-sysroot package.tgz> [--probe NAME] [--variant ehpic] [--kernel-dir <dir> | --kernel <npm spec>] [--allow-absent]');
+  console.error('usage: run-modes.mjs --tarball <wasix-sysroot package.tgz> [--probe NAME] [--variant ehpic] [--host async] [--kernel-dir <dir> | --kernel <npm spec>] [--allow-absent]');
   process.exit(2);
 }
 const input = arg(args, '--tarball');
@@ -48,6 +48,8 @@ const VARIANTS = {
 };
 const variant = arg(args, '--variant') ?? 'default';
 if (!VARIANTS[variant]) throw new Error(`--variant: one of ${Object.keys(VARIANTS).join(', ')}`);
+const host = arg(args, '--host') ?? 'sync';
+if (!['sync', 'async'].includes(host)) throw new Error('--host: sync or async');
 const kernelDir = arg(args, '--kernel-dir') && resolve(arg(args, '--kernel-dir'));
 const kernelSpec = arg(args, '--kernel') ?? meta.kernel;
 const work = mkdtempSync(join(tmpdir(), 'wasix-sysroot-modes-'));
@@ -67,11 +69,11 @@ try {
   }
   const side = build.side && env.WASIXCC_PIC === 'yes' ? join(work, `lib${build.side}.so`) : undefined;
   if (side) sideModule(env, prefix, build.side, side);
-  const k = await kernel(work, kernelDir, spec.kernelOptions, kernelSpec);
-  console.log(`== ${k.label} (Node entry)`);
+  const k = await kernel(work, kernelDir, { ...spec.kernelOptions, ...(host === 'async' && { blocking: 'async', emscripten: 'kernel' }) }, kernelSpec);
+  console.log(`== ${k.label} (Node entry${host === 'async' ? ', async host' : ''})`);
   await k.install(pkg);
   if (side) await k.kernel.writeFile(`/tmp/lib${build.side}.so`, readFileSync(side));
-  const ctx = { assert, requireNative: meta.slicc_fs === true && !args.includes('--allow-absent'), run: k.run, kernel: k.kernel, pty: (argv, o) => ptySession(k.kernel, argv, o), wasm: join(pkg, `bin/${probe}.wasm`), kernelVersion: k.version, variant, preAsyncified: build.preAsyncified === true, side: side && `/tmp/lib${build.side}.so` };
+  const ctx = { assert, requireNative: meta.slicc_fs === true && !args.includes('--allow-absent'), run: k.run, kernel: k.kernel, pty: (argv, o) => ptySession(k.kernel, argv, o), wasm: join(pkg, `bin/${probe}.wasm`), kernelVersion: k.version, variant, host, preAsyncified: build.preAsyncified === true, side: side && `/tmp/lib${build.side}.so` };
   try {
     await spec.default(ctx);
     console.log(`PASS ${join('test', source)}.mjs`);
