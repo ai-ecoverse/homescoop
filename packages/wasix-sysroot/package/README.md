@@ -41,6 +41,8 @@ Since 2025.9.30-18:
     `sleep` early with the seconds left.
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
+Since **2025.9.30-54**, `poll` and `ppoll` make fewer calls into the kernel, so programs that poll often, such as `ssh`, run faster. A prelinked command gets this when it is relinked against -54.
+
 Since **2025.9.30-53**, `sem_wait` and `sem_timedwait` fail with `EINTR` when a signal handler without `SA_RESTART` has run. Before, they went on waiting, so a program such as Python noticed Ctrl-C only when the wait was over. Mutexes, condition variables, read-write locks and `pthread_join` go on waiting after a signal, as on Linux. A timed wait whose deadline is exactly the present time now times out; before, it could wait forever. A prelinked command gets this when it is relinked against -53.
 
 Since **2025.9.30-52**, `raise()` signals the calling thread, and `pthread_kill()` to the first thread signals that thread, as on Linux. Before, both signalled the whole process, so another thread could run the handler. A handler now sees `SI_TKILL` in `si_code` instead of `SI_USER`. When the first thread blocks the signal, slicc-kernel 1.227.9 or later keeps it pending for that thread; older kernels still let another thread take it. A forked child draws its own random numbers. A prelinked command gets this when it is relinked against -52.

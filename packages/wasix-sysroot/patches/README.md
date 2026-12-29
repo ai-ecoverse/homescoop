@@ -525,6 +525,19 @@ slicc-kernel's resolver answers `ETIMEDOUT` when its uplink or the uplink's name
 - **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant, and checks the new branch is in the source, so all five `libc.a` get the new `lookup_name.o`.
 - **Tests:** `cert/r47.c` on slicc-kernel 1.195.29 in all five variants and on 1.205.3 in default and ehpic. `cert/r47.mjs` boots the kernel with an uplink whose nameserver, 100.100.100.100, is a DNS-over-TCP peer in the spec: it answers SERVFAIL, NXDOMAIN or an address by name, and never answers `silent.cert.test`. `getaddrinfo` (AF_INET and AF_UNSPEC) and `gethostbyname` of the SERVFAIL name give `EAI_AGAIN` and `TRY_AGAIN`, the silent name `EAI_AGAIN` after the kernel's timeout, NXDOMAIN `EAI_NONAME` and `HOST_NOT_FOUND`; once the peer answers, both names resolve. The published -46 gives `EAI_NONAME` and `HOST_NOT_FOUND` for both. No upstream report (project rule).
 
+## -54: `poll.c`, `sigmask.c` — poll asks the kernel less
+
+`poll_core` asked `fd_fdstat_get` about every entry with `POLLIN` or without events, before each wait. In an `ssh` transfer that was almost half of all kernel calls. The answer matters only for a descriptor that is open for writing alone (-31, -36, -40).
+
+- **Once per call:** `ask` keeps the answer for the whole `poll`, also for a descriptor that is listed twice and for the 50 ms rounds of -31.
+- **Look first:** `__slicc_poll_look` polls all entries without waiting, each `POLLIN` or empty entry as a read. If something is ready, that is the result, and nothing is asked. A pipe's write end is never readable; when its readers are gone, the read reports a hangup, and then `poll` asks and says `POLLERR`.
+- **Before it waits,** `poll` asks, and then does what -40 did. With a timeout of 0 and no mask it ends there.
+- **No second look with a mask:** `__slicc_poll_masked` is now the look and `__slicc_poll_wait`. The first wait after a look goes straight to `__slicc_poll_wait`.
+- **Signals:** if a handler has run since `poll` began, it returns `EINTR` instead of waiting. Up to -53 a handler that ran during a question was missed.
+- **Known:** a write-only regular file that the program inherited is readable on Linux, but slicc-kernel doesn't say so. When another entry is ready, `poll` misses it in that call. For one entry with `POLLIN|POLLOUT` it asks.
+
+**Tests:** `cert/r54.c`, with -53 as the negative control. In CI the same program also runs on Linux.
+
 ## -53: `futex-eintr.patch`, `sigaction.c` — a signal ends a wait for a semaphore
 
 slicc-kernel ends `futex_wait` when a signal arrives, and reports it as an ordinary wake-up. wasix-libc's futex function passed that on, so `sem_wait` waited again and never returned `EINTR`.
