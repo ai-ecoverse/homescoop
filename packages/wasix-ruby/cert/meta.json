@@ -12,6 +12,8 @@
   ],
   "ci": ["bash packages/wasix-ruby/cert/spawn-baseline.sh", "bash packages/wasix-ruby/cert/openssl-baseline.sh"],
   "checklist": [
+    "cert/shutdown.mjs (3.4.13-5, wasix-sysroot 2025.9.30-56): shutdown with 0, 1 and 2, with symbols, strings and the constants, for Unix and TCP sockets: the peer reads the data and then the end, a write is Errno::EPIPE, a reply still arrives; 3 and -1 are ArgumentError; a client that stops writing gets the reply. test/native.mjs runs the same rows with the host's ruby",
+    "cert/process-group.mjs (3.4.13-5, wasix-sysroot 2025.9.30-56): Process.getpgrp and Process.getpgid for this process, a child, a child in its own group, an ended and a missing one (Errno::ESRCH); trap refuses KILL and STOP with Errno::EINVAL and takes USR1. test/native.mjs runs the same rows with the host's ruby",
     "cert/kill.mjs (3.4.13-4, homescoop#3255, wasix-sysroot 2025.9.30-50): Process.kill raises Errno::ESRCH for a missing process or group and Errno::EPERM for another user's process (which lives on); Process.wait2(-1, WNOHANG) is nil while a child runs, Errno::ECHILD without one, and a loop collects three finished children with their exit codes. A child that has ended but hasn't been waited for takes a signal on slicc-kernel 1.224.1 or later (slicc-kernel#2942), as on Linux, also from a thread and for an IO.popen; on older kernels, the cert kernel 1.195.29 included, it is Errno::ESRCH",
     "cert/library-fixes.mjs (3.4.13-4), as root and cone: the fixes for stringio (ruby/stringio#233, #235), openssl (ruby/openssl#1140) and Bundler (GHSA-f5cg-m332-p2w3) are in the build; StringIO#gets with a limit in UTF-8, UTF-16 and UTF-32 and a StringIO shared by dup, Cipher#update with and without a buffer from 1 to 100,000 bytes, and bundle install with a CHECKSUMS section work",
     "cert/rdbg-remote.mjs (3.4.13-3, debug 1.11.2: GHSA-7r39-x8rp-x2hf, GHSA-wg5r-4h8f-3w25), as root and cone: rdbg --version is 1.11.2; rdbg --open and rdbg --attach over a Unix socket, a port and a port with a cookie: a breakpoint stops the program, p x prints 3 and the program runs to its end; a client with another cookie is refused, and the right one connects after it. cert/gem-executables.mjs has rdbg without a port, cert/bundled-gems.mjs the gem's version and its extension",
@@ -81,9 +83,31 @@
       "why": "slicc-kernel 1.224.1 (slicc-kernel#2942) accepts a signal to a child that has ended but hasn't been waited for, as Linux does. The cert kernel refuses it, and there kill.mjs checks that answer",
       "specs": ["kill.mjs", "signals.mjs"],
       "users": "enforce"
+    },
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.227.33",
+      "why": "a recent slicc-kernel; the cert kernel, 1.195.29, is the package's floor",
+      "specs": ["shutdown.mjs", "process-group.mjs", "kill.mjs", "signals.mjs", "threads.mjs", "net.mjs"],
+      "users": "enforce"
     }
   ],
   "negatives": [
+    {
+      "version": "3.4.13-4",
+      "specs": [
+        "shutdown.mjs"
+      ],
+      "expect": "shutdown: constants: 1 2 3",
+      "why": "3.4.13-4's libc is wasix-sysroot 2025.9.30-50's, whose shutdown counts from 1, so shutdown(1) closes reading"
+    },
+    {
+      "version": "3.4.13-4",
+      "specs": [
+        "process-group.mjs"
+      ],
+      "expect": "getpgrp: false; getpgid of 0: true; getpgid of this process: Errno::EINVAL",
+      "why": "wasix-sysroot 2025.9.30-50's getpgid knows no process"
+    },
     {
       "version": "3.4.13-3",
       "specs": ["kill.mjs"],

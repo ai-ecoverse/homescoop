@@ -38,7 +38,7 @@ ZLIB_PREFIX="${WASIX_ZLIB_PREFIX:-$DEPS/wasix-zlib/package}"
 YAML_VER="0.2.7"
 YAML_SRC="$WORK/yaml-$YAML_VER"
 
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-50
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-56
 export HOMESCOOP_WASIX_SYSROOT_SHA=d082d9629a37bcbbd6e45194727d1724775db2b12f36ed77fac3dc4ddabf9409
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 SYSROOT_VER="$(node -p "require(process.argv[1]).version" "$WASIXCC_SYSROOT_PREFIX/package.json")"
@@ -763,8 +763,8 @@ homescoop_notice "OpenSSL ${OPENSSL_UPSTREAM_VER} (@ai-ecoverse/wasix-openssl ${
 homescoop_notice "zlib ${ZLIB_UPSTREAM_VER} (@ai-ecoverse/wasix-zlib ${ZLIB_PKG_VER})" "$ZLIB_PREFIX/LICENSE" -
 homescoop_notice "libyaml $YAML_VER, MIT" "$YAML_SRC/License" -
 homescoop_notice "debug $DEBUG_GEM_VER (its C extension), Ruby OR BSD-2-Clause" "$SRC/.bundle/gems/$DEBUG_GEM/LICENSE.txt" -
-WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
-homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \
+WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-10-02.1
+homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-10-02.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \
   "$WLIBC/LICENSE-APACHE-LLVM" 268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5 \
   "$WLIBC/LICENSE-MIT" 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3 \
