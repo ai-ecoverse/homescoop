@@ -77,7 +77,7 @@ test('a bad ldflags value is rejected, naming the probe', () => {
 });
 
 test('the harness links every probe through probeLink and checks every probe\'s ldflags before it installs anything', () => {
-  assert.match(harness, /import \{ probeLdflags, probeLink \} from '\.\/wasix-lib-cert-link\.mjs';/);
+  assert.match(harness, /import \{ forkPass, probeLdflags, probeLink \} from '\.\/wasix-lib-cert-link\.mjs';/);
   assert.match(harness, /sh\(p\.cc \? join\(pkg, p\.cc\) : 'wasixcc', probeLink\(p, \{ src, lib: join\(pkg, f\.lib\), flags, out: /);
   assert.doesNotMatch(harness, /'-Wl,--fatal-warnings'/);
   assert.ok(harness.indexOf('for (const p of meta.probes) probeLdflags(p,') < harness.indexOf('install-wasixcc.sh'));

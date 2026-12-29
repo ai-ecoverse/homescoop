@@ -17,3 +17,8 @@ export function probeLdflags(probe, lib) {
 export function probeLink(probe, { src, lib, flags, out }) {
   return ['-O2', src, ...probeLdflags(probe, lib), ...flags, '-Wl,--fatal-warnings', '-o', out];
 }
+
+export function forkPass(wasm) {
+  const features = ['threads', 'bulk-memory', 'mutable-globals', 'sign-ext', 'nontrapping-float-to-int', 'exception-handling', 'simd'];
+  return ['--asyncify', '-O1', '--pass-arg=asyncify-imports@wasix_32v1.proc_fork', ...features.map((f) => `--enable-${f}`), wasm, '-o', wasm];
+}

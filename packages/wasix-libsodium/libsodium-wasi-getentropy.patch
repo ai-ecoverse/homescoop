@@ -1,0 +1,76 @@
+homescoop: on WASI every random byte comes from getentropy(), so that a forked
+child draws its own random numbers.
+
+diff --git a/src/libsodium/randombytes/internal/randombytes_internal_random.c b/src/libsodium/randombytes/internal/randombytes_internal_random.c
+--- a/src/libsodium/randombytes/internal/randombytes_internal_random.c
++++ b/src/libsodium/randombytes/internal/randombytes_internal_random.c
+@@ -76,7 +76,7 @@
+ #define INTERNAL_RANDOM_BLOCK_SIZE crypto_core_hchacha20_OUTPUTBYTES
+ 
+ #if defined(__OpenBSD__) || defined(__CloudABI__) || \
+-    (defined(__wasm__) && !defined(__EMSCRIPTEN__))
++    (defined(__wasm__) && !defined(__EMSCRIPTEN__) && !defined(__wasi__))
+ # define HAVE_SAFE_ARC4RANDOM 1
+ #endif
+ #if defined(__CloudABI__) || defined(__wasm__)
+diff --git a/src/libsodium/randombytes/sysrandom/randombytes_sysrandom.c b/src/libsodium/randombytes/sysrandom/randombytes_sysrandom.c
+--- a/src/libsodium/randombytes/sysrandom/randombytes_sysrandom.c
++++ b/src/libsodium/randombytes/sysrandom/randombytes_sysrandom.c
+@@ -92,7 +92,7 @@
+ 
+ #if defined(__OpenBSD__) || defined(__CloudABI__) || \
+     defined(HAVE_SAFE_APPLE_ARC4RANDOM) ||             \
+-    (defined(__wasm__) && !defined(__EMSCRIPTEN__))
++    (defined(__wasm__) && !defined(__EMSCRIPTEN__) && !defined(__wasi__))
+ # define HAVE_SAFE_ARC4RANDOM 1
+ #endif
+ 
+@@ -100,7 +100,47 @@
+ # define SSIZE_MAX (SIZE_MAX / 2 - 1)
+ #endif
+ 
+-#ifdef HAVE_SAFE_ARC4RANDOM
++#if defined(__wasi__)
++
++static void
++randombytes_sysrandom_buf(void * const buf_, const size_t size_)
++{
++    unsigned char *buf = (unsigned char *) buf_;
++    size_t         size = size_;
++    size_t         chunk_size;
++
++    while (size > (size_t) 0U) {
++        chunk_size = size > (size_t) 256U ? (size_t) 256U : size;
++        if (getentropy(buf, chunk_size) != 0) {
++            sodium_misuse();
++        }
++        size -= chunk_size;
++        buf += chunk_size;
++    }
++}
++
++static uint32_t
++randombytes_sysrandom(void)
++{
++    uint32_t r;
++
++    randombytes_sysrandom_buf(&r, sizeof r);
++
++    return r;
++}
++
++static void
++randombytes_sysrandom_stir(void)
++{
++}
++
++static int
++randombytes_sysrandom_close(void)
++{
++    return 0;
++}
++
++#elif defined(HAVE_SAFE_ARC4RANDOM)
+ 
+ static uint32_t
+ randombytes_sysrandom(void)
