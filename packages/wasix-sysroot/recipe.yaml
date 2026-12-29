@@ -87,3 +87,7 @@ about:
     Since -55, sigaction and signal refuse to change SIGKILL and SIGSTOP, and
     unistd.h defines _POSIX_SEMAPHORES. No new import: the floor stays
     >=1.195.29. Prelinked commands get it at their next relink.
+    Since -56, shutdown takes Linux's numbers, 0, 1 and 2. The header
+    translates them; the symbol keeps the old ones, for objects compiled
+    before. No new import: the floor stays >=1.195.29. Prelinked commands get
+    it when they are compiled again.

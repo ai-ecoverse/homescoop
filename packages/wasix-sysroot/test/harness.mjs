@@ -45,15 +45,20 @@ export function sysroot(tarball, dir) {
 }
 
 /** Build test/<src>.c against `prefix` into a package `pkg` with command `name`. */
-export function command(env, prefix, src, pkg, name) {
+export function command(env, prefix, src, pkg, name, { ext = 'c', compiler = 'wasixcc', args = [] } = {}) {
   mkdirSync(join(pkg, 'bin'), { recursive: true });
-  sh('wasixcc', ['-O2', join(here, `${src}.c`), '-o', join(pkg, `bin/${name}.wasm`)], {
+  sh(compiler, ['-O2', join(here, `${src}.${ext}`), ...args, '-o', join(pkg, `bin/${name}.wasm`)], {
     env: { ...env, WASIXCC_SYSROOT_PREFIX: prefix },
   });
   writeFileSync(
     join(pkg, 'package.json'),
     JSON.stringify({ name: `wasix-sysroot-${name}`, version: '0.0.0', slicc: { abi: 'wasi', commands: { [name]: { wasm: `bin/${name}.wasm` } } } }),
   );
+}
+
+export function object(env, prefix, src, out, { compiler = 'wasixcc', args = [] } = {}) {
+  sh(compiler, ['-O2', ...args, '-c', join(here, `${src}.c`), '-o', out], { env: { ...env, WASIXCC_SYSROOT_PREFIX: prefix } });
+  return out;
 }
 
 export function sideModule(env, prefix, src, out) {

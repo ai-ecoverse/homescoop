@@ -81,6 +81,7 @@ variant() {
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/futex-eintr.patch"
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/futex-zero-timeout.patch"
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/posix-semaphores.patch"
+  patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/shutdown-numbers.patch"
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/lookup-name-eai-again.patch"
   grep -q '__WASI_ERRNO_TIMEDOUT || error == __WASI_ERRNO_AGAIN' "$W/libc-top-half/musl/src/network/lookup_name.c"
   for p in iconv iconv-utf8 qsort regcomp; do
