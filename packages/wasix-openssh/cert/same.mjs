@@ -6,7 +6,7 @@ export default async function same(ctx) {
   const now = { ssh: 'ssh', 'ssh-keygen': 'ssh-keygen', 'ssh-add': 'ssh-add' };
   const sh = async (script) => {
     const r = await run(['bash', '-c', script]);
-    return { status: r.status, stdout: r.stdout, stderr: r.stderr.replaceAll('/tmp/published/', '') };
+    return { status: r.status, stdout: r.stdout, stderr: r.stderr.replace(/\/tmp\/published\/[^/]+\//g, '') };
   };
   const setup = await sh([
     `rm -rf ${DIR} && mkdir -p -m 700 ${DIR} && cd ${DIR}`,
