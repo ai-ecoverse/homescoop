@@ -29,6 +29,12 @@ Perl 5.44 no longer lets `goto` jump into a loop or another block, and it warns 
 - **`%ENV`:** commands that perl runs through a shell now see the changes your script made, and after `%ENV = ()` a command starts with an empty environment.
 - **Newer modules:** CPAN, CPAN::Meta::YAML, File::Path, JSON::PP, Module::Load, Text::Balanced, libnet and podlators are newer than the ones in Perl 5.44.0, for their security fixes.
 
+## 5.44.0-4: signal handlers, process groups, abstract sockets
+
+- **Handlers set with `POSIX::sigaction` work,** and so do `$SIG{SEGV}`, `BUS`, `ILL` and `FPE`, and `PERL_SIGNALS=unsafe`. Before, perl crashed when the signal came. Every handler runs after the current operation, so it can't interrupt one long operation, such as a slow regular expression.
+- **Unix sockets take abstract names** (they start with `\0`) on slicc-kernel 1.227.0 or later.
+- **`getpgrp` returns the real process group,** also for another process. Before, it returned 0 or failed.
+
 ## 5.44.0-3: kill and waitpid as on Linux
 
 - **`kill` sets `$!` when it sends no signal:** `ESRCH` for a process that doesn't exist, `EPERM` for another user's process, `EINVAL` for a signal that doesn't exist. Up to 5.44.0-2 it returned 0 with an empty `$!`, and signal 266 arrived as `USR1`.
