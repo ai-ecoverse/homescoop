@@ -108,9 +108,10 @@ fi
 "$HOSTPY" -c 'import platform, sys; assert platform.python_version() == sys.argv[1], (sys.version, sys.argv[1])' "$VER"
 
 # --- WASIX toolchain ---------------------------------------------------------
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-50
-export HOMESCOOP_WASIX_SYSROOT_SHA=d082d9629a37bcbbd6e45194727d1724775db2b12f36ed77fac3dc4ddabf9409
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-52
+export HOMESCOOP_WASIX_SYSROOT_SHA=ae5c79bf7a0990c4ae9447a1d3e6c6bae3fbd32e6b446449309960012b4f6dbd
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
+B="$B" ROOT="$ROOT" PKG="$PKG" bash "$PKG/sysroot53/apply.sh"
 # C++ runtime ABI of the side modules (README "Side modules"): py-*
 # extensions import _Unwind_CallPersonality, __cxa_thread_atexit and a plain
 # (not thread_local) __wasm_lpad_context from python.wasm. Up to 3.14.2-28
