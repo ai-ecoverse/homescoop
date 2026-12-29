@@ -33,9 +33,9 @@
     "cert/libc.mjs (3.5.2-3): the installed rsync.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); rsync -a of 300 files in order of name; a quiet second run, --delete, --files-from, --exclude, -z with --checksum",
     "cert/timezone.mjs (3.5.2-3): rsync --list-only and --out-format=%M follow TZ, for UTC, Asia/Tokyo, America/New_York and IST-5:30. 3.5.2-2 ignores TZ (NEGATIVE.md)",
     "cert/append-sparse.mjs (3.5.3): rsync -a --sparse with --append and --append-verify, whole-file and delta, keeps the data a file already has when the rest starts with zeros or has them inside; sha256 equal to the source. 3.5.2-3 loses the start of the file with exit code 0 (negatives)",
-    "cert/inplace-backup.mjs (3.5.3): cone's rsync -a --inplace --backup --backup-dir, whole-file and delta, with a quota the backup doesn't fit into: exit code 23, 'Quota exceeded', and the file keeps its old bytes; with room for the backup both are right. 3.5.2-3 overwrites the file in the delta case, with exit code 0 (negatives)",
+    "cert/inplace-backup.mjs (3.5.3): a user's rsync -a --inplace --backup --backup-dir, whole-file and delta, with a quota the backup doesn't fit into: exit code 23, 'Quota exceeded', and the file keeps its old bytes; with room for the backup both are right. 3.5.2-3 overwrites the file in the delta case, with exit code 0 (negatives)",
     "cert/discarded-updates.mjs (3.5.3): exit code 23, and the old file kept, when the --partial-dir of --delay-updates can't be created or the backup's name is too long, with --delay-updates and with --inplace. 3.5.2-3 keeps the file and exits with 0 (negatives)",
-    "cert/search-only-dir.mjs (3.5.3-2): cone's rsync -a, --inplace, --delete, --delay-updates and --backup-dir into its own directory below a root-owned one with mode 711, and back out. 3.5.3-1 ends with 3, 'change_dir … failed: Permission denied' (negatives)"
+    "cert/search-only-dir.mjs (3.5.3-2): a user's rsync -a, --inplace, --delete, --delay-updates and --backup-dir into its own directory below a root-owned one with mode 711, and back out. 3.5.3-1 ends with 3, 'change_dir … failed: Permission denied' (negatives)"
   ],
   "uplink": true,
   "users": "enforce",
@@ -45,7 +45,7 @@
       "specs": [
         "search-only-dir.mjs"
       ],
-      "expect": "/below one that cone can enter but not list: rc=3/",
+      "expect": "/below one that sue can enter but not list: rc=3/",
       "why": "3.5.3-1's configure answered no for search-only directory descriptors"
     },
     {
