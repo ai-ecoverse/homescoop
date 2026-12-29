@@ -57,7 +57,7 @@ export default async function (ctx) {
   const { run, write, read, assert, serve } = ctx;
   await serve(responder(packages, 'https://registry.npmjs.org/'));
 
-  await withPrevious(ctx, async ({ swapIn, what }) => {
+  await withPrevious(ctx, '12.31.0-1', async ({ swapIn, what }) => {
     const pnpm = async (folder, argv, extra = []) => {
       const home = '/var/lib/slicc/user/home';
       const env = { HOME: home, XDG_CONFIG_HOME: `${home}/.config`, XDG_CACHE_HOME: `${home}/.cache`, PNPM_HOME: '/usr/local/share/pnpm', PATH: '/usr/local/share/pnpm/bin:/usr/local/bin:/usr/bin:/bin', NODE_OPTIONS: '' };
