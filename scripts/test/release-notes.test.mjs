@@ -34,6 +34,17 @@ test('php 8.5.13: the ChangeLog of 8.5.14 names what the release page leaves out
   assert.deepEqual([got.problem, got.silent], [undefined, []]);
 });
 
+test('OpenSSH announces 10.7 and 10.7p1 in one heading, and libksba has a NEWS file', async () => {
+  const at = (v, own = '') => `<h3><a href='txt/release-${v}' id='${v}'>OpenSSH ${v}</a>${own && `/<a href='txt/release-${v}' id='${own}'>${own}</a>`} (2026-12-28)</h3>`;
+  const page = `${at('10.7', '10.7p1')}\nCVE-2026-100007\n${at('10.6p2')}\nCVE-2026-100006\n${at('10.6', '10.6p1')}\nCVE-2026-100005`;
+  const news = 'Noteworthy changes in version 1.9.3 (2026-12-28) [C25/A17/R3]\n * Fix a bug. [CVE-2026-100009]\n\nNoteworthy changes in version 1.9.2 (2026-12-07) [C25/A17/R2]\n * CVE-2026-100008';
+  const read = reader({ [sources.openssh.url]: page, [sources.libksba.url]: news });
+  const openssh = await read({ dep: 'openssh', version: '10.6p2' }, ['10.7p1']);
+  const libksba = await read({ dep: 'libksba', version: '1.9.2' }, ['1.9.3']);
+  assert.deepEqual([ids(openssh), openssh.problem], [['CVE-2026-100007 10.7p1'], undefined]);
+  assert.deepEqual([ids(libksba), libksba.problem], [['CVE-2026-100009 1.9.3'], undefined]);
+});
+
 test('pnpm 12.9.1 and gh 2.102.0: GitHub releases between ours and the newest, whatever a backport in another series says', async () => {
   const read = reader({ 'https://api.github.com/repos/pnpm/pnpm/releases': PNPM, 'https://api.github.com/repos/cli/cli/releases': GH }, { repos: new Map([['pnpm/pnpm', 'pnpm/pnpm'], ['cli/cli', 'cli/cli']]) });
   const pnpm = await read({ dep: 'pnpm/pnpm', version: '12.9.1' }, ['12.10.0', '12.27.0']);

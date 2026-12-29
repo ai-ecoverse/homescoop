@@ -45,7 +45,7 @@
     "package": "wasix-perl",
     "component": "perl-version",
     "version": "5.44.0",
-    "advisories": ["CVE-2026-40558", "CVE-2026-82560", "CVE-2026-139841", "CVE-2026-139842", "CVE-2026-139843", "CVE-2026-139845", "CVE-2026-148636", "CVE-2026-151128", "CVE-2026-151129"],
+    "advisories": ["CVE-2026-40558", "CVE-2026-82560", "CVE-2026-139841", "CVE-2026-139842", "CVE-2026-139843", "CVE-2026-139845", "CVE-2026-147836", "CVE-2026-147837", "CVE-2026-148636", "CVE-2026-151128", "CVE-2026-151129"],
     "reason": "They are in modules that perl 5.44.0 bundles. The package has their fixed releases from CPAN instead (recipe.yaml sources), and cert/fixes.mjs checks the versions."
   },
   {
@@ -170,7 +170,7 @@
   {
     "package": "git",
     "component": "git/git",
-    "version": "2.56.1",
+    "version": "2.98.0",
     "advisories": ["CVE-2024-52005"],
     "reason": "Fixed in 2.55.0, which masks control characters in messages from the remote (sideband.allowControlCharacters). The record names no version with the fix."
   },
@@ -199,8 +199,8 @@
     "package": "wasi-ntfy",
     "component": "binwiederhier/ntfy",
     "version": "2.38.4",
-    "advisories": ["GHSA-p5hf-29w6-882v", "GHSA-c2h8-3v6x-r22r"],
-    "reason": "Both are in the ntfy server: changing the account's e-mail address, and message templates. We build the client only (-tags noserver)."
+    "advisories": ["GHSA-p5hf-29w6-882v", "GHSA-c2h8-3v6x-r22r", "GHSA-m9m8-2vc6-xgv4"],
+    "reason": "All three are in the ntfy server: changing the account's e-mail address, message templates, and links to reset a password. We build the client only (-tags noserver)."
   },
   {
     "package": "wasix-ruby",
@@ -341,6 +341,13 @@
     "version": "0.8.5",
     "advisories": ["GHSA-cq8v-f236-94qc", "RUSTSEC-2026-0097"],
     "reason": "Needs a logger of the program's own that draws random numbers while it logs. No attack is known."
+  },
+  {
+    "package": "wasi-ntfy",
+    "component": "binwiederhier/ntfy",
+    "version": "2.38.4",
+    "advisories": ["GHSA-8cfh-8jc6-w47r"],
+    "reason": "Fixed by our patch 0003-default-credentials-host.patch."
   },
   {
     "package": "wasi-rustc",
