@@ -84,3 +84,6 @@ about:
     Since -54, poll and ppoll look first and ask the kernel about a descriptor
     only before they wait or after a hangup, once per call. No new import: the
     floor stays >=1.195.29. Prelinked commands get it at their next relink.
+    Since -55, sigaction and signal refuse to change SIGKILL and SIGSTOP, and
+    unistd.h defines _POSIX_SEMAPHORES. No new import: the floor stays
+    >=1.195.29. Prelinked commands get it at their next relink.

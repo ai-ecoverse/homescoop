@@ -419,7 +419,7 @@ static int __sigaction_inner(int sig, const struct sigaction *restrict sa, struc
 {
 	unsigned long set[_NSIG/(8*sizeof(long))];
 
-	if (sig-32U < 3 || sig-1U >= _NSIG-1) {
+	if (sig-32U < 3 || sig-1U >= _NSIG-1 || (sa && (sig == SIGKILL || sig == SIGSTOP))) {
 		errno = EINVAL;
 		return -1;
 	}
@@ -467,6 +467,7 @@ __attribute__((export_name("__wasm_sigaction")))
 int __wasm_sigaction(int sig, int action) {
 	void (*a)(int);
 
+	if (sig == SIGKILL || sig == SIGSTOP) return 0;
 	switch (action) {
 		case __WASI_DISPOSITION_DEFAULT:
 			a = SIG_DFL;
