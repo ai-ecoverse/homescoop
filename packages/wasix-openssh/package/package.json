@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasix-openssh",
-  "version": "10.7.0-1",
+  "version": "10.7.0-2",
   "description": "OpenSSH 10.7: the ssh, scp and sftp clients, with ssh-keygen and ssh-add.",
   "license": "SSH-OpenSSH",
   "engines": {
@@ -37,7 +37,7 @@
     "upstream": "10.7p1",
     "openssl": "@ai-ecoverse/wasix-openssl@3.5.10-1",
     "zlib": "@ai-ecoverse/wasix-zlib@1.4.0-1",
-    "sysroot": "@ai-ecoverse/wasix-sysroot@2025.9.30-48"
+    "sysroot": "@ai-ecoverse/wasix-sysroot@2025.9.30-54"
   },
   "slicc": {
     "abi": "wasi",

@@ -29,11 +29,14 @@ about:
   homepage: https://www.openssh.com/
   license: SSH-OpenSSH
   notes: |
-    10.7.0-1 is built with wasixcc on wasix-sysroot 2025.9.30-48 (select/pselect
+    10.7.0-2 is built with wasixcc on wasix-sysroot 2025.9.30-54 (select/pselect
     sub-second timeouts + socketpair flags from -18; slicc_fs from -17). Links
     wasix-openssl 3.5.10-1 and wasix-zlib 1.4.0-1 via pkg-config only, with
     -Wl,--fatal-warnings. Upstream published one tarball as 10.7p1 and
     10.7p2; source.url has the first name, ssh -V says 10.7p2.
+
+    Since sysroot -54, ppoll asks the kernel about a descriptor only before
+    it waits, so transfers of many files make fewer kernel calls.
 
     The client loop waits in ppoll without a timeout. Since -48 that wait
     sees the signals its mask unblocks, so SIGTERM, SIGHUP and ^C end an
