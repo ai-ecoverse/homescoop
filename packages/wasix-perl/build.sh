@@ -159,6 +159,10 @@ PY
     patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0012-regex-superlinear-cache-off-when-it-does-not-fit.patch"
   fi
 
+  if ! grep -q wasi_sig "$SRC/mg.c"; then
+    patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0013-signal-handlers-always-deferred-wasi.patch"
+  fi
+
   # Errno_pm.PL picks its errno.h by $^O, the build machine's OS: on a Linux
   # host it reads /usr/include/errno.h. Key it on the target's osname, so
   # wasix takes the generic branch (the target cpp on #include <errno.h>,

@@ -1,0 +1,14 @@
+mg.c: every signal handler runs at a safe point
+
+Perl calls a handler at once, inside the signal delivery, when it was set
+with POSIX::sigaction (unless safe is set), for ILL, BUS, SEGV and FPE, and
+for every signal with PERL_SIGNALS=unsafe. It wraps the call in setjmp. In an
+asyncify build setjmp unwinds the wasm stack, and here the kernel's call that
+delivers the signal is on it, so perl died with "wasm trap: unreachable".
+
+On __wasi__ all of them are deferred now, like the other %SIG handlers, and
+run after the current operation. A handler from POSIX::sigaction still gets
+the siginfo hash with SA_SIGINFO, runs with the signals of its mask blocked,
+and reads back as not safe. More than 120 pending signals are no error,
+because croak can't leave the delivery either.
+
