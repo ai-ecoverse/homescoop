@@ -1,4 +1,4 @@
-// nacl.utils.random (randombytes_buf: WASI random_get), the deterministic
+// nacl.utils.random (os.urandom: WASI random_get), the deterministic
 // generator, hashes, and the binding's version and feature flags.
 import { readFileSync } from 'node:fs';
 import { py } from '../test/cert-py.mjs';

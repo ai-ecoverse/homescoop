@@ -1,5 +1,9 @@
 # py-pynacl: negative proof
 
+## fork.mjs: 1.6.2-3 (1.6.2-4; 2026-12-29)
+
+npm's 1.6.2-3 fails it. `negatives` in `cert/meta.json` runs it in the `cert` job.
+
 ## pip-check.mjs: 1.6.2-2 has the old wheel tag (1.6.2-3; homescoop#2605; 2026-12-23)
 
 npm's 1.6.2-2 on wasix-python 3.15.3-9 fails it: `pip check` exits 1 with `PyNaCl 1.6.2 is not supported on this platform`. `negatives` in `cert/meta.json` runs it in the `cert` job.
