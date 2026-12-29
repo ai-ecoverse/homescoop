@@ -2,11 +2,11 @@
 
 ## 2025.9.30-51: raise and pthread_kill to the first thread signal the process (-52, slicc-kernel#3016)
 
-CI builds `cert/r52.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-51` and runs it on slicc-kernel 1.195.29 and 1.227.7. The four rows that handle a signal from `pthread_kill` to the first thread or from `raise` there must say `SI_USER` instead of `SI_TKILL`. In a second thread, fewer than 200 of 200 calls of `raise` may run the handler before they return. The other rows of `r52 basic` must match the candidate's, so a program that doesn't build or start fails the control.
+CI builds `cert/r52.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-51` and runs it on slicc-kernel 1.195.29 and 1.227.9. The four rows that handle a signal from `pthread_kill` to the first thread or from `raise` there must say `SI_USER` instead of `SI_TKILL`. In a second thread, fewer than 200 of 200 calls of `raise` may run the handler before they return. The other rows of `r52 basic` must match the candidate's, so a program that doesn't build or start fails the control.
 
 ## 2025.9.30-50: getpgid knows no process, and abstract socket names are refused (-51)
 
-CI builds `cert/r51.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-50` (`slicc.libc` exactly `wasix-sysroot 2025.9.30-50`) and runs it on slicc-kernel 1.195.29 and 1.227.7. On 1.227.7, 26 of the 42 rows must differ from Linux, each with the value listed in `cert/r51.mjs`: `getpgrp()` is 0 and `getpgid` fails with `EINVAL` for every process but 0; `tcgetpgrp` returns 0 for a pipe and for a closed descriptor, and `tcsetpgrp` returns 0 for a pipe; `bind` to a name that starts with NUL is `EINVAL` and `connect` `ECONNREFUSED`.
+CI builds `cert/r51.c` against the published `@ai-ecoverse/wasix-sysroot@2025.9.30-50` (`slicc.libc` exactly `wasix-sysroot 2025.9.30-50`) and runs it on slicc-kernel 1.195.29 and 1.227.9. On 1.227.9, 26 of the 42 rows must differ from Linux, each with the value listed in `cert/r51.mjs`: `getpgrp()` is 0 and `getpgid` fails with `EINVAL` for every process but 0; `tcgetpgrp` returns 0 for a pipe and for a closed descriptor, and `tcsetpgrp` returns 0 for a pipe; `bind` to a name that starts with NUL is `EINVAL` and `connect` `ECONNREFUSED`.
 
 ## 2025.9.30-49: kill reports success, and waiting for any child fails while one runs (-50, #3255)
 

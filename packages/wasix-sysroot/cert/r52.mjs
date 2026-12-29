@@ -1,7 +1,7 @@
 export const build = { asyncify: true };
 export const kernelOptions = { users: 'enforce' };
 
-const HELD_SINCE = '1.228.0';
+const HELD_SINCE = '1.227.9';
 const NONE = '0 in the first thread, 0 in another, SI_USER';
 const FIRST = '1 in the first thread, 0 in another, SI_TKILL from us';
 const PROCESS = '1 in the first thread, 0 in another, SI_USER from us';
