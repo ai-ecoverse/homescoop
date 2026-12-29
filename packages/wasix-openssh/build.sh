@@ -14,8 +14,9 @@ homescoop_load_recipe wasix-openssh
 
 PKG="$HOMESCOOP_PKG"
 DEST="$PKG/package"
-# Upstream portable tag is 10.6p2; npm packaging base is recipe 10.6.0.
-UPSTREAM_PORTABLE="${HOMESCOOP_OPENSSH_PORTABLE:-10.6p2}"
+UPSTREAM_PORTABLE="$(basename "$SRC_URL" .tar.gz)"
+UPSTREAM_PORTABLE="${UPSTREAM_PORTABLE#openssh-}"
+[[ "$UPSTREAM_PORTABLE" == "${VERSION%.*}"p* ]] || { echo "homescoop wasix-openssh: source.url is OpenSSH $UPSTREAM_PORTABLE, not $VERSION" >&2; exit 1; }
 # The packaging revision is the committed package.json's (ruby/gnupg rule).
 PKG_VER="$(node -p "require('$DEST/package.json').version")"
 [[ "$PKG_VER" == "$VERSION-"* ]] || { echo "homescoop wasix-openssh: package.json version $PKG_VER is not $VERSION-N" >&2; exit 1; }
@@ -128,7 +129,7 @@ EOF
 echo "== stub headers in openbsd-compat/include (resolv.h, util.h)"
 
 # Configure cache overrides for WASIX (no setuid, no utmp, cross).
-# Prefer poll/ppoll (OpenSSH 10.6 clientloop) over select.
+# Prefer poll/ppoll (OpenSSH's clientloop) over select.
 CONF_CACHE=(
   ac_cv_func_getpwnam=yes
   ac_cv_func_getpwuid=yes
@@ -182,7 +183,8 @@ CONF_CACHE=(
     --without-kerberos5 \
     --without-libedit \
     --without-pam \
-    --without-ldns \
+    --without-experimental-ldns \
+    --without-asr \
     --without-security-key-builtin \
     --disable-strip \
     --disable-etc-default-login \
@@ -227,6 +229,12 @@ CONF_CACHE=(
     fi
   done
 
+  if grep -nE '^#define (KRB5|GSSAPI|HEIMDAL|HAVE_LDNS|WITH_ASR)( |$)' config.h; then
+    echo "homescoop wasix-openssh: config.h turns on Kerberos, LDNS or ASR" >&2
+    exit 1
+  fi
+  echo "== config.h: no Kerberos, no LDNS, no ASR"
+
   # Link stubs for symbols configure still enables (mmap+MADV path, etc.).
   wasixcc -O2 -c -o "$BUILD/wasix-stubs.o" "$PKG/wasix-stubs.c"
   # Inject into LIBS so every client link picks them up.
@@ -241,6 +249,18 @@ CONF_CACHE=(
     tail -n 120 "$BUILD/$GDIR.make.log" >&2
     exit 1
   }
+
+  compiled() { grep -E -- "-c (\./)?$1\.c( |\$)" "$BUILD/$GDIR.make.log"; }
+  for c in sntrup761 ed25519 libcrux-mlkem-mldsa; do
+    line="$(compiled "$c")" || { echo "homescoop wasix-openssh: $c.c isn't in the make log" >&2; exit 1; }
+    [[ "$line" != *-ftrapv* ]] || { echo "homescoop wasix-openssh: $c.c is built with -ftrapv: $line" >&2; exit 1; }
+  done
+  trapv=without; [[ "$(compiled packet)" != *-ftrapv* ]] || trapv=with
+  line="$(compiled smult_curve25519_ref)"
+  line="${line/ -c / -S }"
+  eval "${line% -o *} -o '$BUILD/curve25519.s'"
+  grep -q '#APP' "$BUILD/curve25519.s" || { echo "homescoop wasix-openssh: the compiler dropped the barrier in smult_curve25519_ref.c" >&2; exit 1; }
+  echo "== imported crypto: no -ftrapv (the rest is built $trapv it); the barrier in smult_curve25519_ref.c is in the compiled code"
 ) || exit 1
 
 rm -rf "$DEST/bin" "$DEST/licenses" "$DEST/patches"
@@ -345,7 +365,7 @@ if (dest / "patches").is_dir():
 pkg = {
     "name": "@ai-ecoverse/wasix-openssh",
     "version": pkg_ver,
-    "description": f"OpenSSH {portable}: the ssh, scp and sftp clients, with ssh-keygen and ssh-add.",
+    "description": f"OpenSSH {portable.split('p')[0]}: the ssh, scp and sftp clients, with ssh-keygen and ssh-add.",
     "license": "SSH-OpenSSH",
     "engines": engines,
     "repository": {
