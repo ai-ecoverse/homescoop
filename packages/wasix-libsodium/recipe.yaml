@@ -31,18 +31,15 @@ about:
     --disable-asm --disable-ssp --disable-pie, pthreads on (WASIX has them;
     sodium_init's lock). Built twice: lib/ (no PIC, no wasm EH: static-main
     programs on the asyncify sysroot) and lib-pic/ (-fPIC, legacy EH: python's
-    dynamic main and its side modules). WASIX defines __wasi__, so
-    randombytes' sysrandom is arc4random_buf, wasix-libc's per-thread ChaCha20
-    keyed from WASI random_get (getentropy); there is no /dev/urandom open.
-    That generator has no fork reseed; slicc-kernel has no fork (ENOSYS), and
-    the probe fails if a forked child ever repeats its parent's bytes. wasixcc enables simd128
-    for every WASIX build (python.wasm included), so Argon2 takes libsodium's
-    wasm32 SIMD fill_segment, which 1.0.22 gets wrong: every Argon2 hash
-    differs (upstream fixed it after the release, 1b37a23c55;
-    libsodium-argon2-wasm32-fblamka.patch is that commit, drop it when a
-    release has it). The cert's Argon2 KATs run through it. Upstream master
-    removed its own WASI target after 1.0.22 (ee2972b83e); a later release
-    may need --host and sysrandom attention.
+    dynamic main and its side modules). randombytes' sysrandom asks getentropy
+    (WASI random_get) for every byte (libsodium-wasi-getentropy.patch), so a
+    forked child draws its own random numbers; there is no /dev/urandom open.
+    wasixcc enables simd128 for every WASIX build
+    (python.wasm included), so Argon2 takes libsodium's wasm32 SIMD
+    fill_segment; the cert's Argon2 KATs run through it. Upstream dropped its
+    WASI target in 1.0.23 (ee2972b83e), so configure now looks for the same
+    functions as on any other system. build.sh turns mmap off: munmap() keeps
+    the memory for the next mmap(), so malloc could not use Argon2's again.
     ED25519_NONDETERMINISTIC is not set: Ed25519 signatures are RFC 8032's.
     Cert: scripts/wasix-lib-cert.mjs links test/sodiumprobe.c against both
     flavours, and test/upstream-tests.mjs runs libsodium's own test suite

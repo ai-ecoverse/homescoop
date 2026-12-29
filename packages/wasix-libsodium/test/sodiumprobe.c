@@ -3,7 +3,7 @@
 // (ChaCha20-Poly1305), RFC 7914 (scrypt), and from Node's crypto (BLAKE2b,
 // Argon2i/Argon2id) and a native libsodium (XSalsa20-Poly1305 box and
 // secretbox, a sealed box made off-target, randombytes_buf_deterministic,
-// SipHash-2-4). Then randombytes (WASI random_get through arc4random_buf),
+// SipHash-2-4). Then randombytes (WASI random_get),
 // sealed-box round trip, pwhash_str, secretstream, and sodium_init plus
 // signing from four threads. Prints "sodiumprobe ok".
 #include <errno.h>
@@ -36,6 +36,10 @@
 #define ED_PK2 "3d4017c3e843895a92b70aa74d1b7ebc9c982ccf2ec4968cc0cd55f12af4660c"
 #define ED_SIG2 "92a009a9f0d4cab8720e820b5f642540a2b27b5416503f8fb3762223ebdb69da085ac1e43e15996e458f3613d0f11d8c387b2eaeb4302aeeb00d291612bb0c00"
 #define ED_X25519_PK2 "25c704c594b88afc00a76b69d1ed2b984d7e22550f3ed0802d04fbcd07d38d47"
+#define ML_PK "9f107644c1084526af3bc8098680b05499a2325a644e388fb4f970e058d19d46"
+#define ML_SIG "3f635b9664cd398221f63d3a90ce03d27a85ac2fccb774f89a8437ae42eff7ad"
+#define SLH_PK "202122232425262728292a2b2c2d2e2f990ce6298792b128846a8e4a3a68954c"
+#define SLH_SIG "114264264ed3732c257cf60eb2716b01eb3c037b7b00314d9dc1267f2d6172c7"
 #define MSG "homescoop wasix-libsodium known answer"
 #define AEAD_PT "Ladies and Gentlemen of the class of '99: If I could offer you only one tip for the future, sunscreen would be it."
 
@@ -55,6 +59,84 @@ static size_t unhex(unsigned char *out, size_t max, const char *h) {
   size_t n = 0;
   if (sodium_hex2bin(out, max, h, strlen(h), NULL, &n, NULL) != 0) return 0;
   return n;
+}
+
+static void draws(unsigned char out[4][32]) {
+  unsigned char sk[64];
+  uint32_t r[8];
+  size_t i;
+  randombytes_buf(out[0], 32);
+  for (i = 0; i < 8; i++) r[i] = randombytes_random();
+  memcpy(out[1], r, 32);
+  crypto_box_keypair(out[2], sk);
+  crypto_sign_keypair(out[3], sk);
+}
+
+static int forked(void) {
+  static const char *const what[4] = {"randombytes_buf", "randombytes_random", "crypto_box_keypair", "crypto_sign_keypair"};
+  unsigned char mine[4][32], childs[4][32];
+  int fd[2], st = 0, i;
+  pid_t p;
+  draws(mine);
+  CHECK(pipe(fd) == 0, "pipe");
+  fflush(stdout);
+  p = fork();
+  if (p == 0) {
+    draws(mine);
+    _exit(write(fd[1], mine, sizeof mine) == (ssize_t)sizeof mine ? 0 : 1);
+  }
+  if (p < 0) {
+    printf("FAIL fork: %s\n", strerror(errno));
+    return 1;
+  }
+  draws(mine);
+  CHECK(read(fd[0], childs, sizeof childs) == (ssize_t)sizeof childs, "read the child's bytes");
+  CHECK(waitpid(p, &st, 0) == p && st == 0, "the child ends with 0");
+  for (i = 0; i < 4; i++) {
+    if (memcmp(mine[i], childs[i], 32) == 0) {
+      printf("FAIL fork: parent and child draw the same bytes from %s\n", what[i]);
+      return 1;
+    }
+  }
+  printf("fork: parent and child draw different bytes\n");
+  close(fd[0]);
+  close(fd[1]);
+  return 0;
+}
+
+static unsigned char fixed[32];
+static const char *fixed_name(void) { return "fixed"; }
+static uint32_t fixed_random(void) { return 0; }
+static void fixed_buf(void *const out, const size_t n) {
+  size_t i;
+  for (i = 0; i < n; i++) ((unsigned char *)out)[i] = fixed[i % sizeof fixed];
+}
+static randombytes_implementation fixed_rng = {fixed_name, fixed_random, NULL, NULL, fixed_buf, NULL};
+
+static int sha256_is(const unsigned char *b, size_t n, const char *want) {
+  unsigned char h[32];
+  crypto_hash_sha256(h, b, n);
+  return eq(h, sizeof h, want);
+}
+
+static int pqsign(void) {
+  static unsigned char pk[crypto_pqsign_mldsa44_PUBLICKEYBYTES], sk[crypto_pqsign_mldsa44_SECRETKEYBYTES], sig[crypto_pqsign_slhdsa_sha2128s_BYTES];
+  const unsigned char *m = (const unsigned char *)MSG;
+  unsigned long long n;
+  CHECK(crypto_pqsign_mldsa44_seed_keypair(pk, sk, seq) == 0 && sha256_is(pk, crypto_pqsign_mldsa44_PUBLICKEYBYTES, ML_PK), "ml-dsa-44 public key");
+  CHECK(crypto_pqsign_mldsa44_detached(sig, &n, m, strlen(MSG), sk) == 0 && n == crypto_pqsign_mldsa44_BYTES && !sha256_is(sig, n, ML_SIG), "ml-dsa-44 sign");
+  CHECK(crypto_pqsign_mldsa44_verify_detached(sig, m, strlen(MSG), pk) == 0 && crypto_pqsign_mldsa44_verify_detached(sig, m, strlen(MSG) - 1, pk) != 0, "ml-dsa-44 verify");
+  randombytes_set_implementation(&fixed_rng);
+  CHECK(crypto_pqsign_mldsa44_detached(sig, &n, m, strlen(MSG), sk) == 0 && sha256_is(sig, n, ML_SIG), "ml-dsa-44 known answer");
+  randombytes_set_implementation(&randombytes_sysrandom_implementation);
+  CHECK(crypto_pqsign_slhdsa_sha2128s_seed_keypair(pk, sk, seq) == 0 && eq(pk, crypto_pqsign_slhdsa_sha2128s_PUBLICKEYBYTES, SLH_PK), "slh-dsa public key");
+  CHECK(crypto_pqsign_slhdsa_sha2128s_detached(sig, &n, m, strlen(MSG), sk) == 0 && n == crypto_pqsign_slhdsa_sha2128s_BYTES && !sha256_is(sig, n, SLH_SIG), "slh-dsa sign");
+  CHECK(crypto_pqsign_slhdsa_sha2128s_verify_detached(sig, m, strlen(MSG), pk) == 0 && crypto_pqsign_slhdsa_sha2128s_verify_detached(sig, m, strlen(MSG) - 1, pk) != 0, "slh-dsa verify");
+  memcpy(fixed, pk, 16);
+  randombytes_set_implementation(&fixed_rng);
+  CHECK(crypto_pqsign_slhdsa_sha2128s_detached(sig, &n, m, strlen(MSG), sk) == 0 && sha256_is(sig, n, SLH_SIG), "slh-dsa known answer");
+  randombytes_set_implementation(&randombytes_sysrandom_implementation);
+  return 0;
 }
 
 static int sign_ok[4];
@@ -85,39 +167,18 @@ int main(void) {
   printf("libsodium %s\n", sodium_version_string());
   CHECK(sodium_library_minimal() == 0, "full build");
 
-  /* randombytes: the system RNG (arc4random_buf -> random_get) */
+  /* randombytes: the system RNG */
   printf("randombytes %s\n", randombytes_implementation_name());
   randombytes_buf(buf, 32);
   randombytes_buf(buf2, 32);
   CHECK(!sodium_is_zero(buf, 32) && memcmp(buf, buf2, 32) != 0, "randombytes_buf twice: non-zero, different");
   for (i = 0; i < 1000; i++) CHECK(randombytes_uniform(10) < 10, "randombytes_uniform");
-  /* wasix-libc's arc4random_buf is a per-thread ChaCha20 state keyed once
-     from random_get, with no fork handling: a forked child would repeat the
-     parent's stream. slicc-kernel has no fork today (ENOSYS); if it gets one,
-     this fails until the RNG is reseeded across fork. */
   {
-    int fd[2];
-    pid_t p;
-    CHECK(pipe(fd) == 0, "pipe");
-    fflush(stdout);
-    p = fork();
-    if (p == 0) {
-      randombytes_buf(buf, 32);
-      _exit(write(fd[1], buf, 32) == 32 ? 0 : 1);
-    }
-    if (p < 0) {
-      printf("fork unavailable (%s)\n", strerror(errno));
-    } else {
-      int st = 0;
-      CHECK(read(fd[0], buf2, 32) == 32, "read the child's bytes");
-      randombytes_buf(buf, 32);
-      waitpid(p, &st, 0);
-      CHECK(memcmp(buf, buf2, 32) != 0, "fork: parent and child draw different bytes");
-      printf("fork: parent and child draw different bytes\n");
-    }
-    close(fd[0]);
-    close(fd[1]);
+    static unsigned char big[1 << 20];
+    randombytes_buf(big, sizeof big);
+    CHECK(!sodium_is_zero(big, 32) && !sodium_is_zero(big + sizeof big - 32, 32) && memcmp(big, big + 256, 256) != 0, "randombytes_buf 1 MiB");
   }
+  if (forked() != 0) return 1;
   randombytes_buf_deterministic(buf, 64, seq);
   CHECK(eq(buf, 64, DRBG), "randombytes_buf_deterministic (ChaCha20)");
 
@@ -197,6 +258,8 @@ int main(void) {
     CHECK(crypto_pwhash_str(str, "pw", 2, 2, 8u << 20) == 0 && !strncmp(str, "$argon2id$v=19$m=8192,t=2,p=1$", 30), "pwhash_str");
     CHECK(crypto_pwhash_str_verify(str, "pw", 2) == 0 && crypto_pwhash_str_verify(str, "px", 2) != 0, "pwhash_str_verify");
   }
+
+  if (pqsign() != 0) return 1;
 
   /* secretstream */
   {
