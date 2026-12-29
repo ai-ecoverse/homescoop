@@ -343,6 +343,20 @@
     "reason": "Needs a logger of the program's own that draws random numbers while it logs. No attack is known."
   },
   {
+    "package": "wasi-ntfy",
+    "component": "binwiederhier/ntfy",
+    "version": "2.38.4",
+    "advisories": ["GHSA-8cfh-8jc6-w47r"],
+    "reason": "Fixed by our patch 0003-default-credentials-host.patch."
+  },
+  {
+    "package": "wasi-ntfy",
+    "component": "binwiederhier/ntfy",
+    "version": "2.38.4",
+    "advisories": ["GHSA-m9m8-2vc6-xgv4"],
+    "reason": "In ntfy's server. We build only the client (noserver)."
+  },
+  {
     "package": "wasi-rustc",
     "component": "rustix",
     "version": "1.1.2",
