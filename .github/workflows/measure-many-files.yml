@@ -10,7 +10,7 @@ jobs:
   measure:
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ${{ vars.CERT_RUNNER || 'ubuntu-latest' }}
-    timeout-minutes: 240
+    timeout-minutes: 300
     steps:
       - uses: actions/checkout@v7
         with:
@@ -19,8 +19,8 @@ jobs:
         with:
           node-version: '26'
       - env:
-          OPENSSH: '10.7.0-1'
-          KERNELS: '1.196.7 1.196.8 1.227.23'
+          OPENSSH: '10.7.0-1 10.7.0-2'
+          KERNELS: '1.196.7 1.196.8 1.227.24'
         run: |
           set -euo pipefail
           dir=$(mktemp -d)
