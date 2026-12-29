@@ -65,6 +65,6 @@ homescoop_notices_begin "The wasm modules in bin/ statically link the following.
 homescoop_notice_emscripten
 {
   printf '\n## Modifications to SQLite %s\n\n' "$VERSION"
-  sed '/^--- a\//,$d' "$HOMESCOOP_PKG/fts5-cve-fixes.patch"
+  for p in "$HOMESCOOP_PKG"/*.patch; do sed '/^--- a\//,$d' "$p"; done
 } >>"$HOMESCOOP_NOTICES"
 echo "== sqlite3: staged → $HOMESCOOP_PKG/package ($VER)"
