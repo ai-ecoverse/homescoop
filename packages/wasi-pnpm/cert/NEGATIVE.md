@@ -169,3 +169,7 @@ The `cert` job runs these rows itself. The published 12.30.1-1 fails each:
 - **`cert/lockfile.mjs`:** `--frozen-lockfile` writes the missing lockfile.
 
 A build of 12.31.0 without patches/0019 fails `cert/hooks.mjs` at its first script (run 51763732525): `pnpm run build` prints `build` only, because this package presets `PNPM_CONFIG_IGNORE_SCRIPTS=true`.
+
+## 12.31.0-2: SQLite without the extensions pnpm doesn't use (2026-12-29)
+
+- **`cert/sqlite.mjs`** (12.31.0-1): pnpm.wasm has SQLite's FTS3, FTS5, R-Tree and dbstat. The `cert` job runs this row itself. Nothing else tells the two builds apart: pnpm uses none of the four, and `cert/in-place-update.mjs` passes in both directions.
