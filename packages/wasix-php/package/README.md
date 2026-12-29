@@ -4,7 +4,7 @@ PHP 8.5 for slicc WASIX: the `php` command line, with `php -S`, the built-in web
 
 - Built on wasix-sysroot 2025.9.30-50 (the asyncify tree, for real fork)
 - Cross-built with PHP's own configure and wasixcc, then `wasm-opt --asyncify`
-- SQLite 3.55.0's full-text search (FTS5) has upstream's fixes for CVE-2026-152923, CVE-2026-154739, CVE-2026-154740, CVE-2026-154741 and CVE-2026-154742 since 8.5.14-1
+- SQLite 3.55.0's full-text search (FTS5) has upstream's fixes for CVE-2026-152923, CVE-2026-154739, CVE-2026-154740, CVE-2026-154741 and CVE-2026-154742 since 8.5.14-1, and for CVE-2026-161338 and CVE-2026-161339 since 8.5.14-3
 - Extensions: bcmath, calendar, ctype, date, dom, exif, fileinfo, filter, hash, iconv, json, lexbor, libxml, mbstring, openssl, pcntl, pcre, PDO, pdo_sqlite, Phar, posix, random, Reflection, session, SimpleXML, SPL, sqlite3, standard, tokenizer, uri, xml, xmlreader, xmlwriter, Zend OPcache and zlib, all statically linked
 - `pcntl_fork`, `proc_open`, `exec`, `system` and backticks work (WASIX `proc_fork` and `posix_spawn`), and so do `pcntl_signal` handlers, `pcntl_alarm` and `posix_kill`. Since 8.5.14-1, `pcntl_exec` without its third argument passes the current environment on, as changed by `putenv`. Before, the new program got the environment PHP had started with, so changes were lost and a removed variable came back
 - Since 8.5.14-2, `posix_kill` returns false when no signal was sent, and `posix_get_last_error()` says why. Before, it always returned true, so `posix_kill($pid, 0)` took a process that had ended for a running one. `pcntl_waitpid(-1, $status, WNOHANG)` and `pcntl_wait($status, WNOHANG)` return 0 while child processes are still running; before, they returned -1
