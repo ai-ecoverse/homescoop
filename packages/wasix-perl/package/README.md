@@ -29,6 +29,10 @@ Perl 5.44 no longer lets `goto` jump into a loop or another block, and it warns 
 - **`%ENV`:** commands that perl runs through a shell now see the changes your script made, and after `%ENV = ()` a command starts with an empty environment.
 - **Newer modules:** CPAN, CPAN::Meta::YAML, File::Path, JSON::PP, Module::Load, Text::Balanced, libnet and podlators are newer than the ones in Perl 5.44.0, for their security fixes.
 
+## 5.44.0-5: shutdown takes 0, 1 and 2
+
+`shutdown($socket, 1)` stops writing, as `perldoc -f shutdown` says, and `0` and `2` work as well. Before, `1` stopped reading, so the other side never saw the end of the data and waited. `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` were right before too; now they are 0, 1 and 2, as on Linux.
+
 ## 5.44.0-4: signal handlers, process groups, abstract sockets
 
 - **Handlers set with `POSIX::sigaction` work,** and so do `$SIG{SEGV}`, `BUS`, `ILL` and `FPE`, and `PERL_SIGNALS=unsafe`. Before, perl crashed when the signal came. Every handler runs after the current operation, so it can't interrupt one long operation, such as a slow regular expression.

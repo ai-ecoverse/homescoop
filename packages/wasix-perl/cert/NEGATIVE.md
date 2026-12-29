@@ -165,3 +165,7 @@ cert/meta.json's `negatives` runs four specs against the published 5.42.3-1 on C
 - **`late-signals.mjs`:** 5.44.0-3 ends with exit 134, `wasm trap: unreachable`, for every handler set with `POSIX::sigaction`, for `$SIG{SEGV}`, `BUS`, `ILL` and `FPE`, and with `PERL_SIGNALS=unsafe`. The rows with a `safe` action and with an ordinary `%SIG` handler pass.
 - **`process-group.mjs`:** `getpgrp` is 0, and `getpgrp` of a process fails with `EINVAL`.
 - **`abstract-socket.mjs`,** on slicc-kernel 1.227.26: `bind` to a name that starts with NUL is `EINVAL`, `connect` is `ECONNREFUSED`, and `unpack_sockaddr_un` gives an empty name (homescoop#3374).
+
+## 5.44.0-4: shutdown($socket, 1) closes the wrong side (2026-12-29)
+
+`shutdown.mjs`: `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` are 1, 2 and 3, wasix-libc's values. With `shutdown($socket, 1)` the peer reads the data and then waits for an end that never comes, `shutdown($socket, 0)` is `EINVAL`, and a client that stops writing gets no reply.
