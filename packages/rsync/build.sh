@@ -41,6 +41,8 @@ export rsync_cv_HAVE_C99_VSNPRINTF=yes
 export rsync_cv_HAVE_SECURE_MKSTEMP=yes
 export rsync_cv_MKNOD_CREATES_FIFOS=no
 export rsync_cv_MKNOD_CREATES_SOCKETS=no
+# configure's own test program gives this answer on slicc-kernel.
+export rsync_cv_search_only_dirfd_flag=O_PATH
 # netfork brings getpass (slicc_getpass.c); rsync must not build lib/getpass.o.
 export ac_cv_func_getpass=yes
 

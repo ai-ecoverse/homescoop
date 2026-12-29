@@ -159,3 +159,15 @@ New rows on the published 3.5.2-2, no new package version. Both specs stop a tra
 rsync is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 3.5.2-2, which fails with `musl-qsort: FAIL bin/rsync.wasm: … current qsort 0 time(s), want 1`. The spec's other rows pass there: they cover the new libc.
 
 Rsync --list-only and --out-format=%M follow TZ, through `shims/slicc/em6/slicc_tz.c`. The published 3.5.2-2 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
+
+## 3.5.3-2: directories below one with mode 711 (2026-12-29)
+
+The published 3.5.3-1 fails `search-only-dir.mjs` at its first row: `rsync: [Receiver] change_dir#1 "/srv/box/in/" failed: Permission denied`, exit code 3. Its `configure` ran in a cross build, where it can't try O_PATH, and chose O_RDONLY.
+
+## 3.5.3: data kept, and exit codes (2026-12-29)
+
+The published 3.5.2-3 fails three new specs, each at its first row that upstream fixed (`negatives` in `cert/meta.json`):
+
+- **`append-sparse.mjs`:** `--append --sparse` replaces the start of a file with a hole, exit code 0.
+- **`inplace-backup.mjs`:** `--inplace --no-whole-file --backup` overwrites a file although its backup is cut off by a quota, exit code 0.
+- **`discarded-updates.mjs`:** an update that is discarded, because the partial directory or the backup can't be made, ends with exit code 0.
