@@ -1,0 +1,29 @@
+--- a/libc-bottom-half/sources/__wasilibc_futex.c
++++ b/libc-bottom-half/sources/__wasilibc_futex.c
+@@ -4,6 +4,8 @@
+ #include <stdlib.h>
+ #include <errno.h>
+ 
++_Thread_local unsigned __slicc_signals_interrupting;
++
+ int __wasilibc_futex_wait_wasix(volatile void *addr, int op, int expected, int64_t max_wait_ns) {
+   if ((((intptr_t)addr) & 3) != 0) {
+     return -EINVAL;
+@@ -30,10 +32,17 @@
+     return -EWOULDBLOCK;
+   }
+ 
++  unsigned interrupting = __slicc_signals_interrupting;
+   if (__wasi_futex_wait((uint32_t*)addr, expected, &timeout, &woken) != 0) {
+     __builtin_trap();
+   }
+ 
++  if (woken == __WASI_BOOL_TRUE && *paddr == expected) {
++    (void)!__wasi_sched_yield();
++    if (interrupting != __slicc_signals_interrupting && *paddr == expected) {
++      return -EINTR;
++    }
++  }
+   if (woken == __WASI_BOOL_FALSE && *paddr == expected) {
+     return -ETIMEDOUT;
+   }
