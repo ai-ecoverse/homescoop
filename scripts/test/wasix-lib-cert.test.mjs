@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { probeContext } from '../wasix-lib-cert-context.mjs';
-import { probeLdflags, probeLink } from '../wasix-lib-cert-link.mjs';
+import { forkPass, probeLdflags, probeLink } from '../wasix-lib-cert-link.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const harness = readFileSync(join(root, 'scripts/wasix-lib-cert.mjs'), 'utf8');
@@ -81,6 +81,17 @@ test('the harness links every probe through probeLink and checks every probe\'s 
   assert.match(harness, /sh\(p\.cc \? join\(pkg, p\.cc\) : 'wasixcc', probeLink\(p, \{ src, lib: join\(pkg, f\.lib\), flags, out: /);
   assert.doesNotMatch(harness, /'-Wl,--fatal-warnings'/);
   assert.ok(harness.indexOf('for (const p of meta.probes) probeLdflags(p,') < harness.indexOf('install-wasixcc.sh'));
+});
+
+test('a probe with "fork": true goes through wasm-opt --asyncify in place, and no other probe does', () => {
+  const pass = forkPass('p.wasm');
+  assert.equal(pass[0], '--asyncify');
+  assert.ok(pass.includes('--pass-arg=asyncify-imports@wasix_32v1.proc_fork'));
+  assert.deepEqual(pass.slice(-3), ['p.wasm', '-o', 'p.wasm']);
+  assert.match(harness, /if \(p\.fork\) \{\n[^}]*wasm-opt'\), forkPass\(out\)/);
+  assert.equal(harness.match(/forkPass\(/g).length, 1);
+  const probe = Object.fromEntries(certMetas())['wasix-libsodium'].probes[0];
+  assert.equal(probe.fork, true, "wasix-libsodium's probe forks");
 });
 
 test("every wasix-lib-cert package's probes have valid ldflags, and wasix-openblas's obprobe links the whole archive (#2646)", () => {

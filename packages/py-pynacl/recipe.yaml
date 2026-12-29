@@ -11,7 +11,7 @@ source:
 sources:
   wasix_libsodium:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasix-libsodium/-/wasix-libsodium-1.0.23-1.tgz"
-    sha256: "5f3c863e901c3cf6fe1e69a137dc3b8877dae9f3c1601b40299ed5c197df5415"
+    sha256: "2089e5b560a1531b1d5d5b096c282ab1e0775f2bd4ac40bf41ff8ff5a8e1013c"
   wasix_python:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasix-python/-/wasix-python-3.15.0-1.tgz"
     sha256: "f96dde95f183dbc4b48a46bf70f6f616b823f5b9bafa75fa5e1334d1f96f4481"
