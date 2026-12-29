@@ -6,6 +6,7 @@ inputs:
   - packages/imagemagick/policy-tab.xml
   - packages/imagemagick/cert/**
   - packages/imagemagick/*.patch
+  - packages/imagemagick/licenses/**
   - packages/imagemagick/type-slicc.xml
   - "packages/wasm-emscripten/patches/**"
   - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
@@ -37,7 +38,7 @@ dependencies:
     - "@ai-ecoverse/wasm-freetype@2.15.0-1"
     - "@ai-ecoverse/wasm-libxml2@2.15.4-3"
     - "@ai-ecoverse/wasm-libiconv@1.19.1-1"
-    - "@ai-ecoverse/wasm-libheif@1.23.7-4"
+    - "@ai-ecoverse/wasm-libheif@1.23.7-5"
   host: []
   run: []
 about:
@@ -115,3 +116,5 @@ about:
     7.1.2-38-4, and wasm-libheif 1.23.7-4 with dav1d 1.5.5.
     7.1.2-39-1: upstream, patches and libraries of wasm-imagemagick
     7.1.2-39-1.
+    7.1.2-39-2: as wasm-imagemagick 7.1.2-39-2, and wasm-libheif 1.23.7-5
+    with dav1d 1.6.0.
