@@ -525,6 +525,14 @@ slicc-kernel's resolver answers `ETIMEDOUT` when its uplink or the uplink's name
 - **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant, and checks the new branch is in the source, so all five `libc.a` get the new `lookup_name.o`.
 - **Tests:** `cert/r47.c` on slicc-kernel 1.195.29 in all five variants and on 1.205.3 in default and ehpic. `cert/r47.mjs` boots the kernel with an uplink whose nameserver, 100.100.100.100, is a DNS-over-TCP peer in the spec: it answers SERVFAIL, NXDOMAIN or an address by name, and never answers `silent.cert.test`. `getaddrinfo` (AF_INET and AF_UNSPEC) and `gethostbyname` of the SERVFAIL name give `EAI_AGAIN` and `TRY_AGAIN`, the silent name `EAI_AGAIN` after the kernel's timeout, NXDOMAIN `EAI_NONAME` and `HOST_NOT_FOUND`; once the peer answers, both names resolve. The published -46 gives `EAI_NONAME` and `HOST_NOT_FOUND` for both. No upstream report (project rule).
 
+## -55: `sigaction.c`, `posix-semaphores.patch`
+
+- **`SIGKILL` and `SIGSTOP`:** `sigaction` with a new action is `EINVAL`, as on Linux. Asking for the present one works. The kernel may name both signals in its list at startup (`__wasm_sigaction`); they are skipped there, because an error would end the program.
+- **`_POSIX_SEMAPHORES`:** wasix-libc hid it with the comment that WASI has no semaphores, but it has them. Of the sources we build on this sysroot, only CPython asks for it, and wasix-python has a patch with the same effect since 3.15.3-12. That patch can go at its next relink.
+- **A rule for programs:** in asyncify builds a signal handler can't call `setjmp`. It unwinds the wasm stack, and the kernel's call that delivers the signal is on it, so the program ends with `wasm trap: unreachable`. wasix-perl runs its handlers later for this reason (patch 0013).
+
+**Tests:** `cert/r55.c`, with -54 as the negative control. In CI the same program also runs on Linux.
+
 ## -54: `poll.c`, `sigmask.c` — poll asks the kernel less
 
 `poll_core` asked `fd_fdstat_get` about every entry with `POLLIN` or without events, before each wait. In an `ssh` transfer that was almost half of all kernel calls. The answer matters only for a descriptor that is open for writing alone (-31, -36, -40).

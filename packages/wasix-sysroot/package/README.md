@@ -41,7 +41,15 @@ Since 2025.9.30-18:
     `sleep` early with the seconds left.
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
-Since **2025.9.30-54**, `poll` and `ppoll` make fewer calls into the kernel, so programs that poll often, such as `ssh`, run faster. A prelinked command gets this when it is relinked against -54.
+Since **2025.9.30-55**, `sigaction` and `signal` fail with `EINVAL` when they set an action for `SIGKILL` or `SIGSTOP`, as on Linux; before, they returned success. `unistd.h` defines `_POSIX_SEMAPHORES`, so programs that ask for it at build time use semaphores.
+
+Since **2025.9.30-54**, `poll` and `ppoll` make fewer calls into the kernel, so programs that poll often, such as `ssh`, run faster. A prelinked command gets this when it is relinked against -54. Three answers changed, all to what Linux gives:
+
+- A signal whose handler runs just before `poll` waits ends it with `EINTR`.
+- `ppoll` returns a ready write-only file and leaves a signal that its mask unblocks pending.
+- `/dev/null`, opened only for writing, is readable.
+
+On slicc-kernel before 1.227.24, a write-only file that the program inherited is missed in a `poll` in which another descriptor is ready.
 
 Since **2025.9.30-53**, `sem_wait` and `sem_timedwait` fail with `EINTR` when a signal handler without `SA_RESTART` has run. Before, they went on waiting, so a program such as Python noticed Ctrl-C only when the wait was over. Mutexes, condition variables, read-write locks and `pthread_join` go on waiting after a signal, as on Linux. A timed wait whose deadline is exactly the present time now times out; before, it could wait forever. A prelinked command gets this when it is relinked against -53.
 
