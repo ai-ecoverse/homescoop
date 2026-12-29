@@ -56,4 +56,5 @@ export default async function steps(ctx) {
   assert.equal(Number(ls.stdout), FILES);
   rmSync(dir, { recursive: true, force: true });
   console.log(`steps ${JSON.stringify(took)} end`);
+  if (globalThis.__walks) console.log(`PROFILE walks ${JSON.stringify(globalThis.__walks)}`);
 }

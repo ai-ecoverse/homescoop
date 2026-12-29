@@ -13,12 +13,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - profile: '0'
-            rounds: '4'
-            kernels: '1.196.7 1.196.8 1.227.29 main facade nogate'
-          - profile: '1'
-            rounds: '1'
-            kernels: '1.196.7 main facade nogate'
+          - what: scp
+            kernels: '1.196.7 main memo'
+          - what: pnpm
+            kernels: '1.196.7 main memo'
     runs-on: ${{ vars.CERT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 300
     steps:
@@ -32,10 +30,13 @@ jobs:
           OPENSSH: '10.7.0-2'
           KERNELS: ${{ matrix.kernels }}
           FILES: '8000'
-          ROUNDS: ${{ matrix.rounds }}
-          PROFILE: ${{ matrix.profile }}
+          ROUNDS: '4'
+          PROFILE: '0'
+          WHAT: ${{ matrix.what }}
         run: |
           set -euo pipefail
+          nproc; uname -a
+          if [ "$WHAT" = pnpm ]; then exec node scripts/measure-pnpm.mjs $KERNELS; fi
           dir=$(mktemp -d)
           tarballs=()
           for v in $OPENSSH; do
