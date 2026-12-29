@@ -218,6 +218,8 @@ if [[ ! -f "$DEPS/lib/libsqlite3.a" ]]; then
   SQ="$(echo "$B"/sqlite/sqlite-amalgamation-*)"
   patch -d "$SQ" -p1 --no-backup-if-mismatch <"$ROOT/packages/sqlite3/fts5-cve-fixes.patch"
   patch -d "$SQ" -p1 --no-backup-if-mismatch <"$ROOT/packages/sqlite3/fts5-flush-fixes.patch"
+  [[ "$(grep -c 'bInFlush = 1;' "$SQ/sqlite3.c")" == 2 && "$(grep -c 'ePlan==FTS5_PLAN_MATCH || pCsr->ePlan==FTS5_PLAN_SOURCE)$' "$SQ/sqlite3.c")" == 2 ]] \
+    || { echo "homescoop wasix-python: SQLite lacks a fix from fts5-flush-fixes.patch" >&2; exit 1; }
   # shellcheck disable=SC2086
   wasixcc $DEP_CFLAGS -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_WAL \
     -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_DBSTAT_VTAB -DSQLITE_ENABLE_FTS5 \
@@ -606,6 +608,8 @@ fetch_src libffi; FFI_TB="$SRC_FILE"
 SQ_BLESSING="$NOTICES/sqlite-blessing.txt"
 unzip -p "$SQ_ZIP" "$(top_dir "$SQ_ZIP")/sqlite3.h" | sed -n '1,/May you share freely/p' >"$SQ_BLESSING"
 grep -q 'disclaims copyright' "$SQ_BLESSING"
+SQ_FIXES="$NOTICES/sqlite-fixes.txt"
+for p in "$ROOT"/packages/sqlite3/fts5-{cve,flush}-fixes.patch; do sed '/^--- a\//,$d' "$p"; done >"$SQ_FIXES"
 SYSROOT_PKG_VER="$(node -p "require('$WASIXCC_SYSROOT_PREFIX/package.json').version")"
 WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-10-02.1
 LLVM_SRC=https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-20.1.0
@@ -635,7 +639,7 @@ homescoop_notice "OpenSSL $(pkg-config --modversion openssl) (@ai-ecoverse/wasix
 homescoop_notice "zlib $(pkg-config --modversion zlib) (@ai-ecoverse/wasix-zlib), Zlib" "$DEPS/wasix-zlib/package/LICENSE" -
 homescoop_notice "bzip2 1.0.8" "$(notice_file "$BZ2_TB" "$(top_dir "$BZ2_TB")/LICENSE")" -
 homescoop_notice "xz $(pkg-config --modversion liblzma) (liblzma), 0BSD" "$(notice_file "$XZ_TB" "$(top_dir "$XZ_TB")/COPYING")" - "$(notice_file "$XZ_TB" "$(top_dir "$XZ_TB")/COPYING.0BSD")" -
-homescoop_notice "SQLite $(pkg-config --modversion sqlite3), public domain" "$SQ_BLESSING" -
+homescoop_notice "SQLite $(pkg-config --modversion sqlite3), public domain" "$SQ_BLESSING" - "$SQ_FIXES" -
 homescoop_notice "GNU Readline 8.3, GPL-3.0-or-later" "$(notice_file "$RL_TB" "$(top_dir "$RL_TB")/COPYING")" -
 homescoop_notice "ncurses 6.6 (tinfo), X11" "$(notice_file "$NC_TB" "$(top_dir "$NC_TB")/COPYING")" -
 homescoop_notice "libffi $(pkg-config --modversion libffi) (wasix-org 09cbf7d), MIT" "$(notice_file "$FFI_TB" "$(top_dir "$FFI_TB")/LICENSE")" -

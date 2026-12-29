@@ -8,7 +8,8 @@ def version(name):
     f.restype = ctypes.c_char_p
     return f().decode()
 with open(os.path.join(sys.base_prefix, "THIRD-PARTY-NOTICES.md"), encoding="utf-8") as f:
-    headings = [l[3:].strip() for l in f if l.startswith("## ")]
+    notices = f.read()
+headings = [l[3:].strip() for l in notices.splitlines() if l.startswith("## ")]
 docs = sqlite3.connect(":memory:")
 docs.execute("create virtual table docs using fts5(body)")
 docs.execute("insert into docs values ('a row')")
@@ -25,8 +26,11 @@ print(json.dumps({
     },
     "source": sqlite3.connect(":memory:").execute("select sqlite_source_id()").fetchone()[0],
     "headings": headings,
+    "notices": notices,
 }))
 `;
+
+const FIXES = [['CVE-2026-161338', '775866a8b0cc2640e487c8cea2eefb084a642273'], ['CVE-2026-161339', '106755d1166e88aeb9bb2e97647514871af46204']];
 
 export default async function (ctx) {
   const { run, write, assert } = ctx;
@@ -43,6 +47,7 @@ export default async function (ctx) {
     for (const heading of [`SQLite ${WANT.sqlite}, public domain`, `zlib ${WANT.zlib} (@ai-ecoverse/wasix-zlib), Zlib`, `xz ${WANT.xz} (liblzma), 0BSD`, `ncurses ${WANT.ncurses} (tinfo), X11`]) {
       assert.ok(got.headings.includes(heading), `THIRD-PARTY-NOTICES.md has no section "${heading}": ${got.headings.join(' | ')}`);
     }
+    for (const [cve, commit] of FIXES) assert.ok(got.notices.includes(`${cve}  ${commit}`), `THIRD-PARTY-NOTICES.md names upstream's fix for ${cve} in SQLite`);
   }
   console.log(`libraries: python.wasm and python-fork.wasm link SQLite ${WANT.sqlite}, zlib ${WANT.zlib}, xz ${WANT.xz}, bzip2 ${WANT.bzip2} and ncurses ${WANT.ncurses}, SQLite's FTS5 has upstream's fixes, and the notices name them`);
 }

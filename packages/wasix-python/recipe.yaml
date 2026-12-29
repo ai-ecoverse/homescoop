@@ -89,7 +89,7 @@ about:
     faulthandler.enable() and pytest did too (homescoop#3236,
     cert/faulthandler.mjs and pytest.mjs), and four fixes from CPython's
     3.15 branch are in (cert/upstream-fixes.mjs), to drop with 3.15.4.
-    Since 3.15.3-11 they use wasix-sysroot 2025.9.30-50, whose kill and
+    Since 3.15.3-11 their libc is wasix-sysroot -50's or later, whose kill and
     waitpid report errors as on Linux (homescoop#3255, cert/kill.mjs).
     Since 3.15.3-12 they use wasix-sysroot 2025.9.30-53: a wait with a
     timeout of 0 ends, and a signal ends sem_wait. Python waits for locks
