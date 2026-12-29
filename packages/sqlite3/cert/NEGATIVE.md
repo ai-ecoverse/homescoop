@@ -159,3 +159,11 @@ runs the spec on the published 3.55.0-1 and expects that row to fail
 sqlite3 is built with Emscripten 6.0.9 and its libc, through `scripts/emscripten-6-env.sh`. The `cert` job runs `libc.mjs` on the published 3.55.0-2, which fails with `THIRD-PARTY-NOTICES.md names Emscripten 4.0.23, not 6.0.9`. The spec's other rows pass there: they cover the new libc.
 
 Datetime(..., 'localtime') and 'utc' follow TZ, through `shims/slicc/em6/slicc_tz.c`. The published 3.55.0-2 uses Emscripten's `localtime()`, which ignores `TZ` and takes the browser's time zone: `timezone.mjs` fails there with `TZ='Asia/Tokyo': …`, or already at `TZ='UTC'` in a browser with another time zone.
+
+## 3.55.0-4: two more of upstream's FTS5 fixes (2026-12-29)
+
+`fts5-cve-fixes.patch` also has the commits for CVE-2026-161338 and
+CVE-2026-161339. build.sh stops when the source it compiles doesn't have them.
+Normal use of FTS5 gives the same results with and without them, so
+`cert/fts5.mjs` fails on the published 3.55.0-3 only at the row that looks for
+the two commits in THIRD-PARTY-NOTICES.md (`negatives` in `meta.json`).
