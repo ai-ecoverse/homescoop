@@ -71,3 +71,9 @@ about:
     getpgid, getpgrp and tcgetpgrp answer from /proc/<pid>/stat. tcsetpgrp
     no longer changes getpgrp. No new import: the floor stays >=1.195.29.
     Prelinked commands get it at their next relink.
+    Since -52, pthread_kill to the first thread and raise signal that one
+    thread instead of the process, with si_code SI_TKILL. slicc-kernel keeps
+    such a signal for a first thread that blocks it since 1.227.9
+    (slicc-kernel#3016). A forked child draws its own random numbers. No new
+    import: the floor stays >=1.195.29. Prelinked commands get it at their
+    next relink.
