@@ -12,3 +12,119 @@ the siginfo hash with SA_SIGINFO, runs with the signals of its mask blocked,
 and reads back as not safe. More than 120 pending signals are no error,
 because croak can't leave the delivery either.
 
+--- a/mg.c
++++ b/mg.c
+@@ -1548,6 +1548,26 @@
+ }
+ 
+ 
++#ifdef __wasi__
++static struct {
++    bool direct;
++    bool has_info;
++    Siginfo_t info;
++} wasi_sig[SIG_SIZE];
++
++static void
++S_wasi_defer(int sig, Siginfo_t *sip)
++{
++    if (sig >= SIG_SIZE) return;
++    wasi_sig[sig].direct = TRUE;
++    if (sip) {
++        wasi_sig[sig].info = *sip;
++        wasi_sig[sig].has_info = TRUE;
++    }
++    Perl_csighandler3(sig, sip, NULL);
++}
++#endif
++
+ PERL_STACK_REALIGN
+ #ifdef PERL_USE_3ARG_SIGHANDLER
+ Signal_t
+@@ -1614,6 +1634,11 @@
+ #endif
+ #endif
+ 
++#ifdef __wasi__
++    if (!PL_psig_pend || sig >= SIG_SIZE) return;
++    PL_psig_pend[sig]++;
++    PL_sig_pending++;
++#else
+ #ifdef FAKE_PERSISTENT_SIGNAL_HANDLERS
+     (void) rsignal(sig, PL_csighandlerp);
+     if (PL_sig_ignoring[sig]) return;
+@@ -1670,6 +1695,7 @@
+             croak("Maximal count of pending signals (%lu) exceeded",
+                        (unsigned long)SIG_PENDING_DIE_COUNT);
+     }
++#endif
+ }
+ 
+ #if defined(FAKE_PERSISTENT_SIGNAL_HANDLERS) || defined(FAKE_DEFAULT_SIGNAL_HANDLERS)
+@@ -1725,8 +1751,30 @@
+ 
+             sigemptyset(&newset);
+             sigaddset(&newset, sig);
++#ifdef __wasi__
++            const bool direct = wasi_sig[sig].direct;
++            const bool has_info = wasi_sig[sig].has_info;
++            Siginfo_t info = wasi_sig[sig].info;
++            struct sigaction act;
++
++            wasi_sig[sig].direct = wasi_sig[sig].has_info = FALSE;
++            if (direct && sigaction(sig, NULL, &act) == 0) {
++                newset = act.sa_mask;
++                if (!(act.sa_flags & SA_NODEFER))
++                    sigaddset(&newset, sig);
++            }
++#endif
+             sigprocmask(SIG_BLOCK, &newset, &oldset);
+             was_blocked = sigismember(&oldset, sig);
++#ifdef __wasi__
++            if (direct) {
++                int other;
++                for (other = 1; other < NSIG; other++)
++                    if (sigismember(&oldset, other) == 1)
++                        sigdelset(&newset, other);
++                was_blocked = 0;
++            }
++#endif
+             if (!was_blocked) {
+                 SV* save_sv = newSVpvn((char *)(&newset), sizeof(sigset_t));
+                 ENTER;
+@@ -1740,7 +1788,11 @@
+                  * rather than via Perl_sighandler, passing the extra
+                  * 'safe = true' arg
+                  */
++#ifdef __wasi__
++                Perl_perly_sighandler(sig, has_info ? &info : NULL, NULL, 1);
++#else
+                 Perl_perly_sighandler(sig, NULL, NULL, 1 /* safe */);
++#endif
+             else
+ #ifdef PERL_USE_3ARG_SIGHANDLER
+                 (*PL_sighandlerp)(sig, NULL, NULL);
+@@ -3675,7 +3727,11 @@
+ {
+     PERL_ARGS_ASSERT_SIGHANDLER1;
+ 
++#ifdef __wasi__
++    S_wasi_defer(sig, NULL);
++#else
+     Perl_perly_sighandler(sig, NULL, NULL, 0);
++#endif
+ }
+ 
+ Signal_t
+@@ -3683,7 +3739,11 @@
+ {
+     PERL_ARGS_ASSERT_SIGHANDLER3;
+ 
++#ifdef __wasi__
++    S_wasi_defer(sig, sip);
++#else
+     Perl_perly_sighandler(sig, sip, uap, 0);
++#endif
+ }
+ 
+ 
