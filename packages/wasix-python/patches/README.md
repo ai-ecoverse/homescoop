@@ -1,6 +1,12 @@
 # wasix-python patches
 
-## CPython 3.15.3 (wasix-python 3.15.3-11)
+## `cpython-semaphore-wasix.patch` (wasix-python 3.15.3-12)
+
+CPython waits for a lock with a semaphore if `unistd.h` defines `_POSIX_SEMAPHORES`, and with a mutex and a condition variable otherwise. wasix-libc has semaphores but leaves that macro out. A signal ends `sem_wait` with `EINTR` (since wasix-sysroot -53), and never a wait for a condition variable. So the patch chooses the semaphore on WASI. Only `Python/parking_lot.c` uses the choice. Drop it when the sysroot's `unistd.h` defines the macro.
+
+CPython's own tests for `threading`, `_thread`, `queue`, `asyncio` and `concurrent.futures` gave the same results with 3.15.3-11 and with this change, in both builds, except that a signal now interrupts a lock (`test_threadsignals`).
+
+## CPython 3.15.3 (wasix-python 3.15.3-12)
 
 Four patches are upstream's own commits on the 3.15 branch, without their tests: `cpython-ssl-server-certificate-hostname.patch`, `cpython-http-client-content-length.patch`, `cpython-venv-pip-import-path.patch` and `cpython-venv-activate-placeholders.patch`. Each names its commit. Drop all four with 3.15.4. The two venv ones go on top of `cpython-home-wasix.patch`, in this order.
 

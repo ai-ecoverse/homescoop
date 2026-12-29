@@ -2,6 +2,13 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-12
+
+- **Waiting for a thread or a lock with a short timeout always ends.** `thread.join(0)` never returned, and waits of about a millisecond (`Lock.acquire`, `Event.wait`, `Condition.wait`, `join`) sometimes didn't.
+- **Ctrl-C ends a wait at once** in `thread.join()`, `Event.wait()`, `queue.get()` and `Lock.acquire()`. Before, `KeyboardInterrupt` came only when the wait was over. Your own signal handlers run during such a wait, too.
+- **`signal.pthread_kill` to the main thread stays with that thread while it blocks the signal**, on slicc-kernel 1.227.9 or later. Before, another thread could take it.
+- **Two more security fixes for full-text search in `sqlite3`:** SQLite's FTS5 takes upstream's fixes for CVE-2026-161338 and CVE-2026-161339. No SQLite release has them yet.
+
 ## Since 3.15.3-11
 
 - **`os.kill` and `os.killpg` raise an error when no signal was sent:** `ProcessLookupError` if there is no such process, `PermissionError` if it belongs to another user. Before, they always returned `None`, so `os.kill(pid, 0)` took a process that had ended for a running one. For your own child that has ended but that you haven't waited for yet, `os.kill` succeeds, as on Linux, from slicc-kernel 1.224.1; older kernels raise `ProcessLookupError` there. `subprocess`, `asyncio` and `multiprocessing` handle both.
