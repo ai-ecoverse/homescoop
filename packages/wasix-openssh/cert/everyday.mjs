@@ -175,6 +175,6 @@ export default async function everyday(ctx) {
     const git = await sh(`GIT_SSH_COMMAND='ssh ${batch}' git clone -q ${gitUrl} clone && git -C clone log -1 --format=%s`);
     assert.equal(git.status, 0, `${user}: git clone: ${git.stderr}`);
     rmSync(remote, { recursive: true, force: true });
-    console.log(`everyday: ${user}: ok`);
+    console.log(`everyday: ${user}: key, password and keyboard-interactive logins, ssh -t with ^C and a resize, -L, -D, -R, -W, scp -r and sftp both ways, lls, ssh-keygen -R, -H and -F, new, changed and revoked host keys, git clone`);
   }
 }

@@ -76,5 +76,5 @@ export default async function release(ctx) {
   }
   await run(['bash', '-c', `rm -rf ${DIR} /tmp/release-*`]);
   rmSync(remote, { recursive: true, force: true });
-  console.log('release: ok');
+  console.log('release: next to 10.6.0-16: ECDSA P-384 is the default key type, mldsa87-p384 keys sign and verify, SSH_SCP_LEGACY_DISABLE turns scp -O off, scp -p reports a mode it could not set; KRLs, lls without a shell, and ssh-keygen -R with and without hard links work');
 }
