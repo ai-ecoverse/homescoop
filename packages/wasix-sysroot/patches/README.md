@@ -525,6 +525,22 @@ slicc-kernel's resolver answers `ETIMEDOUT` when its uplink or the uplink's name
 - **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant, and checks the new branch is in the source, so all five `libc.a` get the new `lookup_name.o`.
 - **Tests:** `cert/r47.c` on slicc-kernel 1.195.29 in all five variants and on 1.205.3 in default and ehpic. `cert/r47.mjs` boots the kernel with an uplink whose nameserver, 100.100.100.100, is a DNS-over-TCP peer in the spec: it answers SERVFAIL, NXDOMAIN or an address by name, and never answers `silent.cert.test`. `getaddrinfo` (AF_INET and AF_UNSPEC) and `gethostbyname` of the SERVFAIL name give `EAI_AGAIN` and `TRY_AGAIN`, the silent name `EAI_AGAIN` after the kernel's timeout, NXDOMAIN `EAI_NONAME` and `HOST_NOT_FOUND`; once the peer answers, both names resolve. The published -46 gives `EAI_NONAME` and `HOST_NOT_FOUND` for both. No upstream report (project rule).
 
+## -53: `futex-eintr.patch`, `sigaction.c` — a signal ends a wait for a semaphore
+
+slicc-kernel ends `futex_wait` when a signal arrives, and reports it as an ordinary wake-up. wasix-libc's futex function passed that on, so `sem_wait` waited again and never returned `EINTR`.
+
+- **`__slicc_signals_interrupting`** counts, per thread, the handlers that ran without `SA_RESTART`. `__wasm_signal` raises it. When the count has changed during a wait and the value hasn't, the futex function returns `-EINTR`. musl's `__eintr_valid_flag` is for the whole program, so it can't tell which handler ran.
+- **Where it is defined:** in the futex file, which every program with locks links anyway. So a program without signal handling doesn't get `sigaction.o` through it.
+- **`sched_yield`:** on the async host the handler runs only at the next call into the kernel. This call is made only after a wake-up with an unchanged value.
+- **Other callers:** `pthread_join`, condition variables, mutexes and read-write locks wait again after `EINTR`, and `__wait` ignores the result.
+- **One difference from Linux:** there, `sem_timedwait` returns `EINTR` after an `SA_RESTART` handler too, because the kernel doesn't restart a futex wait with a timeout. Ours waits on.
+
+## -53: `futex-zero-timeout.patch` — a wait of 0 ns ends
+
+The futex function took a timeout of 0 for "no timeout". `sem_timedwait` and `pthread_cond_timedwait` pass 0 when the deadline is exactly the clock's present value, so they could wait forever. Now 0 is a timeout that is over; only a negative number means none.
+
+**Tests for both:** `cert/r53.c`, on the sync and the async host, with -52 as the negative control. Apart from the difference above, its output is the same as on Linux with musl.
+
 ## -52: `pthread_kill.c`, `raise.c` — a signal for one thread (slicc-kernel#3016)
 
 wasix-libc gives the first thread the placeholder tid `0x3fffffff`. slicc-kernel calls it thread 1. Since -19 both functions signalled the process instead, because the kernel didn't deliver to a single thread then. So when the first thread blocked a signal that was meant for it, another thread handled it.

@@ -123,6 +123,7 @@ for v in "${VARIANTS[@]}"; do
   grep -qw __wasilibc_ensure_environ <<<"$("$LLVM_NM" -u "$old/execv.o" 2>/dev/null)" || { echo "homescoop: $lib execv.o passes no environment; rebuild the source base" >&2; exit 1; }
   grep -qw errno <<<"$("$LLVM_NM" -u "$old/kill.o" 2>/dev/null)" || { echo "homescoop: $lib kill.o sets no errno; rebuild the source base" >&2; exit 1; }
   grep -qx __arc4random_atfork <<<"$(defined "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks __arc4random_atfork; rebuild the source base" >&2; exit 1; }
+  grep -qx __slicc_signals_interrupting <<<"$(defined "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks __slicc_signals_interrupting; rebuild the source base" >&2; exit 1; }
   grep -q __slicc_fs_fd_chmod <<<"$undef" || { echo "homescoop: $lib lacks slicc_fs imports" >&2; exit 1; }
   echo "  $v ($flavour)"
 done
