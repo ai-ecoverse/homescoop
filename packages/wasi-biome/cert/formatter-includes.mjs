@@ -32,5 +32,5 @@ export default async function (ctx) {
   const clean = await biome(['check', '--colors=off', '.']);
   assert.equal(norm(clean.stderr), 'Checked 4 files in T. No fixes applied.\n', `check after --write: ${clean.stderr}`);
   assert.equal(clean.status, 0);
-  console.log('formatter.includes ["**", "!**/excluded"]: check and format report only src/in.ts, check --write fixes 1 file and leaves excluded/ and src/excluded/ as they were (Biome 2.6.11; 2.6.10 formats all three)');
+  console.log('formatter.includes ["**", "!**/excluded"]: check and format report only src/in.ts, check --write fixes 1 file and leaves excluded/ and src/excluded/ as they were (Biome 2.6.12; 2.6.10 formats all three)');
 }
