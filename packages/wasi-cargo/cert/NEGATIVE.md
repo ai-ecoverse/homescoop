@@ -86,3 +86,8 @@ This is a cert-only change, and the published 0.99.0-6 is certified as it is.
 - **Executable files (homescoop#3235):** WASI says no file is executable, so a file that git has as 100755 looked changed, and `cargo package` stopped. cargo now sets `core.fileMode` to false for its check, in submodules too.
 - **Memory:** a pack is read whole. `cargo package --list` in a repository with a 300 MB pack took 0.5 s on the Node kernel.
 - **Negative:** 0.101.0-1 fails `cert/git.mjs` at the first build.
+
+## 0.101.0-4: two more fixes in SQLite's FTS5 (2026-12-29)
+
+- **What changes:** SQLite gets upstream's fixes for CVE-2026-161338 and CVE-2026-161339 (`packages/sqlite3/fts5-flush-fixes.patch`). cargo has no FTS5 table.
+- **Negative:** 0.101.0-3 fails `cert/libraries.mjs` at its last row, where THIRD-PARTY-NOTICES.md has to name both fixes. Normal use of cargo is the same with both versions.
