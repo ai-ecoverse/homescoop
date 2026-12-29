@@ -122,6 +122,7 @@ for v in "${VARIANTS[@]}"; do
   grep -qw __wasilibc_ensure_environ <<<"$("$LLVM_NM" -u "$old/system.o" 2>/dev/null)" || { echo "homescoop: $lib system.o passes no environment; rebuild the source base" >&2; exit 1; }
   grep -qw __wasilibc_ensure_environ <<<"$("$LLVM_NM" -u "$old/execv.o" 2>/dev/null)" || { echo "homescoop: $lib execv.o passes no environment; rebuild the source base" >&2; exit 1; }
   grep -qw errno <<<"$("$LLVM_NM" -u "$old/kill.o" 2>/dev/null)" || { echo "homescoop: $lib kill.o sets no errno; rebuild the source base" >&2; exit 1; }
+  grep -qx __arc4random_atfork <<<"$(defined "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks __arc4random_atfork; rebuild the source base" >&2; exit 1; }
   grep -q __slicc_fs_fd_chmod <<<"$undef" || { echo "homescoop: $lib lacks slicc_fs imports" >&2; exit 1; }
   echo "  $v ($flavour)"
 done
@@ -137,6 +138,7 @@ LIBC_SRC="$WORK/wasix-libc-src"
 rm -rf "$LIBC_SRC" && mkdir -p "$LIBC_SRC"
 tar xzf "$LIBC_TGZ" -C "$LIBC_SRC" --strip-components=1
 patch -d "$LIBC_SRC" -p1 -s <"$HOMESCOOP_PKG/patches/socket-address.patch"
+patch -d "$LIBC_SRC" -p1 -s <"$HOMESCOOP_PKG/patches/fork-random.patch"
 MUSL="$LIBC_SRC/libc-top-half/musl"
 R18_OBJ="$WORK/r18"
 rm -rf "$R18_OBJ" && mkdir -p "$R18_OBJ/static" "$R18_OBJ/pic"

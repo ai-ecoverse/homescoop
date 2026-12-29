@@ -31,6 +31,7 @@ const HELD = [
   ['after unblocking', FIRST],
   ['SIGTERM without a handler, blocked', 'alive, pending 1'],
 ];
+const RANDOM = ['first', 'second'].map((who) => [`random bytes after fork in the ${who} thread`, 'the child has its own']);
 const ENDS = [['ABRT', 6, 134], ['TERM', 15, 143], ['KILL', 9, 137], ['INT', 2, 130], ['SEGV', 11, 139], ['PIPE', 13, 141], ['CHLD', 17, 0]];
 const STOPS = [['STOP', 19], ['TSTP', 20]];
 
@@ -58,6 +59,7 @@ export default async function ({ assert, run, pty, variant, kernelVersion }) {
     return;
   }
   await table('second', SECOND);
+  await table('random', RANDOM);
   const held = since(kernelVersion, HELD_SINCE);
   if (held) await table('held', HELD);
 

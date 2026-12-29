@@ -533,7 +533,11 @@ wasix-libc gives the first thread the placeholder tid `0x3fffffff`. slicc-kernel
 - **`raise`** calls `thread_signal` with the calling thread's own tid. In a second thread the handler now runs in that thread, before `raise` returns. With -51 it ran in the first thread, or after `raise` had returned. Signal 0 goes the old way here too.
 - **`si_code`** is `SI_TKILL` for both.
 - **Kernels before 1.228.0** treat a signal for the first thread as one for the process: another thread may still take it when the first one blocks it. Everything else is the same there, down to 1.132.1.
-- **Tests:** `cert/r52.c`. Its output is the same as on Linux with musl. `cert/r52.mjs` also checks how a program ends or stops with bash as its parent, for `abort`, `raise` and `pthread_kill` in the first and in a second thread. -51 is the negative control.
+- **Tests:** `cert/r52.c`. Its output is the same as on Linux with musl, which has no `arc4random_buf` for the two rows below. `cert/r52.mjs` also checks how a program ends or stops with bash as its parent, for `abort`, `raise` and `pthread_kill` in the first and in a second thread. -51 is the negative control.
+
+## -52: `fork-random.patch`
+
+A forked child draws its own random numbers. `cert/r52.c` has two rows for it.
 
 ## -51: wasix-libc v2026-10-02.1
 

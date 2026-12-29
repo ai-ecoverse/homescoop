@@ -1,0 +1,42 @@
+--- a/libc-top-half/musl/src/process/_Fork.c
++++ b/libc-top-half/musl/src/process/_Fork.c
+@@ -15,6 +15,11 @@
+ 
+ static void dummy(int x) { }
+ weak_alias(dummy, __aio_atfork);
++#ifndef __wasilibc_unmodified_upstream
++static void dummy_0(void) { }
++extern hidden void __arc4random_atfork(void);
++weak_alias(dummy_0, __arc4random_atfork);
++#endif
+ 
+ pid_t _Fork(int copy_mem)
+ {
+@@ -63,6 +68,7 @@
+ 		 * bookkeeping was inherited and claims otherwise. Without this the
+ 		 * host discards every signal sent to the child. */
+ 		__sig_register_callback();
++		__arc4random_atfork();
+ 		/* POSIX: the child's set of pending signals starts out empty. */
+ 		memset(&self->sigpending, 0, sizeof self->sigpending);
+ #endif
+--- a/libc-top-half/sources/arc4random.c
++++ b/libc-top-half/sources/arc4random.c
+@@ -88,10 +88,15 @@
+     uint8_t reserve[RNG_RESERVE_LEN];
+ };
+ 
+-void arc4random_buf(void* buffer, size_t len)
++static _Thread_local struct rng_state rng_state;
++
++__attribute__((visibility("hidden"))) void __arc4random_atfork(void)
+ {
+-    static _Thread_local struct rng_state rng_state;
++    memset(&rng_state, 0, sizeof rng_state);
++}
+ 
++void arc4random_buf(void* buffer, size_t len)
++{
+     unsigned char* buffer_ = (unsigned char*)buffer;
+     size_t off;
+     size_t remaining;

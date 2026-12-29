@@ -41,7 +41,7 @@ Since 2025.9.30-18:
     `sleep` early with the seconds left.
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
-Since **2025.9.30-52**, `raise()` signals the calling thread, and `pthread_kill()` to the first thread signals that thread, as on Linux. Before, both signalled the whole process, so another thread could run the handler. A handler now sees `SI_TKILL` in `si_code` instead of `SI_USER`. When the first thread blocks the signal, slicc-kernel 1.228.0 or later keeps it pending for that thread; older kernels still let another thread take it. A prelinked command gets this when it is relinked against -52.
+Since **2025.9.30-52**, `raise()` signals the calling thread, and `pthread_kill()` to the first thread signals that thread, as on Linux. Before, both signalled the whole process, so another thread could run the handler. A handler now sees `SI_TKILL` in `si_code` instead of `SI_USER`. When the first thread blocks the signal, slicc-kernel 1.228.0 or later keeps it pending for that thread; older kernels still let another thread take it. A forked child draws its own random numbers. A prelinked command gets this when it is relinked against -52.
 
 Since **2025.9.30-51**, wasix-libc is v2026-10-02.1, which has `inet_addr` again. Unix sockets take abstract names (`sun_path` starts with NUL) on slicc-kernel 1.227.0 or later; older kernels answer `EINVAL` to `bind` and `ECONNREFUSED` to `connect`. `getpgid` works for other processes and fails with `ESRCH` for one that doesn't exist, `getpgrp` returns the real group instead of 0, `tcgetpgrp` and `tcsetpgrp` fail with `ENOTTY` for a descriptor that isn't a terminal, and `tcsetpgrp` no longer changes what `getpgrp` returns. A prelinked command gets this when it is relinked against -51.
 

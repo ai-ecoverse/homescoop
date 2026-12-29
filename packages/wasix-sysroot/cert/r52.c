@@ -166,6 +166,26 @@ static void held(void) {
   pthread_join(t, NULL);
 }
 
+static void *draws(void *arg) {
+  unsigned char ours[32], theirs[32];
+  int p[2];
+  arc4random_buf(ours, 8);
+  if (pipe(p)) exit(4);
+  fflush(stdout);
+  pid_t pid = fork();
+  if (pid < 0) {
+    printf("random bytes after fork in the %s thread: %s\n", (char *)arg, strerror(errno));
+    return NULL;
+  }
+  arc4random_buf(ours, sizeof ours);
+  if (!pid) _exit(write(p[1], ours, sizeof ours) != sizeof ours);
+  int status = -1;
+  waitpid(pid, &status, 0);
+  ssize_t n = read(p[0], theirs, sizeof theirs);
+  printf("random bytes after fork in the %s thread: %s\n", (char *)arg, status || n != sizeof theirs ? "lost" : memcmp(ours, theirs, sizeof ours) ? "the child has its own" : "the same in the child");
+  return NULL;
+}
+
 static void *die(void *arg) {
   char **argv = arg;
   int sig = atoi(argv[3]);
@@ -190,6 +210,10 @@ int main(int argc, char **argv) {
   if (argc > 1 && !strcmp(argv[1], "basic")) basic();
   if (argc > 1 && !strcmp(argv[1], "second")) second();
   if (argc > 1 && !strcmp(argv[1], "held")) held();
+  if (argc > 1 && !strcmp(argv[1], "random")) {
+    draws("first");
+    run(draws, "second");
+  }
   puts("r52 done");
   return 0;
 }
