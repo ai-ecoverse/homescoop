@@ -23,4 +23,4 @@ jobs:
           dir=$(mktemp -d)
           tgz=$(npm pack --silent --pack-destination "$dir" @ai-ecoverse/wasix-openssh@10.7.0-1)
           nproc; uname -a
-          node scripts/measure-sftp-ls.mjs "$dir/$tgz" 1.195.29 1.227.17
+          node scripts/measure-sftp-ls.mjs "$dir/$tgz" 1.195.29 1.196.7 1.196.8 1.227.17 1.227.20
