@@ -62,10 +62,10 @@ export default async function fts5(ctx) {
   await gives(titles('orchard', 'rank'), 'Plums,Apples', 'the best match first after it');
   await gives('pragma integrity_check;', 'ok');
 
+  assert.equal(await sql('select distinct typeof(docs) from docs;'), 'null\n', "the build has upstream's FTS5 fixes: the column named after the table is NULL in SQL");
+
   const notices = await ctx.read('/node_modules/@ai-ecoverse/wasm-sqlite3/THIRD-PARTY-NOTICES.md');
   for (const [cve, commit] of [['CVE-2026-161338', '775866a8b0cc2640e487c8cea2eefb084a642273'], ['CVE-2026-161339', '106755d1166e88aeb9bb2e97647514871af46204']]) {
     assert.ok(notices.includes(`${cve}  ${commit}`), `THIRD-PARTY-NOTICES.md names upstream's fix for ${cve}`);
   }
-
-  assert.equal(await sql('select distinct typeof(docs) from docs;'), 'null\n', "the build has upstream's FTS5 fixes: the column named after the table is NULL in SQL");
 }
