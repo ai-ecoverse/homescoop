@@ -19,8 +19,8 @@ jobs:
         with:
           node-version: '26'
       - env:
-          OPENSSH: '10.7.0-1 10.7.0-2'
-          KERNELS: '1.196.7 1.196.8 1.227.24'
+          OPENSSH: '10.7.0-2'
+          KERNELS: '1.196.7 1.227.28 1.227.29'
         run: |
           set -euo pipefail
           dir=$(mktemp -d)
