@@ -108,8 +108,8 @@ fi
 "$HOSTPY" -c 'import platform, sys; assert platform.python_version() == sys.argv[1], (sys.version, sys.argv[1])' "$VER"
 
 # --- WASIX toolchain ---------------------------------------------------------
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-50
-export HOMESCOOP_WASIX_SYSROOT_SHA=d082d9629a37bcbbd6e45194727d1724775db2b12f36ed77fac3dc4ddabf9409
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-53
+export HOMESCOOP_WASIX_SYSROOT_SHA=6df0a1c7fb9dfcf953e1b9cac06546182ab3579eac20d8739121b8b8104cc046
 eval "$(bash "$ROOT/scripts/install-wasixcc.sh" "$B/wasixcc")"
 # C++ runtime ABI of the side modules (README "Side modules"): py-*
 # extensions import _Unwind_CallPersonality, __cxa_thread_atexit and a plain
@@ -217,6 +217,7 @@ if [[ ! -f "$DEPS/lib/libsqlite3.a" ]]; then
   unzip -q -o "$SRC_FILE" -d "$B/sqlite"
   SQ="$(echo "$B"/sqlite/sqlite-amalgamation-*)"
   patch -d "$SQ" -p1 --no-backup-if-mismatch <"$ROOT/packages/sqlite3/fts5-cve-fixes.patch"
+  patch -d "$SQ" -p1 --no-backup-if-mismatch <"$ROOT/packages/sqlite3/fts5-flush-fixes.patch"
   # shellcheck disable=SC2086
   wasixcc $DEP_CFLAGS -DSQLITE_THREADSAFE=1 -DSQLITE_OMIT_LOAD_EXTENSION -DSQLITE_OMIT_WAL \
     -DSQLITE_ENABLE_COLUMN_METADATA -DSQLITE_ENABLE_DBSTAT_VTAB -DSQLITE_ENABLE_FTS5 \
@@ -395,7 +396,7 @@ apply_cpython_patches() {
     echo "  applied $p.patch"
   done
 }
-apply_cpython_patches cpython-configure-wasix cpython-platform-triplet-wasix cpython-user-site-wasi cpython-subprocess-posix-spawn cpython-stdout-line-buffer-nonreg cpython-ensurepip-installed-pip cpython-multiprocessing-wasix cpython-multiprocessing-util-wasix cpython-multiprocessing-noshare-wasix cpython-multiprocessing-unix-listener-wasix cpython-thread-native-id-wasix cpython-fork-hint-wasix cpython-home-wasix cpython-ssl-server-certificate-hostname cpython-http-client-content-length cpython-venv-pip-import-path cpython-venv-activate-placeholders
+apply_cpython_patches cpython-configure-wasix cpython-platform-triplet-wasix cpython-user-site-wasi cpython-subprocess-posix-spawn cpython-stdout-line-buffer-nonreg cpython-semaphore-wasix cpython-ensurepip-installed-pip cpython-multiprocessing-wasix cpython-multiprocessing-util-wasix cpython-multiprocessing-noshare-wasix cpython-multiprocessing-unix-listener-wasix cpython-thread-native-id-wasix cpython-fork-hint-wasix cpython-home-wasix cpython-ssl-server-certificate-hostname cpython-http-client-content-length cpython-venv-pip-import-path cpython-venv-activate-placeholders
 grep -q -- '--initial-memory=41943040' "$SRCDIR/configure" \
   || { echo "homescoop wasix-python: configure no longer appends --initial-memory=41943040 on WASI" >&2; exit 1; }
 perl -pi -e "s/--initial-memory=41943040/--initial-memory=$WASM_INITIAL_MEMORY/g" "$SRCDIR/configure"
@@ -606,7 +607,7 @@ SQ_BLESSING="$NOTICES/sqlite-blessing.txt"
 unzip -p "$SQ_ZIP" "$(top_dir "$SQ_ZIP")/sqlite3.h" | sed -n '1,/May you share freely/p' >"$SQ_BLESSING"
 grep -q 'disclaims copyright' "$SQ_BLESSING"
 SYSROOT_PKG_VER="$(node -p "require('$WASIXCC_SYSROOT_PREFIX/package.json').version")"
-WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
+WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-10-02.1
 LLVM_SRC=https://raw.githubusercontent.com/llvm/llvm-project/llvmorg-20.1.0
 WORK="$B" homescoop_notices_begin "bin/python.wasm statically links the components below. The table lists them; each section after it has the component's licence text."
 {
@@ -638,7 +639,7 @@ homescoop_notice "SQLite $(pkg-config --modversion sqlite3), public domain" "$SQ
 homescoop_notice "GNU Readline 8.3, GPL-3.0-or-later" "$(notice_file "$RL_TB" "$(top_dir "$RL_TB")/COPYING")" -
 homescoop_notice "ncurses 6.6 (tinfo), X11" "$(notice_file "$NC_TB" "$(top_dir "$NC_TB")/COPYING")" -
 homescoop_notice "libffi $(pkg-config --modversion libffi) (wasix-org 09cbf7d), MIT" "$(notice_file "$FFI_TB" "$(top_dir "$FFI_TB")/LICENSE")" -
-WORK="$B" homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_PKG_VER; files from tag v2026-07-03.1)" \
+WORK="$B" homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_PKG_VER; files from tag v2026-10-02.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \
   "$WLIBC/LICENSE-APACHE-LLVM" 268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5 \
   "$WLIBC/LICENSE-MIT" 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3 \

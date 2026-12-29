@@ -1,3 +1,12 @@
+## lock-waits.mjs and pthread-kill.mjs: in 3.15.3-11 thread.join(0) never returns, and a signal for the main thread goes to another one (3.15.3-12; 2026-12-29)
+
+npm `@ai-ecoverse/wasix-python@3.15.3-11`:
+
+- **`cert/lock-waits.mjs`:** the first `Thread.join(0)` doesn't return, and SIGALRM ends python after 20 seconds (status 142). The spec stops there. By hand: waits of 1 ms hung in 8 of 12 loops of 2,000 calls, and ^C during each of the waits raised `KeyboardInterrupt` only when the other thread had ended.
+- **`cert/pthread-kill.mjs`** on slicc-kernel 1.227.18: while another thread runs, a signal sent with `signal.pthread_kill` to the main thread is handled although that thread blocks it.
+
+`cert/meta.json` `negatives` runs both in CI.
+
 ## kill.mjs: in 3.15.3-10 os.kill always succeeds, and waiting for any child fails while one runs (3.15.3-11; homescoop#3255; 2026-12-25)
 
 npm `@ai-ecoverse/wasix-python@3.15.3-10`: `os.kill` and `os.killpg` return `None` for a process that doesn't exist, for another user's process and for signal 99, and signal 266 arrives as SIGUSR1. `os.waitpid(-1, os.WNOHANG)` raises `ChildProcessError` while a child runs, so the loop that collects finished children ends at once. `os.wait3` and `os.wait4` raise `OSError` with E2BIG and return random numbers as resource usage. The other rows pass. `cert/meta.json` `negatives` runs it in CI.

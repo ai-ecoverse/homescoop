@@ -1,0 +1,18 @@
+WASIX: a wait for a lock uses sem_wait instead of a condition variable.
+wasix-libc has semaphores, but its unistd.h leaves out _POSIX_SEMAPHORES.
+A signal ends sem_wait with EINTR (wasix-sysroot -53), not a wait for a
+condition variable, so Ctrl-C had no effect while a thread waited.
+
+--- a/Include/internal/pycore_semaphore.h
++++ b/Include/internal/pycore_semaphore.h
+@@ -22,8 +22,8 @@
+ #   error "Require native threads. See https://bugs.python.org/issue31370"
+ #endif
+ 
+-#if (defined(_POSIX_SEMAPHORES) && (_POSIX_SEMAPHORES+0) != -1 && \
+-        defined(HAVE_SEM_TIMEDWAIT))
++#if (((defined(_POSIX_SEMAPHORES) && (_POSIX_SEMAPHORES+0) != -1) || \
++        defined(__wasi__)) && defined(HAVE_SEM_TIMEDWAIT))
+ #   define _Py_USE_SEMAPHORES
+ #   include <semaphore.h>
+ #endif

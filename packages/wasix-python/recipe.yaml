@@ -27,7 +27,7 @@ sources:
   xz:
     url: "https://github.com/tukaani-project/xz/releases/download/v5.8.5/xz-5.8.5.tar.xz"
     sha256: "753b33d20371fc0765e202763ef7771000b255fcb0b73951cf8c2baa86be47d2"
-  # build.sh patches it with packages/sqlite3/fts5-cve-fixes.patch (inputs).
+  # build.sh patches it with packages/sqlite3/fts5-*.patch (inputs).
   sqlite:
     url: "https://www.sqlite.org/2026/sqlite-amalgamation-3550000.zip"
     sha256: "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782"
@@ -51,10 +51,11 @@ sources:
     tree: "a83f4b7e97c78d8cdb9720cee275b1572a59bd93"
 inputs:
   - packages/sqlite3/fts5-cve-fixes.patch
+  - packages/sqlite3/fts5-flush-fixes.patch
 wasm:
   initial-memory: 160MiB
   measured-peak: 81MiB
-  measured-by: "thr_qs2r6rukqt on 3.15.0-5 (on the -40 sysroot; 3.15.3-11 uses wasix-sysroot 2025.9.30-50, whose changes since -40 are paths, hostname, getcwd, tty ioctls, spawn attributes, the environment system() and exec pass, resolver errors, pselect and ppoll, iconv, qsort, regcomp and the errors of kill and waitpid, not malloc; slicc-kernel 1.125.0, users enforce), in the importing thread: after python imports numpy, pandas, scipy and matplotlib, 79 MiB more of 1 MiB buffers fit before sbrk(0) moves, so python's data, its 16 MiB stack and the heap use 81 MiB of the 160 MiB. The memory itself grows from 160 to 170.5 MiB during the imports, exactly the 10.5 MiB of data of the 114 side modules, which slicc-kernel's loader places by memory.grow above the current size whatever the initial size (homescoop#1573). A numpy/pandas/scipy/matplotlib workload peaks at about 3.7 GiB, which the 4 GiB --max-memory holds. cert/heap-size.mjs checks the linked size, that 48 MiB of mallocs after start stay in it, that the imports grow the memory by no more than the side modules' data, and that 48 MiB more fit after them"
+  measured-by: "thr_qs2r6rukqt on 3.15.0-5 (on the -40 sysroot; 3.15.3-12 uses wasix-sysroot 2025.9.30-53, whose changes since -40 are paths, hostname, getcwd, tty ioctls, spawn attributes, the environment system() and exec pass, resolver errors, pselect and ppoll, iconv, qsort, regcomp, the errors of kill and waitpid, process groups, abstract sockets, signals and futex waits, not malloc; slicc-kernel 1.125.0, users enforce), in the importing thread: after python imports numpy, pandas, scipy and matplotlib, 79 MiB more of 1 MiB buffers fit before sbrk(0) moves, so python's data, its 16 MiB stack and the heap use 81 MiB of the 160 MiB. The memory itself grows from 160 to 170.5 MiB during the imports, exactly the 10.5 MiB of data of the 114 side modules, which slicc-kernel's loader places by memory.grow above the current size whatever the initial size (homescoop#1573). A numpy/pandas/scipy/matplotlib workload peaks at about 3.7 GiB, which the 4 GiB --max-memory holds. cert/heap-size.mjs checks the linked size, that 48 MiB of mallocs after start stay in it, that the imports grow the memory by no more than the side modules' data, and that 48 MiB more fit after them"
 dependencies:
   build: []
   host: []
@@ -90,6 +91,15 @@ about:
     3.15 branch are in (cert/upstream-fixes.mjs), to drop with 3.15.4.
     Since 3.15.3-11 they use wasix-sysroot 2025.9.30-50, whose kill and
     waitpid report errors as on Linux (homescoop#3255, cert/kill.mjs).
+    Since 3.15.3-12 they use wasix-sysroot 2025.9.30-53: a wait with a
+    timeout of 0 ends, and a signal ends sem_wait. Python waits for locks
+    with semaphores (cpython-semaphore-wasix.patch; before, with condition
+    variables, which no signal ends), so ^C ends such a wait at once
+    (cert/lock-waits.mjs). A signal for the main thread stays pending for it
+    on slicc-kernel 1.227.9 or later (slicc-kernel#3016,
+    cert/pthread-kill.mjs). SQLite's FTS5 also has upstream's fixes for
+    CVE-2026-161338 and CVE-2026-161339
+    (packages/sqlite3/fts5-flush-fixes.patch).
     cert/sysroot.mjs checks both binaries' slicc.libc marker against
     build.sh's pin.
     Since 3.14.2-25 a second configure + make with fork
@@ -103,7 +113,7 @@ about:
     locks are --wrap stubs; user ids and pwd/grp come from the sysroot's libc
     (slicc-kernel process credentials, -20). The C++
     runtime side modules import (libc++/libc++abi/libunwind) is the pinned
-    wasix-sysroot's sysroot-ehpic (-38 since 3.15.0-1, -40 in -5 to -8, -44 in 3.15.0-9 through 3.15.2-1, -45 in 3.15.2-2 through 3.15.3-5, -47 in 3.15.3-6 and -7, -48 in 3.15.3-8, -49 in 3.15.3-9 and -10, -50 since 3.15.3-11; the same globals as
+    wasix-sysroot's sysroot-ehpic (-38 since 3.15.0-1, -40 in -5 to -8, -44 in 3.15.0-9 through 3.15.2-1, -45 in 3.15.2-2 through 3.15.3-5, -47 in 3.15.3-6 and -7, -48 in 3.15.3-8, -49 in 3.15.3-9 and -10, -50 in 3.15.3-11, -53 since 3.15.3-12; the same globals as
     upstream wasix-libc v2026-07-03.1's, which 3.14.2-N linked; README
     "Side modules").
     stdlib/ adds sys.executable from PATH and puts py-* packages from python's
