@@ -525,6 +525,18 @@ slicc-kernel's resolver answers `ETIMEDOUT` when its uplink or the uplink's name
 - **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant, and checks the new branch is in the source, so all five `libc.a` get the new `lookup_name.o`.
 - **Tests:** `cert/r47.c` on slicc-kernel 1.195.29 in all five variants and on 1.205.3 in default and ehpic. `cert/r47.mjs` boots the kernel with an uplink whose nameserver, 100.100.100.100, is a DNS-over-TCP peer in the spec: it answers SERVFAIL, NXDOMAIN or an address by name, and never answers `silent.cert.test`. `getaddrinfo` (AF_INET and AF_UNSPEC) and `gethostbyname` of the SERVFAIL name give `EAI_AGAIN` and `TRY_AGAIN`, the silent name `EAI_AGAIN` after the kernel's timeout, NXDOMAIN `EAI_NONAME` and `HOST_NOT_FOUND`; once the peer answers, both names resolve. The published -46 gives `EAI_NONAME` and `HOST_NOT_FOUND` for both. No upstream report (project rule).
 
+## -56: `shutdown-numbers.patch` — `shutdown` counts from 0
+
+wasix-libc gave `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` WASI's values 1, 2 and 3. Programs that write the number, and languages whose documentation does, closed the wrong side.
+
+- **In the header:** the names are 0, 1 and 2, and `shutdown` is a small `static` function that translates and calls the symbol `shutdown`, which still takes 1, 2 and 3.
+- **Why not in the libc:** objects compiled with an older header, Rust's `libc` crate and `configure` use the symbol. A new symbol would also be missing in main programs published before, and side modules built on this sysroot couldn't load in them.
+- **The assembler name** `__wasilibc_shutdown_linux` is needed: without it, clang takes the static function and the symbol for the same one, and `shutdown` calls itself for ever.
+- **Limits:** a program that declares `shutdown` itself, without the header, gets the old numbers. One that declares it before it includes the header doesn't compile ("static declaration follows non-static"); after the header is fine. An attribute added in a later declaration, as gnulib's `_GL_WARN_ON_USE` does, is ignored with a warning.
+- **Libraries that pass the number on:** of our static libraries only libcrypto and libpython call `shutdown`. libcrypto uses the names, and libpython gets the number from the Python program, whose constants come from the same build.
+
+**Tests:** `cert/r56.c`, `r56.cpp`, `r56old.c`, `r56quiet.c` and `r56decl.c`, with -55 as the negative control. In CI the first two also run on Linux. OpenSSH 10.7 builds unchanged on it and passes its everyday and crypto certs.
+
 ## -55: `sigaction.c`, `posix-semaphores.patch`
 
 - **`SIGKILL` and `SIGSTOP`:** `sigaction` with a new action is `EINVAL`, as on Linux. Asking for the present one works. The kernel may name both signals in its list at startup (`__wasm_sigaction`); they are skipped there, because an error would end the program.
