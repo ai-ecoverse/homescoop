@@ -10,7 +10,7 @@ let failed = false;
 const rounds = Number(process.env.ROUNDS ?? 2);
 for (let round = 0; round < rounds; round++) {
   for (const run of round % 2 ? runs.toReversed() : runs) {
-    const r = spawnSync('bash', [`${cert}/ci.sh`, '--tarball', tarball, '--kernel', `@ai-ecoverse/slicc-kernel@${run.kernel}`, '--only', 'many-steps.mjs'], { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 15 * 60 * 1000 });
+    const r = spawnSync('bash', [`${cert}/ci.sh`, '--tarball', tarball, '--kernel', `@ai-ecoverse/slicc-kernel@${/^\d/.test(run.kernel) ? run.kernel : `file:${process.cwd()}/kernels/${run.kernel}.tgz`}`, '--only', 'many-steps.mjs'], { encoding: 'utf8', maxBuffer: 1 << 28, timeout: 15 * 60 * 1000 });
     const got = r.status === 0 && /steps (\{.*\}) end/.exec(r.stdout)?.[1];
     if (!got) {
       failed = true;

@@ -14,14 +14,11 @@ jobs:
       matrix:
         include:
           - profile: '0'
-            rounds: '3'
-            kernels: '1.196.7 1.196.8 1.196.20 1.196.35 1.196.50 1.197.8 1.198.3 1.198.4 1.200.0 1.205.11 1.205.12'
-          - profile: '0'
-            rounds: '3'
-            kernels: '1.210.0 1.211.0 1.212.2 1.213.2 1.215.0 1.220.1 1.222.9 1.224.3 1.225.9 1.227.0 1.227.1 1.227.2 1.227.29'
+            rounds: '4'
+            kernels: '1.196.7 1.196.8 1.227.29 main facade nogate'
           - profile: '1'
             rounds: '1'
-            kernels: '1.196.7 1.196.8 1.198.3 1.200.0 1.205.12 1.210.0 1.215.0 1.227.0 1.227.2 1.227.29'
+            kernels: '1.196.7 main facade nogate'
     runs-on: ${{ vars.CERT_RUNNER || 'ubuntu-latest' }}
     timeout-minutes: 300
     steps:
