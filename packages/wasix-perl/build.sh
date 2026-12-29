@@ -16,8 +16,8 @@ PREFIX_INSTALL="$STAGE"
 ZLIB_PREFIX="$WORK/wasix-zlib"
 CPAN_SOURCES=(module_load file_path libnet cpan_meta_yaml podlators cpan json_pp text_balanced)
 
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-50
-export HOMESCOOP_WASIX_SYSROOT_SHA=d082d9629a37bcbbd6e45194727d1724775db2b12f36ed77fac3dc4ddabf9409
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-54
+export HOMESCOOP_WASIX_SYSROOT_SHA=c3aa8c97f88e22c9c2de6dd222bfeeea94c40a5ef7461a8dee5801c42143e719
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 test "$(node -p "require(process.argv[1]).version" "$WASIXCC_SYSROOT_PREFIX/package.json")" = "$HOMESCOOP_WASIX_SYSROOT_VERSION"
 WASM_OPT="${WASM_OPT:-${WASIXCC_BINARYEN_LOCATION:-$HOME/.wasixcc/binaryen}/bin/wasm-opt}"
@@ -145,8 +145,8 @@ PY
   if ! grep -q wasi_ptrs "$SRC/pp_sys.c"; then
     patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0005-sselect-wasi-fd-set.patch"
   fi
-  # unpack_sockaddr_un takes the sysroot's Linux-length AF_UNIX addresses
-  # (homescoop#767; see the patch header).
+  # unpack_sockaddr_un takes the sysroot's Linux-length AF_UNIX addresses and
+  # abstract names (homescoop#767, #3374; see the patch header).
   if ! grep -q 'HAS_SOCKADDR_SA_LEN) || defined(__wasi__)' "$SRC/cpan/Socket/Socket.xs"; then
     patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0008-socket-unpack-sockaddr-un-wasi.patch"
   fi
@@ -157,6 +157,10 @@ PY
     patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0010-regex-superlinear-cache-countdown-unsigned.patch"
     patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0011-regex-superlinear-cache-64-bit-clean.patch"
     patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0012-regex-superlinear-cache-off-when-it-does-not-fit.patch"
+  fi
+
+  if ! grep -q wasi_sig "$SRC/mg.c"; then
+    patch -d "$SRC" -p1 --no-backup-if-mismatch < "$PKG/patches/0013-signal-handlers-always-deferred-wasi.patch"
   fi
 
   # Errno_pm.PL picks its errno.h by $^O, the build machine's OS: on a Linux
@@ -466,8 +470,8 @@ done
 homescoop_stage_licenses "$SRC/Artistic" "$SRC/Copying"
 homescoop_notices_begin "perl.wasm statically links wasix-libc and zlib. The CPAN modules named here are newer than the ones in Perl $VER."
 homescoop_notice "Module-Load $MODULE_LOAD_VERSION, File-Path $FILE_PATH_VERSION, libnet $LIBNET_VERSION, CPAN-Meta-YAML $CPAN_META_YAML_VERSION, podlators $PODLATORS_VERSION, CPAN $CPAN_VERSION, JSON-PP $JSON_PP_VERSION and Text-Balanced $TEXT_BALANCED_VERSION, Artistic-1.0-Perl OR GPL-1.0-or-later" "$SRC/Artistic" - "$SRC/Copying" -
-WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
-homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $(node -p "require('${WASIXCC_SYSROOT_PREFIX:-$HOME/.wasixcc/sysroot}/package.json').version"); files from tag v2026-07-03.1)" \
+WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-10-02.1
+homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $(node -p "require('${WASIXCC_SYSROOT_PREFIX:-$HOME/.wasixcc/sysroot}/package.json').version"); files from tag v2026-10-02.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \
   "$WLIBC/LICENSE-APACHE-LLVM" 268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5 \
   "$WLIBC/LICENSE-MIT" 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3 \
