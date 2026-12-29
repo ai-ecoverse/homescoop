@@ -1,5 +1,10 @@
 # Negative proof (wasix-openssh)
 
+## 10.7.0-1: before wasix-sysroot -54
+
+- `cert/progress.mjs` runs the published 10.7.0-1 next to the candidate, at a terminal: `scp ... &` draws its progress over the shell's line, because its libc says that every job is in the foreground.
+- `cert/marker.mjs` fails on 10.7.0-1: its binaries are linked against wasix-sysroot -48.
+
 ## 10.6.0-16: before OpenSSH 10.7
 
 `cert/release.mjs`, `cert/portable.mjs` and `cert/config.mjs` run the published 10.6.0-16 next to the candidate, in the same kernel and against the same sshd. 10.6.0-16:

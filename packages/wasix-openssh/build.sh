@@ -32,8 +32,8 @@ ZLIB_PREFIX="${WASIX_ZLIB_PREFIX:-$DEPS/wasix-zlib/package}"
 
 # Isolated toolchain with the pinned certified wasix-sysroot (until 10.6.0-5
 # this pinned -18 here, which is why it stayed behind).
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-48
-export HOMESCOOP_WASIX_SYSROOT_SHA=9ca9d944641195acddd1c4bbaee17251db206d36d98faacae513a2edb03761b3
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-54
+export HOMESCOOP_WASIX_SYSROOT_SHA=c3aa8c97f88e22c9c2de6dd222bfeeea94c40a5ef7461a8dee5801c42143e719
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 SYSROOT_VER="$(sed -n 's/.*sysroot=\([^ ]*\).*/\1/p' "$WASIXCC_PREFIX/.homescoop-toolchain" | head -1)"
 [[ "$SYSROOT_VER" == "$HOMESCOOP_WASIX_SYSROOT_VERSION" ]] || { echo "homescoop wasix-openssh: $WASIXCC_PREFIX/.homescoop-toolchain has sysroot ${SYSROOT_VER:-none}, not $HOMESCOOP_WASIX_SYSROOT_VERSION" >&2; exit 1; }
@@ -318,8 +318,8 @@ fi
 homescoop_notices_begin "The ssh and ssh-keygen (and optional scp/sftp/ssh-add) wasm modules statically link OpenSSL and zlib from the published WASIX dev packages and the wasix libc."
 homescoop_notice "OpenSSL 3.5.10 (@ai-ecoverse/wasix-openssl 3.5.10-1), Apache-2.0" "$OPENSSL_PREFIX/LICENSE" -
 homescoop_notice "zlib $ZLIB_UPSTREAM_VER (@ai-ecoverse/wasix-zlib $ZLIB_PKG_VER)" "$ZLIB_PREFIX/LICENSE" -
-WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
-homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-07-03.1)" \
+WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-10-02.1
+homescoop_notice "wasix-libc (@ai-ecoverse/wasix-sysroot $SYSROOT_VER; files from tag v2026-10-02.1)" \
   "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 \
   "$WLIBC/LICENSE-APACHE-LLVM" 268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5 \
   "$WLIBC/LICENSE-MIT" 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3 \

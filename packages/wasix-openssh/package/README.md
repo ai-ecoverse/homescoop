@@ -4,8 +4,8 @@
 [slicc](https://github.com/ai-ecoverse/slicc) WASIX realm: `ssh`, `ssh-keygen`,
 `scp`, `sftp`, and `ssh-add`.
 
-Built with the pinned wasixcc on **wasix-sysroot 2025.9.30-48** (since
-10.6.0-16; 10.6.0-14 and -15 were on -45, -13 on -40, -12 on -39, -11 on -34, -8 to -10 on -29, -7 on -28, -6 on -22, -5 on -18), linking
+Built with the pinned wasixcc on **wasix-sysroot 2025.9.30-54** (since
+10.7.0-2; 10.7.0-1 and 10.6.0-16 were on -48, 10.6.0-14 and -15 were on -45, -13 on -40, -12 on -39, -11 on -34, -8 to -10 on -29, -7 on -28, -6 on -22, -5 on -18), linking
 **wasix-openssl 3.5.10-1** and **wasix-zlib 1.4.0-1** via pkg-config only
 (`-Wl,--fatal-warnings`). No `sshd` in this package.
 
@@ -14,6 +14,12 @@ ssh-keygen -t ed25519 -N '' -f ~/.ssh/id_ed25519
 ssh -o StrictHostKeyChecking=accept-new user@host true
 GIT_SSH_COMMAND=ssh git clone ssh://user@host/repo.git
 ```
+
+## 10.7.0-2
+
+`scp` and `sftp` make fewer calls into the kernel, which matters most with many
+small files. `scp ... &` no longer draws its progress over the shell's line, on
+slicc-kernel 1.227.3 or later. Nothing else in OpenSSH changes.
 
 ## 10.7.0-1
 
@@ -121,7 +127,7 @@ backs up `known_hosts` with a copy when `link()` is unavailable (patch
 
 ## Sysroot
 
-**wasix-sysroot 2025.9.30-48**: a `ppoll` without a timeout sees unblocked signals (-48), spawn attributes (-45), serial tty ioctls
+**wasix-sysroot 2025.9.30-54**: a `ppoll` that asks the kernel less (-54), and without a timeout sees unblocked signals (-48), spawn attributes (-45), serial tty ioctls
 (-44), relative paths, `getcwd` and `/etc/hostname` (-41 to -43), malloc that uses the initial memory (-40), select/pselect timeouts and socketpair
 flags (-18), signals and EINTR (-19), the kernel's users (-20), per-fd
 terminals (-21), the `slicc.libc` marker in every binary (-22), so
