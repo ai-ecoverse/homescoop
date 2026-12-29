@@ -45,6 +45,8 @@ echo $mem->query("SELECT sum(x) FROM m")->fetchColumn(), "\\n";
   assert.equal((await run(['php', '-r', 'echo (new SQLite3("/tmp/sqlite-cert/a.db", SQLITE3_OPEN_READONLY))->querySingle("SELECT name FROM t WHERE score = 4"), "\\n";'], { cwd: '/tmp' })).stdout, 'delta\n');
 
   assert.equal(await phpOk(ctx, `<?php $db = new PDO("sqlite::memory:"); $db->exec("CREATE VIRTUAL TABLE docs USING fts5(body)"); $db->exec("INSERT INTO docs VALUES ('a row')"); echo $db->query("SELECT typeof(docs) FROM docs")->fetchColumn();`), 'null', "FTS5 has upstream's fixes (packages/sqlite3/fts5-cve-fixes.patch)");
+  const sources = await ctx.read('/node_modules/@ai-ecoverse/wasix-php/SOURCES.md');
+  for (const cve of ['CVE-2026-161338', 'CVE-2026-161339']) assert.ok(sources.includes(cve), `SOURCES.md names upstream's fix for ${cve}`);
 
   const ms = Number(await phpOk(ctx, `<?php $db = new PDO("sqlite::memory:"); $db->exec("CREATE TABLE t (a, b)"); $start = hrtime(true);
 $db->beginTransaction(); $st = $db->prepare("INSERT INTO t VALUES (?, ?)"); for ($i = 0; $i < 5000; $i++) $st->execute([$i, "v$i"]); $db->commit();
