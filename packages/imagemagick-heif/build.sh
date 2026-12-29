@@ -220,8 +220,8 @@ homescoop_notice "libheif 1.23.7 (@ai-ecoverse/wasm-libheif); source and build: 
   "$TEXTS/libheif-1.23.7-COPYING" -
 homescoop_notice "libde265 1.1.3 (@ai-ecoverse/wasm-libheif); source and build: homescoop packages/libheif (recipe.yaml, build.sh, patches), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libheif" \
   "$TEXTS/libde265-1.1.3-COPYING" -
-homescoop_notice "dav1d 1.5.5 (@ai-ecoverse/wasm-libheif); source and build: homescoop packages/libheif (recipe.yaml, build.sh, patches), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libheif" \
-  "$TEXTS/dav1d-1.5.5-COPYING" -
+homescoop_notice "dav1d 1.6.0 (@ai-ecoverse/wasm-libheif); source and build: homescoop packages/libheif (recipe.yaml, build.sh, patches), https://github.com/ai-ecoverse/homescoop/tree/main/packages/libheif" \
+  "$TEXTS/dav1d-1.6.0-COPYING" -
 homescoop_notice_emscripten
 
 # kit_ldflags <kit> <flags>: write <kit>/ldflags.txt with every file the link
