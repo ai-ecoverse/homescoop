@@ -3,6 +3,7 @@
 #include <poll.h>
 #include <signal.h>
 #include <stdint.h>
+#include <string.h>
 #include <time.h>
 #include <wasi/api.h>
 
@@ -28,16 +29,34 @@ static int is_fifo(int fd)
 	return __slicc_fs_fd_mode_poll(fd, &mode) == 0 && (mode & 0170000) == 0010000;
 }
 
-static int is_socket(int fd)
+enum { ASKED = 1, CLOSED = 2, READS = 4, SOCKET = 8, REGULAR = 16 };
+
+static int ask(const struct pollfd *fds, nfds_t nfds, unsigned char *known, nfds_t i)
 {
+	for (nfds_t j = 0; !known[i] && j < nfds; j++)
+		if (fds[j].fd == fds[i].fd) known[i] = known[j];
+	if (known[i]) return known[i];
 	__wasi_fdstat_t st;
-	return __wasi_fd_fdstat_get(fd, &st) == 0 && (st.fs_filetype == __WASI_FILETYPE_SOCKET_STREAM || st.fs_filetype == __WASI_FILETYPE_SOCKET_DGRAM);
+	__wasi_errno_t err = __wasi_fd_fdstat_get(fds[i].fd, &st);
+	known[i] = ASKED;
+	if (err) return known[i] |= err == __WASI_ERRNO_BADF ? CLOSED : READS;
+	if (st.fs_rights_base & __WASI_RIGHTS_FD_READ) known[i] |= READS;
+	if (st.fs_filetype == __WASI_FILETYPE_SOCKET_STREAM || st.fs_filetype == __WASI_FILETYPE_SOCKET_DGRAM) known[i] |= SOCKET;
+	if (st.fs_filetype == __WASI_FILETYPE_REGULAR_FILE) known[i] |= REGULAR;
+	return known[i];
+}
+
+static int write_only(int known)
+{
+	return !(known & (READS | SOCKET | CLOSED));
 }
 
 static int poll_core(struct pollfd *fds, nfds_t nfds, int has_timeout, __wasi_timestamp_t timeout, const sigset_t *mask)
 {
 	__wasi_timestamp_t deadline = 0;
 	if (has_timeout && __builtin_add_overflow(now_ns(), timeout, &deadline)) deadline = UINT64_MAX;
+	unsigned char known[nfds + 1];
+	memset(known, 0, sizeof known);
 	int skip_watch = 0;
 	for (;;) {
 		__wasi_subscription_t subs[2 * nfds + 1];
@@ -49,14 +68,14 @@ static int poll_core(struct pollfd *fds, nfds_t nfds, int has_timeout, __wasi_ti
 			p->revents = 0;
 			if (p->fd < 0) continue;
 			if (!(p->events & (POLLRDNORM | POLLWRNORM))) {
-				__wasi_fdstat_t st;
-				if (__wasi_fd_fdstat_get(p->fd, &st) == __WASI_ERRNO_BADF) {
+				int k = ask(fds, nfds, known, i);
+				if (k & CLOSED) {
 					p->revents = POLLNVAL;
 					nval++;
 					continue;
 				}
 				if (skip_watch) continue;
-				if (st.fs_rights_base & __WASI_RIGHTS_FD_READ)
+				if (k & READS)
 					subs[ns++] = (__wasi_subscription_t){ .userdata = (uintptr_t)p | WATCH, .u.tag = __WASI_EVENTTYPE_FD_READ, .u.u.fd_read.file_descriptor = p->fd };
 				else
 					subs[ns++] = (__wasi_subscription_t){ .userdata = (uintptr_t)p | WATCH, .u.tag = __WASI_EVENTTYPE_FD_WRITE, .u.u.fd_write.file_descriptor = p->fd };
@@ -66,12 +85,10 @@ static int poll_core(struct pollfd *fds, nfds_t nfds, int has_timeout, __wasi_ti
 				/* -36 (homescoop#975): a descriptor not open for reading (a pipe's
 				 * write end) has no read events on Linux, so POLLIN asks nothing
 				 * there; a hangup on it would hide POLLOUT. Sockets keep it. */
-				__wasi_fdstat_t st;
-				int write_only = __wasi_fd_fdstat_get(p->fd, &st) == 0 && !(st.fs_rights_base & __WASI_RIGHTS_FD_READ)
-					&& st.fs_filetype != __WASI_FILETYPE_SOCKET_STREAM && st.fs_filetype != __WASI_FILETYPE_SOCKET_DGRAM;
-				if (!write_only)
+				int k = ask(fds, nfds, known, i);
+				if (!write_only(k))
 					subs[ns++] = (__wasi_subscription_t){ .userdata = (uintptr_t)p, .u.tag = __WASI_EVENTTYPE_FD_READ, .u.u.fd_read.file_descriptor = p->fd };
-				else if (st.fs_filetype == __WASI_FILETYPE_REGULAR_FILE) {
+				else if (k & REGULAR) {
 					/* -40 (homescoop#1119): a regular file is always ready on
 					 * Linux, whatever its open mode. */
 					p->revents |= POLLRDNORM;
@@ -110,7 +127,7 @@ static int poll_core(struct pollfd *fds, nfds_t nfds, int has_timeout, __wasi_ti
 			int gone = e->error == __WASI_ERRNO_PIPE || (!e->error && (e->fd_readwrite.flags & __WASI_EVENTRWFLAGS_FD_READWRITE_HANGUP));
 			if (e->error == __WASI_ERRNO_BADF) p->revents |= POLLNVAL;
 			else if (gone && e->type == __WASI_EVENTTYPE_FD_WRITE && watch) p->revents |= POLLERR;
-			else if (gone && e->type == __WASI_EVENTTYPE_FD_WRITE && !is_socket(p->fd)) {
+			else if (gone && e->type == __WASI_EVENTTYPE_FD_WRITE && !(ask(fds, nfds, known, p - fds) & SOCKET)) {
 				/* -34 (homescoop#629): a pipe or FIFO write end whose readers are
 				 * gone is writable and in error, as Linux's pipe_poll says: POLLOUT|POLLERR
 				 * (the write then fails with EPIPE). POLLHUP is the read end's. */
@@ -139,7 +156,7 @@ static int poll_core(struct pollfd *fds, nfds_t nfds, int has_timeout, __wasi_ti
 		}
 		int r = 0;
 		for (nfds_t i = 0; i < nfds; i++) {
-			if ((fds[i].revents & POLLHUP) && !is_socket(fds[i].fd)) fds[i].revents &= ~POLLWRNORM;
+			if ((fds[i].revents & POLLHUP) && !(ask(fds, nfds, known, i) & SOCKET)) fds[i].revents &= ~POLLWRNORM;
 			if (fds[i].revents) r++;
 		}
 		if (r) return r;
