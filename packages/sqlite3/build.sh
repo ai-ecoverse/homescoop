@@ -17,6 +17,8 @@ if [[ -n "${FORCE:-}" ]]; then rm -rf "$SRC" "$OUT"; fi
 homescoop_extract "$TB" "$SRC"
 homescoop_apply_patches "$SRC"
 test -f "$SRC/sqlite3.c" && test -f "$SRC/shell.c"
+[[ "$(grep -c 'bInFlush = 1;' "$SRC/sqlite3.c")" == 2 && "$(grep -c 'ePlan==FTS5_PLAN_MATCH || pCsr->ePlan==FTS5_PLAN_SOURCE)$' "$SRC/sqlite3.c")" == 2 ]] \
+  || { echo "homescoop sqlite3: sqlite3.c does not have upstream's FTS5 fixes" >&2; exit 1; }
 
 SLICC_A="$WORK/libslicc-cli.a"
 homescoop_slicc_archive "$SLICC_A" cli
@@ -61,4 +63,8 @@ node "$ROOT/scripts/gate.mjs" stack-first -- node "$ROOT/scripts/stack-first.mjs
 homescoop_stage_license "$SRC"/COPYING "$SRC"/LICENSE
 homescoop_notices_begin "The wasm modules in bin/ statically link the following."
 homescoop_notice_emscripten
+{
+  printf '\n## Modifications to SQLite %s\n\n' "$VERSION"
+  for p in "$HOMESCOOP_PKG"/*.patch; do sed '/^--- a\//,$d' "$p"; done
+} >>"$HOMESCOOP_NOTICES"
 echo "== sqlite3: staged → $HOMESCOOP_PKG/package ($VER)"
