@@ -206,6 +206,7 @@ volatile int __eintr_valid_flag;
 #ifdef __wasilibc_unmodified_upstream
 #else
 _Thread_local unsigned __slicc_signals_run;
+extern _Thread_local unsigned __slicc_signals_interrupting;
 
 /* homescoop -35 (slicc-kernel#975): while a handler runs, the thread blocks
  * its sa_mask and, unless SA_NODEFER, the signal itself, as POSIX says;
@@ -246,6 +247,7 @@ void __wasm_signal(int sig) {
 	}
 	if (ksa.handler != 0) {
 		sigset_t old_mask;
+		if (!(ksa.flags & SA_RESTART)) __slicc_signals_interrupting++;
 		/* homescoop: SA_RESETHAND resets to SIG_DFL on entry (POSIX). */
 		if (ksa.flags & SA_RESETHAND) {
 			LOCK(__eintr_handler_lock);
