@@ -1,7 +1,7 @@
 const DIR = '/root/config';
 
 export default async function config(ctx) {
-  const { assert, hostUser, published, run, writeFile } = ctx;
+  const { assert, hostUser, published, run, sshdPort, writeFile } = ctx;
   const old = await published('ssh');
   const sh = (script) => run(['bash', '-c', `cd ${DIR} && ${script}`]);
   const wiped = await run(['bash', '-c', `rm -rf ${DIR} && mkdir -p -m 700 ${DIR}/conf.d`]);
@@ -13,7 +13,7 @@ export default async function config(ctx) {
     for (const ssh of [old, 'ssh']) {
       const interval = `interval() { local key value; while read -r key value; do [[ $key != serveraliveinterval ]] || echo "$key $value"; done < <(${ssh} -F ${DIR}/config -G "$1"); }`;
       const r = await sh(`rm -f known cm-*; ${interval}; ${script(`${ssh} -F ${DIR}/config`)}`);
-      const clean = (s) => s.replace(/\r/g, '').replace(/^Warning: Permanently added .*\n/gm, '').replace(/\/tmp\/published\/[^/]+\//g, '').replace(/(cm-[0-9a-f]+)\.\w{16}/g, '$1.X').replace(/cm-[0-9a-f]{40}/g, 'cm-HASH').replace(/pid \d+/g, 'pid N');
+      const clean = (s) => s.replace(/\r/g, '').replace(/^Warning: Permanently added .*\n/gm, '').replace(/\/tmp\/published\/[^/]+\//g, '').replace(/(cm-[0-9a-f]+)\.\w{16}/g, '$1.X').replace(/cm-[0-9a-f]{40}/g, 'cm-HASH').replace(/pid=\d+/g, 'pid=N');
       results.push({ status: r.status, stdout: clean(r.stdout), stderr: clean(r.stderr) });
     }
     console.log(`config: ${what}: ${JSON.stringify(results[1])}${JSON.stringify(results[0]) === JSON.stringify(results[1]) ? '' : `; the published ssh: ${JSON.stringify(results[0])}`}`);
@@ -40,6 +40,14 @@ export default async function config(ctx) {
   await same('LocalCommand', ['Host a', ...common, '  PermitLocalCommand yes', '  LocalCommand echo local'], (ssh) => `${ssh} a echo in`, { status: 255, stdout: '', stderr: /fork failed: Function not implemented/ });
   await same('ControlMaster auto with a ControlPath and ControlPersist no', ['Host a', ...common, '  ControlMaster auto', `  ControlPath ${DIR}/cm-%C`], (ssh) => `${ssh} a echo in; echo "rc=$?"; ${ssh} -O check a; echo "rc=$?"`, { status: 0 });
   await same('ControlPersist', ['Host a', ...common, '  ControlMaster auto', `  ControlPath ${DIR}/cm-%C`, '  ControlPersist 5'], (ssh) => `${ssh} a echo in; echo "rc=$?"`, { status: 0 });
+  await same('ControlMaster with a ControlPath on tmpfs', ['Host a', ...common, '  ControlPath /dev/shm/cm'], (ssh) => [
+    `{ ${ssh} -M -N a 2> master.err & p=$!; }; for i in $(seq 1 100); do [ -e /dev/shm/cm ] && break; sleep 0.1; done`,
+    `${ssh} -O check a; echo "check=$?"`,
+    `${ssh} -O forward -L 2023:127.0.0.1:${sshdPort} a; echo "forward=$?"`,
+    `${ssh} -S none -p 2023 -o HostName=127.0.0.1 a echo through`,
+    `${ssh} a echo in; echo "session=$?"`,
+    `${ssh} -O exit a; wait $p; echo "master=$?"; ls /dev/shm`,
+  ].join('\n'), { status: 0, stdout: 'check=0\nforward=0\nthrough\nsession=255\nmaster=255\n', stderr: /Master running \(pid=N\)[\s\S]*mm_send_fd: file descriptor passing not supported[\s\S]*Exit request sent/ });
   await same('ControlPath without a master', ['Host a', ...common, `  ControlPath ${DIR}/cm-%C`], (ssh) => `${ssh} a echo in`, { status: 0, stdout: 'in\n' });
 
   const [before, now] = await both('KnownHostsCommand', ['Host a', ...common, '  KnownHostsCommand /bin/true'], (ssh) => `${ssh} a echo in`);
