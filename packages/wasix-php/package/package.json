@@ -36,7 +36,7 @@
   "homescoop": {
     "recipe": "wasix-php",
     "upstream": "8.5.14",
-    "sysroot": "@ai-ecoverse/wasix-sysroot@2025.9.30-50",
+    "sysroot": "@ai-ecoverse/wasix-sysroot@2025.9.30-53",
     "zlib": "@ai-ecoverse/wasix-zlib@1.4.0-1",
     "openssl": "@ai-ecoverse/wasix-openssl@3.5.10-1",
     "libxml2": "2.15.4",

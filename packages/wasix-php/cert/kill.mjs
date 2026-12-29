@@ -91,6 +91,11 @@ export default async function (ctx) {
   const own = (await phpOk(ctx, OWN)).trimEnd().split('\n');
   assert.deepEqual(own, WANT, `posix_kill and pcntl_waitpid: ${own.join('; ')}`);
 
+  const groups = await phpOk(ctx, `<?php $g = posix_getpgrp(); $p = pcntl_fork(); if (!$p) { sleep(60); exit; }
+echo $g > 0 ? "own" : "own $g", " ", var_export(posix_getpgid(0) === $g && posix_getpgid(posix_getpid()) === $g, true), " ", var_export(posix_getpgid($p) === $g, true), "\\n";
+posix_kill($p, 9); pcntl_waitpid($p, $s); echo var_export(posix_getpgid($p), true), " ", posix_strerror(posix_get_last_error()), "\\n";`);
+  assert.equal(groups, 'own true true\nfalse No such process\n', 'posix_getpgrp and posix_getpgid: PHP, its child, and the child after it ended');
+
   await addUser({ name: 'cone' });
   const started = await run(['bash', '-c', 'sleep 300 >/dev/null 2>&1 & echo $!'], { cwd: '/tmp' });
   const pid = Number(started.stdout.trim());
