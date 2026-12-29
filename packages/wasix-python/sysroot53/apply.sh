@@ -13,7 +13,7 @@ one() {
     -matomics -mbulk-memory -mmutable-globals -pthread -fno-trapping-math -ftls-model=local-exec -O2 -Wno-parentheses \
     -I"$M/src/include" -I"$M/src/internal" -I"$M/arch/wasm32" -I"$M/arch/generic" -I"$S/libc/libc-top-half/headers/private" \
     -fPIC -fvisibility=default -c "$1" -o "$S/$2.o"
-  "$L/llvm-ar" t "$LIB" | grep -qx "$2.o"
+  grep -qx "$2.o" <<<"$("$L/llvm-ar" t "$LIB")"
   "$L/llvm-ar" r "$LIB" "$S/$2.o"
 }
 one "$S/patches/sigaction.c" sigaction
