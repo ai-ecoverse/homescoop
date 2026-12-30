@@ -63,4 +63,6 @@ about:
     0.17.1-3: LLVM's threads sleep through wasix_32v1.futex_wait instead of
     memory.atomic.wait32 (scripts/wasi-futex-wait.c): in Safari and the Mac
     app, long builds with many threads could use up the page's memory
-    (slicc-kernel#3146). Zig's own code has no threads.
+    (slicc-kernel#3146). Zig's own code has no threads. lib/prebuilt is built
+    with -j1: symbol names in Zig's runtimes contain the number of the
+    compiler thread that made them, so two builds could differ.

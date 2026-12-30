@@ -154,7 +154,7 @@ cp -a "$ZSRC/lib" "$PRE/lib"
 printf 'int main(void) { return 0; }\n' > "$PRE/src/m.c"
 printf '#include <string>\nint main() { std::string s("x"); return (int)s.size() - 1; }\n' > "$PRE/src/m.cpp"
 ( cd "$PRE/src"
-  common=(-target wasm32-wasi --zig-lib-dir "$PRE/lib" --global-cache-dir "$PRE/gc")
+  common=(-target wasm32-wasi -j1 --zig-lib-dir "$PRE/lib" --global-cache-dir "$PRE/gc")
   zig build-exe m.c -lc "${common[@]}" --name mc
   zig build-exe m.c -lc -mexec-model=reactor -fno-entry "${common[@]}" --name mr
   zig build-exe m.cpp -lc -lc++ "${common[@]}" --name mx 2> "$PRE/cxx.log" )

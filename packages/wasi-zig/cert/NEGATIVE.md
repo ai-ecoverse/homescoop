@@ -170,3 +170,4 @@ A rebuild with 0031, which changes only `lib/std`. `cert/options.mjs` runs as ro
 - **Older kernels** have the import too. If the kernel refuses a sleep, the hook tries up to ten times and then uses the old instruction.
 - **Negative:** 0.17.1-2 fails `cert/sleep.mjs` at the missing import.
 - **Not measured:** zig itself in WebKit. Cargo with the same change finished all builds in 6 of 6 pages, and in 0 of 6 without it.
+- **The build is reproducible again.** CI's first two builds of this version differed in `libcompiler_rt.a`, `libubsan_rt.a` and `libzigc.a`, and only in names like `__anon_268439784`. The number contains the compiler thread that did the work, which is chance with several threads. `-j1` for that step makes it the same every time.
