@@ -74,6 +74,41 @@
    uv_once(&posix_spawn_init_once, uv__spawn_init_posix_spawn);
  
    /* Calling posix_spawn is considerably faster, if it supports the given
+--- a/Utilities/cmlibuv/src/unix/signal.c
++++ b/Utilities/cmlibuv/src/unix/signal.c
+@@ -183,11 +183,22 @@
+   uv__signal_msg_t msg;
+   uv_signal_t* handle;
+   int saved_errno;
++#if defined(__EMSCRIPTEN__)
++  sigset_t all_signals;
++  sigset_t saved_sigmask;
++#endif
+ 
+   saved_errno = errno;
++#if defined(__EMSCRIPTEN__)
++  sigfillset(&all_signals);
++  pthread_sigmask(SIG_SETMASK, &all_signals, &saved_sigmask);
++#endif
+   memset(&msg, 0, sizeof msg);
+ 
+   if (uv__signal_lock()) {
++#if defined(__EMSCRIPTEN__)
++    pthread_sigmask(SIG_SETMASK, &saved_sigmask, NULL);
++#endif
+     errno = saved_errno;
+     return;
+   }
+@@ -216,6 +227,9 @@
+   }
+ 
+   uv__signal_unlock();
++#if defined(__EMSCRIPTEN__)
++  pthread_sigmask(SIG_SETMASK, &saved_sigmask, NULL);
++#endif
+   errno = saved_errno;
+ }
+ 
 --- a/Utilities/cmlibuv/src/unix/thread.c
 +++ b/Utilities/cmlibuv/src/unix/thread.c
 @@ -898,7 +898,7 @@

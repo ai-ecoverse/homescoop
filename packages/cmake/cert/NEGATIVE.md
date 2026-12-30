@@ -118,4 +118,4 @@ The `cert` job runs three specs on older releases (`negatives` in `meta.json`):
 
 ## 4.5.2-3: execute_process with several commands (2026-12-30)
 
-`execute_process` with several commands passes everything on between them. `libuv-emscripten.patch` now prepares a command's standard descriptors as libuv does on other platforms. The published 4.5.2-2 fails `cert/chains.mjs`, and the `cert` job runs that itself. Native cmake passes it.
+`execute_process` with several commands passes everything on between them. `libuv-emscripten.patch` now prepares a command's standard descriptors as libuv does on other platforms. libuv's signal handler also blocks further signals while it runs, because Emscripten doesn't do that for it. So cmake also finishes when several commands end together. The published 4.5.2-2 fails `cert/chains.mjs`, and the `cert` job runs that itself. Native cmake passes it.
