@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import abstractSocket from '../cert/abstract-socket.mjs';
 import lateSignals from '../cert/late-signals.mjs';
 import processGroup from '../cert/process-group.mjs';
+import shutdown from '../cert/shutdown.mjs';
 
 const home = mkdtempSync(join(tmpdir(), 'perl-native-'));
 const run = async ([command, ...args], { env = {} } = {}) => {
@@ -14,7 +15,7 @@ const run = async ([command, ...args], { env = {} } = {}) => {
 };
 try {
   console.log((await run(['perl', '-e', 'print "native perl $^V on $^O"'])).stdout);
-  for (const spec of [processGroup, ...(process.platform === 'linux' ? [abstractSocket] : []), lateSignals]) await spec({ assert, run, native: true });
+  for (const spec of [processGroup, shutdown, ...(process.platform === 'linux' ? [abstractSocket] : []), lateSignals]) await spec({ assert, run, native: true });
 } finally {
   rmSync(home, { recursive: true, force: true });
 }

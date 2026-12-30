@@ -16,8 +16,8 @@ PREFIX_INSTALL="$STAGE"
 ZLIB_PREFIX="$WORK/wasix-zlib"
 CPAN_SOURCES=(module_load file_path libnet cpan_meta_yaml podlators cpan json_pp text_balanced)
 
-export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-54
-export HOMESCOOP_WASIX_SYSROOT_SHA=c3aa8c97f88e22c9c2de6dd222bfeeea94c40a5ef7461a8dee5801c42143e719
+export HOMESCOOP_WASIX_SYSROOT_VERSION=2025.9.30-56
+export HOMESCOOP_WASIX_SYSROOT_SHA=b38b835c483e58c024411822947d318878f2f97b37f2f2340850b0d5fe0ec846
 eval "$(bash "$HOMESCOOP_ROOT/scripts/install-wasixcc.sh" "$WORK/wasixcc-$HOMESCOOP_WASIX_SYSROOT_VERSION")"
 test "$(node -p "require(process.argv[1]).version" "$WASIXCC_SYSROOT_PREFIX/package.json")" = "$HOMESCOOP_WASIX_SYSROOT_VERSION"
 WASM_OPT="${WASM_OPT:-${WASIXCC_BINARYEN_LOCATION:-$HOME/.wasixcc/binaryen}/bin/wasm-opt}"
