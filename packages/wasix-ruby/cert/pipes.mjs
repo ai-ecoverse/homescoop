@@ -29,5 +29,5 @@ export default async function ({ run, assert }) {
     if (r.status !== 0 || r.stdout !== want || r.stderr !== '') wrong.push(`${name}: rc=${r.status} ${JSON.stringify(r.stdout.slice(0, 200))} ${r.stderr.slice(0, 200)}`);
   }
   console.log(`pipes: ${Object.keys(ROWS).length - wrong.length} of ${Object.keys(ROWS).length} rows right\n${wrong.join('\n')}`);
-  assert.deepEqual(wrong, [], 'pipes to and from child programs');
+  assert.deepEqual(wrong, [], `pipes to and from child programs:\n${wrong.join('\n')}`);
 }

@@ -12,6 +12,7 @@
   ],
   "ci": ["bash packages/wasix-ruby/cert/spawn-baseline.sh", "bash packages/wasix-ruby/cert/openssl-baseline.sh"],
   "checklist": [
+    "cert/pipes.mjs (3.4.13-6, homescoop#3405): 3 MB through backticks (with and without a shell), IO.popen, Open3.capture2e, capture3 (stdout and stderr at once, and as stdin_data) and spawn with out:, err:, [:out, :err] and [:child, :out]; a short stdin_data; a child that reads before its parent writes, with IO.popen r+ and w and spawn in:; a pipe that becomes stdin by way of another descriptor; inherited stdin and stdout that are non-blocking; system with this process's own pipe. The ends that Ruby keeps stay as they were. test/native.mjs runs it on a native Ruby",
     "cert/shutdown.mjs (3.4.13-5, wasix-sysroot 2025.9.30-56): shutdown with 0, 1 and 2, with symbols, strings and the constants, for Unix and TCP sockets: the peer reads the data and then the end, a write is Errno::EPIPE, a reply still arrives; 3 and -1 are ArgumentError; a client that stops writing gets the reply; close_write and close_read of an IO made from the socket's descriptor reach the peer. test/native.mjs runs the same rows with the host's ruby",
     "cert/process-group.mjs (3.4.13-5, wasix-sysroot 2025.9.30-56): Process.getpgrp and Process.getpgid for this process, a child, a child in its own group, an ended and a missing one (Errno::ESRCH); trap refuses KILL and STOP with Errno::EINVAL and takes USR1. test/native.mjs runs the same rows with the host's ruby",
     "cert/kill.mjs (3.4.13-4, homescoop#3255, wasix-sysroot 2025.9.30-50): Process.kill raises Errno::ESRCH for a missing process or group and Errno::EPERM for another user's process (which lives on); Process.wait2(-1, WNOHANG) is nil while a child runs, Errno::ECHILD without one, and a loop collects three finished children with their exit codes. A child that has ended but hasn't been waited for takes a signal on slicc-kernel 1.224.1 or later (slicc-kernel#2942), as on Linux, also from a thread and for an IO.popen; on older kernels, the cert kernel 1.195.29 included, it is Errno::ESRCH",
@@ -64,8 +65,8 @@
     "patches/openssl-cipher-update.patch": "a memory fix of the openssl gem 4.1.0 (ruby/openssl#1140) in the bundled 3.3.3, to drop when Ruby's openssl has it: cert/library-fixes.mjs",
     "patches/bundler-checksum-ghsa-f5cg-m332-p2w3.patch": "the fix for GHSA-f5cg-m332-p2w3 in the bundled Bundler 2.6.9, to drop when Ruby's Bundler has it: cert/library-fixes.mjs",
     "patches/json-cve-2026-54696.patch": "the fix for CVE-2026-54696 in the bundled json 2.9.1, to drop when Ruby's json is 2.19.9 or newer: cert/json-io.mjs",
-    "patches/process-posix-spawn-wasi.patch": "Process.spawn, system and backticks through posix_spawn (never fork): spawn-attributes.mjs (new, existing and inherited process groups), checklist.mjs (backticks, system, Process.spawn + wait, fork raises NotImplementedError), launcher.mjs (system(Gem.ruby), gem executables from ruby), signals.mjs (trap CHLD reaps spawned children)",
-    "patches/io-posix-spawn-wasi.patch": "IO.popen through posix_spawn: checklist.mjs's IO.popen case",
+    "patches/process-posix-spawn-wasi.patch": "Process.spawn, system and backticks through posix_spawn (never fork): spawn-attributes.mjs (new, existing and inherited process groups), checklist.mjs (backticks, system, Process.spawn + wait, fork raises NotImplementedError), launcher.mjs (system(Gem.ruby), gem executables from ruby), signals.mjs (trap CHLD reaps spawned children), pipes.mjs (a child's stdin, stdout and stderr are blocking)",
+    "patches/io-posix-spawn-wasi.patch": "IO.popen through posix_spawn: checklist.mjs's IO.popen case, pipes.mjs",
     "patches/internal-process-posix-spawn-wasi.patch": "the posix_spawn declarations process.c and io.c share: every spawn case above (checklist.mjs, launcher.mjs, signals.mjs)",
     "patches/wasm-thread-asyncify-tls.patch": "a pthread runs its Ruby block inside rb_wasm_rt_start, with per-thread Asyncify state: checklist.mjs (Thread value, Queue), threads.mjs (every case), net.mjs (the writer thread)",
     "patches/io-wait-poll-wasi.patch": "IO#wait_readable / IO#wait through poll (WASIX select fails for a non-empty fd_set): net.mjs (IO#wait_readable / IO#wait on a pipe with data, a timeout and a writer thread), threads.mjs (a woken wait still gets late data)",
@@ -88,11 +89,19 @@
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.227.33",
       "why": "a recent slicc-kernel; the cert kernel, 1.195.29, is the package's floor",
-      "specs": ["shutdown.mjs", "process-group.mjs", "kill.mjs", "signals.mjs", "threads.mjs", "net.mjs"],
+      "specs": ["shutdown.mjs", "process-group.mjs", "kill.mjs", "signals.mjs", "threads.mjs", "net.mjs", "pipes.mjs"],
       "users": "enforce"
     }
   ],
   "negatives": [
+    {
+      "version": "3.4.13-5",
+      "specs": [
+        "pipes.mjs"
+      ],
+      "expect": "backticks, 3 MB: rc=0",
+      "why": "3.4.13-5 passes Ruby's non-blocking pipes to child programs (homescoop#3405)"
+    },
     {
       "version": "3.4.13-4",
       "specs": [
