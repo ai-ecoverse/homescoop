@@ -25,11 +25,11 @@ const terminal = (name, opened = name) => [
   ...more(name),
   ['/dev/tty', opened, 'ENOTTY'],
   ...REST,
-  ...(unnamed ? [] : SIZES.map(([size, now, published]) => [size, now ?? name, published])),
+  ...(unnamed ? [] : [['opened by its name', name, 'ENOTTY'], ...SIZES.map(([size, now, published]) => [size, now ?? name, published])]),
 ];
 const NONE = [
   ...[...standard('ENOTTY', () => ''), ...more('ENOTTY'), ['/dev/tty', 'EBADF'], ...REST].map(([row, now]) => [row, now, '']),
-  ...(baseline ? SIZES.map(([size]) => [size, 'no end']) : []),
+  ...(baseline ? [['opened by its name', ''], ...SIZES.map(([size]) => [size, 'no end'])] : []),
 ];
 const lines = (rows) => [...rows.map(([row, now, published = now]) => `${row}: ${baseline ? published : now}`), 'r57 done'];
 const split = (text) => text.trimEnd().split('\n');

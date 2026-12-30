@@ -48,6 +48,7 @@ int main(int argc, char **argv) {
   row("-1", -1);
   char name[64] = "";
   if (!ttyname_r(0, name, sizeof name)) {
+    row("opened by its name", open(name, O_RDWR | O_NOCTTY));
     size_t length = strlen(name);
     fits("exact size", length + 1);
     fits("one byte less", length);
