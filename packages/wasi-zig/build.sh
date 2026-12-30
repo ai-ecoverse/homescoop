@@ -142,6 +142,7 @@ zig build-obj "$ZSRC/lib/compiler_rt.zig" -target wasm32-wasi -mcpu generic+atom
 # single-threaded and allocates with std.heap.wasm_allocator (BrkAllocator),
 # whose blocks come from memory it grew itself, so it needs no refresh.
 "$SDK/bin/clang" "${TARGET_FLAGS[@]}" -O2 -c "$ROOT/scripts/wasm-refresh-malloc.c" -o "$OBJ/wasm-refresh-malloc.o"
+"$SDK/bin/clang" "${TARGET_FLAGS[@]}" -O2 -Wall -Werror -c "$ROOT/scripts/wasi-futex-wait.c" -o "$OBJ/wasi-futex-wait.o"
 REFRESH_WRAP=-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=posix_memalign,--wrap=memalign
 : "${WASM_INITIAL_MEMORY:?recipe.yaml wasm.initial-memory}"
 
@@ -153,7 +154,7 @@ cp -a "$ZSRC/lib" "$PRE/lib"
 printf 'int main(void) { return 0; }\n' > "$PRE/src/m.c"
 printf '#include <string>\nint main() { std::string s("x"); return (int)s.size() - 1; }\n' > "$PRE/src/m.cpp"
 ( cd "$PRE/src"
-  common=(-target wasm32-wasi --zig-lib-dir "$PRE/lib" --global-cache-dir "$PRE/gc")
+  common=(-target wasm32-wasi -j1 --zig-lib-dir "$PRE/lib" --global-cache-dir "$PRE/gc")
   zig build-exe m.c -lc "${common[@]}" --name mc
   zig build-exe m.c -lc -mexec-model=reactor -fno-entry "${common[@]}" --name mr
   zig build-exe m.cpp -lc -lc++ "${common[@]}" --name mx 2> "$PRE/cxx.log" )
@@ -172,7 +173,7 @@ echo "== wasi-zig (LLVM): prebuilt maker, as zig compiles it on first use (0032)
 test "$(find "$PRE/maker/o" -name maker.wasm | wc -l | tr -d ' ')" = 1 || { strings "$PRE/maker.out" | tail -20 >&2; echo "homescoop: no maker.wasm" >&2; exit 1; }
 
 echo "== wasi-zig (LLVM): link zig.wasm (wasi-sdk, threads, imported shared memory)"
-"$SDK/bin/clang++" "${TARGET_FLAGS[@]}" -O2 "$OBJ/zig-main.o" "$OBJ/llvm-shims.o" "$OBJ/wasm-refresh-malloc.o" \
+"$SDK/bin/clang++" "${TARGET_FLAGS[@]}" -O2 "$OBJ/zig-main.o" "$OBJ/llvm-shims.o" "$OBJ/wasm-refresh-malloc.o" "$OBJ/wasi-futex-wait.o" \
   "$OBJ/cmake/zigcpp/libzigcpp.a" "$LLVM_PREFIX"/lib/*.a "$OBJ/libzigrt.a" \
   -ldl -lwasi-emulated-mman -Wl,--import-memory,--export-memory "$REFRESH_WRAP" \
   -Wl,--initial-memory=$WASM_INITIAL_MEMORY -Wl,--max-memory=4294967296 -Wl,-z,stack-size=48234496 -o "$OBJ/out/zig.wasm"
@@ -183,7 +184,7 @@ const m = new WebAssembly.Module(require('fs').readFileSync(process.argv[2]));
 const bad = WebAssembly.Module.imports(m).filter((i) =>
   !(i.module === 'wasi_snapshot_preview1' ||
     (i.module === 'wasi' && i.name === 'thread-spawn') ||
-    (i.module === 'wasix_32v1' && ['proc_spawn3', 'proc_join', 'proc_id', 'proc_signal', 'fd_pipe'].includes(i.name)) ||
+    (i.module === 'wasix_32v1' && ['proc_spawn3', 'proc_join', 'proc_id', 'proc_signal', 'fd_pipe', 'futex_wait'].includes(i.name)) ||
     (i.module === 'env' && i.name === 'memory' && i.kind === 'memory')));
 if (bad.length) { console.error('unexpected imports', bad); process.exit(1); }
 const ex = WebAssembly.Module.exports(m).map((e) => e.name);
@@ -237,6 +238,7 @@ homescoop_notice "wasi-libc (Zig's lib/libc/wasi, prebuilt in lib/prebuilt; MIT,
   "$L/libc/wasi/LICENSE" - "$L/libc/wasi/libc-top-half/musl/COPYRIGHT" - "$L/libc/wasi/libc-bottom-half/cloudlibc/LICENSE" -
 homescoop_notice "libc++, libc++abi and libunwind (Zig's lib/libcxx, lib/libcxxabi, lib/libunwind; Apache-2.0 WITH LLVM-exception)" \
   "$L/libcxx/LICENSE.TXT" -
+homescoop_notice "homescoop: sleeping through the kernel (scripts/wasi-futex-wait.c, Apache-2.0; in zig.wasm)" "$HOMESCOOP_ROOT/LICENSE" -
 homescoop_assert_no_package_links "$PKG"
 du -sh "$PKG" "$PKG/bin/zig.wasm"
 shasum -a 256 "$PKG/bin/zig.wasm"
