@@ -41,6 +41,8 @@ fails. `io/console` is built, so `irb` and reline work.
 - **`socket.shutdown(1)` stops writing,** and `0` and `2` work as well. Before,
   `1` stopped reading, so the other side never saw the end of the data and
   waited. The names, such as `:WR` and `Socket::SHUT_WR`, worked before too.
+- **`close_write` and `close_read` of an `IO`** made from a socket's descriptor
+  (`IO.for_fd`) reach the other side. Before, they did nothing.
 - **`Process.getpgrp` and `Process.getpgid` return the real process group.**
   Before, they returned 0 or raised `Errno::EINVAL`.
 - **`trap("KILL")` and `trap("STOP")` raise `Errno::EINVAL`,** as on Linux.

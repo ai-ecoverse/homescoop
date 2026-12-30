@@ -213,6 +213,7 @@ apply_wasix_patch() {
   echo "== wasix-ruby: applied $patch"
 }
 apply_wasix_patch process-posix-spawn-wasi.patch "$SRC/process.c"
+apply_wasix_patch configure-shutdown-wasi.patch "$SRC/configure" WASIX_SHUTDOWN
 apply_wasix_patch io-posix-spawn-wasi.patch "$SRC/io.c"
 apply_wasix_patch internal-process-posix-spawn-wasi.patch "$SRC/internal/process.h"
 # Asyncify setjmp only rewinds inside rb_wasm_rt_start; wrap pthread start + TLS state.

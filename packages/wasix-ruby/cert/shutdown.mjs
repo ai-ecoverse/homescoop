@@ -18,6 +18,14 @@ PAIRS.each do |name, make|
   [2, :RDWR, nil].each { |how| a, b = make.(); puts "#{name}, #{how.inspect}: #{how ? a.shutdown(how) : a.shutdown} #{after a} #{after b}, write #{sent a}" }
   [3, -1].each { |how| a, b = make.(); r = begin; a.shutdown(how); rescue ArgumentError => e; e.class; end; puts "#{name}, #{how}: #{r}, write #{sent a} #{after b}" }
 end
+a, b = UNIXSocket.pair
+io = IO.for_fd(a.fileno, 'r+', autoclose: false)
+io.close_write
+puts "IO#close_write: #{after b}, back #{b.write('reply') && after(a)}"
+a, b = UNIXSocket.pair
+io = IO.for_fd(a.fileno, 'r+', autoclose: false)
+io.close_read
+puts "IO#close_read: #{after a}, write #{sent a} #{after b}"
 server = TCPServer.new('127.0.0.1', 0)
 worker = Thread.new { c = server.accept; c.write c.read.bytesize; c.close }
 client = TCPSocket.new('127.0.0.1', server.addr[1])
@@ -34,6 +42,8 @@ const WANT = [
     ...['2', ':RDWR', 'nil'].map((how) => `${name}, ${how}: 0 end end, write Errno::EPIPE`),
     ...['3', '-1'].map((how) => `${name}, ${how}: ArgumentError, write works more`),
   ]),
+  'IO#close_write: end, back reply',
+  'IO#close_read: end, write works more',
   'request and reply: 200000',
 ];
 
