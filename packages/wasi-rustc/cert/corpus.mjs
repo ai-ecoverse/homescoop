@@ -86,7 +86,7 @@ export default async function (ctx) {
 
   const v = await run(['rustc', '--version'], { cwd: R });
   assert.equal(v.status, 0, out(v));
-  assert.match(v.stdout, /^rustc 1\.100\.1(-dev)?\b/);
+  assert.match(v.stdout, /^rustc 1\.101\.0(-dev)?\b/);
   const vv = await run(['rustc', '-vV'], { cwd: R });
   assert.match(vv.stdout, /^host: wasm32-wasip1-threads$/m, out(vv));
   assert.match(vv.stdout, /^LLVM version: 22\.1\.8$/m, out(vv));
