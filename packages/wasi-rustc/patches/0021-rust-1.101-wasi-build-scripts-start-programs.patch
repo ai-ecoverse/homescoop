@@ -302,7 +302,7 @@ new file mode 100644
 +    op[0] = kind;
 +    op[4..8].copy_from_slice(&fd.to_le_bytes());
 +    op[8..12].copy_from_slice(&from.to_le_bytes());
-+    op[12..16].copy_from_slice(&(path.as_ptr() as u32).to_le_bytes());
++    op[12..16].copy_from_slice(&(path.as_ptr().expose_provenance() as u32).to_le_bytes());
 +    op[16..20].copy_from_slice(&(path.len() as u32).to_le_bytes());
 +    op
 +}
