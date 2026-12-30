@@ -47,8 +47,9 @@ about:
     bundled json 2.9.1 (patches/json-cve-2026-54696.patch), until Ruby's
     json is 2.19.9 or newer. 3.4.13-3 has debug 1.11.2 instead of Ruby's
     bundled 1.11.0, until Ruby bundles 1.11.2 or newer.
-    3.4.13-4 links wasix-sysroot 2025.9.30-50 (homescoop#3255) and has
+    3.4.13-4 has a kill that reports errors (homescoop#3255) and
     upstream's fixes for the bundled stringio, openssl and Bundler
-    (patches/), each until Ruby has them.
+    (patches/), each until Ruby has them. 3.4.13-5 links wasix-sysroot
+    2025.9.30-56.
     Fiber: prefer WASIX setjmp; asyncify without ignore-indirect if needed.
     See RESEARCH.md.

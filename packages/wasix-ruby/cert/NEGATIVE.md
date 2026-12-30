@@ -1,5 +1,12 @@
 # Negative proof (wasix-ruby)
 
+## 3.4.13-5: shutdown and process groups
+
+`cert/meta.json`'s `negatives` run two specs against the published 3.4.13-4 in CI:
+
+- **`cert/shutdown.mjs`:** `Socket::SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` are 1, 2 and 3, and `shutdown(1)` closes reading, so the peer's reply fails with `Errno::EPIPE`.
+- **`cert/process-group.mjs`:** `Process.getpgrp` is 0, `Process.getpgid` of a process is `Errno::EINVAL`, and `trap("KILL")` is accepted.
+
 ## 3.4.13-4: Process.kill (#3255), and the fixes for stringio, openssl and Bundler
 
 `cert/meta.json`'s `negatives` run two specs against the published 3.4.13-3 in CI:

@@ -2,7 +2,7 @@
 
 MRI Ruby for slicc WASIX. No epoll (poll fallback). See PRESTAGE.md.
 
-Built on wasix-sysroot 2025.9.30-50. **Requires slicc-kernel ≥ 1.195.29.**
+Built on wasix-sysroot 2025.9.30-56. **Requires slicc-kernel ≥ 1.195.29.**
 
 ## The interpreter path (3.4.11-12)
 
@@ -35,6 +35,17 @@ rejects an exception set with ENOSYS, so `IO.select` with a third array still
 fails. `io/console` is built, so `irb` and reline work.
 
 `TZ` works: POSIX rules (`EST5EDT,M3.2.0,M11.1.0`, from wasix-sysroot -18, homescoop#193) and zone names (`TZ=Europe/Berlin`) when `/usr/share/zoneinfo` has the zone files, which seven links to `@ai-ecoverse/tzdata`. `Time.now`, `Time#localtime` and `strftime('%Z')` follow it; with `TZ` unset ruby reads `/etc/localtime`, and with no zone files a zone name is UTC.
+
+## 3.4.13-5: shutdown and process groups
+
+- **`socket.shutdown(1)` stops writing,** and `0` and `2` work as well. Before,
+  `1` stopped reading, so the other side never saw the end of the data and
+  waited. The names, such as `:WR` and `Socket::SHUT_WR`, worked before too.
+- **`close_write` and `close_read` of an `IO`** made from a socket's descriptor
+  (`IO.for_fd`) reach the other side. Before, they did nothing.
+- **`Process.getpgrp` and `Process.getpgid` return the real process group.**
+  Before, they returned 0 or raised `Errno::EINVAL`.
+- **`trap("KILL")` and `trap("STOP")` raise `Errno::EINVAL`,** as on Linux.
 
 ## 3.4.13-4: errors from Process.kill, and library fixes
 
