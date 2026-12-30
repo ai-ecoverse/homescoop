@@ -19,8 +19,8 @@ index 5f40231..0dd0c0b 100644
  
 +/// `#[rustc_main] fn main() { proc_macro::bridge::process::serve(_DECLS) }`
 +fn mk_process_main(cx: &ExtCtxt<'_>, span: Span, proc_macro: Ident, bridge: Ident) -> Box<ast::Item> {
-+    let process = Ident::from_str_and_span("process", span);
-+    let serve = Ident::from_str_and_span("serve", span);
++    let process = Ident::new(sym::process, span);
++    let serve = Ident::new(sym::serve, span);
 +    let serve = cx.expr_path(cx.path(span, &[proc_macro, bridge, process, serve]));
 +    let decls = cx.expr_path(cx.path_ident(span, Ident::new(sym::_DECLS, span)));
 +    let body = cx.block(span, thin_vec![cx.stmt_expr(cx.expr_call(span, serve, thin_vec![decls]))]);
@@ -291,6 +291,25 @@ index 91c5bdb..6ad7ffa 100644
      if let CrateType::Cdylib | CrateType::Dylib | CrateType::ProcMacro = crate_type {
          if !sess.target.dynamic_linking {
              return true;
+diff --git a/compiler/rustc_span/src/symbol.rs b/compiler/rustc_span/src/symbol.rs
+--- a/compiler/rustc_span/src/symbol.rs
++++ b/compiler/rustc_span/src/symbol.rs
+@@ -1665,6 +1665,7 @@
+         proc_macro_mod,
+         proc_macro_non_items,
+         proc_macro_path_invoc,
++        process,
+         profiler_runtime,
+         ptr,
+         ptr_cast,
+@@ -1944,6 +1945,7 @@
+         self_in_typedefs,
+         self_struct_ctor,
+         semiopaque,
++        serve,
+         sgpr32,
+         sgpr64,
+         sgpr96,
 diff --git a/library/proc_macro/src/bridge/client.rs b/library/proc_macro/src/bridge/client.rs
 index 48e6245..cbd7f2a 100644
 --- a/library/proc_macro/src/bridge/client.rs
