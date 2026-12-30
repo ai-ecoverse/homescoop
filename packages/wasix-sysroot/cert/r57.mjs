@@ -42,7 +42,7 @@ function linux(assert) {
     execFileSync('python3', ['-c', 'import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(["sh", "-c", "tty > name && ./r57 said"])))'], options);
     const name = readFileSync(join(dir, 'name'), 'utf8').trim();
     assert.match(name, /^\/dev\/pts\/\d+$/);
-    assert.deepEqual(split(readFileSync(join(dir, 'said'), 'utf8')), lines(terminal(name, '/dev/tty')), 'on Linux');
+    assert.deepEqual(split(readFileSync(join(dir, 'said'), 'utf8')), lines(terminal(name, '/dev/tty').map(([row, now]) => [row, row === 'one byte less' ? 'ENODEV' : now])), 'on Linux');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -66,5 +66,5 @@ export default async function ({ assert, run, pty, kernel, variant, host, kernel
 
   const native = process.platform === 'linux' && variant === 'default' && host === 'sync' && !baseline && !unnamed;
   if (native) linux(assert);
-  console.log(`r57${baseline ? ' baseline' : ''} (${variant}, slicc-kernel ${kernelVersion}, ${host} host): ${unnamed ? 'ENODEV on a terminal' : 'on a terminal, in screen'} and without one${native ? '; Linux gives the same answers, apart from its name for /dev/tty' : ''}`);
+  console.log(`r57${baseline ? ' baseline' : ''} (${variant}, slicc-kernel ${kernelVersion}, ${host} host): ${unnamed ? 'ENODEV on a terminal' : 'on a terminal, in screen'} and without one${native ? '; Linux gives the same answers, apart from its name for /dev/tty and glibc\'s ENODEV for a buffer one byte too small' : ''}`);
 }
