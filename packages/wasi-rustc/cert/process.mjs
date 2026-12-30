@@ -87,11 +87,13 @@ export default async function (ctx) {
   await write(`${P}/p.rs`, PROGRAM);
   assert.equal((await run(['chown', '-R', `${pia.uid}:${pia.gid}`, P], { cwd: '/' })).status, 0);
   await sh('mkdir sub && echo x > ro && echo x > rw && chmod 444 ro && ln -s ro link');
-  const modules = async (file) => [...new Set(WebAssembly.Module.imports(await WebAssembly.compile(await readBytes(`${P}/${file}`))).map((i) => i.module))].sort();
+  const program = async (file) => WebAssembly.compile(await readBytes(`${P}/${file}`));
+  const modules = async (file) => [...new Set(WebAssembly.Module.imports(await program(file)).map((i) => i.module))].sort();
 
   const plain = await sh('rustc p.rs -o plain.wasm && ./plain.wasm');
   assert.equal(plain.stdout, PLAIN, 'a normal program: what upstream says');
   assert.deepEqual(await modules('plain.wasm'), ['wasi_snapshot_preview1'], 'a normal program imports only WASI');
+  assert.deepEqual(WebAssembly.Module.exports(await program('plain.wasm')).map((e) => e.name).sort(), ['__main_void', '_start', 'memory'], 'and exports what it did before');
 
   const linked = await sh('rustc p.rs -o linked.wasm -C link-arg="$(rustc --print sysroot)/lib/rustlib/wasm32-wasip1/lib/self-contained/slicc-process.o" && ./linked.wasm');
   assert.equal(linked.stdout, WANT, linked.stderr.slice(-2000));

@@ -585,16 +585,62 @@ diff --git a/library/std/src/sys/process/wasi_host.rs b/library/std/src/sys/proc
 new file mode 100644
 --- /dev/null
 +++ b/library/std/src/sys/process/wasi_host.rs
-@@ -0,0 +1,74 @@
+@@ -0,0 +1,72 @@
 +//! What WASI preview 1 lacks and slicc has: starting programs, pipes and
 +//! permission bits. These functions say "unsupported", or no bits at all.
 +//! A program that runs only in slicc, such as a build script, links
 +//! slicc-process.o, which has its own versions of them.
++//!
++//! They are weak and in assembly: rustc exports a `#[no_mangle]` function from
++//! every WebAssembly program, also from those that never call it.
 +
++use crate::arch::global_asm;
 +use crate::ffi::CStr;
 +use crate::io;
 +
 +const UNSUPPORTED: u32 = u32::MAX;
++
++macro_rules! weak {
++    ($name:literal, $params:literal, $answer:literal) => {
++        global_asm!(
++            concat!(".section .text.", $name, ",\"\",@"),
++            concat!(".weak ", $name),
++            concat!(".type ", $name, ",@function"),
++            concat!($name, ":"),
++            concat!(".functype ", $name, " (", $params, ") -> (i32)"),
++            concat!("i32.const ", $answer),
++            "end_function",
++        );
++    };
++}
++
++weak!("__slicc_path_mode", "i32, i32", 0);
++weak!("__slicc_fd_mode", "i32", 0);
++weak!("__slicc_fd_pipe", "i32, i32", -1);
++weak!("__slicc_proc_spawn", "i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32", -1);
++weak!("__slicc_proc_join", "i32, i32, i32", -1);
++weak!("__slicc_proc_kill", "i32", -1);
++
++unsafe extern "C" {
++    fn __slicc_path_mode(path: *const u8, follow: bool) -> u32;
++    fn __slicc_fd_mode(fd: i32) -> u32;
++    pub fn __slicc_fd_pipe(read: *mut u32, write: *mut u32) -> u32;
++    pub fn __slicc_proc_spawn(
++        name: *const u8,
++        name_len: usize,
++        argv: *const *const u8,
++        argc: usize,
++        envp: *const *const u8,
++        envc: usize,
++        ops: *const [u8; 56],
++        op_count: usize,
++        path: *const u8,
++        path_len: usize,
++        pid: *mut u32,
++    ) -> u32;
++    pub fn __slicc_proc_join(pid: u32, block: bool, status: *mut [u8; 6]) -> u32;
++    pub fn __slicc_proc_kill(pid: u32) -> u32;
++}
 +
 +pub fn check(errno: u32) -> io::Result<()> {
 +    match errno {
@@ -611,52 +657,4 @@ new file mode 100644
 +
 +pub fn add_fd_mode(fd: i32, mode: &mut u32) {
 +    *mode |= unsafe { __slicc_fd_mode(fd) } & 0o777;
-+}
-+
-+#[linkage = "weak"]
-+#[unsafe(no_mangle)]
-+pub unsafe extern "C" fn __slicc_path_mode(_path: *const u8, _follow: bool) -> u32 {
-+    0
-+}
-+
-+#[linkage = "weak"]
-+#[unsafe(no_mangle)]
-+pub unsafe extern "C" fn __slicc_fd_mode(_fd: i32) -> u32 {
-+    0
-+}
-+
-+#[linkage = "weak"]
-+#[unsafe(no_mangle)]
-+pub unsafe extern "C" fn __slicc_fd_pipe(_read: *mut u32, _write: *mut u32) -> u32 {
-+    UNSUPPORTED
-+}
-+
-+#[linkage = "weak"]
-+#[unsafe(no_mangle)]
-+pub unsafe extern "C" fn __slicc_proc_spawn(
-+    _name: *const u8,
-+    _name_len: usize,
-+    _argv: *const *const u8,
-+    _argc: usize,
-+    _envp: *const *const u8,
-+    _envc: usize,
-+    _ops: *const [u8; 56],
-+    _op_count: usize,
-+    _path: *const u8,
-+    _path_len: usize,
-+    _pid: *mut u32,
-+) -> u32 {
-+    UNSUPPORTED
-+}
-+
-+#[linkage = "weak"]
-+#[unsafe(no_mangle)]
-+pub unsafe extern "C" fn __slicc_proc_join(_pid: u32, _block: bool, _status: *mut [u8; 6]) -> u32 {
-+    UNSUPPORTED
-+}
-+
-+#[linkage = "weak"]
-+#[unsafe(no_mangle)]
-+pub unsafe extern "C" fn __slicc_proc_kill(_pid: u32) -> u32 {
-+    UNSUPPORTED
 +}
