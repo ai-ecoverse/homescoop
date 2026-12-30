@@ -1,5 +1,7 @@
 # homescoop
 
+![The SLICC ice cream puppet licks a scoop labelled curl, next to cones labelled bash and git, under a homescoop sign](hero-banner.jpg)
+
 Homebrew-shaped recipes that build command-line tools, languages and
 libraries as WebAssembly npm packages for [SLICC](https://github.com/ai-ecoverse/slicc#get-slicc-7).
 SLICC runs a whole Unix-like system in the browser on
