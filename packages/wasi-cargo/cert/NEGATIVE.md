@@ -110,4 +110,5 @@ This is a cert-only change, and the published 0.99.0-6 is certified as it is.
 - **Not for `cargo run` and `cargo test`:** `cargo build` and `cargo run` use the same program, so it would import functions that only slicc has.
 - **C code:** the `cc` crate starts plain `clang` for WASI, and wasm-clang's finds no headers that way. Its `cc` and `c++` do. cargo names them to build scripts, last of all, and only if nobody has named a compiler.
 - **How far it goes:** of 60 much-used crates whose build script or macro can start a program, 57 build with a trial version of this, and 29 with 0.102.0-1. ring and zstd-sys need wasm-clang. lz4-sys compiles with it but doesn't link: its own allocation functions are left out on WASI.
+- **The kernel floor** is now 1.195.29, which wasm-clang needs. It was 1.195.3.
 - **Negative:** 0.101.0-4 fails `cert/build-scripts.mjs` at the first build.

@@ -132,7 +132,7 @@
   ],
   "extra_kernels": [
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.195.3",
+      "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
       "why": "the engines floor: a build, users, and absolute and relative names",
       "specs": [
         "build.mjs",
