@@ -58,12 +58,20 @@
   },
   "negatives": [
     {
-      "version": "0.101.0-4",
+      "version": "0.102.0-1",
       "specs": [
         "build-scripts.mjs"
       ],
       "expect": "libc, num-traits and rustversion build",
       "why": "homescoop#3427: before 0.102.0-2 cargo doesn't link slicc-process.o into build scripts, so they can't start rustc"
+    },
+    {
+      "version": "0.102.0-1",
+      "specs": [
+        "c-crates.mjs"
+      ],
+      "expect": "SQLite, zstd and ring build with wasm-clang",
+      "why": "homescoop#3427: before 0.102.0-2 a build script can't start a C compiler"
     },
     {
       "version": "0.101.0-4",
