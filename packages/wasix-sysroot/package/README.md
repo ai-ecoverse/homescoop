@@ -41,6 +41,26 @@ Since 2025.9.30-18:
     `sleep` early with the seconds left.
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
+Since **2025.9.30-57**, `ttyname` and `ttyname_r` give the real name of the terminal, `/dev/tty1` or, in `screen`, `/dev/pts/0`, for every descriptor of it. Before, they answered `/dev/stdin`, `/dev/stdout` or `/dev/stderr`, and failed for every other descriptor. This needs slicc-kernel 1.229.5 or later; on an older one they fail with `ENODEV`. A prelinked command gets this when it is relinked against -57.
+
+Since **2025.9.30-56**, `shutdown` takes 0, 1 and 2 for reading, writing and both, as on Linux, and `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` have these values. Before, they were 1, 2 and 3, so `shutdown(fd, 1)` closed the wrong side and the other end waited. Libraries compiled before keep working in the same program. A program gets this when it is compiled again.
+
+Since **2025.9.30-55**, `sigaction` and `signal` fail with `EINVAL` when they set an action for `SIGKILL` or `SIGSTOP`, as on Linux; before, they returned success. `unistd.h` defines `_POSIX_SEMAPHORES`, so programs that ask for it at build time use semaphores.
+
+Since **2025.9.30-54**, `poll` and `ppoll` make fewer calls into the kernel, so programs that poll often, such as `ssh`, run faster. A prelinked command gets this when it is relinked against -54. Three answers changed, all to what Linux gives:
+
+- A signal whose handler runs just before `poll` waits ends it with `EINTR`.
+- `ppoll` returns a ready write-only file and leaves a signal that its mask unblocks pending.
+- `/dev/null`, opened only for writing, is readable.
+
+On slicc-kernel before 1.227.24, a write-only file that the program inherited is missed in a `poll` in which another descriptor is ready.
+
+Since **2025.9.30-53**, `sem_wait` and `sem_timedwait` fail with `EINTR` when a signal handler without `SA_RESTART` has run. Before, they went on waiting, so a program such as Python noticed Ctrl-C only when the wait was over. Mutexes, condition variables, read-write locks and `pthread_join` go on waiting after a signal, as on Linux. A timed wait whose deadline is exactly the present time now times out; before, it could wait forever. A prelinked command gets this when it is relinked against -53.
+
+Since **2025.9.30-52**, `raise()` signals the calling thread, and `pthread_kill()` to the first thread signals that thread, as on Linux. Before, both signalled the whole process, so another thread could run the handler. A handler now sees `SI_TKILL` in `si_code` instead of `SI_USER`. When the first thread blocks the signal, slicc-kernel 1.227.9 or later keeps it pending for that thread; older kernels still let another thread take it. A forked child draws its own random numbers. A prelinked command gets this when it is relinked against -52.
+
+Since **2025.9.30-51**, wasix-libc is v2026-10-02.1, which has `inet_addr` again. Unix sockets take abstract names (`sun_path` starts with NUL) on slicc-kernel 1.227.0 or later; older kernels answer `EINVAL` to `bind` and `ECONNREFUSED` to `connect`. `getpgid` works for other processes and fails with `ESRCH` for one that doesn't exist, `getpgrp` returns the real group instead of 0, `tcgetpgrp` and `tcsetpgrp` fail with `ENOTTY` for a descriptor that isn't a terminal, and `tcsetpgrp` no longer changes what `getpgrp` returns. A prelinked command gets this when it is relinked against -51.
+
 Since **2025.9.30-50**, `kill` and `killpg` return -1 and set `errno` when no signal was sent, for example `ESRCH` for a process that doesn't exist. Before, they returned the error number itself, which most programs take for success. `waitpid(-1, &status, WNOHANG)` returns 0 while children are still running; before, it failed with `ECHILD`. `wait3` and `wait4` set the right `errno`, and `struct rusage` is all zeros, because the kernel doesn't report a child's usage. `sigqueue` and `sigaltstack` aren't supported and now say so with -1 and `ENOSYS`. A prelinked command gets this when it is relinked against -50.
 
 Since **2025.9.30-49**, `execv` and `execl` pass the current environment to the new program, as musl does. Before, the new program got the environment the calling program had started with, so changes were lost and a variable removed with `unsetenv` came back. A null environment, also after `clearenv()`, is now an empty one in every `exec` function and in `posix_spawn`. `fexecve` still fails with `EINVAL`. A prelinked command gets the fix when it is relinked against -49.
@@ -92,14 +112,14 @@ Since 2025.9.30-35: **`sa_mask` and `SA_NODEFER` work** (slicc-kernel#975). Whil
 
 Since 2025.9.30-34 (slicc-kernel ≥ 1.120.0 for all of it; older kernels keep -33's behaviour):
 
-- **The sender in `siginfo_t`.** `sigwaitinfo`/`sigtimedwait` fill `si_code`, `si_pid` and `si_uid` (and `si_status` for SIGCHLD) through `slicc.sigwait_info` (slicc-kernel#911, 1.114.0, homescoop#770). A `kill()` is SI_USER with the sender's pid and uid, `pthread_kill` SI_TKILL, a child's exit CLD_EXITED with its status. Up to -33 it was always SI_USER with pid and uid 0.
+- **The sender in `siginfo_t`.** `sigwaitinfo`/`sigtimedwait` fill `si_code`, `si_pid` and `si_uid` (and `si_status` for SIGCHLD) through `slicc.sigwait_info` (slicc-kernel#911, 1.114.0, homescoop#770). A `kill()` is SI_USER with the sender's pid and uid, `pthread_kill` and `raise` SI_TKILL, a child's exit CLD_EXITED with its status. Up to -33 it was always SI_USER with pid and uid 0.
 - **`SA_SIGINFO` handlers run**, with a `siginfo_t` carrying the sender (`slicc.siginfo_take`). Up to -33 they never ran: the libc called them with the wrong wasm type.
 - **`flock()`** is in libc, through `slicc.flock` (slicc-kernel#893, 1.117.0). It has Linux's semantics: locks per open file description on files, directories, pipes, sockets and terminals, and `LOCK_EX` works on a read-only descriptor. A handled signal ends a wait with EINTR, and `SA_RESTART` resumes it (1.117.3). On an older kernel it's a whole-file `fcntl` lock. Before, `<sys/file.h>` declared it but nothing defined it, so programs (perl, ruby) fell back to their own emulation.
 - **`poll`:** a pipe write end without readers gives `POLLOUT|POLLERR`, as on Linux, not `POLLHUP` (homescoop#629).
 - **`mkfifo`, `mkfifoat`, `mknod(S_IFIFO)`** make real FIFOs through `slicc_fs.path_mkfifo` (slicc-kernel#957, **1.120.0**, homescoop#878). On older kernels they are ENOSYS. Up to -33 libc had none of them.
 
 Since 2025.9.30-33 the package is **built from source in CI** (homescoop#890). Up to -32 it was npm -14, a local build, with our libc changes patched in.
-- **Inputs:** wasix-libc v2026-07-03.1, built per variant by its own `build32-general.sh` (libc, compiler-rt, and libc++/libc++abi/libunwind from llvm-project 6bb93a24), and wasix-org's LLVM 21.1.206. All are public and sha256-pinned.
+- **Inputs:** wasix-libc v2026-10-02.1, built per variant by its own `build32-general.sh` (libc, compiler-rt, and libc++/libc++abi/libunwind from llvm-project 6bb93a24), and wasix-org's LLVM 21.1.206. All are public and sha256-pinned.
 - **libc:** our libc changes are layered on top as before. Every exported libc symbol and `libc.imports` is the same as -32's.
 - **The C++ runtimes are upstream's:**
   - legacy wasm EH in `sysroot-eh`/`sysroot-ehpic`, exnref in the `exnref-*` trees, LLVM 20.1;

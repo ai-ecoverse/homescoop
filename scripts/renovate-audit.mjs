@@ -26,14 +26,11 @@ export const PRERELEASE_OK = {
   'vi/websocat': 'websocat 4 has only alphas, and Renovate offers the next alpha and 4.0.0 itself',
 };
 
-export const MISSING_OK = {
-  'danoon2/Boxedwine': 'pinned to a commit from before 26.1.1, its first release on GitHub',
-};
+export const MISSING_OK = {};
 
 export const NOT_TRACKED = {
   'boxedwine-fs': 'moves with boxedwine, which boots it',
   'boxedwine-fs/boxedwine': 'moves with boxedwine',
-  'boxedwine-fs/build.sh': 'a link in its notices, not a download',
   'cmake/libraries': 'four libraries from CMake\'s master, until the recipe is at CMake 4.6.0',
   'emscripten-cache': 'moves with wasm-emscripten',
   'llvm-emscripten': 'the LLVM commit that wasm-emscripten\'s release names',
@@ -61,8 +58,6 @@ export const NOT_TRACKED = {
   'aws-cli/ruamel_yaml': 'AWS pins it in its own lock file',
   'aws-cli/six': 'AWS pins it in its own lock file',
   'aws-cli/wcwidth': 'AWS pins it in its own lock file',
-  'imagemagick/build.sh': 'the licence texts of our own libraries, at the versions dependencies.build pins',
-  'imagemagick-heif/build.sh': 'the licence texts of our own libraries, at the versions dependencies.build pins',
   'imagemagick/gsfonts': 'the fonts\' last release',
   'imagemagick-heif/gsfonts': 'the fonts\' last release',
   'poppler/gsfonts': 'the fonts\' last release',
@@ -97,7 +92,6 @@ export const NOT_TRACKED = {
   '*/toolchain.llvm': 'the version of our own wasi-llvm',
   '*/toolchain.wasix_sysroot': 'our own package; its builder moves the pin',
   '*/toolchain.zig': 'the cross-compiler of two small native modules, moved by hand',
-  'boxedwine/toolchain.emsdk_release': 'the hash of the tracked toolchain.emsdk',
   'kido/toolchain.rust': 'the Rust that built kido-wasm\'s own release',
   'kido-guest-agent/toolchain.rust': 'only for rust-lld, a build tool',
   'wasi-biome/toolchain.rust': 'the version biome\'s rust-toolchain.toml names',

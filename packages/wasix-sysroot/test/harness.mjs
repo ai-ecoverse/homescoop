@@ -45,15 +45,20 @@ export function sysroot(tarball, dir) {
 }
 
 /** Build test/<src>.c against `prefix` into a package `pkg` with command `name`. */
-export function command(env, prefix, src, pkg, name) {
+export function command(env, prefix, src, pkg, name, { ext = 'c', compiler = 'wasixcc', args = [] } = {}) {
   mkdirSync(join(pkg, 'bin'), { recursive: true });
-  sh('wasixcc', ['-O2', join(here, `${src}.c`), '-o', join(pkg, `bin/${name}.wasm`)], {
+  sh(compiler, ['-O2', join(here, `${src}.${ext}`), ...args, '-o', join(pkg, `bin/${name}.wasm`)], {
     env: { ...env, WASIXCC_SYSROOT_PREFIX: prefix },
   });
   writeFileSync(
     join(pkg, 'package.json'),
     JSON.stringify({ name: `wasix-sysroot-${name}`, version: '0.0.0', slicc: { abi: 'wasi', commands: { [name]: { wasm: `bin/${name}.wasm` } } } }),
   );
+}
+
+export function object(env, prefix, src, out, { compiler = 'wasixcc', args = [] } = {}) {
+  sh(compiler, ['-O2', ...args, '-c', join(here, `${src}.c`), '-o', out], { env: { ...env, WASIXCC_SYSROOT_PREFIX: prefix } });
+  return out;
 }
 
 export function sideModule(env, prefix, src, out) {
@@ -82,10 +87,10 @@ export function asyncify(env, wasm) {
 }
 
 /** A Node kernel (meta.kernel, or a local build in kernelDir) with meta.needs installed. */
-export async function kernel(work, kernelDir, options = {}, kernelSpec = meta.kernel) {
+export async function kernel(work, kernelDir, options = {}, kernelSpec = meta.kernel, packages = []) {
   const nm = join(work, 'nm');
   mkdirSync(nm, { recursive: true });
-  sh('npm', ['install', '--prefix', nm, '--no-fund', '--no-audit', '--silent', ...(kernelDir ? [] : [kernelSpec]), ...(meta.needsInstall || meta.needs)]);
+  sh('npm', ['install', '--prefix', nm, '--no-fund', '--no-audit', '--silent', ...(kernelDir ? [] : [kernelSpec]), ...(meta.needsInstall || meta.needs), ...packages]);
   const kernelRoot = kernelDir ?? join(nm, 'node_modules/@ai-ecoverse/slicc-kernel');
   const { createNodeKernel } = await import(pathToFileURL(join(kernelRoot, 'dist/node.js')).href);
   const k = await createNodeKernel(options);
@@ -96,7 +101,7 @@ export async function kernel(work, kernelDir, options = {}, kernelSpec = meta.ke
       else await k.writeFile(`${dest}/${e}`, readFileSync(p));
     }
   };
-  for (const need of meta.needs) await copyTree(join(nm, 'node_modules', need), `/node_modules/${need}`);
+  for (const need of [...meta.needs, ...packages.map((spec) => spec.replace(/(?<=.)@.*$/, ''))]) await copyTree(join(nm, 'node_modules', need), `/node_modules/${need}`);
   return {
     kernel: k,
     label: kernelDir ?? kernelSpec,

@@ -118,48 +118,46 @@ static __wasi_errno_t idle(unsigned before)
 	return __WASI_ERRNO_INTR;
 }
 
-__wasi_errno_t __slicc_poll_masked(const sigset_t *mask, const __wasi_subscription_t *in, __wasi_event_t *out, __wasi_size_t n, __wasi_size_t *nevents)
+__wasi_errno_t __slicc_poll_look(const __wasi_subscription_t *in, __wasi_event_t *out, __wasi_size_t n, __wasi_size_t *nevents)
+{
+	/* -36 (homescoop#949): with an fd ready at entry, Linux returns it and
+	 * keeps a signal the temporary mask would unblock pending (the old mask
+	 * comes back unless the wait ends with EINTR). The kernel's masked wait
+	 * delivers such a signal first, so look under the current mask, without
+	 * waiting, before swapping it: clock subscriptions become "now". */
+	__wasi_subscription_t now[n + 1];
+	__wasi_event_t seen[n + 1];
+	__wasi_size_t looks = n;
+	int timed = 0;
+	*nevents = 0;
+	for (__wasi_size_t i = 0; i < n; i++) {
+		now[i] = in[i];
+		if (now[i].u.tag == __WASI_EVENTTYPE_CLOCK) {
+			now[i].u.u.clock.timeout = 0;
+			now[i].u.u.clock.flags = 0;
+			timed = 1;
+		}
+	}
+	if (!timed)
+		now[looks++] = (__wasi_subscription_t){ .u.tag = __WASI_EVENTTYPE_CLOCK, .u.u.clock.id = __WASI_CLOCKID_MONOTONIC };
+	__wasi_size_t ne = 0;
+	unsigned ran = __slicc_signals_run;
+	__wasi_errno_t e = __wasi_poll_oneoff(now, seen, looks, &ne);
+	if (e) return e;
+	for (__wasi_size_t i = 0; i < ne; i++)
+		if (seen[i].type != __WASI_EVENTTYPE_CLOCK) out[(*nevents)++] = seen[i];
+	/* A handler ran as the look began (a signal that came while the
+	 * program computed): the call is interrupted, as the masked wait
+	 * itself would have said (test/r28w.c "window"). */
+	return !*nevents && __slicc_signals_run != ran ? __WASI_ERRNO_INTR : 0;
+}
+
+__wasi_errno_t __slicc_poll_wait(const sigset_t *mask, const __wasi_subscription_t *in, __wasi_event_t *out, __wasi_size_t n, __wasi_size_t *nevents)
 {
 	*nevents = 0;
 	if (!mask) {
 		if (n) return __wasi_poll_oneoff(in, out, n, nevents);
 		return idle(__slicc_signals_run);
-	}
-	if (n) {
-		/* -36 (homescoop#949): with an fd ready at entry, Linux returns it and
-		 * keeps a signal the temporary mask would unblock pending (the old mask
-		 * comes back unless the wait ends with EINTR). The kernel's masked wait
-		 * delivers such a signal first, so look under the current mask, without
-		 * waiting, before swapping it: clock subscriptions become "now". */
-		__wasi_subscription_t now[n + 1];
-		__wasi_event_t seen[n + 1];
-		__wasi_size_t looks = n;
-		int timed = 0;
-		for (__wasi_size_t i = 0; i < n; i++) {
-			now[i] = in[i];
-			if (now[i].u.tag == __WASI_EVENTTYPE_CLOCK) {
-				now[i].u.u.clock.timeout = 0;
-				now[i].u.u.clock.flags = 0;
-				timed = 1;
-			}
-		}
-		if (!timed)
-			now[looks++] = (__wasi_subscription_t){ .u.tag = __WASI_EVENTTYPE_CLOCK, .u.u.clock.id = __WASI_CLOCKID_MONOTONIC };
-		__wasi_size_t ne = 0;
-		unsigned ran = __slicc_signals_run;
-		__wasi_errno_t e = __wasi_poll_oneoff(now, seen, looks, &ne);
-		if (e) return e;
-		__wasi_size_t k = 0;
-		for (__wasi_size_t i = 0; i < ne; i++)
-			if (seen[i].type != __WASI_EVENTTYPE_CLOCK) out[k++] = seen[i];
-		if (k) {
-			*nevents = k;
-			return 0;
-		}
-		/* A handler ran as the look began (a signal that came while the
-		 * program computed): the call is interrupted, as the masked wait
-		 * itself would have said (test/r28w.c "window"). */
-		if (__slicc_signals_run != ran) return __WASI_ERRNO_INTR;
 	}
 	uint64_t s = from_set(mask) & ~UNBLOCKABLE & ~INTERNAL;
 	__wasi_size_t got = 0;
@@ -181,6 +179,15 @@ __wasi_errno_t __slicc_poll_masked(const sigset_t *mask, const __wasi_subscripti
 	}
 	pthread_sigmask(SIG_SETMASK, &old, NULL);
 	return r;
+}
+
+__wasi_errno_t __slicc_poll_masked(const sigset_t *mask, const __wasi_subscription_t *in, __wasi_event_t *out, __wasi_size_t n, __wasi_size_t *nevents)
+{
+	if (mask && n) {
+		__wasi_errno_t err = __slicc_poll_look(in, out, n, nevents);
+		if (err || *nevents) return err;
+	}
+	return __slicc_poll_wait(mask, in, out, n, nevents);
 }
 
 int sigsuspend(const sigset_t *mask)

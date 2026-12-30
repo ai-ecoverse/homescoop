@@ -1,5 +1,7 @@
 # homescoop
 
+![The SLICC ice cream puppet licks a scoop labelled curl, next to cones labelled bash and git, under a homescoop sign](hero-banner.jpg)
+
 Homebrew-shaped recipes that build command-line tools, languages and
 libraries as WebAssembly npm packages for [SLICC](https://github.com/ai-ecoverse/slicc#get-slicc-7).
 SLICC runs a whole Unix-like system in the browser on
@@ -116,11 +118,11 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/azure-cli`](https://www.npmjs.com/package/@ai-ecoverse/azure-cli) | [recipe](packages/azure-cli) | The Azure CLI: az, to manage Azure resources from slicc. |
 | [`@ai-ecoverse/wasm-bash`](https://www.npmjs.com/package/@ai-ecoverse/wasm-bash) | [recipe](packages/bash) | GNU bash 5.3, the shell, with line editing, history, completion and job control. |
 | [`@ai-ecoverse/wasm-binutils`](https://www.npmjs.com/package/@ai-ecoverse/wasm-binutils) | [recipe](packages/binutils) | GNU binutils strings, size and readelf, to inspect object files and binaries. |
-| [`@ai-ecoverse/wasm-boxedwine`](https://www.npmjs.com/package/@ai-ecoverse/wasm-boxedwine) | [recipe](packages/boxedwine) | Boxedwine 26.1.0 (danoon2/Boxedwine 0fa70a84) as a headless WebAssembly engine with host-exec stdio, which runs 32-bit Windows programs in Wine for slicc-windows. |
+| [`@ai-ecoverse/wasm-boxedwine`](https://www.npmjs.com/package/@ai-ecoverse/wasm-boxedwine) | [recipe](packages/boxedwine) | Boxedwine 26.1.1 (danoon2/Boxedwine 41560d5d) as a headless WebAssembly engine with host-exec stdio, which runs 32-bit Windows programs in Wine for slicc-windows. |
 | [`@ai-ecoverse/boxedwine-fs`](https://www.npmjs.com/package/@ai-ecoverse/boxedwine-fs) | [recipe](packages/boxedwine-fs) | Boxedwine's Wine 11.0 web filesystem, revision 48 (TinyCore Linux 15 with Wine), the zip wasm-boxedwine boots to run 32-bit Windows programs. |
 | [`@ai-ecoverse/wasm-bzip2`](https://www.npmjs.com/package/@ai-ecoverse/wasm-bzip2) | [recipe](packages/bzip2) | bzip2, bunzip2, bzcat and bzip2recover, with libbz2. |
 | [`@ai-ecoverse/wasm-cmake`](https://www.npmjs.com/package/@ai-ecoverse/wasm-cmake) | [recipe](packages/cmake) | CMake, the build system generator, to configure and build C and C++ projects. |
-| [`@ai-ecoverse/wasm-coreutils`](https://www.npmjs.com/package/@ai-ecoverse/wasm-coreutils) | [recipe](packages/coreutils) | GNU coreutils 9.12: ls, cp, mv, cat, date, sort and the other core commands. |
+| [`@ai-ecoverse/wasm-coreutils`](https://www.npmjs.com/package/@ai-ecoverse/wasm-coreutils) | [recipe](packages/coreutils) | GNU coreutils 9.13: ls, cp, mv, cat, date, sort and the other core commands. |
 | [`@ai-ecoverse/wasm-curl`](https://www.npmjs.com/package/@ai-ecoverse/wasm-curl) | [recipe](packages/curl) | curl 8.24, the command-line URL transfer tool, with libcurl. |
 | [`@ai-ecoverse/wasm-diffutils`](https://www.npmjs.com/package/@ai-ecoverse/wasm-diffutils) | [recipe](packages/diffutils) | GNU diffutils: diff, cmp, diff3 and sdiff, to compare files. |
 | [`@ai-ecoverse/emscripten-cache`](https://www.npmjs.com/package/@ai-ecoverse/emscripten-cache) | [recipe](packages/emscripten-cache) | Prebuilt system libraries for Emscripten 6.0.9, so emcc in slicc can compile without building them first. |
@@ -184,7 +186,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/py-six`](https://www.npmjs.com/package/@ai-ecoverse/py-six) | [recipe](packages/py-six) | six for slicc WASIX CPython |
 | [`@ai-ecoverse/py-tzdata`](https://www.npmjs.com/package/@ai-ecoverse/py-tzdata) | [recipe](packages/py-tzdata) | tzdata, the IANA time zone data that Python's zoneinfo reads. |
 | [`@ai-ecoverse/wasm-qpdf`](https://www.npmjs.com/package/@ai-ecoverse/wasm-qpdf) | [recipe](packages/qpdf) | qpdf 12.4: inspect, merge, split, rotate, encrypt, decrypt and linearize PDF files. |
-| [`@ai-ecoverse/wasm-rsync`](https://www.npmjs.com/package/@ai-ecoverse/wasm-rsync) | [recipe](packages/rsync) | rsync 3.5.2, for fast incremental file copies. |
+| [`@ai-ecoverse/wasm-rsync`](https://www.npmjs.com/package/@ai-ecoverse/wasm-rsync) | [recipe](packages/rsync) | rsync 3.5.3, for fast incremental file copies. |
 | [`@ai-ecoverse/wasm-screen`](https://www.npmjs.com/package/@ai-ecoverse/wasm-screen) | [recipe](packages/screen) | GNU screen, a terminal multiplexer: detach and reattach sessions with several windows. |
 | [`@ai-ecoverse/wasm-sed`](https://www.npmjs.com/package/@ai-ecoverse/wasm-sed) | [recipe](packages/sed) | GNU sed, a stream editor that filters and transforms text. |
 | [`@ai-ecoverse/slicc-alpine`](https://www.npmjs.com/package/@ai-ecoverse/slicc-alpine) | [recipe](packages/slicc-alpine) | The Alpine Linux 3.24.4 root image (aarch64, musl) for slicc-linux, unkernel 0.3.0-261211-8c60aa6's alpine.erofs with Alpine Linux's updates of 24 December 2026. |
@@ -234,10 +236,10 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasix-bind`](https://www.npmjs.com/package/@ai-ecoverse/wasix-bind) | [recipe](packages/wasix-bind) | BIND 9.20 dig, host and nslookup: DNS lookup tools. |
 | [`@ai-ecoverse/wasix-f2c`](https://www.npmjs.com/package/@ai-ecoverse/wasix-f2c) | [recipe](packages/wasix-f2c) | Compiles Fortran 77 to WebAssembly through f2c: a gfortran wrapper, the f2c source and its runtime library from CLAPACK 3.2.1. |
 | [`@ai-ecoverse/wasix-gnupg`](https://www.npmjs.com/package/@ai-ecoverse/wasix-gnupg) | [recipe](packages/wasix-gnupg) | GnuPG 2.5: OpenPGP encryption and signing with gpg, gpgv and gpg-agent. |
-| [`@ai-ecoverse/wasix-libsodium`](https://www.npmjs.com/package/@ai-ecoverse/wasix-libsodium) | [recipe](packages/wasix-libsodium) | libsodium 1.0.22 for slicc WASIX: static (lib/) and PIC (lib-pic/) libsodium.a, headers, pkg-config |
+| [`@ai-ecoverse/wasix-libsodium`](https://www.npmjs.com/package/@ai-ecoverse/wasix-libsodium) | [recipe](packages/wasix-libsodium) | libsodium 1.0.23 for slicc WASIX: static (lib/) and PIC (lib-pic/) libsodium.a, headers, pkg-config |
 | [`@ai-ecoverse/wasix-m4`](https://www.npmjs.com/package/@ai-ecoverse/wasix-m4) | [recipe](packages/wasix-m4) | GNU m4, the macro processor autoconf runs. |
 | [`@ai-ecoverse/wasix-openblas`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openblas) | [recipe](packages/wasix-openblas) | OpenBLAS 0.3.34 for slicc WASIX: static PIC libopenblas.a (BLAS, CBLAS, C netlib LAPACK; f2c int ABI, single-threaded), headers, pkg-config |
-| [`@ai-ecoverse/wasix-openssh`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssh) | [recipe](packages/wasix-openssh) | OpenSSH 10.6p2: the ssh, scp and sftp clients, with ssh-keygen and ssh-add. |
+| [`@ai-ecoverse/wasix-openssh`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssh) | [recipe](packages/wasix-openssh) | OpenSSH 10.7: the ssh, scp and sftp clients, with ssh-keygen and ssh-add. |
 | [`@ai-ecoverse/wasix-openssl`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssl) | [recipe](packages/wasix-openssl) | OpenSSL 3.5.10 for slicc WASIX: static (lib/) and PIC (lib-pic/) libcrypto.a and libssl.a, headers, pkg-config |
 | [`@ai-ecoverse/wasix-openssl-cli`](https://www.npmjs.com/package/@ai-ecoverse/wasix-openssl-cli) | [recipe](packages/wasix-openssl-cli) | OpenSSL 3.5.10's openssl command: inspect and make certificates and keys, and talk TLS with s_client and s_server. |
 | [`@ai-ecoverse/wasix-perl`](https://www.npmjs.com/package/@ai-ecoverse/wasix-perl) | [recipe](packages/wasix-perl) | The Perl 5.44 programming language, with prove, perldoc, pod2man and cpan. |

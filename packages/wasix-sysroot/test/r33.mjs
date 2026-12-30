@@ -9,7 +9,7 @@ const NEW = [
   'sigtimedwait SIGCHLD: 17 code=CLD_EXITED pid=sender uid=mine status=7',
   'sigwaitinfo pthread_kill: 12 code=SI_TKILL pid=sender uid=mine',
   'SA_SIGINFO handler, kill from child: signo=1 code=SI_USER pid=sender uid=mine ctx=1',
-  'SA_SIGINFO handler, raise: signo=1 code=SI_USER pid=sender uid=mine',
+  'SA_SIGINFO handler, raise: signo=1 code=SI_TKILL pid=sender uid=mine',
   'flock pipe read end ex: 0',
   'flock pipe write end ex|nb: -1 Resource temporarily unavailable',
   'flock pipe read end un: 0',

@@ -10,7 +10,7 @@ JOBS="${HOMESCOOP_JOBS:-$(nproc 2>/dev/null || sysctl -n hw.ncpu)}"
 export SOURCE_DATE_EPOCH=1756800000 ZERO_AR_DATE=1
 DL="$WORK/source-dl"
 mkdir -p "$DL"
-# The recipe's source: wasix-libc v2026-07-03.1 (SRC_URL/SRC_SHA from recipe.yaml).
+# The recipe's source: wasix-libc v2026-10-02.1 (SRC_URL/SRC_SHA from recipe.yaml).
 LIBC_TGZ="$DL/$(basename "$SRC_URL")"
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$LIBC_TGZ"
 
@@ -77,6 +77,12 @@ variant() {
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/system-environ.patch"
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/exec-environ.patch"
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/signal-wait-errors.patch"
+  patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/fork-random.patch"
+  patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/futex-eintr.patch"
+  patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/futex-zero-timeout.patch"
+  patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/posix-semaphores.patch"
+  patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/shutdown-numbers.patch"
+  patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/ttyname.patch"
   patch -d "$W" -p1 -s <"$HOMESCOOP_PKG/patches/lookup-name-eai-again.patch"
   grep -q '__WASI_ERRNO_TIMEDOUT || error == __WASI_ERRNO_AGAIN' "$W/libc-top-half/musl/src/network/lookup_name.c"
   for p in iconv iconv-utf8 qsort regcomp; do

@@ -11,6 +11,7 @@
 #include "libc.h"
 #include "lock.h"
 #include "ksigaction.h"
+#include "sigmask.h"
 
 /* homescoop (wasix-sysroot -18): tell slicc-kernel each disposition change,
  * so it applies SIG_DFL itself and delivers only handled signals to
@@ -205,6 +206,7 @@ volatile int __eintr_valid_flag;
 #ifdef __wasilibc_unmodified_upstream
 #else
 _Thread_local unsigned __slicc_signals_run;
+extern _Thread_local unsigned __slicc_signals_interrupting;
 
 /* homescoop -35 (slicc-kernel#975): while a handler runs, the thread blocks
  * its sa_mask and, unless SA_NODEFER, the signal itself, as POSIX says;
@@ -229,6 +231,11 @@ void __wasm_signal(int sig) {
 	if (sig-32U < 3 || sig-1U >= _NSIG-1) {
 		return;
 	}
+	pthread_t self = __pthread_self();
+	if (__sigset_test(&self->sigmask, sig)) {
+		__sigset_add(&self->sigpending, sig);
+		return;
+	}
 	__slicc_signals_run++;
 	LOCK(__eintr_handler_lock);
 	struct k_sigaction ksa = __eintr_handler_callbacks[sig];
@@ -240,6 +247,7 @@ void __wasm_signal(int sig) {
 	}
 	if (ksa.handler != 0) {
 		sigset_t old_mask;
+		if (!(ksa.flags & SA_RESTART)) __slicc_signals_interrupting++;
 		/* homescoop: SA_RESETHAND resets to SIG_DFL on entry (POSIX). */
 		if (ksa.flags & SA_RESETHAND) {
 			LOCK(__eintr_handler_lock);
@@ -274,6 +282,23 @@ void __wasm_signal(int sig) {
 		default_handler(sig);
 		__restore_sigs(&set);
 	}
+}
+
+void __sig_deliver_pending(void)
+{
+	pthread_t self = __pthread_self();
+	for (int sig = 1; sig < _NSIG; sig++) {
+		if (sig-32U < 3 || !__sigset_test(&self->sigpending, sig) || __sigset_test(&self->sigmask, sig)) continue;
+		__sigset_del(&self->sigpending, sig);
+		__wasm_signal(sig);
+		sig = 0;
+	}
+}
+
+void __sig_register_callback(void)
+{
+	a_store(&__eintr_callback_registered, 1);
+	__wasi_callback_signal("__wasm_signal");
 }
 #endif
 
@@ -394,7 +419,7 @@ static int __sigaction_inner(int sig, const struct sigaction *restrict sa, struc
 {
 	unsigned long set[_NSIG/(8*sizeof(long))];
 
-	if (sig-32U < 3 || sig-1U >= _NSIG-1) {
+	if (sig-32U < 3 || sig-1U >= _NSIG-1 || (sa && (sig == SIGKILL || sig == SIGSTOP))) {
 		errno = EINVAL;
 		return -1;
 	}
@@ -442,6 +467,7 @@ __attribute__((export_name("__wasm_sigaction")))
 int __wasm_sigaction(int sig, int action) {
 	void (*a)(int);
 
+	if (sig == SIGKILL || sig == SIGSTOP) return 0;
 	switch (action) {
 		case __WASI_DISPOSITION_DEFAULT:
 			a = SIG_DFL;

@@ -46,7 +46,7 @@
  static int uv__spawn_and_init_child(
      uv_loop_t* loop,
      const uv_process_options_t* options,
-@@ -1017,6 +1022,24 @@
+@@ -1017,6 +1022,27 @@
    int exec_errorno;
    ssize_t r;
  
@@ -55,8 +55,11 @@
 +    int fds[3];
 +    int fd;
 +    int child;
-+    for (fd = 0; fd < 3; fd++)
++    for (fd = 0; fd < 3; fd++) {
 +      fds[fd] = fd < stdio_count ? pipes[fd][1] : -1;
++      if (fds[fd] >= 0)
++        uv__nonblock_fcntl(fds[fd], 0);
++    }
 +    child = slicc_spawn_capture(options->file, options->args,
 +                                options->env != NULL ? options->env : environ,
 +                                options->cwd, fds[0], fds[1], fds[2]);
@@ -71,6 +74,41 @@
    uv_once(&posix_spawn_init_once, uv__spawn_init_posix_spawn);
  
    /* Calling posix_spawn is considerably faster, if it supports the given
+--- a/Utilities/cmlibuv/src/unix/signal.c
++++ b/Utilities/cmlibuv/src/unix/signal.c
+@@ -183,11 +183,22 @@
+   uv__signal_msg_t msg;
+   uv_signal_t* handle;
+   int saved_errno;
++#if defined(__EMSCRIPTEN__)
++  sigset_t all_signals;
++  sigset_t saved_sigmask;
++#endif
+ 
+   saved_errno = errno;
++#if defined(__EMSCRIPTEN__)
++  sigfillset(&all_signals);
++  pthread_sigmask(SIG_SETMASK, &all_signals, &saved_sigmask);
++#endif
+   memset(&msg, 0, sizeof msg);
+ 
+   if (uv__signal_lock()) {
++#if defined(__EMSCRIPTEN__)
++    pthread_sigmask(SIG_SETMASK, &saved_sigmask, NULL);
++#endif
+     errno = saved_errno;
+     return;
+   }
+@@ -216,6 +227,9 @@
+   }
+ 
+   uv__signal_unlock();
++#if defined(__EMSCRIPTEN__)
++  pthread_sigmask(SIG_SETMASK, &saved_sigmask, NULL);
++#endif
+   errno = saved_errno;
+ }
+ 
 --- a/Utilities/cmlibuv/src/unix/thread.c
 +++ b/Utilities/cmlibuv/src/unix/thread.c
 @@ -898,7 +898,7 @@

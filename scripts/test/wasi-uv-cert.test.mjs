@@ -519,6 +519,7 @@ const PUBLISHED_0_13_15_7 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/
 const PUBLISHED_0_13_16_1 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.13.16-1.package.json', import.meta.url), 'utf8'));
 const PUBLISHED_0_14_0_1 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.14.0-1.package.json', import.meta.url), 'utf8'));
 const PUBLISHED_0_14_0_2 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.14.0-2.package.json', import.meta.url), 'utf8'));
+const PUBLISHED_0_14_0_3 = JSON.parse(readFileSync(new URL('./fixtures/wasi-uv/wasi-uv-0.14.0-3.package.json', import.meta.url), 'utf8'));
 const NESTED = `node_modules/${pkg.name}/node_modules/${PYTHON}`;
 
 function checkNestsOld (published, oldPin, manifest, meta = certMeta) {
@@ -563,7 +564,7 @@ test("NEGATIVE: the published 0.13.13-1 pins wasix-python 3.15.2-2 and fails one
 });
 
 test('the 0.13.13-1 NEGATIVE compares the two published manifests, so an upstream bump or a later -N needs no edit', () => {
-  const bumped = { ...pkg, version: '0.14.0-3', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
+  const bumped = { ...pkg, version: '0.14.0-4', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
   checkRePinNegative(bumped);
   assert.notDeepEqual(PUBLISHED_0_13_13_1.homescoop, bumped.homescoop);
 });
@@ -578,7 +579,7 @@ test("NEGATIVE: with the pin before 0.13.13-2's re-pin (#2533): 3.15.2-2, with c
 test("NEGATIVE: the published 0.13.14-1 pins wasix-python 3.15.3-1 and fails one-python.mjs and python.mjs next to the python this package pins as npm latest", () => {
   assert.equal(PUBLISHED_0_13_14_1.version, '0.13.14-1');
   checkNestsOld(PUBLISHED_0_13_14_1, '3.15.3-1', pkg);
-  const bumped = { ...pkg, version: '0.14.0-3', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
+  const bumped = { ...pkg, version: '0.14.0-4', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
   checkNestsOld(PUBLISHED_0_13_14_1, '3.15.3-1', bumped);
 });
 
@@ -599,7 +600,7 @@ test("NEGATIVE: the published 0.13.14-2 pins wasix-python 3.15.3-3 and fails one
   assert.notEqual(version, rePinnedVersion);
   assert.equal(pythonPin(PUBLISHED_0_13_14_1), '3.15.3-1');
   checkNestsOld(PUBLISHED_0_13_14_2, '3.15.3-3', pkg);
-  const bumped = { ...pkg, version: '0.14.0-3', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
+  const bumped = { ...pkg, version: '0.14.0-4', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
   checkNestsOld(PUBLISHED_0_13_14_2, '3.15.3-3', bumped);
 });
 
@@ -620,7 +621,7 @@ test("NEGATIVE: the published 0.13.14-3 pins wasix-python 3.15.3-4 and fails one
   assert.notEqual(version, rePinnedVersion);
   assert.equal(pythonPin(PUBLISHED_0_13_14_2), '3.15.3-3');
   checkNestsOld(PUBLISHED_0_13_14_3, '3.15.3-4', pkg);
-  const bumped = { ...pkg, version: '0.14.0-3', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
+  const bumped = { ...pkg, version: '0.14.0-4', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
   checkNestsOld(PUBLISHED_0_13_14_3, '3.15.3-4', bumped);
 });
 
@@ -643,7 +644,7 @@ test("NEGATIVE: the published 0.13.15-1 pins wasix-python 3.15.3-5 and fails one
   assert.notEqual(version, rePinnedVersion);
   assert.equal(pythonPin(PUBLISHED_0_13_14_3), '3.15.3-4');
   checkNestsOld(PUBLISHED_0_13_15_1, '3.15.3-5', pkg);
-  const bumped = { ...pkg, version: '0.14.0-3', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
+  const bumped = { ...pkg, version: '0.14.0-4', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
   checkNestsOld(PUBLISHED_0_13_15_1, '3.15.3-5', bumped);
 });
 
@@ -664,7 +665,7 @@ test("NEGATIVE: the published 0.13.15-4 pins wasix-python 3.15.3-6 and fails one
   assert.notEqual(version, rePinnedVersion);
   assert.equal(pythonPin(PUBLISHED_0_13_15_1), '3.15.3-5');
   checkNestsOld(PUBLISHED_0_13_15_4, '3.15.3-6', pkg);
-  const bumped = { ...pkg, version: '0.14.0-3', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
+  const bumped = { ...pkg, version: '0.14.0-4', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
   checkNestsOld(PUBLISHED_0_13_15_4, '3.15.3-6', bumped);
 });
 
@@ -685,7 +686,7 @@ test("NEGATIVE: the published 0.13.15-6 pins wasix-python 3.15.3-7 and fails one
   assert.notEqual(version, rePinnedVersion);
   assert.equal(pythonPin(PUBLISHED_0_13_15_4), '3.15.3-6');
   checkNestsOld(PUBLISHED_0_13_15_6, '3.15.3-7', pkg);
-  const bumped = { ...pkg, version: '0.14.0-3', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
+  const bumped = { ...pkg, version: '0.14.0-4', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
   checkNestsOld(PUBLISHED_0_13_15_6, '3.15.3-7', bumped);
 });
 
@@ -720,7 +721,7 @@ test("NEGATIVE: the published 0.13.16-1 pins wasix-python 3.15.3-8 and fails one
   assert.deepEqual({ ...homescoop, upstream: '0.13.16' }, newHomescoop);
   assert.notEqual(version, newVersion);
   checkNestsOld(PUBLISHED_0_13_16_1, '3.15.3-8', pkg);
-  const bumped = { ...pkg, version: '0.14.0-3', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
+  const bumped = { ...pkg, version: '0.14.0-4', homescoop: { ...pkg.homescoop, upstream: '0.14.0' } };
   checkNestsOld(PUBLISHED_0_13_16_1, '3.15.3-8', bumped);
 });
 
@@ -746,13 +747,20 @@ test("NEGATIVE: the published 0.14.0-2 pins wasix-python 3.15.3-10 and fails one
   assert.throws(() => checkNestsOld(PUBLISHED_0_14_0_2, '3.15.3-10', PUBLISHED_0_14_0_2, meta), /still pins @ai-ecoverse\/wasix-python 3\.15\.3-10, the python 0\.14\.0-2 pins/);
 });
 
+test("NEGATIVE: the published 0.14.0-3 pins wasix-python 3.15.3-11 and fails one-python.mjs and python.mjs next to the python this package pins as npm latest", () => {
+  assert.equal(PUBLISHED_0_14_0_3.version, '0.14.0-3');
+  checkNestsOld(PUBLISHED_0_14_0_3, '3.15.3-11', pkg);
+  const meta = { ...certMeta, needsInstall: certMeta.needsInstall.map((n) => (n.startsWith(`${PYTHON}@`) ? `${PYTHON}@3.15.3-11` : n)) };
+  assert.throws(() => checkNestsOld(PUBLISHED_0_14_0_3, '3.15.3-11', PUBLISHED_0_14_0_3, meta), /still pins @ai-ecoverse\/wasix-python 3\.15\.3-11, the python 0\.14\.0-3 pins/);
+});
+
 test("the README's install line names no version", () => {
   const readme = readFileSync(new URL('../../packages/wasi-uv/package/README.md', import.meta.url), 'utf8');
   assert.match(readme, /^pnpm add -g @ai-ecoverse\/wasi-uv$/m);
   assert.doesNotMatch(readme, /@ai-ecoverse\/wasi-uv@\d/);
 });
 
-test("npm: the published 0.13.13-1, 0.13.14-1, 0.13.14-2, 0.13.14-3, 0.13.15-1, 0.13.15-4, 0.13.15-6, 0.13.16-1, 0.14.0-1 and 0.14.0-2 need a second python next to the one this package pins; this package needs none, nor does 0.13.15-7 next to 3.15.3-8", () => {
+test("npm: the published 0.13.13-1, 0.13.14-1, 0.13.14-2, 0.13.14-3, 0.13.15-1, 0.13.15-4, 0.13.15-6, 0.13.16-1, 0.14.0-1, 0.14.0-2 and 0.14.0-3 need a second python next to the one this package pins; this package needs none, nor does 0.13.15-7 next to 3.15.3-8", () => {
   const work = mkdtempSync(join(tmpdir(), 'wasi-uv-one-python-'));
   const offline = ['--offline', '--cache', join(work, 'cache'), '--loglevel', 'error'];
   try {
@@ -770,6 +778,7 @@ test("npm: the published 0.13.13-1, 0.13.14-1, 0.13.14-2, 0.13.14-3, 0.13.15-1, 
     assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_13_16_1), python, work, [], offline), /ENOTCACHED/);
     assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_14_0_1), python, work, [], offline), /ENOTCACHED/);
     assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_14_0_2), python, work, [], offline), /ENOTCACHED/);
+    assert.throws(() => lockFor(manifestTarball(work, PUBLISHED_0_14_0_3), python, work, [], offline), /ENOTCACHED/);
     const own = lockFor(manifestTarball(work, PUBLISHED_0_13_15_7), fakePython('3.15.3-8', work), work, [], offline);
     assert.equal(own.packages[`node_modules/${PYTHON}`].version, '3.15.3-8');
     assert.equal(own.packages[NESTED], undefined);

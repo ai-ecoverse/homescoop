@@ -59,7 +59,8 @@
     "delegates.mjs (7.1.2-38-3): THIRD-PARTY-NOTICES.md names wasm-openjpeg 2.5.4-3 and its fixes for CVE-2026-6192, CVE-2026-107080 and TEMP-1153269-522F63. The rows before it read and write JPEG 2000. NEGATIVE: 7.1.2-38-2 links 2.5.4-1",
     "cert/libraries.mjs (7.1.2-39-1): THIRD-PARTY-NOTICES.md names FreeType 2.15.0, libjpeg-turbo 3.2.2, Little CMS 2.20 and GNU libiconv 1.19.1 or later, magick.wasm has libjpeg-turbo's own version text, and it links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too)",
     "svg-references.mjs (7.1.2-39-1): magick page.svg out.png, where page.svg names logo.png beside it, exits 1 naming logo.png and writes nothing, and so does mvg:page.mvg; with -define svg:external-references=true both show logo.png; an SVG with the image inside it (data:) and -draw image need no -define",
-    "mogrify.mjs, mogrify-users.mjs (7.1.2-39-1): the homescoop#1655 rows pass on upstream's own status per file, without mogrify-per-file-status.patch"
+    "mogrify.mjs, mogrify-users.mjs (7.1.2-39-1): the homescoop#1655 rows pass on upstream's own status per file, without mogrify-per-file-status.patch",
+    "checklist.mjs (7.1.2-39-2, ghsa-444q-5mgv-7gm9.patch): magick rose: -format '%[colors]' info: prints 3019, and 8 after -colors 8"
   ],
   "negatives": [
     {
@@ -154,6 +155,6 @@
     "jp2-tile-large.patch": "homescoop#561: openjpeg encodes an untiled image as one tile, and at 48 MP that no longer fits the 2 GiB wasm heap; the patch encodes images above 16 MP in 1024x1024 tiles unless -extract sets a tile size. defaults.mjs: a 16000x3000 gradient encodes to JP2 16000x3000 (7.1.2-34-9.1: 'unable to encode image file', rc 1); delegates.mjs: a small JP2 still round-trips losslessly (NEGATIVE.md)",
     "timer-monotonic-emscripten.patch": "homescoop#679: ImageMagick's timer prefers CLOCK_MONOTONIC_RAW, which Emscripten's clock_gettime refuses with EINVAL, so the timespec was left uninitialized; the patch uses CLOCK_MONOTONIC there and returns 0 on failure. defaults.mjs: identify rose: logo: prints an elapsed time 0:ss.mmm (7.1.2-34-9.1: 4294967295:10.000) (NEGATIVE.md)",
     "mogrify-inplace-keep-mode-owner.patch": "homescoop#1381, #1608, #1656: in-place mogrify gives its temporary file the target's owner, group and mode (HomescoopPrepareReplace), creates it in $MAGICK_TEMPORARY_PATH, $TMPDIR or /tmp when the target's directory can't take it (HomescoopFallbackTemp), and replaces the target through HomescoopReplaceFile (a rename, or a copy into the target for a symlink, another user's file or a fallback temporary file), dating the target again after a copy under -define preserve-timestamp=true (upstream 7.1.2-37). mogrify-users.mjs, mogrify.mjs, links.mjs; without it 7.1.2-34-9.4 left kim kim 600 and root root 600 and replaced a symlink with a file (NEGATIVE.md)",
-    "ghsa-444q-5mgv-7gm9.patch": "GHSA-444q-5mgv-7gm9: upstream's own fix, made after 7.1.2-39. build.sh stops at 7.1.2-40 or newer while the patch is here"
+    "ghsa-444q-5mgv-7gm9.patch": "GHSA-444q-5mgv-7gm9: upstream's own fix, made after 7.1.2-39. build.sh stops at 7.1.2-40 or newer while the patch is here. checklist.mjs: %[colors] in normal use"
   }
 }

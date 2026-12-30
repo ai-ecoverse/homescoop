@@ -39,23 +39,22 @@ build_flavour() {
   local bld="$B/$dir"
   rm -rf "$bld" && mkdir -p "$bld"
   tar xzf "$TB" -C "$bld" --strip-components=1
-  # libsodium-argon2-wasm32-fblamka.patch: upstream's fix of the wasm32
-  # SIMD Argon2 (wrong hashes with simd128, which wasixcc always enables).
   homescoop_apply_patches "$bld"
   echo "== wasix-libsodium: configure ($dir: WASIXCC_PIC=$pic, EH=$eh)"
   (
     cd "$bld"
     export WASIXCC_PIC=$pic WASIXCC_WASM_EXCEPTIONS=$eh
     export CC=wasixcc AR=wasixar RANLIB=wasixranlib NM=wasixnm
-    # -O3 as upstream's dist-build/wasm32-wasi.sh; no -DED25519_NONDETERMINISTIC
-    # (that script's default), so Ed25519 signatures stay RFC 8032's.
+    # No -DED25519_NONDETERMINISTIC: Ed25519 signatures stay RFC 8032's.
     export CFLAGS="-O3 -ffile-prefix-map=$bld=libsodium-$VERSION"
+    # Argon2's memory from malloc, which can use it again; munmap() keeps it.
+    export ac_cv_func_mmap=no
     ./configure --host=wasm32-wasi --prefix=/ --disable-shared --enable-static \
       --disable-asm --disable-ssp --disable-pie --disable-dependency-tracking >"$B/configure-$dir.log" 2>&1 \
       || { tail -60 "$B/configure-$dir.log" >&2; tail -80 config.log >&2; exit 1; }
-    # What the WASI branch of configure must find: arc4random_buf (WASI
-    # random_get in wasix-libc) and pthreads; and no minimal build.
-    for d in HAVE_ARC4RANDOM_BUF HAVE_PTHREAD HAVE_C11_MEMORY_FENCES; do
+    # What configure must find: getentropy (WASI random_get) and pthreads;
+    # and no minimal build.
+    for d in HAVE_GETENTROPY HAVE_PTHREAD HAVE_C11_MEMORY_FENCES; do
       grep -q -- "-D$d=1" src/libsodium/Makefile \
         || { echo "homescoop wasix-libsodium: configure ($dir) did not define $d" >&2; exit 1; }
     done
@@ -66,8 +65,8 @@ build_flavour() {
   )
   local a="$bld/inst/lib/libsodium.a"
   test -s "$a"
-  # The objects WASI must not need: nothing opens /dev/urandom, and the
-  # system RNG is libc's arc4random_buf.
+  # The objects WASI must not need: nothing opens /dev/urandom, and every
+  # random byte comes from getentropy.
   local syms strs
   syms="$(wasixnm "$a" 2>/dev/null)"
   strs="$(strings "$a")"
@@ -75,8 +74,12 @@ build_flavour() {
     echo "homescoop wasix-libsodium: $dir/libsodium.a mentions /dev/urandom (sysrandom took the device path)" >&2
     exit 1
   fi
-  grep -q ' U arc4random_buf$' <<<"$syms" \
-    || { echo "homescoop wasix-libsodium: $dir/libsodium.a does not call arc4random_buf" >&2; exit 1; }
+  grep -q ' U getentropy$' <<<"$syms" \
+    || { echo "homescoop wasix-libsodium: $dir/libsodium.a does not call getentropy" >&2; exit 1; }
+  if grep -q ' U arc4random' <<<"$syms"; then
+    echo "homescoop wasix-libsodium: $dir/libsodium.a calls arc4random" >&2
+    exit 1
+  fi
   grep -q ' T argon2_fill_segment_wasm32$' <<<"$syms" \
     || { echo "homescoop wasix-libsodium: $dir/libsodium.a has no wasm32 SIMD Argon2 (simd128 off?)" >&2; exit 1; }
   if grep -qF "$B" <<<"$strs"; then

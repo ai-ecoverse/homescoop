@@ -6,6 +6,7 @@ const LIBRARIES = [
   { name: 'Little CMS', from: [2, 20] },
   { name: 'GNU libiconv', from: [1, 19, 1] },
   { name: 'libheif', from: [1, 23, 7], only: '@ai-ecoverse/wasm-imagemagick-heif' },
+  { name: 'dav1d', from: [1, 6, 0], only: '@ai-ecoverse/wasm-imagemagick-heif' },
 ];
 
 const atLeast = (v, want) => {

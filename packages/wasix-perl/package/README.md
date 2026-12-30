@@ -3,7 +3,7 @@
 Perl 5.44 for slicc WASIX (`perl`, `prove`, `pod2man`, `cpan`, `perldoc`).
 
 - Cross-built with [perl-cross](https://github.com/arsv/perl-cross) + wasixcc against wasix-sysroot
-- Built on wasix-sysroot 2025.9.30-50 (the asyncify tree, for real fork)
+- Built on wasix-sysroot 2025.9.30-56 (the asyncify tree, for real fork)
 - Needs slicc-kernel ≥ 1.206.0. User ids, `%SIG` (inherited IGNORE too), signal masks, `flock` (per open file description) and `fcntl` record locks, `mkfifo`, times and file modes are the kernel's; DynaLoader and all of Encode are statically linked
 - `%SIG` handlers, such as an `alarm` timeout or a `$SIG{TERM}` handler, also run while perl is busy in a loop that makes no system calls (such loops run a few percent slower)
 - Core XS (POSIX, Fcntl, Cwd, Digest::*, Encode, Socket, …) statically linked
@@ -28,6 +28,16 @@ Perl 5.44 no longer lets `goto` jump into a loop or another block, and it warns 
 - **A core module that you update with `cpan` is the one that loads.** Up to 5.42.3-1 the package's own copy always came first.
 - **`%ENV`:** commands that perl runs through a shell now see the changes your script made, and after `%ENV = ()` a command starts with an empty environment.
 - **Newer modules:** CPAN, CPAN::Meta::YAML, File::Path, JSON::PP, Module::Load, Text::Balanced, libnet and podlators are newer than the ones in Perl 5.44.0, for their security fixes.
+
+## 5.44.0-5: shutdown takes 0, 1 and 2
+
+`shutdown($socket, 1)` stops writing, as `perldoc -f shutdown` says, and `0` and `2` work as well. Before, `1` stopped reading, so the other side never saw the end of the data and waited. `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` were right before too; now they are 0, 1 and 2, as on Linux.
+
+## 5.44.0-4: signal handlers, process groups, abstract sockets
+
+- **Handlers set with `POSIX::sigaction` work,** and so do `$SIG{SEGV}`, `BUS`, `ILL` and `FPE`, and `PERL_SIGNALS=unsafe`. Before, perl crashed when the signal came. Every handler runs after the current operation, so it can't interrupt one long operation, such as a slow regular expression.
+- **Unix sockets take abstract names** (they start with `\0`) on slicc-kernel 1.227.0 or later.
+- **`getpgrp` returns the real process group,** also for another process. Before, it returned 0 or failed.
 
 ## 5.44.0-3: kill and waitpid as on Linux
 

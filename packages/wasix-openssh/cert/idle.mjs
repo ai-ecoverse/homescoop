@@ -3,7 +3,7 @@ const IDLE = 'echo ready; exec sleep 60';
 export default async function idle(ctx) {
   const { assert, hostUser, published, pty, run } = ctx;
   const peer = `${hostUser}@sshd.cert.internal`;
-  const old = await published('ssh');
+  const old = await published('ssh', '10.6.0-15');
 
   const kill = async (ssh, signal) => {
     const script = [

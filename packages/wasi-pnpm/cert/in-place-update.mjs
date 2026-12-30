@@ -23,7 +23,7 @@ export default async function (ctx) {
   const all = Object.fromEntries(names.map((name) => [name, '^1.0.0']));
   const install = `pnpm install --registry ${REGISTRY}`;
 
-  await withPrevious(ctx, async ({ swapIn, root, what, upstream }) => {
+  await withPrevious(ctx, '12.31.0-1', async ({ swapIn, root, what, upstream }) => {
     const ok = async (dir, line, why) => {
       const r = await bob(dir, line);
       assert.equal(r.status, 0, `${what}: ${why}: ${line}: ${report(r)}`);
@@ -46,6 +46,8 @@ export default async function (ctx) {
     const lock = await read(`${before}/pnpm-lock.yaml`);
     await ok('/tmp', `pnpm add -g tool-one --registry ${REGISTRY}`, 'a global package before the update');
     const toolOne = await globalFolder('tool-one');
+    const index = (why) => ok('/tmp', 'head -c 15 ~/.local/share/pnpm/store/v*/index.db', why);
+    assert.equal(await index('the store index before the update'), 'SQLite format 3', `${what}: the store index is a SQLite database`);
 
     const during = '/home/bob/during';
     await project(during);
@@ -84,6 +86,7 @@ export default async function (ctx) {
     await ok(before, install, 'a repeat install after a downgrade');
     await ok(before, 'rm -rf node_modules && pnpm install --offline --frozen-lockfile --trust-lockfile', 'a reinstall after a downgrade');
     await complete(before, 'a reinstall after a downgrade');
+    assert.equal(await read(`${before}/node_modules/later/index.js`), "module.exports = 'later';\n", `${what}, and back: the old pnpm reads what the new one wrote into the store index`);
     assert.deepEqual(tarballsOf(await requests(ctx)), [], `${what}, and back: the old pnpm uses the new one's store and node_modules`);
     assert.deepEqual(await globals('after a downgrade'), ['tool-one@1.0.0', 'tool-two@1.0.0']);
     await ok('/tmp', 'pnpm remove -g tool-two', 'the old pnpm removes the new one\'s global package');

@@ -28,34 +28,6 @@
     "reason": "Never compiled: it comes with websocat's ssl feature (native-tls), which is off."
   },
   {
-    "package": "imagemagick",
-    "component": "ImageMagick/ImageMagick",
-    "version": "7.1.2-38",
-    "advisories": ["CVE-2017-5506"],
-    "reason": "Fixed in 2017. NVD's record names no version, so it matches every one."
-  },
-  {
-    "package": "imagemagick-heif",
-    "component": "ImageMagick/ImageMagick",
-    "version": "7.1.2-38",
-    "advisories": ["CVE-2017-5506"],
-    "reason": "Fixed in 2017. NVD's record names no version, so it matches every one."
-  },
-  {
-    "package": "imagemagick-relink",
-    "component": "ImageMagick/ImageMagick",
-    "version": "7.1.2-38",
-    "advisories": ["CVE-2017-5506"],
-    "reason": "Fixed in 2017. NVD's record names no version, so it matches every one."
-  },
-  {
-    "package": "coreutils",
-    "component": "https://git.savannah.gnu.org/git/coreutils.git",
-    "version": "9.12",
-    "advisories": ["CVE-2016-2781"],
-    "reason": "A limit of chroot --userspec from 2016 that Debian rates unimportant. NVD's record names no version, so it matches every one."
-  },
-  {
     "package": "coreutils",
     "component": "https://git.savannah.gnu.org/git/coreutils.git",
     "version": "9.12",
@@ -65,7 +37,7 @@
   {
     "package": "wasix-openssh",
     "component": "openssh",
-    "version": "10.6p2",
+    "version": "10.7p1",
     "advisories": ["CVE-2007-2768", "CVE-2008-3844"],
     "reason": "The first needs PAM with OPIE, and we build without PAM. The second is about Red Hat packages that someone tampered with in 2008."
   },
@@ -73,7 +45,7 @@
     "package": "wasix-perl",
     "component": "perl-version",
     "version": "5.44.0",
-    "advisories": ["CVE-2026-40558", "CVE-2026-82560", "CVE-2026-139841", "CVE-2026-139842", "CVE-2026-139843", "CVE-2026-139845", "CVE-2026-148636", "CVE-2026-151128", "CVE-2026-151129"],
+    "advisories": ["CVE-2026-40558", "CVE-2026-82560", "CVE-2026-139841", "CVE-2026-139842", "CVE-2026-139843", "CVE-2026-139845", "CVE-2026-147836", "CVE-2026-147837", "CVE-2026-148636", "CVE-2026-151128", "CVE-2026-151129"],
     "reason": "They are in modules that perl 5.44.0 bundles. The package has their fixed releases from CPAN instead (recipe.yaml sources), and cert/fixes.mjs checks the versions."
   },
   {
@@ -198,7 +170,7 @@
   {
     "package": "git",
     "component": "git/git",
-    "version": "2.56.1",
+    "version": "2.98.0",
     "advisories": ["CVE-2024-52005"],
     "reason": "Fixed in 2.55.0, which masks control characters in messages from the remote (sideband.allowControlCharacters). The record names no version with the fix."
   },
@@ -227,8 +199,8 @@
     "package": "wasi-ntfy",
     "component": "binwiederhier/ntfy",
     "version": "2.38.4",
-    "advisories": ["GHSA-p5hf-29w6-882v", "GHSA-c2h8-3v6x-r22r"],
-    "reason": "Both are in the ntfy server: changing the account's e-mail address, and message templates. We build the client only (-tags noserver)."
+    "advisories": ["GHSA-p5hf-29w6-882v", "GHSA-c2h8-3v6x-r22r", "GHSA-m9m8-2vc6-xgv4"],
+    "reason": "All three are in the ntfy server: changing the account's e-mail address, message templates, and links to reset a password. We build the client only (-tags noserver)."
   },
   {
     "package": "wasix-ruby",
@@ -371,6 +343,13 @@
     "reason": "Needs a logger of the program's own that draws random numbers while it logs. No attack is known."
   },
   {
+    "package": "wasi-ntfy",
+    "component": "binwiederhier/ntfy",
+    "version": "2.38.4",
+    "advisories": ["GHSA-8cfh-8jc6-w47r"],
+    "reason": "Fixed by our patch 0003-default-credentials-host.patch."
+  },
+  {
     "package": "wasi-rustc",
     "component": "rustix",
     "version": "1.1.2",
@@ -383,13 +362,6 @@
     "version": "4.0.23",
     "advisories": ["CVE-2026-40200"],
     "reason": "The packages still built with it are static libraries without a libc, and one program that doesn't have the affected function. Each moves with its next release."
-  },
-  {
-    "package": "boxedwine",
-    "component": "emscripten-core/emscripten",
-    "version": "5.0.7",
-    "advisories": ["CVE-2026-40200"],
-    "reason": "wasm-boxedwine is linked with a current qsort from musl (0003-current-qsort.patch), not the one in this Emscripten's libc."
   },
   {
     "package": "wasi-cargo",

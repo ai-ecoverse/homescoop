@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-pnpm",
-  "version": "12.31.0-1",
+  "version": "12.31.0-2",
   "description": "The pnpm package manager for SLICC, with npm, npx and i commands, to install and run JavaScript packages.",
   "license": "MIT",
   "repository": {
@@ -47,7 +47,8 @@
       "0016-wasm-root-is-not-a-workspace.patch",
       "0017-install-trust-lockfile-flag-is-the-setting.patch",
       "0018-wasm-lowercase-config-variable-wins.patch",
-      "0019-wasm-preset-keeps-pre-and-post-scripts.patch"
+      "0019-wasm-preset-keeps-pre-and-post-scripts.patch",
+      "0020-wasm-sqlite-without-unused-extensions.patch"
     ]
   },
   "slicc": {

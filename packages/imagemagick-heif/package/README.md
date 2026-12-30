@@ -164,7 +164,7 @@ a file named like `heic:f.heic-1a2b3c4d~` beside it.
 
 `LICENSE` is ImageMagick's. `THIRD-PARTY-NOTICES.md` has the licences of the
 libraries `bin/magick.wasm` links statically, among them libheif 1.23.7 and
-libde265 1.1.3 (LGPL-3.0-or-later), dav1d 1.5.5 (BSD-2-Clause) and
+libde265 1.1.3 (LGPL-3.0-or-later), dav1d 1.6.0 (BSD-2-Clause) and
 Emscripten's runtime. The notice list is the same as wasm-imagemagick's, plus
 those three.
 The libheif, libde265 and dav1d builds are the ones in

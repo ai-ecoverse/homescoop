@@ -79,6 +79,12 @@ function worker() {
     },
     close: () => 0,
   };
+  let reads = 0;
+  const readBlob = FileReaderSync.prototype.readAsArrayBuffer;
+  FileReaderSync.prototype.readAsArrayBuffer = function (blob) {
+    reads++;
+    return readBlob.call(this, blob);
+  };
   const runs = new Map();
   let Module;
   onmessage = async ({ data }) => {
@@ -112,7 +118,7 @@ function worker() {
           Module.FS.mount(Module.WORKERFS, { files: [zip] }, '/zips');
           Module.FS.mkdirTree('/root');
         }],
-        onRuntimeInitialized: () => setTimeout(() => postMessage({ type: 'ready', ms: Math.round(performance.now() - began), size: zip.size }), 0),
+        onRuntimeInitialized: () => setTimeout(() => postMessage({ type: 'ready', ms: Math.round(performance.now() - began), size: zip.size, reads }), 0),
         onAbort: (what) => postMessage({ type: 'abort', what: String(what) }),
       };
       importScripts(`${data.engine}boxedwine.js`);
@@ -141,7 +147,7 @@ function worker() {
     if (data.type === 'kill') return postMessage({ type: 'killed', id: data.id, result: Module._boxedwine_host_kill(data.id, data.signal) });
     if (data.type === 'write') {
       const path = cstrings([data.path]);
-      const content = new TextEncoder().encode(data.text);
+      const content = typeof data.text === 'string' ? new TextEncoder().encode(data.text) : Uint8Array.from(data.text);
       const p = bytes(content);
       const result = Module._boxedwine_host_write(path, p, content.length);
       Module._free(p);

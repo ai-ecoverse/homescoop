@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # wasix-sysroot 2025.9.30-33 on any host (CI): build-source.sh builds the five
-# variants from wasix-libc v2026-07-03.1 and llvm-project 6bb93a24 (homescoop#890),
+# variants from wasix-libc v2026-10-02.1 and llvm-project 6bb93a24 (homescoop#890),
 # and the steps below layer the -15…-32 libc changes on them.
 set -euo pipefail
 ROOT="${HOMESCOOP_ROOT:-$(cd "$(dirname "$0")/../.." && pwd)}"
@@ -16,7 +16,7 @@ BASE="$WORK/source-out"
 if [[ -z "${HOMESCOOP_SYSROOT_SOURCE_REUSE:-}" || ! -f "$BASE/.done" ]]; then
   bash "$HOMESCOOP_PKG/build-source.sh" "$BASE"
 fi
-BASE_VER="wasix-libc v2026-07-03.1 + llvm-project 6bb93a24 (from source)"
+BASE_VER="wasix-libc v2026-10-02.1 + llvm-project 6bb93a24 (from source)"
 CLANG="$WORK/source-llvm/bin/clang"
 LLVM_AR="$WORK/source-llvm/bin/llvm-ar"
 LLVM_NM="$WORK/source-llvm/bin/llvm-nm"
@@ -34,6 +34,9 @@ arx() {
 }
 for v in "${VARIANTS[@]}"; do
   test -f "$BASE/$v/lib/wasm32-wasip1/libc.a"
+  "$CLANG" --target=wasm32-wasip1 --sysroot="$BASE/$v" -E -dM -include unistd.h -x c /dev/null | grep "^#define _POSIX_SEMAPHORES _POSIX_VERSION$" >/dev/null || { echo "homescoop: $v unistd.h has no _POSIX_SEMAPHORES; rebuild the source base" >&2; exit 1; }
+  grep -q "__wasilibc_shutdown_linux" "$BASE/$v/include/sys/socket.h" || { echo "homescoop: $v sys/socket.h has no shutdown with Linux's numbers; rebuild the source base" >&2; exit 1; }
+  grep -qx __procfdname <<<"$("$LLVM_NM" --defined-only --extern-only -j "$BASE/$v/lib/wasm32-wasip1/libc.a")" || { echo "homescoop: $v libc.a has no __procfdname, which ttyname_r needs; rebuild the source base" >&2; exit 1; }
   rm -rf "${PKG:?}/$v"
   cp -R "$BASE/$v" "$PKG/$v"
 done
@@ -76,7 +79,7 @@ for v in "${VARIANTS[@]}"; do
 done
 
 # -16: file modes through the kernel's slicc_fs imports (slicc-kernel#197).
-# Upstream v2026-07-03.1 sources with chmod/fchmod/fchmodat/umask and
+# Upstream v2026-10-02.1 sources with chmod/fchmod/fchmodat/umask and
 # create modes added; see patches/README.md. Same target features as the
 # shipped posix.o (no simd), so the objects stay link-compatible.
 echo "== wasix-sysroot: compile slicc_fs posix.c / at_fdcwd.c"
@@ -97,6 +100,7 @@ for src in posix at_fdcwd; do
 done
 LLVM_NM="$WORK/source-llvm/bin/llvm-nm"
 defined() { "$LLVM_NM" --defined-only -j "$1" | sort -u; }
+exported() { "$LLVM_NM" --defined-only --extern-only -j "$1" | sort -u; }
 
 echo "== wasix-sysroot: replace posix.o and at_fdcwd.o in every libc.a"
 for v in "${VARIANTS[@]}"; do
@@ -108,7 +112,7 @@ for v in "${VARIANTS[@]}"; do
   (cd "$old" && arx "$lib" posix.o at_fdcwd.o system.o execv.o kill.o)
   for src in posix at_fdcwd; do
     # The patched file must define everything the shipped object did: a
-    # mismatch means the base libc is not v2026-07-03.1.
+    # mismatch means the base libc is not v2026-10-02.1.
     missing="$(comm -23 <(defined "$old/$src.o") <(defined "$FS_OBJ/$flavour/$src.o"))"
     if [[ -n "$missing" ]]; then
       echo "homescoop: $v $src.o: patched source lacks: $missing" >&2
@@ -121,21 +125,24 @@ for v in "${VARIANTS[@]}"; do
   grep -qw __wasilibc_ensure_environ <<<"$("$LLVM_NM" -u "$old/system.o" 2>/dev/null)" || { echo "homescoop: $lib system.o passes no environment; rebuild the source base" >&2; exit 1; }
   grep -qw __wasilibc_ensure_environ <<<"$("$LLVM_NM" -u "$old/execv.o" 2>/dev/null)" || { echo "homescoop: $lib execv.o passes no environment; rebuild the source base" >&2; exit 1; }
   grep -qw errno <<<"$("$LLVM_NM" -u "$old/kill.o" 2>/dev/null)" || { echo "homescoop: $lib kill.o sets no errno; rebuild the source base" >&2; exit 1; }
+  grep -qx __arc4random_atfork <<<"$(defined "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks __arc4random_atfork; rebuild the source base" >&2; exit 1; }
+  grep -qx __slicc_signals_interrupting <<<"$(defined "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks __slicc_signals_interrupting; rebuild the source base" >&2; exit 1; }
   grep -q __slicc_fs_fd_chmod <<<"$undef" || { echo "homescoop: $lib lacks slicc_fs imports" >&2; exit 1; }
   echo "  $v ($flavour)"
 done
 
 # -18: select/pselect accept exceptfds (homescoop#195), chdir keeps
 # the physical cwd (#196), musl's TZ handling (POSIX rules, TZif files;
-# #193), and socketpair() honours SOCK_NONBLOCK/SOCK_CLOEXEC (upstream
-# 2025b44a5d); sigaction reports dispositions to the kernel through
+# #193), and -51: getpgid, getpgrp, tcgetpgrp and tcsetpgrp; sigaction reports dispositions to the kernel through
 # slicc.sigaction_set (ENOSYS on older kernels, ignored). See patches/README.md.
-echo "== wasix-sysroot: -18 members (pselect, chdir, __tz, socketpair, sigaction; -32: sigaction seeds inherited SIG_IGN from slicc.sigaction_inherited; -43: getcwd, chdir revalidates the fd 3 cwd, homescoop#1571)"
+echo "== wasix-sysroot: -18 members (pselect, chdir, __tz, sigaction; -51: getpgid; -32: sigaction seeds inherited SIG_IGN from slicc.sigaction_inherited; -43: getcwd, chdir revalidates the fd 3 cwd, homescoop#1571)"
 LIBC_TGZ="$WORK/$(basename "$SRC_URL")"
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$LIBC_TGZ"
 LIBC_SRC="$WORK/wasix-libc-src"
 rm -rf "$LIBC_SRC" && mkdir -p "$LIBC_SRC"
 tar xzf "$LIBC_TGZ" -C "$LIBC_SRC" --strip-components=1
+patch -d "$LIBC_SRC" -p1 -s <"$HOMESCOOP_PKG/patches/socket-address.patch"
+patch -d "$LIBC_SRC" -p1 -s <"$HOMESCOOP_PKG/patches/fork-random.patch"
 MUSL="$LIBC_SRC/libc-top-half/musl"
 R18_OBJ="$WORK/r18"
 rm -rf "$R18_OBJ" && mkdir -p "$R18_OBJ/static" "$R18_OBJ/pic"
@@ -152,7 +159,7 @@ MUSL_INC=(-I"$MUSL/src/time" -I"$MUSL/src/include" -I"$MUSL/src/internal" -I"$MU
 for flavour in static pic; do
   extra=()
   [[ $flavour == pic ]] && extra=(-fPIC -fvisibility=default)
-  for src in pselect chdir socketpair; do
+  for src in pselect chdir getpgid; do
     compile_r18 "$src" "$R18_OBJ/$flavour/$src.o" "${extra[@]}"
   done
   compile_r18 __tz "$R18_OBJ/$flavour/__tz.o" "${MUSL_INC[@]}" "${extra[@]}"
@@ -165,15 +172,20 @@ for v in "${VARIANTS[@]}"; do
   [[ "$PIC_VARIANTS" == *" $v "* ]] && flavour=pic
   old="$R18_OBJ/old-$v"
   rm -rf "$old" && mkdir -p "$old"
-  (cd "$old" && arx "$lib" pselect.o chdir.o __tz.o socketpair.o sigaction.o getcwd.o)
-  for m in pselect chdir __tz socketpair sigaction getcwd; do
-    missing="$(comm -23 <(defined "$old/$m.o") <(defined "$R18_OBJ/$flavour/$m.o"))"
+  (cd "$old" && arx "$lib" pselect.o chdir.o __tz.o getpgid.o sigaction.o getcwd.o getpgrp.o tcgetpgrp.o tcsetpgrp.o)
+  for m in pselect chdir __tz getpgid sigaction getcwd; do
+    missing="$(comm -23 <(exported "$old/$m.o") <(exported "$R18_OBJ/$flavour/$m.o"))"
     if [[ -n "$missing" ]]; then
       echo "homescoop: $v $m.o: patched source lacks: $missing" >&2
       exit 1
     fi
   done
-  "$LLVM_AR" r "$lib" "$R18_OBJ/$flavour/pselect.o" "$R18_OBJ/$flavour/chdir.o" "$R18_OBJ/$flavour/__tz.o" "$R18_OBJ/$flavour/socketpair.o" "$R18_OBJ/$flavour/sigaction.o" "$R18_OBJ/$flavour/getcwd.o"
+  for m in getpgrp tcgetpgrp tcsetpgrp; do
+    missing="$(comm -23 <(exported "$old/$m.o") <(exported "$R18_OBJ/$flavour/getpgid.o"))"
+    [[ -z "$missing" ]] || { echo "homescoop: $v getpgid.o lacks $m.o's $missing" >&2; exit 1; }
+  done
+  "$LLVM_AR" d "$lib" getpgrp.o tcgetpgrp.o tcsetpgrp.o
+  "$LLVM_AR" r "$lib" "$R18_OBJ/$flavour/pselect.o" "$R18_OBJ/$flavour/chdir.o" "$R18_OBJ/$flavour/__tz.o" "$R18_OBJ/$flavour/getpgid.o" "$R18_OBJ/$flavour/sigaction.o" "$R18_OBJ/$flavour/getcwd.o"
   grep -q __slicc_sigaction_set <<<"$("$LLVM_NM" -u "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks slicc.sigaction_set" >&2; exit 1; }
   grep -q __slicc_sigaction_inherited <<<"$("$LLVM_NM" -u "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks slicc.sigaction_inherited" >&2; exit 1; }
   echo "  $v ($flavour)"
@@ -183,9 +195,8 @@ done
 # sysroot-exnref-ehpic had wasix-python's setitimer/EINTR patches, the others
 # upstream's): setitimer/alarm take it_value through proc_raise_interval2
 # (ITIMER_REAL only; getitimer and `old` report it), clock_nanosleep returns
-# EINTR with the time left and sleep() the seconds left, raise() signals the
-# process (slicc-kernel does not deliver thread_signal; slicc-kernel#250), and
-# so does pthread_kill() to the main thread (placeholder tid).
+# EINTR with the time left and sleep() the seconds left. Since -52, raise() and
+# pthread_kill() to the main thread (placeholder tid) use thread_signal.
 # See patches/README.md. Since -22, getitimer() is in setitimer.c (its helper
 # is static: a dynamic-main exports hidden symbols too) and getitimer.o goes.
 echo "== wasix-sysroot: -19 members (setitimer+getitimer, clock_nanosleep, sleep, raise, pthread_kill)"
@@ -240,7 +251,6 @@ R20_OBJ="$WORK/r20"
 rm -rf "$R20_OBJ" && mkdir -p "$R20_OBJ/static" "$R20_OBJ/pic"
 PASSWD=(getpwent getpw_r getgrent getgr_r)
 R20_DROP=(setuid.o seteuid.o setgid.o setegid.o setgroups.o getuid.o geteuid.o getgid.o getegid.o)
-exported() { "$LLVM_NM" --defined-only --extern-only -j "$1" | sort -u; }
 compile_r20() {
   local src=$1 out=$2; shift 2
   "$CLANG" --target=wasm32-wasip1 --sysroot="$PKG/sysroot" -resource-dir="$RES" \
@@ -800,8 +810,8 @@ for v in "${VARIANTS[@]}"; do
   echo "  $v ($flavour)"
 done
 
-echo "== wasix-sysroot: LICENSE from wasix-libc v2026-07-03.1"
-WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-07-03.1
+echo "== wasix-sysroot: LICENSE from wasix-libc v2026-10-02.1"
+WLIBC=https://raw.githubusercontent.com/wasix-org/wasix-libc/v2026-10-02.1
 LIC="$WORK/licenses"
 mkdir -p "$LIC"
 homescoop_fetch "$WLIBC/LICENSE" da1128117561950db9e04201ce9ac3f0bd9e3baf852289211608b73098d51ac0 "$LIC/wasix-libc-LICENSE"
@@ -813,8 +823,8 @@ homescoop_fetch "$WLIBC/libc-bottom-half/cloudlibc/LICENSE" c8b789cf5a746611e630
 homescoop_stage_licenses "$LIC/wasix-libc-LICENSE" "$LIC/wasix-libc-LICENSE-APACHE-LLVM" "$LIC/wasix-libc-LICENSE-APACHE" "$LIC/wasix-libc-LICENSE-MIT" "$LIC/musl-COPYRIGHT" "$LIC/cloudlibc-LICENSE"
 
 LLS="$WORK/source-llvm-project"
-homescoop_notices_begin "The five sysroots are built from source (build-source.sh): wasix-libc v2026-07-03.1 (https://github.com/wasix-org/wasix-libc/tree/v2026-07-03.1) with our changes in patches/, and the LLVM runtimes from llvm-project 6bb93a243f6d15855f485f5aec3810d9e2de150d, the commit that tag pins (https://github.com/wasix-org/llvm-project/tree/6bb93a243f6d15855f485f5aec3810d9e2de150d). Up to 2025.9.30-32 the libc came from a local build (npm -14) of the same wasix-libc line: its __wasi_proc_spawn3, proc_exec4 and __wasi_context_* symbols first appear in v2026-06-25.1/v2026-07-03.1, not in v2025-09-02.1, which its recipe named."
-homescoop_notice "wasix-libc v2026-07-03.1 (libc, crt, headers; Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)" "$LIC/wasix-libc-LICENSE" - "$LIC/wasix-libc-LICENSE-APACHE-LLVM" - "$LIC/wasix-libc-LICENSE-MIT" -
+homescoop_notices_begin "The five sysroots are built from source (build-source.sh): wasix-libc v2026-10-02.1 (https://github.com/wasix-org/wasix-libc/tree/v2026-10-02.1) with our changes in patches/, and the LLVM runtimes from llvm-project 6bb93a243f6d15855f485f5aec3810d9e2de150d, the commit that tag pins (https://github.com/wasix-org/llvm-project/tree/6bb93a243f6d15855f485f5aec3810d9e2de150d). Up to 2025.9.30-32 the libc came from a local build (npm -14) of the same wasix-libc line: its __wasi_proc_spawn3, proc_exec4 and __wasi_context_* symbols first appear in v2026-06-25.1/v2026-10-02.1, not in v2025-09-02.1, which its recipe named."
+homescoop_notice "wasix-libc v2026-10-02.1 (libc, crt, headers; Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)" "$LIC/wasix-libc-LICENSE" - "$LIC/wasix-libc-LICENSE-APACHE-LLVM" - "$LIC/wasix-libc-LICENSE-MIT" -
 homescoop_notice "musl (libc-top-half; MIT)" "$LIC/musl-COPYRIGHT" -
 homescoop_notice "cloudlibc (libc-bottom-half; BSD-2-Clause)" "$LIC/cloudlibc-LICENSE" -
 homescoop_notice "libc++ 20.1 (llvm-project 6bb93a24; Apache-2.0 WITH LLVM-exception)" "$LLS/libcxx/LICENSE.TXT" -

@@ -125,7 +125,9 @@ homescoop_fetch "$SQLITE_URL" "$SQLITE_SHA" "$PKG_WORK/sqlite.zip"
 cp -R "$SRC/vendor/libsqlite3-sys-0.38.1" "$CARGO_SRC/slicc/libsqlite3-sys"
 rm -f "$CARGO_SRC/slicc/libsqlite3-sys/.cargo-checksum.json"
 unzip -q -o -j "$PKG_WORK/sqlite.zip" '*/sqlite3.c' '*/sqlite3.h' '*/sqlite3ext.h' -d "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3"
-(cd "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3" && patch -p1 < "$ROOT/packages/sqlite3/fts5-cve-fixes.patch")
+for p in fts5-cve-fixes fts5-flush-fixes; do
+  (cd "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3" && patch -p1 < "$ROOT/packages/sqlite3/$p.patch")
+done
 SQLITE_ID="$(sed -n 's/^#define SQLITE_SOURCE_ID *"\(.*\)"$/\1/p' "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3/sqlite3.h")"
 test -n "$SQLITE_ID"
 sed -n '1,/^\*\*\*\*/p' "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3/sqlite3.h" > "$PKG_WORK/sqlite-blessing.txt"
@@ -173,6 +175,10 @@ homescoop_notice "libgit2-sys: libgit2 and the code it bundles (GPL-2.0-only WIT
 homescoop_notice "libz-sys: zlib (Zlib)" "$SRC/vendor/$LIBZ_CRATE/src/zlib/LICENSE" -
 homescoop_notice "serde_json, url and form_urlencoded: newer releases than Rust $RUST's lock file names; their licences are above"
 homescoop_notice "libsqlite3-sys 0.38.1 (MIT)" "$CARGO_SRC/slicc/libsqlite3-sys/LICENSE" -
-homescoop_notice "SQLite (public domain; $SQLITE_ID), with homescoop's patch" "$PKG_WORK/sqlite-blessing.txt" -
+homescoop_notice "SQLite (public domain; $SQLITE_ID), with upstream's later fixes to FTS5" "$PKG_WORK/sqlite-blessing.txt" -
+{
+  printf '\nThe fixes, with their commits in the sqlite/sqlite mirror on GitHub:\n\n'
+  sed -n 's/^  \(CVE-\)/- \1/p' "$ROOT"/packages/sqlite3/fts5-{cve,flush}-fixes.patch
+} >>"$HOMESCOOP_NOTICES"
 homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)" "$ROOT/LICENSE" -
 echo "OK wasi-cargo $VERSION → $DEST"

@@ -33,7 +33,7 @@ export default async function timeout(ctx) {
     }
     return rows.reduce((sum, row) => sum + row.cpu, 0);
   };
-  const before = await published('ssh');
+  const before = await published('ssh', '10.6.0-15');
   const pairs = [];
   const busy = ({ old, now }) => old > 600 && old > 2 * now;
   while (pairs.length < 3 && !(pairs.at(-1)?.now < 300 && busy(pairs.at(-1)))) pairs.push({ old: await idle(before), now: await idle('ssh') });

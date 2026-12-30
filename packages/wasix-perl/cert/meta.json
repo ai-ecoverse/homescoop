@@ -29,21 +29,46 @@
   ],
   "extra_kernels": [
     {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.216.3",
-      "why": "the kernel seven runs today; the cert kernel, 1.206.0, is the floor itself",
+      "kernel": "@ai-ecoverse/slicc-kernel@1.227.32",
+      "why": "the kernel seven runs today; the cert kernel, 1.206.0, is the floor itself. From 1.224.1 on a signal to a child that has ended but hasn't been waited for is accepted, and from 1.227.0 on there are abstract Unix sockets; kill.mjs and abstract-socket.mjs check both answers",
       "specs": true,
-      "users": "enforce"
-    },
-    {
-      "kernel": "@ai-ecoverse/slicc-kernel@1.224.1",
-      "why": "slicc-kernel 1.224.1 (slicc-kernel#2942) accepts a signal to a child that has ended but hasn't been waited for, as Linux does. The cert kernel refuses it, and there kill.mjs checks that answer",
-      "specs": [
-        "kill.mjs"
-      ],
       "users": "enforce"
     }
   ],
   "negatives": [
+    {
+      "version": "5.44.0-4",
+      "specs": [
+        "shutdown.mjs"
+      ],
+      "expect": "shutdown: constants: 1 2 3; inet, 1, sysread: 1 data waits",
+      "why": "up to 5.44.0-4 shutdown takes the libc's numbers, 1 for reading and 2 for writing, so the 1 of perl's documentation closes the wrong side and the peer waits"
+    },
+    {
+      "version": "5.44.0-3",
+      "specs": [
+        "late-signals.mjs"
+      ],
+      "expect": "signal handlers that don't work: sigaction: exit 134; sigaction, by name: exit 134; sigaction, die: exit 134; SEGV: exit 134",
+      "why": "up to 5.44.0-3 perl runs these handlers inside the signal delivery and ends with a wasm trap"
+    },
+    {
+      "version": "5.44.0-3",
+      "specs": [
+        "process-group.mjs"
+      ],
+      "expect": "process groups: getpgrp: 0; getpgrp(0): ours; getpgrp of this process: -1 EINVAL",
+      "why": "5.44.0-3's libc is wasix-sysroot -50's, whose getpgid knows no process"
+    },
+    {
+      "version": "5.44.0-3",
+      "specs": [
+        "abstract-socket.mjs"
+      ],
+      "kernel": "@ai-ecoverse/slicc-kernel@1.227.26",
+      "expect": "unpack 108 bytes: differs; unpack a path: /tmp/perl.sock; unpack an unnamed address: 0; connect, nobody there: 0 ECONNREFUSED; bind: 0 EINVAL",
+      "why": "5.44.0-3's libc doesn't pass the length of the name to the kernel, and unpack_sockaddr_un gives an empty name (homescoop#3374)"
+    },
     {
       "version": "5.44.0-2",
       "specs": [
@@ -154,7 +179,11 @@
     "cert/changes.mjs (5.44.0-1): what perl 5.44 changed, as upstream has it: goto into a loop is an error; a circled letter in a group name is an error; a backslash before a space in qw() warns; an unescaped # in a character class under /xx is deprecated; warnings about two undefined operands come from left to right; signatures take named parameters; Unicode 17.0",
     "cert/child-env.mjs (5.44.0-1, wasix-sysroot 2025.9.30-49): what a script changes, adds or deletes in %ENV reaches backticks, open, exec and system, with and without a shell, and local restores it. After %ENV = () a command starts with an empty environment, and with one variable left it gets that one. Up to 5.42.3-1 (sysroot -48) execl passed on the environment the process started with, and so did execvp once %ENV was empty",
     "cert/cpan.mjs (5.44.0-1): cpan as a normal user, from a mirror in the kernel: it installs local::lib 2.000029 from CPAN (three of its own test files run), then a module with a dependency into ~/perl5. They load with local::lib's environment and with use local::lib, and a core module that cpan updated is the one that loads",
-    "cert/autotools.mjs (5.44.0-1): autoreconf -fi, configure and make on one project with wasix-autoconf and wasix-automake, and automake again after an edit of Makefile.am, without a warning from perl. Both take a range of perl versions, so a new perl has to pass here before it is published"
+    "cert/autotools.mjs (5.44.0-1): autoreconf -fi, configure and make on one project with wasix-autoconf and wasix-automake, and automake again after an edit of Makefile.am, without a warning from perl. Both take a range of perl versions, so a new perl has to pass here before it is published",
+    "cert/abstract-socket.mjs (5.44.0-4, wasix-sysroot 2025.9.30-54, homescoop#3374): Unix sockets whose name starts with NUL, with Socket and IO::Socket::UNIX: pack and unpack, bind, listen, connect, getsockname, getpeername, a line each way, datagrams, a prefix of the name is another address, no file is left. Kernels before 1.227.0 have none: bind is EINVAL. test/native.mjs runs the same rows with the host's perl on Linux",
+    "cert/process-group.mjs (5.44.0-4): getpgrp without a process, for this one, for a child and for a missing process (ESRCH); POSIX::tcgetpgrp of a pipe (ENOTTY) and of a closed descriptor (EBADF). test/native.mjs runs the same rows with the host's perl",
+    "cert/late-signals.mjs (5.44.0-4, patches/0013): handlers from POSIX::sigaction, by code and by name, for SEGV, BUS, ILL and FPE, and with PERL_SIGNALS=unsafe. They run, may die in an eval, and end sleep, select, sysread, <STDIN>, waitpid, accept, flock, system and a busy loop at the alarm. SA_SIGINFO gives the hash and the raw bytes, also for a signal from a child; the action's mask, SA_NODEFER and SA_RESETHAND hold; safe reads back as it was set. test/native.mjs runs the same rows with the host's perl; only 130 signals in one call differ, where native perl stops with 'Maximal count of pending signals'. perl's own ext/POSIX/t/posix.t and dist/Time-HiRes/t/alarm.t pass (5.44.0-3 trapped), and ext/POSIX/t/sigaction.t but for two rows that are the libc's: FLAGS reads back with SA_RESTORER, as on Linux, and, up to 5.44.0-4, sigaction for KILL succeeds",
+    "cert/shutdown.mjs (5.44.0-5): shutdown with 0, 1 and 2, as perl's documentation has them, and with SHUT_RD, SHUT_WR and SHUT_RDWR, which have these values: for TCP, Unix sockets and socket pairs, read with sysread and recv, and through IO::Socket. After 1 the peer reads the data and then the end, a write is EPIPE and a reply still arrives; other numbers are EINVAL. test/native.mjs runs the same rows with the host's perl. The libc has these numbers since wasix-sysroot 2025.9.30-56. perl's own t/io/socket.t hung up to 5.44.0-4; now it runs to its end and 41 of 45 rows pass. The other four set IP_TTL, which wasix-libc refuses with ENOSYS, as every IP option"
   ],
   "patches": {
     "patches/0002-userhints-tryhints-arg.patch": "perl-cross 1.6.5's --hints=wasix loads hints/wasix (the d_* sweep, usedl=undef, dlsrc=dl_none.xs, the ll integer formats): checklist.mjs's 64-bit printf/Data::Dumper/Config ivdformat cases and every static XS case; without it configure ignores the hints",
@@ -162,10 +191,14 @@
     "patches/0005-sselect-wasi-fd-set.patch": "4-argument select on WASI's fd_set list: cert/prove.mjs (prove t/ PASS/FAIL, IO::Select->can_read over two pipes); without it prove says 'No plan found in TAP output' and can_read traps",
     "patches/0006-perl-cross-static-dynaloader.patch": "the real DynaLoader (dl_none.xs) in the static perl: cert/static-xs.mjs (dl_error, the 'dynamic loading not available' croak), checklist.mjs (boot_DynaLoader, Fcntl->bootstrap), regex.mjs and cwd.mjs (re.pm and Cwd.pm load their XS only when boot_DynaLoader exists); replaces patches/0004",
     "patches/0007-perl-cross-static-subext.patch": "Encode's XS sub-extensions (Unicode, Byte, Symbol, EBCDIC, CN, JP, KR, TW) built, booted from perlmain.c and linked: cert/static-xs.mjs's encode/decode and find_encoding cases; without it Unknown encoding 'UTF-16LE'",
-    "patches/0008-socket-unpack-sockaddr-un-wasi.patch": "cpan/Socket/Socket.xs takes the short sockaddr_un lengths (family + path + NUL) that wasix-sysroot >= -31 returns, as on Linux; cert/unix-socket.mjs runs IO::Socket::UNIX hostpath/peerpath and unpack_sockaddr_un through it (5.42.0-17: 'Bad arg length for Socket::unpack_sockaddr_un, length is 22, should be 112', homescoop#767)",
+    "patches/0008-socket-unpack-sockaddr-un-wasi.patch": "cpan/Socket/Socket.xs takes the short sockaddr_un lengths (family + path + NUL) that wasix-sysroot >= -31 returns, as on Linux; cert/unix-socket.mjs runs IO::Socket::UNIX hostpath/peerpath and unpack_sockaddr_un through it (5.42.0-17: 'Bad arg length for Socket::unpack_sockaddr_un, length is 22, should be 112', homescoop#767). Since 5.44.0-4 also names that start with NUL: cert/abstract-socket.mjs",
     "patches/0009-stat-linux-file-type-bits-wasi.patch": "pp_sys.c's stat/lstat report Linux's file-type bits for FIFOs and sockets, and Fcntl's S_IFMT/S_IFIFO/S_IFSOCK are Linux's: cert/file-type-bits.mjs",
     "patches/0010-regex-superlinear-cache-countdown-unsigned.patch": "perl's own fix for CVE-2026-15534, first part (blead 568e6fd2), verbatim: cert/regex.mjs runs patterns with nested quantifiers through the cache it changes. The overflow itself needs a subject of hundreds of megabytes and has no row",
     "patches/0011-regex-superlinear-cache-64-bit-clean.patch": "perl's own fix for CVE-2026-15534, second part (blead 54cf3d44), verbatim: the same rows of cert/regex.mjs",
-    "patches/0012-regex-superlinear-cache-off-when-it-does-not-fit.patch": "on 32-bit builds the super-linear cache stays off when its size doesn't fit (after 0011): cert/regex.mjs's patterns with nested quantifiers and the super-linear cache in the re debug trace give the same results"
-  }
+    "patches/0012-regex-superlinear-cache-off-when-it-does-not-fit.patch": "on 32-bit builds the super-linear cache stays off when its size doesn't fit (after 0011): cert/regex.mjs's patterns with nested quantifiers and the super-linear cache in the re debug trace give the same results",
+    "patches/0013-signal-handlers-always-deferred-wasi.patch": "every signal handler runs after the current operation, never inside the signal delivery: cert/late-signals.mjs; without it perl ends with a wasm trap"
+  },
+  "ci": [
+    "node packages/wasix-perl/test/native.mjs"
+  ]
 }

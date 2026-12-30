@@ -62,7 +62,7 @@ export default async function ca(ctx) {
     for (const [what, r] of [
       ['a host certificate signed by ssh-mldsa44-ed25519, with only another CA known', await host('trusted')],
       ['a host certificate signed by ssh-mldsa44-ed25519, with that algorithm turned off', await host('pq', '-o', 'CASignatureAlgorithms=-ssh-mldsa44-ed25519')],
-      ['a host certificate signed by ssh-mldsa44-ed25519, by the published ssh', await hostWith(await published('ssh'), 'pq')],
+      ['a host certificate signed by ssh-mldsa44-ed25519, by the published ssh', await hostWith(await published('ssh', '10.6.0-15'), 'pq')],
     ]) {
       assert.equal(r.status, 255, `${what} was accepted`);
       assert.equal(r.stdout, '', what);

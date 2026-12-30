@@ -5,8 +5,8 @@ version: "2025.9.30"
 npm: "@ai-ecoverse/wasix-sysroot"
 summary: "WASIX libc/libcxx/compiler-rt sysroots for wasm32-wasi"
 source:
-  url: "https://github.com/wasix-org/wasix-libc/archive/refs/tags/v2026-07-03.1.tar.gz"
-  sha256: "55091ce6af5b549b3c97f61592bd2506e6a7e5da3588cb2f77a64388468ad231"
+  url: "https://github.com/wasix-org/wasix-libc/archive/refs/tags/v2026-10-02.1.tar.gz"
+  sha256: "517e077aec125d5a37e50946375990076c82e198408b8f983fa541c3467b9ee9"
 sources:
   llvm_project:
     url: "https://github.com/llvm/llvm-project/archive/6bb93a243f6d15855f485f5aec3810d9e2de150d.tar.gz"
@@ -34,7 +34,7 @@ about:
     Package root is the SYSROOT_PREFIX (five variants). No commands:
     consumed by wasm-clang drivers / wasixcc. Since 2025.9.30-33 (homescoop#890)
     CI builds everything from source: build-source.sh runs wasix-libc
-    v2026-07-03.1's own build32-general.sh for each variant (libc,
+    v2026-10-02.1's own build32-general.sh for each variant (libc,
     compiler-rt, libc++/libc++abi/libunwind from llvm-project 6bb93a24) with
     wasix-org's LLVM 21.1.206, and build-incremental.sh layers our libc
     changes (patches/, slicc_*.c) on top. No input comes from our own npm.
@@ -66,3 +66,32 @@ about:
     ECHILD), wait3 and wait4 set the right errno and a zero rusage, and
     sigqueue and sigaltstack fail with ENOSYS. No new import: the floor stays
     >=1.195.29. Prelinked commands get it at their next relink.
+    Since -51, wasix-libc is v2026-10-02.1. AF_UNIX addresses can be abstract
+    (sun_path starts with NUL), which slicc-kernel knows since 1.227.0, and
+    getpgid, getpgrp and tcgetpgrp answer from /proc/<pid>/stat. tcsetpgrp
+    no longer changes getpgrp. No new import: the floor stays >=1.195.29.
+    Prelinked commands get it at their next relink.
+    Since -52, pthread_kill to the first thread and raise signal that one
+    thread instead of the process, with si_code SI_TKILL. slicc-kernel keeps
+    such a signal for a first thread that blocks it since 1.227.9
+    (slicc-kernel#3016). A forked child draws its own random numbers. No new
+    import: the floor stays >=1.195.29. Prelinked commands get it at their
+    next relink.
+    Since -53, sem_wait and sem_timedwait return EINTR after a signal handler
+    without SA_RESTART, and a wait whose deadline is the present time ends
+    instead of hanging. No new import: the floor stays >=1.195.29. Prelinked
+    commands get it at their next relink.
+    Since -54, poll and ppoll look first and ask the kernel about a descriptor
+    only before they wait or after a hangup, once per call. No new import: the
+    floor stays >=1.195.29. Prelinked commands get it at their next relink.
+    Since -55, sigaction and signal refuse to change SIGKILL and SIGSTOP, and
+    unistd.h defines _POSIX_SEMAPHORES. No new import: the floor stays
+    >=1.195.29. Prelinked commands get it at their next relink.
+    Since -56, shutdown takes Linux's numbers, 0, 1 and 2. The header
+    translates them; the symbol keeps the old ones, for objects compiled
+    before. No new import: the floor stays >=1.195.29. Prelinked commands get
+    it when they are compiled again.
+    Since -57, ttyname and ttyname_r give the real name of the terminal, for
+    every descriptor, with musl's own code. They need slicc-kernel 1.229.5 or
+    later; on an older one they fail with ENODEV. No new import: the floor
+    stays >=1.195.29. Prelinked commands get it at their next relink.

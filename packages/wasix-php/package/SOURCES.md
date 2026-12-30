@@ -10,6 +10,6 @@ bin/php.wasm is built from these sources, with `patches/` applied to PHP:
 | [@ai-ecoverse/wasix-zlib 1.4.0-1](https://registry.npmjs.org/@ai-ecoverse/wasix-zlib/-/wasix-zlib-1.4.0-1.tgz) | `0fdc6988647260b484f97675fc2824abb6771848124e2354601b57a4d121d553` |
 | [@ai-ecoverse/wasix-openssl 3.5.10-1](https://registry.npmjs.org/@ai-ecoverse/wasix-openssl/-/wasix-openssl-3.5.10-1.tgz) | `15894d085fb76dcddb5b215dda1b00206fd5397aecbe423bcb6e28249c75cddf` |
 
-SQLite has [upstream's fixes for five CVEs in FTS5](https://github.com/ai-ecoverse/homescoop/blob/main/packages/sqlite3/fts5-cve-fixes.patch) applied.
+SQLite has upstream's fixes for seven CVEs in FTS5 applied: [five](https://github.com/ai-ecoverse/homescoop/blob/main/packages/sqlite3/fts5-cve-fixes.patch), and [CVE-2026-161338 and CVE-2026-161339](https://github.com/ai-ecoverse/homescoop/blob/main/packages/sqlite3/fts5-flush-fixes.patch).
 
 Build recipe: https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasix-php

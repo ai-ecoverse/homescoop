@@ -37,10 +37,17 @@ the first release, 26.1.0-1):
    connection the custom transport refuses fails `wget`, so the passing
    runs are the engine's and the transport's own.
 
-5. **26.1.0-2, a current qsort from musl (2026-12-24).** The `cert` job runs
-   `cert/libc.mjs` on the published 26.1.0-2 (`negatives` in `meta.json`),
-   which fails with
+5. **26.1.0-2, a current qsort from musl (2026-12-24).** `cert/libc.mjs` failed
+   on the published 26.1.0-2 with
    `musl-qsort: FAIL engine/boxedwine.wasm: … musl current qsort 0 time(s), want 1`.
+
+6. **26.1.0-3, zlib 1.4 (2026-12-27).** The `cert` job runs `cert/zlib.mjs` on
+   the published 26.1.0-3 (`negatives` in `meta.json`), which fails with
+   `the engine opens its zip with zlib 1.4: 1.2.11`.
+
+7. **26.1.0-3, reads of the zip (2026-12-27).** `cert/exec.mjs` fails on the
+   published 26.1.0-3 with `the engine starts with fewer than 1,000 reads of
+   the zip: …`: about 60,000.
 
 `0002-sorted-sources.patch` changes no behaviour; the `reproducible` job
 checks it (host-build and rebuild link the same wasm).
