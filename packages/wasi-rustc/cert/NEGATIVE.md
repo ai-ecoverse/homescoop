@@ -127,3 +127,11 @@ The `rustc --test` and std::thread rows moved from procmacro.mjs into `cert/thre
 - **Older kernels** have the import too, and nothing changes there: the floor stays at 1.195.3. If the kernel refuses a sleep, the hook tries up to ten times and then uses the old instruction. A kernel can refuse in the moment after another thread has grown the memory.
 - **Compiled programs don't change.** They link the library for `wasm32-wasip1`, which has no threads.
 - **Its negative:** 1.100.1-1 fails `cert/sleep.mjs` at the missing import.
+
+## 1.101.0-2: build scripts can start programs (homescoop#3427, 2026-12-30)
+
+- **What was wrong:** crates whose build script runs `rustc --version`, such as libc, num-traits and rustversion, didn't build. cargo compiles build scripts for `wasm32-wasip1`, and std can't start programs there. Of the 1,000 most used crates, 71 have a build script or a macro that can start a program; 60 of those build for `wasm32-wasip1` on a normal computer, and 29 did in slicc.
+- **The change:** std's process code for `wasm32-wasip1` calls a few functions that std itself defines as weak. They answer "unsupported", so a program behaves and imports as before. `slicc-process.o` has versions that ask the kernel through `wasix_32v1` and `slicc_fs`. wasi-cargo 0.102.0-2 links it into build scripts and proc macros, which run only in slicc. With a trial build, 57 of the 60 crates build; the other three need a C compiler.
+- **Weak functions in std, not in wasi-libc:** a program linked with another libc still links.
+- **Permission bits:** WASI's file status has none, so `readonly()` says yes for every file. autocfg asks it about its output folder. With `slicc-process.o`, `metadata()` has the file's real mode.
+- **Negative:** 1.100.1-1 fails `cert/process.mjs`, because it has no `slicc-process.o`.
