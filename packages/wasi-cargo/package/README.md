@@ -10,6 +10,15 @@ Cargo 0.102 (Rust 1.101.0) for SLICC's WASI realm. It uses the installed
   a proxy, use `--offline` with vendored or path dependencies.
 - **Proc macros.** Derives such as serde, clap and thiserror need wasi-rustc
   1.98.1-1 or later, which runs proc macros as child processes.
+- **Build scripts and proc macros can start programs,** from 0.102.0-2 with
+  wasi-rustc 1.101.0-2 or later. libc, num-traits, rustversion and many other
+  crates run `rustc --version` when they are built. The programs you build
+  can't start others: `std::process::Command` is unsupported on WASI.
+- **C and C++ code in crates** (SQLite, zstd, ring) needs a compiler:
+  `npm install -g @ai-ecoverse/wasm-clang`. Cargo tells build scripts to use its
+  `cc` and `c++`. To use another one, set `CC` or `CXX`, or one of the names the
+  `cc` crate knows, such as `CC_wasm32_wasip1`, in the environment or in the
+  `[env]` table of `.cargo/config.toml`.
 - **`cargo test`** builds and runs unit and integration tests with
   wasi-rustc 1.98.1-5 or later (1.98.1-4's wasm32-wasip1 libc lacked the
   pthread stubs libtest links, homescoop#1043). Doc tests need `rustdoc`,

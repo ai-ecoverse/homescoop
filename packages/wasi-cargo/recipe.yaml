@@ -83,3 +83,7 @@ about:
     memory.atomic.wait32 (scripts/wasi-futex-wait.c, wasi-rustc's patch
     0020): in Safari and the Mac app, long builds with many threads could
     use up the page's memory (slicc-kernel#3146).
+    0.102.0-2: build scripts and proc macros can start programs
+    (homescoop#3427). cargo.patch links wasi-rustc's slicc-process.o into
+    them, names wasm-clang's cc and c++ to build scripts if the user names no
+    compiler, and shows what a failed build script printed.

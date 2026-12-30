@@ -7,14 +7,20 @@
     "@ai-ecoverse/wasm-coreutils",
     "@ai-ecoverse/wasi-rustc",
     "@ai-ecoverse/wasm-git",
-    "@ai-ecoverse/wasm-tls-engine"
+    "@ai-ecoverse/wasm-tls-engine",
+    "@ai-ecoverse/wasm-clang",
+    "@ai-ecoverse/wasix-sysroot",
+    "@ai-ecoverse/wasm-binaryen"
   ],
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils@9.12.0-19",
-    "@ai-ecoverse/wasi-rustc@1.100.1-1",
+    "@ai-ecoverse/wasi-rustc@1.101.0-2",
     "@ai-ecoverse/wasm-git@2.56.1-1",
-    "@ai-ecoverse/wasm-tls-engine@4.3.0-5"
+    "@ai-ecoverse/wasm-tls-engine@4.3.0-5",
+    "@ai-ecoverse/wasm-clang@24.0.0-29",
+    "@ai-ecoverse/wasix-sysroot@2025.9.30-50",
+    "@ai-ecoverse/wasm-binaryen@132.0.0-4"
   ],
   "runTimeoutMs": 600000,
   "checklist": [
@@ -33,7 +39,9 @@
     "cert/libraries.mjs (0.101.0-3), as a user: cargo -vV names libgit2 1.9.8; cargo new --vcs git creates a repository and cargo new inside it finds it (no second .git); cargo build writes ~/.cargo/.global-cache with SQLite, owned by the user, and cargo clean gc -Zgc --dry-run reads it. build.sh checks that cargo.wasm links the pinned SQLite (its source id). zlib is linked for libgit2. 0.101.0-4: THIRD-PARTY-NOTICES.md names upstream's fixes for CVE-2026-161338 and CVE-2026-161339, which are in SQLite's FTS5 (packages/sqlite3/fts5-flush-fixes.patch). cargo doesn't use FTS5, so normal use shows no difference",
     "cert/git.mjs (0.101.0-3, homescoop#3227), as a user, in three repositories: one that real git packed (a fixture in the spec), one with loose objects that wasm-git made, and the same after 48 MiB of random data went into its history and git gc. In each: cargo build works with a build.rs that prints no rerun-if-changed, and the second build has nothing to do; cargo package --list names the files git knows and leaves the ignored one out; cargo package writes a .crate with those files, mode 0644 and the commit, and builds it; an uncommitted change stops it and is named, --allow-dirty goes on, and the next build picks the change up. A committed executable file is no change until its text changes (homescoop#3235). cargo package also works without a repository. cargo fix stops with its reason",
     "cert/git-deps.mjs (0.102.0-1), as a user: a dependency from an https:// git repository, fetched by wasm-git through the kernel's TLS, builds and prints; the second build fetches nothing; cargo update takes a new commit; a tag builds the old one, also with --offline; a repository that isn't there and a build without git (net.git-fetch-with-cli = false) exit 101 and say why",
-    "cert/sleep.mjs (0.102.0-1, scripts/wasi-futex-wait.c and wasi-rustc's patch 0020): cargo.wasm imports wasix_32v1.futex_wait, and at most three memory.atomic.wait are left: one in __wasm_init_memory, which waits only while another thread sets up the memory at the start; one in libc's __wasilibc_futex_wait, behind a check that our hook is missing; and one in __wasilibc_futex_wait_atomic_wait, our last resort when the kernel refuses ten times in a row. 3 clean builds of 41 crates with -j8 give the right answer"
+    "cert/sleep.mjs (0.102.0-1, scripts/wasi-futex-wait.c and wasi-rustc's patch 0020): cargo.wasm imports wasix_32v1.futex_wait, and at most three memory.atomic.wait are left: one in __wasm_init_memory, which waits only while another thread sets up the memory at the start; one in libc's __wasilibc_futex_wait, behind a check that our hook is missing; and one in __wasilibc_futex_wait_atomic_wait, our last resort when the kernel refuses ten times in a row. 3 clean builds of 41 crates with -j8 give the right answer",
+    "cert/build-scripts.mjs (0.102.0-2, homescoop#3427), as rosa: libc 0.2.192, num-traits 0.2.19 (autocfg) and rustversion 1.0.23 from crates.io build, and the program imports only wasi_snapshot_preview1; a failed build script shows its stdout and stderr; a proc macro starts rustc; 12 rows for the C and C++ compiler a build script is told: ours if nobody names one, and nothing of ours over CC, TARGET_CC, HOST_CC, CC_<target> (with - and _) or the same for CXX, in the environment or in [env]; cargo run doesn't pass it on",
+    "cert/c-crates.mjs (0.102.0-2), as cleo, with wasm-clang and nothing set: libsqlite3-sys 0.41.0 (bundled), zstd-sys 2.2.1 and ring 0.17.14 compile their C code, and one program uses all three (a database file, a zstd round trip, SHA-256)"
   ],
   "patches": {
     "cargo.patch": "cert/registry.mjs: the WASI registry client (util/network/http_async_wasi.rs) through the realm proxy, with the sparse index, crate download and checksum refusal. cert/build.mjs, cert/test.mjs and cert/users.mjs: rustc, build scripts and tests run through wasix-command, with file locks skipped",
@@ -49,6 +57,14 @@
     "scripts/wasi-futex-wait.c": "the hook that __wasilibc_futex_wait calls, linked into cargo.wasm: cert/sleep.mjs, the import, the count and 3 builds of 41 crates with -j8"
   },
   "negatives": [
+    {
+      "version": "0.101.0-4",
+      "specs": [
+        "build-scripts.mjs"
+      ],
+      "expect": "libc, num-traits and rustversion build",
+      "why": "homescoop#3427: before 0.102.0-2 cargo doesn't link slicc-process.o into build scripts, so they can't start rustc"
+    },
     {
       "version": "0.101.0-4",
       "specs": [
