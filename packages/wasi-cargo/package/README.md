@@ -41,8 +41,13 @@ Cargo 0.102 (Rust 1.101.0) for SLICC's WASI realm. It uses the installed
 - **Untested.** `cargo search`, `publish`, `login`, `owner` and `yank` use
   the same proxy client.
 
-The package sets `CARGO_BUILD_JOBS=1` because WASI std cannot query host CPU
-parallelism. It disables incremental compilation because the realm filesystem
+Builds run one job at a time: the package sets `CARGO_BUILD_JOBS=1`, because
+WASI std cannot query host CPU parallelism. If the machine has the memory, use
+`cargo build -j 4`: a build of 38 crates took less than half the time and about
+1.2 GB more memory. `-j 8` was no faster. In Safari and the Mac app, more than
+four jobs need slicc-kernel 1.232.2 or newer.
+
+The package disables incremental compilation because the realm filesystem
 does not provide the file locks rustc requires. It also sets
 `CARGO_BUILD_TARGET=wasm32-wasip1`.
 
