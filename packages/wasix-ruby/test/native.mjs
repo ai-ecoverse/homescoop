@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import pipes from '../cert/pipes.mjs';
 import processGroup from '../cert/process-group.mjs';
 import shutdown from '../cert/shutdown.mjs';
 
@@ -13,7 +14,7 @@ const run = async ([command, ...args]) => {
 };
 try {
   console.log(`native ${(await run(['ruby', '-v'])).stdout.trim()}`);
-  for (const spec of [processGroup, shutdown]) await spec({ assert, run });
+  for (const spec of [processGroup, shutdown, pipes]) await spec({ assert, run });
 } finally {
   rmSync(home, { recursive: true, force: true });
 }
