@@ -99,8 +99,9 @@
       "specs": [
         "pipes.mjs"
       ],
+      "kernel": "@ai-ecoverse/slicc-kernel@1.227.33",
       "expect": "backticks, 3 MB: rc=0",
-      "why": "3.4.13-5 passes Ruby's non-blocking pipes to child programs (homescoop#3405)"
+      "why": "3.4.13-5 passes Ruby's non-blocking pipes to child programs (homescoop#3405). A child notices that from slicc-kernel 1.196.8 on, so the cert kernel, 1.195.29, can't show it"
     },
     {
       "version": "3.4.13-4",
