@@ -156,3 +156,8 @@ header and grid at a given width, `-r`, `-H`, `-A`, and the output and
 exit status around a missing file. `cert/syntax.mjs` compares 196 files
 with upstream's own expected output. A build with a wrong regex engine, a
 missing syntax, a theme change or a wrong width fails them.
+
+## 0.27.0-4: Rust 1.101.0 and serde_json 1.0.157 (2026-12-30)
+
+- **The change:** built with Rust 1.101.0. `patches/lock-serde_json.patch` raises serde_json from 1.0.154, the version in the .crate's Cargo.lock.
+- **Negative:** 0.27.0-3 fails `cert/notices.mjs` at the version of serde_json. Its other specs pass with both versions.
