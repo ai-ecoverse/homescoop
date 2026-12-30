@@ -21,7 +21,7 @@ index 5f40231..0dd0c0b 100644
 +fn mk_process_main(cx: &ExtCtxt<'_>, span: Span, proc_macro: Ident, bridge: Ident) -> Box<ast::Item> {
 +    let process = Ident::from_str_and_span("process", span);
 +    let serve = Ident::from_str_and_span("serve", span);
-+    let serve = cx.expr_path(cx.path(span, vec![proc_macro, bridge, process, serve]));
++    let serve = cx.expr_path(cx.path(span, &[proc_macro, bridge, process, serve]));
 +    let decls = cx.expr_path(cx.path_ident(span, Ident::new(sym::_DECLS, span)));
 +    let body = cx.block(span, thin_vec![cx.stmt_expr(cx.expr_call(span, serve, thin_vec![decls]))]);
 +    let decl = cx.fn_decl(ThinVec::new(), ast::FnRetTy::Default(span));
