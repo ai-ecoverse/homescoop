@@ -17,6 +17,7 @@ export function readModule(b) {
   };
   const types = [], funcs = [], bodies = [];
   let imported = 0;
+  let futexWait;
   while (at < b.length) {
     const id = b[at++];
     const size = u();
@@ -31,8 +32,11 @@ export function readModule(b) {
     } else if (id === 2) {
       for (let n = u(); n > 0; n--) {
         const mod = u(); at += mod;
-        const name = u(); at += name;
+        const name = u();
+        const field = b.toString('latin1', at, at + name);
+        at += name;
         const kind = b[at++];
+        if (kind === 0 && field === 'futex_wait') futexWait = imported;
         if (kind === 0) { funcs.push(u()); imported++; }
         else if (kind === 1) { at++; const f = u(); u(); if (f & 1) u(); }
         else if (kind === 2) { const f = u(); u(); if (f & 1) u(); }
@@ -46,7 +50,7 @@ export function readModule(b) {
     }
     at = end;
   }
-  return { types, funcs, bodies, imported };
+  return { types, funcs, bodies, imported, futexWait };
 }
 
 export function instructions(b, [start, end]) {
@@ -109,6 +113,7 @@ export function wraps(bytes) {
   const ncallers = (f) => callers.get(f)?.size ?? 0;
   const refresh = [];
   code.forEach((ops, i) => {
+    if (m.futexWait !== undefined && ops.some(([op, imm]) => op === 0x10 && imm === m.futexWait)) return;
     for (let k = 1; k + 1 < ops.length; k++) {
       if (ops[k][0] === 0x40 && ops[k - 1][0] === 0x41 && ops[k - 1][1] === 0n && ops[k + 1][0] === 0x1a) { refresh.push(i + m.imported); break; }
     }
