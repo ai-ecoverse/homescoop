@@ -31,7 +31,7 @@ export default async function (ctx) {
 
   let r = await run(['cargo', '--version'], { cwd: W });
   assert.equal(r.status, 0, out(r));
-  assert.match(r.stdout, /^cargo 1\.100\.\d+ \(3acc79c0c /, out(r));
+  assert.match(r.stdout, /^cargo 1\.101\.\d+ \(6b5fa4792 /, out(r));
 
   r = await run(['cargo', 'build', '--offline', '--release'], { cwd: W });
   assert.equal(r.status, 0, `cargo build --offline --release: ${out(r)}`);

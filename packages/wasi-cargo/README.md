@@ -1,7 +1,7 @@
 # wasi-cargo (recipe)
 
-Cargo 0.101 is Rust 1.100.1's own `src/tools/cargo` (rust-lang/cargo `3acc79c`).
-`build.sh` takes it from the sha256-pinned `rustc-1.100.1-src.tar.xz` that
+Cargo 0.102 is Rust 1.101.0's own `src/tools/cargo` (rust-lang/cargo `6b5fa47`).
+`build.sh` takes it from the sha256-pinned `rustc-1.101.0-src.tar.xz` that
 `packages/wasi-rustc` builds from, applies `packages/wasi-rustc/patches` to the
 Rust tree and builds the stage1 compiler and its wasm32-wasip1-threads std
 (`x.py build library --stage 1`), so Cargo links the same patched std as
@@ -13,7 +13,8 @@ cargo, `--locked --offline` against the tarball's `vendor/`.
   `vendor/` with one small WASI patch each (`patches/<name>.patch`,
   `[patch.crates-io]` in cargo.patch).
 - libgit2 builds with the headers in `wasi-compat/`. Cargo uses it only for
-  local repositories, and git fetch fails with a message that names the realm.
+  local repositories. Git dependencies are fetched by the `git` command, as
+  upstream does by default; without it, cargo says what to install.
 - Registry HTTP: on WASI, `util/network/http_async.rs` is a plain HTTP/1.1
   client that talks to the realm proxy (`https_proxy`) with absolute-form
   `https://` targets. The proxy does TLS, so there is no curl or TLS stack.
