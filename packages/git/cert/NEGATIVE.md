@@ -132,3 +132,13 @@ A packaging-only repack of 2.55.0-22: README.md is the only new file. 2.55.0-22'
 ## 2.56.1-1: git 2.56 on the emscripten 6.0.9 tree (homescoop#2800, #2788, #2810; 2026-12-22)
 
 2.56.1 with wasm-curl 8.24.0-1 (Mbed TLS 3.6.8) and wasm-zlib 1.4.0-1. The published 2.55.1-1 fails `new256.mjs` at its first row, `git -h of a command exits 0`: 2.55 exits 129. It also fails `digest.mjs` at `git can't log in where Digest SHA-512-256 is the only offer`: curl 8.22 had its own SHA-512/256. The `cert` job runs both (`negatives` in `meta.json`). `workflow.mjs`, `terminal.mjs` and `gzip.mjs` are coverage for the new toolchain and libraries.
+
+## 2.98.0-1: git 2.98 (2026-12-28)
+
+2.98.0 with wasm-curl 8.24.0-2 and wasm-zlib 1.4.0-1. The published 2.56.1-1 fails the three new specs, and the `cert` job runs that half (`negatives` in `meta.json`):
+
+| Spec | First row that fails on 2.56.1-1 |
+| --- | --- |
+| `new298.mjs` | `git var takes several names`: 2.56 takes one and exits 129 |
+| `timezone.mjs` | `a commit has the offset of TZ`: 2.56.1-1 always uses the browser's time zone |
+| `orphans.mjs` | `a wasm that no program of the package loads: libexec/git-core/git.wasm` |

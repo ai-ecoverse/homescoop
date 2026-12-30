@@ -58,8 +58,6 @@ export const NOT_TRACKED = {
   'aws-cli/ruamel_yaml': 'AWS pins it in its own lock file',
   'aws-cli/six': 'AWS pins it in its own lock file',
   'aws-cli/wcwidth': 'AWS pins it in its own lock file',
-  'imagemagick/build.sh': 'the licence texts of our own libraries, at the versions dependencies.build pins',
-  'imagemagick-heif/build.sh': 'the licence texts of our own libraries, at the versions dependencies.build pins',
   'imagemagick/gsfonts': 'the fonts\' last release',
   'imagemagick-heif/gsfonts': 'the fonts\' last release',
   'poppler/gsfonts': 'the fonts\' last release',

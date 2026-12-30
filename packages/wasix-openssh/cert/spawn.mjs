@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 
 const commands = ['ssh', 'scp', 'sftp', 'ssh-add', 'ssh-keygen'];
 const spawners = ['ssh', 'scp', 'sftp'];
+const spawning = ['function slicc.posix_spawn1', 'function slicc_tty.ioctl'];
+const knownHosts = ['function slicc_fs.fd_chown', 'function wasi_snapshot_preview1.fd_sync', 'function wasi_snapshot_preview1.path_readlink', 'function wasix_32v1.chdir'];
 
 function imports(dir, command) {
   const module = new WebAssembly.Module(readFileSync(join(dir, 'bin', `${command}.wasm`)));
@@ -22,7 +24,7 @@ export default async function spawn(ctx) {
     const removed = old.filter(i => !current.includes(i));
     console.log(`imports ${name}: added ${JSON.stringify(added)}, removed ${JSON.stringify(removed)}`);
     assert.deepEqual(removed, [], name);
-    assert.deepEqual(added, spawners.includes(name) ? ['function slicc.posix_spawn1', 'function slicc_tty.ioctl'] : [], name);
+    assert.deepEqual(added, spawners.includes(name) ? spawning : name === 'ssh-keygen' ? knownHosts : [], name);
   }
 
   const dir = `/tmp/${basename(work)}`;

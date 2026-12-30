@@ -34,6 +34,7 @@ inputs:
   - scripts/rust-wasm-refresh-alloc.rs
   - scripts/wasi-libc-paths.c
   - packages/sqlite3/fts5-cve-fixes.patch
+  - packages/sqlite3/fts5-flush-fixes.patch
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 64MiB
@@ -68,7 +69,7 @@ about:
     1.4), serde_json, url and form_urlencoded; build.sh adds them to vendor/.
     libsqlite3-sys stays at 0.38.1, which rusqlite 0.40 needs, and compiles
     SQLite 3.55.0's own amalgamation with wasm-sqlite3's
-    fts5-cve-fixes.patch.
+    fts5-cve-fixes.patch and, since 0.101.0-4, fts5-flush-fixes.patch.
     It reads git repositories (homescoop#3227): memmap2.patch
     reads a file instead of mapping it. cargo package writes its .crate
     (tar.patch), an executable file in git is no change (homescoop#3235),

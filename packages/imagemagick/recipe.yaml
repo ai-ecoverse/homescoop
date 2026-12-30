@@ -156,3 +156,6 @@ about:
     (composite.mjs), and mogrify -format to a format with no encoder
     keeps an existing target and exits 1 (atomic-write.mjs).
     libjpeg-turbo 3.2.2.
+    7.1.2-39-2: the licence texts of the linked libraries are in licenses/,
+    named by version; SHA256SUMS there has their checksums. A new version
+    of a library needs its text there. checklist.mjs reads %[colors].

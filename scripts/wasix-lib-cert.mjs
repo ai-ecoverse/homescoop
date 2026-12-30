@@ -6,7 +6,7 @@
 //   node scripts/wasix-lib-cert.mjs <package> --tarball <package.tgz> [--kernel-dir <dir>]
 //
 // meta.probes: [{ "name": "zprobe", "src": "test/zprobe.c", "pkg": ["zlib"] }]
-// (optional "flavours": { "-pic": "lib" } for a package with one flavour, and
+// (optional "fork": true for a probe that forks, "flavours": { "-pic": "lib" } for a package with one flavour, and
 // "cc": "bin/gfortran" for a compiler driver the package ships)
 // gives the commands `zprobe` (static-main, lib/) and `zprobe-pic`
 // (dynamic-main, lib-pic/). A probe is compiled with nothing but the
@@ -20,7 +20,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { probeContext } from './wasix-lib-cert-context.mjs';
-import { probeLdflags, probeLink } from './wasix-lib-cert-link.mjs';
+import { forkPass, probeLdflags, probeLink } from './wasix-lib-cert-link.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
@@ -83,6 +83,10 @@ try {
       sh(p.cc ? join(pkg, p.cc) : 'wasixcc', probeLink(p, { src, lib: join(pkg, f.lib), flags, out: join(probes, `bin/${cmd}.wasm`) }), {
         env: { ...env, ...f.env },
       });
+      if (p.fork) {
+        const out = join(probes, `bin/${cmd}.wasm`);
+        sh(join(work, 'wasixcc/binaryen/bin/wasm-opt'), forkPass(out), { env });
+      }
       commands[cmd] = { wasm: `bin/${cmd}.wasm` };
     }
   }

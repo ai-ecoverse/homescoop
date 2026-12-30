@@ -35,6 +35,45 @@ test('a notice for one of our own libraries names the version the recipe links (
   assert.ok(seen > 1);
 });
 
+function wrongText(build) {
+  return [...build.matchAll(/^homescoop_notice "[^"\n]*? ([\d$][\w.]*) \((?:[^\n]*\\\n)*[^\n]*$/gm)].flatMap(([notice, version]) =>
+    [...notice.matchAll(/"\$TEXTS\/([^"]+)"/g)].flatMap(([, file]) => (file.includes(`-${version}-`) ? [] : [`${file}, but the notice is for ${version}`])),
+  );
+}
+
+test('a licence text kept in the repository is the one of the version its notice names', () => {
+  let seen = 0;
+  for (const name of readdirSync(join(root, 'packages'))) {
+    const build = join(root, 'packages', name, 'build.sh');
+    if (!existsSync(build)) continue;
+    const text = readFileSync(build, 'utf8');
+    seen += text.includes('"$TEXTS/');
+    assert.deepEqual(wrongText(text), [], `packages/${name}/build.sh`);
+  }
+  assert.ok(seen > 1);
+  const build = (v) => `homescoop_notice "libjpeg-turbo 3.2.3 (@ai-ecoverse/wasm-libjpeg-turbo)" \\\n  "$TEXTS/libjpeg-turbo-3.2.3-LICENSE.md" - \\\n  "$TEXTS/libjpeg-turbo-${v}-README.ijg" -\n`;
+  assert.deepEqual(wrongText(build('3.2.3')), []);
+  assert.deepEqual(wrongText(build('3.2.2')), ['libjpeg-turbo-3.2.2-README.ijg, but the notice is for 3.2.3']);
+});
+
+function unlisted(files, sums) {
+  const listed = sums.split('\n').flatMap((line) => /^[0-9a-f]{64}  (\S+)$/.exec(line)?.[1] ?? []);
+  return files.filter((file) => file !== 'SHA256SUMS' && !listed.includes(file));
+}
+
+test('SHA256SUMS lists every licence text beside it, so the build checks each one', () => {
+  let seen = 0;
+  for (const name of readdirSync(join(root, 'packages'))) {
+    const dir = join(root, 'packages', name, 'licenses');
+    if (!existsSync(join(dir, 'SHA256SUMS'))) continue;
+    seen += 1;
+    assert.deepEqual(unlisted(readdirSync(dir), readFileSync(join(dir, 'SHA256SUMS'), 'utf8')), [], `packages/${name}/licenses`);
+  }
+  assert.ok(seen > 0);
+  const sums = `${'0'.repeat(64)}  zlib-1.4-LICENSE\n`;
+  assert.deepEqual(unlisted(['SHA256SUMS', 'zlib-1.4-LICENSE', 'zlib-1.4.1-LICENSE'], sums), ['zlib-1.4.1-LICENSE']);
+});
+
 test('NEGATIVE: #2912 moved the notice to libiconv 1.19.1 while the recipe still linked 1.19.0', () => {
   const recipe = '    - "@ai-ecoverse/wasm-libiconv@1.19.0-3"\n    - "@ai-ecoverse/wasm-libheif@1.23.6-8"\n';
   const build = (v) => `homescoop_notice "GNU libiconv ${v} (@ai-ecoverse/wasm-libiconv, for libxml2), LGPL" x -\nhomescoop_notice "dav1d 1.5.4 (@ai-ecoverse/wasm-libheif)" x -\n`;

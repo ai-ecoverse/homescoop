@@ -1,0 +1,12 @@
+--- a/libc-bottom-half/sources/__wasilibc_futex.c
++++ b/libc-bottom-half/sources/__wasilibc_futex.c
+@@ -31,6 +31,9 @@
+   if (*paddr != expected) {
+     return -EWOULDBLOCK;
+   }
++  if (max_wait_ns == 0) {
++    return -ETIMEDOUT;
++  }
+ 
+   unsigned interrupting = __slicc_signals_interrupting;
+   if (__wasi_futex_wait((uint32_t*)addr, expected, &timeout, &woken) != 0) {

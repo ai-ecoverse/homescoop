@@ -1,5 +1,5 @@
 /* homescoop: wasix-libc v2025-09-02.1 libc-top-half/musl/src/signal/raise.c
- * (sha256 e0d12692…) signalling the process (wasix-sysroot -19). */
+ * (sha256 e0d12692…) signalling the calling thread (wasix-sysroot -52). */
 #include <signal.h>
 #include <stdint.h>
 #include <errno.h>
@@ -24,10 +24,10 @@ int raise(int sig)
 		errno = EINVAL;
 		return -1;
 	}
-	/* homescoop: the process, as kill(getpid(), sig) does. slicc-kernel does
-	 * not deliver thread_signal yet (slicc-kernel#250), so a handler never
-	 * ran. A multithreaded process gets it on the thread the kernel picks. */
-	int ret = __wasi_proc_signal(getpid(), (__wasi_signal_t)sig);
+	int tid = __pthread_self()->tid;
+	int ret = !sig
+		? __wasi_proc_signal(getpid(), 0)
+		: __wasi_thread_signal(tid == 0x3fffffff ? 1 : tid, (__wasi_signal_t)sig);
 	if (ret != 0) {
 		errno = ret;
 		return -1;

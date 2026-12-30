@@ -112,10 +112,10 @@ Before -19 the variants differed: `sysroot-ehpic` and `sysroot-exnref-ehpic` had
   - An explicit EINTR from the kernel is honoured too. That is what the PIC variants see, since their modules import `fd_fdflags_set`.
   - `rqtp` and `rmtp` may be the same struct (`sleep()`, `nanosleep(&ts, &ts)` retry loops): the request is copied first and `*rmtp` written last.
 - **`sleep.c`:** an interrupted `sleep()` returns the whole seconds left (`rem.tv_sec`), as musl does. Upstream returned all of them.
-- **`raise.c`:** `raise()` signals the process through `proc_signal(getpid())`, as `kill()` does, and sets errno on failure.
+- **`raise.c`** (until -51): `raise()` signals the process through `proc_signal(getpid())`, as `kill()` does, and sets errno on failure.
   - Upstream used `thread_signal`, which slicc-kernel does not deliver for the main thread, so the handler never ran. slicc-kernel#250 will add per-thread delivery.
   - Upstream also returned the WASI errno as `raise()`'s result.
-- **`pthread_kill.c`:** a target with the main thread's placeholder tid (`0x3fffffff`, which the kernel does not know: ESRCH) is signalled through `proc_signal(getpid())`. Other threads keep `thread_signal`. A bad signal number is EINVAL.
+- **`pthread_kill.c`** (until -51): a target with the main thread's placeholder tid (`0x3fffffff`, which the kernel does not know: ESRCH) is signalled through `proc_signal(getpid())`. Other threads keep `thread_signal`. A bad signal number is EINVAL.
 ## -20: `../slicc_identity.c` — credentials from slicc-kernel (homescoop#207)
 
 Needs slicc-kernel ≥ 1.44.0 (K1, slicc-kernel#251).
@@ -359,7 +359,7 @@ Linux and POSIX give ENOENT for an empty pathname. Up to -25 libc's path resolut
   - ENOSYS (an older kernel) comes back as -1 ENOSYS.
   - `<sys/stat.h>` declares the four (wasi-libc hid them).
 - **Probe `test/r34.c`** (`R34_KERNEL=1`, slicc-kernel ≥ 1.120.0): FIFO creation, the umask, EEXIST (also over a dangling link), ENOENT, `mkfifoat` with a dirfd and with AT_FDCWD, each `mknod` type, and a forked writer and a reader meeting through the FIFO. On the cert kernel: ENOSYS.
-- **Not changed:** `pthread_kill` of the main thread still goes through `kill(getpid())` (the placeholder tid), so it arrives as SI_USER, not SI_TKILL.
+- **Not changed until -52:** `pthread_kill` of the main thread went through `kill(getpid())` (the placeholder tid), so it arrived as SI_USER, not SI_TKILL.
 
 ## -35: `sigaction.c` — sa_mask and SA_NODEFER (slicc-kernel#975)
 
@@ -524,6 +524,69 @@ slicc-kernel's resolver answers `ETIMEDOUT` when its uplink or the uplink's name
 
 - **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant, and checks the new branch is in the source, so all five `libc.a` get the new `lookup_name.o`.
 - **Tests:** `cert/r47.c` on slicc-kernel 1.195.29 in all five variants and on 1.205.3 in default and ehpic. `cert/r47.mjs` boots the kernel with an uplink whose nameserver, 100.100.100.100, is a DNS-over-TCP peer in the spec: it answers SERVFAIL, NXDOMAIN or an address by name, and never answers `silent.cert.test`. `getaddrinfo` (AF_INET and AF_UNSPEC) and `gethostbyname` of the SERVFAIL name give `EAI_AGAIN` and `TRY_AGAIN`, the silent name `EAI_AGAIN` after the kernel's timeout, NXDOMAIN `EAI_NONAME` and `HOST_NOT_FOUND`; once the peer answers, both names resolve. The published -46 gives `EAI_NONAME` and `HOST_NOT_FOUND` for both. No upstream report (project rule).
+
+## -56: `shutdown-numbers.patch` — `shutdown` counts from 0
+
+wasix-libc gave `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` WASI's values 1, 2 and 3. Programs that write the number, and languages whose documentation does, closed the wrong side.
+
+- **In the header:** the names are 0, 1 and 2, and `shutdown` is a small `static` function that translates and calls the symbol `shutdown`, which still takes 1, 2 and 3.
+- **Why not in the libc:** objects compiled with an older header, Rust's `libc` crate and `configure` use the symbol. A new symbol would also be missing in main programs published before, and side modules built on this sysroot couldn't load in them.
+- **The assembler name** `__wasilibc_shutdown_linux` is needed: without it, clang takes the static function and the symbol for the same one, and `shutdown` calls itself for ever.
+- **Limits:** a program that declares `shutdown` itself, without the header, gets the old numbers. One that declares it before it includes the header doesn't compile ("static declaration follows non-static"); after the header is fine. An attribute added in a later declaration, as gnulib's `_GL_WARN_ON_USE` does, is ignored with a warning.
+- **Our static libraries:** of the six library packages searched, only libcrypto and libpython call `shutdown`. libcrypto writes 2 and closes the socket right after; compiled before, that closes only writing first, which makes no difference unless another process holds the socket too. libpython gets the number from the Python program, whose constants come from the same build. `openssl s_server` writes 1, so it needs a build on this sysroot to say goodbye properly.
+
+**Tests:** `cert/r56.c`, `r56.cpp`, `r56old.c`, `r56quiet.c` and `r56decl.c`, with -55 as the negative control. In CI the first two also run on Linux. OpenSSH 10.7 builds unchanged on it and passes its everyday and crypto certs.
+
+## -55: `sigaction.c`, `posix-semaphores.patch`
+
+- **`SIGKILL` and `SIGSTOP`:** `sigaction` with a new action is `EINVAL`, as on Linux. Asking for the present one works. The kernel may name both signals in its list at startup (`__wasm_sigaction`); they are skipped there, because an error would end the program.
+- **`_POSIX_SEMAPHORES`:** wasix-libc hid it with the comment that WASI has no semaphores, but it has them. Of the sources we build on this sysroot, only CPython asks for it, and wasix-python has a patch with the same effect since 3.15.3-12. That patch can go at its next relink.
+- **A rule for programs:** in asyncify builds a signal handler can't call `setjmp`. It unwinds the wasm stack, and the kernel's call that delivers the signal is on it, so the program ends with `wasm trap: unreachable`. wasix-perl runs its handlers later for this reason (patch 0013).
+
+**Tests:** `cert/r55.c`, with -54 as the negative control. In CI the same program also runs on Linux.
+
+## -54: `poll.c`, `sigmask.c` — poll asks the kernel less
+
+`poll_core` asked `fd_fdstat_get` about every entry with `POLLIN` or without events, before each wait. In an `ssh` transfer that was almost half of all kernel calls. The answer matters only for a descriptor that is open for writing alone (-31, -36, -40).
+
+- **Once per call:** `ask` keeps the answer for the whole `poll`, also for a descriptor that is listed twice and for the 50 ms rounds of -31.
+- **Look first:** `__slicc_poll_look` polls all entries without waiting, each `POLLIN` or empty entry as a read. If something is ready, that is the result, and nothing is asked. A pipe's write end is never readable; when its readers are gone, the read reports a hangup, and then `poll` asks and says `POLLERR`.
+- **Before it waits,** `poll` asks, and then does what -40 did. With a timeout of 0 and no mask it ends there.
+- **No second look with a mask:** `__slicc_poll_masked` is now the look and `__slicc_poll_wait`. The first wait after a look goes straight to `__slicc_poll_wait`.
+- **Signals:** if a handler has run since `poll` began, it returns `EINTR` instead of waiting. Up to -53 a handler that ran during a question was missed.
+- **Known:** a write-only regular file that the program inherited is readable on Linux, but slicc-kernel doesn't say so. When another entry is ready, `poll` misses it in that call. For one entry with `POLLIN|POLLOUT` it asks.
+
+**Tests:** `cert/r54.c`, with -53 as the negative control. In CI the same program also runs on Linux.
+
+## -53: `futex-eintr.patch`, `sigaction.c` — a signal ends a wait for a semaphore
+
+slicc-kernel ends `futex_wait` when a signal arrives, and reports it as an ordinary wake-up. wasix-libc's futex function passed that on, so `sem_wait` waited again and never returned `EINTR`.
+
+- **`__slicc_signals_interrupting`** counts, per thread, the handlers that ran without `SA_RESTART`. `__wasm_signal` raises it. When the count has changed during a wait and the value hasn't, the futex function returns `-EINTR`. musl's `__eintr_valid_flag` is for the whole program, so it can't tell which handler ran.
+- **Where it is defined:** in the futex file, which every program with locks links anyway. So a program without signal handling doesn't get `sigaction.o` through it.
+- **`sched_yield`:** on the async host the handler runs only at the next call into the kernel. This call is made only after a wake-up with an unchanged value.
+- **Other callers:** `pthread_join`, condition variables, mutexes and read-write locks wait again after `EINTR`, and `__wait` ignores the result.
+- **One difference from Linux:** there, `sem_timedwait` returns `EINTR` after an `SA_RESTART` handler too, because the kernel doesn't restart a futex wait with a timeout. Ours waits on.
+
+## -53: `futex-zero-timeout.patch` — a wait of 0 ns ends
+
+The futex function took a timeout of 0 for "no timeout". `sem_timedwait` and `pthread_cond_timedwait` pass 0 when the deadline is exactly the clock's present value, so they could wait forever. Now 0 is a timeout that is over; only a negative number means none.
+
+**Tests for both:** `cert/r53.c`, on the sync and the async host, with -52 as the negative control. Apart from the difference above, its output is the same as on Linux with musl.
+
+## -52: `pthread_kill.c`, `raise.c` — a signal for one thread (slicc-kernel#3016)
+
+wasix-libc gives the first thread the placeholder tid `0x3fffffff`. slicc-kernel calls it thread 1. Since -19 both functions signalled the process instead, because the kernel didn't deliver to a single thread then. So when the first thread blocked a signal that was meant for it, another thread handled it.
+
+- **`pthread_kill`** to the first thread calls `thread_signal(1, sig)`. Signal 0 still asks for the process: before slicc-kernel 1.224.1, `thread_signal` answers `EINVAL` to it.
+- **`raise`** calls `thread_signal` with the calling thread's own tid. In a second thread the handler now runs in that thread, before `raise` returns. With -51 it ran in the first thread, or after `raise` had returned. Signal 0 goes the old way here too.
+- **`si_code`** is `SI_TKILL` for both.
+- **Kernels before 1.227.9** treat a signal for the first thread as one for the process: another thread may still take it when the first one blocks it. Everything else is the same there, down to 1.132.1.
+- **Tests:** `cert/r52.c`. Its output is the same as on Linux with musl, which has no `arc4random_buf` for the two rows below. `cert/r52.mjs` also checks how a program ends or stops with bash as its parent, for `abort`, `raise` and `pthread_kill` in the first and in a second thread. -51 is the negative control.
+
+## -52: `fork-random.patch`
+
+A forked child draws its own random numbers. `cert/r52.c` has two rows for it.
 
 ## -51: wasix-libc v2026-10-02.1
 

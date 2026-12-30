@@ -21,7 +21,7 @@ export default async function prompt(ctx) {
   ctx.authorize(authorized.stdout);
 
   for (const [tool, command] of [['ssh-keygen', keygen], ['ssh', login]]) {
-    const old = await published(tool);
+    const old = await published(tool, '10.6.0-15');
     for (const [name, key, rc] of [['^C', '\x03', 130], ['^\\', '\x1c', 131]]) {
       for (const [which, path] of [['this build', tool], ['the published build', old]])
         assert.equal(await at('trap : INT QUIT', command(path), key), `rc=${rc} echo=on`, `${name} at ${tool}'s passphrase prompt, ${which}`);

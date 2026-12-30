@@ -218,15 +218,15 @@ homescoop_notice "libde265 $LIBDE265_VERSION (lib/libde265.a)" "$DE_SRC/COPYING"
 homescoop_notice "dav1d $DAV1D_VERSION (lib/libdav1d.a)" "$DAV_SRC/COPYING" -
 ZLIB_VER="$(sed -n 's/^#define ZLIB_VERSION "\([0-9.]*\)"$/\1/p' "$PREFIX/include/zlib.h")"
 : "${ZLIB_VER:?no ZLIB_VERSION in $PREFIX/include/zlib.h}"
-homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" \
-  "https://raw.githubusercontent.com/madler/zlib/v$ZLIB_VER/LICENSE" e32ff4e00d9d94930537635291da39e7e612703334bf6fde8c7f1686fe8a45a2
 JPEG_VER="$(sed -n 's/^#define LIBJPEG_TURBO_VERSION  *\([0-9.]*\)$/\1/p' "$PREFIX/include/jconfig.h")"
 : "${JPEG_VER:?no LIBJPEG_TURBO_VERSION in $PREFIX/include/jconfig.h}"
-JPEG_RAW="https://raw.githubusercontent.com/libjpeg-turbo/libjpeg-turbo/$JPEG_VER"
+PNG_VER="$(sed -n 's/^#define PNG_LIBPNG_VER_STRING "\([0-9.]*\)"$/\1/p' "$PREFIX/include/png.h")"
+: "${PNG_VER:?no PNG_LIBPNG_VER_STRING in $PREFIX/include/png.h}"
+TEXTS="$HOMESCOOP_PKG/licenses"
+(cd "$TEXTS" && shasum -a 256 -c SHA256SUMS)
+homescoop_notice "zlib $ZLIB_VER (@ai-ecoverse/wasm-zlib)" "$TEXTS/zlib-$ZLIB_VER-LICENSE" -
 homescoop_notice "libjpeg-turbo $JPEG_VER (@ai-ecoverse/wasm-libjpeg-turbo)" \
-  "$JPEG_RAW/LICENSE.md" ba6bceebcba0fdd35488477c2cca8c4632ce82c74dbfbc87d886ce6fc4433579 \
-  "$JPEG_RAW/README.ijg" 75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6
-homescoop_notice "libpng 1.6.59 (@ai-ecoverse/wasm-libpng)" \
-  https://raw.githubusercontent.com/pnggroup/libpng/v1.6.59/LICENSE bdb0a645ea18c60507d0368379b1ac5474b92255fcc2d115e07486a7672ba526
+  "$TEXTS/libjpeg-turbo-$JPEG_VER-LICENSE.md" - "$TEXTS/libjpeg-turbo-$JPEG_VER-README.ijg" -
+homescoop_notice "libpng $PNG_VER (@ai-ecoverse/wasm-libpng)" "$TEXTS/libpng-$PNG_VER-LICENSE" -
 homescoop_notice_emscripten
 echo "== libheif: staged → $PKGDIR ($VERSION, libde265 $LIBDE265_VERSION, dav1d $DAV1D_VERSION)"

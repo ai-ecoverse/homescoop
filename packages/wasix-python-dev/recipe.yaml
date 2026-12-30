@@ -3,6 +3,7 @@ builder: host
 inputs:
   - packages/wasix-python/**
   - packages/sqlite3/fts5-cve-fixes.patch
+  - packages/sqlite3/fts5-flush-fixes.patch
   - scripts/install-wasixcc.sh
 # renovate: datasource=python-version
 version: "3.15.3"

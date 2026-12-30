@@ -669,3 +669,10 @@ cert/stress.mjs passes with 0.1.51-1: six rounds over the 600-page site end at e
 - **The kernel floor:** `>=1.195.3`, the package's first, and the cert runs on it (1.134.3 before). Kernels before 1.30.0 ignore `"preopenRoot"`, and up to 1.94.4 they don't apply it to a wasm file started by its path. 1.195.3 is also the first kernel that asks for search permission on a folder before it follows `..` out of it. The live e2e tests run on it too (1.17.2 before).
 - **Not a negative:** `cert/cwd.mjs` passes on both versions; it guards the getcwd that replaces 0001's code.
 - **Names with `..`:** impeccable shortens them before it opens a file, so `/none/../x.css` is `/x.css`.
+
+## 0.1.55-1: impeccable 0.1.55 (2026-12-28)
+
+- **The refresh:** 0001 is merged from engine-v0.1.54 onto engine-v0.1.55, which rejected seven hunks. The new questions of `login`, the rehearsals of the account's services and the signed-in roll stay native.
+- **Newer crates:** `0003-newer-crates.patch` raises serde_json, url and form_urlencoded in upstream's Cargo.lock. serde_json 1.0.157 brings foldhash, which `added-crates.txt` pins.
+- **INSTRUMENTS:** 0.1.55's `context` says by default that `measure align` is available for `polish`. `measure` needs a browser and refuses here, so 0001 leaves the line out. A build without that hunk prints it.
+- **Negatives:** the published 0.1.54-1 fails `cert/gitlab.mjs` (it reads `--gitlab` as an unknown option), `cert/world-builder.mjs` and `cert/user-hooks.mjs` (it writes the hook into `~/.claude/settings.json` without `-y`), each at its first check of the new behaviour, and `cert/account.mjs` at `try`.

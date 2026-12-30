@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync, lstatSync, statSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { pythonSeries } from '../../../scripts/check-exact-pins.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const pkg = join(here, '..', 'package');
@@ -89,11 +90,12 @@ test('bin/aws and bin/aws_completer are the launcher, executable, and the only c
   assert.deepEqual(Object.keys(manifest.slicc.commands).sort(), ['aws', 'aws_completer']);
 });
 
-test('py-cryptography and py-cffi are exact dependencies', () => {
+test('py-cryptography and py-cffi are exact dependencies, and wasix-python takes its series', () => {
   const deps = manifest.dependencies;
-  for (const name of ['@ai-ecoverse/py-cryptography', '@ai-ecoverse/py-cffi', '@ai-ecoverse/wasix-python']) {
+  for (const name of ['@ai-ecoverse/py-cryptography', '@ai-ecoverse/py-cffi']) {
     assert.match(deps[name] || '', /^\d+\.\d+\.\d+-\d+$/, `${name}: ${deps[name]}`);
   }
+  assert.equal(deps['@ai-ecoverse/wasix-python'], pythonSeries('3.15.3-10'));
   assert.deepEqual(Object.keys(deps).filter((n) => n.startsWith('@ai-ecoverse/py-')).sort(), ['@ai-ecoverse/py-cffi', '@ai-ecoverse/py-cryptography']);
 });
 

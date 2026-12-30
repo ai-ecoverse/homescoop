@@ -6,12 +6,12 @@ builder: host
 # AWS CLI v2 tags are plain versions (2.40.4); v1 tags (1.x) are in the same
 # repo, and renovate.json keeps this pin on 2.x.
 # renovate: datasource=github-tags depName=aws/aws-cli
-version: "2.44.5"
+version: "2.44.8"
 npm: "@ai-ecoverse/aws-cli"
 summary: "The AWS Command Line Interface v2: aws, to manage AWS services from slicc."
 source:
   url: "https://awscli.amazonaws.com/awscli-{{version}}.tar.gz"
-  sha256: "e25527472ce5942d83dd5b6d21b174a55cc2240060a74dc990ae06dcb6aeb99a"
+  sha256: "8748d1b0956bcda8f985ea29f53c22578cc9db415ad0e0332b354f5142de1119"
 sources:
   colorama:
     url: "https://files.pythonhosted.org/packages/py2.py3/c/colorama/colorama-0.4.6-py2.py3-none-any.whl"
@@ -43,11 +43,6 @@ sources:
   wcwidth:
     url: "https://files.pythonhosted.org/packages/py2.py3/w/wcwidth/wcwidth-0.2.14-py2.py3-none-any.whl"
     sha256: "a7bb560c8aee30f9957e5f9895805edd20602f2d7f720186dfd906e82b4982e1"
-  # AWS's LICENSE.txt is a notice that names the Apache License 2.0; the
-  # package's LICENSE is that notice followed by the license text.
-  apache_license:
-    url: "https://www.apache.org/licenses/LICENSE-2.0.txt"
-    sha256: "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
 dependencies:
   build: []
   host: []
@@ -92,3 +87,6 @@ about:
     flow by default, since the other one waits for a callback on 127.0.0.1.
     help-text.patch renders help as plain text when there is no groff or
     mandoc, as the CLI does on Windows.
+    AWS's LICENSE.txt is a notice that names the Apache License 2.0. The
+    package's LICENSE is that notice followed by the license text, which is
+    in licenses/ here (apache.org's LICENSE-2.0.txt, with its checksum).

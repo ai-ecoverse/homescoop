@@ -52,7 +52,7 @@ export default async function ({ run, write, read, assert }) {
   unasked('context', boot);
 
   const polish = await imp('context --command polish', ['context', '--command', 'polish'], KEY);
-  for (const prefix of ['IMAGE_GEN_AVAILABLE:', 'AUTONOMY_DIRECTIVE_CHECK:', 'SUBAGENT_AUTHORIZATION:', 'IMAGE_TOOLS:']) {
+  for (const prefix of ['IMAGE_GEN_AVAILABLE:', 'AUTONOMY_DIRECTIVE_CHECK:', 'SUBAGENT_AUTHORIZATION:', 'IMAGE_TOOLS:', 'INSTRUMENTS:']) {
     assert.ok(!has(polish, prefix), `${prefix}\n${show('context --command polish', polish)}`);
   }
   assert.match(polish.stdout, /^RESOLVED_CONTEXT: /m, show('context --command polish', polish));

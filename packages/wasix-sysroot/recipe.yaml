@@ -71,3 +71,23 @@ about:
     getpgid, getpgrp and tcgetpgrp answer from /proc/<pid>/stat. tcsetpgrp
     no longer changes getpgrp. No new import: the floor stays >=1.195.29.
     Prelinked commands get it at their next relink.
+    Since -52, pthread_kill to the first thread and raise signal that one
+    thread instead of the process, with si_code SI_TKILL. slicc-kernel keeps
+    such a signal for a first thread that blocks it since 1.227.9
+    (slicc-kernel#3016). A forked child draws its own random numbers. No new
+    import: the floor stays >=1.195.29. Prelinked commands get it at their
+    next relink.
+    Since -53, sem_wait and sem_timedwait return EINTR after a signal handler
+    without SA_RESTART, and a wait whose deadline is the present time ends
+    instead of hanging. No new import: the floor stays >=1.195.29. Prelinked
+    commands get it at their next relink.
+    Since -54, poll and ppoll look first and ask the kernel about a descriptor
+    only before they wait or after a hangup, once per call. No new import: the
+    floor stays >=1.195.29. Prelinked commands get it at their next relink.
+    Since -55, sigaction and signal refuse to change SIGKILL and SIGSTOP, and
+    unistd.h defines _POSIX_SEMAPHORES. No new import: the floor stays
+    >=1.195.29. Prelinked commands get it at their next relink.
+    Since -56, shutdown takes Linux's numbers, 0, 1 and 2. The header
+    translates them; the symbol keeps the old ones, for objects compiled
+    before. No new import: the floor stays >=1.195.29. Prelinked commands get
+    it when they are compiled again.

@@ -1,0 +1,23 @@
+configure: WASIX has shutdown
+
+Upstream tells the build that WASI has no shutdown, because wasi-libc's
+sys/socket.h didn't compile with -std=gnu99, and declares the function in
+ruby/missing.h instead. wasix-sysroot's header compiles, and since -56 it
+defines shutdown as a static function, which can't follow that declaration.
+Without HAVE_SHUTDOWN, IO#close_read and IO#close_write on an IO for a socket
+also did nothing. configure.ac stays as it is, so that make doesn't run
+autoconf.
+
+--- configure
++++ configure
+@@ -13424,9 +13424,7 @@
+ esac
+ 	done
+ 		POSTLINK="\$(WASMOPT) --asyncify \$(wasmoptflags) -o \$@ \$@${POSTLINK:+; $POSTLINK}"
+-		# wasi-libc's sys/socket.h is not compatible with -std=gnu99,
+-		# so re-declare shutdown in include/ruby/missing.h
+-		ac_cv_func_shutdown=no
++		ac_cv_func_shutdown=yes # WASIX_SHUTDOWN
+ 		 ;; #(
+   *) :
+     	LIBS="-lm $LIBS" ;;

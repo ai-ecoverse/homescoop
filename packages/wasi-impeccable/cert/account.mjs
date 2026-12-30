@@ -21,6 +21,9 @@ export default async function ({ run, write, assert }) {
     ['sign-in-offer-refresh'],
     ['pro'],
     ['plan-refresh'],
+    ['try', '--local'],
+    ['--local', 'whoami'],
+    ['--staging', 'login'],
   ];
   for (const args of cases) {
     const [verb] = args;

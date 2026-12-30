@@ -1,0 +1,54 @@
+--- a/libc-bottom-half/headers/public/__header_sys_socket.h
++++ b/libc-bottom-half/headers/public/__header_sys_socket.h
+@@ -8,9 +8,9 @@
+ 
+ #include <wasi/api.h>
+ 
+-#define SHUT_RD __WASI_SDFLAGS_RD
+-#define SHUT_WR __WASI_SDFLAGS_WR
+-#define SHUT_RDWR (SHUT_RD | SHUT_WR)
++#define SHUT_RD 0
++#define SHUT_WR 1
++#define SHUT_RDWR 2
+ 
+ #ifndef IF_NAMESIZE
+ #define IF_NAMESIZE 16
+--- a/libc-top-half/musl/include/sys/socket.h
++++ b/libc-top-half/musl/include/sys/socket.h
+@@ -398,7 +398,16 @@
+ int socket (int, int, int);
+ int socketpair (int, int, int, int [2]);
+ 
++#ifdef __wasilibc_unmodified_upstream
+ int shutdown (int, int);
++#else
++int __wasilibc_shutdown (int, int) __asm__("shutdown");
++static __inline int shutdown (int, int) __asm__("__wasilibc_shutdown_linux");
++static __inline int shutdown (int __fd, int __how)
++{
++	return __wasilibc_shutdown(__fd, __how >= 0 && __how <= 2 ? __how + 1 : 0);
++}
++#endif
+ 
+ int bind (int, const struct sockaddr *, socklen_t);
+ int connect (int, const struct sockaddr *, socklen_t);
+--- a/libc-bottom-half/cloudlibc/src/libc/sys/socket/shutdown.c
++++ b/libc-bottom-half/cloudlibc/src/libc/sys/socket/shutdown.c
+@@ -8,12 +8,13 @@
+ #include <wasi/api.h>
+ #include <errno.h>
+ 
+-static_assert(SHUT_RD == __WASI_SDFLAGS_RD, "Value mismatch");
+-static_assert(SHUT_WR == __WASI_SDFLAGS_WR, "Value mismatch");
++static_assert(SHUT_RD + 1 == __WASI_SDFLAGS_RD, "Value mismatch");
++static_assert(SHUT_WR + 1 == __WASI_SDFLAGS_WR, "Value mismatch");
++static_assert(SHUT_RDWR + 1 == (__WASI_SDFLAGS_RD | __WASI_SDFLAGS_WR), "Value mismatch");
+ 
+-int shutdown(int socket, int how) {
++int __wasilibc_shutdown(int socket, int how) {
+   // Validate shutdown flags.
+-  if (how != SHUT_RD && how != SHUT_WR && how != SHUT_RDWR) {
++  if (how < SHUT_RD + 1 || how > SHUT_RDWR + 1) {
+     errno = EINVAL;
+     return -1;
+   }

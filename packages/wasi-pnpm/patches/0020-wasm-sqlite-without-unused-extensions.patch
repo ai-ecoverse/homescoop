@@ -1,0 +1,20 @@
+pnpm/wasm/build.mjs: SQLite without the extensions pnpm doesn't use
+
+libsqlite3-sys turns on FTS3, FTS4, FTS5, R-Tree and dbstat. pnpm keeps its
+store index in two ordinary tables and uses none of them. build.mjs sets
+LIBSQLITE3_FLAGS itself, so a value from outside doesn't get through.
+
+Upstream: not filed (Lars decides).
+removeWhen: upstream's build leaves these extensions out.
+
+--- a/pnpm/wasm/build.mjs
++++ b/pnpm/wasm/build.mjs
+@@ -38,7 +38,7 @@
+     CC_wasm32_wasip1_threads: join(sdk, 'bin/clang'),
+     AR_wasm32_wasip1_threads: join(sdk, 'bin/llvm-ar'),
+     CFLAGS_wasm32_wasip1_threads: '--target=wasm32-wasip1-threads -pthread',
+-    LIBSQLITE3_FLAGS: '-USQLITE_THREADSAFE -DSQLITE_THREADSAFE=1',
++    LIBSQLITE3_FLAGS: '-USQLITE_THREADSAFE -DSQLITE_THREADSAFE=1 -USQLITE_ENABLE_FTS3 -USQLITE_ENABLE_FTS3_PARENTHESIS -USQLITE_ENABLE_FTS5 -USQLITE_ENABLE_RTREE -USQLITE_ENABLE_DBSTAT_VTAB',
+     // The release profile's "s" was measured only on native targets.
+     CARGO_PROFILE_RELEASE_OPT_LEVEL: '3',
+     CARGO_ENCODED_RUSTFLAGS: [...inherited, ...flags].join('\x1f'),

@@ -62,7 +62,7 @@ export default async function (ctx) {
     assert.equal(await read(`${dir}/pnpm-lock.yaml`), null, `${name}: no lockfile is written`);
   }
 
-  if (canReplacePnpm(ctx, 'pins')) await withPrevious(ctx, async ({ swapIn, root, what, upstream }) => {
+  if (canReplacePnpm(ctx, 'pins')) await withPrevious(ctx, '12.30.1-1', async ({ swapIn, root, what, upstream }) => {
     const goesOn = (dir, line) => warns(what, dir, upstream.old, line);
     const own = '/home/bob/own';
     await root(`mkdir ${own} && chown bob ${own}`);

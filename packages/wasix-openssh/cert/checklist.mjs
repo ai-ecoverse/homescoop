@@ -25,7 +25,7 @@ export default async function checklist(ctx) {
     const v = await run(['ssh', '-V']);
     // OpenSSH prints version on stderr.
     const ver = `${v.stderr || ''}${v.stdout || ''}`;
-    assert.match(ver, /OpenSSH_10\.6/, `ssh -V: ${ver}`);
+    assert.match(ver, /OpenSSH_10\.7/, `ssh -V: ${ver}`);
   }
 
   {

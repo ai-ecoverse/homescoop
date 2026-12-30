@@ -474,10 +474,10 @@ only the crates a `Cargo.toml` names, not the ones they bring in.
 Retired recipes are in `ignorePaths`, because `enabled: false` in a rule doesn't
 stop a security update. `scripts/test/renovate-cargo.test.mjs` checks both.
 
-**Not every URL is a source.** imagemagick and imagemagick-heif fetch libiconv and
-dav1d only for the licence texts of our own `wasm-libiconv` and `wasm-libheif`,
-which they link. Those versions move when a builder moves the pin in
-`dependencies.build`, never on their own: #2912 would have shipped a notice for a
+**Licence texts of our own libraries.** imagemagick and imagemagick-heif keep the
+texts of the libraries they link in `packages/imagemagick/licenses`, named by
+version. A builder adds the new text when moving the pin in `dependencies.build`;
+the build stops without it. #2912 would have shipped a notice for a
 libiconv that wasn't in the program. `scripts/test/own-library-notices.test.mjs`
 fails when a notice and the pin disagree.
 
@@ -570,6 +570,8 @@ applies the version ranges itself:
   record. So a newer version of ours counts as affected until a source names a fix.
   poppler 26.12.0 had CVE-2026-131843, and OSV said "26.11.0". This doesn't apply when a
   newer version was already out that day, or when the record is over two years old.
+- **An NVD record that names no version** matches every one. It is dropped when Debian got the
+  fix with an upstream release that we are past (`9.4-1`, not `9.4-3`), and counts otherwise.
 - **"The sources disagree"** means that OSV names a commit as the fix which is older than a
   version the same record calls affected. Read upstream's issue to find out who is right.
   Often it is the commit of an earlier, incomplete fix.

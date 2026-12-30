@@ -114,9 +114,8 @@ echo "== aws-cli: trim"
 find "$STAGE" -type d -name __pycache__ -prune -exec rm -rf {} +
 find "$STAGE" -type f \( -name .gitignore -o -name .npmignore -o -name .npmrc -o -name .DS_Store -o -name '*.orig' -o -name '*.rej' \) -print -delete
 
-APACHE="$WORK/LICENSE-2.0.txt"
-homescoop_load_recipe aws-cli --source apache_license
-homescoop_fetch "$APACHE_LICENSE_SRC_URL" "$APACHE_LICENSE_SRC_SHA" "$APACHE"
+APACHE="$HERE/licenses/LICENSE-2.0.txt"
+(cd "$HERE/licenses" && shasum -a 256 -c SHA256SUMS)
 
 echo "== aws-cli: third-party notices"
 homescoop_notices_begin "lib/aws-cli has the AWS CLI's dependencies beside it, each with its own license, as the wheels ship them (their .dist-info):"
@@ -126,7 +125,7 @@ homescoop_notice "docutils 0.23.1 (public domain, with BSD-2-Clause and BSD-0-Cl
 homescoop_notice "jmespath 1.0.1 (MIT)" "$LIB/jmespath-1.0.1.dist-info/LICENSE.txt" -
 homescoop_notice "prompt_toolkit 3.0.51 (BSD-3-Clause)" "$LIB/prompt_toolkit-3.0.51.dist-info/licenses/LICENSE" -
 # dateutil's LICENSE names the Apache License 2.0 and quotes the BSD one;
-# the license's text follows it (apache.org's LICENSE-2.0.txt, pinned).
+# the license's text follows it (licenses/LICENSE-2.0.txt).
 homescoop_notice "python-dateutil 2.9.0 (Apache-2.0 AND BSD-3-Clause)" "$LIB/python_dateutil-2.9.0.dist-info/LICENSE" -
 homescoop_notice "python-dateutil 2.9.0: the Apache License 2.0 it names (Apache-2.0)" "$APACHE" -
 homescoop_notice "ruamel.yaml 0.19.1 (MIT)" "$LIB/ruamel_yaml-0.19.1.dist-info/licenses/LICENSE" -

@@ -1,5 +1,20 @@
 # Negative proof (wasix-openssh)
 
+## 10.7.0-1: before wasix-sysroot -54
+
+- `cert/progress.mjs` runs the published 10.7.0-1 next to the candidate, at a terminal: `scp ... &` draws its progress over the shell's line, because its libc says that every job is in the foreground.
+- `cert/marker.mjs` fails on 10.7.0-1: its binaries are linked against wasix-sysroot -48.
+
+## 10.6.0-16: before OpenSSH 10.7
+
+`cert/release.mjs`, `cert/portable.mjs` and `cert/config.mjs` run the published 10.6.0-16 next to the candidate, in the same kernel and against the same sshd. 10.6.0-16:
+
+- says OpenSSH 10.6p2, and makes an Ed25519 key when `ssh-keygen` gets no `-t`;
+- has no `mldsa87-p384` keys;
+- copies with `scp -O` when `SSH_SCP_LEGACY_DISABLE` is set;
+- exits 0 from `scp -p` when it couldn't set the local file's mode;
+- goes on without a `KnownHostsCommand` it can't run.
+
 ## 10.6.0-15: an idle session ignores SIGTERM, SIGHUP and ^C (homescoop#2866)
 
 `cert/idle.mjs` runs the published 10.6.0-15 next to the candidate, in the same kernel and against the same sshd. ssh blocks SIGHUP, SIGINT, SIGQUIT and SIGTERM and waits in `ppoll` without a timeout, with a mask that unblocks them. On wasix-sysroot -45 that wait didn't see them: 5 s after each signal, and after ^C and ^\ at the terminal, -15 is still running and needs SIGKILL. A resize does reach an idle -15, because ssh doesn't block SIGWINCH, so the resize rows are coverage.

@@ -77,19 +77,21 @@ function tcpProxy(host, port) {
   };
 }
 
-const PUBLISHED = '10.6.0-15';
+const PUBLISHED = '10.6.0-16';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '../../..');
 const args = process.argv.slice(2);
 const opt = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
 const tarball = opt('--tarball');
+const only = opt('--only')?.split(',');
 if (!tarball) {
-  console.error('usage: run.mjs --tarball <package.tgz>');
+  console.error('usage: run.mjs --tarball <package.tgz> [--kernel <npm spec>] [--only <spec.mjs,…>]');
   process.exit(2);
 }
 
 const meta = JSON.parse(readFileSync(join(here, 'meta.json'), 'utf8'));
+const kernelSpec = opt('--kernel') ?? meta.kernel;
 const work = mkdtempSync(join(tmpdir(), 'wasix-openssh-cert-'));
 const children = [];
 
@@ -126,7 +128,7 @@ process.on('exit', cleanup);
 process.on('SIGINT', () => process.exit(130));
 
 async function main() {
-  console.log(`== wasix-openssh cert: ${resolve(tarball)}`);
+  console.log(`== wasix-openssh cert: ${resolve(tarball)} on ${kernelSpec}`);
   const extract = join(work, 'pkg');
   mkdirSync(extract, { recursive: true });
   sh('tar', ['xzf', resolve(tarball), '-C', extract]);
@@ -183,14 +185,13 @@ async function main() {
   }
 
   // --- none-auth server ---
-  const noneKey = join(work, 'none_host_rsa');
-  const none = spawn('python3', [join(here, 'none-auth-server.py'), '--host', '127.0.0.1', '--port', '0', '--host-key', noneKey], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  children.push(none);
-  const nonePort = await new Promise((resolvePort, reject) => {
+  const paramikoServer = (name, ...extra) => new Promise((resolvePort, reject) => {
+    const none = spawn('python3', [join(here, 'none-auth-server.py'), '--host', '127.0.0.1', '--port', '0', '--host-key', join(work, `${name}_host_rsa`), ...extra], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    children.push(none);
     let buf = '';
-    const t = setTimeout(() => reject(new Error('none-auth-server: no PORT=')), 10000);
+    const t = setTimeout(() => reject(new Error('none-auth-server: no PORT=')), 60000);
     none.stdout.on('data', (c) => {
       buf += c;
       const m = buf.match(/PORT=(\d+)/);
@@ -205,6 +206,9 @@ async function main() {
       reject(new Error(`none-auth-server exited ${code}`));
     });
   });
+  const nonePort = await paramikoServer('none');
+  const password = 'cert pass-word';
+  const passwordPort = await paramikoServer('password', '--password', password);
 
   // --- host bare git repo (clone/push over sshd) ---
   const xferDir = join(work, 'xfer');
@@ -233,7 +237,7 @@ async function main() {
     '--no-fund',
     '--no-audit',
     '--silent',
-    meta.kernel,
+    kernelSpec,
     'wabt@1.0.39',
     ...(meta.needsInstall || meta.needs || []),
   ]);
@@ -248,12 +252,14 @@ async function main() {
       'sshd.cert.internal': ['100.64.1.10'],
       'none.cert.internal': ['100.64.1.11'],
       'ca.cert.internal': ['100.64.1.12'],
+      'password.cert.internal': ['100.64.1.13'],
     },
     routes: { prefixes: ['100.64.0.0/10'] },
     peers: {
       '100.64.1.10:22': tcpProxy('127.0.0.1', sshdPort),
       '100.64.1.11:22': tcpProxy('127.0.0.1', nonePort),
       '100.64.1.12:22': (conn) => tcpProxy('127.0.0.1', second.port)(conn),
+      '100.64.1.13:22': tcpProxy('127.0.0.1', passwordPort),
     },
   });
 
@@ -314,20 +320,20 @@ async function main() {
   // Root's home from the kernel's passwd (wasix-sysroot -20+: OpenSSH's ~ is
   // getpwuid()'s pw_dir, and HOME agrees); before -20 the cert faked /root.
   const guestEnv = {};
-  let publishedDir;
-  const published = async (name) => {
-    if (!publishedDir) {
-      const dir = join(work, 'published');
+  const publishedDirs = {};
+  const published = async (name, revision = PUBLISHED) => {
+    if (!publishedDirs[revision]) {
+      const dir = join(work, 'published', revision);
       mkdirSync(dir, { recursive: true });
-      const tgz = sh('npm', ['pack', '--silent', '--pack-destination', dir, `@ai-ecoverse/wasix-openssh@${PUBLISHED}`]).trim().split('\n').pop();
+      const tgz = sh('npm', ['pack', '--silent', '--pack-destination', dir, `@ai-ecoverse/wasix-openssh@${revision}`]).trim().split('\n').pop();
       sh('tar', ['xzf', join(dir, tgz), '-C', dir]);
       const version = JSON.parse(readFileSync(join(dir, 'package/package.json'), 'utf8')).version;
-      if (version !== PUBLISHED) throw new Error(`the published control is ${version}, not ${PUBLISHED}`);
+      if (version !== revision) throw new Error(`the published control is ${version}, not ${revision}`);
       for (const f of readdirSync(join(dir, 'package/bin')))
-        await kernel.writeFile(`/tmp/published/${f.replace(/\.wasm$/, '')}`, readFileSync(join(dir, 'package/bin', f)), { mode: 0o755 });
-      publishedDir = '/tmp/published';
+        await kernel.writeFile(`/tmp/published/${revision}/${f.replace(/\.wasm$/, '')}`, readFileSync(join(dir, 'package/bin', f)), { mode: 0o755 });
+      publishedDirs[revision] = `/tmp/published/${revision}`;
     }
-    return `${publishedDir}/${name}`;
+    return `${publishedDirs[revision]}/${name}`;
   };
   const ctx = {
     assert,
@@ -335,6 +341,8 @@ async function main() {
     sshdPort,
     sshdVersion,
     nonePort,
+    password,
+    freePort,
     hostUser,
     hostXfer: xferDir,
     hostBare: bareDir,
@@ -383,9 +391,10 @@ async function main() {
   };
 
   let failed = 0;
-  for (const spec of readdirSync(here)
-    .filter((f) => f.endsWith('.mjs') && f !== 'run.mjs')
-    .sort()) {
+  const all = readdirSync(here).filter((f) => f.endsWith('.mjs') && f !== 'run.mjs').sort();
+  const unknown = (only ?? []).filter((f) => !all.includes(f));
+  if (unknown.length) throw new Error(`no such spec: ${unknown.join(', ')}`);
+  for (const spec of only ?? all) {
     try {
       await (await import(pathToFileURL(join(here, spec)).href)).default(ctx);
       console.log(`PASS cert/${spec}`);

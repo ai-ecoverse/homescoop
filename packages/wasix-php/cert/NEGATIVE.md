@@ -1,8 +1,25 @@
-# Negative proof (wasix-php 8.5.14-2)
+# Negative proof (wasix-php 8.5.14-3)
 
-**Date:** 2026-12-25
+**Date:** 2026-12-29
+
+## 8.5.14-3: two more fixes in SQLite's FTS5
+
+SQLite gets upstream's fixes for CVE-2026-161338 and CVE-2026-161339
+(`packages/sqlite3/fts5-flush-fixes.patch`). `cert/meta.json`'s `negatives`
+runs the published `@ai-ecoverse/wasix-php@8.5.14-2` against
+`cert/sqlite.mjs` in the `cert` job. It fails at the row that looks for both
+fixes in SOURCES.md. The rows with FTS5 tables pass with both versions, because
+normal use shows no difference.
+
+## 8.5.14-3: posix_getpgrp and posix_getpgid (wasix-sysroot -53)
+
+The `cert` job also runs 8.5.14-2 against `cert/kill.mjs`. There,
+`posix_getpgrp()` is 0 and `posix_getpgid()` is false for every process
+but 0. The rows before that pass.
 
 ## 8.5.14-2: posix_kill and pcntl_waitpid (#3255)
+
+(Recorded for 8.5.14-2 on 2026-12-25.)
 
 `cert/meta.json`'s `negatives` runs the published
 `@ai-ecoverse/wasix-php@8.5.14-1` against `cert/kill.mjs` in the `cert` job.

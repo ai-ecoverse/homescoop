@@ -34,6 +34,8 @@ arx() {
 }
 for v in "${VARIANTS[@]}"; do
   test -f "$BASE/$v/lib/wasm32-wasip1/libc.a"
+  "$CLANG" --target=wasm32-wasip1 --sysroot="$BASE/$v" -E -dM -include unistd.h -x c /dev/null | grep "^#define _POSIX_SEMAPHORES _POSIX_VERSION$" >/dev/null || { echo "homescoop: $v unistd.h has no _POSIX_SEMAPHORES; rebuild the source base" >&2; exit 1; }
+  grep -q "__wasilibc_shutdown_linux" "$BASE/$v/include/sys/socket.h" || { echo "homescoop: $v sys/socket.h has no shutdown with Linux's numbers; rebuild the source base" >&2; exit 1; }
   rm -rf "${PKG:?}/$v"
   cp -R "$BASE/$v" "$PKG/$v"
 done
@@ -122,6 +124,8 @@ for v in "${VARIANTS[@]}"; do
   grep -qw __wasilibc_ensure_environ <<<"$("$LLVM_NM" -u "$old/system.o" 2>/dev/null)" || { echo "homescoop: $lib system.o passes no environment; rebuild the source base" >&2; exit 1; }
   grep -qw __wasilibc_ensure_environ <<<"$("$LLVM_NM" -u "$old/execv.o" 2>/dev/null)" || { echo "homescoop: $lib execv.o passes no environment; rebuild the source base" >&2; exit 1; }
   grep -qw errno <<<"$("$LLVM_NM" -u "$old/kill.o" 2>/dev/null)" || { echo "homescoop: $lib kill.o sets no errno; rebuild the source base" >&2; exit 1; }
+  grep -qx __arc4random_atfork <<<"$(defined "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks __arc4random_atfork; rebuild the source base" >&2; exit 1; }
+  grep -qx __slicc_signals_interrupting <<<"$(defined "$lib" 2>/dev/null)" || { echo "homescoop: $lib lacks __slicc_signals_interrupting; rebuild the source base" >&2; exit 1; }
   grep -q __slicc_fs_fd_chmod <<<"$undef" || { echo "homescoop: $lib lacks slicc_fs imports" >&2; exit 1; }
   echo "  $v ($flavour)"
 done
@@ -137,6 +141,7 @@ LIBC_SRC="$WORK/wasix-libc-src"
 rm -rf "$LIBC_SRC" && mkdir -p "$LIBC_SRC"
 tar xzf "$LIBC_TGZ" -C "$LIBC_SRC" --strip-components=1
 patch -d "$LIBC_SRC" -p1 -s <"$HOMESCOOP_PKG/patches/socket-address.patch"
+patch -d "$LIBC_SRC" -p1 -s <"$HOMESCOOP_PKG/patches/fork-random.patch"
 MUSL="$LIBC_SRC/libc-top-half/musl"
 R18_OBJ="$WORK/r18"
 rm -rf "$R18_OBJ" && mkdir -p "$R18_OBJ/static" "$R18_OBJ/pic"
@@ -189,9 +194,8 @@ done
 # sysroot-exnref-ehpic had wasix-python's setitimer/EINTR patches, the others
 # upstream's): setitimer/alarm take it_value through proc_raise_interval2
 # (ITIMER_REAL only; getitimer and `old` report it), clock_nanosleep returns
-# EINTR with the time left and sleep() the seconds left, raise() signals the
-# process (slicc-kernel does not deliver thread_signal; slicc-kernel#250), and
-# so does pthread_kill() to the main thread (placeholder tid).
+# EINTR with the time left and sleep() the seconds left. Since -52, raise() and
+# pthread_kill() to the main thread (placeholder tid) use thread_signal.
 # See patches/README.md. Since -22, getitimer() is in setitimer.c (its helper
 # is static: a dynamic-main exports hidden symbols too) and getitimer.o goes.
 echo "== wasix-sysroot: -19 members (setitimer+getitimer, clock_nanosleep, sleep, raise, pthread_kill)"

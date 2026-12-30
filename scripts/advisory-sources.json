@@ -423,7 +423,7 @@
     },
     "https://git.savannah.gnu.org/git/tar.git": {
       "osv": {
-        "https://cgit.git.savannah.gnu.org/cgit/tar.git": ["1.33", "CVE-2023-39804"]
+        "https://https.git.savannah.gnu.org/git/tar.git/": ["1.33", "CVE-2023-39804"]
       },
       "nvd": {
         "gnu:tar": ["1.35", "CVE-2026-18477"]
@@ -1043,6 +1043,10 @@
       "url": "https://raw.githubusercontent.com/gpg/libgcrypt/master/NEWS",
       "heading": "^Noteworthy changes in version (\\d+\\.\\d+\\.\\d+)"
     },
+    "libksba": {
+      "url": "https://raw.githubusercontent.com/gpg/libksba/master/NEWS",
+      "heading": "^Noteworthy changes in version (\\d+\\.\\d+\\.\\d+)"
+    },
     "madler/zlib": {
       "url": "https://raw.githubusercontent.com/madler/zlib/master/ChangeLog",
       "heading": "^Changes in (\\d+(?:\\.\\d+)+) \\("
@@ -1065,7 +1069,7 @@
     },
     "openssh": {
       "url": "https://www.openssh.com/releasenotes.html",
-      "heading": "OpenSSH (\\d+\\.\\d+(?:p\\d+)?)</a> \\("
+      "heading": "(?:OpenSSH |id='[\\d.]+p\\d+'>)(\\d+\\.\\d+(?:p\\d+)?)</a> \\("
     },
     "php/php-src": {
       "url": "https://www.php.net/ChangeLog-8.php",

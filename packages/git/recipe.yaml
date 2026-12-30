@@ -4,19 +4,23 @@ builder: host
 # ladder-pr builds it twice and compares the package.tgz sha256.
 reproducible: true
 # renovate: datasource=github-releases depName=git/git extractVersion=^v(?<version>\d+\.\d+\.\d+)$
-version: "2.56.1"
+version: "2.98.0"
 npm: "@ai-ecoverse/wasm-git"
-summary: "Git 2.56 with git-remote-http(s) over homescoop libcurl"
+summary: "Git 2.98 with git-remote-http(s) over homescoop libcurl"
 source:
   url: "https://www.kernel.org/pub/software/scm/git/git-{{version}}.tar.xz"
-  sha256: "f0b0bf89264b9bd2e1c640363e7529643989da76281600473c50745cd34a607f"
+  sha256: "e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725"
 inputs:
   - "packages/wasm-emscripten/patches/**"
   - "packages/wasm-emscripten/package-patches/0014-libfs-symloop.patch"
+  - "scripts/emscripten-6-patches/**"
+  - "scripts/musl-qsort.mjs"
+  - "scripts/stack-first.mjs"
+  - "shims/slicc/em6/**"
 dependencies:
   build: []
   host:
-    - "@ai-ecoverse/wasm-curl@8.24.0-1"
+    - "@ai-ecoverse/wasm-curl@8.24.0-2"
     - "@ai-ecoverse/wasm-zlib@1.4.0-1"
   run: []
 about:
@@ -31,4 +35,4 @@ about:
     so package.json lists @ai-ecoverse/wasm-bash and wasm-sed as
     peerDependencies "*" (one copy beside the user's own, bios#939).
     Built with the patched emscripten 6.0.9 tree on emsdk 6.0.9's prebuilt
-    compilers (scripts/emscripten-tree.sh), as wasm-curl is.
+    compilers (scripts/emscripten-6-env.sh).
