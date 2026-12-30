@@ -1,5 +1,9 @@
 # Negative proof (wasix-ruby)
 
+## 3.4.13-6: pipes to and from child programs (homescoop#3405)
+
+`cert/meta.json`'s `negatives` run `cert/pipes.mjs` against the published 3.4.13-5 in CI. Ruby opens its pipes non-blocking, and 3.4.13-5 passes them to the child like that: 18 of the 19 rows fail there, most with "Resource temporarily unavailable" from the child. The row that passes looks at the ends Ruby keeps. Ruby 4.0.7 on macOS gets all 19 right.
+
 ## 3.4.13-5: shutdown and process groups
 
 `cert/meta.json`'s `negatives` run two specs against the published 3.4.13-4 in CI:
