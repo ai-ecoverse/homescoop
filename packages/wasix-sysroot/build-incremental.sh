@@ -36,6 +36,7 @@ for v in "${VARIANTS[@]}"; do
   test -f "$BASE/$v/lib/wasm32-wasip1/libc.a"
   "$CLANG" --target=wasm32-wasip1 --sysroot="$BASE/$v" -E -dM -include unistd.h -x c /dev/null | grep "^#define _POSIX_SEMAPHORES _POSIX_VERSION$" >/dev/null || { echo "homescoop: $v unistd.h has no _POSIX_SEMAPHORES; rebuild the source base" >&2; exit 1; }
   grep -q "__wasilibc_shutdown_linux" "$BASE/$v/include/sys/socket.h" || { echo "homescoop: $v sys/socket.h has no shutdown with Linux's numbers; rebuild the source base" >&2; exit 1; }
+  grep -qx __procfdname <<<"$("$LLVM_NM" --defined-only --extern-only -j "$BASE/$v/lib/wasm32-wasip1/libc.a")" || { echo "homescoop: $v libc.a has no __procfdname, which ttyname_r needs; rebuild the source base" >&2; exit 1; }
   rm -rf "${PKG:?}/$v"
   cp -R "$BASE/$v" "$PKG/$v"
 done

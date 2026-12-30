@@ -41,6 +41,8 @@ Since 2025.9.30-18:
     `sleep` early with the seconds left.
   - `raise()` and `pthread_kill(pthread_self())` reach the handler.
 
+Since **2025.9.30-57**, `ttyname` and `ttyname_r` give the real name of the terminal, `/dev/tty1` or, in `screen`, `/dev/pts/0`, for every descriptor of it. Before, they answered `/dev/stdin`, `/dev/stdout` or `/dev/stderr`, and failed for every other descriptor. This needs slicc-kernel 1.229.5 or later; on an older one they fail with `ENODEV`. A prelinked command gets this when it is relinked against -57.
+
 Since **2025.9.30-56**, `shutdown` takes 0, 1 and 2 for reading, writing and both, as on Linux, and `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` have these values. Before, they were 1, 2 and 3, so `shutdown(fd, 1)` closed the wrong side and the other end waited. Libraries compiled before keep working in the same program. A program gets this when it is compiled again.
 
 Since **2025.9.30-55**, `sigaction` and `signal` fail with `EINVAL` when they set an action for `SIGKILL` or `SIGSTOP`, as on Linux; before, they returned success. `unistd.h` defines `_POSIX_SEMAPHORES`, so programs that ask for it at build time use semaphores.
