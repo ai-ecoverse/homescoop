@@ -1,8 +1,8 @@
 diff --git a/library/std/src/sys/fs/unix.rs b/library/std/src/sys/fs/unix.rs
-index 8fee5634..096c9637 100644
+index 4bd2208..b86035a 100644
 --- a/library/std/src/sys/fs/unix.rs
 +++ b/library/std/src/sys/fs/unix.rs
-@@ -1698,8 +1698,17 @@ pub fn duplicate(&self) -> io::Result<File> {
+@@ -1557,8 +1557,17 @@ impl File {
      }
  
      pub fn set_permissions(&self, perm: FilePermissions) -> io::Result<()> {
@@ -22,7 +22,7 @@ index 8fee5634..096c9637 100644
      }
  
      pub fn set_times(&self, times: FileTimes) -> io::Result<()> {
-@@ -2010,6 +2019,13 @@ pub fn rename(old: &CStr, new: &CStr) -> io::Result<()> {
+@@ -1946,6 +1955,13 @@ pub fn rename_noreplace(old: &CStr, new: &CStr) -> io::Result<()> {
  }
  
  pub fn set_perm(p: &CStr, perm: FilePermissions) -> io::Result<()> {

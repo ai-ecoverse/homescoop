@@ -1,14 +1,17 @@
 diff --git a/compiler/rustc_builtin_macros/src/proc_macro_harness.rs b/compiler/rustc_builtin_macros/src/proc_macro_harness.rs
-index 2fbce36..fdafedd 100644
+index 5f40231..0dd0c0b 100644
 --- a/compiler/rustc_builtin_macros/src/proc_macro_harness.rs
 +++ b/compiler/rustc_builtin_macros/src/proc_macro_harness.rs
-@@ -13,6 +13,7 @@ use rustc_session::Session;
+@@ -13,8 +13,9 @@ use rustc_session::Session;
  use rustc_span::hygiene::AstPass;
  use rustc_span::source_map::SourceMap;
- use rustc_span::{DUMMY_SP, Ident, Span, kw, sym};
+ use rustc_span::{DUMMY_SP, Ident, Span, sym};
 +use rustc_target::spec::Os;
  use smallvec::smallvec;
- use thin_vec::{ThinVec, thin_vec};
+-use thin_vec::thin_vec;
++use thin_vec::{ThinVec, thin_vec};
+ 
+ use crate::diagnostics;
  
 @@ -86,6 +87,33 @@ pub fn inject(
      krate.items.push(decls);
@@ -44,28 +47,27 @@ index 2fbce36..fdafedd 100644
  impl<'a> CollectProcMacros<'a> {
      fn check_not_pub_in_root(&self, vis: &ast::Visibility, sp: Span) {
          if self.is_proc_macro_crate && self.in_root && vis.kind.is_pub() {
-@@ -360,9 +388,13 @@ fn mk_decls(cx: &mut ExtCtxt<'_>, macros: &[ProcMacro]) -> Box<ast::Item> {
+@@ -361,8 +389,13 @@ fn mk_decls(cx: &mut ExtCtxt<'_>, macros: &[ProcMacro]) -> Box<ast::Item> {
          cx.attr_nested_word(sym::allow, sym::deprecated, span),
      ]);
  
--    let block = cx.expr_block(
--        cx.block(span, thin_vec![cx.stmt_item(span, krate), cx.stmt_item(span, decls_static)]),
--    );
+-    let block =
+-        cx.block(span, thin_vec![cx.stmt_item(span, krate), cx.stmt_item(span, decls_static)]);
 +    let mut stmts = thin_vec![cx.stmt_item(span, krate), cx.stmt_item(span, decls_static)];
 +    // WASI has no dlopen: the crate is linked as a program that serves its
 +    // macros to the compiler over stdin and stdout (`bridge::process`).
 +    if cx.sess.target.os == Os::Wasi {
 +        stmts.push(cx.stmt_item(span, mk_process_main(cx, span, proc_macro, bridge)));
 +    }
-+    let block = cx.expr_block(cx.block(span, stmts));
++    let block = cx.block(span, stmts);
  
-     let anon_constant = cx.item_const(
-         span,
+     let anon_constant = cx.item_const_underscore(span, block);
+ 
 diff --git a/compiler/rustc_codegen_ssa/src/back/link.rs b/compiler/rustc_codegen_ssa/src/back/link.rs
-index 2207724..a086d37 100644
+index bd2386a..bcd7901 100644
 --- a/compiler/rustc_codegen_ssa/src/back/link.rs
 +++ b/compiler/rustc_codegen_ssa/src/back/link.rs
-@@ -2288,6 +2288,10 @@ fn exec_linker(
+@@ -2336,6 +2336,10 @@ fn exec_linker(
  }
  
  fn link_output_kind(sess: &Session, crate_type: CrateType) -> LinkOutputKind {
@@ -77,10 +79,10 @@ index 2207724..a086d37 100644
          (CrateType::Executable, _, _) if sess.is_wasi_reactor() => LinkOutputKind::WasiReactorExe,
          (CrateType::Executable, false, RelocModel::Pic | RelocModel::Pie) => {
 diff --git a/compiler/rustc_interface/src/passes.rs b/compiler/rustc_interface/src/passes.rs
-index da0ebce..569b564 100644
+index 6dc3f74..f6441c4 100644
 --- a/compiler/rustc_interface/src/passes.rs
 +++ b/compiler/rustc_interface/src/passes.rs
-@@ -278,7 +278,15 @@ fn configure_and_expand(
+@@ -283,7 +283,15 @@ fn configure_and_expand(
          }
      }
  
@@ -97,7 +99,7 @@ index da0ebce..569b564 100644
      {
          sess.dcx().emit_err(diagnostics::UnstableWasmProcMacro);
      }
-@@ -291,7 +299,7 @@ fn configure_and_expand(
+@@ -296,7 +304,7 @@ fn configure_and_expand(
          sess.dcx().emit_err(diagnostics::CannotSanitizeProcMacro);
      }
  
@@ -107,7 +109,7 @@ index da0ebce..569b564 100644
      }
  
 diff --git a/compiler/rustc_metadata/src/host_dylib.rs b/compiler/rustc_metadata/src/host_dylib.rs
-index 3280ffd..915823c 100644
+index 1f10ee3..55f3905 100644
 --- a/compiler/rustc_metadata/src/host_dylib.rs
 +++ b/compiler/rustc_metadata/src/host_dylib.rs
 @@ -142,6 +142,114 @@ pub unsafe fn load_symbol_from_dylib<T: Copy>(
@@ -303,7 +305,7 @@ index 48e6245..cbd7f2a 100644
      // NB. the server can't do this because it may use a different std.
      static HIDE_PANICS_DURING_EXPANSION: Once = Once::new();
 diff --git a/library/proc_macro/src/bridge/mod.rs b/library/proc_macro/src/bridge/mod.rs
-index 0761549..0a6edbe 100644
+index 4b12ed0..bfd5b7b 100644
 --- a/library/proc_macro/src/bridge/mod.rs
 +++ b/library/proc_macro/src/bridge/mod.rs
 @@ -104,6 +104,9 @@ mod panic_message;
@@ -316,7 +318,7 @@ index 0761549..0a6edbe 100644
  #[allow(unsafe_code)]
  mod symbol;
  
-diff --git b/library/proc_macro/src/bridge/process.rs b/library/proc_macro/src/bridge/process.rs
+diff --git a/library/proc_macro/src/bridge/process.rs b/library/proc_macro/src/bridge/process.rs
 new file mode 100644
 index 0000000..452c2ae
 --- /dev/null

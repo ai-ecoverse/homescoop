@@ -16,7 +16,7 @@ Default compile target: **wasm32-wasip1**.
 
 ## Build (`build.sh`, ladder host build)
 
-`build.sh` builds Rust 1.100.1 from `rustc-1.100.1-src.tar.xz` (sha256-pinned in
+`build.sh` builds Rust 1.101.0 from `rustc-1.101.0-src.tar.xz` (sha256-pinned in
 `recipe.yaml`; vendored crates, llvm-project and cargo included), so a ladder
 build is an attested root (#876). Steps:
 
@@ -89,8 +89,8 @@ same RPC as the dylib bridge, carried over a pipe:
 `packages/wasi-cargo/make-proc-macro-fixture.sh` builds the offline acceptance workspace:
 serde/serde_json, thiserror, clap derive, and a panicking derive.
 
-Rust 1.100 has an experiment of its own for this, `-Zwasm-proc-macros`; ours
-works without that flag.
+Rust has an experiment of its own for this since 1.100, `-Zwasm-proc-macros`;
+ours works without that flag.
 
 Only a compiler that itself runs on WASI accepts `--crate-type proc-macro` for
 a WASI target. Other hosts refuse it, as upstream does, so bootstrap's

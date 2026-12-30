@@ -1,8 +1,8 @@
 diff --git a/compiler/rustc_interface/src/interface.rs b/compiler/rustc_interface/src/interface.rs
-index 95aeb1f7..40d9065a 100644
+index b089f63..a53a40b 100644
 --- a/compiler/rustc_interface/src/interface.rs
 +++ b/compiler/rustc_interface/src/interface.rs
-@@ -493,7 +493,18 @@ pub fn run_compiler<R: Send>(config: Config, f: impl FnOnce(&Compiler) -> R + Se
+@@ -509,7 +509,18 @@ pub fn run_compiler<R: Send>(config: Config, f: impl FnOnce(&Compiler) -> R + Se
              // - Panic, e.g. triggered by `abort_if_errors` or a fatal error.
              //
              // We must run `finish_diagnostics` in both cases.
@@ -22,7 +22,7 @@ index 95aeb1f7..40d9065a 100644
              compiler.sess.finish_diagnostics();
  
 diff --git a/compiler/rustc_span/src/fatal_error.rs b/compiler/rustc_span/src/fatal_error.rs
-index 5e2d8268..c3b6ab82 100644
+index 5e2d826..c3b6ab8 100644
 --- a/compiler/rustc_span/src/fatal_error.rs
 +++ b/compiler/rustc_span/src/fatal_error.rs
 @@ -13,10 +13,42 @@ impl !Send for FatalError {}

@@ -1,7 +1,8 @@
 diff --git a/src/bootstrap/src/core/build_steps/llvm.rs b/src/bootstrap/src/core/build_steps/llvm.rs
+index ae889ff..2b16db6 100644
 --- a/src/bootstrap/src/core/build_steps/llvm.rs
 +++ b/src/bootstrap/src/core/build_steps/llvm.rs
-@@ -812,6 +836,10 @@ fn configure_cmake(
+@@ -1079,6 +1079,10 @@ fn configure_cmake(
          cflags.push(" ");
          cflags.push(s);
      }
@@ -12,7 +13,7 @@ diff --git a/src/bootstrap/src/core/build_steps/llvm.rs b/src/bootstrap/src/core
      if target.contains("ohos") {
          cflags.push(" -D_LINUX_SYSINFO_H");
      }
-@@ -837,6 +865,10 @@ fn configure_cmake(
+@@ -1105,6 +1109,10 @@ fn configure_cmake(
          cxxflags.push(" ");
          cxxflags.push(s);
      }

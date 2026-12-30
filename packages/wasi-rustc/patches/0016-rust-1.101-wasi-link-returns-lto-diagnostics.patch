@@ -1,6 +1,8 @@
+diff --git a/compiler/rustc_codegen_ssa/src/back/link.rs b/compiler/rustc_codegen_ssa/src/back/link.rs
+index bcd7901..1c84b0f 100644
 --- a/compiler/rustc_codegen_ssa/src/back/link.rs
 +++ b/compiler/rustc_codegen_ssa/src/back/link.rs
-@@ -1025,7 +1025,13 @@
+@@ -1310,7 +1310,13 @@ fn link_natively(
          args.insert(0, std::ffi::CString::new(command.get_program().as_encoded_bytes()).unwrap());
          let argv = args.iter().map(|arg| arg.as_ptr()).collect::<Vec<_>>();
          let status = unsafe { RustRunLld(args.len() as std::ffi::c_int, argv.as_ptr()) };
@@ -15,9 +17,11 @@
      }
  
      let unknown_arg_regex =
+diff --git a/compiler/rustc_codegen_ssa/src/back/write.rs b/compiler/rustc_codegen_ssa/src/back/write.rs
+index 44958c3..ee63e49 100644
 --- a/compiler/rustc_codegen_ssa/src/back/write.rs
 +++ b/compiler/rustc_codegen_ssa/src/back/write.rs
-@@ -2118,6 +2118,19 @@
+@@ -2138,6 +2138,19 @@ impl<B: WriteBackendMethods> OngoingCodegen<B> {
          let (shared_emitter, shared_emitter_main) = SharedEmitter::new();
  
          // Catch fatal errors to ensure shared_emitter_main.check() can emit the actual diagnostics
@@ -34,6 +38,6 @@
 +        let catch_fatal_errors = |f| {
 +            rustc_span::fatal_error::on_wasi_fatal_exit(&wasi_finish, || catch_fatal_errors(f))
 +        };
-         let compiled_modules = catch_fatal_errors(|| match maybe_lto_modules {
+         let compilation_output = catch_fatal_errors(|| match maybe_lto_modules {
              MaybeLtoModules::NoLto(compiled_modules) => {
                  drop(shared_emitter);

@@ -1,24 +1,25 @@
 diff --git a/library/std/src/sys/paths/mod.rs b/library/std/src/sys/paths/mod.rs
-index 69c814e..519894e 100644
+index 865d06a..7748573 100644
 --- a/library/std/src/sys/paths/mod.rs
 +++ b/library/std/src/sys/paths/mod.rs
-@@ -46,10 +46,11 @@ cfg_select! {
+@@ -47,11 +47,11 @@ cfg_select! {
          #[expect(dead_code)]
          mod unsupported;
          mod imp {
 -            pub use super::unsupported::{
--                JoinPathsError, SplitPaths, current_exe, home_dir, join_paths, split_paths,
+-                JoinPathsError, SplitPaths, SplitPathsRef, current_exe, home_dir, join_paths,
+-                split_paths, split_paths_ref,
 +            pub use super::unsupported::current_exe;
 +            pub use super::wasi::{
-+                JoinPathsError, SplitPaths, chdir, getcwd, home_dir, join_paths, split_paths,
-+                temp_dir,
++                JoinPathsError, SplitPaths, SplitPathsRef, chdir, getcwd, home_dir, join_paths,
++                split_paths, split_paths_ref, temp_dir,
              };
 -            pub use super::wasi::{chdir, getcwd, temp_dir};
          }
      }
      target_os = "windows" => {
 diff --git a/library/std/src/sys/paths/wasi.rs b/library/std/src/sys/paths/wasi.rs
-index 1e1f951..71d562c 100644
+index 1e1f951..e22ca6d 100644
 --- a/library/std/src/sys/paths/wasi.rs
 +++ b/library/std/src/sys/paths/wasi.rs
 @@ -1,9 +1,12 @@
@@ -30,12 +31,13 @@ index 1e1f951..71d562c 100644
  use crate::io;
 +use crate::iter;
  use crate::os::wasi::prelude::*;
- use crate::path::{self, PathBuf};
+-use crate::path::{self, PathBuf};
++use crate::path::{self, Path, PathBuf};
 +use crate::slice;
  use crate::sys::helpers::run_path_with_cstr;
  
  pub fn getcwd() -> io::Result<PathBuf> {
-@@ -40,6 +43,70 @@ pub fn chdir(p: &path::Path) -> io::Result<()> {
+@@ -40,6 +43,99 @@ pub fn chdir(p: &path::Path) -> io::Result<()> {
      }
  }
  
@@ -62,6 +64,35 @@ index 1e1f951..71d562c 100644
 +impl Iterator for SplitPaths<'_> {
 +    type Item = PathBuf;
 +    fn next(&mut self) -> Option<Self::Item> {
++        self.iter.next()
++    }
++    fn size_hint(&self) -> (usize, Option<usize>) {
++        self.iter.size_hint()
++    }
++}
++
++pub struct SplitPathsRef<'a> {
++    iter: iter::Map<slice::Split<'a, u8, fn(&u8) -> bool>, fn(&[u8]) -> &Path>,
++}
++
++pub fn split_paths_ref(unparsed: &OsStr) -> Option<SplitPathsRef<'_>> {
++    fn is_separator(b: &u8) -> bool {
++        *b == b':'
++    }
++    fn to_path(bytes: &[u8]) -> &Path {
++        Path::new(OsStr::from_bytes(bytes))
++    }
++    Some(SplitPathsRef {
++        iter: unparsed
++            .as_bytes()
++            .split(is_separator as fn(&u8) -> bool)
++            .map(to_path as fn(&[u8]) -> &Path),
++    })
++}
++
++impl<'a> Iterator for SplitPathsRef<'a> {
++    type Item = &'a Path;
++    fn next(&mut self) -> Option<&'a Path> {
 +        self.iter.next()
 +    }
 +    fn size_hint(&self) -> (usize, Option<usize>) {

@@ -31,7 +31,7 @@ export default async function (ctx) {
   assert.match(r.stdout, /hello from Widget Widget \{ n: 42 \}/, out(r));
   r = await run(['cargo', 'test', '--offline', '-p', 'app', '--no-run'], { cwd: `/${W}` });
   assert.equal(r.status, 0, `cargo test --no-run: ${out(r)}`);
-  r = await run(['bash', '-c', 'for t in target/wasm32-wasip1/debug/deps/app-*.wasm; do "$t"; done'], { cwd: `/${W}` });
+  r = await run(['bash', '-c', 'shopt -s nullglob; for t in target/wasm32-wasip1/debug/{deps/app-*,build/app/*/out/app-*}.wasm; do "$t"; done'], { cwd: `/${W}` });
   assert.equal(r.status, 0, out(r));
   assert.match(r.stdout, /test result: ok\. 1 passed/, out(r));
 
