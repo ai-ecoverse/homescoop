@@ -9,6 +9,17 @@
                   $(wildcard $(LIBC_TOP_HALF_MUSL_SRC_DIR)/internal/*.c)) \
      $(filter-out %/rename.c \
                   %/tmpnam.c %/tempnam.c \
+--- a/Makefile-eh
++++ b/Makefile-eh
+@@ -231,7 +231,7 @@
+         wasix/reflection.c \
+         wasix/context.c \
+     ) \
+-    $(filter-out %/procfdname.c %/syscall.c %/syscall_ret.c %/vdso.c %/version.c, \
++    $(filter-out %/syscall.c %/syscall_ret.c %/vdso.c %/version.c, \
+                  $(wildcard $(LIBC_TOP_HALF_MUSL_SRC_DIR)/internal/*.c)) \
+     $(filter-out %/rename.c \
+                  %/tmpnam.c %/tempnam.c \
 --- a/libc-top-half/musl/src/internal/syscall.h
 +++ b/libc-top-half/musl/src/internal/syscall.h
 @@ -398,5 +398,6 @@
