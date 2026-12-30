@@ -1,0 +1,33 @@
+diff --git a/library/std/src/sys/sync/futex/mod.rs b/library/std/src/sys/sync/futex/mod.rs
+--- a/library/std/src/sys/sync/futex/mod.rs
++++ b/library/std/src/sys/sync/futex/mod.rs
+@@ -24,7 +24,7 @@
+     // requires a newer wasi-libc anyway). In the future this'll probably switch to
+     // unconditionally using `wasilibc` as the implementation for all WASI
+     // targets (and switching all synchronization primitives to the futex version).
+-    all(target_os = "wasi", target_env = "p3") => {
++    all(target_os = "wasi", any(target_env = "p3", target_feature = "atomics")) => {
+         mod wasilibc;
+         pub use wasilibc::*;
+     }
+diff --git a/library/std/src/sys/sync/futex/wasilibc.rs b/library/std/src/sys/sync/futex/wasilibc.rs
+--- a/library/std/src/sys/sync/futex/wasilibc.rs
++++ b/library/std/src/sys/sync/futex/wasilibc.rs
+@@ -40,7 +40,7 @@
+ pub type SmallPrimitive = u32;
+ 
+ pub fn futex_wait(futex: &Atomic<u32>, expected: u32, timeout: Option<Duration>) -> bool {
+-    let timespec = timeout.and_then(|t| {
++    let timespec = timeout.filter(|t| i64::try_from(t.as_nanos()).is_ok()).and_then(|t| {
+         Some(libc::timespec {
+             tv_sec: t.as_secs().try_into().ok()?,
+             tv_nsec: t.subsec_nanos().try_into().ok()?,
+@@ -53,7 +53,7 @@
+             libc::CLOCK_REALTIME,
+             timespec.as_ref().map(ptr::from_ref).unwrap_or(ptr::null()),
+             0,
+-        ) == 0
++        ) != -libc::ETIMEDOUT
+     }
+ }
+ 

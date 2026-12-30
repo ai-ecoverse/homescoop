@@ -120,3 +120,10 @@ The `rustc --test` and std::thread rows moved from procmacro.mjs into `cert/thre
 - **Why it was missed:** the comparison with upstream's libc was random, and hardly ever started with a `chdir` to an existing absolute folder. `scripts/wasi-libc-paths-check.mjs` now runs in every build and tries all orders of up to three calls. On 1.98.1-12's library it finds 899 differences.
 - **Changed messages:** Rust 1.100 says `couldn't find file` and `permission denied when opening file` for a source it can't open. `root-names.mjs` and `users.mjs` read both wordings where older versions need them.
 - **Proc macros:** Rust 1.100 refuses them for wasm targets without `-Zwasm-proc-macros`, its own experiment. Patch 0012 keeps ours working without the flag.
+
+## 1.101.0-1: Rust 1.101.0, and sleeping through the kernel (2026-12-30)
+
+- **rustc's threads sleep through the kernel.** In Safari and the Mac app, long builds with many threads could use up the page's memory: a worker that sleeps in `memory.atomic.wait32` keeps WebKit from finishing a garbage collection. slicc-kernel 1.230.3 and newer handle that for sleeps through `wasix_32v1.futex_wait` (slicc-kernel#3146). `scripts/wasi-futex-wait.c` is the hook for that in wasi-libc, and patch 0020 sends std's own sleeps to wasi-libc.
+- **Older kernels** have the import too, and nothing changes there: the floor stays at 1.195.3. If the kernel refuses a sleep, the hook tries up to ten times and then uses the old instruction. A kernel can refuse in the moment after another thread has grown the memory.
+- **Compiled programs don't change.** They link the library for `wasm32-wasip1`, which has no threads.
+- **Its negative:** 1.100.1-1 fails `cert/sleep.mjs` at the missing import.

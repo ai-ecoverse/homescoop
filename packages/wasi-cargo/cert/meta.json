@@ -32,7 +32,8 @@
     "cert/root-names.mjs (0.99.0-7, slicc-kernel#2704), as root and as a user, in /cgnames/a/b, /cgnames and /, with a config file of the same name in each: cargo --config name config get reads the working directory's and --config /name the root's; ../../name from two folders down is the top-level folder's and ../../../name the root's; /tmp/../name and a name through a symlink; a root 0600 file is Permission denied for the user and one in a root 0700 folder isn't found; cargo new /name creates the package in / as root and nowhere as the user, and cargo new name in the working directory; /Cargo.toml is found from below, a project's Cargo.toml wins over it, one the user may not read stops cargo in the user's projects (native cargo's workspace search), and a [workspace] table in the project ends that search; cargo build --target-dir /name and CARGO_TARGET_DIR=/name build there as root and are refused for the user, and a project in /src and a workspace /name with a member called name build",
     "cert/libraries.mjs (0.101.0-3), as a user: cargo -vV names libgit2 1.9.8; cargo new --vcs git creates a repository and cargo new inside it finds it (no second .git); cargo build writes ~/.cargo/.global-cache with SQLite, owned by the user, and cargo clean gc -Zgc --dry-run reads it. build.sh checks that cargo.wasm links the pinned SQLite (its source id). zlib is linked for libgit2. 0.101.0-4: THIRD-PARTY-NOTICES.md names upstream's fixes for CVE-2026-161338 and CVE-2026-161339, which are in SQLite's FTS5 (packages/sqlite3/fts5-flush-fixes.patch). cargo doesn't use FTS5, so normal use shows no difference",
     "cert/git.mjs (0.101.0-3, homescoop#3227), as a user, in three repositories: one that real git packed (a fixture in the spec), one with loose objects that wasm-git made, and the same after 48 MiB of random data went into its history and git gc. In each: cargo build works with a build.rs that prints no rerun-if-changed, and the second build has nothing to do; cargo package --list names the files git knows and leaves the ignored one out; cargo package writes a .crate with those files, mode 0644 and the commit, and builds it; an uncommitted change stops it and is named, --allow-dirty goes on, and the next build picks the change up. A committed executable file is no change until its text changes (homescoop#3235). cargo package also works without a repository. cargo fix stops with its reason",
-    "cert/git-deps.mjs (0.102.0-1), as a user: a dependency from an https:// git repository, fetched by wasm-git through the kernel's TLS, builds and prints; the second build fetches nothing; cargo update takes a new commit; a tag builds the old one, also with --offline; a repository that isn't there and a build without git (net.git-fetch-with-cli = false) exit 101 and say why"
+    "cert/git-deps.mjs (0.102.0-1), as a user: a dependency from an https:// git repository, fetched by wasm-git through the kernel's TLS, builds and prints; the second build fetches nothing; cargo update takes a new commit; a tag builds the old one, also with --offline; a repository that isn't there and a build without git (net.git-fetch-with-cli = false) exit 101 and say why",
+    "cert/sleep.mjs (0.102.0-1, scripts/wasi-futex-wait.c and wasi-rustc's patch 0020): cargo.wasm imports wasix_32v1.futex_wait, and at most three memory.atomic.wait are left: one in __wasm_init_memory, which waits only while another thread sets up the memory at the start; one in libc's __wasilibc_futex_wait, behind a check that our hook is missing; and one in __wasilibc_futex_wait_atomic_wait, our last resort when the kernel refuses ten times in a row. 3 clean builds of 41 crates with -j8 give the right answer"
   ],
   "patches": {
     "cargo.patch": "cert/registry.mjs: the WASI registry client (util/network/http_async_wasi.rs) through the realm proxy, with the sparse index, crate download and checksum refusal. cert/build.mjs, cert/test.mjs and cert/users.mjs: rustc, build scripts and tests run through wasix-command, with file locks skipped",
@@ -44,9 +45,18 @@
     "jobserver.patch": "cert/build.mjs, cert/grow.mjs, cert/registry.mjs and cert/test.mjs: every cargo build exits when it's done, instead of hanging on the join of the jobserver helper thread",
     "tar.patch": "cert/registry.mjs: the downloaded tinyadd .crate is unpacked under registry/src, and with --offline it is unpacked again from the cache. cert/git.mjs: cargo package writes the .crate's headers",
     "scripts/wasi-libc-paths.c": "cert/root-names.mjs (the published 0.99.0-6 fails 21 of 112 rows: NEGATIVE.md)",
-    "memmap2.patch": "cert/git.mjs: gix opens the index, loose objects and packs through memmap2, which reads the file here instead of mapping it"
+    "memmap2.patch": "cert/git.mjs: gix opens the index, loose objects and packs through memmap2, which reads the file here instead of mapping it",
+    "scripts/wasi-futex-wait.c": "the hook that __wasilibc_futex_wait calls, linked into cargo.wasm: cert/sleep.mjs, the import, the count and 3 builds of 41 crates with -j8"
   },
   "negatives": [
+    {
+      "version": "0.101.0-4",
+      "specs": [
+        "sleep.mjs"
+      ],
+      "expect": "does not import wasix_32v1.futex_wait",
+      "why": "0.101.0-4 sleeps in memory.atomic.wait32, which keeps WebKit from finishing a garbage collection (slicc-kernel#3146)"
+    },
     {
       "version": "0.101.0-4",
       "specs": [
