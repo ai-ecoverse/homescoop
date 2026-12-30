@@ -62,6 +62,7 @@ export default async function (ctx) {
   r = await user('cargo build');
   assert.equal(r.status, 101, `a repository that isn't there: ${out(r)}`);
   assert.match(r.stderr, /`git fetch` failed for https:\/\/cert\.test\/missing\.git/, out(r));
+  assert.doesNotMatch(r.stderr, /git-fetch-with-cli/, `no hint to a setting that only refuses here: ${out(r)}`);
   r = await user('cargo build', { CARGO_NET_GIT_FETCH_WITH_CLI: 'false' });
   assert.equal(r.status, 101, out(r));
   assert.match(r.stderr, /this needs the `git` command\n\s*help: install it with `npm install -g @ai-ecoverse\/wasm-git`/, `without git: ${out(r)}`);

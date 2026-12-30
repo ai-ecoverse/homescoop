@@ -94,7 +94,7 @@ This is a cert-only change, and the published 0.99.0-6 is certified as it is.
 
 ## 0.102.0-1: Cargo 0.102 from Rust 1.101.0, and git dependencies (2026-12-30)
 
-- **Git dependencies work.** Rust 1.101.0's Cargo fetches them with the `git` command if it is installed. `patches/cargo.patch` starts git through the WASIX bridge and drops the old refusal; it refuses only without git, or with `net.git-fetch-with-cli = false`, because libgit2 has no network transport on WASI.
+- **Git dependencies work.** Rust 1.101.0's Cargo fetches them with the `git` command if it is installed. `patches/cargo.patch` starts git through the WASIX bridge and drops the old refusal; it refuses only without git, or with `net.git-fetch-with-cli = false`, because libgit2 has no network transport on WASI. After a failed `git fetch` it leaves out upstream's hint to try that setting.
 - **Negative:** 0.101.0-4 fails `cert/git-deps.mjs` at the first build: "git dependencies are not supported in the SLICC realm".
 - **By hand:** `itoa` from github.com, its HEAD and a tag by `rev`, on the Node kernel with a real network.
 - **Newer libraries:** Rust 1.101.0's lock file still has the older libgit2, zlib, serde_json and url, so the pins stay.
