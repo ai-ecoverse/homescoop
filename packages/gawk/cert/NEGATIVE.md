@@ -106,3 +106,7 @@ The published 5.4.2-2 uses Emscripten's `localtime()` and `mktime()`, which igno
 ## 5.4.2-4: a time that the clock skips (homescoop#3176; 2026-12-27)
 
 `timezone.mjs` on the published 5.4.2-3: FAIL. `mktime("2024 03 31 02 30 00")` with `TZ=Europe/Berlin` is 1711845000, 01:30 before the change, and not 1711848600, 03:30 after it. cert/meta.json's `negatives` runs it on CI.
+
+## 5.4.2-5: the summer time flag with a zone name (homescoop#3326; 2026-12-31)
+
+`timezone.mjs` on the published 5.4.2-4: FAIL. With `TZ=America/New_York`, `mktime("2024 11 03 01 30 00 0")` and the same with `1` give one answer, although the clock shows 01:30 twice that day. cert/meta.json's `negatives` runs it on CI.

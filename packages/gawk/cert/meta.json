@@ -22,12 +22,20 @@
     "cert/users.mjs (users enforce, homescoop#1221): as cone (kernel.users.add), gawk writes nums (print > file), reads it, writes doubled and reads it back (getline < file) in ~, and both files are cone's; root reads its 0600 secret, cone's gawk '{ print }' secret is rc 2 with \"gawk: fatal: cannot open file `secret' for reading: Permission denied\"",
     "cert/extensions.mjs (homescoop#1221): reads the installed /node_modules/@ai-ecoverse/wasm-gawk/README.md, whose list is filefuncs, ordchr, readdir, time and fork, and takes the -i inplace, shared-library and -M messages from its quotes; of gawk's 12 bundled extensions, each one the tarball ships as lib/gawk/<name>.so (none today) must work through its @load case (filefuncs stat(), ordchr ord/chr, readdir, time, -i inplace) and be off the README's list, and each one it doesn't ship gives @load rc 1 with \"gawk: cmd. line:1: error: cannot open shared library `<name>' for reading: No such file or directory\", as gawk 5.4.1 built --disable-extensions does natively; -M prints 2**70 as 1180591620717411303424",
     "cert/libc.mjs (5.4.2-2): the installed gawk.wasm links musl's current qsort, once (scripts/musl-qsort.mjs, which build.sh runs too); asort and asorti of 20,000 elements, PROCINFO[\"sorted_in\"], printf, strftime and mktime in UTC, and the math built-ins",
-    "cert/timezone.mjs (5.4.2-3): strftime and mktime follow TZ, for UTC, Asia/Tokyo, America/New_York and IST-5:30. 5.4.2-2 ignores TZ (NEGATIVE.md). Since 5.4.2-4 (homescoop#3176, HOMESCOOP_MKTIME_GAP) mktime moves a time that the clock skips forward, as glibc does: 02:30 on 31 March 2024 in Berlin is 1711848600, by name and by POSIX rule, and 02:15 on 6 October 2024 on Lord Howe, where the clock moves by 30 minutes, is 02:45 +11:00; the seconds next to the change and the repeated hour in autumn stay. 5.4.2-3 gives 1711845000 (negatives)"
+    "cert/timezone.mjs (5.4.2-3): strftime and mktime follow TZ, for UTC, Asia/Tokyo, America/New_York and IST-5:30. 5.4.2-2 ignores TZ (NEGATIVE.md). Since 5.4.2-4 (homescoop#3176, HOMESCOOP_MKTIME_GAP) mktime moves a time that the clock skips forward, as glibc does: 02:30 on 31 March 2024 in Berlin is 1711848600, by name and by POSIX rule, and 02:15 on 6 October 2024 on Lord Howe, where the clock moves by 30 minutes, is 02:45 +11:00; the seconds next to the change and the repeated hour in autumn stay. 5.4.2-3 gives 1711845000 (negatives). Since 5.4.2-5 (homescoop#3326, HOMESCOOP_MKTIME_GAP=2) mktime follows the summer time flag for zone names too: 01:30 on 3 November 2024 in New York is 1730615400 with 0 and 1730611800 with 1, as with a POSIX rule; a flag that is wrong for the date moves the time by an hour, as with glibc (scripts/test/fixtures/mktime/glibc.json has these values). 5.4.2-4 ignores the flag there (negatives)"
   ],
   "patches": {
     "emscripten-no-fork-popen.patch": "system / getline pipe / print|cmd in cert/checklist.mjs (PIPES_SIMULATED + musl popen)"
   },
   "negatives": [
+    {
+      "version": "5.4.2-4",
+      "specs": [
+        "timezone.mjs"
+      ],
+      "expect": "TZ='America/New_York': mktime of 2024 11 03 01 30 00 ",
+      "why": "5.4.2-4's mktime ignores the summer time flag when TZ is a zone name"
+    },
     {
       "version": "5.4.2-3",
       "specs": [
