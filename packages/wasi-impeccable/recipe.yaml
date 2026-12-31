@@ -15,7 +15,7 @@ inputs:
   - scripts/rust-wasm-refresh-alloc.rs
   - scripts/wasi-libc-paths.c
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
-version: "0.1.55"
+version: "0.1.56"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
