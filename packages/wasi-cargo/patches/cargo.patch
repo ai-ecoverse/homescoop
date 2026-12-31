@@ -292,7 +292,7 @@ index 1e6f464..ad7cf30 100644
          // FIXME: This should probably panic or have a copy fallback. Symlinks
          // are not supported in all windows environments. Currently symlinking
 diff --git a/crates/cargo-util/src/process_builder.rs b/crates/cargo-util/src/process_builder.rs
-index 2e9caa1..96fd0df 100644
+index 2e9caa1..3531b00 100644
 --- a/crates/cargo-util/src/process_builder.rs
 +++ b/crates/cargo-util/src/process_builder.rs
 @@ -270,6 +270,8 @@ impl ProcessBuilder {
@@ -335,7 +335,7 @@ index 2e9caa1..96fd0df 100644
          if let Some(ref c) = self.jobserver {
              c.configure(&mut command);
          }
-@@ -750,6 +762,87 @@ mod imp {
+@@ -750,6 +762,94 @@ mod imp {
      }
  }
  
@@ -346,7 +346,7 @@ index 2e9caa1..96fd0df 100644
 +#[cfg(target_os = "wasi")]
 +mod wasi {
 +    use super::{ProcessBuilder, ProcessError};
-+    use anyhow::{Context as _, Result, bail};
++    use anyhow::{Context as _, Result};
 +    use std::io;
 +    use std::process::{ExitStatus, Output};
 +
@@ -388,7 +388,14 @@ index 2e9caa1..96fd0df 100644
 +            on_stderr_line(line)?;
 +        }
 +        if result.code != 0 {
-+            bail!("process didn't exit successfully: {pb} (exit status: {})", result.code);
++            return Err(ProcessError::new_raw(
++                &format!("process didn't exit successfully: {pb}"),
++                Some(result.code),
++                &format!("exit status: {}", result.code),
++                capture_output.then_some(&result.stdout[..]),
++                capture_output.then_some(&result.stderr[..]),
++            )
++            .into());
 +        }
 +        Ok(Output {
 +            status: ExitStatus::default(),
@@ -527,6 +534,80 @@ index e9bee4e..2d95afd 100644
  fn is_executable<P: AsRef<Path>>(path: P) -> bool {
      path.as_ref().is_file()
  }
+diff --git a/src/compiler/custom_build.rs b/src/compiler/custom_build.rs
+index c675489..beacbd2 100644
+--- a/src/compiler/custom_build.rs
++++ b/src/compiler/custom_build.rs
+@@ -44,7 +44,7 @@ use crate::util::machine_message::{self, Message};
+ use crate::workspace::{PackageId, Target, profiles::ProfileRoot};
+ use anyhow::{Context as _, bail};
+ use cargo_platform::Cfg;
+-use cargo_util::paths;
++use cargo_util::{ProcessBuilder, paths};
+ use cargo_util_schemas::manifest::RustVersion;
+ use std::collections::BTreeSet;
+ use std::collections::hash_map::Entry;
+@@ -321,6 +321,27 @@ fn emit_build_output(
+     Ok(())
+ }
+ 
++/// The `cc` crate starts plain `clang` for WASI, which finds no C headers in
++/// slicc. wasm-clang's `cc` and `c++` do. Any compiler the user named wins.
++fn name_c_compilers(cmd: &mut ProcessBuilder) {
++    let Some(target) = cmd.get_env("TARGET").and_then(|t| t.into_string().ok()) else {
++        return;
++    };
++    for (name, compiler) in [("CC", "cc"), ("CXX", "c++")] {
++        let default = format!("{name}_{}", target.replace('-', "_"));
++        let named = [
++            format!("{name}_{target}"),
++            default.clone(),
++            format!("TARGET_{name}"),
++            format!("HOST_{name}"),
++            name.to_owned(),
++        ];
++        if named.iter().all(|n| cmd.get_env(n).is_none()) {
++            cmd.env(&default, compiler);
++        }
++    }
++}
++
+ /// Constructs the unit of work of running a build script.
+ ///
+ /// The construction includes:
+@@ -465,6 +486,9 @@ fn build_work(build_runner: &mut BuildRunner<'_, '_>, unit: &Unit) -> CargoResul
+     }
+     cmd.env("CARGO_ENCODED_RUSTFLAGS", unit.rustflags.join("\x1f"));
+     cmd.env_remove("RUSTFLAGS");
++    if cfg!(target_os = "wasi") {
++        name_c_compilers(&mut cmd);
++    }
+ 
+     if build_runner.bcx.ws.gctx().extra_verbose() {
+         cmd.display_env_vars();
+diff --git a/src/compiler/mod.rs b/src/compiler/mod.rs
+index 80733a1..c1d58ab 100644
+--- a/src/compiler/mod.rs
++++ b/src/compiler/mod.rs
+@@ -1416,6 +1416,18 @@ fn build_base_args(
+         cmd.arg("-C").arg("prefer-dynamic");
+     }
+ 
++    if cfg!(target_os = "wasi") && (unit.target.is_custom_build() || unit.target.proc_macro()) {
++        let info = build_runner.bcx.target_data.info(unit.kind);
++        let object = info
++            .sysroot
++            .join("lib/rustlib/wasm32-wasip1/lib/self-contained/slicc-process.o");
++        if object.exists() {
++            let mut arg = OsString::from("link-arg=");
++            arg.push(object);
++            cmd.arg("-C").arg(arg);
++        }
++    }
++
+     if opt_level.as_str() != "0" {
+         cmd.arg("-C").arg(&format!("opt-level={}", opt_level));
+     }
 diff --git a/src/context/mod.rs b/src/context/mod.rs
 index 3335d55..bfcc514 100644
 --- a/src/context/mod.rs

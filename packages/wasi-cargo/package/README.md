@@ -10,6 +10,15 @@ Cargo 0.102 (Rust 1.101.0) for SLICC's WASI realm. It uses the installed
   a proxy, use `--offline` with vendored or path dependencies.
 - **Proc macros.** Derives such as serde, clap and thiserror need wasi-rustc
   1.98.1-1 or later, which runs proc macros as child processes.
+- **Build scripts and proc macros can start programs,** from 0.102.0-2 with
+  wasi-rustc 1.101.0-2 or later. libc, num-traits, rustversion and many other
+  crates run `rustc --version` when they are built. The programs you build
+  can't start others: `std::process::Command` is unsupported on WASI.
+- **C and C++ code in crates** (SQLite, zstd, ring) needs a compiler:
+  `npm install -g @ai-ecoverse/wasm-clang`. Cargo tells build scripts to use its
+  `cc` and `c++`. To use another one, set `CC` or `CXX`, or one of the names the
+  `cc` crate knows, such as `CC_wasm32_wasip1`, in the environment or in the
+  `[env]` table of `.cargo/config.toml`.
 - **`cargo test`** builds and runs unit and integration tests with
   wasi-rustc 1.98.1-5 or later (1.98.1-4's wasm32-wasip1 libc lacked the
   pthread stubs libtest links, homescoop#1043). Doc tests need `rustdoc`,
@@ -32,8 +41,14 @@ Cargo 0.102 (Rust 1.101.0) for SLICC's WASI realm. It uses the installed
 - **Untested.** `cargo search`, `publish`, `login`, `owner` and `yank` use
   the same proxy client.
 
-The package sets `CARGO_BUILD_JOBS=1` because WASI std cannot query host CPU
-parallelism. It disables incremental compilation because the realm filesystem
+Builds run one job at a time: the package sets `CARGO_BUILD_JOBS=1`, because
+WASI std cannot query host CPU parallelism. If the machine has the memory, use
+`cargo build -j 4`: a build of 38 crates took less than half the time and about
+1.2 GB more memory. `-j 8` was no faster. In Safari and the Mac app, more than
+four jobs need slicc-kernel 1.232.2 or newer. Before slicc-kernel 1.230.7 a
+build can stop with `Bad address (os error 21)`, rarely; run it again.
+
+The package disables incremental compilation because the realm filesystem
 does not provide the file locks rustc requires. It also sets
 `CARGO_BUILD_TARGET=wasm32-wasip1`.
 

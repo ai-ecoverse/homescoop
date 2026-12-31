@@ -102,3 +102,14 @@ This is a cert-only change, and the published 0.99.0-6 is certified as it is.
 - **Older kernels** have the import too, and nothing changes there: the floor stays at 1.195.3. If the kernel refuses a sleep, the hook tries up to ten times and then uses the old instruction. A kernel can refuse in the moment after another thread has grown the memory.
 - **Measured in WebKit,** with a small script in place of rustc: 15 builds of 40 crates per page were right in 6 of 6 pages with this change, and in 0 of 6 without it.
 - **Its negative:** 0.101.0-4 fails `cert/sleep.mjs` at the missing import. Its builds in that spec would pass on Node and Chrome.
+
+## 0.102.0-2: build scripts can start programs (homescoop#3427, 2026-12-30)
+
+- **What was wrong:** libc, num-traits, rustversion and many other crates run rustc in their build script, and Rust's std can't start programs on WASI. A failed build script showed only its exit status: `patches/cargo.patch` had dropped what it printed.
+- **The change:** cargo links wasi-rustc's `slicc-process.o` into build scripts and proc macros. With a wasi-rustc before 1.101.0-2, which has no such file, everything is as before.
+- **Not for `cargo run` and `cargo test`:** `cargo build` and `cargo run` use the same program, so it would import functions that only slicc has.
+- **C code:** the `cc` crate starts plain `clang` for WASI, and wasm-clang's finds no headers that way. Its `cc` and `c++` do. cargo names them to build scripts, last of all, and only if nobody has named a compiler.
+- **How far it goes:** of 60 much-used crates whose build script or macro can start a program, 57 build with a trial version of this, and 29 with 0.102.0-1. ring and zstd-sys need wasm-clang. lz4-sys compiles with it but doesn't link: its own allocation functions are left out on WASI.
+- **The kernel floor** is now 1.195.29, which wasm-clang needs. It was 1.195.3.
+- **The cert kernel** goes from 1.205.13 to 1.230.7. `cert/sleep.mjs` failed once on 1.205.13, in the third of its three builds: "failed to write …/invoked.timestamp: Bad address (os error 21)". Before slicc-kernel 1.230.7 a file access can fail like that when another thread has just grown the memory (slicc-kernel#3166). It is rare: 30 more builds of the same crates passed on 1.205.13, 30 on 1.230.7 and 30 on 1.232.2.
+- **Negative:** 0.102.0-1 fails `cert/build-scripts.mjs` and `cert/c-crates.mjs` at the first build.
