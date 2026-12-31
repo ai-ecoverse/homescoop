@@ -676,3 +676,8 @@ cert/stress.mjs passes with 0.1.51-1: six rounds over the 600-page site end at e
 - **Newer crates:** `0003-newer-crates.patch` raises serde_json, url and form_urlencoded in upstream's Cargo.lock. serde_json 1.0.157 brings foldhash, which `added-crates.txt` pins.
 - **INSTRUMENTS:** 0.1.55's `context` says by default that `measure align` is available for `polish`. `measure` needs a browser and refuses here, so 0001 leaves the line out. A build without that hunk prints it.
 - **Negatives:** the published 0.1.54-1 fails `cert/gitlab.mjs` (it reads `--gitlab` as an unknown option), `cert/world-builder.mjs` and `cert/user-hooks.mjs` (it writes the hook into `~/.claude/settings.json` without `-y`), each at its first check of the new behaviour, and `cert/account.mjs` at `try`.
+
+## 0.1.56-1: impeccable 0.1.56 (2026-12-31)
+
+- **The refresh:** 0001 is merged from engine-v0.1.55 onto engine-v0.1.56, which rejected one hunk, for `--version`. Upstream's line names the engine's version itself now, so that hunk is gone. 0001 gates one new function that reads the account's sign-in errors.
+- **Negatives:** the published 0.1.55-1 fails `cert/codex-roles.mjs` at its first row (it installs the skill for Codex without the subagent roles) and `cert/checklist.mjs` at `--version`, which prints `0.1.55` alone.
