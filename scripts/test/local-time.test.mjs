@@ -35,6 +35,10 @@ test('HOMESCOOP_LOCAL_TIME links em6/slicc_tz.c, only where it is set, and only 
     const [other] = gap.stdout.match(/ \S+\/slicc-tz-[0-9a-f]{16}\/libslicc_tz\.a(?= )/) ?? [];
     assert.ok(other && other !== archive, 'HOMESCOOP_MKTIME_GAP has an archive of its own');
     assert.match(readFileSync(join(dir, 'compiled'), 'utf8'), /-DSLICC_TZ_GAP -c \S+\/slicc_tz\.c /);
+    const glibc = flags({ HOMESCOOP_EMSCRIPTEN_6: '1', HOMESCOOP_LOCAL_TIME: '1', HOMESCOOP_MKTIME_GAP: '2' });
+    assert.equal(glibc.status, 0, glibc.stderr);
+    assert.match(readFileSync(join(dir, 'compiled'), 'utf8'), /-DSLICC_TZ_GAP=2 -c \S+\/slicc_tz\.c /);
+    assert.notEqual(flags({ HOMESCOOP_EMSCRIPTEN_6: '1', HOMESCOOP_LOCAL_TIME: '1', HOMESCOOP_MKTIME_GAP: '3' }).status, 0);
     const old = flags({ HOMESCOOP_LOCAL_TIME: '1' });
     assert.notEqual(old.status, 0, 'the 4.0.23 tree has another _gmtime_js');
     assert.match(old.stderr, /HOMESCOOP_LOCAL_TIME needs scripts\/emscripten-6-env\.sh/);

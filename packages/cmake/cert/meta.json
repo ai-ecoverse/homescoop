@@ -31,6 +31,7 @@
     "parallel.mjs (homescoop#2191): cmake --build with --parallel 2, -j 4, --parallel and -- -j2 prints each line of three targets once. NEGATIVE: 4.5.0-1 passes -Otarget to make, which printed everything twice before slicc-kernel 1.209.1",
     "platform.mjs (4.5.2-1, homescoop#1886): file(DOWNLOAD) of an ftp:// URL is 1;\"Unsupported protocol\", and of a file:// URL works, as the README says",
     "test/c-project.mjs (ci, the kernel's Node entry; homescoop#1281): as builder, with wasm-clang: a C and C++ project with configure checks that compile, link and run (and ones that must fail), a static library of a C and a C++ file, an executable that links it, a parallel build, its output and exit status, a rebuild of one changed file, and cmake --install",
+    "chains.mjs (4.5.2-3): execute_process with several commands passes everything on between them: two commands, a first command that starts late, three commands, and four that end together (20 times), each with RESULTS_VARIABLE all 0 and the output that native cmake gives",
     "archives.mjs (4.5.2-2): cmake --version=json-v1 names libarchive 3.8.12, liblzma 5.8.5, zstd 1.6.0 and expat 2.11.0 or later. As root and as cone, cmake -E tar makes, lists and unpacks tar.gz, tar.bz2, tar.xz, tar.zst, zip and 7z with a name outside ASCII, a symbolic link and three file modes; file(ARCHIVE_EXTRACT) unpacks the same tree from archives that bsdtar, gzip, bzip2, xz, zstd and Info-ZIP made; file(ARCHIVE_CREATE THREADS 2) writes XZ and Zstd (archive-one-thread.patch). NEGATIVE: 4.5.1-1 has the older libraries and can't write tar.zst"
   ],
   "network": "ctx.serve() responder behind the kernel's realm proxy (http_proxy/https_proxy, 127.0.0.1:3128); wasm-tls-engine lets the proxy terminate CONNECT with the kernel CA, which cmake's libcurl (Mbed TLS) verifies through the SSL_CERT_FILE the kernel sets",
@@ -38,6 +39,14 @@
     "node packages/cmake/test/c-project.mjs --tarball .homescoop-out/package.tgz"
   ],
   "negatives": [
+    {
+      "version": "4.5.2-2",
+      "specs": [
+        "chains.mjs"
+      ],
+      "expect": "execute_process with several commands passes everything on between them: two commands",
+      "why": "libuv-emscripten.patch without the step that prepares a command's standard descriptors"
+    },
     {
       "version": "4.5.1-1",
       "specs": [

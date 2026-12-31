@@ -439,6 +439,68 @@ struct tm *__localtime_r(const time_t *restrict t, struct tm *restrict tm) {
 
 struct tm *localtime_r(const time_t *restrict t, struct tm *restrict tm) { return __localtime_r(t, tm); }
 
+#if defined SLICC_TZ_GAP && SLICC_TZ_GAP >= 2
+static struct {
+  char zone[sizeof key];
+  int next[2];
+  struct { long long from, to; } spans[2][32];
+} lacks;
+
+static time_t with_flag(time_t t, time_t wall, int want) {
+  long gmt;
+  int dst, i = 0;
+  const char *name;
+  if (strcmp(lacks.zone, key)) {
+    memset(&lacks, 0, sizeof lacks);
+    strcpy(lacks.zone, key);
+  }
+  while (i < 32 && (t < lacks.spans[want][i].from || t > lacks.spans[want][i].to)) i++;
+  if (i == 32) {
+    i = lacks.next[want]++ % 32;
+    lacks.spans[want][i].from = lacks.spans[want][i].to = t;
+  }
+  long long *from = &lacks.spans[want][i].from, *to = &lacks.spans[want][i].to, near = 0;
+  time_t found = t + (want ? -3600 : 3600);
+  for (long long away = 601200; away <= 400 * 86400; near = away, away += 601200)
+    for (int side = -1; side <= 1; side += 2) {
+      long long at = t + side * away;
+      if (at >= *from && at <= *to) continue;
+      zone_at(at, &gmt, &dst, &name);
+      if (dst == want) {
+        found = wall - gmt;
+        goto done;
+      }
+    }
+done:
+  if (t - near < *from) *from = t - near;
+  if (t + near > *to) *to = t + near;
+  return found;
+}
+
+time_t mktime(struct tm *tm) {
+  tzset();
+  int want = tm->tm_isdst;
+  struct tm u = *tm;
+  time_t wall = timegm(&u), t = wall;
+  long gmt, after;
+  int dst, after_dst;
+  const char *name;
+  for (int k = 0; k < 3; k++) {
+    zone_at(t, &gmt, &dst, &name);
+    t = wall - gmt;
+  }
+  zone_at(t, &after, &after_dst, &name);
+  if (after != gmt) {
+    if (cur.kind == 2 && after_dst == dst && labs(after - gmt) == 3600) after_dst = after > gmt, dst = !after_dst;
+    if (after_dst == dst) t = wall - (after > gmt ? after : gmt);
+    else t = wall - (after_dst == (want > 0) ? after : gmt);
+  } else if (want >= 0 && dst != (want > 0)) {
+    t = with_flag(t, wall, want > 0);
+  }
+  __localtime_r(&t, tm);
+  return t;
+}
+#else
 time_t mktime(struct tm *tm) {
   tzset();
   int want = tm->tm_isdst;
@@ -462,3 +524,4 @@ time_t mktime(struct tm *tm) {
   __localtime_r(&t, tm);
   return t;
 }
+#endif

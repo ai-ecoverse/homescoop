@@ -36,6 +36,14 @@ fails. `io/console` is built, so `irb` and reline work.
 
 `TZ` works: POSIX rules (`EST5EDT,M3.2.0,M11.1.0`, from wasix-sysroot -18, homescoop#193) and zone names (`TZ=Europe/Berlin`) when `/usr/share/zoneinfo` has the zone files, which seven links to `@ai-ecoverse/tzdata`. `Time.now`, `Time#localtime` and `strftime('%Z')` follow it; with `TZ` unset ruby reads `/etc/localtime`, and with no zone files a zone name is UTC.
 
+## 3.4.13-6: pipes to and from child programs
+
+A child program gets blocking pipes as its stdin, stdout and stderr, as with
+Ruby elsewhere. Before, it could fail with "Resource temporarily unavailable":
+backticks, `IO.popen` and Open3 cut off output of more than 64 KB, and
+`Open3.capture3("cat", stdin_data: "in")` returned nothing. Clearing the flag
+yourself (`r.nonblock = false`) isn't needed any more.
+
 ## 3.4.13-5: shutdown and process groups
 
 - **`socket.shutdown(1)` stops writing,** and `0` and `2` work as well. Before,

@@ -74,7 +74,7 @@ try {
   }
   const side = build.side && env.WASIXCC_PIC === 'yes' ? join(work, `lib${build.side}.so`) : undefined;
   if (side) sideModule(env, prefix, build.side, side);
-  const k = await kernel(work, kernelDir, { ...spec.kernelOptions, ...(host === 'async' && { blocking: 'async', emscripten: 'kernel' }) }, kernelSpec);
+  const k = await kernel(work, kernelDir, { ...spec.kernelOptions, ...(host === 'async' && { blocking: 'async', emscripten: 'kernel' }) }, kernelSpec, build.packages);
   console.log(`== ${k.label} (Node entry${host === 'async' ? ', async host' : ''})`);
   await k.install(pkg);
   if (cxx) await k.install(cxx);

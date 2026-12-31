@@ -525,6 +525,16 @@ slicc-kernel's resolver answers `ETIMEDOUT` when its uplink or the uplink's name
 - **Build:** `build-source.sh` applies the patch after `system-environ.patch`, before compiling each variant, and checks the new branch is in the source, so all five `libc.a` get the new `lookup_name.o`.
 - **Tests:** `cert/r47.c` on slicc-kernel 1.195.29 in all five variants and on 1.205.3 in default and ehpic. `cert/r47.mjs` boots the kernel with an uplink whose nameserver, 100.100.100.100, is a DNS-over-TCP peer in the spec: it answers SERVFAIL, NXDOMAIN or an address by name, and never answers `silent.cert.test`. `getaddrinfo` (AF_INET and AF_UNSPEC) and `gethostbyname` of the SERVFAIL name give `EAI_AGAIN` and `TRY_AGAIN`, the silent name `EAI_AGAIN` after the kernel's timeout, NXDOMAIN `EAI_NONAME` and `HOST_NOT_FOUND`; once the peer answers, both names resolve. The published -46 gives `EAI_NONAME` and `HOST_NOT_FOUND` for both. No upstream report (project rule).
 
+## -57: `ttyname.patch` — the terminal's real name
+
+wasix-libc's `ttyname_r` answered `/dev/stdin`, `/dev/stdout` or `/dev/stderr` for descriptors 0, 1 and 2 and `ENOTTY` for every other one. In a program without a terminal it returned success and wrote no name, and it never said that a buffer is too small. The patch switches musl's own code in the same file on: it reads `/proc/self/fd/N` and checks that the name and the descriptor are the same file. `__procfdname`, which it calls, was left out of the WASI build and is now in `libc.a`, as a hidden symbol.
+
+- **slicc-kernel:** 1.229.5 and later give the name and the matching file number (slicc-kernel#3154). On an older one the two don't match, and the answer is `ENODEV`.
+- **No fallback to `/dev/tty`:** that name always means the program's controlling terminal, which may be another one than the descriptor's.
+- **An opened `/dev/tty`** has the name of the real terminal. On Linux it is `/dev/tty`.
+
+**Tests:** `cert/r57.c` and `cert/r57.mjs`, with the published -56 as the negative control. In CI the program also runs on a terminal of Linux.
+
 ## -56: `shutdown-numbers.patch` — `shutdown` counts from 0
 
 wasix-libc gave `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` WASI's values 1, 2 and 3. Programs that write the number, and languages whose documentation does, closed the wrong side.
@@ -532,7 +542,7 @@ wasix-libc gave `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` WASI's values 1, 2 and 3. P
 - **In the header:** the names are 0, 1 and 2, and `shutdown` is a small `static` function that translates and calls the symbol `shutdown`, which still takes 1, 2 and 3.
 - **Why not in the libc:** objects compiled with an older header, Rust's `libc` crate and `configure` use the symbol. A new symbol would also be missing in main programs published before, and side modules built on this sysroot couldn't load in them.
 - **The assembler name** `__wasilibc_shutdown_linux` is needed: without it, clang takes the static function and the symbol for the same one, and `shutdown` calls itself for ever.
-- **Limits:** a program that declares `shutdown` itself, without the header, gets the old numbers. One that declares it before it includes the header doesn't compile ("static declaration follows non-static"); after the header is fine. An attribute added in a later declaration, as gnulib's `_GL_WARN_ON_USE` does, is ignored with a warning.
+- **Limits:** a program that declares `shutdown` itself, without the header, gets the old numbers. One that declares it before it includes the header doesn't compile ("static declaration follows non-static"); after the header is fine. Ruby's `include/ruby/missing.h` does so when `configure` says that `shutdown` is missing, which Ruby's `configure` sets for every WASI target. The way out is to tell it that `shutdown` exists, with `ac_cv_func_shutdown=yes` (wasix-ruby's `configure-shutdown-wasi.patch`). An attribute added in a later declaration, as gnulib's `_GL_WARN_ON_USE` does, is ignored with a warning.
 - **Our static libraries:** of the six library packages searched, only libcrypto and libpython call `shutdown`. libcrypto writes 2 and closes the socket right after; compiled before, that closes only writing first, which makes no difference unless another process holds the socket too. libpython gets the number from the Python program, whose constants come from the same build. `openssl s_server` writes 1, so it needs a build on this sysroot to say goodbye properly.
 
 **Tests:** `cert/r56.c`, `r56.cpp`, `r56old.c`, `r56quiet.c` and `r56decl.c`, with -55 as the negative control. In CI the first two also run on Linux. OpenSSH 10.7 builds unchanged on it and passes its everyday and crypto certs.

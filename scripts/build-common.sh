@@ -329,7 +329,12 @@ homescoop_slicc_tz_archive() {
   local src key dir out name
   local -a gap=()
   [[ -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]] || { echo "homescoop_slicc_tz_archive: HOMESCOOP_LOCAL_TIME needs scripts/emscripten-6-env.sh" >&2; return 1; }
-  [[ -z "${HOMESCOOP_MKTIME_GAP:-}" ]] || gap=(-DSLICC_TZ_GAP)
+  case "${HOMESCOOP_MKTIME_GAP:-}" in
+    "") ;;
+    1) gap=(-DSLICC_TZ_GAP) ;;
+    2) gap=(-DSLICC_TZ_GAP=2) ;;
+    *) echo "homescoop_slicc_tz_archive: HOMESCOOP_MKTIME_GAP is 1 or 2, not $HOMESCOOP_MKTIME_GAP" >&2; return 1 ;;
+  esac
   src="$(homescoop_slicc_dir)/em6"
   key="$({ cat "$src"/slicc_tz.c "$src"/slicc_timegm.c; command -v emcc; printf '%s' "${EM_CACHE:-}" ${gap[@]+"${gap[@]}"}; } | shasum -a 256 | cut -c1-16)"
   dir="$WORK/slicc-tz-$key"
@@ -707,6 +712,13 @@ homescoop_notice_rust() {
       musl=b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b
       ;;
     1.100.1)
+      copyright=172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af
+      mit=b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1
+      apache=62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a
+      wasisdk=wasi-sdk-34
+      musl=b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b
+      ;;
+    1.101.0)
       copyright=172020dbfd5b53a226dfde77616190a48dcff519b0bc0e6deb91a8450782c4af
       mit=b71bd43a069ca0641a9ecfe585ca7b3c53b5cc1608f8b68321168698e28b5ea1
       apache=62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a

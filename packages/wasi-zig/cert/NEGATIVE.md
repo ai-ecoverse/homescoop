@@ -161,3 +161,13 @@ A rebuild with 0031, which changes only `lib/std`. `cert/options.mjs` runs as ro
 **Without patches/0033**, the same installation, sources removed, zig tried once, then reinstalled: `zig cc -mcpu=generic+simd128` took 212, 200 and 193 s in a row, with nothing new in the cache. With the cache's `h/timestamp` deleted after the reinstall: 319 s for the first build on a busy machine, then 3 and 3 s.
 
 **The memory limit in `cert/maker.mjs`** was blind in 0.17.1-1: it read LLVM's malloc, 96 MiB. It now samples the VmSize of the zig process, which was 1,069 MiB for the same compile.
+
+## 0.17.1-3: LLVM's threads sleep through the kernel (2026-12-30)
+
+- **Why:** in Safari and the Mac app, long builds with many threads could use up the page's memory. A worker that sleeps in `memory.atomic.wait32` keeps WebKit from finishing a garbage collection. slicc-kernel 1.230.3 and newer handle that for sleeps through `wasix_32v1.futex_wait` (slicc-kernel#3146).
+- **The change:** `scripts/wasi-futex-wait.c` is the hook for that in wasi-libc, linked into zig.wasm. Only LLVM's threads use it: Zig's own code is built single-threaded and never sleeps.
+- **Not changed:** programs that zig compiles, also those that start threads of their own.
+- **Older kernels** have the import too. If the kernel refuses a sleep, the hook tries up to ten times and then uses the old instruction.
+- **Negative:** 0.17.1-2 fails `cert/sleep.mjs` at the missing import.
+- **Not measured:** zig itself in WebKit. Cargo with the same change finished all builds in 6 of 6 pages, and in 0 of 6 without it.
+- **The build is reproducible again.** CI's first two builds of this version differed in `libcompiler_rt.a`, `libubsan_rt.a` and `libzigc.a`, and only in names like `__anon_268439784`. The number contains the compiler thread that did the work, which is chance with several threads. `-j1` for that step makes it the same every time.

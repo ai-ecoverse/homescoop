@@ -115,3 +115,7 @@ The `cert` job runs three specs on older releases (`negatives` in `meta.json`):
 ## 4.5.2-2: newer archive libraries, and zstd archives (2026-12-25)
 
 `archives.mjs` fails on the published 4.5.1-1 in 10 of 32 rows, which the `cert` job checks (`negatives` in `meta.json`): four name the older libarchive, liblzma, zstd and expat, and six show that it can't write a `tar.zst`, or XZ with `THREADS 2`. The other 22 rows, archives in ordinary use, pass there too.
+
+## 4.5.2-3: execute_process with several commands (2026-12-30)
+
+`execute_process` with several commands passes everything on between them. `libuv-emscripten.patch` now prepares a command's standard descriptors as libuv does on other platforms. libuv's signal handler also blocks further signals while it runs, because Emscripten doesn't do that for it. So cmake also finishes when several commands end together. The published 4.5.2-2 fails `cert/chains.mjs`, and the `cert` job runs that itself. Native cmake passes it.

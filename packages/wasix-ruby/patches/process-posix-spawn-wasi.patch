@@ -44,7 +44,7 @@
  static int
  exit_status_code(VALUE status)
  {
-@@ -4622,10 +4648,161 @@
+@@ -4622,10 +4648,185 @@
  }
  #endif
  
@@ -86,6 +86,28 @@
 +    return 0;
 +}
 +
++static int
++wasix_posix_spawn_source(VALUE ary, int fd)
++{
++    long i;
++    if (ary == Qfalse || NIL_P(ary)) return fd;
++    for (i = RARRAY_LEN(ary) - 1; i >= 0; i--) {
++        VALUE elt = RARRAY_AREF(ary, i);
++        if (FIX2INT(RARRAY_AREF(elt, 0)) == fd) fd = FIX2INT(RARRAY_AREF(elt, 1));
++    }
++    return fd;
++}
++
++static void
++wasix_posix_spawn_clear_nonblock(struct rb_execarg *eargp)
++{
++    int fd;
++    for (fd = 0; fd < 3; fd++) {
++        int source = wasix_posix_spawn_source(eargp->fd_dup2_child, fd);
++        (void)set_blocking(wasix_posix_spawn_source(eargp->fd_dup2, source));
++    }
++}
++
  static rb_pid_t
 +wasix_proc_posix_spawn(struct rb_execarg *eargp, char *errmsg, size_t errmsg_buflen)
 +{
@@ -125,6 +147,8 @@
 +        err = posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETPGROUP);
 +        if (err) { errno = err; ERRMSG("posix_spawnattr_setflags"); goto out; }
 +    }
++
++    wasix_posix_spawn_clear_nonblock(eargp);
 +
 +    if (eargp->umask_given) {
 +        saved_umask = umask(eargp->umask_mask);
@@ -206,7 +230,7 @@
  #if !defined HAVE_WORKING_FORK || USE_SPAWNV
      VALUE prog;
      struct rb_execarg sarg;
-@@ -4674,6 +4851,7 @@
+@@ -4674,6 +4875,7 @@
  #endif
  
      return pid;
@@ -214,7 +238,7 @@
  }
  
  struct spawn_args {
-@@ -5036,7 +5214,7 @@
+@@ -5036,7 +5238,7 @@
          RB_GC_GUARD(execarg_obj);
          rb_syserr_fail_str(err, fail_str);
      }
