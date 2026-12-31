@@ -2,17 +2,17 @@
 set -euo pipefail
 
 # renovate: datasource=github-releases depName=WebAssembly/wasi-sdk extractVersion=^wasi-sdk-(?<version>\d+)$
-WASI_SDK_MAJOR="24"
+WASI_SDK_MAJOR="35"
 VERSION="${HOMESCOOP_WASI_SDK_VERSION:-$WASI_SDK_MAJOR.0}"
 
 case "$(uname -s)-$(uname -m)" in
   Linux-x86_64)
     ARCH=x86_64-linux
-    PINNED_SHA="c6c38aab56e5de88adf6c1ebc9c3ae8da72f88ec2b656fb024eda8d4167a0bc5"
+    PINNED_SHA="92848e3c1e3ba924d88489232ab916af7e7ff143ae9dd5f0e437ee0ba4e88d72"
     ;;
   Darwin-arm64)
     ARCH=arm64-macos
-    PINNED_SHA="aeae999396d5f5caa5ce419f52e83c35869d5fd21d40af80acba2c80f51b0b3a"
+    PINNED_SHA="257b6c4cf1fa06006418c59e7c53a5ccf7d7020a8f18698ddef5550c17db3109"
     ;;
   *)
     echo "install-wasi-sdk: unsupported host $(uname -s)-$(uname -m)" >&2

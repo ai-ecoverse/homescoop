@@ -20,6 +20,7 @@ if [[ "$LIBC" == rust-* ]]; then
 fi
 case "$LIBC" in
   wasi-sdk-33 | wasi-sdk-34) POSIX_SHA=6836d1f4872b5cd6da32520290ab95a2620cba01e56a4021c1bdd01464b86437 ;;
+  wasi-sdk-35) POSIX_SHA=e764e2378046a7151090579d4a1a304d7169b49cc295e6b3858d594a39af7957 ;;
   *) fail "no sha256 pin for $LIBC's libc-bottom-half/sources/posix.c" ;;
 esac
 
@@ -37,8 +38,10 @@ perl -0777 -i -pe '
   $n = s/(find a preopen for it[;,] fail as if we can.t find the path\.\n(?:[^\n]*\{\n)?) *errno = ENOENT;\n/$1/g;
   END { $n == 24 or die "wasi-libc-paths: FAIL posix.c turns a missing preopen into ENOENT in ".($n || 0)." places, not 24\n" }' "$TMP/posix.c"
 
+mkdir -p "$TMP/include/wasi"
+echo '#define WASILIBC_LOG_UNSUPPORTED(name)' > "$TMP/include/wasi/report-error.h"
 FLAGS=(-O2 -Wall -Werror -ffunction-sections -fdata-sections "--target=$TARGET" "--sysroot=$SDK/share/wasi-sysroot"
-  "-ffile-prefix-map=$HERE=/homescoop" "-ffile-prefix-map=$TMP=/wasi-libc" "-ffile-prefix-map=$SDK=/wasi-sdk")
+  -idirafter "$TMP/include" "-ffile-prefix-map=$HERE=/homescoop" "-ffile-prefix-map=$TMP=/wasi-libc" "-ffile-prefix-map=$SDK=/wasi-sdk")
 [[ "$TARGET" != *-threads ]] || FLAGS+=(-pthread)
 "$SDK/bin/clang" "${FLAGS[@]}" ${DEFINES[@]+"${DEFINES[@]}"} -Wextra -c "$HERE/wasi-libc-paths.c" -o "$TMP/wasi-libc-paths.o"
 "$SDK/bin/clang" "${FLAGS[@]}" -c "$TMP/posix.c" -o "$TMP/posix.o"
