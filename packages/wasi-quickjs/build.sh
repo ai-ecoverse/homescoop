@@ -95,7 +95,7 @@ grep -q 'Copyright © 1991-' "$UNICODE" && grep -q 'Permission is hereby granted
 homescoop_notices_begin "qjs.wasm is QuickJS-NG $VERSION (MIT; see LICENSE), with homescoop's five patches (packages/wasi-quickjs/*.patch), built with wasi-sdk ${HOMESCOOP_WASI_SDK_VERSION}. It statically links wasi-libc (with homescoop's path lookup, musl and cloudlibc) and compiler-rt's builtins from wasi-sdk, and QuickJS-NG compiles in Unicode data."
 homescoop_notice "Unicode data (QuickJS-NG's libunicode-table.h; Unicode-3.0)" "$UNICODE" -
 WL="https://raw.githubusercontent.com/WebAssembly/wasi-libc/wasi-sdk-$SDK_MAJOR"
-[[ "$SDK_MAJOR" == 34 ]] || { echo "wasi-quickjs: no pinned wasi-libc licence sha256 for wasi-sdk $SDK_MAJOR" >&2; exit 1; }
+[[ "$SDK_MAJOR" == 35 ]] || { echo "wasi-quickjs: no pinned wasi-libc licence sha256 for wasi-sdk $SDK_MAJOR" >&2; exit 1; }
 homescoop_notice "wasi-libc (wasi-sdk-$SDK_MAJOR; Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)" \
   "$WL/LICENSE" 2711a8b5a5cdfef0e639f96c1aca12ae23d7d64a02d0507f1bdf14d2b27bbc3a \
   "$WL/LICENSE-MIT" 23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3 \
@@ -107,8 +107,8 @@ homescoop_notice "musl libc (wasi-libc's libc-top-half; MIT)" \
 homescoop_notice "cloudlibc (wasi-libc's libc-bottom-half; BSD-2-Clause)" \
   "$WL/libc-bottom-half/cloudlibc/LICENSE" c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0
 LLVM_COMMIT="$("$SDK/bin/clang" --version | sed -n 's/.*llvm-project \([0-9a-f]\{40\}\)).*/\1/p')"
-[[ "$LLVM_COMMIT" == 895aa2c896ada719451be2e3673c83da8ddf1141 ]] \
-  || { echo "wasi-quickjs: wasi-sdk's clang is llvm-project ${LLVM_COMMIT:-?}, not the pinned 895aa2c8" >&2; exit 1; }
+[[ "$LLVM_COMMIT" == 5b10d2d74929eae78912771222c9855af97496f4 ]] \
+  || { echo "wasi-quickjs: wasi-sdk's clang is llvm-project ${LLVM_COMMIT:-?}, not the pinned 5b10d2d7" >&2; exit 1; }
 homescoop_notice "compiler-rt builtins (wasi-sdk-$SDK_MAJOR's libclang_rt.builtins, llvm-project $LLVM_COMMIT; Apache-2.0 WITH LLVM-exception)" \
   "https://raw.githubusercontent.com/llvm/llvm-project/$LLVM_COMMIT/compiler-rt/LICENSE.TXT" 1a8f1058753f1ba890de984e48f0242a3a5c29a6a8f2ed9fd813f36985387e8d
 shasum -a 256 "$DEST/qjs.wasm"

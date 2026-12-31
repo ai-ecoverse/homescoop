@@ -23,7 +23,7 @@ timers (`os.setTimeout`, `os.sleepAsync`) and `std.exit`. `--std` makes
 `std`, `os` and `bjson` globals for a classic script.
 
 `bin/qjs.wasm` is QuickJS-NG `0.19.0` from its release source, built by
-homescoop as upstream builds its `qjs-wasi.wasm` (CMake with wasi-sdk 34),
+homescoop as upstream builds its `qjs-wasi.wasm` (CMake with wasi-sdk 35),
 with five patches and a changed path lookup in wasi-libc:
 
 - **The working directory.** wasi-libc starts every program in `/`, so
