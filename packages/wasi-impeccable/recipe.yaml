@@ -572,7 +572,7 @@ about:
     code or loop install, which runs only on macOS.
     0.1.56-1: 0001 rebased from engine-v0.1.55 onto engine-v0.1.56 by a
     three-way merge with one rejected hunk: --version is upstream's own line
-    now, "impeccable (engine 0.1.x)", with the installed skill's version if
-    there is one. account's exit_for (next_step.rs) is native. Most of the
+    now, "impeccable (engine 0.1.x)", with the skill's version when a skill's
+    launcher starts it. account's exit_for (next_step.rs) is native. Most of the
     release is account work, which this build leaves out. New and working:
     install and update write Codex's subagent roles (cert/codex-roles.mjs).

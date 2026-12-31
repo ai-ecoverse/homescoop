@@ -15,6 +15,9 @@ export default async function (ctx) {
   const ver = await run(['impeccable', '--version'], { cwd: '/home' });
   assert.equal(ver.status, 0, `--version stderr=${ver.stderr}`);
   assert.equal(ver.stdout, `impeccable (engine ${VERSION})\n`, 'no skill installed: the engine alone');
+  await write('home/impversion/.claude/skills/impeccable/SKILL.md', '---\nname: impeccable\nversion: 9.9.9\n---\n# impeccable\n');
+  const skilled = await run(['impeccable', '--version'], { cwd: '/home/impversion', env: { IMPECCABLE_SKILL_DIR: '/home/impversion/.claude/skills/impeccable' } });
+  assert.equal(skilled.stdout, `impeccable 9.9.9 (engine ${VERSION})\n`, 'started by a skill: its version, then the engine');
 
   const dirty = `<!doctype html>
 <html><head><style>
