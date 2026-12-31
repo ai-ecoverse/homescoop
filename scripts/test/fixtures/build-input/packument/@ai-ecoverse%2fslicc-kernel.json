@@ -1,0 +1,19 @@
+{
+ "name": "@ai-ecoverse/slicc-kernel",
+ "versions": {
+  "1.232.1": {
+   "version": "1.232.1",
+   "dist": {
+    "integrity": "sha512-ILLC9wv6GzfhxPD0lE0soY2umspUPvdHO7tcvQcMN73VHLiKXzT2FsXvxhZdHtWWmHNAxqi/025JK/5GIkmI3w=="
+   },
+   "repository": {
+    "url": "git+https://github.com/ai-ecoverse/slicc-kernel.git",
+    "type": "git"
+   },
+   "gitHead": "3b69549a12dbed06b536a6078e7788ccb51100de"
+  }
+ },
+ "time": {
+  "1.232.1": "2026-12-30T14:08:05.854Z"
+ }
+}
