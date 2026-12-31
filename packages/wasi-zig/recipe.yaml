@@ -10,8 +10,8 @@ source:
   sha256: "1e89bf06610b769a8c77676c6c8d54b093a0db60f4891f2f91014829012f0e24"
 sources:
   wasi_llvm:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-22.1.8-1.tgz"
-    sha256: "39cde662d87804f86a60c29065b7a4b566861e760427e11786daf73bc52b8518"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-22.1.8-2.tgz"
+    sha256: "2bfe2ee2282b0b1ab129e97f888d1913ab11b4b373908a855c7c8a1119193efa"
 toolchain:
   zig_sha256_linux_x64: "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a"
   zig_sha256_macos_arm64: "75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d"
