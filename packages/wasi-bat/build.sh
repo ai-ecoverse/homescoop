@@ -48,6 +48,7 @@ tar xzf "$CRATE" -C "$WORK"
 test -f "$SRC/Cargo.lock"
 echo "== patch bat-wasi-no-builtin-pager.patch → bat-${VERSION}"
 patch -d "$SRC" -p1 --no-backup-if-mismatch < "$HOMESCOOP_PKG/patches/bat-wasi-no-builtin-pager.patch"
+patch -d "$SRC" -p1 --fuzz=0 --no-backup-if-mismatch < "$HOMESCOOP_PKG/patches/lock-serde_json.patch"
 (cd "$SRC" && "${CARGO[@]}" vendor --locked --versioned-dirs "$VENDOR" >/dev/null)
 # patches/<crate>-*.patch apply to that vendored crate; an empty "files" map
 # makes cargo skip per-file checksums for it only.

@@ -11,6 +11,14 @@
   ],
   "negatives": [
     {
+      "version": "0.27.0-3",
+      "specs": [
+        "notices.mjs"
+      ],
+      "expect": "serde_json is the patched release",
+      "why": "0.27.0-3 links serde_json 1.0.154"
+    },
+    {
       "version": "0.27.0-1",
       "specs": [
         "root-names.mjs"
@@ -46,13 +54,14 @@
     "cert/root-names.mjs (0.27.0-2, slicc-kernel#2704), as root and as a user, in /bnames/sub, /bnames and /, with files of the same name in each: bat name reads the working directory's and /name the root's, tmp/name the working directory's tmp and /tmp/name /tmp's; /name that only the working directory has is No such file or directory; a root 0600 file and a file in a root 0700 folder are Permission denied for the user, and so is leaving that folder through ..; /tmp/../name and /tmp/../../name are the root's, ../name the parent folder's, through a symlink .. is the parent of its target, /file/../name is Not a directory and /missing/../name No such file or directory",
     "cert/root-writes.mjs (0.27.0-2), as root and as a user: --generate-config-file and cache --build write to BAT_CONFIG_PATH=/name and BAT_CACHE_PATH=/name in / as root, and fail for the user with nothing written anywhere; BAT_CACHE_PATH=tmp/name is the working directory's tmp; cache --clear with BAT_CACHE_PATH=/name removes the root's cache and not the working directory's of that name, and removes neither as the user",
     "test/node-kernel.mjs (ci; on the dev pin): root-names.mjs as root on createNodeKernel(), without its symlink, file and permission rows; with preopenRoot taken out of the manifest: /name, /tmp/../name and, in /, /name are 'Capabilities insufficient', rc 1, never the working directory's file, while relative names, ../../name and names in existing top-level folders work",
-    "cert/notices.mjs: THIRD-PARTY-NOTICES.md has the Rust 1.100.1 standard library section, exactly one wasi-libc section (wasi-sdk-34), Oniguruma's BSD-2-Clause licence, the patched crates, no git2/gix/minus/crossterm, and bat --acknowledgements verbatim; LICENSE and NOTICE are bat's"
+    "cert/notices.mjs: THIRD-PARTY-NOTICES.md has the Rust 1.101.0 standard library section, exactly one wasi-libc section (wasi-sdk-34), Oniguruma's BSD-2-Clause licence, the patched crates, no git2/gix/minus/crossterm, and bat --acknowledgements verbatim; LICENSE and NOTICE are bat's"
   ],
   "patches": {
     "scripts/wasi-libc-paths.c": "cert/root-names.mjs, cert/root-writes.mjs and test/node-kernel.mjs (the published 0.27.0-1, on the stock wasi-libc, fails 24 of 132 and 6 of 8 rows: NEGATIVE.md)",
     "patches/bat-wasi-no-builtin-pager.patch": "the paging and pty rows of cert/checklist.mjs; without it the build fails (crossterm has no WASI backend), and without its spawn-failure hunk every pty run starts with bat 0.27.0's pager warning (NEGATIVE.md)",
     "patches/clircle-wasi.patch": "the IO circle rows of cert/checklist.mjs and cert/users.mjs; without it the build fails (clircle's compile_error, NEGATIVE.md)",
     "patches/console-wasi-winsize.patch": "the pty rows of cert/checklist.mjs (an 80-column grid on a 60-column pty without it, NEGATIVE.md)",
-    "patches/etcetera-wasi-home.patch": "the config, cache and no-$HOME rows of cert/checklist.mjs and cert/users.mjs (bat panics, Could not get home directory, without it; the first version, $HOME only, panics on the no-$HOME rows, NEGATIVE.md)"
+    "patches/etcetera-wasi-home.patch": "the config, cache and no-$HOME rows of cert/checklist.mjs and cert/users.mjs (bat panics, Could not get home directory, without it; the first version, $HOME only, panics on the no-$HOME rows, NEGATIVE.md)",
+    "lock-serde_json.patch": "serde_json 1.0.157 in Cargo.lock: cert/notices.mjs reads the version from THIRD-PARTY-NOTICES.md, which build.sh writes from the crates it linked"
   }
 }
