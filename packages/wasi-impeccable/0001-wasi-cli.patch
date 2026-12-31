@@ -1,3 +1,15 @@
+diff --git a/crates/account/src/next_step.rs b/crates/account/src/next_step.rs
+index 093acb5..6983ef2 100644
+--- a/crates/account/src/next_step.rs
++++ b/crates/account/src/next_step.rs
+@@ -47,6 +47,7 @@ pub fn login_command_here() -> String {
+ pub const SIGNED_OUT: i32 = 4;
+ 
+ /// [`SIGNED_OUT`] when what stopped the command is fixed by signing in, else 1.
++#[cfg(not(target_family = "wasm"))]
+ pub(crate) fn exit_for(e: &crate::session::SessionError) -> i32 {
+     use crate::{http::ApiError, session::SessionError};
+     match e {
 diff --git a/crates/agents/src/fs_writer.rs b/crates/agents/src/fs_writer.rs
 index 082f722..836fe30 100644
 --- a/crates/agents/src/fs_writer.rs
@@ -114,7 +126,7 @@ index 82a0601..6b71807 100644
                  io,
                  None,
 diff --git a/crates/cli/src/codex_session.rs b/crates/cli/src/codex_session.rs
-index 33ff664..7f1c92d 100644
+index f246527..ec769a1 100644
 --- a/crates/cli/src/codex_session.rs
 +++ b/crates/cli/src/codex_session.rs
 @@ -12,6 +12,11 @@
@@ -129,7 +141,7 @@ index 33ff664..7f1c92d 100644
  use serde_json::{json, Value};
  use std::path::{Path, PathBuf};
  
-@@ -146,7 +151,7 @@ fn stamp_path(io: &Io, root: &Path) -> Option<PathBuf> {
+@@ -161,7 +166,7 @@ fn stamp_path(io: &Io, root: &Path) -> Option<PathBuf> {
      let root = std::fs::canonicalize(root).unwrap_or_else(|_| root.to_path_buf());
      let key = Sha256::digest(root.display().to_string().as_bytes());
      let hex: String = key.iter().take(8).map(|b| format!("{b:02x}")).collect();
@@ -139,7 +151,7 @@ index 33ff664..7f1c92d 100644
  
  /// The hook ran: proof that Codex runs it (trusted, hooks on).
 diff --git a/crates/cli/src/engine_cleanup.rs b/crates/cli/src/engine_cleanup.rs
-index 5a34246..6759982 100644
+index 6c55903..0355117 100644
 --- a/crates/cli/src/engine_cleanup.rs
 +++ b/crates/cli/src/engine_cleanup.rs
 @@ -17,6 +17,10 @@
@@ -171,7 +183,16 @@ index 5a34246..6759982 100644
          return;
      };
      let Ok(exe) = std::env::current_exe() else {
-@@ -436,6 +440,12 @@ fn probe_candidates(
+@@ -125,7 +129,7 @@ pub(crate) fn note_engine_change(io: &mut Io, verb: &str) {
+     if !RELEASE_BUILD || !read {
+         return;
+     }
+-    let Some(home) = impeccable_account::config::impeccable_home(&io.env) else {
++    let Some(home) = account_config::impeccable_home(&io.env) else {
+         return;
+     };
+     if let Some(line) = engine_change(&home, crate::VERSION) {
+@@ -479,6 +483,12 @@ fn probe_candidates(
  /// fingerprint cache when the scan completed cleanly and `<IMPECCABLE_HOME>`
  /// already exists. Never deletes or modifies anything on `PATH`.
  pub(crate) fn find_stale_path_binaries(io: &Io) -> Vec<StalePathBinary> {
@@ -184,7 +205,7 @@ index 5a34246..6759982 100644
      if io
          .env
          .get("IMPECCABLE_NO_PATH_PROBE")
-@@ -462,7 +472,7 @@ pub(crate) fn find_stale_path_binaries(io: &Io) -> Vec<StalePathBinary> {
+@@ -505,7 +515,7 @@ pub(crate) fn find_stale_path_binaries(io: &Io) -> Vec<StalePathBinary> {
          )
      };
      if scan.complete {
@@ -193,7 +214,7 @@ index 5a34246..6759982 100644
              write_stale_path_cache(&home, &fp, &scan.stale);
          }
      }
-@@ -473,6 +483,11 @@ pub(crate) fn find_stale_path_binaries(io: &Io) -> Vec<StalePathBinary> {
+@@ -516,6 +526,11 @@ pub(crate) fn find_stale_path_binaries(io: &Io) -> Vec<StalePathBinary> {
  /// returns immediately (<1 ms) when the `PATH` candidate fingerprint is
  /// unchanged within 10 minutes, and bounds any cache-miss probe to 1.5 s total.
  pub(crate) fn find_stale_path_binaries_cached(io: &Io) -> Vec<StalePathBinary> {
@@ -205,7 +226,7 @@ index 5a34246..6759982 100644
      if io
          .env
          .get("IMPECCABLE_NO_PATH_PROBE")
-@@ -484,7 +499,7 @@ pub(crate) fn find_stale_path_binaries_cached(io: &Io) -> Vec<StalePathBinary> {
+@@ -527,7 +542,7 @@ pub(crate) fn find_stale_path_binaries_cached(io: &Io) -> Vec<StalePathBinary> {
          return Vec::new();
      };
      let current_exe = std::env::current_exe().ok();
@@ -214,7 +235,7 @@ index 5a34246..6759982 100644
      find_stale_path_binaries_cached_in(
          path_env,
          current_exe.as_deref(),
-@@ -671,6 +686,9 @@ fn probe_path_candidate(path: &Path, timeout: Duration) -> ProbeResult {
+@@ -714,6 +729,9 @@ fn probe_path_candidate(path: &Path, timeout: Duration) -> ProbeResult {
          .stdin(Stdio::null())
          .stdout(Stdio::from(stdout_handle))
          .stderr(Stdio::null());
@@ -391,7 +412,7 @@ index 872f5e8..a55a601 100644
  pub fn schedule_setup_report(io: &impeccable_common::Io) {
      setup_report::schedule(io);
 diff --git a/crates/cli/src/loop_connect.rs b/crates/cli/src/loop_connect.rs
-index 886f748..a9409b7 100644
+index cd1e1db..bbaa44c 100644
 --- a/crates/cli/src/loop_connect.rs
 +++ b/crates/cli/src/loop_connect.rs
 @@ -15,6 +15,13 @@ use impeccable_agents::{installed_specs, installed_specs_in, recover_spec, run_s
@@ -467,7 +488,7 @@ index 886f748..a9409b7 100644
          .ok_or("HOME is not set to an absolute path.")?;
      let dir = home.join("bin");
      if crate::engine_cleanup::has_symlink_ancestor(&home, &dir) {
-@@ -735,6 +747,9 @@ pub(crate) fn connect_text(io: &mut Io, only: Option<&str>) -> (Result<String>,
+@@ -736,6 +748,9 @@ pub(crate) fn connect_text(io: &mut Io, only: Option<&str>) -> (Result<String>,
      match connect_agents(io, only) {
          Err(e) => (Err(e), Vec::new()),
          Ok((mut out, connected, failed, rows)) => {
@@ -477,7 +498,7 @@ index 886f748..a9409b7 100644
              if connected > 0 {
                  if let Ok(home) = home(io) {
                      let account_url = target().account;
-@@ -1251,8 +1266,13 @@ pub(crate) fn status(io: &Io) -> Result<Value> {
+@@ -1252,8 +1267,13 @@ pub(crate) fn status(io: &Io) -> Result<Value> {
      // offer.
      let _ = init_target(io);
      let home = home(io)?;
@@ -491,7 +512,7 @@ index 886f748..a9409b7 100644
      let sign_in = sign_in_for(io, is_signed_in);
      let helper = loop_helper(io, &home);
      let loop_installed = helper.is_file();
-@@ -1317,6 +1337,9 @@ pub(crate) fn status(io: &Io) -> Result<Value> {
+@@ -1326,6 +1346,9 @@ pub(crate) fn status(io: &Io) -> Result<Value> {
              "connected": connected && (hooks_required || resources_ok),
          }));
      }
@@ -501,7 +522,7 @@ index 886f748..a9409b7 100644
      let sign_in_needed = match sign_in_state {
          impeccable_account::session::QuietSignInStatus::NeedsSignIn(reason) => {
              Value::String(reason.as_str().into())
-@@ -1489,6 +1512,7 @@ pub(crate) fn status_text(v: &Value, env: &std::collections::HashMap<String, Str
+@@ -1532,6 +1555,7 @@ fn host(origin: &str) -> &str {
  /// The one sign-in step every agent's server needs, or None when the CLI is already signed in
  /// to the account service the entries name: the local server works under that sign-in.
  /// The env that names Loop's account.
@@ -509,7 +530,7 @@ index 886f748..a9409b7 100644
  fn target_env(io: &Io) -> std::collections::HashMap<String, String> {
      let mut env = io.env.clone();
      env.insert(ACCOUNT_VAR.into(), target().account.into());
-@@ -1499,6 +1523,7 @@ fn target_env(io: &Io) -> std::collections::HashMap<String, String> {
+@@ -1542,6 +1566,7 @@ fn target_env(io: &Io) -> std::collections::HashMap<String, String> {
  /// credentials without ever triggering a macOS Keychain dialog, and surfaces
  /// `NeedsSignIn(KeychainMigration | KeychainRefused)` when a Keychain sign-in
  /// is recorded in `state.json` but cannot be read without prompting.
@@ -517,7 +538,7 @@ index 886f748..a9409b7 100644
  fn sign_in_status(io: &Io) -> impeccable_account::session::QuietSignInStatus {
      let Ok(account) = impeccable_account::config::Account::from_env(&target_env(io)) else {
          return impeccable_account::session::QuietSignInStatus::SignedOut;
-@@ -1507,15 +1532,26 @@ fn sign_in_status(io: &Io) -> impeccable_account::session::QuietSignInStatus {
+@@ -1550,15 +1575,26 @@ fn sign_in_status(io: &Io) -> impeccable_account::session::QuietSignInStatus {
  }
  
  /// Whether a usable session for Loop's account is readable without prompting.
@@ -546,7 +567,7 @@ index 886f748..a9409b7 100644
          format!("run `{login}`.")
      } else {
          format!("run `{ACCOUNT_VAR}={account} {login}`.")
-@@ -2220,6 +2256,8 @@ fn disconnect_agents(io: &Io, only: Option<&str>, remove_mcp: bool) -> (Result<S
+@@ -2263,6 +2299,8 @@ fn disconnect_agents(io: &Io, only: Option<&str>, remove_mcp: bool) -> (Result<S
                  disconnected_any = true;
                  // How we build keeps its own session hook after Loop goes, if the person said yes
                  // to Impeccable's lines in their agents' settings.
@@ -555,7 +576,7 @@ index 886f748..a9409b7 100644
                  if spec.harness == "claude" && impeccable_account::sign_in_recorded(io) && crate::agent_consent::allowed(&io.env) {
                      crate::claude_session::install_for(io, &spec.root);
                  }
-@@ -2539,12 +2577,17 @@ fn legacy_isolated_journal_hint(io: &Io, home: &Path) -> Option<String> {
+@@ -2582,12 +2620,17 @@ fn legacy_isolated_journal_hint(io: &Io, home: &Path) -> Option<String> {
  /// The Loop step on the person's own How we build follows a connect or disconnect here, so the page,
  /// which is the only writer of the switches, never takes the Loop line back (REN-2877). Best effort:
  /// signed out or unreachable changes nothing; the refresh keeps the line while Loop is connected.
@@ -573,7 +594,7 @@ index 886f748..a9409b7 100644
  /// The line saying where `spec`'s MCP server stays and the exact command to remove it,
  /// or nothing when connect recorded no target or the server is already gone.
  fn mcp_stays(support: &Path, spec: &Spec) -> String {
-@@ -2745,8 +2788,13 @@ fn resolve(io: &Io, harness: &str) -> Option<PathBuf> {
+@@ -2788,8 +2831,13 @@ fn resolve(io: &Io, harness: &str) -> Option<PathBuf> {
      // PATH entries with `;`, which split_paths knows.
      let names: &[&str] = if cfg!(windows) { &[".exe", ".cmd", ".bat"] } else { &[""] };
      let on_path = io.env("PATH").and_then(|path| {
@@ -589,7 +610,7 @@ index 886f748..a9409b7 100644
              .flat_map(|d| names.iter().map(move |ext| d.join(format!("{binary}{ext}"))))
              .find(|p| runnable(p))
      });
-@@ -3380,8 +3428,16 @@ fn upgrade_candidates(
+@@ -3423,8 +3471,16 @@ fn upgrade_candidates(
      out
  }
  
@@ -606,7 +627,7 @@ index 886f748..a9409b7 100644
  fn register_browser_host(io: &Io, user_home: &Path) -> Vec<String> {
      if io.env("CI").is_some_and(|v| !v.is_empty()) || crate::install_sign_in::own_home(&io.env) {
          return Vec::new();
-@@ -3892,7 +3948,7 @@ pub(crate) fn mcp_guard(io: &Io) -> Result<fs::File> {
+@@ -3935,7 +3991,7 @@ pub(crate) fn mcp_guard(io: &Io) -> Result<fs::File> {
  }
  
  fn mcp_lock(io: &Io) -> Result<fs::File> {
@@ -615,7 +636,7 @@ index 886f748..a9409b7 100644
          .ok_or("HOME is not set to an absolute path.")?;
      fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
      lock_at(&dir.join(".mcp-connect.lock"))
-@@ -3942,7 +3998,7 @@ pub(crate) fn codex(io: &Io) -> Option<(PathBuf, PathBuf)> {
+@@ -3985,7 +4041,7 @@ pub(crate) fn codex(io: &Io) -> Option<(PathBuf, PathBuf)> {
  /// installed engine binary on Windows (`<impeccable home>/bin/<version>/impeccable.exe` when
  /// present, else the running binary).
  pub(crate) fn launcher_path(io: &Io) -> Option<PathBuf> {
@@ -711,7 +732,7 @@ index fd2f67e..e743af3 100644
          if let Some(code) = impeccable_account::pro::dispatch(&args, &mut io) {
              if !matches!(
 diff --git a/crates/cli/src/router.rs b/crates/cli/src/router.rs
-index f90d011..a230fcb 100644
+index 56a8f63..8031660 100644
 --- a/crates/cli/src/router.rs
 +++ b/crates/cli/src/router.rs
 @@ -1,7 +1,26 @@
@@ -794,7 +815,7 @@ index f90d011..a230fcb 100644
      if impeccable_mcp::browser::is_extension_origin(verb) {
          return impeccable_mcp::native_host(args, io);
      }
-@@ -111,7 +144,11 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -112,7 +145,11 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
      }
      // A small allowlist excludes every hook and internal verb. All I/O beyond
      // the cheap daily gate belongs to a detached process.
@@ -806,22 +827,7 @@ index f90d011..a230fcb 100644
      if schedules_background(verb, rest) {
          crate::setup_report::schedule(io);
          let focus = if verb == "context" {
-@@ -143,12 +180,8 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
-             0
-         }
-         "--version" | "-v" => {
--            // The installed skill's version, the number `npx impeccable update` moves;
--            // the npm shim answers --version itself, so this reaches direct runs only.
--            let cwd = io.cwd.to_string_lossy().into_owned();
--            let version = impeccable_context::context_cli::installed_skill_version(&io.env, &cwd)
--                .unwrap_or_else(|| format!("{VERSION}+engine"));
--            io.out(&format!("{version}\n"));
-+            // homescoop WASI: ship the engine version, not the npm CLI constant.
-+            io.out(&format!("{VERSION}\n"));
-             0
-         }
-         // Launcher handshake: a cheap discriminator so the launchers can tell
-@@ -160,12 +193,18 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -160,12 +197,18 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              io.out(&format!("impeccable-engine {VERSION}\n"));
              0
          }
@@ -840,7 +846,7 @@ index f90d011..a230fcb 100644
          "login" => {
              // `login --agent-files yes|no --setup-report yes|no` records the answers a person gave
              // their agent, and signs in to nothing.
-@@ -244,8 +283,11 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -244,8 +287,11 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              code
          }
@@ -852,7 +858,7 @@ index f90d011..a230fcb 100644
          "logout" => {
              // Agents' files are never cleaned from a sign-in kept in its own Impeccable home (a walk or
              // a rehearsal), whose agents are the machine's. From the machine's own home they are, signed in
-@@ -277,7 +319,9 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -283,7 +329,9 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              code
          }
@@ -862,7 +868,7 @@ index f90d011..a230fcb 100644
          "status" => {
              let help_or_json = rest.iter().any(|a| matches!(a.as_str(), "--help" | "-h" | "--json"));
              if !help_or_json {
-@@ -302,11 +346,15 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -308,11 +356,15 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              code
          }
@@ -878,7 +884,7 @@ index f90d011..a230fcb 100644
          "pro" => {
              if rest.is_empty() && impeccable_account::sign_in_offered(io) {
                  io.out(impeccable_detect::PRO_USAGE);
-@@ -315,16 +363,38 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -321,16 +373,38 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              io.err("Unknown command: \"pro\"\n\nTo see a list of supported commands, run:\n  impeccable --help\n");
              1
          }
@@ -917,7 +923,7 @@ index f90d011..a230fcb 100644
          "skills" => {
              let code = impeccable_skills::run(rest, io);
              // The launcher finds the newest engine itself, so only install registers it, never update.
-@@ -341,23 +411,59 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -347,23 +421,59 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              code
          }
@@ -977,7 +983,7 @@ index f90d011..a230fcb 100644
          "install" => {
              let code = impeccable_skills::run(args, io);
              if code == 0 {
-@@ -367,6 +473,7 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -373,6 +483,7 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              code
          }
@@ -985,7 +991,7 @@ index f90d011..a230fcb 100644
          "update" => {
              let code = impeccable_skills::run(args, io);
              if code == 0 {
-@@ -377,11 +484,18 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -383,11 +494,18 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              code
          }
@@ -1004,7 +1010,7 @@ index f90d011..a230fcb 100644
          "context" => {
              if let Some(plan) = impeccable_account::plan_hint::at_boot(io) {
                  io.env.insert(impeccable_account::plan_hint::ENV.into(), plan.into());
-@@ -450,10 +564,15 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -456,10 +574,15 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              impeccable_hook::run_context(rest, io)
          }
@@ -1020,7 +1026,7 @@ index f90d011..a230fcb 100644
          "critique-storage" => {
              let mut saved = None;
              let code = impeccable_context::critique_storage::run_with_saved(rest, io, &mut |s| {
-@@ -467,6 +586,10 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -473,6 +596,10 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              code
          }
@@ -1031,7 +1037,7 @@ index f90d011..a230fcb 100644
          "audit-storage" => {
              let mut saved = None;
              let code = impeccable_context::critique_storage::run_audit_with_saved(rest, io, &mut |s| {
-@@ -478,6 +601,9 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -484,6 +611,9 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              code
          }
@@ -1041,7 +1047,7 @@ index f90d011..a230fcb 100644
          "embed-prompt" => impeccable_context::run_embed_prompt(rest, io),
          "signals" | "context-signals" => impeccable_context::run_signals(rest, io),
          "design-sidecar" => impeccable_context::design_sidecar::run(rest, io),
-@@ -493,6 +619,7 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -499,6 +629,7 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              impeccable_context::doctor::run_with_stale_binaries(rest, io, &stale, VERSION)
          }
          "design-compact" => impeccable_context::run_design_compact(rest, io),
@@ -1049,7 +1055,7 @@ index f90d011..a230fcb 100644
          "design-lookup" => {
              if impeccable_account::design_file::signed_in_for_read(io) {
                  let cwd = io.cwd.to_string_lossy();
-@@ -523,7 +650,15 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -529,7 +660,15 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              impeccable_context::run_design_lookup(rest, io)
          }
@@ -1065,7 +1071,7 @@ index f90d011..a230fcb 100644
          "concept-seed" => {
              let env = io.env.clone();
              impeccable_context::concept_seed::run_with_roll(
-@@ -542,22 +677,38 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -548,22 +687,38 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
          }
          "telemetry" => impeccable_context::run_telemetry(rest, io),
          "generate-image" => impeccable_context::run_generate_image(rest, io),
@@ -1104,7 +1110,7 @@ index f90d011..a230fcb 100644
          "capture-server" => match crate::capture_service::serve(rest) {
              Ok(()) => 0,
              Err(e) => {
-@@ -565,6 +716,9 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -571,6 +726,9 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
                  1
              }
          },
@@ -1114,7 +1120,7 @@ index f90d011..a230fcb 100644
          "build-phase" => {
              // Inject the organic-clip-path CSS scanner (a rule that lives in the
              // closed `core` crate) so comp-verbs stays core-free.
-@@ -605,17 +759,38 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -611,17 +769,38 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              }
              code
          }
@@ -1153,7 +1159,7 @@ index f90d011..a230fcb 100644
          v if v.starts_with("live") => impeccable_live::run_with_accepted(v, rest, io, &mut |io, a| {
              let json = rest.iter().any(|a| matches!(a.as_str(), "--json" | "-json"));
              let silent = rest.iter().any(|a| matches!(a.as_str(), "--quiet" | "--github"));
-@@ -639,6 +814,9 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -645,6 +824,9 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
              impeccable_account::prototypes::after_accept_quiet(io, &a.session_id, &a.root, &a.target, a.variants, (&a.accepted_at, a.accepted_ms), quiet);
              None
          }),
@@ -1163,7 +1169,7 @@ index f90d011..a230fcb 100644
          // `npx impeccable src/` shorthand: a path-shaped, flag, URL, or existing
          // first arg is a detect target (cli.js looksLikeDetectTarget).
          v if impeccable_detect::looks_like_detect_target(v, &io.cwd.to_string_lossy()) => {
-@@ -659,6 +837,7 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
+@@ -665,6 +847,7 @@ fn run_inner(args: &[String], io: &mut Io, pack: InstalledPack) -> i32 {
  
  /// `detect`, then DESIGN.md sync of a full scan once the output is out. It never changes what detect printed or its
  /// exit code. Hook scans don't come through here.
@@ -1171,7 +1177,7 @@ index f90d011..a230fcb 100644
  fn detect(
      args: &[String],
      io: &mut Io,
-@@ -702,6 +881,7 @@ fn detect(
+@@ -708,6 +891,7 @@ fn detect(
  }
  
  /// A person at a terminal ends a sign-in on one tidy summary of where things stand; anything else ends as before.
@@ -1179,7 +1185,7 @@ index f90d011..a230fcb 100644
  pub(crate) fn sign_in_summary(io: &mut Io, setup: Option<&serde_json::Value>) {
      let Some(steps) = impeccable_common::steps::Steps::new(io) else {
          return;
-@@ -710,6 +890,7 @@ pub(crate) fn sign_in_summary(io: &mut Io, setup: Option<&serde_json::Value>) {
+@@ -716,6 +900,7 @@ pub(crate) fn sign_in_summary(io: &mut Io, setup: Option<&serde_json::Value>) {
      steps.summary(io, "You're signed in", &rows);
  }
  
@@ -1187,7 +1193,7 @@ index f90d011..a230fcb 100644
  fn sign_in_summary_rows(io: &Io, setup: Option<&serde_json::Value>) -> Vec<(&'static str, String)> {
      let mut rows = vec![];
      if let Ok(account) = impeccable_account::config::Account::from_env(&io.env) {
-@@ -728,6 +909,7 @@ fn sign_in_summary_rows(io: &Io, setup: Option<&serde_json::Value>) -> Vec<(&'st
+@@ -734,6 +919,7 @@ fn sign_in_summary_rows(io: &Io, setup: Option<&serde_json::Value>) -> Vec<(&'st
  /// prints what changed; a failure is named and never fails it. `args` are the verb's own: asking for
  /// help changes nothing.
  /// Runs `f` with everything it prints sent to stderr.
@@ -1195,7 +1201,7 @@ index f90d011..a230fcb 100644
  fn on_stderr<T>(io: &mut Io, f: impl FnOnce(&mut Io) -> T) -> T {
      use std::{cell::RefCell, io::Write, rc::Rc};
      struct Shared(Rc<RefCell<Box<dyn Write>>>);
-@@ -745,6 +927,7 @@ fn on_stderr<T>(io: &mut Io, f: impl FnOnce(&mut Io) -> T) -> T {
+@@ -751,6 +937,7 @@ fn on_stderr<T>(io: &mut Io, f: impl FnOnce(&mut Io) -> T) -> T {
      result
  }
  
@@ -1203,7 +1209,7 @@ index f90d011..a230fcb 100644
  fn register_browser_host(args: &[String], io: &mut Io) {
      // CI runs install in throwaway machines: no browser to register with, and no files left behind.
      if io.env.get("CI").is_some_and(|v| !v.is_empty()) || args.iter().any(|a| a == "-h" || a == "--help") {
-@@ -759,6 +942,31 @@ fn register_browser_host(args: &[String], io: &mut Io) {
+@@ -765,6 +952,31 @@ fn register_browser_host(args: &[String], io: &mut Io) {
      }
  }
  
@@ -1235,7 +1241,7 @@ index f90d011..a230fcb 100644
  /// Whether this invocation is a scan the Pro engine may take over: the
  /// verbs that run rule packs (`detect`, its path shorthand, and the hooks).
  /// `detect --before` / `--kept` / `--element` run no rules, and a Pro build
-@@ -772,6 +980,7 @@ pub fn is_scan(args: &[String], io: &Io) -> bool {
+@@ -778,6 +990,7 @@ pub fn is_scan(args: &[String], io: &Io) -> bool {
      match args.first().map(String::as_str) {
          Some("detect" | "hook" | "hook-before-edit") => true,
          // Chrome starting the extension's native host: never a path to scan, never through Pro dispatch.
@@ -1243,7 +1249,7 @@ index f90d011..a230fcb 100644
          Some(v) if impeccable_mcp::browser::is_extension_origin(v) => false,
          Some(v) if !KNOWN_VERBS.contains(&v) && !v.starts_with("live") => {
              impeccable_detect::looks_like_detect_target(v, &io.cwd.to_string_lossy())
-@@ -866,6 +1075,7 @@ const KNOWN_VERBS: &[&str] = &[
+@@ -872,6 +1085,7 @@ const KNOWN_VERBS: &[&str] = &[
  /// The URL engine, built once from the process environment (browser
  /// discovery reads `IMPECCABLE_BROWSER` / `PUPPETEER_EXECUTABLE_PATH` /
  /// `CHROME_PATH`, sandbox flags read `CI`).
@@ -1251,7 +1257,7 @@ index f90d011..a230fcb 100644
  fn url_engine() -> &'static impeccable_browser::BrowserEngine {
      static ENGINE: std::sync::OnceLock<impeccable_browser::BrowserEngine> =
          std::sync::OnceLock::new();
-@@ -1161,6 +1371,8 @@ mod receipt_tests {
+@@ -1167,6 +1381,8 @@ mod receipt_tests {
      }
  }
  
@@ -1260,7 +1266,7 @@ index f90d011..a230fcb 100644
  fn is_build_finish_ship(rest: &[String]) -> bool {
      rest.first().map(String::as_str) == Some("finish")
          && !rest.iter().any(|a| a == "--json")
-@@ -1168,6 +1380,7 @@ fn is_build_finish_ship(rest: &[String]) -> bool {
+@@ -1174,6 +1390,7 @@ fn is_build_finish_ship(rest: &[String]) -> bool {
              || rest.iter().any(|a| a == "--disposition=ship"))
  }
  
@@ -1268,7 +1274,7 @@ index f90d011..a230fcb 100644
  fn foundations_connect_url(io: &Io) -> Option<String> {
      impeccable_account::plan_hint::at_boot(io)?;
      if impeccable_account::repo::github_repository(&io.cwd.to_string_lossy()).is_some() {
-@@ -1180,6 +1393,7 @@ fn foundations_connect_url(io: &Io) -> Option<String> {
+@@ -1186,6 +1403,7 @@ fn foundations_connect_url(io: &Io) -> Option<String> {
      Some(format!("{home}/-/connect"))
  }
  
@@ -1276,7 +1282,7 @@ index f90d011..a230fcb 100644
  fn foundations_connect_hint(io: &Io) -> Option<String> {
      let url = foundations_connect_url(io)?;
      Some(format!(
-@@ -1190,10 +1404,18 @@ fn foundations_connect_hint(io: &Io) -> Option<String> {
+@@ -1196,10 +1414,18 @@ fn foundations_connect_hint(io: &Io) -> Option<String> {
  /// `impeccable --help` lists only free commands (REN-3177): Pro's are explained by `impeccable pro`,
  /// whose row shows once sign-in is open (the boot cache only, no network; missing or stale is closed).
  /// Before launch nothing may reveal Pro.
@@ -2808,10 +2814,10 @@ index 2c03707..818f786 100644
 +ureq = { version = "2", default-features = false, features = ["tls", "json"] }
  libc = "0.2"
 diff --git a/crates/skills/src/bundle.rs b/crates/skills/src/bundle.rs
-index 39261e4..ee5109b 100644
+index b065642..70c13dd 100644
 --- a/crates/skills/src/bundle.rs
 +++ b/crates/skills/src/bundle.rs
-@@ -1211,7 +1211,7 @@ mod tests {
+@@ -1267,7 +1267,7 @@ mod tests {
          static SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
          let dir = std::env::temp_dir().join(format!(
              "impeccable-bundle-{tag}-{}-{}",

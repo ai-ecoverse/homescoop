@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasi-impeccable`
 
-[Impeccable](https://impeccable.style) engine **0.1.55** for
+[Impeccable](https://impeccable.style) engine **0.1.56** for
 [slicc](https://github.com/ai-ecoverse/slicc)'s WASI preview1 realm
 (`abi: "wasi"`: a module only, no Emscripten glue).
 
@@ -12,7 +12,7 @@ impeccable install --providers=claude -y   # downloads and verifies the signed s
 impeccable check
 impeccable generate-image --prompt "…" --out comps/hero.png   # needs OPENAI_API_KEY
 impeccable concept-seed --scope surface
-impeccable --version   # prints the engine version (e.g. 0.1.55)
+impeccable --version   # impeccable (engine 0.1.56); a skill's launcher adds the skill's version
 ```
 
 **Also wired:** `palette`, `doctor`, `ignores`, `pin`, `detect-csp`,
@@ -34,6 +34,13 @@ names the command to run with `--yes`.
 Since 0.1.55 an install for all your projects (`--scope=user`) writes the design
 hook into the agents' own settings only with `-y`; without it, it installs the
 skill and says it skipped the hook.
+Since 0.1.54 `--providers=pi` brings the design hook as a Pi extension. Since
+0.1.56 `--providers=agents` also writes Codex's subagent roles, into `.codex/agents`
+of the project, or with `--scope=user` into `~/.codex/agents` or `$CODEX_HOME/agents`.
+
+**Platform:** when `PRODUCT.md` names none, `context` takes it from an Xcode or
+Android project (since 0.1.54).
+
 **Sampled contrast** (since 0.1.27): `detect` measures text over a local or
 data-URI `background-image` against the image's pixels, decoded in the
 engine, and caches the samples under `~/.impeccable/sample-cache/`, which the

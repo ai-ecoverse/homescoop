@@ -51,7 +51,7 @@
     "cert/deep-flat.mjs (homescoop#2676; 0005): flat(Infinity) and flat(100000) of an array nested 100,000 deep throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70); 1,100 levels flatten",
     "cert/deep-bjson.mjs (homescoop#2676; 0005): bjson.write of arrays and objects nested 100,000 deep and bjson.read of such data throw RangeError: Maximum call stack size exceeded with status 0 (without 0005 the browser traps, status 70), and bjson.write of 10,000 nested arrays throws as upstream does (0.18.0-2 returned on createNodeKernel()); arrays and objects 1,600 deep round-trip",
     "cert/repl.mjs: qjs on a pty is the REPL in cooked mode (no raw mode on WASI): 6*7 prints 42, ^D does not end it, os.platform is wasi, .quit exits 0",
-    "cert/notices.mjs: LICENSE is QuickJS-NG's MIT licence; THIRD-PARTY-NOTICES.md has exactly the Unicode data (Unicode-3.0), wasi-libc (wasi-sdk-34), homescoop's path lookup, musl, cloudlibc and compiler-rt builtins sections with their licence texts",
+    "cert/notices.mjs: LICENSE is QuickJS-NG's MIT licence; THIRD-PARTY-NOTICES.md has exactly the Unicode data (Unicode-3.0), wasi-libc (wasi-sdk-35), homescoop's path lookup, musl, cloudlibc and compiler-rt builtins sections with their licence texts",
     "test/node-kernel.mjs (the ci command): checklist, release, cwd, root-names, limits, repl, reentry, deep-eval, deep-bound, deep-proxy, deep-flat and deep-bjson on createNodeKernel({ blocking: 'async', emscripten: 'kernel' }), the async process host Cloudflare runs, and all thirteen specs on createNodeKernel(), the root package.json's slicc-kernel, users enforce"
   ],
   "patches": {
