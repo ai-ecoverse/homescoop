@@ -12,11 +12,11 @@ export default async function (ctx) {
   const notices = await read(`/node_modules/${npmName}/THIRD-PARTY-NOTICES.md`);
   assert.deepEqual(notices.match(/^## .*$/gm), [
     "## Unicode data (QuickJS-NG's libunicode-table.h; Unicode-3.0)",
-    '## wasi-libc (wasi-sdk-34; Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)',
+    '## wasi-libc (wasi-sdk-35; Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT)',
     '## homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)',
     "## musl libc (wasi-libc's libc-top-half; MIT)",
     "## cloudlibc (wasi-libc's libc-bottom-half; BSD-2-Clause)",
-    "## compiler-rt builtins (wasi-sdk-34's libclang_rt.builtins, llvm-project 895aa2c896ada719451be2e3673c83da8ddf1141; Apache-2.0 WITH LLVM-exception)",
+    "## compiler-rt builtins (wasi-sdk-35's libclang_rt.builtins, llvm-project 5b10d2d74929eae78912771222c9855af97496f4; Apache-2.0 WITH LLVM-exception)",
   ]);
   assert.match(notices, /UNICODE LICENSE V3/);
   assert.match(notices, /LLVM Exceptions to the Apache 2\.0 License/);

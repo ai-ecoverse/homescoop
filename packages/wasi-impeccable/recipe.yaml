@@ -15,17 +15,17 @@ inputs:
   - scripts/rust-wasm-refresh-alloc.rs
   - scripts/wasi-libc-paths.c
 # renovate: datasource=github-releases depName=pbakaus/impeccable extractVersion=^engine-v(?<version>.*)$
-version: "0.1.55"
+version: "0.1.56"
 npm: "@ai-ecoverse/wasi-impeccable"
 toolchain:
   rust: "1.98.1"
   wasi-sdk: "34.0"
   wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
   wasi_sdk_sha256_macos_arm64: "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9"
-summary: "impeccable engine 0.1.55 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
+summary: "impeccable engine 0.1.56 for slicc WASI preview1 (command impeccable; file-local, HTTP and live verbs)"
 source:
   url: "https://github.com/pbakaus/impeccable/archive/refs/tags/engine-v{{version}}.tar.gz"
-  sha256: "9aefa63b3b6b880e75c2fa216d2722ffe9438512eb3e8a1f971286015b665fab"
+  sha256: "98ada202ea20fb178e9283bf7861e86ce09ba204f40ad89a986f3ebc5352bd20"
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 80MiB
@@ -51,7 +51,7 @@ about:
     wasm32-wasip1, against the same compiled-in keys; avoid process::id / thread spawn
     panics; print clear "not available in this build yet" for
     URL/--cdp/capture/serve-question; Svelte live sessions (node) refuse.
-    --version prints the crate / engine VERSION (0.1.x). wasm-opt -Oz.
+    wasm-opt -Oz.
     Command impeccable → bin/impeccable.wasm (abi=wasi).
     0.1.14-2 (homescoop#343) pins Rust 1.98.1 and ships
     THIRD-PARTY-NOTICES.md (homescoop_notice_rust): every crate the wasm
@@ -83,7 +83,7 @@ about:
     next to the dependencies the patch rewrites, which was the one rejected
     hunk; the wasm-side dependency change itself is unchanged, and the skill
     download's new connect and idle timeouts already exist in wasix-ureq.
-    cert/checklist.mjs reads the expected --version from this recipe.
+    cert/checklist.mjs reads the engine's expected version from this recipe.
     0.1.21-1: 0001 rebased onto engine-v0.1.21. The verb router moved from
     the cli's main.rs into its library (router.rs, run with an
     InstalledPack), so lib.rs gates only its native browser adapters and
@@ -570,3 +570,9 @@ about:
     upstream's Cargo.lock, and added-crates.txt pins them too, so the build
     fails if they move. The new std::process::id() calls are in tests, native
     code or loop install, which runs only on macOS.
+    0.1.56-1: 0001 rebased from engine-v0.1.55 onto engine-v0.1.56 by a
+    three-way merge with one rejected hunk: --version is upstream's own line
+    now, "impeccable (engine 0.1.x)", with the skill's version when a skill's
+    launcher starts it. account's exit_for (next_step.rs) is native. Most of the
+    release is account work, which this build leaves out. New and working:
+    install and update write Codex's subagent roles (cert/codex-roles.mjs).

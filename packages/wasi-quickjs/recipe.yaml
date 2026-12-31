@@ -9,9 +9,9 @@ source:
   url: "https://github.com/quickjs-ng/quickjs/archive/refs/tags/v{{version}}.tar.gz"
   sha256: "99e20b45dc75293abad3a795957de1a5302e16bdbc707c93550aaf20c9891baf"
 toolchain:
-  wasi-sdk: "34.0"
-  wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
-  wasi_sdk_sha256_macos_arm64: "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9"
+  wasi-sdk: "35.0"
+  wasi_sdk_sha256_linux_x64: "92848e3c1e3ba924d88489232ab916af7e7ff143ae9dd5f0e437ee0ba4e88d72"
+  wasi_sdk_sha256_macos_arm64: "257b6c4cf1fa06006418c59e7c53a5ccf7d7020a8f18698ddef5550c17db3109"
 inputs:
   - scripts/wasi-libc-paths.c
 dependencies:
@@ -24,7 +24,7 @@ about:
   notes: |
     QuickJS-NG's qjs from the release's source tarball, built as upstream's
     release workflow builds qjs-wasi.wasm: CMake with wasi-sdk's toolchain
-    file (wasi-sdk-p1.cmake, wasi-sdk 34, clang 23), -DQJS_BUILD_WERROR=ON,
+    file (wasi-sdk-p1.cmake, wasi-sdk 35, clang 23), -DQJS_BUILD_WERROR=ON,
     target qjs_exe, CMake's default Release (-O3). Upstream's own WASI
     settings otherwise: wasi-libc's emulated signals and process clocks,
     no threads (no os.Worker), no dlopen. The linker's initial memory is
@@ -90,6 +90,6 @@ about:
     async_func_resume reserve 112 to 192 bytes, and 0005's two reservations
     for bound functions shrink to match. Plain recursion fits as many
     levels as before.
-    THIRD-PARTY-NOTICES.md has wasi-libc (wasi-sdk-34), homescoop's path
+    THIRD-PARTY-NOTICES.md has wasi-libc (wasi-sdk-35), homescoop's path
     lookup, musl, cloudlibc,
     compiler-rt's builtins and the Unicode data in libunicode-table.h.
