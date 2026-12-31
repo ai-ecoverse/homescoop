@@ -45,7 +45,8 @@ Builds run one job at a time: the package sets `CARGO_BUILD_JOBS=1`, because
 WASI std cannot query host CPU parallelism. If the machine has the memory, use
 `cargo build -j 4`: a build of 38 crates took less than half the time and about
 1.2 GB more memory. `-j 8` was no faster. In Safari and the Mac app, more than
-four jobs need slicc-kernel 1.232.2 or newer.
+four jobs need slicc-kernel 1.232.2 or newer. Before slicc-kernel 1.230.7 a
+build can stop with `Bad address (os error 21)`, rarely; run it again.
 
 The package disables incremental compilation because the realm filesystem
 does not provide the file locks rustc requires. It also sets

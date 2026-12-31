@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.205.13",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.230.7",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
@@ -141,11 +141,12 @@
   "extra_kernels": [
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.195.29",
-      "why": "the engines floor: a build, users, and absolute and relative names",
+      "why": "the engines floor: a build, users, absolute and relative names, and build scripts that start programs",
       "specs": [
         "build.mjs",
         "users.mjs",
-        "root-names.mjs"
+        "root-names.mjs",
+        "build-scripts.mjs"
       ]
     }
   ]
