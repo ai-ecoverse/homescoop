@@ -228,7 +228,7 @@ echo "maker: $(wc -c < "$PKG/lib/prebuilt/tools/maker.wasm") bytes from $(($(wc 
 rm -rf "$PRE"
 cp "$SRC/LICENSE" "$PKG/LICENSE"
 cp "$LLVM_PREFIX/LICENSE" "$PKG/LICENSE-LLVM.TXT"
-homescoop_notices_begin "zig.wasm is Zig $VERSION's compiler (MIT) linked with LLVM, clang and lld from @ai-ecoverse/wasi-llvm and wasi-sdk 34's libc and libc++. lib/prebuilt holds wasi-libc, libc++, Zig's runtimes and its build system's maker, built from Zig's own lib/."
+homescoop_notices_begin "zig.wasm is Zig $VERSION's compiler (MIT) linked with LLVM, clang and lld from @ai-ecoverse/wasi-llvm and wasi-sdk ${HOMESCOOP_WASI_SDK_VERSION%%.*}'s libc and libc++. lib/prebuilt holds wasi-libc, libc++, Zig's runtimes and its build system's maker, built from Zig's own lib/."
 homescoop_notice "wasi_llvm: @ai-ecoverse/wasi-llvm $("$LLVM_PREFIX/bin/llvm-config" --version) (LLVM, clang and lld; Apache-2.0 WITH LLVM-exception)" \
   "$LLVM_PREFIX/LICENSE" -
 # libLLVMSupport's third-party code (homescoop#1046), from wasi-llvm's
