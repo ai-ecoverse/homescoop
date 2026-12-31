@@ -49,8 +49,8 @@ about:
     bundled 1.11.0, until Ruby bundles 1.11.2 or newer.
     3.4.13-4 has a kill that reports errors (homescoop#3255) and
     upstream's fixes for the bundled stringio, openssl and Bundler
-    (patches/), each until Ruby has them. 3.4.13-5 links wasix-sysroot
-    2025.9.30-56. 3.4.13-6 gives child programs blocking pipes
-    (homescoop#3405).
+    (patches/), each until Ruby has them. 3.4.13-6 gives child
+    programs blocking pipes (homescoop#3405). 3.4.13-7 redirects a child's
+    descriptors as a set and links wasix-sysroot 2025.9.30-57.
     Fiber: prefer WASIX setjmp; asyncify without ignore-indirect if needed.
     See RESEARCH.md.
