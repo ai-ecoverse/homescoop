@@ -19,6 +19,10 @@ Tailscale); then `curl --noproxy '*' http://peer.your-tailnet.ts.net/`
 resolves and connects directly (IPv4 / A records only). Without them such
 names fail with "Could not resolve", as before.
 
+## 8.24.0-3: abstract Unix sockets
+
+`curl --abstract-unix-socket NAME http://localhost/` reaches a server that listens on an abstract Unix socket, one without a file. This needs slicc-kernel 1.227.0 or later. On an older kernel curl ends with exit code 7.
+
 ## 8.24.0-1: curl 8.24.0
 
 This release fixes security problems in curl and Mbed TLS. Some commands also behave differently, as in upstream curl:

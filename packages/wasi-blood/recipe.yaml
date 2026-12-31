@@ -1,0 +1,60 @@
+name: wasi-blood
+builder: host
+emsdk: false
+reproducible: true
+# renovate: datasource=github-releases depName=anomalyco/blood extractVersion=^v(?<version>.*)$
+version: "0.0.28"
+npm: "@ai-ecoverse/wasi-blood"
+summary: "Blood 0.0.28, the compiler and tools of the Blood language, for slicc-kernel (command blood)"
+source:
+  url: "https://github.com/anomalyco/blood/archive/refs/tags/v{{version}}.tar.gz"
+  sha256: "e17887a617fc51a5b75e21d86ca3c5bb9fe53cf51bafbd142d64c20af16fdb31"
+sources:
+  # The same release's native compiler, which compiles the source.
+  blood_linux_x64:
+    url: "https://github.com/anomalyco/blood/releases/download/v{{version}}/blood-{{version}}-linux-x86_64.tar.gz"
+    sha256: "6722f48ec0407017595c0539682077132385607710f1657e3766884a6483365b"
+  blood_macos_arm64:
+    url: "https://github.com/anomalyco/blood/releases/download/v{{version}}/blood-{{version}}-macos-arm64.tar.gz"
+    sha256: "67037f4b13d6e8eacfd9f320dac2a02f9f6fe393263bed06d02ba281db2d9ee1"
+toolchain:
+  wasi-sdk: "34.0"
+  wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
+  wasi_sdk_sha256_macos_arm64: "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9"
+inputs:
+  - scripts/wasi-libc-paths.c
+notices:
+  not_linked:
+    blood_linux_x64: "the release's native compiler, run on the build host to compile the source; nothing of it is in the package"
+    blood_macos_arm64: "the release's native compiler, run on the build host to compile the source; nothing of it is in the package"
+dependencies:
+  build: []
+  host: []
+  run: []
+about:
+  homepage: https://github.com/anomalyco/blood
+  license: MIT
+  notes: |
+    Blood is written in Blood. It has a target wasm32-wasip1 for programs, but
+    upstream doesn't build the compiler itself for it: on wasm its standard
+    library leaves files, processes and events out. build.sh does it:
+    1. src/port.mjs changes the source. Every rule counts its matches and
+       stops the build when upstream's code no longer fits.
+    2. The release for the build machine compiles the ported compiler to LLVM
+       IR for wasm32-wasip1; src/ir-fixup.mjs corrects two types that LLVM's
+       verifier refuses. wasi-sdk's clang makes the objects.
+    3. src/posix.c and src/program.c are the layer below Blood's standard
+       library: files, directories, spawn, wait, pipes, an event queue over
+       poll, _start, printf. They and the parts of wasi-libc they need become
+       bin/program.o (wasm-ld -r, then src/prelink.mjs makes its other names
+       local). The compiler links it into itself and into every program.
+    4. blood.wasm compiles the standard library in slicc-kernel
+       (src/seal.mjs), as upstream's releases do with their own binary. The
+       result, bin/std-store, only fits this exact blood.wasm, so nothing may
+       change that file afterwards. The store's proofs/ (60 MB compressed) is
+       left out: Blood writes it again into its cache on first use.
+    Programs are linked with clang and wasm-ld from wasm-clang, a dependency,
+    whose commands the kernel puts in /usr/bin. A program that uses only standard input and
+    output, arguments and the environment imports WASI preview1 alone; one
+    that uses more also imports slicc-kernel's functions.
+    Left out: sockets, blood toolchain update, the job server, telemetry.

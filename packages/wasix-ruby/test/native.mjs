@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pipes from '../cert/pipes.mjs';
 import processGroup from '../cert/process-group.mjs';
+import redirects from '../cert/redirects.mjs';
 import shutdown from '../cert/shutdown.mjs';
 
 const home = mkdtempSync(join(tmpdir(), 'ruby-native-'));
@@ -14,7 +15,7 @@ const run = async ([command, ...args]) => {
 };
 try {
   console.log(`native ${(await run(['ruby', '-v'])).stdout.trim()}`);
-  for (const spec of [processGroup, shutdown, pipes]) await spec({ assert, run });
+  for (const spec of [processGroup, shutdown, pipes, redirects]) await spec({ assert, run });
 } finally {
   rmSync(home, { recursive: true, force: true });
 }

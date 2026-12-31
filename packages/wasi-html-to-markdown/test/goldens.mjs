@@ -29,6 +29,55 @@ export const cases = [
   { name: 'empty', args: [], input: () => '', expected: '\n' },
 ];
 
+export const features = [
+  {
+    name: 'picture',
+    args: [],
+    input: () => '<p>Our cat: <picture><source srcset="/cat-phone.webp" media="(max-width: 600px)"><source srcset="/cat-small.webp 480w, /cat-large.webp 1080w"><img alt="A cat"></picture></p>',
+    expected: 'Our cat: ![A cat](/cat-large.webp)\n',
+  },
+  {
+    name: 'srcset',
+    args: [],
+    input: () => '<p><img srcset="/dog.jpg, /dog-2x.jpg 2x" alt="A dog"> and <img src="/bird.jpg" srcset="/bird-2x.jpg 2x" alt="A bird"></p>',
+    expected: '![A dog](/dog-2x.jpg) and ![A bird](/bird.jpg)\n',
+  },
+  {
+    name: '--plugin-lazyload',
+    args: ['--plugin-lazyload'],
+    input: () => '<p><img src="data:image/gif;base64,R0lGOD" data-src="/cat.png" alt="A cat"> and <img alt="A dog"><noscript><img src="/dog.png" alt="A dog"></noscript></p>',
+    expected: '![A cat](/cat.png) and ![A dog](/dog.png)\n',
+  },
+  {
+    name: '--plugin-footnote',
+    args: ['--plugin-footnote'],
+    input: () => '<p>Markdown was created in 2004.<sup id="fnref:1"><a href="#fn:1">1</a></sup></p><hr><ol><li id="fn:1"><p>By John Gruber. <a href="#fnref:1">\u21a9</a></p></li></ol>',
+    expected: 'Markdown was created in 2004.[^1]\n\n* * *\n\n[^1]: By John Gruber.\n',
+  },
+  {
+    name: '--opt-link-style=referenced_index',
+    args: ['--opt-link-style=referenced_index'],
+    input: () => '<p>Read the <a href="/docs">docs</a> or the <a href="/blog">blog</a>.</p>',
+    expected: 'Read the [docs][1] or the [blog][2].\n\n[1]: /docs\n[2]: /blog\n',
+  },
+  {
+    name: '--opt-table-newline-behavior=html',
+    args: ['--plugin-table', '--opt-table-newline-behavior=html'],
+    input: () => '<table><tr><th>Plan</th><th>Features</th></tr><tr><td>Pro</td><td><ul><li>Projects</li><li>Support</li></ul></td></tr></table>',
+    expected: '| Plan | Features                                   |\n|------|--------------------------------------------|\n| Pro  | <ul><li>Projects</li><li>Support</li></ul> |\n',
+  },
+];
+
+const MAX_BYTES = 50_000_000;
+const COUNTED = ['html', 'head', 'body', 'p', 'some text', 'script'].join('').length;
+export const limit = {
+  before: '<p>some text</p><script>',
+  after: '</script>',
+  largest: MAX_BYTES - COUNTED,
+  stdout: 'some text\n',
+  stderr: '\nerror: the document or the output is too large\n\n',
+};
+
 export function expected(c) {
   if (c.golden) return { text: fixture(c.golden) };
   if (c.digest) return JSON.parse(fixture(c.digest));

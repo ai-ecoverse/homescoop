@@ -2,7 +2,7 @@
 
 MRI Ruby for slicc WASIX. No epoll (poll fallback). See PRESTAGE.md.
 
-Built on wasix-sysroot 2025.9.30-56. **Requires slicc-kernel ≥ 1.195.29.**
+Built on wasix-sysroot 2025.9.30-57. **Requires slicc-kernel ≥ 1.195.29.**
 
 ## The interpreter path (3.4.11-12)
 
@@ -35,6 +35,12 @@ rejects an exception set with ENOSYS, so `IO.select` with a third array still
 fails. `io/console` is built, so `irb` and reline work.
 
 `TZ` works: POSIX rules (`EST5EDT,M3.2.0,M11.1.0`, from wasix-sysroot -18, homescoop#193) and zone names (`TZ=Europe/Berlin`) when `/usr/share/zoneinfo` has the zone files, which seven links to `@ai-ecoverse/tzdata`. `Time.now`, `Time#localtime` and `strftime('%Z')` follow it; with `TZ` unset ruby reads `/etc/localtime`, and with no zone files a zone name is UTC.
+
+## 3.4.13-7: redirections of child programs, and the terminal's name
+
+`spawn("make", out: :err, err: :out)` makes stdout and stderr change places. Before, both went to stderr. The same goes for `system` and for every other redirection in which one descriptor's target is another one that is redirected too.
+
+`IO#ttyname` (`require "io/console"`) gives the terminal's real name, `/dev/tty1` for example, for every descriptor of it. This needs slicc-kernel 1.229.5 or later; on an older one it raises an error.
 
 ## 3.4.13-6: pipes to and from child programs
 

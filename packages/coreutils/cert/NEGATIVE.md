@@ -181,6 +181,20 @@ coreutils is built with Emscripten 6.0.9 and its libc, through `scripts/emscript
 
 `meta.json` runs 15 of the 19 specs on slicc-kernel 1.44.0 too, the oldest one the package allows. The other four (`commands`, `limits`, `spawnp-path`, `users`) need a newer kernel and fail there with 9.12.0-19 as well. `tail -f` doesn't show new lines there, in 9.12.0-19 neither, so `waits.mjs` expects only the first line before 1.100.4.
 
+## 9.13.0-1: coreutils 9.13 (2026-12-24)
+
+`cert/changes.mjs` fails on the published 9.12.0-20 at its first row, `timeout -q`: `invalid option -- 'q'` (`negatives` in `meta.json`, so the `cert` job runs it). The other rows that 9.12.0-20 fails: `cp -i` and `mv -i` with the answer no are rc 1, `env` in a pipe prints `A='b c'`, `coreutils echo hi` is a usage error, and `install` calls itself `ginstall`. The `install -m`, `chmod -R` and plain `timeout` rows pass on both.
+
+`timeout-slicc.patch` is refreshed for 9.13. Its spawn path prints three messages of its own, and they respect `-q` now as upstream's fork path does. With the 9.12 patch on 9.13, `timeout -q 1 no-such-command` still printed `failed to run command`.
+
+`cert/commands.mjs` reads `coreutils --list`, which is new in 9.13. The heading and the line breaks of the list in `--help` changed, so the 9.12 spec found no list there.
+
+`cert/closed-stdin.mjs` fails on the published 9.12.0-20 and slicc-kernel 1.222.6 at its first row (`negatives` in `meta.json`): `tac - <&-` never ends and is killed after 5 s with rc 137, and so is `sort -R -`. gnulib opened `/dev/urandom` for a random number and kept it open. With stdin closed it got descriptor 0, and `tac` read it as its input. `gnulib-emscripten-getrandom.patch` takes the bytes from `getentropy()`, which opens nothing. slicc-kernel 1.197.7 and older start the program with an empty stdin, so there the spec only checks that each command ends.
+
 ## cert/file-times.mjs: times of files opened through a folder (slicc-kernel#2904; 2026-12-24)
 
 In slicc-kernel 1.197.8 to 1.222.5, a file opened relative to a folder lost the time set with `futimens()` when it was closed. `file-times.mjs` on the published package and the Node entry, with the package's glue: **FAIL** on 1.221.0 and 1.222.4 with `root: cp -p d/f o/ keeps the file's time`, pass on 1.222.6. With the kernel's own Emscripten runtime it passes on all three.
+
+## 9.13.0-1: signals ignored in commands under timeout and split --filter (homescoop#2445; 2026-12-27)
+
+`signals.mjs` on the published 9.12.0-20: FAIL. A command under `timeout` shows `SigIgn: 0000000000300000` (TTIN and TTOU), and CMD in `split --filter` `0000000000001000` (PIPE), on slicc-kernel 1.100.4, 1.222.6 and 1.225.2. The rows for signals that the caller ignores need a kernel that passes them on to these programs: 1.222.6 does, 1.100.4 doesn't. cert/meta.json's `negatives` runs it on CI.

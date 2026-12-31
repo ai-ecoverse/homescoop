@@ -42,6 +42,7 @@ if [[ ! -f "$OUT/bin/rg.wasm" || -n "${FORCE:-}" ]]; then
   mkdir -p "$OUT/bin"
   homescoop_fetch "$SRC_URL" "$SRC_SHA" "$TB"
   tar xzf "$TB" -C "$WORK"
+  patch -d "$SRC" -p1 --fuzz=0 --no-backup-if-mismatch < "$HOMESCOOP_PKG/patches/lock-serde_json.patch"
   (cd "$SRC" && "${CARGO[@]}" vendor --locked --versioned-dirs "$VENDOR" >/dev/null)
   # homescoop#168: grep-cli treats stdin as never readable on WASI, so
   # `cmd | rg pat` searched the cwd. patches/ applies to the vendored crate;

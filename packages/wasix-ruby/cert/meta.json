@@ -12,6 +12,8 @@
   ],
   "ci": ["bash packages/wasix-ruby/cert/spawn-baseline.sh", "bash packages/wasix-ruby/cert/openssl-baseline.sh"],
   "checklist": [
+    "cert/redirects.mjs (3.4.13-7): the redirections of a child program happen as a set, as in Ruby on Linux: out: and err: change places, with spawn and system; 1 to a pipe and 2 to the old 1; circles of two and three descriptors, two at once, and one with a copy or a descriptor just above it; [:child, :out]; a descriptor onto itself; one that isn't open is Errno::EBADF, and nothing stays open in this process. 3.4.13-6 fails seven rows. test/native.mjs runs it on a native Ruby",
+    "cert/ttyname.mjs (3.4.13-7, wasix-sysroot 2025.9.30-57, slicc-kernel 1.229.5 or later): IO#ttyname gives the name that tty prints for stdin, stdout, stderr, copies of them and a terminal opened by name, and nil for a pipe and a file; on an older kernel it raises an error",
     "cert/pipes.mjs (3.4.13-6, homescoop#3405): 3 MB through backticks (with and without a shell), IO.popen, Open3.capture2e, capture3 (stdout and stderr at once, and as stdin_data) and spawn with out:, err:, [:out, :err] and [:child, :out]; a short stdin_data; a child that reads before its parent writes, with IO.popen r+ and w and spawn in:; a pipe that becomes stdin by way of another descriptor; inherited stdin and stdout that are non-blocking; system with this process's own pipe. The ends that Ruby keeps stay as they were. test/native.mjs runs it on a native Ruby",
     "cert/shutdown.mjs (3.4.13-5, wasix-sysroot 2025.9.30-56): shutdown with 0, 1 and 2, with symbols, strings and the constants, for Unix and TCP sockets: the peer reads the data and then the end, a write is Errno::EPIPE, a reply still arrives; 3 and -1 are ArgumentError; a client that stops writing gets the reply; close_write and close_read of an IO made from the socket's descriptor reach the peer. test/native.mjs runs the same rows with the host's ruby",
     "cert/process-group.mjs (3.4.13-5, wasix-sysroot 2025.9.30-56): Process.getpgrp and Process.getpgid for this process, a child, a child in its own group, an ended and a missing one (Errno::ESRCH); trap refuses KILL and STOP with Errno::EINVAL and takes USR1. test/native.mjs runs the same rows with the host's ruby",
@@ -89,33 +91,46 @@
     {
       "kernel": "@ai-ecoverse/slicc-kernel@1.227.33",
       "why": "a recent slicc-kernel; the cert kernel, 1.195.29, is the package's floor",
-      "specs": ["shutdown.mjs", "process-group.mjs", "kill.mjs", "signals.mjs", "threads.mjs", "net.mjs", "pipes.mjs"],
+      "specs": ["shutdown.mjs", "process-group.mjs", "kill.mjs", "signals.mjs", "threads.mjs", "net.mjs", "pipes.mjs", "redirects.mjs"],
+      "users": "enforce"
+    },
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.232.4",
+      "why": "the terminal's name needs slicc-kernel 1.229.5 or later",
+      "specs": ["ttyname.mjs", "redirects.mjs"],
       "users": "enforce"
     }
   ],
   "negatives": [
     {
+      "version": "3.4.13-6",
+      "specs": ["redirects.mjs"],
+      "expect": "redirects: 5 of 12 rows right",
+      "why": "applies the redirections one after the other, so out: :err, err: :out sends both to stderr"
+    },
+    {
+      "version": "3.4.13-6",
+      "specs": ["ttyname.mjs"],
+      "kernel": "@ai-ecoverse/slicc-kernel@1.232.4",
+      "expect": "stdin=\\\"/dev/stdin\\\"",
+      "why": "wasix-sysroot 2025.9.30-56's ttyname answers /dev/stdin, /dev/stdout and /dev/stderr"
+    },
+    {
       "version": "3.4.13-5",
-      "specs": [
-        "pipes.mjs"
-      ],
+      "specs": ["pipes.mjs"],
       "kernel": "@ai-ecoverse/slicc-kernel@1.227.33",
       "expect": "backticks, 3 MB: rc=0",
       "why": "3.4.13-5 passes Ruby's non-blocking pipes to child programs (homescoop#3405). A child notices that from slicc-kernel 1.196.8 on, so the cert kernel, 1.195.29, can't show it"
     },
     {
       "version": "3.4.13-4",
-      "specs": [
-        "shutdown.mjs"
-      ],
+      "specs": ["shutdown.mjs"],
       "expect": "shutdown: constants: 1 2 3",
       "why": "3.4.13-4's libc is wasix-sysroot 2025.9.30-50's, whose shutdown counts from 1, so shutdown(1) closes reading"
     },
     {
       "version": "3.4.13-4",
-      "specs": [
-        "process-group.mjs"
-      ],
+      "specs": ["process-group.mjs"],
       "expect": "getpgrp: false; getpgid of 0: true; getpgid of this process: Errno::EINVAL",
       "why": "wasix-sysroot 2025.9.30-50's getpgid knows no process"
     },

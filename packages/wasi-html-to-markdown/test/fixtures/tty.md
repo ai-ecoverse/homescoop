@@ -252,7 +252,6 @@ The `node:tty` module provides the `tty.ReadStream` and `tty.WriteStream` classe
 
 ```js
 const tty = require('node:tty');
-
 jscopy
 ```
 
@@ -263,7 +262,6 @@ $ node -p -e "Boolean(process.stdout.isTTY)"
 true
 $ node -p -e "Boolean(process.stdout.isTTY)" | cat
 false
-
 consolecopy
 ```
 
@@ -364,7 +362,6 @@ process.stdout.on('resize', () => {
   console.log('screen size has changed!');
   console.log(`${process.stdout.columns}x${process.stdout.rows}`);
 });
-
 jscopy
 ```
 
@@ -480,7 +477,6 @@ process.stdout.hasColors({ TMUX: '1' });
 // Returns true.
 process.stdout.hasColors(2 ** 24, { TMUX: '1' });
 // Returns false (the environment setting pretends to support 2 ** 8 colors).
-
 jscopy
 ```
 
