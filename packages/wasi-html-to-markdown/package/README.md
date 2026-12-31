@@ -15,7 +15,13 @@ html-to-markdown --exclude-selector "nav,footer" --domain https://example.com/ <
 
 HTML on stdin becomes Markdown on stdout. `--plugin-table` keeps tables as
 Markdown tables; without it a table's cells run together as text.
+`--plugin-footnote` writes footnotes as `[^1]`, and `--plugin-lazyload`
+finds the address of images that a page loads later.
 `html2markdown --help` lists every flag.
+
+A page or its Markdown can have up to 50 MB. Above that the command writes
+`error: the document or the output is too large` and exits 1; there is no
+flag to change the limit.
 
 ## From just-bash's html-to-markdown
 
@@ -40,8 +46,8 @@ but no CLI flags for them, so these flags exit 1 (`unknown flag: -b`).
 
 ## Build
 
-`html2markdown.wasm` is html-to-markdown `2.5.3` (tag `v2.5.3`, commit
-`9bb19d5`), `./cli/html2markdown` built by homescoop with Go 1.27.5,
+`html2markdown.wasm` is html-to-markdown `2.6.0` (tag `v2.6.0`, commit
+`49c868e`), `./cli/html2markdown` built by homescoop with Go 1.27.5,
 `GOOS=wasip1 GOARCH=wasm`, from vendored modules (go.sum checked), with the
 version, commit and date upstream's release build sets. It needs no
 slicc-kernel imports beyond WASI preview1. The build is reproducible.

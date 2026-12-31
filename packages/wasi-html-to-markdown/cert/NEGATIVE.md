@@ -79,6 +79,17 @@ changes no code of the converter.
 - **Same Markdown:** the goldens in `test/fixtures` are the ones of 2.5.2.
   `build.sh` and `checklist.mjs` compare 2.5.3 with them byte for byte.
 
+## 2.6.0-1: html-to-markdown 2.6.0 (GHSA-mp3f-9hf2-3vrm; 2026-12-30)
+
+2.5.3-1 is affected by GHSA-mp3f-9hf2-3vrm (denial of service when converting
+malicious HTML), fixed in 2.6.0. CI runs both new specs on the published
+2.5.3-1:
+
+- **The limit:** `limit.mjs` fails there with `a document one byte over 50 MB
+  is refused`, because 2.5.3 converts it. The document is harmless: one
+  paragraph and one long script.
+- **What is new in 2.6.0:** `features.mjs` fails there on all six rows.
+
 ## Wrong-output cases (in-spec)
 
 Every conversion in `cert/checklist.mjs` and `cert/users.mjs` is compared
