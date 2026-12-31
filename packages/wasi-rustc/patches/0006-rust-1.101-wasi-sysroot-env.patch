@@ -1,8 +1,8 @@
 diff --git a/compiler/rustc_session/src/filesearch.rs b/compiler/rustc_session/src/filesearch.rs
-index bf1e1f5f..41e3d4fb 100644
+index 10c62d9..0da29f6 100644
 --- a/compiler/rustc_session/src/filesearch.rs
 +++ b/compiler/rustc_session/src/filesearch.rs
-@@ -187,6 +187,13 @@ fn current_dll_path() -> Result<PathBuf, String> {
+@@ -277,6 +277,13 @@ fn current_dll_path() -> Result<PathBuf, String> {
  /// This function checks if sysroot is found using env::args().next(), and if it
  /// is not found, finds sysroot from current rustc_driver dll.
  pub(crate) fn default_sysroot() -> PathBuf {

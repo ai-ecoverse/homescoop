@@ -1,6 +1,8 @@
+diff --git a/compiler/rustc_codegen_ssa/src/back/link.rs b/compiler/rustc_codegen_ssa/src/back/link.rs
+index 1c84b0f..e2e4222 100644
 --- a/compiler/rustc_codegen_ssa/src/back/link.rs
 +++ b/compiler/rustc_codegen_ssa/src/back/link.rs
-@@ -1027,9 +1027,11 @@
+@@ -1312,9 +1312,11 @@ fn link_natively(
          let status = unsafe { RustRunLld(args.len() as std::ffi::c_int, argv.as_ptr()) };
          // Back to link_binary, which removes the object files and the
          // rustcXXXXXX temp dir (an exit here left both behind, homescoop#953).
@@ -14,9 +16,11 @@
          }
          return;
      }
+diff --git a/compiler/rustc_codegen_ssa/src/back/write.rs b/compiler/rustc_codegen_ssa/src/back/write.rs
+index 092e39f..e2efdf7 100644
 --- a/compiler/rustc_codegen_ssa/src/back/write.rs
 +++ b/compiler/rustc_codegen_ssa/src/back/write.rs
-@@ -424,8 +424,14 @@
+@@ -431,8 +431,14 @@ pub(crate) fn start_async_codegen<B: WriteBackendMethods>(
      // module. Say so before codegen starts, on the main thread, instead of
      // from a ThinLTO worker that can't report on WASI. Local ThinLTO (the
      // default) only reads this crate's own modules and still runs.

@@ -1,8 +1,10 @@
 cargo (wasm): homescoop's allocator refresh as the global allocator (homescoop#1287)
 
+diff --git a/src/bin/cargo/main.rs b/src/bin/cargo/main.rs
+index 2d95afd..9255600 100644
 --- a/src/bin/cargo/main.rs
 +++ b/src/bin/cargo/main.rs
-@@ -12,6 +12,16 @@
+@@ -9,6 +9,16 @@ use std::ffi::OsStr;
  use std::fs;
  use std::path::{Path, PathBuf};
  

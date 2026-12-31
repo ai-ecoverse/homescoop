@@ -1,8 +1,8 @@
 diff --git a/Cargo.lock b/Cargo.lock
-index a8337c0..cce9eca 100644
+index 6ccf198..ff594f6 100644
 --- a/Cargo.lock
 +++ b/Cargo.lock
-@@ -567,6 +567,7 @@ dependencies = [
+@@ -569,6 +569,7 @@ dependencies = [
   "tempfile",
   "tracing",
   "walkdir",
@@ -10,7 +10,7 @@ index a8337c0..cce9eca 100644
   "windows-sys 0.61.2",
  ]
  
-@@ -1241,8 +1242,6 @@ checksum = "9f1f227452a390804cdb637b74a86990f2a7d7ba4b7d5693aac9b4dd6defd8d6"
+@@ -1254,8 +1255,6 @@ checksum = "9f1f227452a390804cdb637b74a86990f2a7d7ba4b7d5693aac9b4dd6defd8d6"
  [[package]]
  name = "filetime"
  version = "0.2.29"
@@ -19,7 +19,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "cfg-if",
   "libc",
-@@ -1293,9 +1292,9 @@ checksum = "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
+@@ -1306,9 +1305,9 @@ checksum = "00b0228411908ca8685dba7fc2cdd70ec9990a6e753e89b6ac91a84c40fbaf4b"
  
  [[package]]
  name = "form_urlencoded"
@@ -31,7 +31,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "percent-encoding",
  ]
-@@ -1442,8 +1441,6 @@ dependencies = [
+@@ -1455,8 +1454,6 @@ dependencies = [
  [[package]]
  name = "git2"
  version = "0.21.0"
@@ -40,7 +40,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "bitflags 2.13.0",
   "libc",
-@@ -2446,8 +2443,6 @@ dependencies = [
+@@ -2516,8 +2513,6 @@ dependencies = [
  [[package]]
  name = "home"
  version = "0.5.12"
@@ -49,7 +49,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "windows-sys 0.61.2",
  ]
-@@ -2826,8 +2821,6 @@ dependencies = [
+@@ -2896,8 +2891,6 @@ dependencies = [
  [[package]]
  name = "jobserver"
  version = "0.1.34"
@@ -58,7 +58,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "getrandom 0.3.4",
   "libc",
-@@ -2873,9 +2866,9 @@ checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
+@@ -2934,9 +2927,9 @@ checksum = "68ab91017fe16c622486840e4c83c9a37afeff978bd239b5293d61ece587de66"
  
  [[package]]
  name = "libgit2-sys"
@@ -70,7 +70,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "cc",
   "libc",
-@@ -2908,8 +2901,6 @@ dependencies = [
+@@ -2969,8 +2962,6 @@ dependencies = [
  [[package]]
  name = "libsqlite3-sys"
  version = "0.38.1"
@@ -79,7 +79,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "cc",
   "pkg-config",
-@@ -2933,9 +2924,9 @@ dependencies = [
+@@ -2994,9 +2985,9 @@ dependencies = [
  
  [[package]]
  name = "libz-sys"
@@ -91,7 +91,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "cc",
   "libc",
-@@ -3021,8 +3012,6 @@ dependencies = [
+@@ -3071,8 +3062,6 @@ dependencies = [
  [[package]]
  name = "memmap2"
  version = "0.9.11"
@@ -100,7 +100,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "libc",
  ]
-@@ -4202,10 +4191,11 @@ dependencies = [
+@@ -4252,10 +4241,11 @@ dependencies = [
  
  [[package]]
  name = "serde_json"
@@ -114,7 +114,7 @@ index a8337c0..cce9eca 100644
   "indexmap",
   "itoa 1.0.18",
   "memchr",
-@@ -4494,8 +4484,6 @@ dependencies = [
+@@ -4526,8 +4516,6 @@ dependencies = [
  [[package]]
  name = "tar"
  version = "0.4.46"
@@ -123,7 +123,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "filetime",
   "libc",
-@@ -4923,9 +4911,9 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
+@@ -4955,9 +4943,9 @@ checksum = "8ecb6da28b8a351d773b68d5825ac39017e680750f980f3a1a85cd8dd28a47c1"
  
  [[package]]
  name = "url"
@@ -135,7 +135,7 @@ index a8337c0..cce9eca 100644
  dependencies = [
   "form_urlencoded",
   "idna",
-@@ -5099,6 +5087,10 @@ dependencies = [
+@@ -5131,6 +5119,10 @@ dependencies = [
   "wit-bindgen",
  ]
  
@@ -147,7 +147,7 @@ index a8337c0..cce9eca 100644
  name = "wasm-bindgen"
  version = "0.2.126"
 diff --git a/Cargo.toml b/Cargo.toml
-index 6d80010..cdcb921 100644
+index 1526c6d..3cb5f4f 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
 @@ -51,7 +51,7 @@ filetime = "0.2.27"
@@ -158,8 +158,8 @@ index 6d80010..cdcb921 100644
 +git2 = { version = "0.21.0", default-features = false }
  git2-curl = "0.22.0"
  # When updating this, also see if `gix-transport` further down needs updating or some auth-related tests will fail.
- gix = { version = "0.85.0", default-features = false, features = ["sha1", "progress-tree", "parallel", "dirwalk", "status"] }
-@@ -168,19 +168,15 @@ cargo-credential.workspace = true
+ gix = { version = "0.90.0", default-features = false, features = ["sha1", "progress-tree", "parallel", "dirwalk", "status"] }
+@@ -172,19 +172,15 @@ cargo-credential.workspace = true
  cargo-platform.workspace = true
  cargo-util-schemas.workspace = true
  cargo-util-terminal.workspace = true
@@ -180,7 +180,7 @@ index 6d80010..cdcb921 100644
  gix.workspace = true
  glob.workspace = true
  heck.workspace = true
-@@ -233,6 +229,17 @@ url.workspace = true
+@@ -237,6 +233,17 @@ url.workspace = true
  walkdir.workspace = true
  winnow.workspace = true
  
@@ -198,7 +198,7 @@ index 6d80010..cdcb921 100644
  [target.'cfg(unix)'.dependencies]
  libc.workspace = true
  
-@@ -296,3 +303,13 @@ http-transport-reqwest = ["gix/blocking-http-transport-reqwest"]
+@@ -299,3 +306,13 @@ http-transport-reqwest = ["gix/blocking-http-transport-reqwest"]
  
  [lints]
  workspace = true
@@ -212,8 +212,32 @@ index 6d80010..cdcb921 100644
 +jobserver = { path = "slicc/jobserver" }
 +libsqlite3-sys = { path = "slicc/libsqlite3-sys" }
 +memmap2 = { path = "slicc/memmap2" }
+diff --git a/crates/cargo-util-terminal/src/shell.rs b/crates/cargo-util-terminal/src/shell.rs
+index ecea854..b571563 100644
+--- a/crates/cargo-util-terminal/src/shell.rs
++++ b/crates/cargo-util-terminal/src/shell.rs
+@@ -660,6 +660,19 @@ mod imp {
+     }
+ }
+ 
++#[cfg(target_os = "wasi")]
++mod imp {
++    use super::{Shell, TtyWidth};
++
++    pub fn stderr_width() -> TtyWidth {
++        TtyWidth::NoTty
++    }
++
++    pub fn err_erase_line(shell: &mut Shell) {
++        let _ = shell.output.stderr().write_all(b"\x1B[K");
++    }
++}
++
+ #[cfg(windows)]
+ mod imp {
+     use std::{cmp, mem, ptr};
 diff --git a/crates/cargo-util/Cargo.toml b/crates/cargo-util/Cargo.toml
-index e4dceb4..dd4b2f3 100644
+index 9af31f0..542987c 100644
 --- a/crates/cargo-util/Cargo.toml
 +++ b/crates/cargo-util/Cargo.toml
 @@ -24,6 +24,9 @@ walkdir.workspace = true
@@ -227,7 +251,7 @@ index e4dceb4..dd4b2f3 100644
  libc.workspace = true
  
 diff --git a/crates/cargo-util/src/paths.rs b/crates/cargo-util/src/paths.rs
-index a827420..36cbdd3 100644
+index 1e6f464..ad7cf30 100644
 --- a/crates/cargo-util/src/paths.rs
 +++ b/crates/cargo-util/src/paths.rs
 @@ -399,6 +399,10 @@ pub fn path2bytes(path: &Path) -> Result<&[u8]> {
@@ -268,10 +292,10 @@ index a827420..36cbdd3 100644
          // FIXME: This should probably panic or have a copy fallback. Symlinks
          // are not supported in all windows environments. Currently symlinking
 diff --git a/crates/cargo-util/src/process_builder.rs b/crates/cargo-util/src/process_builder.rs
-index b952f24..d465de8 100644
+index 2e9caa1..96fd0df 100644
 --- a/crates/cargo-util/src/process_builder.rs
 +++ b/crates/cargo-util/src/process_builder.rs
-@@ -261,6 +261,8 @@ impl ProcessBuilder {
+@@ -270,6 +270,8 @@ impl ProcessBuilder {
      }
  
      fn _status(&self) -> io::Result<ExitStatus> {
@@ -280,7 +304,7 @@ index b952f24..d465de8 100644
          if !debug_force_argfile(self.retry_with_argfile) {
              let mut cmd = self.build_command();
              if let Some(stdout) = &self.stdout {
-@@ -328,6 +330,8 @@ impl ProcessBuilder {
+@@ -337,6 +339,8 @@ impl ProcessBuilder {
      }
  
      fn _output(&self) -> io::Result<Output> {
@@ -289,17 +313,20 @@ index b952f24..d465de8 100644
          if !debug_force_argfile(self.retry_with_argfile) {
              let mut cmd = self.build_command();
              match piped(&mut cmd, self.stdin.is_some()).spawn() {
-@@ -381,6 +385,9 @@ impl ProcessBuilder {
-         on_stderr_line: &mut dyn FnMut(&str) -> Result<()>,
+@@ -394,6 +398,12 @@ impl ProcessBuilder {
          capture_output: bool,
-     ) -> Result<Output> {
+         capture_rusage: bool,
+     ) -> (ExecStats, Result<Output>) {
 +        #[cfg(target_os = "wasi")]
-+        return wasi::exec_with_streaming(self, on_stdout_line, on_stderr_line, capture_output);
++        return (
++            ExecStats::default(),
++            wasi::exec_with_streaming(self, on_stdout_line, on_stderr_line, capture_output),
++        );
 +        #[allow(unreachable_code)]
          let mut stdout = Vec::new();
          let mut stderr = Vec::new();
  
-@@ -547,6 +554,8 @@ impl ProcessBuilder {
+@@ -574,6 +584,8 @@ impl ProcessBuilder {
                  }
              }
          }
@@ -308,7 +335,7 @@ index b952f24..d465de8 100644
          if let Some(ref c) = self.jobserver {
              c.configure(&mut command);
          }
-@@ -671,6 +680,81 @@ mod imp {
+@@ -750,6 +762,87 @@ mod imp {
      }
  }
  
@@ -385,6 +412,12 @@ index b952f24..d465de8 100644
 +    pub fn command_line_too_big(_err: &io::Error) -> bool {
 +        false
 +    }
++
++    pub fn wait_with_peak_rss(
++        mut child: std::process::Child,
++    ) -> io::Result<(std::process::ExitStatus, Option<u64>)> {
++        child.wait().map(|status| (status, None))
++    }
 +}
 +
  #[cfg(windows)]
@@ -431,30 +464,6 @@ index 447c534..84b501f 100644
  #[cfg(windows)]
  mod imp {
      use std::io;
-diff --git a/crates/cargo-util-terminal/src/shell.rs b/crates/cargo-util-terminal/src/shell.rs
-index ecea854..b571563 100644
---- a/crates/cargo-util-terminal/src/shell.rs
-+++ b/crates/cargo-util-terminal/src/shell.rs
-@@ -660,6 +660,19 @@ mod imp {
-     }
- }
- 
-+#[cfg(target_os = "wasi")]
-+mod imp {
-+    use super::{Shell, TtyWidth};
-+
-+    pub fn stderr_width() -> TtyWidth {
-+        TtyWidth::NoTty
-+    }
-+
-+    pub fn err_erase_line(shell: &mut Shell) {
-+        let _ = shell.output.stderr().write_all(b"\x1B[K");
-+    }
-+}
-+
- #[cfg(windows)]
- mod imp {
-     use std::{cmp, mem, ptr};
 diff --git a/credential/cargo-credential/src/stdio.rs b/credential/cargo-credential/src/stdio.rs
 index 8ca0e7d..f53553d 100644
 --- a/credential/cargo-credential/src/stdio.rs
@@ -505,10 +514,10 @@ index 3205bed..71f157a 100644
      let curl_v = curl::Version::get();
      let vendored = if curl_v.vendored() {
 diff --git a/src/bin/cargo/main.rs b/src/bin/cargo/main.rs
-index 77dd77c..534ec6d 100644
+index e9bee4e..2d95afd 100644
 --- a/src/bin/cargo/main.rs
 +++ b/src/bin/cargo/main.rs
-@@ -336,7 +336,8 @@ fn is_executable<P: AsRef<Path>>(path: P) -> bool {
+@@ -333,7 +333,8 @@ fn is_executable<P: AsRef<Path>>(path: P) -> bool {
          .map(|metadata| metadata.is_file() && metadata.permissions().mode() & 0o111 != 0)
          .unwrap_or(false)
  }
@@ -519,11 +528,11 @@ index 77dd77c..534ec6d 100644
      path.as_ref().is_file()
  }
 diff --git a/src/context/mod.rs b/src/context/mod.rs
-index 146bf1d..ba36ff2 100644
+index 3335d55..bfcc514 100644
 --- a/src/context/mod.rs
 +++ b/src/context/mod.rs
-@@ -82,7 +82,9 @@ use crate::sources::CRATES_IO_REGISTRY;
- use crate::util::OnceExt as _;
+@@ -82,7 +82,9 @@ use crate::util::OnceExt as _;
+ use crate::util::VersionReqMatchMode;
  use crate::util::cache_lock::{CacheLock, CacheLockMode, CacheLocker};
  use crate::util::errors::CargoResult;
 -use crate::util::network::http::{HandleConfiguration, configure_http_handle, http_handle};
@@ -541,7 +550,7 @@ index 146bf1d..ba36ff2 100644
  use curl::easy::Easy;
  use itertools::Itertools;
  use serde::Deserialize;
-@@ -242,6 +245,7 @@ pub struct GlobalContext {
+@@ -226,6 +229,7 @@ pub struct GlobalContext {
      /// Cli flags of the form "-Z something"
      unstable_flags_cli: Option<Vec<String>>,
      /// A handle on curl easy mode for http calls
@@ -549,7 +558,7 @@ index 146bf1d..ba36ff2 100644
      easy: OnceLock<Mutex<Easy>>,
      /// Cache of the `SourceId` for crates.io
      crates_io_source_id: OnceLock<SourceId>,
-@@ -385,6 +389,7 @@ impl GlobalContext {
+@@ -369,6 +373,7 @@ impl GlobalContext {
              jobserver,
              unstable_flags: CliUnstable::default(),
              unstable_flags_cli: None,
@@ -557,7 +566,7 @@ index 146bf1d..ba36ff2 100644
              easy: Default::default(),
              crates_io_source_id: Default::default(),
              cache_rustc_info,
-@@ -1897,6 +1902,7 @@ impl GlobalContext {
+@@ -1826,6 +1831,7 @@ impl GlobalContext {
          self.jobserver
      }
  
@@ -565,7 +574,7 @@ index 146bf1d..ba36ff2 100644
      pub fn http(&self) -> CargoResult<&Mutex<Easy>> {
          let http = self
              .easy
-@@ -1920,8 +1926,11 @@ impl GlobalContext {
+@@ -1849,8 +1855,11 @@ impl GlobalContext {
      pub fn http_config(&self) -> CargoResult<&CargoHttpConfig> {
          self.http_config.try_borrow_with(|| {
              let mut http = self.get::<CargoHttpConfig>(["http"])?;
@@ -580,7 +589,7 @@ index 146bf1d..ba36ff2 100644
          })
      }
 diff --git a/src/ops/cargo_clean.rs b/src/ops/cargo_clean.rs
-index fa33bb2..d71a465 100644
+index 6647be5..c5df863 100644
 --- a/src/ops/cargo_clean.rs
 +++ b/src/ops/cargo_clean.rs
 @@ -763,6 +763,11 @@ fn count_bytes(seen: &mut HashSet<FileId>, path: &Path, meta: &fs::Metadata) ->
@@ -613,7 +622,7 @@ index 90aeb7a..ffd6871 100644
  
      let mut target_data =
 diff --git a/src/ops/cargo_package/vcs.rs b/src/ops/cargo_package/vcs.rs
-index 9147d59..121af53 100644
+index e0a5ebe..b75e651 100644
 --- a/src/ops/cargo_package/vcs.rs
 +++ b/src/ops/cargo_package/vcs.rs
 @@ -202,6 +202,7 @@ fn git(
@@ -624,7 +633,7 @@ index 9147d59..121af53 100644
      // This is a collection of any dirty or untracked files. This covers:
      // - new/modified/deleted/renamed/type change (index or worktree)
      // - untracked files (which are "new" worktree files)
-@@ -332,6 +333,15 @@ fn collect_statuses(
+@@ -335,6 +336,15 @@ fn collect_statuses(
      Ok(())
  }
  
@@ -640,7 +649,7 @@ index 9147d59..121af53 100644
  /// Helper to collect dirty statuses while recursing into submodules.
  fn status_submodules(repo: &gix::Repository, dirty_files: &mut Vec<PathBuf>) -> CargoResult<()> {
      let Some(submodules) = repo.submodules()? else {
-@@ -340,7 +350,8 @@ fn status_submodules(repo: &gix::Repository, dirty_files: &mut Vec<PathBuf>) ->
+@@ -343,7 +353,8 @@ fn status_submodules(repo: &gix::Repository, dirty_files: &mut Vec<PathBuf>) ->
      for submodule in submodules {
          // Ignore submodules that don't open, they are probably not initialized.
          // If its files are required, then the verification step should fail.
@@ -651,7 +660,7 @@ index 9147d59..121af53 100644
                  continue;
              };
 diff --git a/src/sources/git/oxide.rs b/src/sources/git/oxide.rs
-index 2bc4abf..c4c12c1 100644
+index 2cd91c7..4ba399b 100644
 --- a/src/sources/git/oxide.rs
 +++ b/src/sources/git/oxide.rs
 @@ -16,6 +16,7 @@ use tracing::debug;
@@ -670,16 +679,16 @@ index 2bc4abf..c4c12c1 100644
  fn translate_progress_to_bar(
      progress_bar: &mut Progress<'_>,
      root: Weak<gix::progress::tree::Root>,
-@@ -179,6 +181,7 @@ fn translate_progress_to_bar(
-     Ok(())
- }
+@@ -183,6 +185,7 @@ fn translate_progress_to_bar(
+ #[error("{0}")]
+ pub(super) struct CredentialError(#[source] pub gix::Error);
  
 +#[cfg(not(target_os = "wasi"))]
  fn amend_authentication_hints(
      res: Result<(), crate::sources::git::fetch::Error>,
      remote_url: &str,
 diff --git a/src/sources/git/utils.rs b/src/sources/git/utils.rs
-index 1594ac4..5ec5612 100644
+index 8e98c31..ac6a86e 100644
 --- a/src/sources/git/utils.rs
 +++ b/src/sources/git/utils.rs
 @@ -9,7 +9,9 @@ use crate::sources::git::source::GitSource;
@@ -692,29 +701,78 @@ index 1594ac4..5ec5612 100644
  use crate::util::network::http::needs_custom_http_transport;
  use crate::util::{GlobalContext, IntoUrl, MetricsCounter, Progress, network};
  use crate::workspace::{GitReference, SourceId};
-@@ -1020,6 +1022,13 @@ pub fn fetch(
-     gctx: &GlobalContext,
-     remote_kind: RemoteKind,
- ) -> CargoResult<()> {
-+    #[cfg(target_os = "wasi")]
-+    anyhow::bail!(
-+        "cannot fetch git repository `{remote_url}`: git dependencies are not \
-+         supported in the SLICC realm (no git network transport on WASI); \
-+         vendor the dependency or use a path dependency"
-+    );
-+    #[allow(unreachable_code)]
-     if let Some(offline_flag) = gctx.offline_flag() {
-         anyhow::bail!(
-             "attempting to update a git repository, but {offline_flag} \
-@@ -1122,6 +1131,7 @@ pub fn fetch(
+@@ -1114,6 +1116,16 @@ pub fn fetch(
+         }
+     }
+ 
++    // SLICC: libgit2 has no network transport on WASI, so only the git command fetches.
++    if cfg!(target_os = "wasi")
++        && (gctx.net_config()?.git_fetch_with_cli == Some(false) || git_version().is_none())
++    {
++        anyhow::bail!(
++            "cannot fetch git repository `{remote_url}`: this needs the `git` command
++help: install it with `npm install -g @ai-ecoverse/wasm-git`, and leave `net.git-fetch-with-cli` unset"
++        );
++    }
++
+     debug!("doing a fetch for {remote_url}");
+     let result = if gctx
+         .net_config()?
+@@ -1150,6 +1162,7 @@ https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli"
  /// files atomically.
  /// Cargo has its own lock files and doesn't need that mechanism for race protection, so a stray lock means
  /// a signal interrupted a previous shallow fetch and doesn't mean a race is happening.
 +#[cfg(not(target_os = "wasi"))]
- fn has_shallow_lock_file(err: &crate::sources::git::fetch::Error) -> bool {
-     matches!(
-         err,
-@@ -1377,6 +1387,19 @@ https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli",
+ fn has_shallow_lock_file(err: &crate::sources::git::fetch::Error, repo_path: &Path) -> bool {
+     err.downcast_any_ref::<std::io::Error>()
+         .is_some_and(|err| err.kind() == std::io::ErrorKind::AlreadyExists)
+@@ -1159,13 +1172,17 @@ fn has_shallow_lock_file(err: &crate::sources::git::fetch::Error, repo_path: &Pa
+ fn git_version() -> Option<GitVersion> {
+     #[tracing::instrument(skip_all)]
+     fn git_version() -> Option<GitVersion> {
+-        use std::process::Stdio;
+-
++        #[cfg(not(target_os = "wasi"))]
+         let output = std::process::Command::new("git")
+             .arg("--version")
+-            .stdin(Stdio::null())
++            .stdin(std::process::Stdio::null())
+             .output()
+             .ok()?;
++        #[cfg(target_os = "wasi")]
++        let output = ProcessBuilder::new("git")
++            .arg("--version")
++            .exec_with_output()
++            .ok()?;
+         if !output.status.success() {
+             return None;
+         }
+@@ -1335,7 +1352,8 @@ https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli"
+             minor: 41,
+             patch: 0,
+         };
+-        if min_version_porcelain <= git_version {
++        // SLICC: a child's stdout can't go to /dev/null alone.
++        if min_version_porcelain <= git_version && !cfg!(target_os = "wasi") {
+             // Move ref update status to `stdout` and silence it
+             cmd.arg("--porcelain").stdout(Stdio::Null);
+         }
+@@ -1389,8 +1407,12 @@ https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli"
+             } else {
+                 "".to_owned()
+             };
+-            GitCliError::new(anyhow::format_err!("`git fetch` failed for {url}{with_depth}{pr_hint}{ssh_config_hint}{git_config_hint}"))
+-                .spurious(spurious)
++            let error = GitCliError::new(anyhow::format_err!("`git fetch` failed for {url}{with_depth}{pr_hint}{ssh_config_hint}{git_config_hint}"))
++                .spurious(spurious);
++            if cfg!(target_os = "wasi") {
++                return error.into();
++            }
++            error
+                 .workaround(
+                     "help: re-try with `net.git-fetch-with-cli = false` to see if it resolves the problem
+ https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli",
+@@ -1402,6 +1424,19 @@ https://doc.rust-lang.org/cargo/reference/config.html#netgit-fetch-with-cli",
      Ok(())
  }
  
@@ -734,7 +792,7 @@ index 1594ac4..5ec5612 100644
  #[tracing::instrument(skip(repo, gctx))]
  fn fetch_with_gitoxide(
      repo: &mut git2::Repository,
-@@ -1515,7 +1538,10 @@ fn fetch_with_libgit2(
+@@ -1539,7 +1574,10 @@ fn fetch_with_libgit2(
          // Technically, `git2_curl` also has a lock but that isn't part of their API guarantees.
          //
          // We're mostly clear on point (2) because we'd only free it after everything is done anyway
@@ -746,7 +804,7 @@ index 1594ac4..5ec5612 100644
      });
  
      let git_config = git2::Config::open_default()?;
-@@ -1575,6 +1601,7 @@ fn fetch_with_libgit2(
+@@ -1599,6 +1637,7 @@ fn fetch_with_libgit2(
  /// # Safety
  ///
  /// See [git2_curl::register]
@@ -754,6 +812,33 @@ index 1594ac4..5ec5612 100644
  #[tracing::instrument(skip_all)]
  unsafe fn init_git_transports(gctx: &GlobalContext) {
      match needs_custom_http_transport(gctx) {
+@@ -1641,17 +1680,23 @@ fn maybe_gc_repo(repo: &mut git2::Repository, gctx: &GlobalContext) -> CargoResu
+     // For testing purposes, __CARGO_PACKFILE_LIMIT can be set to override
+     // gc.autoPackLimit, which has the same meaning. This lets tests force gc
+     // to run by setting a low threshold without depending on git's defaults.
++    #[cfg(not(target_os = "wasi"))]
+     let mut cmd = Command::new("git");
++    #[cfg(target_os = "wasi")]
++    let mut cmd = ProcessBuilder::new("git");
+     if let Ok(limit) = gctx.get_env("__CARGO_PACKFILE_LIMIT") {
+         cmd.arg(format!("-c gc.autoPackLimit={}", limit));
+     }
+     cmd.arg("gc")
+         .arg("--auto")
+         // Explicitly set `GIT_DIR` so `safe.bareRepository=explicit` doesn't reject it.
+-        .env("GIT_DIR", repo.path())
+-        .current_dir(repo.path());
++        .env("GIT_DIR", repo.path());
+ 
+-    match cmd.output() {
++    #[cfg(not(target_os = "wasi"))]
++    let output = cmd.current_dir(repo.path()).output();
++    #[cfg(target_os = "wasi")]
++    let output = cmd.cwd(repo.path()).exec_with_output();
++    match output {
+         Ok(out) => {
+             debug!(
+                 "git-gc --auto status: {}\n\nstdout ---\n{}\nstderr ---\n{}",
 diff --git a/src/sources/registry/git_remote.rs b/src/sources/registry/git_remote.rs
 index b030ee5..747b437 100644
 --- a/src/sources/registry/git_remote.rs
@@ -801,10 +886,10 @@ index 14a2fde..f139777 100644
  fn error_unsupported(err: &std::io::Error) -> bool {
      use windows_sys::Win32::Foundation::ERROR_INVALID_FUNCTION;
 diff --git a/src/util/job.rs b/src/util/job.rs
-index a5054f0..57c5836 100644
+index 8355941..931e98f 100644
 --- a/src/util/job.rs
 +++ b/src/util/job.rs
-@@ -46,6 +46,15 @@ mod imp {
+@@ -47,6 +47,15 @@ mod imp {
      }
  }
  
@@ -820,7 +905,7 @@ index a5054f0..57c5836 100644
  #[cfg(windows)]
  mod imp {
      use std::io;
-diff --git b/src/util/network/http_async_wasi.rs b/src/util/network/http_async_wasi.rs
+diff --git a/src/util/network/http_async_wasi.rs b/src/util/network/http_async_wasi.rs
 new file mode 100644
 index 0000000..d94165c
 --- /dev/null
@@ -1341,7 +1426,7 @@ index 0000000..d94165c
 +            .and_then(|extensions| extensions.effective_url.as_deref())
 +    }
 +}
-diff --git b/src/util/network/http_wasi.rs b/src/util/network/http_wasi.rs
+diff --git a/src/util/network/http_wasi.rs b/src/util/network/http_wasi.rs
 new file mode 100644
 index 0000000..be1416c
 --- /dev/null
@@ -1449,7 +1534,7 @@ index bb20ffa..9e1fb02 100644
      ($multiplexing:expr, $handle:expr) => {
          if $multiplexing {
 diff --git a/src/util/network/retry.rs b/src/util/network/retry.rs
-index e44be70..ef44442 100644
+index 477f93e..9240d91 100644
 --- a/src/util/network/retry.rs
 +++ b/src/util/network/retry.rs
 @@ -190,6 +190,13 @@ impl<'a> Retry<'a> {
@@ -1482,14 +1567,11 @@ index e44be70..ef44442 100644
      if let Some(curl_err) = err.downcast_ref::<curl::Error>() {
          if maybe_spurious_curl(curl_err) {
              return true;
-@@ -230,8 +239,10 @@ fn maybe_spurious(err: &Error) -> bool {
+@@ -230,6 +239,7 @@ fn maybe_spurious(err: &Error) -> bool {
          }
      }
  
 +    #[cfg(not(target_os = "wasi"))]
-     use gix::protocol::transport::IsSpuriousError;
- 
-+    #[cfg(not(target_os = "wasi"))]
      if let Some(err) = err.downcast_ref::<crate::sources::git::fetch::Error>() {
-         if err.is_spurious() {
+         if err.can_retry_lenient() {
              return true;

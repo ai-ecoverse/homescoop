@@ -1,12 +1,12 @@
 name: wasi-rustc
 builder: host
 reproducible: true
-version: "1.100.1"
+version: "1.101.0"
 npm: "@ai-ecoverse/wasi-rustc"
-summary: "rustc 1.100.1 (LLVM 22 inside the wasm) for slicc WASI: host wasm32-wasip1-threads, default target wasm32-wasip1"
+summary: "rustc 1.101.0 (LLVM 22 inside the wasm) for slicc WASI: host wasm32-wasip1-threads, default target wasm32-wasip1"
 source:
   url: "https://static.rust-lang.org/dist/rustc-{{version}}-src.tar.xz"
-  sha256: "0478d9d8c0e462dfc51bc277c77dab80de8f93d83a39ad8f258bf92e6678a5ad"
+  sha256: "cbf1722005834f9a35d2154c8030a20a948da03c5299d6aa33dbca82ea43a04a"
 sources:
   wasi_llvm:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-22.1.8-1.tgz"
@@ -17,6 +17,7 @@ toolchain:
   wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
 inputs:
   - scripts/wasm-refresh-malloc.c
+  - scripts/wasi-futex-wait.c
   - scripts/wasi-libc-paths.c
   - scripts/wasi-libc-paths-check.mjs
   - scripts/wasi-libc-paths-probe.c
@@ -33,8 +34,8 @@ about:
   homepage: https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasi-rustc
   license: (MIT OR Apache-2.0) AND Apache-2.0 WITH LLVM-exception
   notes: |
-    build.sh fetches rustc-1.100.1-src.tar.xz (vendored crates, llvm-project
-    and cargo included) by sha256, applies patches/0003-0012 and 0014-0019, installs
+    build.sh fetches rustc-1.101.0-src.tar.xz (vendored crates, llvm-project
+    and cargo included) by sha256, applies patches/0003-0012 and 0014-0020, installs
     wasi-sdk 34.0 (pinned here, as wasi-llvm does) and fetches the published
     @ai-ecoverse/wasi-llvm by sha256 (#876). make-stable-config.py writes the
     bootstrap config: host wasm32-wasip1-threads against wasi-llvm's
@@ -60,3 +61,10 @@ about:
     longer lose a first chdir to an absolute folder (homescoop#3202);
     scripts/wasi-libc-paths-check.mjs compares their libc with the stock one
     in every build.
+    1.101.0-1: Rust 1.101.0, still with wasi-llvm 22.1.8 and wasi-sdk 34,
+    which Rust's own release builds with too. 0003 also covers std's new
+    split_paths_ref.
+    rustc's threads sleep through wasix_32v1.futex_wait instead of
+    memory.atomic.wait32 (scripts/wasi-futex-wait.c, patches/0020): in
+    Safari and the Mac app, long builds with many threads could use up the
+    page's memory (slicc-kernel#3146). The programs it compiles don't change.

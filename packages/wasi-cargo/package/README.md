@@ -1,6 +1,6 @@
 # @ai-ecoverse/wasi-cargo
 
-Cargo 0.101 (Rust 1.100.1) for SLICC's WASI realm. It uses the installed
+Cargo 0.102 (Rust 1.101.0) for SLICC's WASI realm. It uses the installed
 `@ai-ecoverse/wasi-rustc` driver and targets `wasm32-wasip1`.
 
 - **Registry access.** crates.io dependencies come through the realm's HTTP
@@ -21,9 +21,11 @@ Cargo 0.101 (Rust 1.100.1) for SLICC's WASI realm. It uses the installed
 - **`/Cargo.toml`.** Cargo looks for a workspace in every parent folder, `/`
   included. A `/Cargo.toml` you may not read stops it in your projects; an empty
   `[workspace]` table in the project's `Cargo.toml` ends that search.
-- **Unsupported on WASI.** Git dependencies need a git network transport,
-  and they fail with a message that names the realm. `cargo fix` needs a local
-  network port, so it stops with that reason.
+- **Git dependencies** need the `git` command:
+  `npm install -g @ai-ecoverse/wasm-git`. Cargo fetches with it, as on other
+  systems.
+- **Unsupported on WASI.** `cargo fix` needs a local network port, so it stops
+  with that reason.
 - **Git repositories.** `cargo package` and builds read the repository you are in,
   packed or not. `cargo package` stores every file as 0644: programs here can't
   see whether a file is executable.

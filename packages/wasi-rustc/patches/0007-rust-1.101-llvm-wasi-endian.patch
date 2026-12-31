@@ -1,5 +1,5 @@
 diff --git a/src/llvm-project/compiler-rt/lib/orc/endianness.h b/src/llvm-project/compiler-rt/lib/orc/endianness.h
-index ac65d83744c7..d2281d93dfe3 100644
+index ac65d83..d2281d9 100644
 --- a/src/llvm-project/compiler-rt/lib/orc/endianness.h
 +++ b/src/llvm-project/compiler-rt/lib/orc/endianness.h
 @@ -22,7 +22,7 @@
@@ -12,7 +12,7 @@ index ac65d83744c7..d2281d93dfe3 100644
  #elif defined(_AIX)
  #include <sys/machine.h>
 diff --git a/src/llvm-project/llvm/include/llvm/ADT/bit.h b/src/llvm-project/llvm/include/llvm/ADT/bit.h
-index 5971b75045b6..b97f6b398e3b 100644
+index 3ac23d6..1fe6471 100644
 --- a/src/llvm-project/llvm/include/llvm/ADT/bit.h
 +++ b/src/llvm-project/llvm/include/llvm/ADT/bit.h
 @@ -29,7 +29,7 @@

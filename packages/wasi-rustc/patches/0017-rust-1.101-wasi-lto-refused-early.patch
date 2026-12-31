@@ -1,8 +1,8 @@
 diff --git a/compiler/rustc_codegen_ssa/src/back/write.rs b/compiler/rustc_codegen_ssa/src/back/write.rs
-index a9f723e..1547910 100644
+index ee63e49..092e39f 100644
 --- a/compiler/rustc_codegen_ssa/src/back/write.rs
 +++ b/compiler/rustc_codegen_ssa/src/back/write.rs
-@@ -427,6 +427,19 @@ pub(crate) fn start_async_codegen<B: WriteBackendMethods>(
+@@ -425,6 +425,19 @@ pub(crate) fn start_async_codegen<B: WriteBackendMethods>(
      allocator_config: Arc<ModuleConfig>,
      allocator_module: Option<ModuleCodegen<B::Module>>,
  ) -> OngoingCodegen<B> {

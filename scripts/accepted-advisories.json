@@ -474,5 +474,19 @@
     "version": "3.5.9",
     "advisories": ["CVE-2026-35190", "CVE-2026-84785", "CVE-2026-84786", "CVE-2026-88822", "CVE-2026-88823", "CVE-2026-95691", "CVE-2026-95692", "CVE-2026-107493", "CVE-2026-107494", "CVE-2026-107496", "CVE-2026-120666", "CVE-2026-121482", "CVE-2026-124709"],
     "reason": "In py-cryptography 50.0.2: msal 1.39.0 requires cryptography below 51. Looked at again at each azure-cli release."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "serde_json",
+    "version": "1.0.145",
+    "advisories": ["RUSTSEC-2026-0649", "RUSTSEC-2026-0650", "RUSTSEC-2026-0659"],
+    "reason": "The first two are in its raw_value feature, which rustc doesn't enable: rustc.wasm has none of its code. The third needs a map with bool keys, and rustc reads JSON only for a custom target file, which has none."
+  },
+  {
+    "package": "wasi-rustc",
+    "component": "ruzstd",
+    "version": "0.8.2",
+    "advisories": ["RUSTSEC-2026-0344"],
+    "reason": "Only thorin uses it, to pack split debug info (-C split-debuginfo=packed), which rustc refuses for WebAssembly targets."
   }
 ]

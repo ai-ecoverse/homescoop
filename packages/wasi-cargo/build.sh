@@ -134,6 +134,9 @@ sed -n '1,/^\*\*\*\*/p' "$CARGO_SRC/slicc/libsqlite3-sys/sqlite3/sqlite3.h" > "$
 grep -q 'disclaims copyright' "$PKG_WORK/sqlite-blessing.txt"
 LIBGIT2_CRATE="$(basename "$LIBGIT2_SYS_URL" .crate)" LIBZ_CRATE="$(basename "$LIBZ_SYS_URL" .crate)"
 
+"$WASI_SDK_PATH/bin/clang" "--target=$TARGET" "--sysroot=$WASI_SYSROOT" -pthread -O2 -Wall -Werror \
+  -c "$ROOT/scripts/wasi-futex-wait.c" -o "$PKG_WORK/wasi-futex-wait.o"
+
 builtins=$(find "$WASI_SDK_PATH/lib/clang" \( -path '*/wasm32-unknown-wasip1-threads/libclang_rt.builtins.a' -o -name libclang_rt.builtins-wasm32.a \) -print -quit)
 test -f "$builtins"
 export RUSTC="$STAGE1/bin/rustc"
@@ -141,7 +144,7 @@ export CC_wasm32_wasip1_threads="$HOMESCOOP_PKG/wasi-compat/clang"
 export CFLAGS_wasm32_wasip1_threads="--target=$TARGET --sysroot=$WASI_SYSROOT -pthread -ffile-prefix-map=$PKG_WORK=/wasi-cargo -ffile-prefix-map=$SRC=/rustc"
 export AR_wasm32_wasip1_threads="$WASI_SDK_PATH/bin/llvm-ar"
 export CARGO_TARGET_WASM32_WASIP1_THREADS_LINKER="$WASI_SDK_PATH/bin/clang"
-export CARGO_TARGET_WASM32_WASIP1_THREADS_RUSTFLAGS="-L native=$LIBC -C link-self-contained=no -C link-arg=$builtins -C link-arg=-lwasi-emulated-mman -C link-arg=-lwasi-emulated-getpid -C link-arg=-Wl,--max-memory=4294967296 -C link-arg=-Wl,--initial-memory=$WASM_INITIAL_MEMORY --remap-path-prefix=$CARGO_SRC=/cargo --remap-path-prefix=$SRC=/rustc"
+export CARGO_TARGET_WASM32_WASIP1_THREADS_RUSTFLAGS="-L native=$LIBC -C link-self-contained=no -C link-arg=$PKG_WORK/wasi-futex-wait.o -C link-arg=$builtins -C link-arg=-lwasi-emulated-mman -C link-arg=-lwasi-emulated-getpid -C link-arg=-Wl,--max-memory=4294967296 -C link-arg=-Wl,--initial-memory=$WASM_INITIAL_MEMORY --remap-path-prefix=$CARGO_SRC=/cargo --remap-path-prefix=$SRC=/rustc"
 export CARGO_PROFILE_RELEASE_STRIP=false CARGO_PROFILE_RELEASE_BUILD_OVERRIDE_STRIP=false
 export CARGO_HOME="$PKG_WORK/cargo-home"
 (cd "$CARGO_SRC" && "$STAGE0_CARGO" build --release --locked --offline --target "$TARGET" -p cargo --bin cargo --no-default-features)
@@ -181,4 +184,5 @@ homescoop_notice "SQLite (public domain; $SQLITE_ID), with upstream's later fixe
   sed -n 's/^  \(CVE-\)/- \1/p' "$ROOT"/packages/sqlite3/fts5-{cve,flush}-fixes.patch
 } >>"$HOMESCOOP_NOTICES"
 homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0)" "$ROOT/LICENSE" -
+homescoop_notice "homescoop: sleeping through the kernel (scripts/wasi-futex-wait.c, Apache-2.0)" "$ROOT/LICENSE" -
 echo "OK wasi-cargo $VERSION → $DEST"

@@ -1,5 +1,5 @@
 diff --git a/compiler/rustc_codegen_ssa/src/back/link.rs b/compiler/rustc_codegen_ssa/src/back/link.rs
-index a9c9df9..2207724 100644
+index 9fc9db9..bd2386a 100644
 --- a/compiler/rustc_codegen_ssa/src/back/link.rs
 +++ b/compiler/rustc_codegen_ssa/src/back/link.rs
 @@ -1291,6 +1291,28 @@ fn link_natively(
@@ -89,7 +89,7 @@ index 450b98f..2e10359 100644
      {
          "c++"
      } else if target.contains("netbsd") && llvm_static_stdcpp.is_some() {
-diff --git b/compiler/rustc_llvm/llvm-wrapper/LLD.cpp b/compiler/rustc_llvm/llvm-wrapper/LLD.cpp
+diff --git a/compiler/rustc_llvm/llvm-wrapper/LLD.cpp b/compiler/rustc_llvm/llvm-wrapper/LLD.cpp
 new file mode 100644
 index 0000000..0bc35d7
 --- /dev/null
@@ -107,10 +107,10 @@ index 0000000..0bc35d7
 +    return result.retCode;
 +}
 diff --git a/src/bootstrap/src/core/build_steps/compile.rs b/src/bootstrap/src/core/build_steps/compile.rs
-index b1157ef..6ac1ded 100644
+index 3021f52..9ce0598 100644
 --- a/src/bootstrap/src/core/build_steps/compile.rs
 +++ b/src/bootstrap/src/core/build_steps/compile.rs
-@@ -1438,7 +1438,15 @@ fn rustc_llvm_env(builder: &Builder<'_>, cargo: &mut Cargo, target: TargetSelect
+@@ -1448,7 +1448,15 @@ fn rustc_llvm_env(builder: &Builder<'_>, cargo: &mut Cargo, target: TargetSelect
      }
  
      // This always has to be the host LLVM config, because it is executed by rustc_llvm
@@ -127,7 +127,7 @@ index b1157ef..6ac1ded 100644
  
      // Some LLVM linker flags (-L and -l) may be needed to link `rustc_llvm`. Its build script
      // expects these to be passed via the `LLVM_LINKER_FLAGS` env variable, separated by
-@@ -1481,7 +1489,11 @@ fn rustc_llvm_env(builder: &Builder<'_>, cargo: &mut Cargo, target: TargetSelect
+@@ -1491,7 +1499,11 @@ fn rustc_llvm_env(builder: &Builder<'_>, cargo: &mut Cargo, target: TargetSelect
          && !target.contains("solaris")
      {
          let libstdcxx_name =
@@ -141,10 +141,10 @@ index b1157ef..6ac1ded 100644
              builder,
              &builder.cxx(target).unwrap(),
 diff --git a/src/bootstrap/src/core/build_steps/llvm.rs b/src/bootstrap/src/core/build_steps/llvm.rs
-index 7f0aa2a..2de6158 100644
+index 0897fcd..ae889ff 100644
 --- a/src/bootstrap/src/core/build_steps/llvm.rs
 +++ b/src/bootstrap/src/core/build_steps/llvm.rs
-@@ -699,7 +699,31 @@ impl CommandLineStep for Llvm {
+@@ -712,7 +712,31 @@ impl CommandLineStep for Llvm {
              cfg.define("LLVM_VERSION_SUFFIX", suffix);
          }
  
@@ -177,7 +177,7 @@ index 7f0aa2a..2de6158 100644
          configure_llvm(builder, target, &mut cfg);
  
          for (key, val) in &builder.config.llvm_build_config {
-@@ -1105,6 +1129,7 @@ fn configure_cmake(
+@@ -1119,6 +1143,7 @@ fn configure_cmake(
          && !target.is_msvc()
          && !target.contains("netbsd")
          && !target.contains("solaris")

@@ -65,10 +65,13 @@ done
 : "${WASM_INITIAL_MEMORY:?recipe.yaml wasm.initial-memory}"
 "$WASI_SDK_PATH/bin/wasm32-wasip1-threads-clang" -O2 -pthread "--sysroot=$WASI_SYSROOT" \
   -c "$ROOT/scripts/wasm-refresh-malloc.c" -o "$PKG_WORK/wasm-refresh-malloc.o"
+"$WASI_SDK_PATH/bin/wasm32-wasip1-threads-clang" -O2 -pthread -Wall -Werror "--sysroot=$WASI_SYSROOT" \
+  -c "$ROOT/scripts/wasi-futex-wait.c" -o "$PKG_WORK/wasi-futex-wait.o"
 python3 "$HOMESCOOP_PKG/make-stable-config.py" --wasi-sdk "$WASI_SDK_PATH" \
   --llvm-config "$LLVM_CONFIG" --build "$BUILD_TRIPLE" --output config.wasi.toml \
   --library-path="$LIBC" \
   --link-arg="$PKG_WORK/wasm-refresh-malloc.o" \
+  --link-arg="$PKG_WORK/wasi-futex-wait.o" \
   --link-arg="-Wl,--wrap=malloc,--wrap=calloc,--wrap=realloc,--wrap=aligned_alloc,--wrap=posix_memalign,--wrap=memalign" \
   --link-arg="-Wl,--initial-memory=$WASM_INITIAL_MEMORY"
 unset RUSTFLAGS CARGO_TARGET_WASM32_WASIP1_RUSTFLAGS CARGO_TARGET_WASM32_WASIP1_THREADS_RUSTFLAGS || true
@@ -109,6 +112,7 @@ homescoop_notice "wasi-libc and libc++/libc++abi from wasi-sdk 34 (rustc.wasm's 
   "$WASI_LIBC/libc-top-half/musl/COPYRIGHT" b870108ec5e7790e9f9919064f1b9421d62d5f9b0e6c230c6adf7ea2da62e97b \
   "$WASI_LIBC/libc-bottom-half/cloudlibc/LICENSE" c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0
 homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0; in rustc.wasm and in the libc that compiled programs link)" "$HOMESCOOP_ROOT/LICENSE" -
+homescoop_notice "homescoop: sleeping through the kernel (scripts/wasi-futex-wait.c, Apache-2.0; in rustc.wasm)" "$HOMESCOOP_ROOT/LICENSE" -
 if find "$DEST" -type l | grep -q .; then
   echo "homescoop: symlinks in the package" >&2
   exit 1
