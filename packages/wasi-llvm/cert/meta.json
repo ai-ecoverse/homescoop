@@ -1,6 +1,6 @@
 {
   "harness": "host-node",
-  "host": "node packages/wasi-llvm/cert/check.mjs --tarball <package.tgz>: unpacks the package, checks llvm-config and the library set, then compiles cert/smoke/smoke.cpp against it with the recipe's wasi-sdk 34.0 (toolchain.wasi-sdk, through scripts/install-wasi-sdk.sh) and runs it under node:wasi. A build input has no commands of its own.",
+  "host": "node packages/wasi-llvm/cert/check.mjs --tarball <package.tgz>: unpacks the package, checks llvm-config and the library set, then compiles cert/smoke/smoke.cpp against it with the recipe's wasi-sdk 35.0 (toolchain.wasi-sdk, through scripts/install-wasi-sdk.sh) and runs it under node:wasi. A build input has no commands of its own.",
   "checklist": [
     "package.json: @ai-ecoverse/wasi-llvm, version <recipe>-N, no install scripts, no slicc.commands; no symlinks or hard links; no build-machine path in llvm-config, lib/cmake or the headers",
     "llvm-config (python3): --version 22.1.8, --targets-built WebAssembly, --shared-mode static, --host-target wasm32-unknown-wasip1, --prefix follows the unpacked package, and every library --libs --link-static names for core/support/webassembly/target/mc/passes/option/lto is in lib/",
