@@ -5,10 +5,20 @@ all = { stdin: $stdin, stdout: $stdout, stderr: $stderr, dup: $stdout.dup, for_f
 all.each { |name, io| puts "#{name}=#{io.ttyname.inspect}." }
 puts "tty=#{IO.popen("tty", in: :in, &:read).chomp}."
 `;
+const SINCE = [1, 229, 5];
 const TERMINAL = ['stdin', 'stdout', 'stderr', 'dup', 'for_fd', 'opened'];
 
-export default async function ({ run, pty, assert }) {
+export default async function ({ run, pty, assert, kernel }) {
+  const version = String(kernel?.version ?? '').split('.').map((part) => parseInt(part, 10));
+  assert.ok(version.length === 3 && version.every(Number.isInteger), `the kernel's version: ${kernel?.version}`);
+  const at = version.findIndex((part, i) => part !== SINCE[i]);
   const r = await pty(['ruby', '-rio/console', '-e', SCRIPT], { cwd: '/tmp' });
+  if (at >= 0 && version[at] < SINCE[at]) {
+    assert.match(r.out, /in 'IO#ttyname': .*ttyname_r\(0\)/, `ttyname on slicc-kernel ${kernel.version}: ${JSON.stringify(r.out)}`);
+    assert.equal(r.status, 1, r.out);
+    console.log(`ttyname: slicc-kernel ${kernel.version} doesn't know the terminal's name, so Ruby raises an error`);
+    return;
+  }
   const got = Object.fromEntries([...r.out.matchAll(/^(\w+)=(.*)\.\r?$/gm)].map(([, name, value]) => [name, value]));
   const tty = got.tty;
   assert.match(String(tty), /^\/dev\/tty\d+$/, `tty: ${JSON.stringify(r.out)}`);
