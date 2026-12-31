@@ -38,6 +38,7 @@ export const NOT_TRACKED = {
   'slicc-box64/*': 'Debian 13\'s builds, which move with Debian\'s archive',
   'unkernel-pam-slicc': 'our own module; only Linux-PAM\'s headers are used',
   'wasi-cargo': 'moves with wasi-rustc: cargo from the same Rust source',
+  'wasi-blood/toolchain.blood': 'moves with version: build.sh refuses another one',
   'wasi-cargo/libgit2_sys': 'newer than in Rust\'s lock file; goes when Rust has it too',
   'wasi-cargo/libz_sys': 'newer than in Rust\'s lock file; goes when Rust has it too',
   'wasi-cargo/serde_json': 'newer than in Rust\'s lock file; goes when Rust has it too',

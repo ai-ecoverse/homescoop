@@ -1,0 +1,52 @@
+{
+  "name": "@ai-ecoverse/wasi-blood",
+  "version": "0.0.28-1",
+  "description": "The Blood language's compiler, to check, test, build and run Blood programs in SLICC.",
+  "license": "MIT",
+  "engines": {
+    "slicc-kernel": ">=1.232.1"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ai-ecoverse/homescoop.git",
+    "directory": "packages/wasi-blood/package"
+  },
+  "homepage": "https://github.com/ai-ecoverse/homescoop/tree/main/packages/wasi-blood",
+  "keywords": [
+    "wasm",
+    "wasi",
+    "slicc",
+    "homescoop",
+    "compiler",
+    "blood"
+  ],
+  "files": [
+    "README.md",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.md",
+    "bin"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "homescoop": {
+    "recipe": "wasi-blood",
+    "upstream": "0.0.28"
+  },
+  "dependencies": {
+    "@ai-ecoverse/wasm-clang": "24.0.0-29"
+  },
+  "slicc": {
+    "abi": "wasi",
+    "env": {
+      "BLOOD_WASI_SELF": "${package}/bin/blood.wasm",
+      "BLOOD_NATIVE_TARGET": "wasm32-wasip1"
+    },
+    "commands": {
+      "blood": {
+        "wasm": "bin/blood.wasm",
+        "preopenRoot": true
+      }
+    }
+  }
+}
