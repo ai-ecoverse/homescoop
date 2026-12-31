@@ -28,8 +28,8 @@ sources:
     sha256: "c3408626159420e3096ff78825648787eb92e3e1250ecbae1ea096cfeb1fd782"
 toolchain:
   rust: "1.101.0"
-  wasi-sdk: "34.0"
-  wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
+  wasi-sdk: "35.0"
+  wasi_sdk_sha256_linux_x64: "92848e3c1e3ba924d88489232ab916af7e7ff143ae9dd5f0e437ee0ba4e88d72"
 inputs:
   - scripts/rust-wasm-refresh-alloc.rs
   - scripts/wasi-libc-paths.c
@@ -58,7 +58,7 @@ about:
     wasm32-wasip1-threads with stage0's cargo: patches/cargo.patch, the
     wasix-command bridge crate, and git2/home/filetime/tar/jobserver/memmap2 from
     vendor/ with their patches/ (cargo.patch's [patch.crates-io]). wasi-sdk
-    34.0 is pinned here (toolchain, passed to scripts/install-wasi-sdk.sh). bin/cargo is the driver
+    35.0 is pinned here (toolchain, passed to scripts/install-wasi-sdk.sh). bin/cargo is the driver
     that runs the installed wasi-rustc.
     0.99.0-7: /name and name are different files (slicc-kernel#2704).
     cargo.wasm links a wasi-libc with homescoop's path lookup
@@ -88,3 +88,4 @@ about:
     (homescoop#3427). cargo.patch links wasi-rustc's slicc-process.o into
     them, names wasm-clang's cc and c++ to build scripts if the user names no
     compiler, and shows what a failed build script printed.
+    0.102.0-3: cargo.wasm is built with wasi-sdk 35 (homescoop#3283).

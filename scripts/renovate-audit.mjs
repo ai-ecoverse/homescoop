@@ -98,6 +98,7 @@ export const NOT_TRACKED = {
   'wasi-cargo/toolchain.rust': 'moves with wasi-rustc',
   'wasi-pnpm/toolchain.rust': 'the version pnpm\'s own wasm build requires',
   'wasi-pnpm/toolchain.wasi_sdk': 'the version pnpm\'s own wasm build requires',
+  'wasi-rustc/toolchain.program_wasi_sdk': 'the version Rust\'s own release builds this libc with; build.sh checks it',
   'wasi-tsrs/toolchain.rust': 'the version tsrs\'s rust-toolchain.toml names',
   'wasix-websocat/toolchain.rust': 'moves with toolchain.wasix_rust, which names it',
 };
