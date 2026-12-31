@@ -39,7 +39,7 @@ export const NOT_TRACKED = {
   'unkernel-pam-slicc': 'our own module; only Linux-PAM\'s headers are used',
   'wasi-cargo': 'moves with wasi-rustc: cargo from the same Rust source',
   'wasi-blood/toolchain.blood': 'moves with version: build.sh refuses another one',
-  'wasi-blood/toolchain.slicc-kernel': 'only compiles the standard library during the build; moves when that needs a newer kernel',
+  'wasi-blood/build.sh': 'only compiles the standard library during the build; moves when that needs a newer kernel',
   'wasi-cargo/libgit2_sys': 'newer than in Rust\'s lock file; goes when Rust has it too',
   'wasi-cargo/libz_sys': 'newer than in Rust\'s lock file; goes when Rust has it too',
   'wasi-cargo/serde_json': 'newer than in Rust\'s lock file; goes when Rust has it too',
