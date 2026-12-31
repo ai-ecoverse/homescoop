@@ -1,19 +1,19 @@
 name: wasi-rustc-names
 builder: host
 reproducible: true
-version: "1.100.1"
+version: "1.101.0"
 npm: "@ai-ecoverse/wasi-rustc-names"
 summary: "Function names (the wasm name section) of @ai-ecoverse/wasi-rustc's rustc.wasm, for SLICC_WASM_BACKTRACE"
 source:
   url: "https://static.rust-lang.org/dist/rustc-{{version}}-src.tar.xz"
-  sha256: "0478d9d8c0e462dfc51bc277c77dab80de8f93d83a39ad8f258bf92e6678a5ad"
+  sha256: "cbf1722005834f9a35d2154c8030a20a948da03c5299d6aa33dbca82ea43a04a"
 sources:
   wasi_llvm:
     url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-22.1.8-1.tgz"
     sha256: "39cde662d87804f86a60c29065b7a4b566861e760427e11786daf73bc52b8518"
   wasi_rustc:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-rustc/-/wasi-rustc-1.100.1-1.tgz"
-    sha256: "230b3e341384dcadc7762f37696e933d2e463766ce7d764fab69d8c7c8494ec3"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-rustc/-/wasi-rustc-1.101.0-2.tgz"
+    sha256: "b24f7ed1ca598a05d564b037e8a3768661fb6fe2f14cafbce520812d09745903"
 dependencies:
   build: []
   host: []
