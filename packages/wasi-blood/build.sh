@@ -9,10 +9,13 @@ homescoop_load_recipe wasi-blood
 
 field() { node "$HOMESCOOP_ROOT/scripts/read-recipe.mjs" wasi-blood --field "$1"; }
 case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64) host=linux_x64 release=linux-x86_64 ;;
-  Darwin-arm64) host=macos_arm64 release=macos-arm64 ;;
+  Linux-x86_64) host=linux_x64 ;;
+  Darwin-arm64) host=macos_arm64 ;;
   *) echo "wasi-blood: no Blood release or wasi-sdk pin for $(uname -sm)" >&2; exit 1 ;;
 esac
+homescoop_load_recipe wasi-blood --source "blood_$host"
+seed_url="BLOOD_$(tr '[:lower:]' '[:upper:]' <<<"$host")_SRC_URL"
+seed_sha="${seed_url%URL}SHA"
 TARGET=wasm32-wasip1
 MY="$HOMESCOOP_PKG/src"
 DEST="$HOMESCOOP_PKG/package"
@@ -28,11 +31,6 @@ WASM_LD="$WASI_SDK_PATH/bin/wasm-ld"
 BUILTINS="$("$CLANG" "--target=$TARGET" -print-libgcc-file-name)"
 test -f "$BUILTINS"
 
-BLOOD_VERSION="$(field toolchain.blood)"
-[[ "$BLOOD_VERSION" == "$VERSION" ]] || {
-  echo "wasi-blood: toolchain.blood is $BLOOD_VERSION, not $VERSION; take it and its sha256s from the release's SHA256SUMS.txt" >&2
-  exit 1
-}
 B="$WORK/wasi-blood-$VERSION"
 rm -rf "${B:?}" "${DEST:?}/bin"
 mkdir -p "$B"/{seed,kernel,src,std,home/cache,rt,obj} "$DEST/bin"
@@ -42,8 +40,7 @@ unpack() { # <url> <sha256> <file> <dir> [<leading directories to drop>]
 }
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$WORK/blood-src-$VERSION.tar.gz"
 tar -xzf "$WORK/blood-src-$VERSION.tar.gz" -C "$B/src" --strip-components=1
-unpack "https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/blood-$BLOOD_VERSION-$release.tar.gz" \
-  "$(field "toolchain.blood_sha256_$host")" "blood-$BLOOD_VERSION-$release.tar.gz" "$B/seed"
+unpack "${!seed_url}" "${!seed_sha}" "blood-$VERSION-$host.tar.gz" "$B/seed"
 # The kernel in which blood.wasm compiles its standard library.
 KERNEL=1.232.1
 unpack "https://registry.npmjs.org/@ai-ecoverse/slicc-kernel/-/slicc-kernel-$KERNEL.tgz" \
