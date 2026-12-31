@@ -133,3 +133,8 @@ Rust 1.98.1 builds its self-contained wasm32-wasip1 libc with
 the same at both tags, so only the heading and the URLs were wrong.
 `scripts/check-rust-wasi-sdk.mjs` now checks the table against that
 Dockerfile on every build.
+
+## 16.0.0-4: Rust 1.101.0 and serde_json 1.0.157 (2026-12-30)
+
+- **The change:** built with Rust 1.101.0. `patches/lock-serde_json.patch` raises serde_json from 1.0.154, the version in the .crate's Cargo.lock.
+- **Negative:** 16.0.0-3 fails `cert/notices.mjs` at the version of serde_json. Its other specs pass with both versions.
