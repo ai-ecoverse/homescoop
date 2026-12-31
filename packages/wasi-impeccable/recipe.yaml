@@ -51,7 +51,7 @@ about:
     wasm32-wasip1, against the same compiled-in keys; avoid process::id / thread spawn
     panics; print clear "not available in this build yet" for
     URL/--cdp/capture/serve-question; Svelte live sessions (node) refuse.
-    --version prints the crate / engine VERSION (0.1.x). wasm-opt -Oz.
+    wasm-opt -Oz.
     Command impeccable → bin/impeccable.wasm (abi=wasi).
     0.1.14-2 (homescoop#343) pins Rust 1.98.1 and ships
     THIRD-PARTY-NOTICES.md (homescoop_notice_rust): every crate the wasm
@@ -83,7 +83,7 @@ about:
     next to the dependencies the patch rewrites, which was the one rejected
     hunk; the wasm-side dependency change itself is unchanged, and the skill
     download's new connect and idle timeouts already exist in wasix-ureq.
-    cert/checklist.mjs reads the expected --version from this recipe.
+    cert/checklist.mjs reads the engine's expected version from this recipe.
     0.1.21-1: 0001 rebased onto engine-v0.1.21. The verb router moved from
     the cli's main.rs into its library (router.rs, run with an
     InstalledPack), so lib.rs gates only its native browser adapters and
@@ -570,3 +570,9 @@ about:
     upstream's Cargo.lock, and added-crates.txt pins them too, so the build
     fails if they move. The new std::process::id() calls are in tests, native
     code or loop install, which runs only on macOS.
+    0.1.56-1: 0001 rebased from engine-v0.1.55 onto engine-v0.1.56 by a
+    three-way merge with one rejected hunk: --version is upstream's own line
+    now, "impeccable (engine 0.1.x)", with the installed skill's version if
+    there is one. account's exit_for (next_step.rs) is native. Most of the
+    release is account work, which this build leaves out. New and working:
+    install and update write Codex's subagent roles (cert/codex-roles.mjs).

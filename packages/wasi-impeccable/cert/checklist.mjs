@@ -14,7 +14,7 @@ export default async function (ctx) {
 
   const ver = await run(['impeccable', '--version'], { cwd: '/home' });
   assert.equal(ver.status, 0, `--version stderr=${ver.stderr}`);
-  assert.equal(ver.stdout.trim(), VERSION, `version=${JSON.stringify(ver.stdout)}`);
+  assert.equal(ver.stdout, `impeccable (engine ${VERSION})\n`, 'no skill installed: the engine alone');
 
   const dirty = `<!doctype html>
 <html><head><style>
