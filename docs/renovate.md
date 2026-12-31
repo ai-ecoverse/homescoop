@@ -434,7 +434,7 @@ Patches live beside the recipe as `packages/<name>/*.patch` (applied by
 | wasi-fastly | `fastly/cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-newrelic | `newrelic/newrelic-cli` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins |
 | wasi-pnpm | `pnpm/pnpm` | github-releases, tags `v12.Y.Z` (pnpm 11 and 13 release from the same repository); the source is the tag's commit archive (`tag: v{{version}}`), which the refresh re-pins; no automerge: the patches need a rebase, and `wasi-pnpm-cargo-test.yml` and the cert need a reader |
-| wasi-blood | `anomalyco/blood` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the bump alone fails the build, on purpose: a person moves `toolchain.blood` and its two sha256s with it, and fixes `src/port.mjs` where upstream's code no longer fits |
+| wasi-blood | `anomalyco/blood` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`); the native compiler that builds it is `sources.blood_*` of the same `{{version}}`, so the refresh moves its two sha256s too. The build fails when upstream's code no longer fits a rule in `src/port.mjs`: a person fixes the rule |
 | wasi-ftlc | `rysana-os/ftlc` | github-releases, tags `X.Y.Z` |
 | wasi-quickjs | `quickjs-ng/quickjs` | github-releases, tags `vX.Y.Z` (`extractVersion=^v(?<version>.*)$`) |
 | wasi-llvm | `llvm/llvm-project` | github-releases, tags `llvmorg-X.Y.Z`, 22.x only until wasi-zig moves |
