@@ -35,6 +35,15 @@ emcc -O2 -Wall -Wextra -Werror "$HERE/nameinfo-test.c" \
 mv "$OUT/nameinfo-test.js" "$OUT/nameinfo-test"
 echo "== built $OUT/nameinfo-test"
 
+SLICC_ABSTRACT="$WORK/abstract/libslicc-net.a"
+HOMESCOOP_ABSTRACT_SOCKETS=1 homescoop_slicc_archive "$SLICC_ABSTRACT" net
+# shellcheck disable=SC2046
+emcc -O2 -Wall -Wextra -Werror "$HERE/abstract-test.c" \
+  $(homescoop_slicc_link_archive "$SLICC_ABSTRACT") $(homescoop_em_cli_ldflags) \
+  -o "$OUT/abstract-test.js"
+mv "$OUT/abstract-test.js" "$OUT/abstract-test"
+echo "== built $OUT/abstract-test"
+
 SLICC_CLI="$WORK/libslicc-cli.a"
 homescoop_slicc_archive "$SLICC_CLI" cli
 # shellcheck disable=SC2046

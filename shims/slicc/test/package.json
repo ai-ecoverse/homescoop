@@ -12,6 +12,7 @@
     "slicc-kernel-k1": "npm:@ai-ecoverse/slicc-kernel@1.47.1",
     "slicc-kernel-current": "npm:@ai-ecoverse/slicc-kernel@1.69.0",
     "slicc-kernel-selfkill": "npm:@ai-ecoverse/slicc-kernel@1.73.2",
-    "slicc-kernel-hosts": "npm:@ai-ecoverse/slicc-kernel@1.137.0"
+    "slicc-kernel-hosts": "npm:@ai-ecoverse/slicc-kernel@1.137.0",
+    "slicc-kernel-abstract": "npm:@ai-ecoverse/slicc-kernel@1.227.7"
   }
 }
