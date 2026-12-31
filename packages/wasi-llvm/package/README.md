@@ -16,7 +16,7 @@ take an attested LLVM.
   its prefix from its own location.
 
 Built from the upstream `llvm-project-22.1.8.src.tar.xz` (sha256-pinned) with
-two documented patches (`patches/` in the recipe), using wasi-sdk 34.0 (the
+two documented patches (`patches/` in the recipe), using wasi-sdk 35.0 (the
 recipe's `toolchain.wasi-sdk`). Link it with the same wasi-sdk, so libc++ and
 wasi-libc agree:
 
