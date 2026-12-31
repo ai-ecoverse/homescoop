@@ -1,5 +1,12 @@
 # Negative proof (wasi-quickjs)
 
+## 0.19.0-3: built with wasi-sdk 35 (homescoop#3283, 2026-12-31)
+
+A toolchain change only: the same source, patches and path lookup. `qjs.wasm`
+is 4 KB larger and imports one more WASI function, `fd_filestat_get`; its
+exports are the same. 0.19.0-2 fails `cert/notices.mjs`, which reads the
+wasi-sdk's version from the licence file, and passes every other spec.
+
 ## 0.19.0-2: recursion through C (0006), 2026-12-24
 
 The published 0.19.0-1 fails `reentry.mjs` in the browser (`negatives` in
