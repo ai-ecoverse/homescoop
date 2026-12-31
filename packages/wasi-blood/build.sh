@@ -44,7 +44,7 @@ homescoop_fetch "$SRC_URL" "$SRC_SHA" "$WORK/blood-src-$VERSION.tar.gz"
 tar -xzf "$WORK/blood-src-$VERSION.tar.gz" -C "$B/src" --strip-components=1
 unpack "https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/blood-$BLOOD_VERSION-$release.tar.gz" \
   "$(field "toolchain.blood_sha256_$host")" "blood-$BLOOD_VERSION-$release.tar.gz" "$B/seed"
-# The kernel in which blood.wasm compiles its standard library (scripts/cert-review/known-inputs.txt).
+# The kernel in which blood.wasm compiles its standard library.
 KERNEL=1.232.1
 unpack "https://registry.npmjs.org/@ai-ecoverse/slicc-kernel/-/slicc-kernel-$KERNEL.tgz" \
   e3f149aa58002a69a609bc7feb03290fbad9e0558121576ff9968a0a93e93334 "slicc-kernel-$KERNEL.tgz" "$B/kernel" 1
