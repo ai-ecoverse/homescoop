@@ -68,6 +68,14 @@ test('wasi-libc-paths.sh takes posix.c from the source archive when the first ho
   assert.equal(r.posix.match(/errno = ENOENT/g).length, 1);
 });
 
+test("wasi-libc-paths.sh knows wasi-sdk 35's posix.c, and an SDK's own report-error.h comes before ours", (t) => {
+  const r = patch(t, { libc: 'wasi-sdk-35' });
+  assert.equal(r.status, 0, r.out);
+  assert.equal(r.urls, 'https://raw.githubusercontent.com/WebAssembly/wasi-libc/wasi-sdk-35/libc-bottom-half/sources/posix.c\n');
+  assert.match(r.clang, /^(?=.* -idirafter \S+\/include )(?=.*posix\.c ).*$/m);
+  assert.doesNotMatch(r.clang, / -I/);
+});
+
 test('wasi-libc-paths.sh --for-programs builds the variant that follows upstream on other hosts, and nothing else does', (t) => {
   const variant = /^(?=.* -DWASI_LIBC_PATHS_FOR_PROGRAMS )(?=.*wasi-libc-paths\.c ).*$/m;
   const programs = patch(t, { flags: ['--for-programs'] });
