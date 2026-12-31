@@ -116,3 +116,9 @@ The `cert` job runs both on older releases (`negatives` in `meta.json`):
 
 - `zlib.mjs` fails on 8.24.0-1 in 1 of 4 rows: `curl --version` ends in `zlib/1.3.1`. The rows with compressed bodies pass there too.
 - `symlinks.mjs` fails on 8.22.0-2 in 3 of 6 rows: a file behind 40 symbolic links gives `curl: (37) Could not open file`. 8.24.0-1 passes it, so this row is coverage for the patch in the build's Emscripten tree.
+
+## 8.24.0-3: abstract Unix sockets (homescoop#3374; 2026-12-31)
+
+`abstract.mjs` fails on 8.24.0-2 in 7 of 10 rows (`negatives` in `meta.json`): `curl --abstract-unix-socket svc` looks for a file `@svc` and ends with 7. The rows with a path, with a name nobody listens on and with part of a name pass there too.
+
+Abstract sockets need slicc-kernel 1.227.0, so the cert kernel is 1.228.2 now. The older negatives stay on 1.102.6, and `test/tls.mjs` runs there too.
