@@ -40,7 +40,8 @@ unpack() { # <url> <sha256> <file> <dir> [<leading directories to drop>]
   homescoop_fetch "$1" "$2" "$WORK/$3"
   tar -xzf "$WORK/$3" -C "$4" "--strip-components=${5:-0}"
 }
-unpack "$SRC_URL" "$SRC_SHA" "blood-src-$VERSION.tar.gz" "$B/src" 1
+homescoop_fetch "$SRC_URL" "$SRC_SHA" "$WORK/blood-src-$VERSION.tar.gz"
+tar -xzf "$WORK/blood-src-$VERSION.tar.gz" -C "$B/src" --strip-components=1
 unpack "https://github.com/anomalyco/blood/releases/download/v$BLOOD_VERSION/blood-$BLOOD_VERSION-$release.tar.gz" \
   "$(field "toolchain.blood_sha256_$host")" "blood-$BLOOD_VERSION-$release.tar.gz" "$B/seed"
 KERNEL="$(field toolchain.slicc-kernel)"
