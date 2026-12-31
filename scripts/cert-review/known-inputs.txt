@@ -19,4 +19,4 @@
 @ai-ecoverse/wasm-libiconv@1.18.0-1 #864 a laptop publish with no provenance
 @ai-ecoverse/wasm-libheif@1.23.6-1 #864 a laptop publish with no provenance
 @ai-ecoverse/wasm-xz@5.8.1-1 #864 a laptop publish with no provenance
-@ai-ecoverse/slicc-kernel@1.232.1 #3435 built in ai-ecoverse/slicc-kernel, so no homescoop recipe to trace; wasi-blood's build runs its own blood.wasm in it and ships none of it
+@ai-ecoverse/slicc-kernel@1.232.1 #864 built in ai-ecoverse/slicc-kernel, so no homescoop recipe to trace; wasi-blood's build runs its own blood.wasm in it and ships none of it
