@@ -94,6 +94,8 @@ bash "$ROOT/scripts/wasi-libc-paths.sh" "$WASI_SDK_PATH" wasm32-wasip1 \
 node --no-warnings "$ROOT/scripts/wasi-libc-paths-check.mjs" "$WASI_SDK_PATH" "$PROGRAM_LIBC" \
   "$PKG_WORK/wasi-rustc-program-libc" "wasi-sdk-${HOMESCOOP_WASI_SDK_VERSION%%.*}"
 cp "$PKG_WORK/wasi-rustc-program-libc/libc.a" "$PROGRAM_LIBC"
+"$WASI_SDK_PATH/bin/clang" --target=wasm32-wasip1 "--sysroot=$WASI_SYSROOT" -O2 -Wall -Wextra -Werror \
+  -c "$HOMESCOOP_PKG/slicc-process.c" -o "$(dirname "$PROGRAM_LIBC")/slicc-process.o"
 python3 "$ROOT/scripts/split-name-section.py" "$rustc_wasm" "$DEST/bin/rustc.wasm" "$PKG_WORK/rustc.wasm.names" --strip-debug
 cp "$HOMESCOOP_PKG/rustc-driver.sh" "$DEST/bin/rustc"
 chmod 755 "$DEST/bin/rustc" "$DEST/bin/rustc.wasm"
@@ -113,6 +115,7 @@ homescoop_notice "wasi-libc and libc++/libc++abi from wasi-sdk 34 (rustc.wasm's 
   "$WASI_LIBC/libc-bottom-half/cloudlibc/LICENSE" c8b789cf5a746611e6300a0cc7750dbf92b61912a709d04e639245f7290656d0
 homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0; in rustc.wasm and in the libc that compiled programs link)" "$HOMESCOOP_ROOT/LICENSE" -
 homescoop_notice "homescoop: sleeping through the kernel (scripts/wasi-futex-wait.c, Apache-2.0; in rustc.wasm)" "$HOMESCOOP_ROOT/LICENSE" -
+homescoop_notice "homescoop: starting programs from build scripts (packages/wasi-rustc/slicc-process.c, Apache-2.0; in slicc-process.o)" "$HOMESCOOP_ROOT/LICENSE" -
 if find "$DEST" -type l | grep -q .; then
   echo "homescoop: symlinks in the package" >&2
   exit 1

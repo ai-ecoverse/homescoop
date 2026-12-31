@@ -1,0 +1,660 @@
+diff --git a/library/std/src/sys/fs/unix.rs b/library/std/src/sys/fs/unix.rs
+--- a/library/std/src/sys/fs/unix.rs
++++ b/library/std/src/sys/fs/unix.rs
+@@ -1262,6 +1262,8 @@
+ 
+         let mut stat: stat64 = unsafe { mem::zeroed() };
+         cvt(unsafe { fstat64(fd, &mut stat) })?;
++        #[cfg(all(target_os = "wasi", target_env = "p1"))]
++        crate::sys::process::wasi_host::add_fd_mode(fd, &mut stat.st_mode);
+         Ok(FileAttr::from_stat64(stat))
+     }
+ 
+@@ -2129,6 +2131,8 @@
+ 
+     let mut stat: stat64 = unsafe { mem::zeroed() };
+     cvt(unsafe { stat64(p.as_ptr(), &mut stat) })?;
++    #[cfg(all(target_os = "wasi", target_env = "p1"))]
++    crate::sys::process::wasi_host::add_path_mode(p, true, &mut stat.st_mode);
+     Ok(FileAttr::from_stat64(stat))
+ }
+ 
+@@ -2146,6 +2150,8 @@
+ 
+     let mut stat: stat64 = unsafe { mem::zeroed() };
+     cvt(unsafe { lstat64(p.as_ptr(), &mut stat) })?;
++    #[cfg(all(target_os = "wasi", target_env = "p1"))]
++    crate::sys::process::wasi_host::add_path_mode(p, false, &mut stat.st_mode);
+     Ok(FileAttr::from_stat64(stat))
+ }
+ 
+diff --git a/library/std/src/sys/pipe/mod.rs b/library/std/src/sys/pipe/mod.rs
+--- a/library/std/src/sys/pipe/mod.rs
++++ b/library/std/src/sys/pipe/mod.rs
+@@ -13,6 +13,10 @@
+         mod motor;
+         pub use motor::{Pipe, pipe};
+     }
++    all(target_os = "wasi", target_env = "p1") => {
++        mod wasi;
++        pub use wasi::{Pipe, pipe};
++    }
+     _ => {
+         mod unsupported;
+         pub use unsupported::{Pipe, pipe};
+diff --git a/library/std/src/sys/pipe/wasi.rs b/library/std/src/sys/pipe/wasi.rs
+new file mode 100644
+--- /dev/null
++++ b/library/std/src/sys/pipe/wasi.rs
+@@ -0,0 +1,12 @@
++use crate::io;
++use crate::os::fd::FromRawFd;
++use crate::sys::fd::FileDesc;
++use crate::sys::process::wasi_host;
++
++pub type Pipe = FileDesc;
++
++pub fn pipe() -> io::Result<(Pipe, Pipe)> {
++    let mut fds = [0u32; 2];
++    wasi_host::check(unsafe { wasi_host::__slicc_fd_pipe(&mut fds[0], &mut fds[1]) })?;
++    unsafe { Ok((Pipe::from_raw_fd(fds[0] as i32), Pipe::from_raw_fd(fds[1] as i32))) }
++}
+diff --git a/library/std/src/sys/process/mod.rs b/library/std/src/sys/process/mod.rs
+--- a/library/std/src/sys/process/mod.rs
++++ b/library/std/src/sys/process/mod.rs
+@@ -14,6 +14,11 @@
+     target_os = "motor" => {
+         mod motor;
+         use motor as imp;
++    }
++    all(target_os = "wasi", target_env = "p1") => {
++        mod wasi;
++        pub mod wasi_host;
++        use wasi as imp;
+     }
+     _ => {
+         mod unsupported;
+@@ -49,7 +54,8 @@
+             target_os = "l4re"
+         ))
+     ),
+-    target_os = "windows"
++    target_os = "windows",
++    all(target_os = "wasi", target_env = "p1")
+ ))]
+ pub fn output(cmd: &mut Command) -> crate::io::Result<(ExitStatus, Vec<u8>, Vec<u8>)> {
+     let (mut process, mut pipes) = cmd.spawn(Stdio::MakePipe, false)?;
+@@ -87,6 +93,7 @@
+             target_os = "l4re"
+         ))
+     ),
+-    target_os = "windows"
++    target_os = "windows",
++    all(target_os = "wasi", target_env = "p1")
+ )))]
+ pub use imp::output;
+diff --git a/library/std/src/sys/process/wasi.rs b/library/std/src/sys/process/wasi.rs
+new file mode 100644
+--- /dev/null
++++ b/library/std/src/sys/process/wasi.rs
+@@ -0,0 +1,483 @@
++use super::env::{CommandEnv, CommandEnvs, CommandResolvedEnvs};
++pub use crate::ffi::OsString as EnvKey;
++use super::wasi_host;
++use crate::ffi::{CString, OsStr, OsString};
++use crate::num::NonZero;
++use crate::os::fd::AsRawFd;
++use crate::os::wasi::ffi::OsStrExt;
++use crate::path::Path;
++use crate::process::StdioPipes;
++use crate::sys::fs::File;
++use crate::sys::pipe::pipe;
++use crate::{fmt, io};
++
++////////////////////////////////////////////////////////////////////////////////
++// Command
++////////////////////////////////////////////////////////////////////////////////
++
++pub struct Command {
++    program: OsString,
++    args: Vec<OsString>,
++    env: CommandEnv,
++
++    cwd: Option<OsString>,
++    stdin: Option<Stdio>,
++    stdout: Option<Stdio>,
++    stderr: Option<Stdio>,
++}
++
++#[derive(Debug)]
++pub enum Stdio {
++    Inherit,
++    Null,
++    MakePipe,
++    ParentStdout,
++    ParentStderr,
++    InheritFile(File),
++    InheritPipe(ChildPipe),
++}
++
++impl Command {
++    pub fn new(program: &OsStr) -> Command {
++        Command {
++            program: program.to_owned(),
++            args: vec![program.to_owned()],
++            env: Default::default(),
++            cwd: None,
++            stdin: None,
++            stdout: None,
++            stderr: None,
++        }
++    }
++
++    pub fn arg(&mut self, arg: &OsStr) {
++        self.args.push(arg.to_owned());
++    }
++
++    pub fn env_mut(&mut self) -> &mut CommandEnv {
++        &mut self.env
++    }
++
++    pub fn cwd(&mut self, dir: &OsStr) {
++        self.cwd = Some(dir.to_owned());
++    }
++
++    pub fn stdin(&mut self, stdin: Stdio) {
++        self.stdin = Some(stdin);
++    }
++
++    pub fn stdout(&mut self, stdout: Stdio) {
++        self.stdout = Some(stdout);
++    }
++
++    pub fn stderr(&mut self, stderr: Stdio) {
++        self.stderr = Some(stderr);
++    }
++
++    pub fn get_program(&self) -> &OsStr {
++        &self.program
++    }
++
++    pub fn get_args(&self) -> CommandArgs<'_> {
++        let mut iter = self.args.iter();
++        iter.next();
++        CommandArgs { iter }
++    }
++
++    pub fn get_envs(&self) -> CommandEnvs<'_> {
++        self.env.iter()
++    }
++
++    pub fn get_env_clear(&self) -> bool {
++        self.env.does_clear()
++    }
++
++    pub fn get_resolved_envs(&self) -> CommandResolvedEnvs {
++        CommandResolvedEnvs::new(self.env.capture())
++    }
++
++    pub fn get_current_dir(&self) -> Option<&Path> {
++        self.cwd.as_ref().map(|cs| Path::new(cs))
++    }
++
++    pub fn spawn(
++        &mut self,
++        default: Stdio,
++        needs_stdin: bool,
++    ) -> io::Result<(Process, StdioPipes)> {
++        let null = Stdio::Null;
++        let stdin = self.stdin.as_ref().unwrap_or(if needs_stdin { &default } else { &null });
++        let stdout = self.stdout.as_ref().unwrap_or(&default);
++        let stderr = self.stderr.as_ref().unwrap_or(&default);
++        let (child_in, ours_in) = stdin.to_child(true)?;
++        let (child_out, ours_out) = stdout.to_child(false)?;
++        let (child_err, ours_err) = stderr.to_child(false)?;
++
++        let env = self.env.capture();
++        let mut dir = crate::env::current_dir().ok();
++        if let Some(cwd) = &self.cwd {
++            dir = Some(dir.unwrap_or_default().join(cwd));
++        } else if dir.as_ref().map(|d| d.as_os_str()) == crate::env::var_os("PWD").as_deref() {
++            dir = None;
++        }
++        let mut ops = Vec::new();
++        if let Some(dir) = &dir {
++            ops.push(op(OP_CHDIR, 0, 0, dir.as_os_str().as_bytes()));
++        }
++        for (fd, child) in [(0, &child_in), (1, &child_out), (2, &child_err)] {
++            match child {
++                ChildStdio::Inherit => {}
++                ChildStdio::Null => ops.push(open_null(fd)),
++                ChildStdio::Fd(from) => ops.push(op(OP_DUP2, fd, *from as u32, b"")),
++                ChildStdio::Owned(from) => ops.push(op(OP_DUP2, fd, from.as_raw_fd() as u32, b"")),
++            }
++        }
++
++        let args = self.args.iter().map(|a| cstring(a.as_bytes())).collect::<io::Result<Vec<_>>>()?;
++        let argv: Vec<_> = args.iter().map(|a| a.as_ptr().cast::<u8>()).collect();
++        let mut vars = Vec::with_capacity(env.len());
++        for (key, value) in &env {
++            vars.push(cstring(&[key.as_bytes(), b"=", value.as_bytes()].concat())?);
++        }
++        let envp: Vec<_> = vars.iter().map(|v| v.as_ptr().cast::<u8>()).collect();
++        let program = self.program.as_bytes();
++        let path = match env.get(OsStr::new("PATH")) {
++            Some(path) if !program.contains(&b'/') => path.as_bytes(),
++            _ => b"",
++        };
++        let mut pid = 0;
++        wasi_host::check(unsafe {
++            wasi_host::__slicc_proc_spawn(
++                program.as_ptr(),
++                program.len(),
++                argv.as_ptr(),
++                argv.len(),
++                envp.as_ptr(),
++                envp.len(),
++                ops.as_ptr(),
++                ops.len(),
++                path.as_ptr(),
++                path.len(),
++                &mut pid,
++            )
++        })?;
++        Ok((
++            Process { pid, status: None },
++            StdioPipes { stdin: ours_in, stdout: ours_out, stderr: ours_err },
++        ))
++    }
++}
++
++enum ChildStdio {
++    Inherit,
++    Null,
++    Fd(i32),
++    Owned(ChildPipe),
++}
++
++impl Stdio {
++    fn to_child(&self, readable: bool) -> io::Result<(ChildStdio, Option<ChildPipe>)> {
++        Ok(match self {
++            Stdio::Inherit => (ChildStdio::Inherit, None),
++            Stdio::Null => (ChildStdio::Null, None),
++            Stdio::ParentStdout => (ChildStdio::Fd(1), None),
++            Stdio::ParentStderr => (ChildStdio::Fd(2), None),
++            Stdio::InheritFile(file) => (ChildStdio::Fd(file.as_raw_fd()), None),
++            Stdio::InheritPipe(pipe) => (ChildStdio::Fd(pipe.as_raw_fd()), None),
++            Stdio::MakePipe => {
++                let (reader, writer) = pipe()?;
++                let (theirs, ours) = if readable { (reader, writer) } else { (writer, reader) };
++                (ChildStdio::Owned(theirs), Some(ours))
++            }
++        })
++    }
++}
++
++const OP_DUP2: u8 = 1;
++const OP_OPEN: u8 = 2;
++const OP_CHDIR: u8 = 3;
++
++fn op(kind: u8, fd: u32, from: u32, path: &[u8]) -> [u8; 56] {
++    let mut op = [0; 56];
++    op[0] = kind;
++    op[4..8].copy_from_slice(&fd.to_le_bytes());
++    op[8..12].copy_from_slice(&from.to_le_bytes());
++    op[12..16].copy_from_slice(&(path.as_ptr().expose_provenance() as u32).to_le_bytes());
++    op[16..20].copy_from_slice(&(path.len() as u32).to_le_bytes());
++    op
++}
++
++fn open_null(fd: u32) -> [u8; 56] {
++    const RIGHTS_FD_READ: u64 = 1 << 1;
++    const RIGHTS_FD_WRITE: u64 = 1 << 6;
++    let mut op = op(OP_OPEN, fd, 0, b"/dev/null");
++    let rights = if fd == 0 { RIGHTS_FD_READ } else { RIGHTS_FD_WRITE };
++    op[32..40].copy_from_slice(&rights.to_le_bytes());
++    op
++}
++
++fn cstring(bytes: &[u8]) -> io::Result<CString> {
++    CString::new(bytes).map_err(|_| io::const_error!(io::ErrorKind::InvalidInput, "nul byte found in provided data"))
++}
++
++impl From<ChildPipe> for Stdio {
++    fn from(pipe: ChildPipe) -> Stdio {
++        Stdio::InheritPipe(pipe)
++    }
++}
++
++impl From<io::Stdout> for Stdio {
++    fn from(_: io::Stdout) -> Stdio {
++        Stdio::ParentStdout
++    }
++}
++
++impl From<io::Stderr> for Stdio {
++    fn from(_: io::Stderr) -> Stdio {
++        Stdio::ParentStderr
++    }
++}
++
++impl From<File> for Stdio {
++    fn from(file: File) -> Stdio {
++        Stdio::InheritFile(file)
++    }
++}
++
++impl fmt::Debug for Command {
++    // show all attributes
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        if f.alternate() {
++            let mut debug_command = f.debug_struct("Command");
++            debug_command.field("program", &self.program).field("args", &self.args);
++            if !self.env.is_unchanged() {
++                debug_command.field("env", &self.env);
++            }
++
++            if self.cwd.is_some() {
++                debug_command.field("cwd", &self.cwd);
++            }
++
++            if self.stdin.is_some() {
++                debug_command.field("stdin", &self.stdin);
++            }
++            if self.stdout.is_some() {
++                debug_command.field("stdout", &self.stdout);
++            }
++            if self.stderr.is_some() {
++                debug_command.field("stderr", &self.stderr);
++            }
++
++            debug_command.finish()
++        } else {
++            if let Some(ref cwd) = self.cwd {
++                write!(f, "cd {cwd:?} && ")?;
++            }
++            if self.env.does_clear() {
++                write!(f, "env -i ")?;
++                // Altered env vars will be printed next, that should exactly work as expected.
++            } else {
++                // Removed env vars need the command to be wrapped in `env`.
++                let mut any_removed = false;
++                for (key, value_opt) in self.get_envs() {
++                    if value_opt.is_none() {
++                        if !any_removed {
++                            write!(f, "env ")?;
++                            any_removed = true;
++                        }
++                        write!(f, "-u {} ", key.to_string_lossy())?;
++                    }
++                }
++            }
++            // Altered env vars can just be added in front of the program.
++            for (key, value_opt) in self.get_envs() {
++                if let Some(value) = value_opt {
++                    write!(f, "{}={value:?} ", key.to_string_lossy())?;
++                }
++            }
++            if self.program != self.args[0] {
++                write!(f, "[{:?}] ", self.program)?;
++            }
++            write!(f, "{:?}", self.args[0])?;
++
++            for arg in &self.args[1..] {
++                write!(f, " {:?}", arg)?;
++            }
++            Ok(())
++        }
++    }
++}
++
++#[derive(PartialEq, Eq, Clone, Copy, Debug, Default)]
++pub struct ExitStatus {
++    code: i32,
++    signal: u8,
++}
++
++impl ExitStatus {
++    pub fn exit_ok(&self) -> Result<(), ExitStatusError> {
++        if *self == ExitStatus::default() { Ok(()) } else { Err(ExitStatusError(*self)) }
++    }
++
++    pub fn code(&self) -> Option<i32> {
++        (self.signal == 0).then_some(self.code)
++    }
++}
++
++impl fmt::Display for ExitStatus {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        match self.signal {
++            0 => write!(f, "exit status: {}", self.code),
++            signal => write!(f, "signal: {signal}"),
++        }
++    }
++}
++
++#[derive(PartialEq, Eq, Clone, Copy, Debug)]
++pub struct ExitStatusError(ExitStatus);
++
++impl Into<ExitStatus> for ExitStatusError {
++    fn into(self) -> ExitStatus {
++        self.0
++    }
++}
++
++impl ExitStatusError {
++    pub fn code(self) -> Option<NonZero<i32>> {
++        self.0.code().and_then(NonZero::new)
++    }
++}
++
++#[derive(PartialEq, Eq, Clone, Copy, Debug)]
++pub struct ExitCode(u8);
++
++impl ExitCode {
++    pub const SUCCESS: ExitCode = ExitCode(0);
++    pub const FAILURE: ExitCode = ExitCode(1);
++
++    pub fn as_i32(&self) -> i32 {
++        self.0 as i32
++    }
++}
++
++impl From<u8> for ExitCode {
++    fn from(code: u8) -> Self {
++        Self(code)
++    }
++}
++
++pub struct Process {
++    pid: u32,
++    status: Option<ExitStatus>,
++}
++
++impl Process {
++    pub fn id(&self) -> u32 {
++        self.pid
++    }
++
++    pub fn kill(&mut self) -> io::Result<()> {
++        if self.status.is_some() {
++            return Ok(());
++        }
++        wasi_host::check(unsafe { wasi_host::__slicc_proc_kill(self.pid) })
++    }
++
++    pub fn wait(&mut self) -> io::Result<ExitStatus> {
++        loop {
++            if let Some(status) = self.join(true)? {
++                return Ok(status);
++            }
++        }
++    }
++
++    pub fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
++        self.join(false)
++    }
++
++    fn join(&mut self, block: bool) -> io::Result<Option<ExitStatus>> {
++        if self.status.is_none() {
++            let mut raw = [0; 6];
++            wasi_host::check(unsafe { wasi_host::__slicc_proc_join(self.pid, block, &mut raw) })?;
++            self.status = match raw[0] {
++                1 => Some(ExitStatus { code: u16::from_le_bytes([raw[2], raw[3]]).into(), signal: 0 }),
++                2 => Some(ExitStatus { code: 0, signal: raw[4] }),
++                _ => None,
++            };
++        }
++        Ok(self.status)
++    }
++}
++
++pub struct CommandArgs<'a> {
++    iter: crate::slice::Iter<'a, OsString>,
++}
++
++impl<'a> Iterator for CommandArgs<'a> {
++    type Item = &'a OsStr;
++    fn next(&mut self) -> Option<&'a OsStr> {
++        self.iter.next().map(|os| &**os)
++    }
++    fn size_hint(&self) -> (usize, Option<usize>) {
++        self.iter.size_hint()
++    }
++}
++
++impl<'a> ExactSizeIterator for CommandArgs<'a> {
++    fn len(&self) -> usize {
++        self.iter.len()
++    }
++    fn is_empty(&self) -> bool {
++        self.iter.is_empty()
++    }
++}
++
++impl<'a> fmt::Debug for CommandArgs<'a> {
++    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
++        f.debug_list().entries(self.iter.clone()).finish()
++    }
++}
++
++pub type ChildPipe = crate::sys::pipe::Pipe;
++
++pub fn read_output(
++    out: ChildPipe,
++    stdout: &mut Vec<u8>,
++    err: ChildPipe,
++    stderr: &mut Vec<u8>,
++) -> io::Result<()> {
++    let mut open = [Some((&out, stdout)), Some((&err, stderr))];
++    let mut buffer = [0; 8192];
++    while open.iter().any(Option::is_some) {
++        let mut fds = [libc::pollfd { fd: -1, events: libc::POLLIN, revents: 0 }; 2];
++        let mut count = 0;
++        for (pipe, _) in open.iter().flatten() {
++            fds[count].fd = pipe.as_raw_fd();
++            count += 1;
++        }
++        if unsafe { libc::poll(fds.as_mut_ptr(), count as libc::nfds_t, -1) } < 0 {
++            let error = io::Error::last_os_error();
++            if error.is_interrupted() {
++                continue;
++            }
++            return Err(error);
++        }
++        for slot in &mut open {
++            let Some((pipe, bytes)) = slot else { continue };
++            if !fds[..count].iter().any(|p| p.fd == pipe.as_raw_fd() && p.revents != 0) {
++                continue;
++            }
++            match pipe.read(&mut buffer) {
++                Ok(0) => *slot = None,
++                Ok(n) => bytes.extend_from_slice(&buffer[..n]),
++                Err(e) if e.is_interrupted() => {}
++                Err(e) => return Err(e),
++            }
++        }
++    }
++    Ok(())
++}
++
++pub fn getpid() -> u32 {
++    1
++}
+diff --git a/library/std/src/sys/process/wasi_host.rs b/library/std/src/sys/process/wasi_host.rs
+new file mode 100644
+--- /dev/null
++++ b/library/std/src/sys/process/wasi_host.rs
+@@ -0,0 +1,72 @@
++//! What WASI preview 1 lacks and slicc has: starting programs, pipes and
++//! permission bits. These functions say "unsupported", or no bits at all.
++//! A program that runs only in slicc, such as a build script, links
++//! slicc-process.o, which has its own versions of them.
++//!
++//! They are weak and in assembly: rustc exports a `#[no_mangle]` function from
++//! every WebAssembly program, also from those that never call it.
++
++use crate::arch::global_asm;
++use crate::ffi::CStr;
++use crate::io;
++
++const UNSUPPORTED: u32 = u32::MAX;
++
++macro_rules! weak {
++    ($name:literal, $params:literal, $answer:literal) => {
++        global_asm!(
++            concat!(".section .text.", $name, ",\"\",@"),
++            concat!(".weak ", $name),
++            concat!(".type ", $name, ",@function"),
++            concat!($name, ":"),
++            concat!(".functype ", $name, " (", $params, ") -> (i32)"),
++            concat!("i32.const ", $answer),
++            "end_function",
++        );
++    };
++}
++
++weak!("__slicc_path_mode", "i32, i32", 0);
++weak!("__slicc_fd_mode", "i32", 0);
++weak!("__slicc_fd_pipe", "i32, i32", -1);
++weak!("__slicc_proc_spawn", "i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32", -1);
++weak!("__slicc_proc_join", "i32, i32, i32", -1);
++weak!("__slicc_proc_kill", "i32", -1);
++
++unsafe extern "C" {
++    fn __slicc_path_mode(path: *const u8, follow: bool) -> u32;
++    fn __slicc_fd_mode(fd: i32) -> u32;
++    pub fn __slicc_fd_pipe(read: *mut u32, write: *mut u32) -> u32;
++    pub fn __slicc_proc_spawn(
++        name: *const u8,
++        name_len: usize,
++        argv: *const *const u8,
++        argc: usize,
++        envp: *const *const u8,
++        envc: usize,
++        ops: *const [u8; 56],
++        op_count: usize,
++        path: *const u8,
++        path_len: usize,
++        pid: *mut u32,
++    ) -> u32;
++    pub fn __slicc_proc_join(pid: u32, block: bool, status: *mut [u8; 6]) -> u32;
++    pub fn __slicc_proc_kill(pid: u32) -> u32;
++}
++
++pub fn check(errno: u32) -> io::Result<()> {
++    match errno {
++        0 => Ok(()),
++        UNSUPPORTED => Err(io::Error::UNSUPPORTED_PLATFORM),
++        errno => Err(io::Error::from_raw_os_error(errno as i32)),
++    }
++}
++
++/// WASI's file status has no permission bits. The host may know them.
++pub fn add_path_mode(path: &CStr, follow: bool, mode: &mut u32) {
++    *mode |= unsafe { __slicc_path_mode(path.as_ptr().cast(), follow) } & 0o777;
++}
++
++pub fn add_fd_mode(fd: i32, mode: &mut u32) {
++    *mode |= unsafe { __slicc_fd_mode(fd) } & 0o777;
++}

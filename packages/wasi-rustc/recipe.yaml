@@ -35,7 +35,7 @@ about:
   license: (MIT OR Apache-2.0) AND Apache-2.0 WITH LLVM-exception
   notes: |
     build.sh fetches rustc-1.101.0-src.tar.xz (vendored crates, llvm-project
-    and cargo included) by sha256, applies patches/0003-0012 and 0014-0020, installs
+    and cargo included) by sha256, applies patches/0003-0012 and 0014-0021, installs
     wasi-sdk 34.0 (pinned here, as wasi-llvm does) and fetches the published
     @ai-ecoverse/wasi-llvm by sha256 (#876). make-stable-config.py writes the
     bootstrap config: host wasm32-wasip1-threads against wasi-llvm's
@@ -68,3 +68,9 @@ about:
     memory.atomic.wait32 (scripts/wasi-futex-wait.c, patches/0020): in
     Safari and the Mac app, long builds with many threads could use up the
     page's memory (slicc-kernel#3146). The programs it compiles don't change.
+    1.101.0-2: build scripts and proc macros can start programs
+    (homescoop#3427). std's process code for wasm32-wasip1 calls weak
+    functions that answer "unsupported" (patches/0021); slicc-process.o in
+    the self-contained folder has versions that ask the kernel, and
+    wasi-cargo links it into what runs only during a build. Every other
+    program still imports only WASI.

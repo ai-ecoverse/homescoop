@@ -40,6 +40,15 @@ if the host grants `/` first and then `.`, as `wasmtime --dir / --dir .` does,
 `current_dir()` fails unless `PWD` names that folder; it never answers with the
 wrong one.
 
+## Starting other programs
+
+`std::process::Command` fails in the programs you build with "operation not
+supported on this platform", as on every WASI host. Build scripts and proc
+macros can start programs, from 1.101.0-2 with `@ai-ecoverse/wasi-cargo`
+0.102.0-2: Cargo links `slicc-process.o`, in
+`lib/rustlib/wasm32-wasip1/lib/self-contained/`, into them. Such a program runs
+only in SLICC.
+
 ## Environment
 
 - `RUST_MIN_STACK=16777216` (set by the package: LLVM needs a large stack)
