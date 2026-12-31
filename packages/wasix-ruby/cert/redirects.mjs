@@ -23,6 +23,7 @@ export default async function ({ run, assert }) {
     const r = await run(['ruby', '-e', code], { cwd: '/tmp' });
     if (r.status !== 0 || r.stdout !== want || r.stderr !== err) wrong.push(`${name}: rc=${r.status} ${JSON.stringify(r.stdout.slice(0, 200))} ${r.stderr.slice(0, 200)}`);
   }
-  console.log(`redirects: ${Object.keys(ROWS).length - wrong.length} of ${Object.keys(ROWS).length} rows right\n${wrong.join('\n')}`);
-  assert.deepEqual(wrong, [], `redirections of child programs:\n${wrong.join('\n')}`);
+  const count = `redirects: ${Object.keys(ROWS).length - wrong.length} of ${Object.keys(ROWS).length} rows right`;
+  assert.deepEqual(wrong, [], `${count}\n${wrong.join('\n')}`);
+  console.log(count);
 }
