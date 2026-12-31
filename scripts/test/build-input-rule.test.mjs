@@ -8,6 +8,7 @@
 //   wasm-libpng 1.6.59-1: no provenance; 1.6.59-2: ladder-build on main at
 //     d89ede53, built against wasm-zlib@1.3.1-2 (its recipe and build files).
 //   wasix-sysroot 2025.9.30-14: no provenance; its gitHead c20b25fb has no recipe.
+//   slicc-kernel 1.232.1: ci.yml on slicc-kernel's main at 3b69549a, GitHub-hosted.
 // The consumer recipe under review is planted at HEAD in a temp copy.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -43,6 +44,72 @@ function plant(t, files) {
 const known = (...lines) => parseKnownInputs(lines.join('\n'));
 const judge = (dir, list = new Map()) => repackInput({ pkg: 'demo', ref: 'HEAD', readAt: fixtureReader(dir), registry: fixtureRegistry(dir), known: list });
 
+const KERNEL_COMMIT = '3b69549a12dbed06b536a6078e7788ccb51100de';
+const KERNEL_TGZ = 'https://registry.npmjs.org/@ai-ecoverse/slicc-kernel/-/slicc-kernel-1.232.1.tgz';
+const KERNEL_ATTESTATIONS = 'attestations/@ai-ecoverse%2fslicc-kernel@1.232.1.json';
+const kernelBuild = (t) =>
+  plant(t, { 'packages/demo/recipe.yaml': recipe(), 'packages/demo/build.sh': `${CLEAN}homescoop_fetch "${KERNEL_TGZ}" "${SHA}" "$WORK/kernel.tgz"\n` });
+const editJson = (dir, path, edit) => {
+  const doc = JSON.parse(readFileSync(join(dir, path), 'utf8'));
+  edit(doc);
+  writeFileSync(join(dir, path), JSON.stringify(doc));
+};
+const editStatement = (dir, edit) =>
+  editJson(dir, KERNEL_ATTESTATIONS, (doc) => {
+    const envelope = doc.attestations.find((a) => a.predicateType === 'https://slsa.dev/provenance/v1').bundle.dsseEnvelope;
+    const statement = JSON.parse(Buffer.from(envelope.payload, 'base64').toString('utf8'));
+    edit(statement);
+    envelope.payload = Buffer.from(JSON.stringify(statement)).toString('base64');
+  });
+
+test('a slicc-kernel release from its own CI on main is an attested input, with nothing to list', async (t) => {
+  const r = await judge(kernelBuild(t));
+  assert.equal(r.attested, true, r.reason);
+  assert.deepEqual(r.inputs.map((i) => [i.input, i.ok]), [['@ai-ecoverse/slicc-kernel@1.232.1', true]]);
+  assert.deepEqual(r.known, []);
+});
+
+test('NEGATIVE: a slicc-kernel input from anything but its own CI on main fails, with the reason', async (t) => {
+  const workflow = (s) => s.predicate.buildDefinition.externalParameters.workflow;
+  const cases = {
+    'another repo': [(dir) => editStatement(dir, (s) => (workflow(s).repository = 'https://github.com/someone/slicc-kernel')), /someone\/slicc-kernel, not https:\/\/github\.com\/ai-ecoverse\/slicc-kernel/],
+    'homescoop itself': [(dir) => editStatement(dir, (s) => (workflow(s).repository = 'https://github.com/ai-ecoverse/homescoop')), /homescoop, not https:\/\/github\.com\/ai-ecoverse\/slicc-kernel/],
+    'another workflow': [(dir) => editStatement(dir, (s) => (workflow(s).path = '.github/workflows/manual-publish.yml')), /manual-publish\.yml, not \.github\/workflows\/ci\.yml or \.github\/workflows\/release\.yml/],
+    'another ref': [(dir) => editStatement(dir, (s) => (workflow(s).ref = 'refs/heads/bb/x')), /refs\/heads\/bb\/x, not refs\/heads\/main/],
+    'a self-hosted runner': [(dir) => editStatement(dir, (s) => (s.predicate.runDetails.builder.id = 'https://github.com/actions/runner/self-hosted')), /self-hosted, not GitHub-hosted/],
+    'other bytes': [(dir) => editJson(dir, 'packument/@ai-ecoverse%2fslicc-kernel.json', (p) => (p.versions['1.232.1'].dist.integrity = `sha512-${Buffer.alloc(64).toString('base64')}`)), /other bytes than the published tarball's/],
+    'no provenance': [(dir) => rmSync(join(dir, KERNEL_ATTESTATIONS)), /no npm provenance attestation/],
+    'a commit off main': [(dir) => editJson(dir, `compare/ai-ecoverse%2fslicc-kernel@${KERNEL_COMMIT}.json`, (c) => (c.status = 'diverged')), new RegExp(`${KERNEL_COMMIT} is not on ai-ecoverse/slicc-kernel main \\(compare: diverged\\)`)],
+    'a commit GitHub does not know': [(dir) => rmSync(join(dir, `compare/ai-ecoverse%2fslicc-kernel@${KERNEL_COMMIT}.json`)), /is not on ai-ecoverse\/slicc-kernel main \(compare: no status\)/],
+  };
+  for (const [name, [edit, why]] of Object.entries(cases)) {
+    const dir = kernelBuild(t);
+    edit(dir);
+    const r = await judge(dir);
+    assert.equal(r.attested, false, name);
+    assert.match(r.reason, /^build input @ai-ecoverse\/slicc-kernel@1\.232\.1: /, name);
+    assert.match(r.reason, why, name);
+  }
+});
+
+test("NEGATIVE: slicc-kernel's provenance counts for that exact name only", async (t) => {
+  for (const name of ['slicc-kernel-extra', 'slicc-shared-web']) {
+    const dir = plant(t, { 'packages/demo/recipe.yaml': recipe({ build: [`@ai-ecoverse/${name}@1.232.1`] }) });
+    const packument = readFileSync(join(dir, 'packument/@ai-ecoverse%2fslicc-kernel.json'), 'utf8');
+    writeFileSync(join(dir, `packument/@ai-ecoverse%2f${name}.json`), packument.replaceAll('@ai-ecoverse/slicc-kernel', `@ai-ecoverse/${name}`));
+    editStatement(dir, (s) => (s.subject[0].name = `pkg:npm/%40ai-ecoverse/${name}@1.232.1`));
+    cpSync(join(dir, KERNEL_ATTESTATIONS), join(dir, `attestations/@ai-ecoverse%2f${name}@1.232.1.json`));
+    const tree = { 'scripts/build-common.sh': COMMON, [`packages/${name}/recipe.yaml`]: recipe().replace('@ai-ecoverse/wasm-demo', `@ai-ecoverse/${name}`), [`packages/${name}/build.sh`]: CLEAN };
+    for (const [path, text] of Object.entries(tree)) {
+      const file = join(dir, 'tree', KERNEL_COMMIT, path);
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, text);
+    }
+    const r = await judge(dir);
+    assert.equal(r.attested, false, name);
+    assert.match(r.reason, /no provenance from homescoop's ladder on main \(provenance from https:\/\/github\.com\/ai-ecoverse\/slicc-kernel, not https:\/\/github\.com\/ai-ecoverse\/homescoop\)/, name);
+  }
+});
 
 test('an unlisted unattested input is INCOMPLETE', async (t) => {
   const dir = plant(t, { 'packages/demo/recipe.yaml': recipe({ build: ['@ai-ecoverse/wasm-zlib@1.3.1-2'] }) });

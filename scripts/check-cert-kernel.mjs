@@ -3,14 +3,9 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { EXACT } from './check-exact-pins.mjs';
-import { checkProvenance } from './cert-review/repack-input.mjs';
+import { KERNEL, KERNEL_REPO as REPO, kernelMainReason, kernelProvenance } from './cert-review/repack-input.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const KERNEL = '@ai-ecoverse/slicc-kernel';
-const REPO = 'ai-ecoverse/slicc-kernel';
-const REPO_URL = `https://github.com/${REPO}`;
-const WORKFLOWS = ['.github/workflows/ci.yml', '.github/workflows/release.yml'];
-const MAIN = 'refs/heads/main';
 const REGISTRY = 'https://registry.npmjs.org/';
 const TIMEOUT_MS = 120_000;
 
@@ -58,7 +53,7 @@ export async function checkCertKernel(pkg, fetchers = defaultFetchers) {
   } catch (e) {
     throw new Error(`${KERNEL}@${pin}: cannot read its npm attestations: ${e.message}`);
   }
-  const prov = checkProvenance(doc, { npm: KERNEL, version: pin, integrity, repo: REPO_URL, workflows: WORKFLOWS, ref: MAIN, hosted: true });
+  const prov = kernelProvenance(doc, { version: pin, integrity });
   if (!prov.ok) throw new Error(`${KERNEL}@${pin} has no valid provenance: ${prov.reason}`);
   let cmp;
   try {
@@ -66,9 +61,8 @@ export async function checkCertKernel(pkg, fetchers = defaultFetchers) {
   } catch (e) {
     throw new Error(`${KERNEL}@${pin}: cannot check that commit ${prov.commit} is on ${REPO} main: ${e.message}`);
   }
-  if (!['ahead', 'identical'].includes(cmp?.status) || cmp?.merge_base_commit?.sha !== prov.commit) {
-    throw new Error(`${KERNEL}@${pin}: provenance commit ${prov.commit} is not on ${REPO} main (compare: ${cmp?.status || 'no status'})`);
-  }
+  const offMain = kernelMainReason(cmp, prov.commit);
+  if (offMain) throw new Error(`${KERNEL}@${pin}: ${offMain}`);
   return { pin, integrity, commit: prov.commit, run: prov.run || '', workflow: prov.workflow };
 }
 
