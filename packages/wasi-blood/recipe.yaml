@@ -23,6 +23,10 @@ toolchain:
   wasi_sdk_sha256_macos_arm64: "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9"
 inputs:
   - scripts/wasi-libc-paths.c
+notices:
+  not_linked:
+    blood_linux_x64: "the release's native compiler, run on the build host to compile the source; nothing of it is in the package"
+    blood_macos_arm64: "the release's native compiler, run on the build host to compile the source; nothing of it is in the package"
 dependencies:
   build: []
   host: []
