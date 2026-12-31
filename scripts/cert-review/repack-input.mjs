@@ -12,6 +12,10 @@ export const MAIN = 'refs/heads/main';
 const SLSA = 'https://slsa.dev/provenance/v1';
 export const GITHUB_HOSTED = 'https://github.com/actions/runner/github-hosted';
 
+export const KERNEL = '@ai-ecoverse/slicc-kernel';
+export const KERNEL_REPO = 'ai-ecoverse/slicc-kernel';
+export const KERNEL_WORKFLOWS = ['.github/workflows/ci.yml', '.github/workflows/release.yml'];
+
 export const PREBUILT = [
   {
     re: /\$\{([A-Za-z0-9_]*(?:STAGE|STAGED|WHEEL|WHL|PREBUILT|RELEASE_URL|ARTIFACT)[A-Za-z0-9_]*):?[-=?]/g,
@@ -237,6 +241,15 @@ export function checkProvenance(doc, { npm, version, integrity, repo = REPO_URL,
   return { ok: true, reason: '', commit, run: statement.predicate?.runDetails?.metadata?.invocationId, builder, workflow: wf.path };
 }
 
+export function kernelProvenance(doc, { version, integrity }) {
+  return checkProvenance(doc, { npm: KERNEL, version, integrity, repo: `https://github.com/${KERNEL_REPO}`, workflows: KERNEL_WORKFLOWS, ref: MAIN, hosted: true });
+}
+
+export function kernelMainReason(cmp, commit) {
+  if (['ahead', 'identical'].includes(cmp?.status) && cmp?.merge_base_commit?.sha === commit) return '';
+  return `provenance commit ${commit} is not on ${KERNEL_REPO} main (compare: ${cmp?.status || 'no status'})`;
+}
+
 export function sourceRule({ pkg, commit, readAt, recipe, label }) {
   const reasons = [];
   const source = recipe.source && typeof recipe.source === 'object' ? recipe.source : {};
@@ -417,10 +430,10 @@ export function githubReader(repo) {
 const enc = (npm) => npm.replace('/', '%2f');
 
 export function npmRegistry(base = 'https://registry.npmjs.org') {
-  const get = async (url) => {
+  const get = async (url, headers = { accept: 'application/json' }) => {
     for (let attempt = 1; ; attempt++) {
       try {
-        const res = await fetch(url, { headers: { accept: 'application/json' } });
+        const res = await fetch(url, { headers });
         if (res.status === 404) return null;
         if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`);
         return await res.json();
@@ -433,6 +446,12 @@ export function npmRegistry(base = 'https://registry.npmjs.org') {
   return {
     packument: (npm) => get(`${base}/${enc(npm)}`),
     attestations: (npm, version) => get(`${base}/-/npm/v1/attestations/${enc(npm)}@${version}`),
+    compare: (repo, commit) => {
+      const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
+      const headers = { accept: 'application/vnd.github+json', 'x-github-api-version': '2022-11-28' };
+      if (token) headers.authorization = `Bearer ${token}`;
+      return get(`https://api.github.com/repos/${repo}/compare/${commit}...main`, headers);
+    },
   };
 }
 
@@ -441,6 +460,7 @@ export function fixtureRegistry(dir) {
   return {
     packument: async (npm) => read(join(dir, 'packument', `${enc(npm)}.json`)),
     attestations: async (npm, version) => read(join(dir, 'attestations', `${enc(npm)}@${version}.json`)),
+    compare: async (repo, commit) => read(join(dir, 'compare', `${enc(repo)}@${commit}.json`)),
   };
 }
 
@@ -744,6 +764,7 @@ function memoRegistry(registry) {
   return {
     packument: (npm) => once(packuments, npm, () => registry.packument(npm)),
     attestations: (npm, version) => once(attestations, `${npm}@${version}`, () => registry.attestations(npm, version)),
+    compare: (repo, commit) => registry.compare(repo, commit),
   };
 }
 
@@ -825,6 +846,11 @@ async function ownTrace(ctx, npm, version, depth) {
   const packument = await ctx.registry.packument(npm);
   const meta = packument?.versions?.[version];
   if (!meta) return fail("it isn't published");
+  if (npm === KERNEL) {
+    const prov = kernelProvenance(await ctx.registry.attestations(npm, version), { version, integrity: meta.dist?.integrity });
+    const reason = prov.ok ? kernelMainReason(await ctx.registry.compare(KERNEL_REPO, prov.commit), prov.commit) : prov.reason;
+    return reason ? fail(reason) : { ok: true, known: [], reason: '' };
+  }
   let traced = null;
   let pkg = null;
   for (const dir of recipeDirs(meta, npm)) {

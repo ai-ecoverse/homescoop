@@ -79,6 +79,7 @@ done
 ENTROPY_O="$WORK/webcrypto-entropy.o"
 emcc -O2 -c "$ROOT/shims/slicc/webcrypto-entropy.c" -o "$ENTROPY_O"
 
+export HOMESCOOP_ABSTRACT_SOCKETS=1
 SLICC_A="$WORK/libslicc-net.a"
 homescoop_slicc_archive "$SLICC_A" net
 emar d "$SLICC_A" slicc_pwd.o

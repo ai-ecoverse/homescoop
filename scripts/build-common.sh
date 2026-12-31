@@ -329,7 +329,12 @@ homescoop_slicc_tz_archive() {
   local src key dir out name
   local -a gap=()
   [[ -n "${HOMESCOOP_EMSCRIPTEN_6:-}" ]] || { echo "homescoop_slicc_tz_archive: HOMESCOOP_LOCAL_TIME needs scripts/emscripten-6-env.sh" >&2; return 1; }
-  [[ -z "${HOMESCOOP_MKTIME_GAP:-}" ]] || gap=(-DSLICC_TZ_GAP)
+  case "${HOMESCOOP_MKTIME_GAP:-}" in
+    "") ;;
+    1) gap=(-DSLICC_TZ_GAP) ;;
+    2) gap=(-DSLICC_TZ_GAP=2) ;;
+    *) echo "homescoop_slicc_tz_archive: HOMESCOOP_MKTIME_GAP is 1 or 2, not $HOMESCOOP_MKTIME_GAP" >&2; return 1 ;;
+  esac
   src="$(homescoop_slicc_dir)/em6"
   key="$({ cat "$src"/slicc_tz.c "$src"/slicc_timegm.c; command -v emcc; printf '%s' "${EM_CACHE:-}" ${gap[@]+"${gap[@]}"}; } | shasum -a 256 | cut -c1-16)"
   dir="$WORK/slicc-tz-$key"
@@ -384,6 +389,7 @@ homescoop_slicc_archive() {
       sep=(-D__wrap_getpwuid=getpwuid -D__wrap_getpwnam=getpwnam -D__wrap_getpwent=getpwent)
     fi
     if [[ "$base" == slicc_spawn && -n "${HOMESCOOP_SPAWN_SIGDEF:-}" ]]; then sep+=(-DSLICC_SPAWN_SIGDEF); fi
+    if [[ "$base" == slicc_socket && -n "${HOMESCOOP_ABSTRACT_SOCKETS:-}" ]]; then sep+=(-DSLICC_ABSTRACT_SOCKETS); fi
     echo "== slicc shim: emcc -c $(basename "$src")"
     emcc -O2 "${sep[@]}" -c "$src" -o "$odir/$base.o"
     objs+=("$odir/$base.o")
