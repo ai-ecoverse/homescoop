@@ -56,7 +56,7 @@ priv fn rt_load_cptr(base: u64, index: u64) -> u64 {
 replace("std/rt/guard.blood", ["rt_load_u64(env, i << 3u64)", "rt_load_cptr(env, i)"]);
 // program.o, from program.c and posix.c, is the first object of every program.
 replace("compiler/drive_core/toolchain/link_exec.blood",
-  ["let argv = if wasm { link_wasm_argv(linked, eff_inputs, scratch.rsp, link_out) }", `let argv = if wasm { wasi_program_argv(target, move link_wasm_argv(linked, eff_inputs, scratch.rsp, link_out)) }`],
+  ["let argv = if wasm { link_wasm_argv(linked, eff_inputs, exec_rsp, exec_out) }", `let argv = if wasm { wasi_program_argv(target, move link_wasm_argv(linked, eff_inputs, exec_rsp, exec_out)) }`],
   ["priv fn link_cc_command(", `/// \`argv\` with the program object beside this compiler as the first input, for a WASI module.
 priv fn wasi_program_argv(target: Target, move argv: Vec<str>) -> Vec<str> needs { std.os.Libc } {
     if !(target.os() is compiler.TargetOsKind.Wasi) { return argv }

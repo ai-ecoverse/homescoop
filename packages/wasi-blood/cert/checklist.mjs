@@ -68,6 +68,29 @@ test "skips" { std.test.skip("not today") }
   assert.notEqual(wrong.status, 0, out(wrong));
   assert.match(wrong.stdout + wrong.stderr, /oops/, out(wrong));
 
+  await write('/home/loan/package.blood', 'Package {\n    name: "loan"\n    version: "0.1.0"\n    entry: "loan.main"\n}\n');
+  await write('/home/loan/main.blood', `namespace loan
+
+struct P { s: [u8], n: u64 }
+enum E { A { p: P }, B { x: u64 } }
+struct Out { v: view P }
+
+fn stash(mut out: Out, e: E) { match e { E.A { p } => { out.v = p }, E.B => () } }
+
+fn f(s: [u8], other: view P) -> u64 {
+    let cell = E.A { p: P { s, n: 1u64 } }
+    let out = Out { v: other }
+    stash(mut out, cell)
+    cell = E.B { x: 2u64 }
+    out.v.n
+}
+
+pub fn main() { }
+`);
+  const loan = await run(['blood', 'check'], { cwd: '/home/loan' });
+  assert.match(loan.stdout + loan.stderr, /live_view: cannot mutate or move `cell` while view `out` borrows it/, `blood check refuses to overwrite a value that a view still uses: ${out(loan)}`);
+  assert.notEqual(loan.status, 0, out(loan));
+
   const ops = await run(['bash', '-c', 'blood run ops.blood; stat -c %s d/e/x.txt'], { cwd: '/home/one' });
   assert.equal(ops.status, 0, out(ops));
   assert.equal(ops.stdout, 'entry e\nentry y.txt\nhéllo\nerror No such file or directory nope\nls says: e\ny.txt\n7\n', out(ops));
