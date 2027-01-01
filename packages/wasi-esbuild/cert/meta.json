@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.102.6",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.232.9",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
@@ -17,7 +17,28 @@
     "echo 'let x: number = 1' | esbuild --loader=ts → let x = 1;",
     "syntax error on stdin → exit 1, Unexpected \"=\"",
     "unresolved import → exit 1, Could not resolve \"./missing\", no output file",
-    "users enforce: alice bundling an import of bob's 0600 file, or writing into his 0755 directory, fails rc 1 with Permission denied and writes nothing; bob is refused alice's 0700 home; alice's own bundle (with bob's 0644 import) is owned by her; root reads all"
+    "users enforce: alice bundling an import of bob's 0600 file, or writing into his 0755 directory, fails rc 1 with Permission denied and writes nothing; bob is refused alice's 0700 home; alice's own bundle (with bob's 0644 import) is owned by her; root reads all",
+    "cert/names.mjs (0.28.2-5), as root and as a user: esbuild bundles files by their relative names in the folder it runs in and writes there; --bundle with and without --outfile under env -C, and a name in / that starts like a folder there"
   ],
-  "preopenRoot": "The esbuild command sets \"preopenRoot\": true; slicc-kernel >= 1.30.0 then preopens / and ./ (slicc-kernel#144), which replaces 0.28.2-1's 0001-wasip1-outside-preopens.patch."
+  "preopenRoot": "The esbuild command sets \"preopenRoot\": true; slicc-kernel >= 1.30.0 then preopens / and ./ (slicc-kernel#144), which replaces 0.28.2-1's 0001-wasip1-outside-preopens.patch.",
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.102.6",
+      "specs": [
+        "checklist.mjs",
+        "users.mjs"
+      ],
+      "why": "the cert's kernel up to 0.28.2-4; names.mjs needs /proc/self/cwd, which slicc-kernel has since 1.196.0"
+    }
+  ],
+  "negatives": [
+    {
+      "version": "0.28.2-4",
+      "specs": [
+        "names.mjs"
+      ],
+      "expect": "nothing is written one folder up",
+      "why": "0.28.2-4 is built with Go's own file lookup"
+    }
+  ]
 }

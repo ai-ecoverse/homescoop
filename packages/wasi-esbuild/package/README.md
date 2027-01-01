@@ -17,7 +17,11 @@ slicc-kernel does not run as a command.
 entirely (`Cannot read directory "../..": Bad file number`), even for files in
 the current directory; stay on 0.28.2-1 there.**
 
-Unpatched. The command sets `"preopenRoot": true`, so slicc-kernel ≥ 1.30.0
+esbuild is unpatched. Go's library has wasm-go's two patches; with one of them,
+relative names follow the folder esbuild runs in (since 0.28.2-5, on
+slicc-kernel 1.196.0 or later).
+
+The command sets `"preopenRoot": true`, so slicc-kernel ≥ 1.30.0
 preopens `/` and module resolution can read every directory up to the root
 (`../` imports, `node_modules` and `tsconfig.json` lookups). 0.28.2-1 patched
 esbuild instead and runs on older kernels.

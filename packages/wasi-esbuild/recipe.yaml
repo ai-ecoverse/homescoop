@@ -30,7 +30,8 @@ about:
   notes: |
     scripts/build-wasip1-go-command.sh builds cmd/esbuild from the pinned
     source with the pinned Go (GOOS=wasip1 GOARCH=wasm CGO_ENABLED=0
-    -trimpath -buildvcs=false -ldflags='-s -w -buildid='), unpatched. The
+    -trimpath -buildvcs=false -ldflags='-s -w -buildid='), unpatched; Go gets
+    the patches of packages/wasm-go. The
     command sets "preopenRoot": true (slicc-kernel >= 1.30.0, #144): "/" is
     preopened, so module resolution can walk every directory up to the root.
     (0.28.2-1 carried 0001-wasip1-outside-preopens.patch for that.)

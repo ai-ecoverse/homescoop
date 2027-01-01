@@ -32,12 +32,17 @@ TOOLS="$WORK/go-tools"
 mkdir -p "$TOOLS"
 GO_TGZ="$TOOLS/go$GO_VERSION.$go_arch.tar.gz"
 homescoop_fetch "https://go.dev/dl/go$GO_VERSION.$go_arch.tar.gz" "$(field "toolchain.go_sha256_$host")" "$GO_TGZ"
-GOROOT_DIR="$TOOLS/go$GO_VERSION.$go_arch"
+GO_PATCHES="$ROOT/packages/wasm-go"
+case "$NAME@$(node -p 'require(process.argv[1]).version' "$HOMESCOOP_PKG/package/package.json")" in
+  wasi-okf@0.7.0-1 | wasi-protoc-gen-connect-go@1.21.1-1 | wasi-protoc-gen-go@1.36.12-2 | wasi-protoc-gen-go-grpc@1.6.2-2) GO_PATCHES= ;;
+esac
+GOROOT_DIR="$TOOLS/go$GO_VERSION.$go_arch${GO_PATCHES:+.patched}"
 if [[ ! -x "$GOROOT_DIR/bin/go" ]]; then
   rm -rf "$GOROOT_DIR"
   mkdir -p "$GOROOT_DIR"
   tar -xzf "$GO_TGZ" -C "$GOROOT_DIR" --strip-components=1
 fi
+[[ -z "$GO_PATCHES" ]] || HOMESCOOP_PKG="$GO_PATCHES" homescoop_apply_patches "$GOROOT_DIR"
 export PATH="$GOROOT_DIR/bin:$PATH"
 export GOTOOLCHAIN=local GOFLAGS=-mod=mod
 export GOCACHE="$WORK/$NAME-gocache" GOMODCACHE="$WORK/$NAME-gomodcache"
