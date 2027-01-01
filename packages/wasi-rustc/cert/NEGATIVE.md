@@ -136,3 +136,9 @@ The `rustc --test` and std::thread rows moved from procmacro.mjs into `cert/thre
 - **Programs that start nothing:** the same imports, exports and output as with a std built without 0021. Of 20 builds (five programs, four sets of flags), a stripped one grew by 152 to 614 bytes and one with names by 348 to 1,265. A program that calls `Command` grows by 43 to 50 KB and also imports `poll_oneoff`, though it still can't start anything.
 - **Permission bits:** WASI's file status has none, so `readonly()` says yes for every file. autocfg asks it about its output folder. With `slicc-process.o`, `metadata()` has the file's real mode.
 - **Negative:** 1.100.1-1 fails `cert/process.mjs`, because it has no `slicc-process.o`.
+
+## 1.101.0-3: rustc.wasm is built with wasi-sdk 35 (homescoop#3283, 2027-01-01)
+
+- **A toolchain change only:** the same source and patches. LLVM comes from wasi-llvm 22.1.8-2, which is built with wasi-sdk 35 too.
+- **Compiled programs keep wasi-sdk 34's libc,** as in Rust's own release (`toolchain.program_wasi_sdk`; the build stops if Rust's release names another SDK). I tried 35's with 1.101.0-2 on slicc-kernel 1.195.3, with 24 builds of six programs. All of them did the same as before, but each imported one or two more WASI functions (`fd_filestat_get`, `poll_oneoff`). Without `strip`, each grew by 208 to 250 KB, because 35's libc has debug info; with it, by 0.7 to 1.5 KB.
+- **No negative:** nothing that a program or a user can see changes.
