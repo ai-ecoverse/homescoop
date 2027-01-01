@@ -8,7 +8,7 @@ export default spec(async (ctx, v86) => {
 
   let r = await v86(['v86', '--version']);
   assert.equal(r.status, 0, output(r));
-  const said = /^v86 0\.5\.499 \((copy\/v86@[0-9a-f]{8}); @ai-ecoverse\/js-v86 0\.5\.499-\d+\), SeaBIOS 1\.16\.2\n$/.exec(r.stdout);
+  const said = /^v86 0\.5\.501 \((copy\/v86@[0-9a-f]{8}); @ai-ecoverse\/js-v86 0\.5\.501-\d+\), SeaBIOS 1\.16\.2\n$/.exec(r.stdout);
   assert.ok(said, output(r));
   const { source } = JSON.parse(await ctx.read('/node_modules/@ai-ecoverse/js-v86/package.json')).homescoop;
   assert.equal(said[1], source.slice(0, said[1].length), 'v86 --version names the commit in homescoop.source');
