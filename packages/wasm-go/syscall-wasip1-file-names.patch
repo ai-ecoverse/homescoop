@@ -1,7 +1,7 @@
 diff --git a/src/syscall/fs_wasip1.go b/src/syscall/fs_wasip1.go
 --- a/src/syscall/fs_wasip1.go
 +++ b/src/syscall/fs_wasip1.go
-@@ -389,6 +389,37 @@
+@@ -389,6 +389,35 @@
  	} else if len(preopens) > 0 {
  		cwd = preopens[0].name
  	}
@@ -9,11 +9,9 @@ diff --git a/src/syscall/fs_wasip1.go b/src/syscall/fs_wasip1.go
 +}
 +
 +func checkCwd() {
-+	root, dot := false, int32(-1)
++	dot := int32(-1)
 +	for _, p := range preopens {
-+		if p.name == "/" {
-+			root = true
-+		} else if root && (p.name == "." || p.name == "./") {
++		if p.name == "." || p.name == "./" {
 +			dot = p.fd
 +		}
 +	}
@@ -39,7 +37,7 @@ diff --git a/src/syscall/fs_wasip1.go b/src/syscall/fs_wasip1.go
  }
  
  // Provided by package runtime.
-@@ -483,6 +514,10 @@
+@@ -483,6 +512,10 @@
  	return stringslite.HasPrefix(path, "/")
  }
  
@@ -50,7 +48,7 @@ diff --git a/src/syscall/fs_wasip1.go b/src/syscall/fs_wasip1.go
  func isDir(path string) bool {
  	return stringslite.HasSuffix(path, "/")
  }
-@@ -504,7 +539,7 @@
+@@ -504,7 +537,7 @@
  	path = joinPath(dir, path)
  
  	for _, p := range preopens {

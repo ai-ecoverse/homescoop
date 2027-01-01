@@ -55,7 +55,7 @@ The spec runs the `any` and `error` cases separately, so each hunk is pinned. Th
 
 `build.sh` applies wasm-go's `syscall-wasip1-file-names.patch` to the tree the archives are compiled from. A granted folder matches a name only as a whole, and relative names follow the folder the program runs in.
 
-- **The published 1.27.5-2**, slicc-kernel 1.232.9, users enforced: `cert/names.mjs` fails with 44 of 228 rows wrong, before it comes to its last 11.
-- **1.27.5-3** passes all 239, on slicc-kernel 1.196.0 too. 1.195.3 has no `/proc/self/cwd`, and there relative names are found as before.
-- **Other hosts:** the same program, built with and without the patch, ran on Node's WASI and on wasmtime 48 with five sets of granted folders and four values of `PWD`, 40 runs. The results differ in two names: `/tmpx`, which was `/tmp/x` where `/tmp` is granted by itself, and `../x` where `.` is granted and `PWD` isn't set, which was `x` and now fails.
+- **The published 1.27.5-2**, slicc-kernel 1.232.9, users enforced: `cert/names.mjs` fails with 44 of 228 rows wrong, before it comes to its last 15.
+- **1.27.5-3** passes all 243, on slicc-kernel 1.196.0 too. 1.195.3 has no `/proc/self/cwd`, and there relative names are found as before.
+- **Other hosts:** the same program, built with and without the patch, ran on Node's WASI and on wasmtime 48 with five sets of granted folders and four values of `PWD`, 40 runs. The results differ in two names: `/tmpx`, which was `/tmp/x` where `/tmp` is granted by itself, and `../x` where `.` is granted and `PWD` isn't set, which was `x` and now fails. Neither test folder had a `proc`; on a Linux host that grants `.` and `/proc`, relative names follow the real working directory as they do in SLICC.
 - **Imports:** every program now imports `path_readlink`.

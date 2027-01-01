@@ -61,11 +61,15 @@ async function folders(ctx) {
     for (const [file, text] of Object.entries({ [`${W}/f`]: 'outer', [`${W}/sub/f`]: 'inner', [`${W}/sub/tmp/f`]: 'innertmp', '/tmp/gonx': 'tmp' })) await write(file, `${text}\n`);
     if (user) assert.equal((await run(['chown', '-R', `${uid}:${gid}`, W], { cwd: '/' })).status, 0);
     const go = '/cpbuild/go.wasm';
+    await write(`/node_modules/goplain/package.json`, JSON.stringify({ name: 'goplain', version: '1.0.0', slicc: { abi: 'wasi', commands: { goplain: { wasm: 'p.wasm' } } } }));
+    assert.equal((await run(['cp', go, '/node_modules/goplain/p.wasm'], { cwd: '/' })).status, 0);
     const rows = [
       ['/tmpgonx is not /tmp/gonx', `${go} read:/tmpgonx`, 'read:/tmpgonx=NotFound'],
       ['a new file in / whose name starts like a folder', `${go} write:/tmpgonew-${user}; ls -d /tmpgonew-${user} /tmp/gonew-${user} 2>/dev/null`, user ? `write:/tmpgonew-${user}=PermissionDenied` : `write:/tmpgonew-${user}=ok\n/tmpgonew-${user}`],
       ['env -C sub reads', `env -C sub ${go} read:f read:tmp/f read:../f cwd`, `read:f=inner\nread:tmp/f=innertmp\nread:../f=outer\ncwd=${W}/sub`],
       ['env -C sub writes', `env -C sub ${go} write:made; ls made sub/made 2>/dev/null`, 'write:made=ok\nsub/made'],
+      ['a package command without preopenRoot, env -C sub reads', 'env -C sub goplain read:f read:tmp/f cwd', `read:f=inner\nread:tmp/f=innertmp\ncwd=${W}/sub`],
+      ['a package command without preopenRoot, env -C sub writes', 'env -C sub goplain write:made2; ls made2 sub/made2 2>/dev/null', 'write:made2=ok\nsub/made2'],
       ['env -C / reads', `env -C / ${go} read:tmp/gonx cwd`, 'read:tmp/gonx=tmp\ncwd=/'],
       ...(user ? [] : [['sudo env -C sub reads', `sudo env -C sub ${go} read:f cwd`, `read:f=inner\ncwd=${W}/sub`]]),
     ];
