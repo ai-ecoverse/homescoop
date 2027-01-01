@@ -55,8 +55,8 @@ The rest goes through `vm_*`:
 
 `lib/abi.json` is the ABI of kido-wasm's own v0.9.5 release wasm, and the build
 fails if the module it makes has another. The module differs from that release
-in one place, what `vm_kirito_compile_page` puts into one unit: a user program's
-code is compiled page by page. A snapshot is tied to the build
+in what `vm_kirito_compile_page` makes: a user program's code is compiled page
+by page. A snapshot is tied to the build
 that made it: take one with this package and restore it with the same version.
 
 `THIRD-PARTY-NOTICES.md` has every crate the module links and Rust's standard

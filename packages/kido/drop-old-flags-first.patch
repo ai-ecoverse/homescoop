@@ -1,0 +1,18 @@
+--- a/crates/kirito/src/compile.rs
++++ b/crates/kirito/src/compile.rs
+@@ -3983,6 +3983,7 @@
+                         self.fb.i64_extend_i32_u();
+                     }
+                     self.fb.local_tee(fl_res);
++                    self.lazy_flags = LazyFlags::Materialized;
+                     self.emit_write_gpr(rd);
+                     self.lazy_flags = if op { LazyFlags::Sub { is_64: sf } } else { LazyFlags::Add { is_64: sf } };
+                 } else {
+@@ -4036,6 +4037,7 @@
+                         self.fb.i64_extend_i32_u();
+                     }
+                     self.fb.local_tee(fl_res);
++                    self.lazy_flags = LazyFlags::Materialized;
+                     self.emit_write_gpr(rd);
+                     self.lazy_flags = if op { LazyFlags::Sub { is_64: sf } } else { LazyFlags::Add { is_64: sf } };
+                 } else {

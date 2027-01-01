@@ -36,10 +36,16 @@ about:
     kido-wasm's own v0.9.5 release wasm (kido_wasm_entry.wasm, sha256
     1c0dfab3…, built with Rust 1.100.1: its /rustc/ paths name 20ddd017);
     the build fails when the module's differs, so a bump that changes the
-    ABI says so. The code differs from the release in one place,
+    ABI says so. The code differs from the release in two places.
     user-code-units-one-page.patch: a unit that vm_kirito_compile_page makes
-    from a user program's code stays within that code's page. Otherwise only
-    the source paths of panic locations differ (upstream's are
-    /home/runner/.cargo/…).
+    from a user program's code stays within that code's page. It goes with
+    the first kido release in which such units are right across processes
+    (kido-wasm issue 1); at each bump, run cert/boot.mjs without it.
+    drop-old-flags-first.patch is v0.10.0's own change and goes with 0.10.0
+    or later. Otherwise only the source paths of panic locations differ
+    (upstream's are /home/runner/.cargo/…).
+    blocks/ runs random blocks of arm64 code through that compiler and
+    through kido's interpreter, from the same state and a fixed seed, and the
+    build fails when one ends differently.
     THIRD-PARTY-NOTICES.md has every crate it links and Rust's standard
     library.

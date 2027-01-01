@@ -9,7 +9,8 @@ release wasm (sha256
 `1c0dfab33e7e5541efecbd1f073dbf438800a11dab1e0f5bd0da87d24aec5fb2`).
 
 Without `user-code-units-one-page.patch` the module fails `cert/boot.mjs`'s jit
-checks.
+checks. Without `drop-old-flags-first.patch` it fails the build's random blocks:
+65 of 33,051 integer blocks (count 40000, seed 20270101).
 
 ## 0.3.1-1: the first release (2026-11-30)
 

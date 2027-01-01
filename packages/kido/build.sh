@@ -45,6 +45,8 @@ SYSROOT="$(rustc "+$RUST" --print sysroot)"
 WASM="$TARGET_DIR/$TARGET/release/kido_wasm_entry.wasm"
 test -s "$WASM"
 node "$HOMESCOOP_PKG/check-abi.mjs" "$WASM" --expect "$HOMESCOOP_PKG/abi.json"
+"$HOMESCOOP_PKG/blocks/check.sh" "$SRC" "$WORK" 20000 "${CARGO[@]}" "${VENDORED[@]}" | tee "$WORK/kido-blocks.log"
+grep -qx 'kido-blocks: PASS all' "$WORK/kido-blocks.log" || { echo "kido: the random blocks gave no verdict" >&2; exit 1; }
 for prefix in "$SRC" "$VENDOR" "$WORK" "$HOME" "${CARGO_HOME:-$HOME/.cargo}" "$SYSROOT"; do
   if grep -qaF "$prefix" "$WASM"; then
     echo "kido: build path $prefix leaked into kido_wasm_entry.wasm" >&2
