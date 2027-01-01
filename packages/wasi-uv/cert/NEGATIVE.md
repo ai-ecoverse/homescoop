@@ -352,3 +352,9 @@ The published 0.13.6-2 fails `cert/cwd.mjs` at `PWD=/tmp` (`No pyproject.toml fo
 - **What was wrong:** the published 0.14.0-3 depends on `@ai-ecoverse/wasix-python` 3.15.3-11, exactly. Next to 3.15.3-12 (homescoop#3375: `thread.join(0)` returns, and Ctrl-C ends a wait), npm nests 3.15.3-11 under uv: a second python, with the old bugs.
 - **The re-pin:** 0.14.0-4 pins 3.15.3-12, and `cert/meta.json`'s `needsInstall` installs it beside uv, so every row runs on it. It is still CPython 3.15.3 with `engines.slicc-kernel` `>=1.195.29`. uv's own source is 0.14.0-1's.
 - **Negative:** `scripts/test/wasi-uv-cert.test.mjs` takes 0.14.0-3's manifest (`scripts/test/fixtures/wasi-uv/wasi-uv-0.14.0-3.package.json`). Next to 3.15.3-12, one-python.mjs and python.mjs's first row refuse it, and offline npm has to fetch another python for it (`ENOTCACHED`).
+
+## 0.14.0-5: wasix-python 3.15.3-13 (2027-01-01)
+
+- **What was wrong:** the published 0.14.0-4 depends on `@ai-ecoverse/wasix-python` 3.15.3-12, exactly. Next to 3.15.3-13 (homescoop#3495: ctypes passes structures correctly by value), npm nests 3.15.3-12 under uv: a second python, with the old bug.
+- **The re-pin:** 0.14.0-5 pins 3.15.3-13, and `cert/meta.json`'s `needsInstall` installs it beside uv, so every row runs on it. It is still CPython 3.15.3 with `engines.slicc-kernel` `>=1.195.29`. uv's own source is 0.14.0-1's.
+- **Negative:** `scripts/test/wasi-uv-cert.test.mjs` takes 0.14.0-4's manifest (`scripts/test/fixtures/wasi-uv/wasi-uv-0.14.0-4.package.json`). Next to 3.15.3-13, one-python.mjs and python.mjs's first row refuse it, and offline npm has to fetch another python for it (`ENOTCACHED`).
