@@ -5,11 +5,11 @@ reproducible: true
 # renovate: datasource=npm depName=v86
 version: "0.5.498"
 npm: "@ai-ecoverse/js-v86"
-summary: "v86 0.5.494 as the v86 command for slicc-kernel: x86 virtual machines in WebAssembly, with SeaBIOS"
+summary: "v86 0.5.498 as the v86 command for slicc-kernel: x86 virtual machines in WebAssembly, with SeaBIOS"
 source:
   url: "https://registry.npmjs.org/v86/-/v86-{{version}}.tgz"
-  sha256: "dca62ce13eed80cb3733251103c3770d3ef6e778bdff73cde429b885efef95d4"
-  integrity: "sha512-ADC7I/RMC7u/FSgYv8d68I3DkL2+drxalZsjMXKqJ/XIbM62KvHvk4mFAjavloQSH0svkFY72EUzg5RM34BQug=="
+  sha256: "07ba422ea0bc592126bef600cc6ff5774ea9f32a7cba23f9224da000d0f4a690"
+  integrity: "sha512-m68PpUYim9Am9PnFgW4yaR6HKBVHAnLPBBlrOFphsSibzQ9zUhUwEsfkjGvxnEiCTDd9jiaP38/crUh6HMQdQw=="
 sources:
   upstream:
     url: "https://github.com/copy/v86/archive/3d290f2fcdde31e41a70374fc87fc6ba19bc6849.tar.gz"

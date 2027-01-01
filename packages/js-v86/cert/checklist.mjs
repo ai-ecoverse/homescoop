@@ -8,7 +8,7 @@ export default spec(async (ctx, v86) => {
 
   let r = await v86(['v86', '--version']);
   assert.equal(r.status, 0, output(r));
-  assert.match(r.stdout, /^v86 0\.5\.494 \(copy\/v86@3d290f2f; @ai-ecoverse\/js-v86 0\.5\.494-\d+\), SeaBIOS 1\.16\.2\n$/);
+  assert.match(r.stdout, /^v86 0\.5\.498 \(copy\/v86@3d290f2f; @ai-ecoverse\/js-v86 0\.5\.498-\d+\), SeaBIOS 1\.16\.2\n$/);
   r = await v86(['v86', '--help']);
   assert.equal(r.status, 0, output(r));
   assert.match(r.stdout, /v86 screenshot \[-n NAME\] FILE\.png/);
