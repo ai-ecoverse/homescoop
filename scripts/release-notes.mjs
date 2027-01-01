@@ -36,18 +36,20 @@ export const tagged = (tag, version) => {
   return at.endsWith(v) && !/[\d.]$/.test(at.slice(0, -v.length));
 };
 
-async function read(url, { fetcher = fetch, headers = {}, tries = 4, wait = 15000 } = {}) {
+export async function ask(url, { fetcher = fetch, headers = {}, tries = 4, wait = 15000 } = {}) {
   for (let i = 1; ; i++) {
     try {
       const res = await fetcher(url, { headers: { 'user-agent': 'homescoop-renovate-audit', ...headers }, signal: AbortSignal.timeout(60000) });
       if (!res.ok) throw Object.assign(new Error(`${new URL(url).host} answered ${res.status}`), { status: res.status });
-      return await res.text();
+      return { text: await res.text(), headers: res.headers };
     } catch (err) {
       if (i === tries || err.status === 404) throw err;
       await new Promise((done) => setTimeout(done, wait));
     }
   }
 }
+
+const read = async (url, how) => (await ask(url, how)).text;
 
 export function noteReader({ sources = {}, repos = new Map(), token = process.env.GITHUB_TOKEN, ...how } = {}) {
   const pages = new Map();

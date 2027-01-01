@@ -610,6 +610,24 @@ and lists each CVE and GHSA number in it that isn't known yet (`scripts/release-
   reason why there is nothing to read.
 - A version without notes, a page that doesn't answer and `unread` are listed as not checked.
 
+**Each project's own advisories.** Some projects publish an advisory only in their own GitHub
+repository, and no database has it. html-to-markdown, fnox and Blood did. So the audit also asks
+GitHub for the published advisories of every component with a repository there
+(`scripts/github-advisories.mjs`): the one Renovate knows, those its OSV records name, and the
+one a PyPI or npm package names as its source. It doesn't look up repositories of Rust crates and
+Go modules.
+
+- It counts when one of its version ranges covers ours and none of its fixed versions clears it.
+  Drafts and withdrawn advisories don't count.
+- Projects write these ranges by hand. One that the audit can't read, such as "current master", is
+  listed as not checked. Read the advisory, and put its number into
+  `scripts/accepted-advisories.json` if our version isn't affected.
+- If GitHub doesn't answer for a repository, or no longer lists the advisory `known` names, the
+  components are listed as not checked.
+- An advisory can be accepted by its CVE or its GHSA number.
+- `github` in `scripts/advisory-sources.json` has `known`, and `others`: components whose
+  repository counts the versions of something else, with the reason.
+
 **Our own libraries.** qpdf links `@ai-ecoverse/wasm-libjpeg-turbo` at the version its
 `recipe.yaml` names, so a fix in the library reaches qpdf only when that pin moves. Renovate
 doesn't move these pins, and the library's own recipe is up to date. So the audit also asks about
@@ -716,8 +734,8 @@ moves over by itself once there is a release with the fix.
 case-sensitive, and a wrong one answers "no vulnerabilities". So each name comes with
 an old version and a CVE that it must report. When it doesn't, or when a source
 is down, the issue lists it as not checked. A source that only corrected
-the versions of that CVE still counts, as long as its other tested CVEs match. `none` holds the components that no source has
-an advisory for, and `scripts/test/advisories.test.mjs` fails for one
+the versions of that CVE still counts, as long as its other tested CVEs match. `none` holds the components that no database has
+an advisory for (GitHub is asked about them all the same), and `scripts/test/advisories.test.mjs` fails for one
 that is in neither list.
 
 - **A new component** needs an entry with a tested version for each source that knows it.

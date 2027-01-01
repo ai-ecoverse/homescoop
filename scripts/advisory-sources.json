@@ -922,6 +922,12 @@
       }
     }
   },
+  "github": {
+    "known": ["python-pillow/pillow", "GHSA-xg8h-j46f-w952"],
+    "others": {
+      "grpc/grpc-go": "its advisories count grpc's versions, not those of protoc-gen-go-grpc"
+    }
+  },
   "none": {
     "danoon2/Boxedwine": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "emscripten-core/emscripten": "no advisory exists for it in OSV, NVD or Debian's tracker",

@@ -199,13 +199,6 @@
     "package": "wasix-ruby",
     "component": "ruby",
     "version": "3.4.13",
-    "advisories": ["GHSA-34m4-m9fh-gqp5", "GHSA-7x2q-68qv-6p8x", "GHSA-87fm-7w84-j2px", "GHSA-wpqw-5qxg-m68r", "GHSA-3p8q-wmhx-vm2w", "GHSA-7whj-cfh7-xgm4", "GHSA-pvgc-g7gj-pv6h"],
-    "reason": "The notes of Ruby 4.0.10 name them. 3.4.13 came out the same day with the same fixes for Regexp and for case conversion of strings; its own notes don't give the numbers."
-  },
-  {
-    "package": "wasix-ruby",
-    "component": "ruby",
-    "version": "3.4.13",
     "advisories": ["CVE-2026-41316"],
     "reason": "Fixed in erb 4.0.4.1, which Ruby 3.4.13 brings."
   },
@@ -374,13 +367,6 @@
     "package": "wasix-php",
     "component": "PCRE2Project/pcre2",
     "version": "10.44",
-    "advisories": ["GHSA-q7rw-r7qq-2hx6", "GHSA-q7wc-m69v-h7mm", "GHSA-q9x7-hgmq-fm6m", "GHSA-v3wh-xwxv-7vgr", "GHSA-xp6h-2mfg-88g9"],
-    "reason": "Only in PCRE2 10.45 or newer, by the advisories themselves."
-  },
-  {
-    "package": "wasix-php",
-    "component": "PCRE2Project/pcre2",
-    "version": "10.44",
     "advisories": ["GHSA-33wj-pvmj-x8j8"],
     "reason": "Reviewed for this build. Fixed when PHP takes PCRE2 10.50 or newer."
   },
@@ -474,5 +460,175 @@
     "version": "0.8.2",
     "advisories": ["RUSTSEC-2026-0344"],
     "reason": "Only thorin uses it, to pack split debug info (-C split-debuginfo=packed), which rustc refuses for WebAssembly targets."
+  },
+  {
+    "package": "wasi-fnox",
+    "component": "jdx/fnox",
+    "version": "1.54.0",
+    "advisories": ["GHSA-7rqj-67hh-cpf9"],
+    "reason": "Only in fnox's own sandbox (proxy run --sandbox), which this build refuses."
+  },
+  {
+    "package": "libheif",
+    "component": "strukturag/libheif",
+    "version": "1.23.7",
+    "advisories": ["GHSA-5hqq-636x-r3cr"],
+    "reason": "Fixed in 1.23.7: the source crops a mask that is larger than its region. The advisory names no version with the fix."
+  },
+  {
+    "package": "libheif",
+    "component": "strukturag/libheif",
+    "version": "1.23.7",
+    "advisories": ["GHSA-wjj2-gjqj-5gr4"],
+    "reason": "Only in the reader for TIFF files, which we don't build."
+  },
+  {
+    "package": "wasix-php",
+    "component": "PCRE2Project/pcre2",
+    "version": "10.44",
+    "advisories": ["GHSA-43gg-c3xx-7w7g"],
+    "reason": "Only in PCRE2's JIT compiler for ARM64, which a WebAssembly build doesn't have."
+  },
+  {
+    "package": "py-matplotlib",
+    "component": "harfbuzz/harfbuzz",
+    "version": "14.1.0",
+    "advisories": ["GHSA-r62p-jr5f-3mjm"],
+    "reason": "Only in HarfBuzz's library for making smaller fonts (harfbuzz-subset). matplotlib links only the one that lays out text."
+  },
+  {
+    "package": "azure-cli",
+    "component": "argcomplete",
+    "version": "3.5.2",
+    "advisories": ["GHSA-3x4p-q9mx-2jgh"],
+    "reason": "Only in argcomplete's script for global completion, which the package doesn't ship."
+  },
+  {
+    "package": "js-vpod",
+    "component": "@bytecodealliance/preview2-shim",
+    "version": "0.19.0",
+    "advisories": ["GHSA-3fm6-wmq7-56g3", "GHSA-hfj5-4mfw-mqj5", "GHSA-mpxw-mw8j-fcmr"],
+    "reason": "In the shim's file system for Node.js and in its WASIShim class. The package bundles the browser build, which has neither."
+  },
+  {
+    "package": "js-vpod",
+    "component": "@bytecodealliance/jco",
+    "version": "1.26.1",
+    "advisories": ["GHSA-p7x3-j7x2-jmc4"],
+    "reason": "When jco transpiles someone else's component. Upstream ran it on its own one, and the package has only the output."
+  },
+  {
+    "package": "wasix-python",
+    "component": "libffi",
+    "version": "3.5.1",
+    "advisories": [
+      "GHSA-2px9-vcxp-8vvf", "GHSA-2x2m-r343-wq32", "GHSA-3c69-f74q-6j4w", "GHSA-3wq2-9wh7-q55f",
+      "GHSA-4h3f-ccxx-93fj", "GHSA-4rw4-cjgp-f67q", "GHSA-4wcj-4jp8-2hcj", "GHSA-5q3x-q3j3-crqq",
+      "GHSA-6j85-qw7c-jx5m", "GHSA-6mqv-f389-qqfp", "GHSA-7h77-7p98-xvjp", "GHSA-7j9f-98wq-3q69",
+      "GHSA-7pm3-9p5h-6jx2", "GHSA-8m94-mxq7-rgvq", "GHSA-8vw3-2vmw-q49v", "GHSA-32vc-xp8w-c7g4",
+      "GHSA-35xq-j76p-6xxr", "GHSA-65pg-wjv4-hcg8", "GHSA-73rr-g5cx-9vv5", "GHSA-77cv-g7wq-956w",
+      "GHSA-93cv-5wh7-x97j", "GHSA-658h-m3hx-82cw", "GHSA-722c-22fv-c8c2", "GHSA-836r-pf7m-9h2g",
+      "GHSA-3364-pfq9-hr35", "GHSA-3768-f4h6-mc9f", "GHSA-4974-p6mw-j6c4", "GHSA-c9q4-86gv-65mm",
+      "GHSA-fc52-fqjv-qgxf", "GHSA-fmx6-3569-fxwp", "GHSA-fqmg-5fgh-qxh8", "GHSA-gh7f-rmhg-8xfp",
+      "GHSA-gr8m-rp95-5qgx", "GHSA-h6m9-v87c-hv9x", "GHSA-h8mr-643h-pxv2", "GHSA-h52h-3759-xqm4",
+      "GHSA-j5wr-9gx4-wfvp", "GHSA-j448-7jm3-3646", "GHSA-jcm7-p6wr-hfvc", "GHSA-jff3-c46r-53v3",
+      "GHSA-jjr5-g9h2-6rg9", "GHSA-m77m-mfq6-4q44", "GHSA-mc4m-mrcj-873f", "GHSA-mfj5-g22f-8hr6",
+      "GHSA-mj95-3cxf-vh6w", "GHSA-p3p7-wm2f-8x9h", "GHSA-p5g4-rcpp-fmxr", "GHSA-p5vv-6gc6-g2qm",
+      "GHSA-phv8-5583-cpm7", "GHSA-q9m4-8x8q-7j2h", "GHSA-qmvf-hpvp-9c7m", "GHSA-qmw4-fc8v-qhp2",
+      "GHSA-r95v-2vw6-fhgg", "GHSA-rh9g-99qh-jqh7", "GHSA-rp3f-3774-6cw8", "GHSA-rp9f-q7gw-h768",
+      "GHSA-rxq3-66x8-h25f", "GHSA-vhp7-44f9-gp2g", "GHSA-vp66-qmjw-4c67", "GHSA-vrg6-8crj-fj5h",
+      "GHSA-vvfm-pfc8-2v7c", "GHSA-vw6q-85pv-vhgp", "GHSA-x75f-6hch-vwvj", "GHSA-xxmg-fqfm-rc76",
+      "GHSA-2xrh-7r9c-rwmf", "GHSA-34hv-975q-7p7w", "GHSA-64xf-g9qc-vf93", "GHSA-f45x-cg8q-3q9w",
+      "GHSA-m8w3-c647-j386", "GHSA-p8c7-j6j7-h7vg", "GHSA-p8w7-v539-c775", "GHSA-qgq7-fxgw-wrp4",
+      "GHSA-qm7c-43w3-74jg", "GHSA-qpm4-52vm-3xff", "GHSA-rwpw-56v4-44r3", "GHSA-v569-599f-q4hr",
+      "GHSA-wc36-xxj4-cxh5", "GHSA-xh8m-x7vg-ww5m", "GHSA-5pc3-hr6f-q3mm", "GHSA-vg77-j273-647r",
+      "GHSA-wf8m-qr3x-cch4", "GHSA-96p5-84c3-fwgc"
+    ],
+    "reason": "Only on other processors or systems. Each fix changes their code, or a case that only they have."
+  },
+  {
+    "package": "wasix-python",
+    "component": "libffi",
+    "version": "3.5.1",
+    "advisories": [
+      "GHSA-26w4-x7cp-hqrf", "GHSA-c53h-r358-jq5p", "GHSA-crmr-jj5p-g9m9", "GHSA-jcw7-j6f7-7f6c",
+      "GHSA-jrcv-gw2r-69p2", "GHSA-p4qf-9qp5-wr7m", "GHSA-vxrh-9x7w-f873", "GHSA-x484-2v5q-wpf4",
+      "GHSA-7qx4-vhpx-x6qm", "GHSA-23hx-9rxv-9qfp", "GHSA-fq46-69xf-x5gf", "GHSA-w6j9-w53f-2857"
+    ],
+    "reason": "In libffi's own memory for closures, its static trampolines and its raw API for i386. The WASIX build makes closures in src/wasm32/ffi.c, with WASIX's own calls."
+  },
+  {
+    "package": "wasix-python",
+    "component": "libffi",
+    "version": "3.5.1",
+    "advisories": ["GHSA-496g-xr45-r65g", "GHSA-529m-c54w-f2mx"],
+    "reason": "In the part of libffi's WebAssembly code that only Emscripten uses."
+  },
+  {
+    "package": "wasix-python",
+    "component": "libffi",
+    "version": "3.5.1",
+    "advisories": ["GHSA-r9g2-p4xg-w9rm"],
+    "reason": "Our libffi takes as long: about 5 seconds at 30 nested unions, twice that at 31. But only for a program that defines these types itself, and it only stops itself. libffi 3.8.3 doesn't change the code that WASIX uses."
+  },
+  {
+    "package": "wasix-python",
+    "component": "libffi",
+    "version": "3.5.1",
+    "advisories": ["GHSA-rg7h-586f-j3jq"],
+    "reason": "A program would have to define these types itself. Structures nested 20,000 deep work. At 100,000, Python runs out of memory before the call."
+  },
+  {
+    "package": "wasix-python",
+    "component": "libffi",
+    "version": "3.5.1",
+    "advisories": ["GHSA-jv63-53jg-w9c4"],
+    "reason": "In ffi_get_struct_offsets, which neither ctypes nor cffi calls."
+  },
+  {
+    "package": "wasix-python",
+    "component": "libffi",
+    "version": "3.5.1",
+    "advisories": ["GHSA-76jh-g582-v8x4", "GHSA-j4q2-5r23-67rj"],
+    "reason": "ctypes passes at most 1,024 arguments, and the WASIX code passes each as 16 bytes or less."
+  },
+  {
+    "package": "jq",
+    "component": "jqlang/jq",
+    "version": "1.8.2",
+    "advisories": ["CVE-2025-48060"],
+    "reason": "Fixed in jq 1.8.0, by its NEWS.md. Upstream's advisory names only the branch it was found on."
+  },
+  {
+    "package": "wasix-openssh",
+    "component": "openssh",
+    "version": "10.7p1",
+    "advisories": [
+      "CVE-2026-161179", "CVE-2026-161184", "CVE-2026-161191", "CVE-2026-161192", "CVE-2026-161193",
+      "CVE-2026-161195", "CVE-2026-161197", "CVE-2026-161199", "CVE-2026-161200", "CVE-2026-161202",
+      "CVE-2026-161204", "CVE-2026-161206", "CVE-2026-161208", "CVE-2026-161210", "CVE-2026-161212",
+      "CVE-2026-161213", "CVE-2026-161214", "CVE-2026-161215", "CVE-2026-161217", "CVE-2026-161218",
+      "CVE-2026-161229", "CVE-2026-161230", "CVE-2026-161231", "CVE-2026-161234", "CVE-2026-161235",
+      "CVE-2026-161236", "CVE-2026-161238", "CVE-2026-161239", "CVE-2026-161240", "CVE-2026-161242",
+      "CVE-2026-161243", "CVE-2026-161244", "CVE-2026-161245", "CVE-2026-161246", "CVE-2026-161247",
+      "CVE-2026-161248", "CVE-2026-161249", "CVE-2026-161250", "CVE-2026-161251", "CVE-2026-161252",
+      "CVE-2026-161253", "CVE-2026-161255", "CVE-2026-161256", "CVE-2026-161257", "CVE-2026-161258",
+      "CVE-2026-161260", "CVE-2026-161261", "CVE-2026-161263", "CVE-2026-161266", "CVE-2026-161271"
+    ],
+    "reason": "Fixed in OpenSSH 10.7, as each description says. Debian counts from 10.7p2, and upstream's tags for 10.7p1 and 10.7p2 are the same commit."
+  },
+  {
+    "package": "wasix-python",
+    "component": "platformdirs",
+    "version": "4.12.4",
+    "advisories": ["GHSA-2gh9-8m4r-2xwh", "GHSA-5pjc-393q-rwmf", "GHSA-9w45-w2cj-r5hx", "GHSA-jmm4-8x35-q6fq", "GHSA-mmf6-974m-4f43", "GHSA-rjcv-6975-fwqp"],
+    "reason": "In the folders for a running session, in the site cache on macOS, and with a program name that someone else chooses. pip asks only for its cache, data and config folders, always as \"pip\"."
+  },
+  {
+    "package": "azure-cli",
+    "component": "platformdirs",
+    "version": "4.4.0",
+    "advisories": ["GHSA-2gh9-8m4r-2xwh", "GHSA-5pjc-393q-rwmf", "GHSA-9w45-w2cj-r5hx", "GHSA-jmm4-8x35-q6fq", "GHSA-rjcv-6975-fwqp"],
+    "reason": "A copy inside setuptools. No Python file in the package imports it."
   }
 ]
