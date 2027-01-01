@@ -59,8 +59,8 @@ import { ptySession } from '../../../scripts/browser-cert/context.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const probes = resolve(here, '../../wasix-sysroot/test');
-const CERT_PROBES = new Set(['r46', 'r49', 'r50']);
-const OWN_PROBES = new Set(['kill-ended']);
+const CERT_PROBES = new Set(['r46', 'r49', 'r50', 'r51', 'r52', 'r53', 'r55']);
+const OWN_PROBES = new Set(['kill-ended', 'shut']);
 const meta = JSON.parse(readFileSync(join(here, '../cert/meta.json'), 'utf8'));
 const args = process.argv.slice(2);
 const arg = (n) => {
@@ -68,11 +68,11 @@ const arg = (n) => {
   return i >= 0 ? args[i + 1] : undefined;
 };
 if (!arg('--tarball')) {
-  console.error('usage: run-cc.mjs --tarball <wasm-clang package.tgz | npm spec> [--expect current|old|old-exec|old-kill] [--kernel <npm spec>] [--probes r18,r21,…]');
+  console.error('usage: run-cc.mjs --tarball <wasm-clang package.tgz | npm spec> [--expect current|old|old-exec|old-kill|old-fork] [--kernel <npm spec>] [--probes r18,r21,…]');
   process.exit(2);
 }
 const expect = arg('--expect') ?? 'current';
-if (!['current', 'old', 'old-exec', 'old-kill'].includes(expect)) throw new Error('--expect current|old|old-exec|old-kill');
+if (!['current', 'old', 'old-exec', 'old-kill', 'old-fork'].includes(expect)) throw new Error('--expect current|old|old-exec|old-kill|old-fork');
 const layout = arg('--layout') ?? (expect === 'old' ? 'shared' : 'flat');
 if (!['flat', 'pnpm', 'shared'].includes(layout)) throw new Error('--layout flat|pnpm|shared');
 const kernelSpec = arg('--kernel') ?? meta.kernel;
@@ -235,7 +235,7 @@ try {
   }
   const ccEnv = { TMPDIR: '/tmp' };
   const all = ['r18', 'r21', 'r24', 'r24link', 'r26', 'r27', 'r28', 'r28w', ...CERT_PROBES, ...OWN_PROBES];
-  const names = expect === 'old' ? ['r24'] : expect === 'old-exec' ? ['r49'] : expect === 'old-kill' ? ['r50'] : (arg('--probes')?.split(',') ?? all);
+  const names = expect === 'old' ? ['r24'] : expect === 'old-exec' ? ['r49'] : expect === 'old-kill' ? ['r50'] : expect === 'old-fork' ? ['r52', 'r53', 'shut'] : (arg('--probes')?.split(',') ?? all);
   for (const n of names) assert.ok(all.includes(n), `--probes: unknown probe ${n}`);
   assert.equal((await run(['mkdir', '-p', '/home/cc', `${PROBES_AT}/bin`])).status, 0);
   for (const n of names) {
@@ -361,6 +361,16 @@ try {
     const spec = await import(pathToFileURL(probe('r50', 'mjs')).href);
     await spec.default({ ...ctx, wasm: join(work, 'r50.wasm') });
     console.log(`PASS negative: ${cpkg.name}@${cpkg.version} (wasix-sysroot ${sysVer}): in a compiled program, kill returns the error number and waitpid(-1, WNOHANG) fails while a child runs`);
+  } else if (expect === 'old-fork') {
+    const random = await run(['r52', 'random'], { cwd: '/tmp' });
+    assert.equal(random.status, 0, `r52 random: rc=${random.status} ${random.stdout}${random.stderr}`);
+    assert.doesNotMatch(random.stdout, /the child has its own/, random.stdout);
+    process.env.R53_BASELINE = '1';
+    const spec = await import(pathToFileURL(probe('r53', 'mjs')).href);
+    await spec.default({ ...ctx, wasm: join(work, 'r53.wasm') });
+    const shut = await run(['shut'], { cwd: '/tmp' });
+    assert.equal(shut.stdout, 'SHUT_RD 1, SHUT_WR 2, SHUT_RDWR 3\n', shut.stdout + shut.stderr);
+    console.log(`PASS negative: ${cpkg.name}@${cpkg.version} (wasix-sysroot ${sysVer}): a compiled program lacks what wasix-sysroot has since -51`);
   } else {
     // Negative: the old libc's chown never reaches the kernel's owners.
     const r = await run(['r24', 'root'], { cwd: '/tmp' });

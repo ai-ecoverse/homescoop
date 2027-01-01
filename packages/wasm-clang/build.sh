@@ -201,6 +201,7 @@ for name in "${ALIASES[@]}"; do
   chmod +x "$PKG/bin/$name"
 done
 cp -R "$LE/lib/clang/24" "$PKG/lib/clang/24"
+cp -R "$HOMESCOOP_PKG/config" "$PKG/lib/config"
 
 # clang 24 --target=wasm32-wasip1 looks for builtins at
 # $resource-dir/lib/wasm32-unknown-wasip1/libclang_rt.builtins.a (not the
@@ -300,6 +301,14 @@ test -s "$SMOKE/out3/t.o"
 SLICC_PRELOAD="/w/s.o=$SMOKE/out/s.o" SLICC_EXPORT_DIR="/w=$SMOKE/out4" \
   node "$PKG/bin/wasm-ld" --no-entry --export=smoke_add /w/s.o -o /w/s.wasm
 node -e 'const m = new WebAssembly.Module(require("fs").readFileSync(process.argv[1])); if (!WebAssembly.Module.exports(m).some((e) => e.name === "smoke_add")) process.exit(1)' "$SMOKE/out4/s.wasm"
+for tool in clang clang++; do
+  plan=$(SLICC_PRELOAD="/w/s.c=$SMOKE/s.c" SLICC_MOUNT="/p/wasm-clang/lib/config=$PKG/lib/config" \
+    node "$PKG/bin/$tool" --config-system-dir=/p/wasm-clang/lib/config --target=wasm32-wasip1 '-###' /w/s.c -o /w/s.wasm 2>&1)
+  grep -q '"-isysroot" "[^"]*/wasix-sysroot/sysroot-exnref-eh"' <<<"$plan" || {
+    echo "homescoop: $tool --target=wasm32-wasip1 does not read lib/config: $plan" >&2
+    exit 1
+  }
+done
 sym=$(node "$PKG/bin/llvm-symbolizer" --version 2>&1 || true)
 grep -q "LLVM version 24" <<<"$sym"
 rm -rf "$SMOKE"

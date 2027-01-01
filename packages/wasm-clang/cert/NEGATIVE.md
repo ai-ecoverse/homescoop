@@ -111,3 +111,19 @@ Every other row of tools.mjs (the static rows, #1408's assembly rows, #1502's en
 ## 24.0.0-27: shim drift, posix_spawn marks dup'd stdio slots (homescoop#2369; 2026-12-04)
 
 24.0.0-27 links the updated `shims/slicc/slicc_spawn.c`. After the `[target, source]` pairs for fds above 2, `posix_spawn` now sends one pair `[n, source]` for each stdio slot whose last file action is a dup2, so the kernel can tell `adddup2(n, n)` from an untouched close-on-exec fd (slicc-kernel#2460 reads it). The stdio array is unchanged, and older kernels skip the pairs. On #2371, npm-parity found that the build differs from the published 24.0.0-26 in `bin/llvm.wasm`, so this is a packaging bump. The package's own code is unchanged. The behaviour tests are `shims/slicc/test/spawn.test.mjs`'s close-on-exec cases, which fail with the old shim.
+
+## 24.0.0-30: wasix-sysroot 2025.9.30-57, and plain clang (homescoop#2848; 2027-01-01)
+
+On slicc-kernel 1.195.29, users enforced, against the published 24.0.0-29:
+
+| check | 24.0.0-29 | 24.0.0-30 |
+|---|---|---|
+| `run-cc.mjs`, `r52 random` | no row passes | a forked child gets its own random numbers |
+| `run-cc.mjs`, `r53` | no wait for a semaphore is interrupted, and a wait of 0 ns never ends | 25 rows, as the sysroot's own cert |
+| `run-cc.mjs`, `shut` | `SHUT_RD 1, SHUT_WR 2, SHUT_RDWR 3` | 0, 1, 2, and `shutdown(fd, 1)` closes the writing side |
+| `plain-clang.mjs`, `make` with `CC=clang` | `fatal error: 'math.h' file not found` | the program runs |
+
+- **Where the configuration file is:** clang looks beside its own program, which in SLICC is `/usr/bin`, and no package can put a file there. `slicc.env` names `lib/config` instead, and `multicall.cpp` passes it to clang as `--config-system-dir`. It works the same in a user's own `pnpm add -g`.
+- **Why it has all of `cc`'s flags:** CMake finds `pthread_create` in the libc and passes no `-pthread`, so a program without the flags would fail only when it starts a thread. C++ code that throws wouldn't link.
+- **wasm-binaryen 132.0.0-8** gives the same bytes as 132.0.0-4: a program with fork, one without and a C++ one.
+- **Time and size** on a Mac, median of 3 runs, `-O2`: a small C program 2.3 s both, a small C++ program 7.6 and 7.5 s, `sqlite3.c` 9.7 s both, its link 9.9 and 9.8 s. Each program is about 500 bytes larger, the one with fork 1,385.

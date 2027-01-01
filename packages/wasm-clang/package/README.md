@@ -5,6 +5,18 @@ Clang/LLD 24 for the slicc wasm realm, linked in CI from
 emscripten 6.0.9 tree) against current libslicc (`Module.sliccKernel` spawn,
 kernel credentials) with `ENVIRONMENT=web,worker,node`.
 
+**Since 24.0.0-30**, your programs link wasix-sysroot 2025.9.30-57. Rebuild a program to get the fixes:
+
+- A forked child gets its own random numbers from `arc4random` and `arc4random_buf`. If your program forks and uses random numbers, build it again.
+- `sem_wait` and `sem_timedwait` return `EINTR` after a signal handler without `SA_RESTART`, and `sem_timedwait` and `pthread_cond_timedwait` end when the time is already up.
+- `raise` and `pthread_kill` reach the thread they name.
+- `SHUT_RD`, `SHUT_WR` and `SHUT_RDWR` are 0, 1 and 2, as on Linux, so `shutdown(fd, 1)` closes the writing side. A file that declares `shutdown` itself before it includes `<sys/socket.h>` no longer compiles ("static declaration follows non-static"). Leave the declaration out, or put it after the header. If a `configure` script causes it, pass `ac_cv_func_shutdown=yes`.
+- `sigaction` refuses `SIGKILL` and `SIGSTOP` with `EINVAL`, and `_POSIX_SEMAPHORES` is defined.
+- `getpgrp`, `getpgid` and `tcgetpgrp` give the real process groups, and `inet_addr` is back.
+- Abstract Unix sockets work on slicc-kernel 1.227.0 or later, and `ttyname` gives the terminal's real name on 1.229.5 or later.
+
+Plain `clang` and `clang++` find headers and libraries too. See **Plain clang** below.
+
 **Since 24.0.0-29**, your programs link wasix-sysroot 2025.9.30-50. Rebuild a program to get the fixes:
 
 - `kill` and `killpg` return -1 and set `errno` when no signal was sent. Before, they returned the error number, so `kill(pid, 0) == -1` was never true and a process that had ended looked as if it was still running.
@@ -54,7 +66,7 @@ no extra WASI/EH flags needed for typical builds.
   `-shared`) → `-pie --export-all`, libc whole-archive, tag stubs. Then
   `dlopen("./libsq.so")` works.
 - **CMake**: `CC=cc CXX=c++ cmake …` — Clang 24 is identified; `pthread.h`
-  and the sysroot resolve under SLICC.
+  and the sysroot resolve under SLICC. Plain clang works as well (below).
 
 - **Assembly**: for input that is only plain assembly (`.s`, `.asm`,
   or `-x assembler`), the driver leaves out the C flags clang ignores there
@@ -68,6 +80,27 @@ no extra WASI/EH flags needed for typical builds.
   still gets clang's own `'assembler' input unused`, as upstream clang does.
   `-###` and `-fdriver-only` keep them, since they show or check the full
   link plan.
+
+## Plain clang
+
+Since 24.0.0-30, `clang --target=wasm32-wasip1` and
+`clang++ --target=wasm32-wasip1` build programs for SLICC without more flags,
+with threads, C++ exceptions, `setjmp` and signal handlers as from `cc`:
+
+```bash
+make CC=clang CXX=clang++ CFLAGS=--target=wasm32-wasip1 CXXFLAGS=--target=wasm32-wasip1 LDFLAGS=--target=wasm32-wasip1
+cmake -S . -B build -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+  -DCMAKE_C_COMPILER_TARGET=wasm32-wasip1 -DCMAKE_CXX_COMPILER_TARGET=wasm32-wasip1
+```
+
+- **How:** they read `lib/config/wasm32-unknown-wasip1.cfg`, a clang
+  configuration file with the flags `cc` passes.
+- **When not:** with `--sysroot`, `-nostdlib`, `-nostartfiles`,
+  `-nodefaultlibs`, `-nostdinc`, `-ffreestanding`, `--config` or
+  `--no-default-config` nothing is added, and clang works as before.
+- **Use `cc` and `c++`** for programs that call `fork`, which need a step after
+  the link, and for `-shared`, `-rdynamic` and `-fPIC`. In a program from plain
+  clang, `fork` fails with `ENOSYS`.
 
 ## One module for every tool
 
