@@ -585,23 +585,55 @@ function replaceBuildDate(text, { name, was, now }) {
   return lines.join('\n');
 }
 
-function repinTag({ name, job, label, src, version, text, check, mismatches, build }) {
-  if (!src.tag) return null;
-  const tag = expandUrl(src, version, src.tag);
+function npmCommit(name, source, version) {
+  const url = expandUrl(source, version);
+  const blob = fetchSource(url, String(source.sha256 || ''));
+  try {
+    const said = String(JSON.parse(execFileSync('tar', ['-xzOf', blob.file, 'package/package.json'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).version);
+    const [, release, short] = /^(.+)\+g([0-9a-f]{7,40})$/.exec(said) ?? [];
+    if (release !== version) throw new Error(`${name}: ${url} calls itself ${said}, not ${version}+g<commit>, so it names no commit to pin. Nothing was written.`);
+    return { said, short };
+  } finally {
+    rmSync(blob.dir, { recursive: true, force: true });
+  }
+}
+
+function resolveShort(repo, short) {
+  const dir = mkdtempSync(join(tmpdir(), 'homescoop-commit-'));
+  try {
+    const git = (...a) => execFileSync('git', [`--git-dir=${dir}`, ...a], { encoding: 'utf8', env: gitEnv, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+    git('init', '-q', '--bare');
+    git('fetch', '-q', '--filter=tree:0', '--no-tags', repo, '+refs/heads/*:refs/heads/*');
+    const [commit, tree, time] = git('show', '-s', '--format=%H %T %ct', `${short}^{commit}`).split(' ');
+    return { commit, tree, time: Number(time) };
+  } catch (e) {
+    throw new Error(`${repo} has no single commit ${short} on a branch: ${String(e?.stderr || e?.message || e).trim().split('\n').pop()}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function repinTag({ name, job, label, src, version, text, check, mismatches, build, source }) {
+  const npm = src.commit_from === 'npm';
+  if (src.commit_from !== undefined && (!npm || src.tag || !job.key)) throw new Error(`${label}.commit_from must be "npm", on an entry of sources: without a tag:`);
+  if (!src.tag && !npm) return null;
+  const named = npm ? npmCommit(name, source, version) : null;
+  const tag = npm ? named.said : expandUrl(src, version, src.tag);
+  const from = npm ? 'commit_from' : 'tag';
   const gh = githubArchive(expandUrl(src, version));
   const repo = String(src.git || gh?.repo || '');
   const pinned = String(src.commit || gh?.commit || '');
   if (!repo || !/^[0-9a-f]{40}$/.test(pinned)) {
-    throw new Error(`${label}.tag needs a GitHub archive URL of a commit, or ${label}.git and ${label}.commit`);
+    throw new Error(`${label}.${from} needs a GitHub archive URL of a commit, or ${label}.git and ${label}.commit`);
   }
-  if (!String(src.url).includes(pinned)) throw new Error(`${label}.tag needs ${label}.url to name the pinned commit ${pinned}`);
-  const got = resolveTag(repo, tag);
+  if (!String(src.url).includes(pinned)) throw new Error(`${label}.${from} needs ${label}.url to name the pinned commit ${pinned}`);
+  const got = !npm ? resolveTag(repo, tag) : pinned.startsWith(named.short) ? { commit: pinned } : resolveShort(repo, named.short);
   if (!got) throw new Error(`${label}.tag ${tag} is not a tag of ${repo}`);
   if (got.commit === pinned) {
-    console.log(`   tag ${tag}: ${pinned} (pinned)`);
+    console.log(`   ${from} ${tag}: ${pinned} (pinned)`);
     return null;
   }
-  const moved = `${label}.tag ${tag} of ${repo} names ${got.commit}, the recipe pins ${pinned}`;
+  const moved = `${label}.${from} ${tag} of ${repo} names ${got.commit}, the recipe pins ${pinned}`;
   if (mismatches) {
     mismatches.push(moved);
     return null;
@@ -615,7 +647,7 @@ function repinTag({ name, job, label, src, version, text, check, mismatches, bui
     try {
       const baseVersion = String(base.version || '');
       baseCommit = String(baseJob.src.commit || githubArchive(expandUrl(baseJob.src, baseVersion))?.commit || '');
-      baseTag = expandUrl(baseJob.src, baseVersion, baseJob.src.tag || src.tag);
+      baseTag = npm ? (baseVersion === version ? tag : '') : expandUrl(baseJob.src, baseVersion, baseJob.src.tag || src.tag);
     } catch {
       /* a base url or tag that doesn't expand: treated as no base pin */
     }
@@ -628,7 +660,7 @@ function repinTag({ name, job, label, src, version, text, check, mismatches, bui
   }
   if (baseTag === tag) {
     throw new Error(
-      `${moved}, but ${baseRef} pins ${pinned} for the same tag, so the tag moved upstream. ` +
+      `${moved}, but ${baseRef} pins ${pinned} for the same ${npm ? 'version' : 'tag'}, so the ${npm ? 'npm release' : 'tag'} moved upstream. ` +
         'Nothing was written; find out why before changing the pin.'
     );
   }
@@ -654,9 +686,9 @@ function repinTag({ name, job, label, src, version, text, check, mismatches, bui
     if (now !== was) out = replaceBuildDate(out, { name, was, now });
     console.log(`   build.date: ${was} → ${now} (the committer date of ${got.commit})`);
   }
-  console.log(`   tag ${tag}: re-pin ${pinned} → ${got.commit}${src.tree ? ` (tree ${src.tree} → ${got.tree})` : ''}`);
+  console.log(`   ${from} ${tag}: re-pin ${pinned} → ${got.commit}${src.tree ? ` (tree ${src.tree} → ${got.tree})` : ''}`);
   console.log(`recipe-sha: REPIN ${name}${job.key ? `/${job.key}` : ''} ${tag} ${pinned}→${got.commit}`);
-  return { text: out, src: next, swap };
+  return { text: out, src: next, swap, manifest: npm ? full : null };
 }
 
 function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {}) {
@@ -665,6 +697,7 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
   let text = readFileSync(path, 'utf8');
   const version = String(recipe.version || '');
   const swaps = [];
+  const manifests = [];
   if (!check) refuseOldSource(name, version);
 
   for (const job of sourceJobs(recipe)) {
@@ -685,12 +718,13 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
       console.log(`skip ${name}${job.key ? '/' + job.key : ''}: sha256 skip (prebuilt, not fetched)`);
       continue;
     }
-    const repinned = repinTag({ name, job, label, src, version, text, check, mismatches, build: recipe.build });
+    const repinned = repinTag({ name, job, label, src, version, text, check, mismatches, build: recipe.build, source: recipe.source });
     if (repinned) {
       text = repinned.text;
       src = repinned.src;
       url = expandUrl(src, version);
       swaps.push(repinned.swap);
+      if (repinned.manifest) manifests.push(repinned.manifest);
     }
     console.log(`== ${name}${job.key ? ' sources.' + job.key : ''}: ${url}`);
     const mirrors = mirrorsOf(src, version, label);
@@ -833,6 +867,10 @@ function refreshOne(name, { check = checkOnly, why = '', mismatches = null } = {
     const was = readFileSync(readme, 'utf8');
     const now = swaps.reduce((t, swap) => swap(t), was);
     if (now !== was) writeFileSync(readme, now);
+  }
+  const manifest = join(root, 'packages', name, 'package', 'package.json');
+  if (manifests.length && existsSync(manifest)) {
+    writeFileSync(manifest, manifests.reduce((t, swap) => swap(t), readFileSync(manifest, 'utf8')));
   }
 }
 

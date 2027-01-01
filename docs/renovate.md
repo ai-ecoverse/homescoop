@@ -153,6 +153,15 @@ commit carried over from the base, and only for a new tag: a tag the base
 pinned to another commit has moved upstream, which fails and writes nothing. `--check` re-pins nothing and fails on a stale pin. `about.notes` is
 not rewritten; update its version and commit by hand.
 
+**A source can follow the commit in npm's version.** v86's npm tarball calls
+itself `0.5.498+g9b419d2`, and upstream has no tags. An entry of `sources:` with
+`commit_from: npm` is pinned to the commit that the version in `source.url`'s
+tarball names. On a bump `refresh-recipe-sha.mjs` reads that version, looks the
+commit up on upstream's branches and moves `url:`, `commit:`, `tree:` and
+`sha256:`, and the commit in `package/package.json`, under the same rules as
+`tag:`. A tarball that names no commit, or one upstream doesn't have, fails and
+writes nothing.
+
 **npm tarball sources pin npm's integrity too.** A source on an npm registry
 tarball (`https://registry.npmjs.org/<name>/-/<name>-<version>.tgz`, such as
 unkernel's) may pin `integrity:`, npm's `dist.integrity`, next to its sha256
