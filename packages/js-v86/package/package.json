@@ -34,7 +34,7 @@
   "homescoop": {
     "recipe": "js-v86",
     "upstream": "0.5.498",
-    "source": "copy/v86@3d290f2fcdde31e41a70374fc87fc6ba19bc6849"
+    "source": "copy/v86@9b419d29ba795dc6b2948e21fd2ffdc9a09135d2"
   },
   "slicc": {
     "commands": {

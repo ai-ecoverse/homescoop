@@ -12,10 +12,11 @@ source:
   integrity: "sha512-m68PpUYim9Am9PnFgW4yaR6HKBVHAnLPBBlrOFphsSibzQ9zUhUwEsfkjGvxnEiCTDd9jiaP38/crUh6HMQdQw=="
 sources:
   upstream:
-    url: "https://github.com/copy/v86/archive/3d290f2fcdde31e41a70374fc87fc6ba19bc6849.tar.gz"
-    sha256: "5e5a28085eae94434c8fbce24127dfd0e89881c705b4fea4cf4fe04a1fe75030"
-    commit: "3d290f2fcdde31e41a70374fc87fc6ba19bc6849"
-    tree: "a247354ade8633a4ddafc86817938fac10b6eaf8"
+    url: "https://github.com/copy/v86/archive/9b419d29ba795dc6b2948e21fd2ffdc9a09135d2.tar.gz"
+    sha256: "6c2672a99296d1f9996c95b6ea3be5798e5f204c3b822917c8fa8d354f5ca258"
+    commit: "9b419d29ba795dc6b2948e21fd2ffdc9a09135d2"
+    commit_from: "npm"
+    tree: "52ee4bd387d8c2cd01a8a5534eb85ce39c8b8b42"
   seabios:
     version: "1.16.2"
     url: "https://www.seabios.org/downloads/seabios-{{version}}.tar.gz"
@@ -44,8 +45,8 @@ about:
   license: "BSD-2-Clause AND MIT AND BSD-3-Clause AND (BSD-3-Clause OR GPL-2.0-only) AND LGPL-3.0-only"
   notes: |
     Nothing compiles here. build.sh checks npm's tarball of v86 against the
-    sha256 and npm's sha512 integrity and that its version
-    (0.5.494+g3d290f2) names sources.upstream.commit, takes build/v86.wasm
+    sha256 and npm's sha512 integrity and that the commit its version names
+    (<version>+g<commit>) is sources.upstream.commit, takes build/v86.wasm
     and build/v86-fallback.wasm with only their DWARF .debug_* custom
     sections removed (homescoop#908; the build checks the result is a valid
     module), and bundles
