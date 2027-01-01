@@ -28,13 +28,6 @@
     "reason": "Never compiled: it comes with websocat's ssl feature (native-tls), which is off."
   },
   {
-    "package": "coreutils",
-    "component": "https://git.savannah.gnu.org/git/coreutils.git",
-    "version": "9.12",
-    "advisories": ["CVE-2026-56391"],
-    "reason": "Fixed in 9.12: its NEWS says that uniq -w no longer overruns the read buffer. The record was written for 9.11 and names only the commit."
-  },
-  {
     "package": "wasix-openssh",
     "component": "openssh",
     "version": "10.7p1",
@@ -266,13 +259,6 @@
     "reason": "Only the engine's TLS gateway uses it. bin/vpod.mjs always starts the guest with the network off, so no connection reaches it. See packages/js-vpod/cert/NEGATIVE.md, and look again with the next vpod."
   },
   {
-    "package": "wasi-cargo",
-    "component": "gix",
-    "version": "0.85.0",
-    "advisories": ["GHSA-q54r-jf2p-rfr2"],
-    "reason": "It is about writing files into a working folder. Our cargo only reads repositories with gix, and gix's checkout and merge code isn't in cargo.wasm."
-  },
-  {
     "package": "wasi-pnpm",
     "component": "rsa",
     "version": "0.9.10",
@@ -352,7 +338,7 @@
   {
     "package": "wasi-rustc",
     "component": "rustix",
-    "version": "1.1.2",
+    "version": "1.1.5",
     "advisories": ["RUSTSEC-2026-0486"],
     "reason": "Only the functions for extended attributes are affected, which WASI doesn't have."
   },

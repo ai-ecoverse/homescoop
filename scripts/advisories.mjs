@@ -259,6 +259,11 @@ export function components(pins, extra = bundled()) {
 const keyOf = (a) => [a.package, a.component, a.version].join(' ');
 const strip = ({ name, problem }) => ({ name, problem });
 
+const acceptedBefore = (found, before) => {
+  const ids = found.map((f) => f.id).filter((id) => before.has(id));
+  return ids.length ? `; accepted for ${[...new Set(ids.map((id) => before.get(id)))].join(', ')}: ${ids.join(', ')}. If the reason still holds, change the version in scripts/accepted-advisories.json` : '';
+};
+
 export function candidates(version, later = []) {
   const same = later.filter((v) => series(v) === series(version));
   return [...new Set([same.at(-1), later.at(-1)].filter(Boolean))];
@@ -430,6 +435,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
   const advisories = [];
   const groups = new Map();
   const used = new Set();
+  const moved = new Set();
   let checked = 0;
   for (const j of jobs) {
     j.unsure = [['OSV', j.osv], ['NVD', j.spec.nvd], ['Debian', j.spec.debian]].some(([source, names]) => Object.keys(names ?? {}).some((name) => lost.has(`${source}\0`) || lost.has(`${source}\0${name}`) || lost.has(`${source}\0${ecosystemOf(name)}`)));
@@ -501,10 +507,16 @@ export async function auditAdvisories(list, { config, net = network(), later = (
       }
       for (const { id, fix } of j.known ?? []) if (!j.hits.has(id)) j.hits.set(id, { id, text: '', at: [], ends: [], noted: fix });
       const fixed = j.patched ?? patched(j.owner);
+      const before = new Map();
       const kept = [...j.hits.values()].filter(({ id, text }) => {
         if (fixed.has(id) || (j.spec.only && !new RegExp(j.spec.only, 'i').test(text))) return false;
-        const entry = accepted.find((a) => a.package === j.owner && a.component === j.dep && a.version === j.version && a.advisories.includes(id));
+        const entries = accepted.filter((a) => a.package === j.owner && a.component === j.dep && a.advisories.includes(id));
+        const entry = entries.find((a) => a.version === j.version);
         if (entry) used.add(JSON.stringify([keyOf(entry), id]));
+        else if (entries.length) {
+          before.set(id, entries.at(-1).version);
+          for (const a of entries) moved.add(JSON.stringify([keyOf(a), id]));
+        }
         return !entry;
       });
       checked++;
@@ -522,7 +534,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
         groups.set(j.group.name, { says: j.group.says, list: [...(groups.get(j.group.name)?.list ?? []), `${j.dep} ${j.version} has ${found.length}`] });
         continue;
       }
-      for (const [fixable, part] of Map.groupBy(j.pinned ? found.filter((f) => f.fix && !f.silent) : found, (f) => Boolean(f.fix))) advisories.push({ name: `${j.owner} (${j.dep})`, fixable, problem: `${describe(j.version, part, Boolean(j.later))}${j.perhaps ? ', by its dependency tree; the build may not have it' : j.pinned ? `, in the ${j.via} it installs` : j.via ? `, linked from ${j.via}` : j.sharedBy ? `, and so do the packages that link it: ${j.sharedBy.join(', ')}` : ''}` });
+      for (const [fixable, part] of Map.groupBy(j.pinned ? found.filter((f) => f.fix && !f.silent) : found, (f) => Boolean(f.fix))) advisories.push({ name: `${j.owner} (${j.dep})`, fixable, problem: `${describe(j.version, part, Boolean(j.later))}${j.perhaps ? ', by its dependency tree; the build may not have it' : j.pinned ? `, in the ${j.via} it installs` : j.via ? `, linked from ${j.via}` : j.sharedBy ? `, and so do the packages that link it: ${j.sharedBy.join(', ')}` : ''}${acceptedBefore(part, before)}` });
     } catch (err) {
       j.unsure = true;
       unchecked.push({ name: `${j.owner} (${j.dep})`, problem: `not checked: ${err.message}` });
@@ -540,7 +552,7 @@ export async function auditAdvisories(list, { config, net = network(), later = (
     return !unread.has(a.package) && !holes.some((name) => name === a.package || name === `${a.package} (${a.component})` || (name.startsWith(`${a.package} (`) && /@[^@]+\)$/.test(name)));
   };
   const stale = accepted.filter(looked).flatMap((a) => {
-    const gone = a.advisories.filter((id) => !used.has(JSON.stringify([keyOf(a), id])));
+    const gone = a.advisories.filter((id) => ![used, moved].some((seen) => seen.has(JSON.stringify([keyOf(a), id]))));
     return gone.length ? [{ name: `${a.package} (${a.component} ${a.version})`, problem: `${gone.join(', ')} no longer applies; remove it from scripts/accepted-advisories.json` }] : [];
   });
   return { checked, accepted: used.size, security: advisories.filter((a) => a.fixable).map(strip), unfixed: advisories.filter((a) => !a.fixable).map(strip), stale, unchecked };

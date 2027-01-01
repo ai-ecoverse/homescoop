@@ -116,8 +116,11 @@ test('an accepted advisory, one a patch of the recipe names, and one outside the
   assert.deepEqual([got.accepted, got.stale], [2, []]);
   assert.deepEqual(got.unfixed, []);
   const other = await run({ accepted: [{ ...entry, version: '5.42.1' }] });
-  assert.match(other.unfixed[0].problem, /15534/);
-  assert.match(other.stale[0].problem, /^CVE-2026-15534, CVE-2026-139841 no longer applies/);
+  assert.match(other.unfixed[0].problem, /^5\.42\.0 has CVE-2026-15534, CVE-2026-139841 \(.*\); accepted for 5\.42\.1: CVE-2026-15534, CVE-2026-139841\. If the reason still holds, change the version in scripts\/accepted-advisories\.json$/);
+  assert.doesNotMatch(other.security[0].problem, /accepted for/);
+  assert.deepEqual([other.accepted, other.stale], [0, []], 'an entry whose advisory covers the new version too is asked about, not removed');
+  const both = await run({ accepted: [entry, { ...entry, version: '5.42.1' }] });
+  assert.deepEqual([both.unfixed, both.stale.map((s) => s.name)], [[], ['wasix-perl (perl 5.42.1)']], 'the entry for an older version goes when ours has its own');
   assert.doesNotMatch((await run({ patched: () => new Set(['CVE-2026-8376']) })).security[0].problem, /8376/);
   assert.ok(patchedIn('zip').has('CVE-2014-8139'));
   const only = structuredClone(CONFIG);
@@ -430,7 +433,7 @@ test('an accepted advisory is outdated when its own package was checked, whateve
   assert.deepEqual(await outdated({ net: net({ vuln: async () => { throw new Error('x'); } }) }), [], 'its own check failed');
 
   const old = { ...entry, version: '5.41.0' };
-  const both = ['wasix-perl (perl 5.41.0): CVE-2026-15534, CVE-2020-1'];
+  const both = ['wasix-perl (perl 5.41.0): CVE-2020-1'];
   assert.deepEqual(await outdated({ accepted: [old], net: net({ debian: down('x') }) }), both, 'we no longer ship this version');
   for (const gaps of [[{ name: 'wasix-perl (File-Temp)' }], [{ name: 'other (perl)' }]]) assert.deepEqual(await outdated({ accepted: [old], gaps }), both);
   for (const name of ['wasix-perl', 'wasix-perl (perl)', 'wasix-perl (wasix-zlib@1.4.0-1)']) assert.deepEqual(await outdated({ accepted: [old], gaps: [{ name }] }), [], `${name} could not be read`);

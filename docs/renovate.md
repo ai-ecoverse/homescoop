@@ -560,7 +560,9 @@ An advisory that our build can't reach goes into that file, with the lockfile,
 the crate, its version as the lockfile has it, the ids and the reason. It is
 accepted only for exactly these, so another version or a new advisory shows up
 again. For a program or library, the entry names the package, the component as
-the issue spells it, and the version, so a new version asks again.
+the issue spells it, and the version, so a new version asks again. If the advisory
+covers the new version too, the issue says for which version it was accepted: look
+whether the reason still holds, and change the version of the entry.
 
 While an open pull request changes the package's `recipe.yaml` or `Cargo.lock`, its
 waiting updates and vulnerable crates are listed separately, with its number. The audit doesn't check that the pull request
