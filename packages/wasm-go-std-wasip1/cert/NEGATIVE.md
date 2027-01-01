@@ -50,3 +50,12 @@ Runs: slicc-kernel 1.110.1 (this cert's kernel), users enforce, `scripts/browser
 - **This PR's 1.27.5-2**: `build.sh` applies wasm-go's `runtime-nil-interface-hash.patch` to the Go tree the archives are compiled from, and CI's cert runs `nilkey.mjs` on the real build.
 
 The spec runs the `any` and `error` cases separately, so each hunk is pinned. The same program, built by host go 1.27.4 for wasip1 and run in wasmtime 48, traps in both cases without the patch. With only the `nilinterhash` hunk (a `-overlay` of `runtime/alg.go`), `any` passes and `error` still traps. With both hunks, both cases print what the spec expects.
+
+## 1.27.5-3: file names in the programs you build (2027-01-01)
+
+`build.sh` applies wasm-go's `syscall-wasip1-file-names.patch` to the tree the archives are compiled from. A granted folder matches a name only as a whole, and relative names follow the folder the program runs in.
+
+- **The published 1.27.5-2**, slicc-kernel 1.232.9, users enforced: `cert/names.mjs` fails with 44 of 228 rows wrong, before it comes to its last 11.
+- **1.27.5-3** passes all 239, on slicc-kernel 1.196.0 too. 1.195.3 has no `/proc/self/cwd`, and there relative names are found as before.
+- **Other hosts:** the same program, built with and without the patch, ran on Node's WASI and on wasmtime 48 with five sets of granted folders and four values of `PWD`, 40 runs. The results differ in two names: `/tmpx`, which was `/tmp/x` where `/tmp` is granted by itself, and `../x` where `.` is granted and `PWD` isn't set, which was `x` and now fails.
+- **Imports:** every program now imports `path_readlink`.

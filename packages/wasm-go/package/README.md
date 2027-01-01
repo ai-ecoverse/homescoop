@@ -128,11 +128,13 @@ only command the package registers; `compile`,
   current directory (after `-C`).
 
 A program `go build` writes is a WASI binary that runs by path (`./prog`).
-slicc-kernel gives a program run by path no root preopen, so in Go,
-`os.Stat("/")` and a missing top-level path report `Bad file number`, and
-the program fails from a working directory of `/` (slicc-kernel#1868). A
-package that ships the binary as a command should set `"preopenRoot":
-true`.
+
+- **Relative names** follow the folder the program runs in, since 1.27.5-3 of
+  this package and of wasm-go-std-wasip1. Build older programs again to get
+  that. It needs slicc-kernel 1.196.0 or later.
+- **In a package:** if you ship the program as a command, give that command
+  `"preopenRoot": true` in its `package.json`. Without it SLICC doesn't grant
+  `/`, and a name directly in `/` fails with `Bad file number`.
 
 ## Licence
 
