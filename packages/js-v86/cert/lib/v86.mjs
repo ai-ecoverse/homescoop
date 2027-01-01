@@ -1,5 +1,12 @@
+import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { inflateSync } from 'node:zlib';
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+
+export const recipeField = (field) => execFileSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), 'js-v86', '--field', field], { encoding: 'utf8' }).trim();
 
 export const USER = 'cone';
 export const HOME = `/home/${USER}`;

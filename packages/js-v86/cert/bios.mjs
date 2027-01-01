@@ -1,10 +1,4 @@
-import { execFileSync } from 'node:child_process';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { sha256 } from './lib/v86.mjs';
-
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
-const field = (f) => execFileSync(process.execPath, [join(root, 'scripts/read-recipe.mjs'), 'js-v86', '--field', f], { encoding: 'utf8' }).trim();
+import { recipeField as field, sha256 } from './lib/v86.mjs';
 
 export default async function (ctx) {
   const { assert } = ctx;
