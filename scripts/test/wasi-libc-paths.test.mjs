@@ -123,12 +123,30 @@ test('check-rust-wasi-sdk.mjs --print names the wasi-sdk a Rust release builds i
   assert.equal(r.stdout, 'wasi-sdk-33\n');
 });
 
+test("zig-wasi-libc-paths.sh refuses sources that aren't the Zig release it was written for, and an unknown option", (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'zig-wasi-libc-paths-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const sources = join(dir, 'libc/wasi/libc-bottom-half/sources');
+  mkdirSync(sources, { recursive: true });
+  for (const f of ['preopens.c', 'getcwd.c', 'chdir.c', 'posix.c']) writeFileSync(join(sources, f), 'int x;\n');
+  const run = (...args) => spawnSync('bash', [join(scripts, 'zig-wasi-libc-paths.sh'), dir, ...args], { encoding: 'utf8' });
+  const other = run('--for-programs');
+  assert.equal(other.status, 1, other.stdout);
+  assert.match(other.stderr, /FAIL the files in \S+ are not Zig 0\.17\.1's/);
+  assert.equal(readFileSync(join(sources, 'preopens.c'), 'utf8'), 'int x;\n');
+  const typo = run('--for-program');
+  assert.equal(typo.status, 2);
+  assert.match(typo.stderr, /^usage: /);
+});
+
 test('only the packages that call wasi-libc-paths.sh rebuild when it or its C file changes', () => {
   const users = [];
   for (const name of readdirSync(join(root, 'packages')).filter((p) => existsSync(join(root, 'packages', p, 'recipe.yaml')))) {
-    const calls = buildScripts(name).some((s) => s.path.startsWith('packages/') && /\bwasi-libc-paths\.sh\b/.test(s.text));
+    const builds = buildScripts(name).filter((s) => s.path.startsWith('packages/')).map((s) => s.text).join('\n');
+    const calls = /(?<!zig-)\bwasi-libc-paths\.sh\b/.test(builds);
+    const zig = /\bzig-wasi-libc-paths\.sh\b/.test(builds);
     const lists = /^inputs:\n(?: {2}- .*\n)*? {2}- scripts\/wasi-libc-paths\.c$/m.test(readFileSync(join(root, 'packages', name, 'recipe.yaml'), 'utf8'));
-    assert.equal(lists, calls, `packages/${name}/recipe.yaml: inputs lists scripts/wasi-libc-paths.c exactly when build.sh uses it`);
+    assert.equal(lists, calls || zig, `packages/${name}/recipe.yaml: inputs lists scripts/wasi-libc-paths.c exactly when build.sh uses it`);
     if (!calls) continue;
     users.push(name);
     assert.ok(toolchainInputs(name).includes('scripts/wasi-libc-paths.sh'), name);
@@ -139,8 +157,8 @@ test('only the packages that call wasi-libc-paths.sh rebuild when it or its C fi
 
 test('a package that ships the --for-programs library compares it with the stock one in its build, and rebuilds when the check changes', () => {
   const ships = readdirSync(join(root, 'packages')).filter((p) => existsSync(join(root, 'packages', p, 'build.sh')) && / --for-programs$/m.test(readFileSync(join(root, 'packages', p, 'build.sh'), 'utf8')));
-  assert.deepEqual(ships, ['wasi-rustc']);
-  for (const name of ships) {
+  assert.deepEqual(ships, ['wasi-rustc', 'wasi-zig', 'wasi-zig-libc-src']);
+  for (const name of ships.filter((n) => n !== 'wasi-zig-libc-src')) {
     const build = readFileSync(join(root, 'packages', name, 'build.sh'), 'utf8');
     assert.ok(build.indexOf('scripts/wasi-libc-paths-check.mjs') > build.indexOf(' --for-programs'), `${name}: the check runs after the library is built`);
     const recipe = readFileSync(join(root, 'packages', name, 'recipe.yaml'), 'utf8');

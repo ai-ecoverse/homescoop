@@ -842,7 +842,7 @@
       "overrideDatasource": "custom.file"
     },
     {
-      "description": "Zig moved to Codeberg; its GitHub releases stop at 0.15.1. Read Zig's own release index instead. No automerge: wasi-zig builds on a matching wasi-llvm, so a worker takes each bump.",
+      "description": "Zig moved to Codeberg; its GitHub releases stop at 0.15.1. Read Zig's own release index instead. No automerge: wasi-zig builds on a matching wasi-llvm, so a worker takes each bump. Zig 0.18 has no C library for WASI, so zig cc, zig c++ and -lc stop there: its bump waits until it is decided whether we stay on 0.17.1 or carry wasi-libc ourselves (homescoop#2848).",
       "matchDepNames": [
         "ziglang/zig"
       ],

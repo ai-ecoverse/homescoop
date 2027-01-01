@@ -1,13 +1,13 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 
-const HARNESS = { '@ai-ecoverse/slicc-kernel': '1.134.3', '@ai-ecoverse/wasi-pnpm': '12.9.1-23', '@ai-ecoverse/wasm-bash': '5.3.0-19', '@ai-ecoverse/wasm-coreutils': '9.12.0-8' };
+const HARNESS = { '@ai-ecoverse/slicc-kernel': '1.195.3', '@ai-ecoverse/wasi-pnpm': '12.9.1-23', '@ai-ecoverse/wasm-bash': '5.3.0-19', '@ai-ecoverse/wasm-coreutils': '9.12.0-8' };
 const ZIG = '@ai-ecoverse/wasi-zig';
 const SOURCES = '@ai-ecoverse/wasi-zig-libc-src';
 const REGISTRY = 'http://registry.test/';
@@ -23,7 +23,9 @@ try {
   const zig = resolve(values.tarball);
   const { version, dependencies = {} } = manifestOf(zig);
   const want = dependencies[SOURCES] ?? version;
-  const sources = values.sources ? resolve(values.sources) : join(work, npm(['pack', '--silent', `${SOURCES}@${want}`]).trim());
+  const peers = resolve('.homescoop-out/peers');
+  const peer = existsSync(peers) && readdirSync(peers).find((d) => d.startsWith('host-wasi-zig-libc-src-pr'));
+  const sources = values.sources ? resolve(values.sources) : peer ? join(peers, peer, 'package.tgz') : join(work, npm(['pack', '--silent', `${SOURCES}@${want}`]).trim());
   const packages = Object.fromEntries([zig, sources].map((tgz) => {
     const bytes = readFileSync(tgz);
     const manifest = manifestOf(tgz);

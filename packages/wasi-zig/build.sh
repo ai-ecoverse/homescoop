@@ -55,11 +55,15 @@ cp -a "$SRC" "$ZSRC"
 for p in "$HOMESCOOP_PKG"/patches/*.patch; do
   patch -d "$ZSRC" -p1 -s < "$p"
 done
+bash "$ROOT/scripts/zig-wasi-libc-paths.sh" "$ZSRC/lib" --for-programs
 manifest() { node -p "JSON.parse(require('fs').readFileSync(process.argv[1], 'utf8'))$1" "$HOMESCOOP_PKG/package/package.json"; }
 LIBC_SRC="$(manifest ".dependencies['@ai-ecoverse/wasi-zig-libc-src']")"
 [[ "$LIBC_SRC" =~ ^"$VERSION"-[1-9][0-9]*$ ]] || { echo "homescoop: package.json depends on wasi-zig-libc-src $LIBC_SRC, not $VERSION-N" >&2; exit 1; }
 printf '%s' "$(manifest .version)" > "$ZSRC/src/homescoop_version"
 mkdir -p "$OBJ/cmake/zigcpp" "$OBJ/out"
+LIBC="$OBJ/wasi-libc"
+bash "$ROOT/scripts/wasi-libc-paths.sh" "$SDK" wasm32-wasip1-threads \
+  "$SDK/share/wasi-sysroot/lib/wasm32-wasip1-threads/libc.a" "wasi-sdk-${HOMESCOOP_WASI_SDK_VERSION%%.*}" "$LIBC"
 
 TARGET_FLAGS=(--target=wasm32-wasip1-threads "--sysroot=$SDK/share/wasi-sysroot" -pthread -D_WASI_EMULATED_MMAN "-ffile-prefix-map=$PKG_WORK=/wasi-zig")
 echo "== wasi-zig (LLVM): libzigcpp.a (wasi-sdk clang++, as zig's CMake builds it)"
@@ -166,6 +170,19 @@ for f in crt1-command.o crt1-reactor.o libc.a libc++.a libc++abi.a libcompiler_r
   cp "$(printf '%s\n' "$src" | head -1)" "$PRE/out/$f"
 done
 
+echo "== wasi-zig (LLVM): names in compiled programs, against Zig's own wasi-libc"
+mkdir -p "$PRE/probes"
+cp -a "$SRC/lib" "$PRE/names"
+probe() {
+  ( cd "$PRE/probes" && zig build-exe "$ROOT/scripts/wasi-libc-paths-probe.c" -lc -target wasm32-wasi -OReleaseSmall \
+      --name "$1" --zig-lib-dir "$2" --global-cache-dir "$PRE/gc" )
+}
+probe stock "$PRE/names"
+bash "$ROOT/scripts/zig-wasi-libc-paths.sh" "$PRE/names"
+probe strict "$PRE/names"
+probe programs "$PRE/lib"
+node --no-warnings "$ROOT/scripts/wasi-libc-paths-check.mjs" --probes "$PRE"/probes/{stock,strict,programs}.wasm
+
 echo "== wasi-zig (LLVM): prebuilt maker, as zig compiles it on first use (0032)"
 ( cd "$PRE" && printf '\1\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0' | zig build-exe -Osafe -fstrip -target wasm32-wasi \
     -Mroot="$PRE/lib/compiler/Maker.zig" --name maker --zig-lib-dir "$PRE/lib" \
@@ -173,10 +190,13 @@ echo "== wasi-zig (LLVM): prebuilt maker, as zig compiles it on first use (0032)
 test "$(find "$PRE/maker/o" -name maker.wasm | wc -l | tr -d ' ')" = 1 || { strings "$PRE/maker.out" | tail -20 >&2; echo "homescoop: no maker.wasm" >&2; exit 1; }
 
 echo "== wasi-zig (LLVM): link zig.wasm (wasi-sdk, threads, imported shared memory)"
-"$SDK/bin/clang++" "${TARGET_FLAGS[@]}" -O2 "$OBJ/zig-main.o" "$OBJ/llvm-shims.o" "$OBJ/wasm-refresh-malloc.o" "$OBJ/wasi-futex-wait.o" \
+"$SDK/bin/clang++" "${TARGET_FLAGS[@]}" -O2 "-L$LIBC" "$OBJ/zig-main.o" "$OBJ/llvm-shims.o" "$OBJ/wasm-refresh-malloc.o" "$OBJ/wasi-futex-wait.o" \
   "$OBJ/cmake/zigcpp/libzigcpp.a" "$LLVM_PREFIX"/lib/*.a "$OBJ/libzigrt.a" \
   -ldl -lwasi-emulated-mman -Wl,--import-memory,--export-memory "$REFRESH_WRAP" \
   -Wl,--initial-memory=$WASM_INITIAL_MEMORY -Wl,--max-memory=4294967296 -Wl,-z,stack-size=48234496 -o "$OBJ/out/zig.wasm"
+
+grep -qaF /proc/self/cwd "$OBJ/out/zig.wasm" \
+  || { echo "homescoop: zig.wasm did not link $LIBC/libc.a" >&2; exit 1; }
 
 echo "== PRESTAGE: imports (WASI threads + WASIX process calls + shared env.memory)"
 node - "$OBJ/out/zig.wasm" <<'JS'
@@ -239,6 +259,7 @@ homescoop_notice "wasi-libc (Zig's lib/libc/wasi, prebuilt in lib/prebuilt; MIT,
 homescoop_notice "libc++, libc++abi and libunwind (Zig's lib/libcxx, lib/libcxxabi, lib/libunwind; Apache-2.0 WITH LLVM-exception)" \
   "$L/libcxx/LICENSE.TXT" -
 homescoop_notice "homescoop: sleeping through the kernel (scripts/wasi-futex-wait.c, Apache-2.0; in zig.wasm)" "$HOMESCOOP_ROOT/LICENSE" -
+homescoop_notice "homescoop: wasi-libc path lookup (scripts/wasi-libc-paths.c, Apache-2.0; in zig.wasm and in lib/prebuilt's libc.a)" "$HOMESCOOP_ROOT/LICENSE" -
 homescoop_assert_no_package_links "$PKG"
 du -sh "$PKG" "$PKG/bin/zig.wasm"
 shasum -a 256 "$PKG/bin/zig.wasm"

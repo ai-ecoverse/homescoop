@@ -12,6 +12,7 @@ SRC="$PKG_WORK/zig-$VERSION"
 rm -rf "$SRC"
 mkdir -p "$SRC"
 tar -xJf "$PKG_WORK/zig-$VERSION.tar.xz" -C "$SRC" --strip-components=1
+bash "$ROOT/scripts/zig-wasi-libc-paths.sh" "$SRC/lib" --for-programs
 DEST="$HOMESCOOP_PKG/package"
 rm -rf "$DEST/lib"
 mkdir -p "$DEST/lib/libc"

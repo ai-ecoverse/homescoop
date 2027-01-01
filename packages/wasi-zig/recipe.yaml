@@ -22,6 +22,10 @@ toolchain:
 inputs:
   - scripts/wasm-refresh-malloc.c
   - scripts/wasi-futex-wait.c
+  - scripts/wasi-libc-paths.c
+  - scripts/wasi-libc-paths-check.mjs
+  - scripts/wasi-libc-paths-probe.c
+  - scripts/zig-wasi-libc-paths.sh
 # homescoop#1287: the initial heap from the measured peak, with headroom.
 wasm:
   initial-memory: 96MiB
@@ -69,3 +73,15 @@ about:
     0.17.1-4: zig.wasm is built with wasi-sdk 35 and wasi-llvm 22.1.8-2,
     which is built with it too (homescoop#3283). lib/ doesn't change: the
     libc that compiled programs link is Zig's own.
+    0.17.1-5: /name and name are different files (slicc-kernel#2704), for zig
+    and for the C and C++ programs it compiles. zig.wasm links a wasi-libc
+    with homescoop's path lookup (scripts/wasi-libc-paths.sh), which clang
+    and lld use for file names; Zig's own code didn't need it.
+    "preopenRoot": true lets zig open files in / by name. The package's first
+    kernel floor is 1.195.3, which applies it to a wasm started by its path.
+    Zig's wasi-libc, in lib/prebuilt and in wasi-zig-libc-src, gets the same
+    lookup with --for-programs (scripts/zig-wasi-libc-paths.sh): the new
+    rules hold only where the host grants / and, after it, the working
+    directory, as slicc does; elsewhere a program behaves as upstream's.
+    scripts/wasi-libc-paths-check.mjs compares the two in every build.
+    patches/0034 keeps zig from using what an older version cached for a name.

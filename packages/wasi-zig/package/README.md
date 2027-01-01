@@ -48,4 +48,20 @@ list all changes.
   the program. `-fexceptions` turns them back on, and the link then fails
   (`__cxa_throw` undefined).
 
+## Paths in the C and C++ programs you build
+
+In SLICC, a C or C++ program built with 0.17.1-5 or later treats `/name` and
+`name` as two different files, as on Linux, and `getcwd` is the folder it runs
+in. Build older ones again to get that. Zig programs without libc don't need it.
+
+If you ship the program as a command of a package, give that command
+`"preopenRoot": true` in its `package.json`. Without it SLICC doesn't grant `/`,
+and the program follows upstream's rules: `/name` is `name` in the working
+directory, and `getcwd` is `/`.
+
+Elsewhere the program behaves as one from upstream's Zig, with one exception:
+if the host grants `/` first and then `.`, as `wasmtime --dir / --dir .` does,
+`/name` is the file in `/` there too. Such a host doesn't say where `.` is, so
+`getcwd` fails unless `PWD` names that folder.
+
 LLVM is Apache-2.0 WITH LLVM-exception (LICENSE-LLVM.TXT); Zig is MIT (LICENSE).

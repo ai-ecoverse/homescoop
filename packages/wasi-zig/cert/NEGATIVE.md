@@ -175,3 +175,11 @@ A rebuild with 0031, which changes only `lib/std`. `cert/options.mjs` runs as ro
 ## 0.17.1-4: zig.wasm is built with wasi-sdk 35 (homescoop#3283, 2027-01-01)
 
 A toolchain change only: the same source and patches, with wasi-llvm 22.1.8-2, which is built with wasi-sdk 35 too. `lib/` comes from Zig's own sources, so what people compile stays the same. There is no negative, because nothing changes for users.
+
+## 0.17.1-5: /name and name are different files (slicc-kernel#2704, 2027-01-01)
+
+- **zig:** zig.wasm links a wasi-libc with homescoop's path lookup (`scripts/wasi-libc-paths.sh`), which clang, lld and `zig ar` use for file names, and the command has `"preopenRoot": true`. Zig's own code found its files before.
+- **C and C++ programs:** Zig's wasi-libc, in `lib/prebuilt` and in wasi-zig-libc-src 0.17.1-3, has the same lookup with `--for-programs` (`scripts/zig-wasi-libc-paths.sh`), as in wasi-rustc. The new rules hold only where the host grants `/` and, after it, the working directory. The build compares it with Zig's own wasi-libc on Node's WASI, with 11 grants: where the new rules don't hold, nothing differs.
+- **Negatives** (slicc-kernel 1.195.3, users enforced): 0.17.1-4 fails `cert/root-names.mjs` with 33 of 58 rows wrong and `cert/compiled-names.mjs` with 83 of 382.
+- **The cache:** `patches/0034` puts this package's version into the key of Zig's cache. Without it, zig would take what an older version had compiled for the same name.
+- **The kernel floor:** `>=1.195.3`, the package's first, and the cert runs on it (1.134.3 before). 1.195.3 is the first kernel that asks for search permission on a folder before it follows `..` out of it.
