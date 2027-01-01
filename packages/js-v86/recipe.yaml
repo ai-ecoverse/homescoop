@@ -5,18 +5,18 @@ reproducible: true
 # renovate: datasource=npm depName=v86
 version: "0.5.504"
 npm: "@ai-ecoverse/js-v86"
-summary: "v86 0.5.501 as the v86 command for slicc-kernel: x86 virtual machines in WebAssembly, with SeaBIOS"
+summary: "v86 0.5.504 as the v86 command for slicc-kernel: x86 virtual machines in WebAssembly, with SeaBIOS"
 source:
   url: "https://registry.npmjs.org/v86/-/v86-{{version}}.tgz"
-  sha256: "36493dd73a23c088e08d0f63263c910ae78a7aad6a56403d9306e26c1d9c6c0c"
-  integrity: "sha512-QDTkHJEADa4yEcX+lg9zsk2ufGxBHOztxsRLNmyzNUK9byP6lBbrwfKICklNF3Gb7j+YZUqcGmK1AnPzTQNGOg=="
+  sha256: "747b29dfd9c426d647287847f2a74e61e480afe835dbeaba7dce8f912a160d11"
+  integrity: "sha512-fPUC+gsst4mJYFA7fG5SizXXjZkBW1z4/cle++6Xo81pFr6sZG2K9eud4s4J0V/ZM5z+FbvgSMhHFinAI9gGrA=="
 sources:
   upstream:
-    url: "https://github.com/copy/v86/archive/6ca12569bdfa33b4f91e5b22afd2e135826ac78b.tar.gz"
-    sha256: "0edcc8e8e998b5299dba6dc0a52b4a6c6316335218607ddb334988948bbabc11"
-    commit: "6ca12569bdfa33b4f91e5b22afd2e135826ac78b"
+    url: "https://github.com/copy/v86/archive/77214eb3ef647e0558ad79258270e17490cd8c98.tar.gz"
+    sha256: "a9b804425752882e22ff6fb29af921b37187433791f412af4ac3354f8ee0d8bb"
+    commit: "77214eb3ef647e0558ad79258270e17490cd8c98"
     commit_from: "npm"
-    tree: "af14312a5fe8210a8ec93addfb8e4eb60017ac99"
+    tree: "5028a3738d3c92e5ca242b2006376dc3e5550a14"
   seabios:
     version: "1.16.2"
     url: "https://www.seabios.org/downloads/seabios-{{version}}.tar.gz"
