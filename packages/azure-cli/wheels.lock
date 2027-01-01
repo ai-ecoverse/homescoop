@@ -5,11 +5,12 @@
 # exclude-newer 2026-12-08T04:07:20.669894Z
 # excluded psutil 6.1.0: native (C), no wasix build; az imports it in a try, only to name the parent process (telemetry, which is off, and a PowerShell quoting hint)
 # ahead semver 3.1.3 upstream 3.0.4: CVE-2026-140095
+# ahead urllib3 2.8.1 upstream 2.8.0: CVE-2026-141412, CVE-2026-141413, CVE-2026-141414, CVE-2026-141415
 # homescoop bcrypt 5.1.0 @ai-ecoverse/py-bcrypt@5.1.0-2 upstream 3.2.0
 # homescoop cffi 2.1.1 @ai-ecoverse/py-cffi@2.1.1-4 upstream 2.0.0
 # homescoop cryptography 50.0.2 @ai-ecoverse/py-cryptography@50.0.2-2 upstream 50.0.2
 # homescoop pycparser 3.12 @ai-ecoverse/py-pycparser@3.12.0-1 upstream -
-# homescoop pynacl 1.6.2 @ai-ecoverse/py-pynacl@1.6.2-3 upstream 1.6.2
+# homescoop pynacl 1.6.2 @ai-ecoverse/py-pynacl@1.6.2-4 upstream 1.6.2
 # homescoop pyopenssl 26.5.1 @ai-ecoverse/py-pyopenssl@26.5.1-1 upstream 26.4.0
 # <name> <version> <pin: upstream pins it | dep: resolved> <wheel | sdist:<dir>> <sha256> <url>
 antlr4-python3-runtime 4.13.1 pin wheel 78ec57aad12c97ac039ca27403ad61cb98aaec8a3f9bb8144f889aa0fa28b943 https://files.pythonhosted.org/packages/57/09/0c2874e3e8c53250b40afa7399c70acf7d23cac80138f1792ea3797f7452/antlr4_python3_runtime-4.13.1-py3-none-any.whl
@@ -156,7 +157,7 @@ six 1.16.0 pin wheel 8abb2f1d86890a2dfb989f9a77cfcfd3e47c2a354b01111771326f8aa26
 sshtunnel 0.1.5 pin wheel 5eee2e414c3fd9e9ef5d058bebece272a6aae928849ef7f2d9561b7fffab7aea https://files.pythonhosted.org/packages/38/7d/6f19be1ee49cee9593c5ac3aa1fb38fe30eaf1520114e08dee2ab2a45855/sshtunnel-0.1.5-py2.py3-none-any.whl
 tabulate 0.8.9 pin wheel d7c013fe7abbc5e491394e10fa845f8f32fe54f8dc60c6622c6cf482d25d47e4 https://files.pythonhosted.org/packages/ca/80/7c0cad11bd99985cfe7c09427ee0b4f9bd6b048bd13d4ffb32c6db237dfb/tabulate-0.8.9-py3-none-any.whl
 typing-extensions 4.16.0 dep wheel 481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8 https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl
-urllib3 2.8.0 pin wheel 0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3 https://files.pythonhosted.org/packages/92/9d/c4e665119135114480843e7ab388fa94d8480650450e6f8e26b70d323a4c/urllib3-2.8.0-py3-none-any.whl
+urllib3 2.8.1 pin wheel 12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435 https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl
 wcwidth 0.1.7 pin wheel f4ebe71925af7b40a864553f761ed559b43544f8f71746c2d756c7fe788ade7c https://files.pythonhosted.org/packages/7e/9f/526a6947247599b084ee5232e4f9190a38f398d7300d866af3ab571a5bfe/wcwidth-0.1.7-py2.py3-none-any.whl
 websocket-client 1.8.0 pin wheel 17b44cc997f5c498e809b22cdf2d9c7a9e71c02c8cc2b6c56e7c2d1239bfa526 https://files.pythonhosted.org/packages/5a/84/44687a29792a70e111c5c477230a72c4b957d88d16141199bf9acb7537a3/websocket_client-1.8.0-py3-none-any.whl
 wrapt 2.5.2 dep wheel 61eb54e9540ea522c2c4752a57549a83d3c67e6704ed708403d28e067aaf90f0 https://files.pythonhosted.org/packages/77/8b/1ea57b936b70f98e8e7620a352578096d778dbee95b262f73c066d210ffb/wrapt-2.5.2-py3-none-any.whl

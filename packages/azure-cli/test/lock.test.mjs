@@ -11,11 +11,11 @@ const [, script] = /"\$HERE\/package\/package\.json" <<'EOF'\n([\s\S]*?)\nEOF\n/
 const SHA = 'a'.repeat(64);
 const row = (name, version) => `${name} ${version} pin wheel ${SHA} https://files.pythonhosted.org/packages/${name}-${version}-py3-none-any.whl`;
 
-function check(t, { semver = '3.1.3', ahead = '3.1.3', theirs = '3.0.4', upstream = '3.0.4', six = '1.16.0' } = {}) {
+function check(t, { semver = '3.1.3', ahead = '3.1.3', theirs = '3.0.4', upstream = '3.0.4', six = '1.16.0', more = [] } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'azure-cli-lock-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const files = {
-    lock: ['# azure-cli 1.0.0', `# requirements ${SHA} https://example.org/requirements.txt`, ...(ahead ? [`# ahead semver ${ahead} upstream ${theirs}: a reason`] : []), row('semver', semver), row('six', six)],
+    lock: ['# azure-cli 1.0.0', `# requirements ${SHA} https://example.org/requirements.txt`, ...(ahead ? [`# ahead semver ${ahead} upstream ${theirs}: a reason`] : []), ...more, row('semver', semver), row('six', six)],
     reqs: [`semver==${upstream}`, 'six==1.16.0'],
     manifest: ['{"dependencies":{}}'],
   };
@@ -46,11 +46,18 @@ test('any other package has to be at upstream\'s pin', (t) => {
   assert.match(check(t, { ahead: null }).out, /upstream pins semver==3\.0\.4, wheels\.lock has 3\.1\.3/);
 });
 
-function aheadOf(upstream) {
+test('every package that is ahead gets its own check', (t) => {
+  const r = check(t, { six: '1.17.0', more: ['# ahead six 1.17.0 upstream 1.16.0: a reason'] });
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /semver 3\.1\.3, ahead of upstream's 3\.0\.4\n {2}six 1\.17\.0, ahead of upstream's 1\.16\.0/);
+  assert.match(check(t, { six: '1.15.0', more: ['# ahead six 1.15.0 upstream 1.16.0: a reason'] }).out, /wheels\.lock has 1\.15\.0 and says 1\.15\.0 ahead of 1\.16\.0/);
+});
+
+function aheadOf(upstream, name = 'semver') {
   const lock = fileURLToPath(new URL('../src/lock.py', import.meta.url));
   const py = `import json, runpy, sys
 print(json.dumps(runpy.run_path(sys.argv[1])["ahead_of"](json.loads(sys.argv[2]))))`;
-  const r = spawnSync('python3', ['-B', '-c', py, lock, JSON.stringify(upstream ? { semver: ['semver', '==', upstream] } : {})], { encoding: 'utf8' });
+  const r = spawnSync('python3', ['-B', '-c', py, lock, JSON.stringify(upstream ? { [name]: [name, '==', upstream] } : {})], { encoding: 'utf8' });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
 
@@ -64,6 +71,8 @@ test('lock.py stops once upstream pins our version or a later one', () => {
 
 test('lock.py takes ours while upstream is behind, and says so when upstream has no pin any more', () => {
   assert.deepEqual(JSON.parse(aheadOf('3.0.4').stdout), { semver: ['3.1.3', '3.0.4', 'CVE-2026-140095'] });
+  assert.deepEqual(JSON.parse(aheadOf('2.8.0', 'urllib3').stdout).urllib3.slice(0, 2), ['2.8.1', '2.8.0']);
+  assert.match(aheadOf('2.8.1', 'urllib3').stderr, /upstream pins urllib3 2\.8\.1, no longer behind 2\.8\.1; drop it from AHEAD/);
   const gone = aheadOf(null);
   assert.deepEqual([gone.status, JSON.parse(gone.stdout)], [0, {}]);
   assert.match(gone.stderr, /upstream no longer pins semver; drop it from AHEAD/);

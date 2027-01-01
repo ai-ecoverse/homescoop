@@ -87,6 +87,7 @@ SDIST = {
 # Newer than upstream's pin, with the reason.
 AHEAD = {
     "semver": ("3.1.3", "CVE-2026-140095"),
+    "urllib3": ("2.8.1", "CVE-2026-141412, CVE-2026-141413, CVE-2026-141414, CVE-2026-141415"),
 }
 
 
@@ -216,7 +217,7 @@ def main():
         keep = [f"{n}{op}{v}" for c, (n, op, v) in sorted(pins.items()) if c not in EXCLUDE and c not in HOMESCOOP and c not in ahead]
         # homescoop's versions, and those ahead of upstream, are requirements, not overrides, so every
         # range the closure declares for them must hold.
-        ours = [f"{c}=={native[c][2]}" for c in sorted(native)] + [f"{c}=={ahead[c][0]}" for c in sorted(ahead)]
+        ours = [f"{c}=={native[c][2]}" for c in sorted(native)] + [f"{c} @ {pick(c, ahead[c][0])[2]}" for c in sorted(ahead)]
         open(inp, "w").write("\n".join(keep + ours) + "\n")
         # An override with a marker that never holds removes the package from
         # every dependency list, so what only it needed goes too.
@@ -228,7 +229,10 @@ def main():
         for line in open(out):
             line = line.strip()
             if line and not line.startswith("#"):
-                n, v = line.split("==")
+                n, _, url = line.partition(" @ ")
+                v = ahead[canon(n)][0] if url else None
+                if not url:
+                    n, v = line.split("==")
                 resolved[canon(n)] = (n, v)
 
     for c, (npm, pin, v) in native.items():

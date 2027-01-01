@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { chmodSync, copyFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -47,10 +47,12 @@ const UV = `#!/bin/sh
 if [ "$1" = --version ]; then echo "uv \${STUB_UV_VERSION:-${UV_VERSION}} (stub)"; exit 0; fi
 printf '%s\\n' "$@" --- >> "$STUB_UV_LOG"
 out=
+in=$3
 while [ $# -gt 0 ]; do
   if [ "$1" = -o ]; then out=$2; fi
   shift
 done
+if [ -n "$STUB_UV_IN" ]; then cp "$in" "$STUB_UV_IN"; fi
 if [ -n "$STUB_UV_OUT" ]; then cp "$STUB_UV_OUT" "$out"; fi
 `;
 
@@ -322,14 +324,14 @@ sys.argv = sys.argv[2:]
 runpy.run_path(sys.argv[0], run_name="__main__")
 `;
 
-function lockPy(t, source) {
+function lockPy(t, source, { pins = [], files = {}, resolved = [] } = {}) {
   const dir = scratch(t);
   const pkg = join(dir, 'packages/azure-cli');
   mkdirSync(join(pkg, 'src'), { recursive: true });
   mkdirSync(join(pkg, 'package'));
   writeFileSync(join(pkg, 'src/lock.py'), source);
   const REQ = 'https://example.invalid/azure-cli-9.1.0/requirements.txt';
-  const reqs = 'azure-cli==9.1.0\nazure-cli-core==9.1.0\ncryptography==48.0.1\nknack~=0.14.0\npsutil==6.1.0\n';
+  const reqs = 'azure-cli==9.1.0\nazure-cli-core==9.1.0\ncryptography==48.0.1\nknack~=0.14.0\npsutil==6.1.0\n' + pins.map((p) => `${p}\n`).join('');
   writeFileSync(join(pkg, 'recipe.yaml'), ['name: azure-cli', 'version: "9.1.0"', 'source:', '  url: "https://example.invalid/azure-cli-{{version}}/requirements.txt"', `  sha256: "${sha(reqs)}"`, ''].join('\n'));
   writeFileSync(join(pkg, 'package/package.json'), `${JSON.stringify({ dependencies: PINS }, null, 2)}\n`);
   const file = (name, kind, at) => ({ packagetype: kind, filename: name, url: `https://files.example.invalid/${name}`, digests: { sha256: sha(name) }, upload_time_iso_8601: at });
@@ -341,6 +343,7 @@ function lockPy(t, source) {
     'knack/0.14.0': [file('knack-0.14.0-py3-none-any.whl', 'bdist_wheel', '2025-01-01T00:00:00.000000Z')],
     'pyyaml/6.0.4': [file('pyyaml-6.0.4.tar.gz', 'sdist', '2026-09-01T00:00:00.000000Z')],
   };
+  for (const [release, [name, kind, at]] of Object.entries(files)) pypi[release] = [file(name, kind, at)];
   const upstream = { bcrypt: '5.0.0', cffi: '2.1.1', cryptography: '50.0.2', pycparser: '3.12', pynacl: '1.6.2', pyopenssl: '26.4.0' };
   const served = {
     [REQ]: reqs,
@@ -349,7 +352,7 @@ function lockPy(t, source) {
   };
   writeFileSync(join(dir, 'served.json'), JSON.stringify(served));
   writeFileSync(join(dir, 'runner.py'), RUNNER);
-  writeFileSync(join(dir, 'resolved.txt'), ['azure-cli==9.1.0', 'azure-cli-core==9.1.0', 'bcrypt==5.0.0', 'cffi==2.1.1', 'cryptography==50.0.2', 'knack==0.14.0', 'pycparser==3.12', 'pynacl==1.6.2', 'pyopenssl==26.4.0', 'pyyaml==6.0.4', ''].join('\n'));
+  writeFileSync(join(dir, 'resolved.txt'), ['azure-cli==9.1.0', 'azure-cli-core==9.1.0', 'bcrypt==5.0.0', 'cffi==2.1.1', 'cryptography==50.0.2', 'knack==0.14.0', 'pycparser==3.12', 'pynacl==1.6.2', 'pyopenssl==26.4.0', 'pyyaml==6.0.4', ...resolved, ''].join('\n'));
   const bin = join(dir, 'bin');
   mkdirSync(bin);
   writeFileSync(join(bin, 'uv'), UV);
@@ -358,7 +361,7 @@ function lockPy(t, source) {
   return (...args) => {
     const r = spawnSync('python3', [join(dir, 'runner.py'), join(dir, 'served.json'), join(pkg, 'src/lock.py'), ...args], {
       encoding: 'utf8',
-      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_UV_LOG: join(dir, 'uv.log'), STUB_UV_OUT: join(dir, 'resolved.txt') },
+      env: { ...process.env, PATH: `${bin}:${process.env.PATH}`, STUB_UV_LOG: join(dir, 'uv.log'), STUB_UV_OUT: join(dir, 'resolved.txt'), STUB_UV_IN: join(dir, 'in.txt') },
     });
     const calls = readFileSync(join(dir, 'uv.log'), 'utf8').split('---\n').map((c) => c.split('\n').filter(Boolean)).filter((c) => c.length);
     writeFileSync(join(dir, 'uv.log'), '');
@@ -367,7 +370,8 @@ function lockPy(t, source) {
       lock = readFileSync(join(pkg, 'wheels.lock'), 'utf8');
     } catch {}
     rmSync(join(pkg, 'wheels.lock'), { force: true });
-    return { ...r, calls, lock };
+    const input = existsSync(join(dir, 'in.txt')) ? readFileSync(join(dir, 'in.txt'), 'utf8').split('\n') : [];
+    return { ...r, calls, lock, input };
   };
 }
 
@@ -399,6 +403,31 @@ test('lock.py --no-build puts --no-build on uv\'s command line, and an --exclude
   assert.equal(bad.status, 1);
   assert.match(bad.stderr, /usage: lock\.py \[--no-build\]/);
   assert.deepEqual(bad.calls, []);
+});
+
+const AFTER = {
+  pins: ['urllib3==2.8.0'],
+  files: {
+    'urllib3/2.8.0': ['urllib3-2.8.0-py3-none-any.whl', 'bdist_wheel', '2026-09-15T00:00:00.000000Z'],
+    'urllib3/2.8.1': ['urllib3-2.8.1-py3-none-any.whl', 'bdist_wheel', '2026-12-15T00:00:00.000000Z'],
+  },
+  resolved: ['urllib3 @ https://files.example.invalid/urllib3-2.8.1-py3-none-any.whl'],
+};
+const byUrl = (input) => assert.ok(input.includes(AFTER.resolved[0]), `uv gets ${input.find((l) => l.startsWith('urllib3'))}, and leaves out what came after the release`);
+
+test('a version published after the release: uv gets the one we are ahead with by its URL, and --exclude-newer stays the release\'s', (t) => {
+  const source = readFileSync(join(root, 'packages/azure-cli/src/lock.py'), 'utf8');
+  const r = lockPy(t, source, AFTER)('--no-build');
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  compileSpec(r.calls, NEWEST);
+  byUrl(r.input);
+  assert.match(r.lock, /^# ahead urllib3 2\.8\.1 upstream 2\.8\.0: CVE-/m);
+  assert.match(r.lock, /^urllib3 2\.8\.1 pin wheel [0-9a-f]{64} https:\/\/files\.example\.invalid\/urllib3-2\.8\.1-py3-none-any\.whl$/m);
+
+  const now = 'f"{c} @ {pick(c, ahead[c][0])[2]}"';
+  assert.equal(source.split(now).length, 2);
+  const old = lockPy(t, source.replace(now, 'f"{c}=={ahead[c][0]}"'), AFTER)('--no-build');
+  assert.throws(() => byUrl(old.input), /uv gets urllib3==2\.8\.1, and leaves out/);
 });
 
 test('NEGATIVE: main\'s lock.py before this change gives uv no --no-build and an --exclude-newer that leaves out azure-cli-core\'s wheel', (t) => {

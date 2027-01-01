@@ -2,7 +2,7 @@
 """Install the files of wheels.lock into one directory, as pip --no-deps would.
 
   python3 -S -B install.py <site dir> <wheels.lock> <download dir> <notices.md> \
-      <licenses.map> [<source key>=<file> ...]
+      <licenses.map>
 
 Run at build time by build.sh, with the build machine's python3, after every
 file of the lock is downloaded into <download dir> and checked against the
@@ -21,7 +21,7 @@ lock's sha256. For each entry:
 Then <notices.md> lists every distribution with its version, its license as
 its metadata gives it, and where in lib/azure-cli its license text is. A
 distribution whose wheel ships no license file gets a section of its own with
-the text licenses.map names for it (a recipe source, fetched and checked by
+the text licenses.map names for it (a file in licenses/ beside it, checked by
 build.sh, or a file of the staged tree whose header is the license).
 
 A path two distributions both ship must have the same bytes in each (the
@@ -126,7 +126,7 @@ def sdist(site, path, pkgdir, name, version, who):
     site.put(f"{info}/RECORD", ("\n".join(sorted(record)) + "\n").encode(), who)
 
 
-def license_map(path, sources, root, lock):
+def license_map(path, root, lock):
     """{canonical name: (version, spdx, text)} from licenses.map."""
     out = {}
     for line in open(path, encoding="utf-8"):
@@ -141,11 +141,8 @@ def license_map(path, sources, root, lock):
         # then the LGPL it names).
         texts = []
         for part in src.split("+"):
-            if part.startswith("sources."):
-                key = part.split(".", 1)[1]
-                if key not in sources:
-                    die(f"licenses.map: {name}: build.sh passed no file for {part}")
-                file = sources[key]
+            if part.startswith("licenses/"):
+                file = os.path.join(os.path.dirname(path), safe(part))
             elif part.startswith("tree:"):
                 file = os.path.join(root, safe(part[5:]))
             else:
@@ -230,8 +227,7 @@ def notices(root, out, version, extra):
 
 
 def main():
-    root, lock, downloads, out, lmap, *srcs = sys.argv[1:]
-    sources = dict(s.split("=", 1) for s in srcs)
+    root, lock, downloads, out, lmap = sys.argv[1:]
     os.makedirs(root, exist_ok=True)
     site = Site(root)
     n = 0
@@ -254,7 +250,7 @@ def main():
     print(f"install.py: {n} distributions, {len(site.owner)} files")
     version = next(l.split()[2] for l in open(lock, encoding="utf-8") if l.startswith("# azure-cli "))
     locked = {l.split()[0]: l.split()[1] for l in open(lock, encoding="utf-8") if l.strip() and not l.startswith("#")}
-    extra = license_map(lmap, sources, root, locked)
+    extra = license_map(lmap, root, locked)
     notices(root, out, version, extra)
 
 
