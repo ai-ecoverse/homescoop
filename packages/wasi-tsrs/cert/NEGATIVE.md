@@ -66,6 +66,12 @@ The version assertion in `cert/checklist.mjs` reads the upstream version from th
 - **Negative:** 0.25.0-1 fails `cert/root-names.mjs` with 37 of 104 rows wrong (slicc-kernel 1.195.3, users enforced): 28 reads, 2 with a stale `PWD`, 4 writes and 3 where `/tsconfig.json` isn't found. 0.25.0-2 passes all 104 on 1.195.3 and 1.208.0.
 - **The kernel floor:** `>=1.195.3`, the package's first, and the cert runs on it. It is the first kernel that applies `"preopenRoot"` however tsrs is started and that asks for search permission on a folder before it follows `..` out of it. Kernels before 1.30.0 ignore `"preopenRoot"`, and 0.25.0-2 would be worse there than 0.25.0-1.
 
+## 7.1.0-1: TypeScript 7.1.2, --showConfig, and builds that reuse their work (2027-01-01)
+
+- **`--showConfig` is new:** the published 0.25.0-2 fails `cert/project.mjs` at that row: exit 5, `error: --showConfig is not supported by tsrs.` It passes the `tsrs -b` rows before it.
+- **`.tsbuildinfo`:** since 7.1.0-rc.1, tsrs reuses the file only if the same tsrs build wrote it, and a build that can't name its commit reuses none. A source archive has no Git data. So a first local build of 7.1.0, without the commit, failed `cert/project.mjs` at the second `tsrs -b`: `'lib/tsconfig.json' is out of date because tsrs version '7.1.0+ts.715a8bf8d11b.unknown' names no commit, so buildinfo files are never reused`. `build.sh` now takes the commit from GitHub's archive, and fails if tsrs.wasm doesn't name it.
+- **Compared with 0.25.0-2 and with native tsrs 7.1.0** in 33 commands (slicc-kernel 1.232.11): apart from the version line, `--showConfig` and the build times, the output and the exit status are those of 0.25.0-2. Native tsrs gives the same exit statuses, except for `--api`, which this command doesn't have.
+
 ## Upstream: an unreadable source file is left out without a message
 
 `cert/unreadable.mjs` pins what tsrs does today, and passes on 0.25.0-1 as well. Native tsrs (`@tsrs/darwin-arm64` 0.25.0-ts7.1.0-beta), run on macOS with the file at mode 000, does the same: exit 0 and no output when the file is named or matched by `include`, no `.js` for it with `--outDir`, and TS2307 when it is imported. TypeScript 6.0.3's `tsc` exits 2 with TS6053 for the first two. homescoop doesn't patch it; the README says so.
