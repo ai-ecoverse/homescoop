@@ -172,7 +172,7 @@ test('NEGATIVE: appending build.ldflags without expanding {{version}} fails the 
   assert.throws(() => okfSpec(r), assert.AssertionError);
 });
 
-test("Go gets wasm-go's patches, except for the four releases that were built before them", (t) => {
+test("Go gets wasm-go's patches, except for the releases that were built before them", (t) => {
   const r = goBuildArgs();
   if (r.skip) return t.skip(r.skip);
   assert.equal(r.patched, true);

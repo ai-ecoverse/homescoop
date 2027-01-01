@@ -34,7 +34,7 @@ GO_TGZ="$TOOLS/go$GO_VERSION.$go_arch.tar.gz"
 homescoop_fetch "https://go.dev/dl/go$GO_VERSION.$go_arch.tar.gz" "$(field "toolchain.go_sha256_$host")" "$GO_TGZ"
 GO_PATCHES="$ROOT/packages/wasm-go"
 case "$NAME@$(node -p 'require(process.argv[1]).version' "$HOMESCOOP_PKG/package/package.json")" in
-  wasi-okf@0.7.0-1 | wasi-protoc-gen-connect-go@1.21.1-1 | wasi-protoc-gen-go@1.36.12-2 | wasi-protoc-gen-go-grpc@1.6.2-2) GO_PATCHES= ;;
+  wasi-okf@0.7.0-1 | wasi-protoc-gen-connect-go@1.21.1-1 | wasi-protoc-gen-go@1.36.12-2 | wasi-protoc-gen-go-grpc@1.6.2-2 | wasi-typescript@7.1.2-1) GO_PATCHES= ;;
 esac
 GOROOT_DIR="$TOOLS/go$GO_VERSION.$go_arch${GO_PATCHES:+.patched}"
 if [[ ! -x "$GOROOT_DIR/bin/go" ]]; then
