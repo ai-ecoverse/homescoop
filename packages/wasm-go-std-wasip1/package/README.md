@@ -15,7 +15,7 @@ Split from the tools package because one target's std is ~30 MB gzipped
 Two patches, both in wasm-go's recipe:
 
 - **`runtime`:** a nil interface as a map key no longer traps in large maps.
-  It is Go's own fix from Go 1.28.
+  It is Go's own fix, taken from its next version.
 - **`syscall`:** relative names follow the folder the program runs in, and a
   granted folder matches a name only as a whole. Build older programs again to
   get that.
