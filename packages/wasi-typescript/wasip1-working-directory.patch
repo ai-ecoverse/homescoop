@@ -1,0 +1,14 @@
+diff --git a/tsc/cmd/tsc/platform_wasip1.go b/tsc/cmd/tsc/platform_wasip1.go
+--- a/tsc/cmd/tsc/platform_wasip1.go
++++ b/tsc/cmd/tsc/platform_wasip1.go
+@@ -62,8 +62,8 @@
+ var stdioStdin wasiStdin
+ 
+ func getCurrentDirectory() (string, error) {
+-	cwd := os.Getenv("PWD")
+-	if !tspath.IsRootedDiskPath(cwd) {
++	cwd, err := os.Getwd()
++	if err != nil || !tspath.IsRootedDiskPath(cwd) {
+ 		cwd = "/"
+ 	}
+ 	return cwd, nil
