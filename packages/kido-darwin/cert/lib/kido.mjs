@@ -14,6 +14,8 @@ const VOLUNTARY = 2;
 const BLOCKED = 0x48;
 const BATCH = 250000;
 
+const UNUSED = ['host_fetch_ram_chunk', 'host_sync_disk_read', 'host_sync_disk_write', 'host_sync_disk_flush', 'host_extra_disk_read', 'host_extra_disk_write', 'host_extra_disk_flush'];
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -40,7 +42,9 @@ export async function kido({ wasm, assets, connect = null, snapshot = null, comp
     memory().set(data, at >>> 0);
     return data.byteLength;
   };
-  const { instance } = await WebAssembly.instantiate(readFileSync(wasm), { env: { host_fetch_disk_chunk: chunk, host_fetch_ram_chunk: () => -1 } });
+  const { instance } = await WebAssembly.instantiate(readFileSync(wasm), {
+    env: { host_fetch_disk_chunk: chunk, ...Object.fromEntries(UNUSED.map((name) => [name, () => -1])) },
+  });
   exports = instance.exports;
   const lastError = () => {
     const at = exports.vm_last_error_ptr() >>> 0;

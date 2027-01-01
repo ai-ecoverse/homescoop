@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-kido`
 
-[kido-wasm](https://github.com/kido-sh/kido-wasm) 0.9.5, kido's AArch64 system
+[kido-wasm](https://github.com/kido-sh/kido-wasm) 0.11.0, kido's AArch64 system
 emulator and VMM, built from source by homescoop into one
 `wasm32-unknown-unknown` module: `lib/kido_wasm_entry.wasm`. It boots XNU and
 kido's Darwin guest, packaged as
@@ -20,12 +20,14 @@ no JS in this package and no command.
 ## The ABI
 
 A raw `extern "C"` ABI, no wasm-bindgen. The module exports its `memory`,
-`wasm_alloc`/`wasm_dealloc` for buffers it reads, and about 100 `vm_*`
-functions. It imports two: `env.host_fetch_disk_chunk(index, ptr, room) ->
+`wasm_alloc`/`wasm_dealloc` for buffers it reads, and about 140 `vm_*`
+functions. It imports eight: `env.host_fetch_disk_chunk(index, ptr, room) ->
 length`, which must synchronously copy compressed disk chunk `index` to `ptr`
 (at most `room` bytes) and return its length, or a negative number, and
 `env.host_fetch_ram_chunk(index, ptr, room) -> length`, the same for the RAM of
-a snapshot that is loaded piece by piece (return -1 if you don't use those).
+a snapshot that is loaded piece by piece, and
+`env.host_{sync,extra}_disk_{read,write,flush}` for disks the host reads and
+writes itself. Return -1 from those you don't use.
 The rest goes through `vm_*`:
 
 - **disk:** `vm_configure_disk(totalBytes, chunkSize, compression, bitmap,
@@ -53,7 +55,7 @@ The rest goes through `vm_*`:
   `vm_net_drain_wisp()` with `vm_net_wisp_ptr()`, `vm_net_stream_rx_room(id)`;
 - **Metal:** `vm_configure_metal` and `vm_metal_*`, for a WebGPU bridge.
 
-`lib/abi.json` is the ABI of kido-wasm's own v0.9.5 release wasm, and the build
+`lib/abi.json` is the ABI of kido-wasm's own v0.11.0 release wasm, and the build
 fails if the module it makes has another. The module differs from that release
 in what `vm_kirito_compile_page` makes: a user program's code is compiled page
 by page. A snapshot is tied to the build

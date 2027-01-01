@@ -1,12 +1,12 @@
 --- a/crates/wasm-entry/src/jit_bridge.rs
 +++ b/crates/wasm-entry/src/jit_bridge.rs
-@@ -667,7 +667,8 @@
-                             bytes[off + 3],
-                         ]));
-                     }
--                    if page_cache.len() >= KIRITO_REGION_MAX_PAGES
-+                    if (va_4k >> 55) & 1 == 0
-+                        || page_cache.len() >= KIRITO_REGION_MAX_PAGES
-                         || failed_vas.contains(&target_va_4k)
-                     {
-                         return None;
+@@ -778,7 +778,8 @@
+                         bytes[off + 3],
+                     ]));
+                 }
+-                if page_cache.len() >= KIRITO_REGION_MAX_PAGES
++                if (va_4k >> 55) & 1 == 0
++                    || page_cache.len() >= KIRITO_REGION_MAX_PAGES
+                     || failed_vas.contains(&target_va_4k)
+                 {
+                     return None;
