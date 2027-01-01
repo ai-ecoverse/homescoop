@@ -31,6 +31,7 @@ if [[ ! -x "$GOROOT_DIR/bin/go" ]]; then
   mkdir -p "$GOROOT_DIR"
   tar -xzf "$GO_TGZ" -C "$GOROOT_DIR" --strip-components=1
 fi
+HOMESCOOP_PKG="$ROOT/packages/wasm-go" homescoop_apply_patches "$GOROOT_DIR"
 export PATH="$GOROOT_DIR/bin:$PATH"
 export GOTOOLCHAIN=local GOFLAGS=-mod=vendor
 export GOCACHE="$WORK/wasi-yq-gocache" GOMODCACHE="$WORK/wasi-yq-gomodcache"

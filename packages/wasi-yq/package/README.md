@@ -46,8 +46,10 @@ This is the real yq, so expressions, flags and output are upstream's.
 
 `yq.wasm` is yq `4.55.1` (tag `v4.55.1`, commit `c445872`), built by
 homescoop with Go 1.27.5, `GOOS=wasip1 GOARCH=wasm`, from vendored modules
-(go.sum checked), with upstream's release flags (`-s -w`). No patches: every
-module it links builds for wasip1 as it is. It needs no slicc-kernel imports
+(go.sum checked), with upstream's release flags (`-s -w`). yq and its
+modules are unchanged. Go's library has wasm-go's two patches; with one of
+them, relative names follow the folder yq runs in (since 4.55.1-3, on
+slicc-kernel 1.196.0 or later). It needs no slicc-kernel imports
 beyond WASI preview1, and the build is reproducible. The wasm is about
 26 MB (6 MB in the npm tarball), since it has all of upstream's formats.
 

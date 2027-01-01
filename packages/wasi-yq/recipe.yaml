@@ -29,8 +29,9 @@ about:
     names the pinned commit (so a version-only bump fails closed), vendors
     the modules (go.sum checked) and builds yq with GOOS=wasip1
     GOARCH=wasm CGO_ENABLED=0 -trimpath -buildvcs=false -mod=vendor and
-    upstream's release ldflags (-s -w), so the build is reproducible. No
-    patches: every linked module builds for wasip1 as it is (go-isatty has
+    upstream's release ldflags (-s -w), so the build is reproducible. Go
+    gets the patches of packages/wasm-go; yq has none: every linked module
+    builds for wasip1 as it is (go-isatty has
     wasip1 code and reports no terminal, so output is never coloured
     unless -C is given, as native yq into a pipe).
     build.sh also builds the same tree natively and checks its output on
