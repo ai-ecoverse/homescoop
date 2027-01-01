@@ -29,7 +29,7 @@
     "@ai-ecoverse/slicc-kernel": "1.232.9",
     "@ai-ecoverse/slicc-shared-web": "3.19.0",
     "jsonata": "2.3.3",
-    "monocart-coverage-reports": "3.3.2",
+    "monocart-coverage-reports": "3.3.3",
     "playwright-core": "1.66.1",
     "pnpm": "12.31.0",
     "semver": "7.8.6",
