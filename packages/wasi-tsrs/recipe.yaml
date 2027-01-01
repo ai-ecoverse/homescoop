@@ -13,8 +13,8 @@ source:
   url: "https://github.com/oxc-project/tsrs/archive/refs/tags/v{{version}}.tar.gz"
   sha256: "0af12acc0eef1c48799b087c0f168be6222dd1e952a06981838033156e5f8c77"
 toolchain:
-  # rust-toolchain.toml at v0.18.0.
-  rust: "1.99.1"
+  # rust-toolchain.toml at v7.1.0.
+  rust: "1.100.1"
   wasi-sdk: "34.0"
   wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
   wasi_sdk_sha256_macos_arm64: "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9"
@@ -48,3 +48,10 @@ about:
     directory, so main() no longer changes to PWD. "preopenRoot": true lets
     tsrs open files in / by name. The package's first kernel floor is
     1.195.3, which applies preopenRoot however tsrs is started.
+    7.1.0-1: tsrs follows TypeScript 7.1.2 and is numbered after its release
+    line. tsrs records its own commit in every .tsbuildinfo and reuses only
+    its own; a build that can't name its commit reuses none. GitHub's
+    archive names the commit, so build.sh writes it into
+    crates/tsrs_incremental/.cargo_vcs_info.json, where upstream's build.rs
+    looks for it first, as in a published crate. cert/project.mjs checks
+    that tsrs -b reuses what it built.

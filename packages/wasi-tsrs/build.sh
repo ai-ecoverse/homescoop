@@ -43,6 +43,11 @@ tar -xzf "$TARBALL" -C "$SRC" --strip-components=1
 grep -qx "channel = \"$RUST\"" "$SRC/rust-toolchain.toml" \
   || { echo "wasi-tsrs: toolchain.rust $RUST is not tsrs $VERSION's rust-toolchain.toml channel" >&2; exit 1; }
 
+COMMIT="$(gzip -dc "$TARBALL" 2>/dev/null | git get-tar-commit-id || true)"
+[[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]] \
+  || { echo "wasi-tsrs: $TARBALL names no commit; without one tsrs reuses no .tsbuildinfo" >&2; exit 1; }
+printf '{"git":{"sha1":"%s"},"path_in_vcs":"crates/tsrs_incremental"}\n' "$COMMIT" >"$SRC/crates/tsrs_incremental/.cargo_vcs_info.json"
+
 # Our command crate joins the workspace (members = crates/*). Cargo.lock must
 # gain exactly its package entry and nothing else.
 cp -R "$HOMESCOOP_PKG/tsrs_wasi" "$SRC/crates/tsrs_wasi"
@@ -76,6 +81,8 @@ WASM="$TARGET_DIR/$TARGET/release/tsrs.wasm"
 test -f "$WASM"
 grep -qaF /proc/self/cwd "$WASM" \
   || { echo "wasi-tsrs: tsrs.wasm did not link $LIBC/libc.a" >&2; exit 1; }
+grep -qaF "$VERSION+ts." "$WASM" && grep -qaF ".git.${COMMIT:0:12}" "$WASM" \
+  || { echo "wasi-tsrs: tsrs.wasm doesn't name tsrs $VERSION's commit ${COMMIT:0:12} (crates/tsrs_incremental/build.rs)" >&2; exit 1; }
 cp "$WASM" "$OUT/tsrs.wasm"
 
 # The features rustc enabled (its target_features section, kept by stripping

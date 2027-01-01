@@ -11,6 +11,7 @@
     "wasix-ruby": ["ruby/"],
     "wasi-buf": ["Go ", "≥ "],
     "wasi-protoc-gen-*": ["Go "],
+    "wasi-tsrs": ["TypeScript ", "TypeScript `"],
     "wasi-zig": ["Coming from Zig ", "go back to Zig ", "written for ", "ziglang.org/download/"]
   },
   "spellings": {

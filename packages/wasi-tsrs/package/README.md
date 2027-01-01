@@ -10,19 +10,28 @@ tsrs -p .            # and emit
 ```
 
 `bin/tsrs.wasm` is native tsrs's `tsc` driver from oxc-project/tsrs `v7.1.0`
-(TypeScript `7.1.0-beta`), built by homescoop for `wasm32-wasip1` with Rust
-1.99.1 and no changes to tsrs: a small command crate runs it over the file
+(TypeScript `7.1.2`), built by homescoop for `wasm32-wasip1` with Rust
+1.100.1 and no changes to tsrs: a small command crate runs it over the file
 system. The `lib.*.d.ts` files are embedded, so it needs no
 `node_modules/typescript`; `@types/*` packages resolve from the project's
 `node_modules` as usual. It runs on one thread. The command crate uses `tsrs_execute::sys::OsSys`,
 the system type exported by upstream v7.1.0.
 
+**Versions:** since 7.1.0, tsrs is numbered after the TypeScript release line it
+follows. The last number is tsrs's own, so tsrs 7.1.0 follows TypeScript 7.1.2.
+`tsrs --version` names both.
+
+**Incremental builds:** tsrs reuses a `.tsbuildinfo` only if the same tsrs version
+wrote it. After an update, the first `tsrs -b` or `--incremental` run checks
+everything again.
+
 tsrs follows TypeScript 7.1: type errors with `--noEmit` exit with status 2,
 where TypeScript 7.0 (`@ai-ecoverse/wasi-typescript`) exits with 1.
 
 Certified: project type checking with cross-file errors, emit (JS and
-declarations), `--version`, and file permissions under slicc-kernel users.
-`--watch`, `--build`, `--lsp` and `--api` are not certified.
+declarations), `--build` with project references, `--showConfig`, `--version`,
+and file permissions under slicc-kernel users. `--watch` is not certified.
+`--lsp`, `--api` and `--lint` are not in this command.
 
 **Files you may not read:** `tsrs` says nothing about a source file that you
 name or that `include` matches but that you may not read: it leaves the file
