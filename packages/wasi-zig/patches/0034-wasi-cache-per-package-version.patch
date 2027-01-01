@@ -1,0 +1,8 @@
+--- a/src/Compilation.zig
++++ b/src/Compilation.zig
+@@ -1992,4 +1992,5 @@
+         cache.hash.addBytes(build_options.version);
++        cache.hash.addBytes(@embedFile("homescoop_version"));
+         cache.hash.add(builtin.zig_backend);
+         cache.hash.add(options.config.pie);
+         cache.hash.add(options.config.lto);

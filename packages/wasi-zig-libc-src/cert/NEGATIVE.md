@@ -44,3 +44,7 @@ Coverage, not a fix: 0.17.1-2 passes. On copies of it with one file removed, `te
 - without `wasi/libc-top-half/musl/src/setjmp/wasm32/rt.c`: at the setjmp build, because only a CPU with `exception_handling` gets it. None of the older builds noticed.
 
 Without `tag.s`, the setjmp program doesn't link (`undefined symbol: __c_longjmp`), with this package and with Zig's full trees alike.
+
+## 0.17.1-3: /name and name are different files (slicc-kernel#2704, 2027-01-01)
+
+Four files aren't Zig's any more (`scripts/zig-wasi-libc-paths.sh`); wasi-zig 0.17.1-5's NEGATIVE.md says what they do. `test/identity.mjs` makes them from Zig's tarball in the same way and compares all files. 0.17.1-2 fails it: those four differ. `test/host-build.mjs` opens a name in `/` and one in the working directory with a simd128 program; with 0.17.1-2's sources both are the working directory's.

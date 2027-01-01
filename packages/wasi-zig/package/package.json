@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-zig",
-  "version": "0.17.1-4",
+  "version": "0.17.1-5",
   "description": "The Zig compiler with LLVM, to build Zig, C and C++ programs in SLICC.",
   "license": "MIT AND Apache-2.0 WITH LLVM-exception",
   "repository": {
@@ -27,10 +27,13 @@
     "lib"
   ],
   "dependencies": {
-    "@ai-ecoverse/wasi-zig-libc-src": "0.17.1-2"
+    "@ai-ecoverse/wasi-zig-libc-src": "0.17.1-3"
   },
   "publishConfig": {
     "access": "public"
+  },
+  "engines": {
+    "slicc-kernel": ">=1.195.3"
   },
   "homescoop": {
     "recipe": "wasi-zig",
@@ -42,6 +45,7 @@
     "commands": {
       "zig": {
         "wasm": "bin/zig.wasm",
+        "preopenRoot": true,
         "env": {
           "ZIG_LIB_DIR": "${package}/lib",
           "ZIG_GLOBAL_CACHE_DIR": "${HOME}/.cache/zig",

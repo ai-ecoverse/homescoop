@@ -7,9 +7,13 @@ import { fileURLToPath } from 'node:url';
 import { WASI } from 'node:wasi';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const [sdk, stock, programs, libc, runsArg = '1000', seedArg] = process.argv.slice(2);
-if (!libc) {
-  console.error('usage: wasi-libc-paths-check.mjs <wasi-sdk dir> <stock libc.a> <dir of the --for-programs libc.a> <wasi-sdk-N | rust-X.Y.Z> [random runs] [seed]');
+const probes = process.argv[2] === '--probes';
+const args = process.argv.slice(probes ? 3 : 2);
+const given = args.splice(0, 3);
+const libc = probes ? null : args.shift();
+const [runsArg = '1000', seedArg] = args;
+if (given.length < 3 || libc === undefined) {
+  console.error('usage: wasi-libc-paths-check.mjs <wasi-sdk dir> <stock libc.a> <dir of the --for-programs libc.a> <wasi-sdk-N | rust-X.Y.Z> [random runs] [seed]\n       wasi-libc-paths-check.mjs --probes <stock.wasm> <strict.wasm> <programs.wasm> [random runs] [seed]');
   process.exit(2);
 }
 const runs = Number(runsArg);
@@ -18,15 +22,19 @@ const target = 'wasm32-wasip1';
 const work = realpathSync(mkdtempSync(join(tmpdir(), 'wasi-libc-paths-check-')));
 process.on('exit', () => rmSync(work, { recursive: true, force: true }));
 
-mkdirSync(join(work, 'stock'));
-copyFileSync(stock, join(work, 'stock/libc.a'));
-execFileSync('bash', [join(here, 'wasi-libc-paths.sh'), sdk, target, stock, libc, join(work, 'strict')], { stdio: ['ignore', 'ignore', 'inherit'] });
-const libs = { stock: join(work, 'stock'), strict: join(work, 'strict'), programs };
+function link(sdk, stock, programs) {
+  mkdirSync(join(work, 'stock'));
+  copyFileSync(stock, join(work, 'stock/libc.a'));
+  execFileSync('bash', [join(here, 'wasi-libc-paths.sh'), sdk, target, stock, libc, join(work, 'strict')], { stdio: ['ignore', 'ignore', 'inherit'] });
+  return Object.entries({ stock: join(work, 'stock'), strict: join(work, 'strict'), programs }).map(([name, dir]) => {
+    const out = join(work, `${name}.wasm`);
+    execFileSync(join(sdk, 'bin/clang'), ['-O2', `--target=${target}`, `--sysroot=${sdk}/share/wasi-sysroot`, `-L${dir}`, join(here, 'wasi-libc-paths-probe.c'), '-o', out], { stdio: 'inherit' });
+    return [name, out];
+  });
+}
 const modules = {};
-for (const [name, dir] of Object.entries(libs)) {
-  const out = join(work, `${name}.wasm`);
-  execFileSync(join(sdk, 'bin/clang'), ['-O2', `--target=${target}`, `--sysroot=${sdk}/share/wasi-sysroot`, `-L${dir}`, join(here, 'wasi-libc-paths-probe.c'), '-o', out], { stdio: 'inherit' });
-  modules[name] = await WebAssembly.compile(readFileSync(out));
+for (const [name, file] of probes ? ['stock', 'strict', 'programs'].map((name, i) => [name, given[i]]) : link(...given)) {
+  modules[name] = await WebAssembly.compile(readFileSync(file));
 }
 
 const files = {

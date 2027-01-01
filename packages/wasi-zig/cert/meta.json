@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.134.3",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.195.3",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
@@ -9,6 +9,9 @@
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-19",
     "@ai-ecoverse/wasm-coreutils@9.12.0-8"
+  ],
+  "peers": [
+    "wasi-zig-libc-src"
   ],
   "runTimeoutMs": 900000,
   "checklist": [
@@ -31,7 +34,9 @@
     "test/prebuilt.mjs (ci, patches/0032): with the pinned host zig, the digest in maker.files is the one of maker.wasm and the package's own sources for this version; for the next patch and minor version and for 0.16.0 it is another, and so it is after a changed source file. maker.wasm is executable in the tarball and imports preview1 and wasix_32v1 only",
     "cert/speed.mjs (0.17.1-1): compile times of hello world (Debug, ReleaseSmall) and of a program with JSON, sorting, hash maps, SHA-256, BLAKE3 and Ed25519 (Debug, ReleaseSafe, ReleaseFast), four runs each, logged with the sizes; every program runs and prints what it should. The negatives run the same spec on 0.16.0-25 in the same job, for the comparison; it stops at Zig 0.17's @backingInt",
     "test/wraps.mjs (ci, homescoop#1063): zig.wasm links scripts/wasm-refresh-malloc.c with --wrap for malloc, calloc, realloc, aligned_alloc, posix_memalign and memalign; with no name section, the check finds the wraps by shape and checks four: the refresh (the one function with memory.grow 0), malloc's wrap (the real malloc, then the refresh; more callers than the real malloc, which only the wraps and libc's malloc.c call), calloc's (memory.fill), realloc's (memory.copy, free), and one aligned-allocation wrap (aligned_alloc's or memalign's, which have the same shape, inlined into libc++'s aligned operator new), each called. posix_memalign's wrap and the other of aligned_alloc/memalign are not in zig.wasm: nothing calls them, so the link drops them, and they are not checked. 0.16.0-18: no refresh (NEGATIVE.md)",
-    "cert/sleep.mjs (0.17.1-3, scripts/wasi-futex-wait.c): zig.wasm imports wasix_32v1.futex_wait, and at most three memory.atomic.wait are left: one in __wasm_init_memory, which waits only while another thread sets up the memory at the start; one in libc's __wasilibc_futex_wait, behind a check that our hook is missing; and one in __wasilibc_futex_wait_atomic_wait, our last resort when the kernel refuses ten times in a row. test/wraps.mjs leaves out the hook, which also refreshes the memory view, when it looks for the refresh of the malloc family"
+    "cert/sleep.mjs (0.17.1-3, scripts/wasi-futex-wait.c): zig.wasm imports wasix_32v1.futex_wait, and at most three memory.atomic.wait are left: one in __wasm_init_memory, which waits only while another thread sets up the memory at the start; one in libc's __wasilibc_futex_wait, behind a check that our hook is missing; and one in __wasilibc_futex_wait_atomic_wait, our last resort when the kernel refuses ten times in a row. test/wraps.mjs leaves out the hook, which also refreshes the memory view, when it looks for the refresh of the malloc family",
+    "cert/root-names.mjs (0.17.1-5, slicc-kernel#2704), as root and as a user, 58 rows: in a working directory that has files of the same name as / and /tmp, zig cc -o tmp/out writes into the working directory's tmp and -o /out into / (refused for the user, and nothing is left); zig cc, c++ and build-exe read tmp/name, ./tmp/name and sub/../tmp/name from the working directory and /name from /; #include, -I, -L, -c -o and zig ar follow the same names; a root 0600 source is refused for the user though the working directory has a readable one of that name; the same through a linked folder",
+    "cert/compiled-names.mjs (0.17.1-5, slicc-kernel#2704), 382 rows: two C programs that zig cc builds, one with chdir and getcwd and one without, run as root and as a user with files of the same name in the working directory, in its tmp, in / and in /tmp. They read and create /name in / and name, tmp/name and ./tmp/name in the working directory, and getcwd is the real one with a right, a stale, a wrong and an empty PWD. As a command of a package that isn't granted /, they follow upstream's rules, and a chdir there is not lost (homescoop#3202)"
   ],
   "ci": [
     "node packages/wasi-zig/test/imports.mjs --tarball .homescoop-out/package.tgz",
@@ -47,10 +52,26 @@
         "workflows.mjs",
         "options.mjs"
       ],
-      "why": "patches/0030: a relative program name with a setCwd is looked up from the parent's directory on 1.134.3 and from the child's, as POSIX does, on newer kernels; the row runs both. patches/0031: link() on the root file system fails with EPERM on both"
+      "why": "patches/0030: a relative program name with a setCwd is looked up from the parent's directory on 1.195.3 and from the child's, as POSIX does, on newer kernels; the row runs both. patches/0031: link() on the root file system fails with EPERM on both"
     }
   ],
   "negatives": [
+    {
+      "version": "0.17.1-4",
+      "specs": [
+        "root-names.mjs"
+      ],
+      "expect": "root in /znwork: zig cc znx.c -o tmp/zn-root.wasm: got /tmp/zn-root.wasm, want /znwork/tmp/zn-root.wasm",
+      "why": "0.17.1-4's clang and lld use the stock wasi-libc (slicc-kernel#2704): 33 of 58 rows are wrong"
+    },
+    {
+      "version": "0.17.1-4",
+      "specs": [
+        "compiled-names.mjs"
+      ],
+      "expect": "root in /cpnames/a/b: a C program without chdir reads /cpn: got b, want root",
+      "why": "0.17.1-4 links C programs with Zig's stock wasi-libc (slicc-kernel#2704): 83 of 382 rows are wrong"
+    },
     {
       "version": "0.17.1-2",
       "specs": [

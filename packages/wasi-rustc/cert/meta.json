@@ -80,7 +80,7 @@
         "compiled-names.mjs"
       ],
       "expect": "starts with chdir:/tmp cwd read:cpn: got ok / b, want ok /tmp tmp",
-      "why": "homescoop#3202: in a program built with 1.98.1-12 that isn't granted /, a chdir to an absolute folder before the first relative path reports success and is lost; 4 of 212 rows are wrong"
+      "why": "homescoop#3202: in a program built with 1.98.1-12 that isn't granted /, a chdir to an absolute folder before the first relative path reports success and is lost; 4 of 228 rows are wrong"
     },
     {
       "version": "1.98.1-11",
@@ -88,7 +88,7 @@
         "compiled-names.mjs"
       ],
       "expect": "root in /cpnames/a/b: a program reads /cpn: got b, want root",
-      "why": "1.98.1-11 links compiled programs with the stock wasi-libc (slicc-kernel#2704), and its std takes current_dir from PWD unchecked: 55 of 212 rows are wrong"
+      "why": "1.98.1-11 links compiled programs with the stock wasi-libc (slicc-kernel#2704), and its std takes current_dir from PWD unchecked: 57 of 228 rows are wrong"
     },
     {
       "version": "1.98.1-10",
