@@ -8,6 +8,11 @@ from pathlib import Path
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--wasi-sdk", required=True, type=Path)
+    parser.add_argument(
+        "--program-wasi-sdk",
+        type=Path,
+        help="the wasi-sdk for wasm32-wasip1, whose libc compiled programs link (default: --wasi-sdk)",
+    )
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument(
         "--llvm-config",
@@ -29,13 +34,15 @@ def main() -> None:
     args = parser.parse_args()
     sdk = args.wasi_sdk.resolve(strict=True)
     sysroot = sdk / "share/wasi-sysroot"
-    linker = sdk / "bin/clang"
+    program_sdk = (args.program_wasi_sdk or args.wasi_sdk).resolve(strict=True)
+    program_sysroot = program_sdk / "share/wasi-sysroot"
+    linker = program_sdk / "bin/clang"
     host_linker = sdk / "bin/clang++"
     cc = sdk / "bin/wasm32-wasip1-threads-clang"
     cxx = sdk / "bin/wasm32-wasip1-threads-clang++"
     ar = sdk / "bin/ar"
     ranlib = sdk / "bin/ranlib"
-    for required in (sysroot, linker, host_linker, cc, cxx, ar, ranlib):
+    for required in (sysroot, program_sysroot, linker, host_linker, cc, cxx, ar, ranlib):
         if not required.exists():
             parser.error(f"missing wasi-sdk path: {required}")
     # Without --llvm-config, bootstrap builds the in-tree LLVM for the WASI host too.
@@ -82,7 +89,7 @@ prefix = "dist"
 sysconfdir = "etc"
 
 [target.'wasm32-wasip1']
-wasi-root = "{sysroot}"
+wasi-root = "{program_sysroot}"
 linker = "{linker}"
 codegen-backends = ["llvm"]
 

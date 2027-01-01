@@ -21,7 +21,7 @@ Default compile target: **wasm32-wasip1**.
 build is an attested root (#876). Steps:
 
 - apply the patches in `patches/` to the Rust tree;
-- install the wasi-sdk `scripts/install-wasi-sdk.sh` pins (34.0);
+- install the wasi-sdk `scripts/install-wasi-sdk.sh` pins (35.0);
 - fetch `@ai-ecoverse/wasi-llvm` (LLVM/clang/lld 22.1.8 static for a
   wasm32-wasip1-threads host) by sha256 (`sources.wasi_llvm`) and check its
   `llvm-config` and libraries;

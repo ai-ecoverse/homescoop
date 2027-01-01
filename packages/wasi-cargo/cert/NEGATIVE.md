@@ -113,3 +113,7 @@ This is a cert-only change, and the published 0.99.0-6 is certified as it is.
 - **The kernel floor** is now 1.195.29, which wasm-clang needs. It was 1.195.3.
 - **The cert kernel** goes from 1.205.13 to 1.230.7. `cert/sleep.mjs` failed once on 1.205.13, in the third of its three builds: "failed to write …/invoked.timestamp: Bad address (os error 21)". Before slicc-kernel 1.230.7 a file access can fail like that when another thread has just grown the memory (slicc-kernel#3166). It is rare: 30 more builds of the same crates passed on 1.205.13, 30 on 1.230.7 and 30 on 1.232.2.
 - **Negative:** 0.102.0-1 fails `cert/build-scripts.mjs` and `cert/c-crates.mjs` at the first build.
+
+## 0.102.0-3: cargo.wasm is built with wasi-sdk 35 (homescoop#3283, 2027-01-01)
+
+A toolchain change only: the same source, crates and patches. There is no negative, because nothing changes for users. It is released together with wasi-rustc 1.101.0-3 and works with 1.101.0-2 too, which its cert installs.

@@ -9,12 +9,14 @@ source:
   sha256: "cbf1722005834f9a35d2154c8030a20a948da03c5299d6aa33dbca82ea43a04a"
 sources:
   wasi_llvm:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-22.1.8-1.tgz"
-    sha256: "39cde662d87804f86a60c29065b7a4b566861e760427e11786daf73bc52b8518"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-22.1.8-2.tgz"
+    sha256: "2bfe2ee2282b0b1ab129e97f888d1913ab11b4b373908a855c7c8a1119193efa"
 toolchain:
   llvm: "22.1.8"
-  wasi-sdk: "34.0"
-  wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
+  wasi-sdk: "35.0"
+  wasi_sdk_sha256_linux_x64: "92848e3c1e3ba924d88489232ab916af7e7ff143ae9dd5f0e437ee0ba4e88d72"
+  program_wasi_sdk: "34.0"
+  program_wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
 inputs:
   - scripts/wasm-refresh-malloc.c
   - scripts/wasi-futex-wait.c
@@ -36,7 +38,7 @@ about:
   notes: |
     build.sh fetches rustc-1.101.0-src.tar.xz (vendored crates, llvm-project
     and cargo included) by sha256, applies patches/0003-0012 and 0014-0021, installs
-    wasi-sdk 34.0 (pinned here, as wasi-llvm does) and fetches the published
+    wasi-sdk 35.0 (pinned here, as wasi-llvm does) and fetches the published
     @ai-ecoverse/wasi-llvm by sha256 (#876). make-stable-config.py writes the
     bootstrap config: host wasm32-wasip1-threads against wasi-llvm's
     llvm-config, targets wasm32-wasip1 and wasm32-wasip1-threads, the
@@ -74,3 +76,8 @@ about:
     the self-contained folder has versions that ask the kernel, and
     wasi-cargo links it into what runs only during a build. Every other
     program still imports only WASI.
+    1.101.0-3: rustc.wasm is built with wasi-sdk 35 (homescoop#3283). The
+    libc that compiled programs link stays wasi-sdk 34's
+    (toolchain.program_wasi_sdk), as in Rust's own release: with 35's, every
+    program would import two more WASI functions, and one with debug info
+    would grow by 200 KB. lib/rustlib/wasm32-wasip1 doesn't change.
