@@ -99,7 +99,9 @@ about:
     on slicc-kernel 1.227.9 or later (slicc-kernel#3016,
     cert/pthread-kill.mjs). SQLite's FTS5 also has upstream's fixes for
     CVE-2026-161338 and CVE-2026-161339
-    (packages/sqlite3/fts5-flush-fixes.patch).
+    (packages/sqlite3/fts5-flush-fixes.patch). Since 3.15.3-13 ctypes passes
+    structures with one member correctly by value (homescoop#3495,
+    patches/libffi-wasix-structs.patch, cert/ctypes-structs.mjs).
     cert/sysroot.mjs checks both binaries' slicc.libc marker against
     build.sh's pin.
     Since 3.14.2-25 a second configure + make with fork

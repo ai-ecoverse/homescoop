@@ -1,0 +1,76 @@
+libffi changed the caller's description of a structure.
+
+For a structure or union with one scalar in it, replace_type wrote the
+scalar's type into the caller's ffi_type. ctypes keeps one ffi_type for each
+class and reads it for every call. So the first call was right, and each later
+one passed the address of the data instead of the data, without an error.
+replace_type now leaves the caller's types and element lists alone, and puts
+another ffi_type into the call's own list.
+
+It also took a structure for its only element without comparing the sizes.
+ctypes describes an array in a structure of more than 16 bytes as a pointer, so
+struct { char a[17]; } was passed as four bytes, from the first call on. The
+same happened to a scalar with extra alignment. clang passes those by address.
+
+homescoop#3495. Applies after libffi-wasix-varargs.patch.
+
+--- a/src/wasm32/ffi.c
++++ b/src/wasm32/ffi.c
+@@ -783,7 +783,7 @@
+ #endif
+ #endif
+ 
+-// Modifies the given ffi_type in place to make it easier to process later on.
++// Replaces the given ffi_type to make it easier to process later on.
+ //
+ // * Structs with no fields are replaced with void
+ // * Structs that recursively contain just a single scalar type are replaced with that scalar's type
+@@ -792,7 +792,7 @@
+ // * Struct fields are recursively processed according to the same rules
+ // * Only for results: long doubles are replaced with a struct containing two 64-bit integers
+ //
+-// ffi_type: points to a pointer to the ffi_type to process. For struct types the ffi_type will be modified in place. For complex and long double types the pointer will be replaced with a new pointer to a different ffi_type.
++// ffi_type: points to a pointer to the ffi_type to process. The ffi_type itself is never modified, as its owner uses it for other calls: the pointer is replaced with a pointer to a different ffi_type.
+ //
+ // in_results: Set to true if the type a result, false if it is an argument.
+ //
+@@ -864,17 +864,17 @@
+   if (type->type == FFI_TYPE_STRUCT) {
+     // Treat zero size structs as void
+     if (type->size == 0) {
+-      type->type = FFI_TYPE_VOID;
++      *type_ptr = &ffi_type_void;
+       return FFI_TYPE_VOID;
+     }
+   
+     // Analyze if a struct has only one non-void element
+-    unsigned short scalar_type = FFI_TYPE_VOID;
++    ffi_type *only_element = &ffi_type_void;
+     size_t number_of_nonvoid_elements = 0;
+     for (size_t i = 0; type->elements[i] != 0; i++) {
+-      unsigned short element_type = replace_type(&type->elements[i], false);
+-      if (element_type != FFI_TYPE_VOID) {
+-        scalar_type = element_type;
++      ffi_type *element = type->elements[i];
++      if (replace_type(&element, false) != FFI_TYPE_VOID) {
++        only_element = element;
+         number_of_nonvoid_elements += 1;
+       }
+     }
+@@ -884,9 +884,14 @@
+       return type->type;
+     }
+ 
++    // Nor of structs that are larger than their only element
++    if (number_of_nonvoid_elements == 1 && only_element->size != type->size) {
++      return type->type;
++    }
++
+     // Treat structs with only one non-void element like that element
+-    type->type = scalar_type;
+-    return scalar_type;
++    *type_ptr = only_element;
++    return only_element->type;
+   }
+ 
+   // Not a complex or a struct, so no processing needed

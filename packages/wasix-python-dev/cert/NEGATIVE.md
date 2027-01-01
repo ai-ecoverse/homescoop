@@ -1,3 +1,7 @@
+## pair.mjs: 3.15.3-12 is not this release's pair (3.15.3-13; homescoop#3495; 2027-01-01)
+
+`node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-12`, with npm wasix-python 3.15.3-12 as `--runtime`, fails one row: `@ai-ecoverse/wasix-python-dev@3.15.3-12: packages/wasix-python is 3.15.3-13; the two are one version, bump them together`. The spec is unchanged. This release comes from the same build as wasix-python 3.15.3-13. Only libffi changed, which isn't in this package.
+
 ## pair.mjs: 3.15.3-11 is not this release's pair (3.15.3-12; 2026-12-29)
 
 `node packages/wasix-python-dev/cert/pair.mjs` on npm `@ai-ecoverse/wasix-python-dev@3.15.3-11`, with npm wasix-python 3.15.3-11 as `--runtime`, fails one row: `@ai-ecoverse/wasix-python-dev@3.15.3-11: packages/wasix-python is 3.15.3-12; the two are one version, bump them together`. The spec is unchanged. This release comes from the same build as wasix-python 3.15.3-12, against wasix-sysroot 2025.9.30-53.

@@ -1,5 +1,13 @@
 # wasix-python patches
 
+## `libffi-wasix-structs.patch` (wasix-python 3.15.3-13, homescoop#3495)
+
+Against wasix-org/libffi 09cbf7d, after `libffi-wasix-varargs.patch`, `replace_type` in `src/wasm32/ffi.c`. The patch's header says what was wrong. In short: libffi wrote into the type that ctypes keeps for a class, so calls after the first were wrong for a structure with one scalar in it, and it passed a structure as its only element even if the structure was larger.
+
+- **No call writes to the caller's types now.** Checked in a C program with libffi alone: after every call, the `ffi_type`s and element lists of all 62 kinds are unchanged, byte for byte.
+- cffi was right before. It gives libffi every array element, and each function its own types.
+- `cert/ctypes-structs.mjs` has the same 62 kinds in Python, each called several times.
+
 ## `cpython-semaphore-wasix.patch` (wasix-python 3.15.3-12)
 
 CPython waits for a lock with a semaphore if `unistd.h` defines `_POSIX_SEMAPHORES`, and with a mutex and a condition variable otherwise. wasix-libc has semaphores but leaves that macro out. A signal ends `sem_wait` with `EINTR` (since wasix-sysroot -53), and never a wait for a condition variable. So the patch chooses the semaphore on WASI. Only `Python/parking_lot.c` uses the choice. Drop it when the sysroot's `unistd.h` defines the macro.
