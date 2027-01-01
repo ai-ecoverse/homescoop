@@ -3,6 +3,7 @@ import { appendFileSync, existsSync, readFileSync, readdirSync, realpathSync } f
 import { execFileSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { packageRepos, readGithub } from './github-advisories.mjs';
 import { noteReader, repoOf } from './release-notes.mjs';
 import { auditAdvisories, bundled, compareUpstream, components, pinKey, spelled } from './advisories.mjs';
 import { crateLibraries, goPackages, registry, rustPackages } from './crate-libraries.mjs';
@@ -534,20 +535,23 @@ async function main(argv) {
   for (const [dep, url] of inside.repos) if (!repos.has(dep)) repos.set(dep, repoOf(url));
   for (const { library, tags } of Object.values(sources.crates)) if (library && !repos.has(library)) repos.set(library, repoOf(tags));
   const newer = laterThan(later);
-  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories([...withLinked(components(deps), linked), ...inCrates.components, ...inside.components, ...pinned.components], {
+  const everything = [...withLinked(components(deps), linked), ...inCrates.components, ...inside.components, ...pinned.components];
+  const named = await packageRepos(everything, repos);
+  const { checked: programs, accepted: known, stale: gone, unchecked, ...found } = await auditAdvisories(everything, {
     config: sources,
     accepted: all.filter((a) => a.package),
     later: (c) => (c.pinned ? [c.ours.version].filter((v) => compareUpstream(v, c.version) > 0) : c.crate ? (inCrates.later.get(JSON.stringify([c.dep, c.version])) ?? inside.later.get(JSON.stringify([c.dep, c.version]))) : newer(c)),
     dates: (c) => dates.get(c.dep) ?? [],
     notes: noteReader({ sources: sources.notes, repos }),
+    github: readGithub({ sources, repos, named: named.repos }),
     notChecked: [...linked.unchecked, ...pinned.unchecked],
-    gaps: [...inCrates.unchecked, ...inside.unchecked],
+    gaps: [...inCrates.unchecked, ...inside.unchecked, ...named.unchecked],
     unread: new Set([...inCrates.unread, ...inside.unread]),
   });
   report.old = onlyOld([...linked.old, ...pinned.old], found.security);
   report.guests = await guestImages(root, sources.guests);
   const { checked: locked, accepted, ...rust } = await auditCrates(lockfiles());
-  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...inCrates.unchecked, ...inside.unchecked, { name: 'copies of other projects inside our packages', problem: `not checked: the audit doesn't read their versions: ${sources.unread}` }, ...rust.unchecked] });
+  Object.assign(report, rust, found, { stale: [...gone, ...rust.stale], unchecked: [...unchecked, ...inCrates.unchecked, ...inside.unchecked, ...named.unchecked, { name: 'copies of other projects inside our packages', problem: `not checked: the audit doesn't read their versions: ${sources.unread}` }, ...rust.unchecked] });
   report.findings.push(...untracked(config), ...linked.findings);
   const patches = await bashPatches();
   if (patches) report.findings.push(patches);
