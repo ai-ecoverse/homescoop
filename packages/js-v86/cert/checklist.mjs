@@ -1,5 +1,5 @@
 import { ECHO, SECTORS, sha256 as imageSha } from './lib/images.mjs';
-import { HOME, spec, output, v86Processes } from './lib/v86.mjs';
+import { HOME, output, recipeField, spec, v86Processes } from './lib/v86.mjs';
 
 export default spec(async (ctx, v86) => {
   const { assert } = ctx;
@@ -8,7 +8,11 @@ export default spec(async (ctx, v86) => {
 
   let r = await v86(['v86', '--version']);
   assert.equal(r.status, 0, output(r));
-  assert.match(r.stdout, /^v86 0\.5\.494 \(copy\/v86@3d290f2f; @ai-ecoverse\/js-v86 0\.5\.494-\d+\), SeaBIOS 1\.16\.2\n$/);
+  const said = /^v86 0\.5\.498 \((copy\/v86@[0-9a-f]{8}); @ai-ecoverse\/js-v86 0\.5\.498-\d+\), SeaBIOS 1\.16\.2\n$/.exec(r.stdout);
+  assert.ok(said, output(r));
+  const { source } = JSON.parse(await ctx.read('/node_modules/@ai-ecoverse/js-v86/package.json')).homescoop;
+  assert.equal(said[1], source.slice(0, said[1].length), 'v86 --version names the commit in homescoop.source');
+  assert.equal(source, `copy/v86@${recipeField('sources.upstream.commit')}`, 'homescoop.source is the commit the build pins');
   r = await v86(['v86', '--help']);
   assert.equal(r.status, 0, output(r));
   assert.match(r.stdout, /v86 screenshot \[-n NAME\] FILE\.png/);
