@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/js-v86",
-  "version": "0.5.504-1",
+  "version": "0.5.505-1",
   "description": "v86, x86 virtual machines in the browser: boot Linux, DOS and other 32-bit systems, type into them and read their screen.",
   "license": "BSD-2-Clause AND MIT AND BSD-3-Clause AND (BSD-3-Clause OR GPL-2.0-only) AND LGPL-3.0-only",
   "repository": {
@@ -33,8 +33,8 @@
   },
   "homescoop": {
     "recipe": "js-v86",
-    "upstream": "0.5.504",
-    "source": "copy/v86@77214eb3ef647e0558ad79258270e17490cd8c98"
+    "upstream": "0.5.505",
+    "source": "copy/v86@94a99bb706284de07eb56b966341e1a7166ab1e0"
   },
   "slicc": {
     "commands": {
