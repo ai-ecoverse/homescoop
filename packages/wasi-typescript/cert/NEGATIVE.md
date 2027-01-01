@@ -57,3 +57,9 @@ tsc's exit statuses: 2 for errors, with or without --noEmit, and 1 for a
 missing project (TS5058). A tsc that ignored the type error,
 stopped at the first file, or reported success with errors fails these
 asserts.
+
+## 7.1.2-2: relative names (2027-01-01)
+
+The Go toolchain gets wasm-go's two patches before the build: `syscall-wasip1-file-names.patch`, with which relative names follow the folder the program runs in, and Go's own fix for a nil interface as a map key. tsc has code of its own for WASI that takes the working directory from `PWD`; `wasip1-working-directory.patch` asks Go instead. `cert/names.mjs` tests `--noEmit` of a file and `-p .` under `env -C`, and a name in `/` that starts like a folder there. It needs `/proc/self/cwd`, which slicc-kernel has since 1.196.0. On older kernels names are found as before.
+
+**NEGATIVE:** the published 7.1.2-1 fails it on slicc-kernel 1.232.9.

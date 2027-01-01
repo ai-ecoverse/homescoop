@@ -1,6 +1,6 @@
 {
   "harness": "slicc-kernel",
-  "kernel": "@ai-ecoverse/slicc-kernel@1.102.6",
+  "kernel": "@ai-ecoverse/slicc-kernel@1.232.9",
   "users": "enforce",
   "needs": [
     "@ai-ecoverse/wasm-bash",
@@ -19,9 +19,18 @@
     "tsc -p /home/nothere → exit 1, error TS5058",
     "users enforce: alice checking bob's project with a 0600 file gets TS2307 for it (rc 2, no secret printed), emitting into his project fails TS5033 Permission denied and writes nothing; bob is refused alice's 0700 home (TS5058); each user's output is theirs; root checks everything",
     "typescript71.mjs: es2026 is the default target (Map.getOrInsert, Math.sumPrecise); a distributed type parameter no longer satisfies a constraint on the original one (TS2344); import source is emitted as written; a content mapper with --runExternalCode → rc 2, TS18099 names it and the program that could not be started",
-    "modules.mjs: tsc.wasm links golang.org/x/text v0.39.0 or newer, and THIRD-PARTY-NOTICES.md has the modules the wasm records, at the same versions"
+    "modules.mjs: tsc.wasm links golang.org/x/text v0.39.0 or newer, and THIRD-PARTY-NOTICES.md has the modules the wasm records, at the same versions",
+    "cert/names.mjs (7.1.2-2), as root and as a user: tsc reads files and projects by their relative names in the folder it runs in and writes there; --noEmit of a file and -p . under env -C, and a name in / that starts like a folder there"
   ],
   "negatives": [
+    {
+      "version": "7.1.2-1",
+      "specs": [
+        "names.mjs"
+      ],
+      "expect": "tsc reads the file in the folder it runs in",
+      "why": "7.1.2-1 is built with Go's own file lookup"
+    },
     {
       "version": "7.0.2-3",
       "specs": [
@@ -38,5 +47,18 @@
       "expect": "Property 'getOrInsert' does not exist on type 'Map<string, number>'",
       "why": "es2026 is a target, and the default one, since 7.1"
     }
-  ]
+  ],
+  "extra_kernels": [
+    {
+      "kernel": "@ai-ecoverse/slicc-kernel@1.102.6",
+      "specs": [
+        "checklist.mjs",
+        "users.mjs"
+      ],
+      "why": "the cert's kernel up to 7.1.2-1; names.mjs needs /proc/self/cwd, which slicc-kernel has since 1.196.0"
+    }
+  ],
+  "patches": {
+    "wasip1-working-directory.patch": "homescoop's own: getCurrentDirectory in tsc's WASI code returns os.Getwd, which is the folder tsc runs in with wasm-go's patched library, and still / if that isn't an absolute name. cert/names.mjs fails without it"
+  }
 }

@@ -35,7 +35,8 @@ about:
     scripts/build-wasip1-go-command.sh builds tsc/cmd/tsc (the tsc of
     typescript@7) from the pinned commit with the pinned Go (GOOS=wasip1
     GOARCH=wasm CGO_ENABLED=0 -trimpath -buildvcs=false
-    -ldflags='-s -w -buildid='), no patches, with upstream's profile
-    (default.pgo). GOWORK=off: upstream's go.work also lists its tools. The
+    -ldflags='-s -w -buildid='), with upstream's profile (default.pgo).
+    wasip1-working-directory.patch asks Go for the working directory instead
+    of reading PWD. Go gets the patches of packages/wasm-go. GOWORK=off: upstream's go.work also lists its tools. The
     lib.*.d.ts files are embedded in the binary (internal/bundled).
     NOTICE.txt ships as NOTICE.
