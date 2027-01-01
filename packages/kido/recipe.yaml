@@ -10,13 +10,13 @@ emsdk: false
 # renovate: datasource=github-releases depName=kido-sh/kido-wasm extractVersion=^v(?<version>.*)$
 version: "0.8.1"
 npm: "@ai-ecoverse/wasm-kido"
-summary: "kido-wasm 0.3.1, kido's AArch64 VMM that boots Darwin, as a wasm module built from source"
+summary: "kido-wasm 0.8.1, kido's AArch64 VMM that boots Darwin, as a wasm module built from source"
 source:
-  url: "https://github.com/kido-sh/kido-wasm/archive/8e609d82fc435b43d55a8f325a54d0d40e2c03b8.tar.gz"
-  sha256: "aba47847d9940704d4ec70c58345c1db4388dc552d0d732916d0e6c8c896973f"
+  url: "https://github.com/kido-sh/kido-wasm/archive/ec6b1c6fa15b9f918f79936bb61c13445e45ab98.tar.gz"
+  sha256: "6404704e1ba6930e08ba9bb0eb014fde2f469fa0880ee46a0d77080fa1eb8b2f"
   tag: "v{{version}}"
-  commit: "8e609d82fc435b43d55a8f325a54d0d40e2c03b8"
-  tree: "8c0e49f933d93e7d20015ae096d01fff3769257c"
+  commit: "ec6b1c6fa15b9f918f79936bb61c13445e45ab98"
+  tree: "acff086c8b07edf2fcc209f39a25c7ed4cdda90a"
 toolchain:
   # The Rust that built kido-wasm's own v0.3.1 release wasm (its /rustc/
   # paths name 0ef1bc38, 1.100.0).

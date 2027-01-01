@@ -1,6 +1,6 @@
 # `@ai-ecoverse/wasm-kido`
 
-[kido-wasm](https://github.com/kido-sh/kido-wasm) 0.3.1, kido's AArch64 system
+[kido-wasm](https://github.com/kido-sh/kido-wasm) 0.8.1, kido's AArch64 system
 emulator and VMM, built from source by homescoop into one
 `wasm32-unknown-unknown` module: `lib/kido_wasm_entry.wasm`. It boots XNU and
 kido's Darwin guest, packaged as
@@ -45,7 +45,7 @@ The rest goes through `vm_*`:
   `vm_net_drain_wisp()` with `vm_net_wisp_ptr()`, `vm_net_stream_rx_room(id)`;
 - **Metal:** `vm_configure_metal` and `vm_metal_*`, for a WebGPU bridge.
 
-`lib/abi.json` is the ABI of kido-wasm's own v0.3.1 release wasm, and the build
+`lib/abi.json` is the ABI of kido-wasm's own v0.8.1 release wasm, and the build
 fails if the module it makes has another. The module differs from that release
 only in the source paths of panic locations. A snapshot is tied to the build
 that made it: take one with this package and restore it with the same version.

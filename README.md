@@ -142,7 +142,7 @@ fails when it is stale. Current versions are on npm.
 | [`@ai-ecoverse/wasm-jq`](https://www.npmjs.com/package/@ai-ecoverse/wasm-jq) | [recipe](packages/jq) | jq, a command-line JSON processor. |
 | [`@ai-ecoverse/js-v86`](https://www.npmjs.com/package/@ai-ecoverse/js-v86) | [recipe](packages/js-v86) | v86, x86 virtual machines in the browser: boot Linux, DOS and other 32-bit systems, type into them and read their screen. |
 | [`@ai-ecoverse/js-vpod`](https://www.npmjs.com/package/@ai-ecoverse/js-vpod) | [recipe](packages/js-vpod) | vpod, a Linux sandbox: an Alpine Linux guest that runs in the browser, with sessions that keep their files between commands. |
-| [`@ai-ecoverse/wasm-kido`](https://www.npmjs.com/package/@ai-ecoverse/wasm-kido) | [recipe](packages/kido) | kido-wasm 0.3.1, kido's AArch64 VMM that boots Darwin, as a wasm module built from source |
+| [`@ai-ecoverse/wasm-kido`](https://www.npmjs.com/package/@ai-ecoverse/wasm-kido) | [recipe](packages/kido) | kido-wasm 0.8.1, kido's AArch64 VMM that boots Darwin, as a wasm module built from source |
 | [`@ai-ecoverse/kido-darwin`](https://www.npmjs.com/package/@ai-ecoverse/kido-darwin) | [recipe](packages/kido-darwin) | kido's Darwin guest (KidoDarwin 26.5) for kido-wasm: kernel, initrd and a packed 8 GiB disk |
 | [`@ai-ecoverse/kido-guest-agent`](https://www.npmjs.com/package/@ai-ecoverse/kido-guest-agent) | [recipe](packages/kido-guest-agent) | slicc-darwin's guest agent and a GSS.framework stub, Mach-O arm64 for kido's Darwin guest. |
 | [`@ai-ecoverse/wasm-lcms2`](https://www.npmjs.com/package/@ai-ecoverse/wasm-lcms2) | [recipe](packages/lcms2) | Little CMS 2 color management (WASM / emscripten, SLICC homescoop ladder) |
