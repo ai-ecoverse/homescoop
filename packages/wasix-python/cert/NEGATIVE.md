@@ -1,3 +1,12 @@
+## ctypes-structs.mjs: in 3.15.3-12 ctypes passes some structures wrongly by value (3.15.3-13; homescoop#3495; 2027-01-01)
+
+npm `@ai-ecoverse/wasix-python@3.15.3-12`, 62 structures and unions, each called several times in a row:
+
+- **9 with a single number in them** are right in the first call and wrong in every later one. C receives the address of the data instead of the data. `inet_ntoa` for 127.0.0.1 answers `127.0.0.1` once and then another address.
+- **19 that are larger than their only member** are wrong from the first call on, also as a return value and in a callback. C receives the data at the address that the first four bytes name, and Python gets zeros back.
+
+The script ends with a wasm trap during the callbacks. `cert/meta.json` `negatives` runs it in CI.
+
 ## lock-waits.mjs and pthread-kill.mjs: in 3.15.3-11 thread.join(0) never returns, and a signal for the main thread goes to another one (3.15.3-12; 2026-12-29)
 
 npm `@ai-ecoverse/wasix-python@3.15.3-11`:

@@ -2,6 +2,12 @@
 
 CPython 3.15 for slicc WASIX (`commands` `python` / `python3`).
 
+## Since 3.15.3-13
+
+- **ctypes passes structures correctly by value, in every call.** This concerns function arguments, return values and callbacks. Two kinds went wrong, mostly without an error:
+  - **A structure or union with a single number in it:** the first call was right, every later one wrong. C libraries often pass handles this way, and libc's `inet_ntoa` takes one.
+  - **A structure of more than 16 bytes with only an array in it,** or a single number with extra alignment (`_align_`): wrong from the first call on.
+
 ## Since 3.15.3-12
 
 - **Waiting for a thread or a lock with a short timeout always ends.** `thread.join(0)` never returned, and waits of about a millisecond (`Lock.acquire`, `Event.wait`, `Condition.wait`, `join`) sometimes didn't.

@@ -300,6 +300,7 @@ if [[ ! -f "$DEPS/lib/libffi.a" ]]; then
   # 3.14.2-16: variadic calls on the WASIX backend (ffi_prep_cif_var
   # returned FFI_BAD_ABI): patches/libffi-wasix-varargs.patch.
   patch -d "$B/libffi-src" -p1 --no-backup-if-mismatch -s < "$PKG/patches/libffi-wasix-varargs.patch"
+  patch -d "$B/libffi-src" -p1 --no-backup-if-mismatch -s < "$PKG/patches/libffi-wasix-structs.patch"
   if [[ ! -f "$B/libffi-src/configure" ]]; then
     # macOS Homebrew: libtoolize lives under libtool's gnubin.
     if [[ -d /opt/homebrew/opt/libtool/libexec/gnubin ]]; then
@@ -626,7 +627,7 @@ WORK="$B" homescoop_notices_begin "bin/python.wasm statically links the componen
   echo "| SQLite | $(pkg-config --modversion sqlite3) | public domain | sqlite.org |"
   echo "| GNU Readline | 8.3 | GPL-3.0-or-later | gnu.org/software/readline |"
   echo "| ncurses (tinfo) | 6.6 | X11 | invisible-island.net/ncurses |"
-  echo "| libffi | $(pkg-config --modversion libffi) (wasix-org 09cbf7d + patches/libffi-wasix-varargs.patch) | MIT | github.com/wasix-org/libffi |"
+  echo "| libffi | $(pkg-config --modversion libffi) (wasix-org 09cbf7d + patches/libffi-wasix-varargs.patch and libffi-wasix-structs.patch) | MIT | github.com/wasix-org/libffi |"
   echo "| wasix-libc | wasix-sysroot $SYSROOT_PKG_VER | Apache-2.0 WITH LLVM-exception, MIT | @ai-ecoverse/wasix-sysroot |"
   echo "| libc++, libc++abi, libunwind | wasix-sysroot $SYSROOT_PKG_VER sysroot-ehpic | Apache-2.0 WITH LLVM-exception | @ai-ecoverse/wasix-sysroot |"
   echo
