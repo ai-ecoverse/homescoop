@@ -28,6 +28,7 @@ rm -rf "$SRC" "$VENDOR" "$TARGET_DIR"
 homescoop_fetch "$SRC_URL" "$SRC_SHA" "$TB"
 tar xzf "$TB" -C "$WORK"
 test -f "$SRC/Cargo.lock"
+homescoop_apply_patches "$SRC"
 
 echo "== kido: vendor crates.io and git dependencies (--locked)"
 VENDOR_CONFIG="$WORK/kido-vendor.toml"

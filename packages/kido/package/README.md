@@ -42,6 +42,10 @@ The rest goes through `vm_*`:
   return. `vm_step_batch` skips the time in which the guest only waits;
   `vm_step_batch_with_time(instructions, nowNs)` keeps the guest's clock at
   yours;
+- **speed:** the guest's hot code can be compiled to wasm: `vm_jit_init`, then
+  after each batch `vm_jit_poll_invalidations`, `vm_jit_poll_compile_request`,
+  `vm_kirito_compile_page` and `vm_jit_register_compiled_page_entries`. A cold
+  boot is then about six times as fast;
 - **console:** `vm_push_console_input(ptr, length)`, `vm_drain_console()` with
   `vm_console_ptr()`;
 - **network:** the guest's TCP as a Wisp v1 mux: `vm_net_set_connected`,
@@ -51,7 +55,8 @@ The rest goes through `vm_*`:
 
 `lib/abi.json` is the ABI of kido-wasm's own v0.9.5 release wasm, and the build
 fails if the module it makes has another. The module differs from that release
-only in the source paths of panic locations. A snapshot is tied to the build
+in one place, what `vm_kirito_compile_page` puts into one unit: a user program's
+code is compiled page by page. A snapshot is tied to the build
 that made it: take one with this package and restore it with the same version.
 
 `THIRD-PARTY-NOTICES.md` has every crate the module links and Rust's standard

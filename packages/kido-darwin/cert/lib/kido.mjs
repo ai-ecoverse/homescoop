@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { jit } from './jit.mjs';
 
 const COMPRESSION = { raw: 0, lz4: 1, deflate: 2 };
 const CONNECT = 1;
@@ -23,7 +24,7 @@ const decoder = new TextDecoder();
 // handed to `connect(host, port, stream)` (return false to refuse one).
 // `ready()` waits for the prompt, `setup()` runs the manifest's guest.setup,
 // `shell(command)` runs one command at the prompt for its output and status.
-export async function kido({ wasm, assets, connect = null, snapshot = null }) {
+export async function kido({ wasm, assets, connect = null, snapshot = null, compile = false }) {
   const manifest = JSON.parse(readFileSync(join(assets, 'manifest.json'), 'utf8'));
   const disk = JSON.parse(readFileSync(join(assets, manifest.disk?.manifestPath ?? 'disk.manifest.json'), 'utf8'));
   let exports = null;
@@ -86,6 +87,9 @@ export async function kido({ wasm, assets, connect = null, snapshot = null }) {
     );
     if (rc !== 0) throw new Error(`kido: vm_cold_boot: ${lastError()}`);
   }
+
+  const compiler = compile ? jit(exports) : null;
+  compiler?.start();
 
   const frame = (type, id, payload = new Uint8Array()) => {
     const bytes = new Uint8Array(5 + payload.byteLength);
@@ -168,6 +172,7 @@ export async function kido({ wasm, assets, connect = null, snapshot = null }) {
   let text = '';
   const step = () => {
     if (connect) exports.vm_net_poll(performance.now());
+    compiler?.poll();
     exports.vm_step_batch(BATCH);
     if (connect) {
       exports.vm_net_poll(performance.now());
@@ -226,5 +231,5 @@ export async function kido({ wasm, assets, connect = null, snapshot = null }) {
     exports.vm_snapshot_clear();
     return bytes;
   };
-  return { manifest, disk, stats, until, type, shell, ready, setup, save, console: () => text, step };
+  return { manifest, disk, stats, compiled: () => compiler?.compiled() ?? 0, until, type, shell, ready, setup, save, console: () => text, step };
 }

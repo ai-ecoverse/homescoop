@@ -36,7 +36,10 @@ about:
     kido-wasm's own v0.9.5 release wasm (kido_wasm_entry.wasm, sha256
     1c0dfab3…, built with Rust 1.100.1: its /rustc/ paths name 20ddd017);
     the build fails when the module's differs, so a bump that changes the
-    ABI says so. The bytes differ from the release only in the source paths of
-    panic locations (upstream's are /home/runner/.cargo/…).
+    ABI says so. The code differs from the release in one place,
+    user-code-units-one-page.patch: a unit that vm_kirito_compile_page makes
+    from a user program's code stays within that code's page. Otherwise only
+    the source paths of panic locations differ (upstream's are
+    /home/runner/.cargo/…).
     THIRD-PARTY-NOTICES.md has every crate it links and Rust's standard
     library.

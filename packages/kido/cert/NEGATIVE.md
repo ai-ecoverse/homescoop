@@ -8,6 +8,9 @@ version, and `check-abi.mjs --expect abi.json`: it has no
 release wasm (sha256
 `1c0dfab33e7e5541efecbd1f073dbf438800a11dab1e0f5bd0da87d24aec5fb2`).
 
+Without `user-code-units-one-page.patch` the module fails `cert/boot.mjs`'s jit
+checks.
+
 ## 0.3.1-1: the first release (2026-11-30)
 
 There is no earlier version. The module is built from kido-wasm's source at
