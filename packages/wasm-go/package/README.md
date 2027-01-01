@@ -132,6 +132,11 @@ A program `go build` writes is a WASI binary that runs by path (`./prog`).
 - **Relative names** follow the folder the program runs in, since 1.27.5-3 of
   this package and of wasm-go-std-wasip1. Build older programs again to get
   that. It needs slicc-kernel 1.196.0 or later.
+- **On other hosts** the program behaves as one from upstream's Go, with three
+  exceptions: `/tmpx` isn't `/tmp/x` any more where `/tmp` is granted; where
+  only `.` is granted and `PWD` isn't set, `../x` and `.x` are errors and no
+  longer open `x`; and where a Linux host grants `.` and `/proc`, a `PWD` that
+  names another folder than `.` doesn't count.
 - **In a package:** if you ship the program as a command, give that command
   `"preopenRoot": true` in its `package.json`. Without it SLICC doesn't grant
   `/`, and a name directly in `/` fails with `Bad file number`.
