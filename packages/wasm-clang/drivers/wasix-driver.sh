@@ -527,7 +527,7 @@ fi
 # set -e would end the driver at a failed frontend before any cleanup: take
 # the status instead (the EXIT trap removes the marker too, homescoop#754).
 status=0
-"$FRONTEND" "@$rsp" || status=$?
+"$FRONTEND" --no-default-config "@$rsp" || status=$?
 if [ "$status" -ne 0 ]; then
   exit "$status"
 fi

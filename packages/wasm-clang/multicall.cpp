@@ -14,7 +14,9 @@
 #include "llvm/Support/LLVMDriver.h"
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <string>
+#include <vector>
 
 int clang_main(int, char **, const llvm::ToolContext &);
 int lld_main(int, char **, const llvm::ToolContext &);
@@ -92,6 +94,19 @@ const Tool *find(const std::string &name) {
   return nullptr;
 }
 
+bool isClang(const Tool &tool) { return tool.main == clang_main; }
+
+bool usesDefaultConfig(int argc, char **argv) {
+  static const char *const OWN[] = {"-cc1",       "--no-default-config", "--config",     "--sysroot",
+                                    "-isysroot",  "-nostdinc",           "-nostdlib",    "-nostartfiles",
+                                    "-nolibc",    "-nodefaultlibs",      "-ffreestanding"};
+  for (int i = 1; i < argc; ++i)
+    for (const char *own : OWN)
+      if (strncmp(argv[i], own, strlen(own)) == 0)
+        return false;
+  return true;
+}
+
 int usage(const char *argv0) {
   fprintf(stderr, "%s: unknown LLVM tool; run it as one of:", argv0);
   for (const Tool &tool : TOOLS)
@@ -115,5 +130,12 @@ int main(int argc, char **argv) {
   if (!tool)
     return usage(argv[0]);
   llvm::InitLLVM X(argc, argv, tool->posixUtility, tool->posixUtility);
-  return tool->main(argc, argv, {argv[0], nullptr, false});
+  const char *dir = getenv("WASM_CLANG_CONFIG_DIR");
+  if (!isClang(*tool) || !dir || !*dir || !usesDefaultConfig(argc, argv))
+    return tool->main(argc, argv, {argv[0], nullptr, false});
+  std::string config = std::string("--config-system-dir=") + dir;
+  std::vector<char *> args(argv, argv + argc);
+  args.insert(args.begin() + 1, config.data());
+  args.push_back(nullptr);
+  return tool->main(argc + 1, args.data(), {argv[0], nullptr, false});
 }
