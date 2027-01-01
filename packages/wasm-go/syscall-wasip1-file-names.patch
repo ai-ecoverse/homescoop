@@ -1,0 +1,59 @@
+diff --git a/src/syscall/fs_wasip1.go b/src/syscall/fs_wasip1.go
+--- a/src/syscall/fs_wasip1.go
++++ b/src/syscall/fs_wasip1.go
+@@ -389,6 +389,35 @@
+ 	} else if len(preopens) > 0 {
+ 		cwd = preopens[0].name
+ 	}
++	checkCwd()
++}
++
++func checkCwd() {
++	dot := int32(-1)
++	for _, p := range preopens {
++		if p.name == "." || p.name == "./" {
++			dot = p.fd
++		}
++	}
++	var want Stat_t
++	if dot < 0 || fd_filestat_get(dot, unsafe.Pointer(&want)) != 0 || isSameDir(cwd, &want) {
++		return
++	}
++	buf := make([]byte, 4096)
++	n, err := Readlink("/proc/self/cwd", buf)
++	if err == nil && n < len(buf) && isSameDir(string(buf[:n]), &want) {
++		cwd = joinPath("/", string(buf[:n]))
++	}
++}
++
++func isSameDir(path string, want *Stat_t) bool {
++	if !isAbs(path) {
++		return false
++	}
++	var stat Stat_t
++	dirFd, pathPtr, pathLen := preparePath(path)
++	errno := path_filestat_get(dirFd, LOOKUP_SYMLINK_FOLLOW, pathPtr, pathLen, unsafe.Pointer(&stat))
++	return errno == 0 && stat.Dev == want.Dev && stat.Ino == want.Ino
+ }
+ 
+ // Provided by package runtime.
+@@ -483,6 +512,10 @@
+ 	return stringslite.HasPrefix(path, "/")
+ }
+ 
++func hasDirPrefix(path, dir string) bool {
++	return stringslite.HasPrefix(path, dir) && (len(path) == len(dir) || isDir(dir) || path[len(dir)] == '/')
++}
++
+ func isDir(path string) bool {
+ 	return stringslite.HasSuffix(path, "/")
+ }
+@@ -504,7 +537,7 @@
+ 	path = joinPath(dir, path)
+ 
+ 	for _, p := range preopens {
+-		if len(p.name) > len(dirName) && stringslite.HasPrefix(path, p.name) {
++		if len(p.name) > len(dirName) && hasDirPrefix(path, p.name) {
+ 			dirFd, dirName = p.fd, p.name
+ 		}
+ 	}

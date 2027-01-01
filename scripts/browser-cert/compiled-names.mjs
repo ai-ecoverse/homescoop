@@ -23,7 +23,7 @@ const STARTS = [
 const GRANTED = [['ok', '/tmp', 'tmp'], ['root', 'ok', '/tmp', 'tmp'], ['ok', 'ok', P, 'top'], ['ok', `${D}/tmp`, 'btmp'], ['NotFound', D, 'b'], ['ok', 'ok', 'new']];
 const PLAIN = [['ok', '/tmp', 'tmp'], ['b', 'ok', '/tmp', 'tmp'], ['ok', 'ok', P, 'top'], ['ok', '/tmp', 'tmp'], ['NotFound', '/', 'b'], ['ok', 'ok', 'new']];
 
-export async function compiledNames(ctx, { build, programs }) {
+export async function compiledNames(ctx, { build, programs, plain = { names: ['b', 'b', '/'], starts: PLAIN } }) {
   const { run, write, assert } = ctx;
   const sh = async (script) => {
     const r = await run(['bash', '-c', script], { cwd: '/' });
@@ -105,14 +105,14 @@ export async function compiledNames(ctx, { build, programs }) {
     };
     await first(`${label} started by its path`, [`/cpbuild/${wasm}`], GRANTED);
 
-    for (const [name, extra, wants] of [['cpplain', {}, ['b', 'b', '/']], ['cpgranted', { preopenRoot: true }, ['b', 'root', D]]]) {
+    for (const [name, extra, wants] of [['cpplain', {}, plain.names], ['cpgranted', { preopenRoot: true }, ['b', 'root', D]]]) {
       await write(`/node_modules/${name}/package.json`, JSON.stringify({ name, version: '1.0.0', slicc: { abi: 'wasi', commands: { [name]: { wasm: 'p.wasm', ...extra } } } }));
       await sh(`cp /cpbuild/${wasm} /node_modules/${name}/p.wasm`);
       const ops = ['read:cpn', 'read:/cpn', ...(moves ? ['cwd'] : [])];
       const r = await run([name, ...ops], { cwd: D });
       const lines = r.stdout.trim().split('\n');
       ops.forEach((op, i) => expect(`${label} as a package command ${JSON.stringify(extra)} in ${D}: ${op}`, lines[i]?.slice(op.length + 1) ?? r.stderr.slice(0, 200), wants[i]));
-      await first(`${label} as a package command ${JSON.stringify(extra)}`, [name], extra.preopenRoot ? GRANTED : PLAIN);
+      await first(`${label} as a package command ${JSON.stringify(extra)}`, [name], extra.preopenRoot ? GRANTED : plain.starts);
     }
   }
   assert.equal(wrong.length, 0, `${wrong.length} of ${checked} rows wrong\n${wrong.join('\n')}`);

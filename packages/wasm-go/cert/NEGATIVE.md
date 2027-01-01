@@ -93,3 +93,10 @@ The trap reported on github.com/robertkrimen/otto v0.5.1 is in Go's runtime, not
   /node_modules/@ai-ecoverse/wasm-go/goroot/pkg/tool/wasip1_wasm/compile: wasm trap: memory access out of bounds
   ```
 - **With the patch** (a `compile` built from go1.27.5 with it, in 1.27.5-1's tarball with this PR's `bin/go.mjs`): all five specs pass, and bigfunc prints `1000 k999`. Under wasmtime the patched `compile` builds otto v0.5.1, and the program runs.
+
+## 1.27.5-3: file names in compile, link and asm (2027-01-01)
+
+`syscall-wasip1-file-names.patch` changes `syscall/fs_wasip1.go` in the tree the tools are built from. A granted folder matches a name only as a whole, and relative names follow the folder the program runs in.
+
+- **The published 1.27.5-2** with the new std, slicc-kernel 1.232.9, users enforced: `cert/names.mjs` fails with 10 of 18 rows wrong, all in `compile` and `asm`. The `go` command is a JS program, and its rows were right before.
+- **1.27.5-3** passes. The `go` command's floor stays at slicc-kernel 1.88.0, where `go.mjs` passes. The cert's kernel is 1.232.9, since relative names need `/proc/self/cwd`, which slicc-kernel has since 1.196.0. On older kernels the tools find relative names as before.
