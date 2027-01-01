@@ -10,15 +10,15 @@ source:
   sha256: "1e89bf06610b769a8c77676c6c8d54b093a0db60f4891f2f91014829012f0e24"
 sources:
   wasi_llvm:
-    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-22.1.8-1.tgz"
-    sha256: "39cde662d87804f86a60c29065b7a4b566861e760427e11786daf73bc52b8518"
+    url: "https://registry.npmjs.org/@ai-ecoverse/wasi-llvm/-/wasi-llvm-22.1.8-2.tgz"
+    sha256: "2bfe2ee2282b0b1ab129e97f888d1913ab11b4b373908a855c7c8a1119193efa"
 toolchain:
   zig_sha256_linux_x64: "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a"
   zig_sha256_macos_arm64: "75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d"
   llvm: "22.1.8"
-  wasi-sdk: "34.0"
-  wasi_sdk_sha256_linux_x64: "b761e3a0721dbae9c09a0059e5fdb2bf917d1b4a8a7b430fb3b5aafb0984b2c4"
-  wasi_sdk_sha256_macos_arm64: "9c59398106b417f8f14913380fdf0097a8cc0ff4af9eb3ce0065a859e88d49e9"
+  wasi-sdk: "35.0"
+  wasi_sdk_sha256_linux_x64: "92848e3c1e3ba924d88489232ab916af7e7ff143ae9dd5f0e437ee0ba4e88d72"
+  wasi_sdk_sha256_macos_arm64: "257b6c4cf1fa06006418c59e7c53a5ccf7d7020a8f18698ddef5550c17db3109"
 inputs:
   - scripts/wasm-refresh-malloc.c
   - scripts/wasi-futex-wait.c
@@ -36,7 +36,7 @@ about:
   license: MIT AND Apache-2.0 WITH LLVM-exception
   notes: |
     build.sh fetches the zig source and the host zig of the same version
-    (ziglang.org, sha256 per host), installs wasi-sdk 34.0 (pinned here, as
+    (ziglang.org, sha256 per host), installs wasi-sdk 35.0 (pinned here, as
     wasi-llvm does) and fetches the published
     @ai-ecoverse/wasi-llvm by sha256 (#876). It applies patches/, compiles
     zig's C++ glue (libzigcpp) with wasi-sdk clang++, resolves the compiler
@@ -66,3 +66,6 @@ about:
     (slicc-kernel#3146). Zig's own code has no threads. lib/prebuilt is built
     with -j1: symbol names in Zig's runtimes contain the number of the
     compiler thread that made them, so two builds could differ.
+    0.17.1-4: zig.wasm is built with wasi-sdk 35 and wasi-llvm 22.1.8-2,
+    which is built with it too (homescoop#3283). lib/ doesn't change: the
+    libc that compiled programs link is Zig's own.

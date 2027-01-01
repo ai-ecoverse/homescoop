@@ -171,3 +171,7 @@ A rebuild with 0031, which changes only `lib/std`. `cert/options.mjs` runs as ro
 - **Negative:** 0.17.1-2 fails `cert/sleep.mjs` at the missing import.
 - **Not measured:** zig itself in WebKit. Cargo with the same change finished all builds in 6 of 6 pages, and in 0 of 6 without it.
 - **The build is reproducible again.** CI's first two builds of this version differed in `libcompiler_rt.a`, `libubsan_rt.a` and `libzigc.a`, and only in names like `__anon_268439784`. The number contains the compiler thread that did the work, which is chance with several threads. `-j1` for that step makes it the same every time.
+
+## 0.17.1-4: zig.wasm is built with wasi-sdk 35 (homescoop#3283, 2027-01-01)
+
+A toolchain change only: the same source and patches, with wasi-llvm 22.1.8-2, which is built with wasi-sdk 35 too. `lib/` comes from Zig's own sources, so what people compile stays the same. There is no negative, because nothing changes for users.
