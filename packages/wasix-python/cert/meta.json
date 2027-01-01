@@ -159,7 +159,8 @@
     "cert/kill-ended.mjs (3.15.3-11), in both builds: a child that has ended but hasn't been waited for. On slicc-kernel 1.224.1 or later (slicc-kernel#2942) os.kill with 0, SIGTERM and SIGKILL succeeds, also from a thread and for the pid of a Popen, until the child is waited for, and signal.pthread_kill with signal 0 to a running thread succeeds, all as on Linux. On older kernels, the cert kernel 1.195.29 included, the kernel refuses these: ProcessLookupError and OSError EINVAL. Popen.send_signal and terminate, the exit status and ProcessLookupError after waiting are the same on both",
     "3.15.3-12: wasix-sysroot 2025.9.30-53, cpython-semaphore-wasix.patch, and SQLite's FTS5 with upstream's fixes for CVE-2026-161338 and CVE-2026-161339 (packages/sqlite3/fts5-flush-fixes.patch, which names the commits). build.sh checks the patched source for both, and cert/libraries.mjs finds the commits in THIRD-PARTY-NOTICES.md",
     "cert/lock-waits.mjs (3.15.3-12), in both builds, while another thread sleeps: Thread.join, Event.wait, Queue.get, Lock.acquire and Condition.wait end 200 times with a timeout of 0 and 1000 times with 1 ms; and without a timeout, ^C on the pty raises KeyboardInterrupt at once. 3.15.3-11: Thread.join(0) never returns (negatives)",
-    "cert/pthread-kill.mjs (3.15.3-12, slicc-kernel#3016), in both builds: signal.pthread_kill to the main thread, which blocks the signal: it stays pending and its handler runs once after unblocking. On slicc-kernel 1.227.9 or later that also holds while another thread runs (extra kernel); on older kernels the other thread may take it, and only the row without one is checked. 3.15.3-11: the handler runs while the signal is blocked (negatives)"
+    "cert/pthread-kill.mjs (3.15.3-12, slicc-kernel#3016), in both builds: signal.pthread_kill to the main thread, which blocks the signal: it stays pending and its handler runs once after unblocking. On slicc-kernel 1.227.9 or later that also holds while another thread runs (extra kernel); on older kernels the other thread may take it, and only the row without one is checked. 3.15.3-11: the handler runs while the signal is blocked (negatives)",
+    "cert/ctypes-structs.mjs (3.15.3-13, homescoop#3495), in both builds: 62 structures and unions passed by value through ctypes, as an argument, a return value, in a CFUNCTYPE callback and both ways in one call, each three times in a row through each of two function objects with the same types. char, int and double arrays of 1 to 64 bytes alone in a structure, the same inside a second structure and with a second member, single numbers with and without extra alignment, and unions. libc's inet_ntoa five times with one address. cert/fixtures/libside-structs.so reports the bytes it received. 3.15.3-12: 28 of the 62 are wrong as an argument (negatives)"
   ],
   "network": "The cert kernel has no network: the spec fetches pinned wheels (sha256-checked) and pip installs them with PIP_NO_INDEX/PIP_FIND_LINKS. cert/pip-zip.mjs also serves a PEP 503 index for a local hs-demo wheel with ctx.serve() at https://registry.cert.test/simple/, which pip reaches through the kernel's realm proxy (wasm-tls-engine terminates the CONNECT with the kernel CA).",
   "users": "enforce",
@@ -212,6 +213,14 @@
     }
   ],
   "negatives": [
+    {
+      "version": "3.15.3-12",
+      "specs": [
+        "ctypes-structs.mjs"
+      ],
+      "expect": "ctypes in python.wasm passes structures wrongly by value: take char1, take char17, take in_char17",
+      "why": "3.15.3-12's libffi writes the type of a structure's only member into ctypes' own type, so every later call passes an address instead of the data (char1), and it passes a structure as its only member without comparing the sizes (char17) (homescoop#3495)"
+    },
     {
       "version": "3.15.3-11",
       "specs": [
