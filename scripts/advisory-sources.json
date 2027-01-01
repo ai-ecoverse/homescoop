@@ -934,7 +934,7 @@
     "bufbuild/buf": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "fastly/cli": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "jdx/fnox": "no advisory exists for it in OSV, NVD or Debian's tracker",
-    "JohannesKaufmann/html-to-markdown": "no advisory exists for it in OSV, NVD or Debian's tracker",
+    "JohannesKaufmann/html-to-markdown": "its one advisory, GHSA-mp3f-9hf2-3vrm (fixed in 2.6.0), is only in its own repository, not in OSV, NVD or Debian's tracker",
     "pbakaus/impeccable": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "newrelic/newrelic-cli": "no advisory exists for it in OSV, NVD or Debian's tracker",
     "okfcli/okf": "no advisory exists for it in OSV, NVD or Debian's tracker",
