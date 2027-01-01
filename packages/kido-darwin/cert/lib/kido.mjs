@@ -39,7 +39,7 @@ export async function kido({ wasm, assets, connect = null, snapshot = null }) {
     memory().set(data, at >>> 0);
     return data.byteLength;
   };
-  const { instance } = await WebAssembly.instantiate(readFileSync(wasm), { env: { host_fetch_disk_chunk: chunk } });
+  const { instance } = await WebAssembly.instantiate(readFileSync(wasm), { env: { host_fetch_disk_chunk: chunk, host_fetch_ram_chunk: () => -1 } });
   exports = instance.exports;
   const lastError = () => {
     const at = exports.vm_last_error_ptr() >>> 0;
@@ -209,7 +209,7 @@ export async function kido({ wasm, assets, connect = null, snapshot = null }) {
     const [, output, code] = await until((all) => re.exec(all.slice(start)), { label: `\`${command}\``, ...options });
     return { output: output.replace(/\r+\n/g, '\n'), code: Number(code) };
   };
-  const plain = (t) => t.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
+  const plain = (t) => t.replace(/\x1b\[[0-9;?]*[A-Za-z]|\u0000/g, '');
   const prompt = cold.prompt ?? '# ';
   const ready = (options = {}) =>
     until((t) => t.includes('Singleuser boot') && plain(t).trimEnd().endsWith(prompt.trim()), { label: `the ${JSON.stringify(prompt)} prompt`, ...options });

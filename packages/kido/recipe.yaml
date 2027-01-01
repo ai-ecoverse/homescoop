@@ -8,19 +8,17 @@ reproducible: true
 # cargo and rustc from rustup; no Emscripten and no wasm-opt.
 emsdk: false
 # renovate: datasource=github-releases depName=kido-sh/kido-wasm extractVersion=^v(?<version>.*)$
-version: "0.8.1"
+version: "0.9.5"
 npm: "@ai-ecoverse/wasm-kido"
-summary: "kido-wasm 0.8.1, kido's AArch64 VMM that boots Darwin, as a wasm module built from source"
+summary: "kido-wasm 0.9.5, kido's AArch64 VMM that boots Darwin, as a wasm module built from source"
 source:
-  url: "https://github.com/kido-sh/kido-wasm/archive/ec6b1c6fa15b9f918f79936bb61c13445e45ab98.tar.gz"
-  sha256: "6404704e1ba6930e08ba9bb0eb014fde2f469fa0880ee46a0d77080fa1eb8b2f"
+  url: "https://github.com/kido-sh/kido-wasm/archive/036528f531a801ad0921e0bb2c919000872b5d8e.tar.gz"
+  sha256: "d9b4142729504c9c1f6c26bd95b2147291d7f65a3ed8416a165dfd6179b0dec7"
   tag: "v{{version}}"
-  commit: "ec6b1c6fa15b9f918f79936bb61c13445e45ab98"
-  tree: "acff086c8b07edf2fcc209f39a25c7ed4cdda90a"
+  commit: "036528f531a801ad0921e0bb2c919000872b5d8e"
+  tree: "0bc33111ad7d77db5b42a0ae32d350c048ec430d"
 toolchain:
-  # The Rust that built kido-wasm's own v0.3.1 release wasm (its /rustc/
-  # paths name 0ef1bc38, 1.100.0).
-  rust: "1.100.0"
+  rust: "1.100.1"
 dependencies:
   build: []
   host: []
@@ -30,15 +28,15 @@ about:
   license: Apache-2.0
   notes: |
     cargo build --release --locked --offline --target wasm32-unknown-unknown
-    -p kido-wasm-entry from the v0.3.1 commit, its dependencies vendored
+    -p kido-wasm-entry from the v0.9.5 commit, its dependencies vendored
     (crates.io and the air2 git crates its Cargo.lock pins), as upstream's
     release workflow builds it, with build paths remapped. Not run through
     wasm-opt, as upstream's isn't. abi.json is the ABI the build must
     produce: every import and export with its signature. It is the ABI of
-    kido-wasm's own v0.3.1 release wasm (kido_wasm_entry.wasm, sha256
-    c9077ef9…), which slicc-darwin's driver was written against; the build
-    fails when the module's differs, so a bump that changes the ABI says
-    so. The bytes differ from the release only in the source paths of
+    kido-wasm's own v0.9.5 release wasm (kido_wasm_entry.wasm, sha256
+    1c0dfab3…, built with Rust 1.100.1: its /rustc/ paths name 20ddd017);
+    the build fails when the module's differs, so a bump that changes the
+    ABI says so. The bytes differ from the release only in the source paths of
     panic locations (upstream's are /home/runner/.cargo/…).
     THIRD-PARTY-NOTICES.md has every crate it links and Rust's standard
     library.

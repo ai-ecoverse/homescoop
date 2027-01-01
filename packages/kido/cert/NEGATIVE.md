@@ -1,5 +1,13 @@
 # Negative proof (wasm-kido)
 
+## 0.9.5-1 (2027-01-01)
+
+`@ai-ecoverse/wasm-kido@0.3.1-1` fails `cert/boot.mjs`, which wants the recipe's
+version, and `check-abi.mjs --expect abi.json`: it has no
+`env.host_fetch_ram_chunk`, no `vm_jit_*` and no `vm_kirito_*`. `abi.json` is now what `check-abi.mjs` reads from the v0.9.5
+release wasm (sha256
+`1c0dfab33e7e5541efecbd1f073dbf438800a11dab1e0f5bd0da87d24aec5fb2`).
+
 ## 0.3.1-1: the first release (2026-11-30)
 
 There is no earlier version. The module is built from kido-wasm's source at

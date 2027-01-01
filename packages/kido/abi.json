@@ -5,9 +5,54 @@
       "name": "host_fetch_disk_chunk",
       "kind": "func",
       "type": "(i32, i32, i32) -> (i32)"
+    },
+    {
+      "module": "env",
+      "name": "host_fetch_ram_chunk",
+      "kind": "func",
+      "type": "(i32, i32, i32) -> (i32)"
     }
   ],
   "exports": [
+    {
+      "name": "__indirect_function_table",
+      "kind": "table"
+    },
+    {
+      "name": "jit_dc_zva",
+      "kind": "func",
+      "type": "(i32, i64) -> (i32)"
+    },
+    {
+      "name": "jit_interp_one",
+      "kind": "func",
+      "type": "(i32, i64) -> (i32)"
+    },
+    {
+      "name": "jit_slow_load",
+      "kind": "func",
+      "type": "(i32, i64, i32) -> (i64)"
+    },
+    {
+      "name": "jit_slow_load_v128",
+      "kind": "func",
+      "type": "(i32, i64, i32) -> (i32)"
+    },
+    {
+      "name": "jit_slow_store",
+      "kind": "func",
+      "type": "(i32, i64, i64, i32) -> (i32)"
+    },
+    {
+      "name": "jit_slow_store_v128",
+      "kind": "func",
+      "type": "(i32, i64, i32) -> (i32)"
+    },
+    {
+      "name": "jit_tlb_refill",
+      "kind": "func",
+      "type": "(i32, i64, i32) -> (i32)"
+    },
     {
       "name": "memory",
       "kind": "memory"
@@ -18,6 +63,11 @@
       "type": "(i32, f64, i32, i32, i32, i32, i32, i32, i32, i32, i32) -> (i32)"
     },
     {
+      "name": "vm_configure_cpus",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
+    },
+    {
       "name": "vm_configure_disk",
       "kind": "func",
       "type": "(i64, i32, i32, i32, i32) -> (i32)"
@@ -26,6 +76,16 @@
       "name": "vm_configure_metal",
       "kind": "func",
       "type": "(i32, i32, i32, i32, i64, i32, i32, i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_configure_metal_display",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
+    },
+    {
+      "name": "vm_configure_metal_input",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
     },
     {
       "name": "vm_console_ptr",
@@ -43,6 +103,106 @@
       "type": "() -> (i32)"
     },
     {
+      "name": "vm_is_smp_build",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_jit_cpu_state_size",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_jit_get_cpu_state_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_jit_init",
+      "kind": "func",
+      "type": "(i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_jit_insn_count_offset",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_jit_pc_offset",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_jit_poll_compile_request",
+      "kind": "func",
+      "type": "(i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_jit_poll_invalidations",
+      "kind": "func",
+      "type": "(i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_jit_probe_slot",
+      "kind": "func",
+      "type": "(i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_jit_register_compiled_page",
+      "kind": "func",
+      "type": "(i64, i64, i32) -> (i32)"
+    },
+    {
+      "name": "vm_jit_register_compiled_page_entries",
+      "kind": "func",
+      "type": "(i64, i64, i32, i32, i32, i64) -> (i32)"
+    },
+    {
+      "name": "vm_jit_set_compile_paused",
+      "kind": "func",
+      "type": "(i32) -> ()"
+    },
+    {
+      "name": "vm_jit_stats",
+      "kind": "func",
+      "type": "(i32) -> ()"
+    },
+    {
+      "name": "vm_kirito_compile_page",
+      "kind": "func",
+      "type": "(i64, i64, i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_kirito_entries_len",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_kirito_entries_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_kirito_get_features",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_kirito_out_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_kirito_page_hash",
+      "kind": "func",
+      "type": "() -> (i64)"
+    },
+    {
+      "name": "vm_kirito_set_features",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
+    },
+    {
       "name": "vm_last_error_len",
       "kind": "func",
       "type": "() -> (i32)"
@@ -51,6 +211,36 @@
       "name": "vm_last_error_ptr",
       "kind": "func",
       "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_clear_host_checkpoint",
+      "kind": "func",
+      "type": "() -> ()"
+    },
+    {
+      "name": "vm_metal_clear_input_queue",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_compile_library_kernel",
+      "kind": "func",
+      "type": "(i64, i32, i32, i32, i32, i32, i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_metal_compile_library_kernel_grid",
+      "kind": "func",
+      "type": "(i64, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_metal_compile_library_shader",
+      "kind": "func",
+      "type": "(i64, i32, i32, i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_metal_compile_library_shader_with_varyings",
+      "kind": "func",
+      "type": "(i64, i32, i32, i32, i32, i32, i32, i32, i32) -> (i32)"
     },
     {
       "name": "vm_metal_compile_metallib",
@@ -68,14 +258,54 @@
       "type": "(i64, i32, i64, i64, i32, i32) -> (i32)"
     },
     {
+      "name": "vm_metal_flush_completions",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_get_library_len",
+      "kind": "func",
+      "type": "(i64) -> (i32)"
+    },
+    {
+      "name": "vm_metal_get_library_ptr",
+      "kind": "func",
+      "type": "(i64) -> (i32)"
+    },
+    {
       "name": "vm_metal_has_pending_req",
       "kind": "func",
       "type": "() -> (i32)"
     },
     {
+      "name": "vm_metal_host_checkpoint_len",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_host_checkpoint_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_list_library_functions",
+      "kind": "func",
+      "type": "(i64) -> (i32)"
+    },
+    {
       "name": "vm_metal_list_metallib_kernels",
       "kind": "func",
       "type": "(i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_metal_push_input_events",
+      "kind": "func",
+      "type": "(i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_metal_register_library",
+      "kind": "func",
+      "type": "(i64, i32, i32) -> (i32)"
     },
     {
       "name": "vm_metal_req_ptr",
@@ -86,6 +316,16 @@
       "name": "vm_metal_reset_gen",
       "kind": "func",
       "type": "() -> (i64)"
+    },
+    {
+      "name": "vm_metal_set_host_checkpoint",
+      "kind": "func",
+      "type": "(i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_metal_set_input_caps",
+      "kind": "func",
+      "type": "(i32, i32, i32) -> (i32)"
     },
     {
       "name": "vm_metal_shm_len",
@@ -101,6 +341,11 @@
       "name": "vm_metal_take_req",
       "kind": "func",
       "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_metal_unregister_library",
+      "kind": "func",
+      "type": "(i64) -> ()"
     },
     {
       "name": "vm_net_drain_wisp",
@@ -133,9 +378,49 @@
       "type": "() -> (i32)"
     },
     {
+      "name": "vm_next_timer_deadline_ns",
+      "kind": "func",
+      "type": "() -> (f64)"
+    },
+    {
       "name": "vm_push_console_input",
       "kind": "func",
       "type": "(i32, i32) -> ()"
+    },
+    {
+      "name": "vm_ram_cas_table_len",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_ram_cas_table_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_ram_inject_chunk",
+      "kind": "func",
+      "type": "(i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_ram_missing_table_len",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_ram_missing_table_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_ram_pager_stats",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
+    },
+    {
+      "name": "vm_release_for_restore",
+      "kind": "func",
+      "type": "() -> ()"
     },
     {
       "name": "vm_restore_snapshot",
@@ -148,9 +433,114 @@
       "type": "(i32) -> (i32)"
     },
     {
+      "name": "vm_smp_active_workers",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_smp_generation",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_smp_jit_mark_installed",
+      "kind": "func",
+      "type": "(i32, i32, i32) -> ()"
+    },
+    {
+      "name": "vm_smp_jit_notify_posted",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_smp_jit_register_vcpu_page",
+      "kind": "func",
+      "type": "(i32, i32, i64, i64, i32, i32, i32, i64) -> (i32)"
+    },
+    {
+      "name": "vm_smp_num_vcpus",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_smp_pause_secondaries",
+      "kind": "func",
+      "type": "(i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_smp_resume_secondaries",
+      "kind": "func",
+      "type": "() -> ()"
+    },
+    {
+      "name": "vm_smp_running_mask",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_smp_set_hidden",
+      "kind": "func",
+      "type": "(i32) -> ()"
+    },
+    {
+      "name": "vm_smp_stats",
+      "kind": "func",
+      "type": "(i32) -> ()"
+    },
+    {
+      "name": "vm_smp_stop",
+      "kind": "func",
+      "type": "() -> ()"
+    },
+    {
+      "name": "vm_smp_vcpu0_idle_seq",
+      "kind": "func",
+      "type": "() -> (f64)"
+    },
+    {
+      "name": "vm_smp_wake_all",
+      "kind": "func",
+      "type": "() -> ()"
+    },
+    {
+      "name": "vm_smp_wake_futex_ptr",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_smp_wake_vcpu0",
+      "kind": "func",
+      "type": "() -> ()"
+    },
+    {
+      "name": "vm_smp_worker_step",
+      "kind": "func",
+      "type": "(i32, i32, i32, i32) -> (i32)"
+    },
+    {
+      "name": "vm_snapshot_chunk_count",
+      "kind": "func",
+      "type": "() -> (i32)"
+    },
+    {
+      "name": "vm_snapshot_chunk_len",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
+    },
+    {
+      "name": "vm_snapshot_chunk_ptr",
+      "kind": "func",
+      "type": "(i32) -> (i32)"
+    },
+    {
       "name": "vm_snapshot_clear",
       "kind": "func",
       "type": "() -> ()"
+    },
+    {
+      "name": "vm_snapshot_inspect_version",
+      "kind": "func",
+      "type": "(i32, i32) -> (i32)"
     },
     {
       "name": "vm_snapshot_len",
@@ -171,6 +561,16 @@
       "name": "vm_step_batch",
       "kind": "func",
       "type": "(i32) -> (i32)"
+    },
+    {
+      "name": "vm_step_batch_with_time",
+      "kind": "func",
+      "type": "(i32, f64) -> (i32)"
+    },
+    {
+      "name": "vm_transcode_snapshot_raw",
+      "kind": "func",
+      "type": "(i32, i32) -> (i32)"
     },
     {
       "name": "wasm_alloc",

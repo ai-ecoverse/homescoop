@@ -1,7 +1,7 @@
 // node packages/kido/cert/boot.mjs --tarball <package.tgz | npm spec>
 // The package's kido_wasm_entry.wasm has the ABI of kido-wasm's own release
 // (lib/abi.json, the recipe's abi.json), instantiates with only
-// env.host_fetch_disk_chunk, cold-boots @ai-ecoverse/kido-darwin (cert/meta.json
+// env.host_fetch_disk_chunk and env.host_fetch_ram_chunk, cold-boots @ai-ecoverse/kido-darwin (cert/meta.json
 // peers: this run's build, else npm) to the prompt and runs commands, and a
 // snapshot it saves restores into a second instance that goes on running.
 import assert from 'node:assert/strict';
@@ -21,9 +21,13 @@ const got = abi(wasm);
 for (const want of [join(pkg, meta.abi), join(root, 'packages/kido/abi.json')]) {
   assert.deepEqual(differences(got, JSON.parse(readFileSync(want, 'utf8'))), [], `the module's ABI is ${want}`);
 }
-assert.deepEqual(got.imports.map((i) => `${i.module}.${i.name}`), ['env.host_fetch_disk_chunk']);
-console.log(`abi: ${got.imports.length} import, ${got.exports.length} exports, as lib/abi.json`);
-await assert.rejects(WebAssembly.instantiate(wasm, {}), 'NEGATIVE: without env.host_fetch_disk_chunk the module does not instantiate');
+assert.deepEqual(got.imports.map((i) => `${i.module}.${i.name}`), ['env.host_fetch_disk_chunk', 'env.host_fetch_ram_chunk']);
+console.log(`abi: ${got.imports.length} imports, ${got.exports.length} exports, as lib/abi.json`);
+for (const missing of ['host_fetch_disk_chunk', 'host_fetch_ram_chunk']) {
+  const env = { host_fetch_disk_chunk: () => -1, host_fetch_ram_chunk: () => -1 };
+  delete env[missing];
+  await assert.rejects(WebAssembly.instantiate(wasm, { env }), WebAssembly.LinkError, `NEGATIVE: without env.${missing} the module does not instantiate`);
+}
 
 const assets = assetsIn(peer('kido-darwin'));
 const started = performance.now();
