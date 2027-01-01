@@ -84,3 +84,9 @@ adds `startswith`/`endswith` and bumps modules). This release:
   headings of the seven bumped modules: orderedmap v1.9.0, properties
   v1.19.0, pflag v1.1.0, go-cty v1.20.0, go.yaml.in/yaml/v4 v4.0.0, x/net
   v0.65.0, x/text v0.45.0).
+
+## 4.55.1-3: relative names (2027-01-01)
+
+The Go toolchain gets wasm-go's two patches before the build: `syscall-wasip1-file-names.patch`, with which relative names follow the folder the program runs in, and Go's own fix for a nil interface as a map key. `cert/names.mjs` tests `yq -i` and a read under `env -C`, and a name in `/` that starts like a folder there. It needs `/proc/self/cwd`, which slicc-kernel has since 1.196.0. On older kernels names are found as before.
+
+**NEGATIVE:** the published 4.55.1-2 fails it on slicc-kernel 1.232.9.
