@@ -8,7 +8,7 @@ reproducible: true
 # cargo and rustc from rustup; no Emscripten and no wasm-opt.
 emsdk: false
 # renovate: datasource=github-releases depName=kido-sh/kido-wasm extractVersion=^v(?<version>.*)$
-version: "0.3.1"
+version: "0.8.1"
 npm: "@ai-ecoverse/wasm-kido"
 summary: "kido-wasm 0.3.1, kido's AArch64 VMM that boots Darwin, as a wasm module built from source"
 source:
