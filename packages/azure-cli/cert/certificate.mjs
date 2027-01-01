@@ -6,7 +6,7 @@ const TOKEN_URL = `https://login.microsoftonline.com/${TENANT}/oauth2/v2.0/token
 
 // A self-signed certificate and its RSA key in one PEM, made in the kernel
 // with py-cryptography (a plain python3 finds it by discovery).
-const MAKE_CERT = `
+export const MAKE_CERT = `
 import datetime
 from cryptography import x509
 from cryptography.x509.oid import NameOID

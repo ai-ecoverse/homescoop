@@ -2,6 +2,12 @@
 
 `prove-negative.mjs` can't prove anything here. The package has no WebAssembly of its own: `bin/az` is a Python script, and the interpreter is wasix-python's. So each negative below is a tarball with one part of the packaging undone, repacked with `npm pack` and run through the spec that covers that part. Each spec fails.
 
+## 2.94.1-5: urllib3 2.8.1, ahead of upstream's pin
+
+The `cert` job runs `cert/urllib3.mjs` on the published 2.94.1-4 (`negatives` in `meta.json`). It fails with `urllib3 is 2.8.0, older than 2.8.1`. The problems themselves are not triggered.
+
+`scripts/test/azure-cli-lock-refresh.test.mjs`: with 2.94.1-4's `lock.py`, "a version published after the release" fails, because uv only got `urllib3==2.8.1`, which is newer than the release.
+
 ## 2.94.1-3: Python 3.15.3 with OpenSSL 3.5.10
 
 The `cert` job runs `cert/python.mjs` on the published 2.94.1-2, with the Python packages it pins. It fails with `OpenSSL 3.5.9 …: older than OpenSSL 3.5.10`.
