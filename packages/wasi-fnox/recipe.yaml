@@ -6,7 +6,7 @@
 name: wasi-fnox
 builder: host
 # renovate: datasource=github-releases depName=jdx/fnox
-version: "1.54.0"
+version: "1.55.0"
 npm: "@ai-ecoverse/wasi-fnox"
 summary: "fnox 1.54 for slicc WASI preview1 (command fnox; seven's sealed store)"
 source:
