@@ -11,7 +11,7 @@ Default compile target: **wasm32-wasip1**.
 - Compile errors exit with status 1.
 
 Built by homescoop's ladder from `rustc-1.101.0-src.tar.xz` with the patches in
-the recipe, against `@ai-ecoverse/wasi-llvm` 22.1.8 and wasi-sdk 34.
+the recipe, against `@ai-ecoverse/wasi-llvm` 22.1.8 and wasi-sdk 35.
 
 ## Layout
 
