@@ -93,3 +93,9 @@ does), `cert/checklist.mjs` on slicc-kernel 1.23.0's Node entry → FAIL
 The checklist asserts exact stdout for `--version` and the stdin transform,
 the bundle's contents and sourcemap sources, and exit 1 with the expected
 message for a syntax error and an unresolved import (with no output file).
+
+## 0.28.2-5: relative names (2027-01-01)
+
+The Go toolchain gets wasm-go's two patches before the build: `syscall-wasip1-file-names.patch`, with which relative names follow the folder the program runs in, and Go's own fix for a nil interface as a map key. `cert/names.mjs` tests `--bundle` with and without `--outfile` under `env -C`, and a name in `/` that starts like a folder there. It needs `/proc/self/cwd`, which slicc-kernel has since 1.196.0. On older kernels names are found as before.
+
+**NEGATIVE:** the published 0.28.2-4 fails it on slicc-kernel 1.232.9.

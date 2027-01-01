@@ -43,7 +43,7 @@ function tarball(dir, top, files, out) {
   return sha256(out);
 }
 
-function goBuildArgs({ version = '1.2.3', ldflags, script } = {}) {
+function goBuildArgs({ name = 'demo', version = '1.2.3', published = `${version}-1`, ldflags, script } = {}) {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'homescoop-go-command-')));
   try {
     const root = join(dir, 'root');
@@ -64,10 +64,13 @@ function goBuildArgs({ version = '1.2.3', ldflags, script } = {}) {
     const srcSha = tarball(join(dir, 'demo-src'), 'demo', [
       ['LICENSE', 'demo licence\n'],
       ['go.mod', 'module example.com/demo\n'],
-    ], join(work, 'demo-demo-src.tar.gz'));
-    mkdirSync(join(root, 'packages', 'demo'), { recursive: true });
-    writeFileSync(join(root, 'packages', 'demo', 'recipe.yaml'), [
-      'name: demo',
+    ], join(work, `${name}-demo-src.tar.gz`));
+    mkdirSync(join(root, 'packages', name, 'package'), { recursive: true });
+    writeFileSync(join(root, 'packages', name, 'package', 'package.json'), JSON.stringify({ version: published }));
+    mkdirSync(join(root, 'packages', 'wasm-go'));
+    writeFileSync(join(root, 'packages', 'wasm-go', 'names.patch'), '--- a/LICENSE\n+++ b/LICENSE\n@@ -1 +1 @@\n-Go licence\n+Go licence, patched\n');
+    writeFileSync(join(root, 'packages', name, 'recipe.yaml'), [
+      `name: ${name}`,
       'builder: host',
       `version: "${version}"`,
       'npm: "@ai-ecoverse/demo"',
@@ -90,15 +93,15 @@ function goBuildArgs({ version = '1.2.3', ldflags, script } = {}) {
       '',
     ].join('\n'));
     const args = join(dir, 'go-args.txt');
-    const r = spawnSync('bash', [join(root, 'scripts', SCRIPT), 'demo'], {
+    const r = spawnSync('bash', [join(root, 'scripts', SCRIPT), name], {
       encoding: 'utf8',
       env: { PATH: process.env.PATH, HOME: dir, HOMESCOOP_WORK: work, PREFIX: join(dir, 'prefix'), GO_ARGS: args },
     });
     assert.equal(r.status, 0, `${r.stdout}\n${r.stderr}`);
-    assert.match(r.stdout, new RegExp(`OK demo ${version.replaceAll('.', '\\.')} \\(demo\\)`));
+    assert.match(r.stdout, new RegExp(`OK ${name} ${version.replaceAll('.', '\\.')} \\(demo\\)`));
     const argv = readFileSync(args, 'utf8').split('\n').slice(0, -1);
-    const dest = join(root, 'packages', 'demo', 'package', 'bin', 'demo.wasm');
-    return { argv, dest };
+    const dest = join(root, 'packages', name, 'package', 'bin', 'demo.wasm');
+    return { argv, dest, patched: readFileSync(join(root, 'packages', name, 'package', 'THIRD-PARTY-NOTICES.md'), 'utf8').includes('Go licence, patched') };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -167,4 +170,12 @@ test('NEGATIVE: appending build.ldflags without expanding {{version}} fails the 
   if (r.skip) return t.skip(r.skip);
   assert.ok(r.argv.includes('-ldflags=-s -w -buildid= -X main.version={{version}}'), r.argv.join(' '));
   assert.throws(() => okfSpec(r), assert.AssertionError);
+});
+
+test("Go gets wasm-go's patches, except for the releases that were built before them", (t) => {
+  const r = goBuildArgs();
+  if (r.skip) return t.skip(r.skip);
+  assert.equal(r.patched, true);
+  assert.equal(goBuildArgs({ name: 'wasi-okf', version: '0.7.0', published: '0.7.0-1' }).patched, false);
+  assert.equal(goBuildArgs({ name: 'wasi-okf', version: '0.7.0', published: '0.7.0-2' }).patched, true);
 });
