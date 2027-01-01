@@ -15,7 +15,7 @@ blood run script.blood
 blood guide            # the language, for people and agents
 ```
 
-`bin/blood.wasm` is Blood `0.0.28`, compiled by homescoop from the release
+`bin/blood.wasm` is Blood `0.0.30`, compiled by homescoop from the release
 source with the release's own compiler. Upstream publishes it for Linux, macOS
 and Windows, and has WebAssembly as a target for programs only; homescoop's
 changes to the source and the layer below its standard library are in

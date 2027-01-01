@@ -11,7 +11,7 @@
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-29",
     "@ai-ecoverse/wasm-coreutils@9.12.0-20",
-    "@ai-ecoverse/wasm-clang@24.0.0-29"
+    "@ai-ecoverse/wasm-clang@24.0.0-30"
   ],
   "ci": [
     "node packages/wasi-blood/test/global-install.mjs --tarball .homescoop-out/package.tgz"
@@ -24,9 +24,19 @@
     { "name": "compiler-rt", "license": "Apache-2.0 WITH LLVM-exception" }
   ],
   "checklist": [
-    "cert/checklist.mjs: blood --version names the recipe's version; blood check of a package is clean; blood run passes arguments and the environment; blood build --release -o writes a 0755 program that runs by path; blood test runs a passing and a skipped test, and fails for a wrong assertion, which it names; a type error fails blood check and names the function; blood run of a single file whose program makes directories, writes, lists and reads files, reports a missing one and runs ls",
+    "cert/checklist.mjs: blood --version names the recipe's version; blood check of a package is clean; blood run passes arguments and the environment; blood build --release -o writes a 0755 program that runs by path; blood test runs a passing and a skipped test, and fails for a wrong assertion, which it names; a type error fails blood check and names the function; so does overwriting a value that a view still uses (0.0.30-1); blood run of a single file whose program makes directories, writes, lists and reads files, reports a missing one and runs ls",
     "cert/users.mjs, as root and as a user: name is the working directory's file and /name and ../../name the root's, for blood and for a program it built, also with a stale PWD; a user can't compile root's 0600 file or write /bloodout",
     "cert/notices.mjs: THIRD-PARTY-NOTICES.md has the Unicode licence, wasi-libc, musl, cloudlibc and compiler-rt with their licences",
     "test/global-install.mjs (ci), on slicc-kernel's Node entry: a user's pnpm add -g brings blood and wasm-clang's clang and wasm-ld; blood new, run, test and build --release then work"
+  ],
+  "negatives": [
+    {
+      "version": "0.0.28-1",
+      "specs": [
+        "checklist.mjs"
+      ],
+      "expect": "blood check refuses to overwrite a value that a view still uses",
+      "why": "0.0.28 accepts it (GHSA-q6xh-4cr9-gqgc, fixed in 0.0.30)"
+    }
   ]
 }
