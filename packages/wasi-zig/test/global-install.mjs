@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { peerTarball } from '../../../scripts/peer-tarball.mjs';
 
 const HARNESS = { '@ai-ecoverse/slicc-kernel': '1.195.3', '@ai-ecoverse/wasi-pnpm': '12.9.1-23', '@ai-ecoverse/wasm-bash': '5.3.0-19', '@ai-ecoverse/wasm-coreutils': '9.12.0-8' };
 const ZIG = '@ai-ecoverse/wasi-zig';
@@ -23,9 +24,8 @@ try {
   const zig = resolve(values.tarball);
   const { version, dependencies = {} } = manifestOf(zig);
   const want = dependencies[SOURCES] ?? version;
-  const peers = resolve('.homescoop-out/peers');
-  const peer = existsSync(peers) && readdirSync(peers).find((d) => d.startsWith('host-wasi-zig-libc-src-pr'));
-  const sources = values.sources ? resolve(values.sources) : peer ? join(peers, peer, 'package.tgz') : join(work, npm(['pack', '--silent', `${SOURCES}@${want}`]).trim());
+  const peer = peerTarball('wasi-zig-libc-src');
+  const sources = values.sources ? resolve(values.sources) : peer.endsWith('.tgz') ? peer : join(work, npm(['pack', '--silent', `${SOURCES}@${want}`]).trim());
   const packages = Object.fromEntries([zig, sources].map((tgz) => {
     const bytes = readFileSync(tgz);
     const manifest = manifestOf(tgz);
