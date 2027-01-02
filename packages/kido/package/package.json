@@ -1,7 +1,7 @@
 {
   "name": "@ai-ecoverse/wasm-kido",
-  "version": "0.3.1-1",
-  "description": "kido-wasm 0.3.1, kido's AArch64 VMM that boots Darwin, as a wasm module built from source",
+  "version": "0.11.0-1",
+  "description": "kido-wasm 0.11.0, kido's AArch64 VMM that boots Darwin, as a wasm module built from source",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
@@ -29,14 +29,14 @@
   },
   "homescoop": {
     "recipe": "kido",
-    "upstream": "0.3.1"
+    "upstream": "0.11.0"
   },
   "slicc": {
     "kido": {
       "wasm": "lib/kido_wasm_entry.wasm",
       "abi": "lib/abi.json",
-      "version": "0.3.1",
-      "commit": "8e609d82fc435b43d55a8f325a54d0d40e2c03b8"
+      "version": "0.11.0",
+      "commit": "685422e08158b5cc32ba6b8259d4616c486d5aca"
     }
   }
 }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { gunzipSync } from 'node:zlib';
+import { jit } from './jit.mjs';
 
 const COMPRESSION = { raw: 0, lz4: 1, deflate: 2 };
 const CONNECT = 1;
@@ -13,6 +14,8 @@ const VOLUNTARY = 2;
 const BLOCKED = 0x48;
 const BATCH = 250000;
 
+const UNUSED = ['host_fetch_ram_chunk', 'host_sync_disk_read', 'host_sync_disk_write', 'host_sync_disk_flush', 'host_extra_disk_read', 'host_extra_disk_write', 'host_extra_disk_flush'];
+
 const encoder = new TextEncoder();
 const decoder = new TextDecoder();
 
@@ -23,7 +26,7 @@ const decoder = new TextDecoder();
 // handed to `connect(host, port, stream)` (return false to refuse one).
 // `ready()` waits for the prompt, `setup()` runs the manifest's guest.setup,
 // `shell(command)` runs one command at the prompt for its output and status.
-export async function kido({ wasm, assets, connect = null, snapshot = null }) {
+export async function kido({ wasm, assets, connect = null, snapshot = null, compile = false }) {
   const manifest = JSON.parse(readFileSync(join(assets, 'manifest.json'), 'utf8'));
   const disk = JSON.parse(readFileSync(join(assets, manifest.disk?.manifestPath ?? 'disk.manifest.json'), 'utf8'));
   let exports = null;
@@ -39,7 +42,9 @@ export async function kido({ wasm, assets, connect = null, snapshot = null }) {
     memory().set(data, at >>> 0);
     return data.byteLength;
   };
-  const { instance } = await WebAssembly.instantiate(readFileSync(wasm), { env: { host_fetch_disk_chunk: chunk } });
+  const { instance } = await WebAssembly.instantiate(readFileSync(wasm), {
+    env: { host_fetch_disk_chunk: chunk, ...Object.fromEntries(UNUSED.map((name) => [name, () => -1])) },
+  });
   exports = instance.exports;
   const lastError = () => {
     const at = exports.vm_last_error_ptr() >>> 0;
@@ -86,6 +91,9 @@ export async function kido({ wasm, assets, connect = null, snapshot = null }) {
     );
     if (rc !== 0) throw new Error(`kido: vm_cold_boot: ${lastError()}`);
   }
+
+  const compiler = compile ? jit(exports) : null;
+  compiler?.start();
 
   const frame = (type, id, payload = new Uint8Array()) => {
     const bytes = new Uint8Array(5 + payload.byteLength);
@@ -168,6 +176,7 @@ export async function kido({ wasm, assets, connect = null, snapshot = null }) {
   let text = '';
   const step = () => {
     if (connect) exports.vm_net_poll(performance.now());
+    compiler?.poll();
     exports.vm_step_batch(BATCH);
     if (connect) {
       exports.vm_net_poll(performance.now());
@@ -209,7 +218,7 @@ export async function kido({ wasm, assets, connect = null, snapshot = null }) {
     const [, output, code] = await until((all) => re.exec(all.slice(start)), { label: `\`${command}\``, ...options });
     return { output: output.replace(/\r+\n/g, '\n'), code: Number(code) };
   };
-  const plain = (t) => t.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '');
+  const plain = (t) => t.replace(/\x1b\[[0-9;?]*[A-Za-z]|\u0000/g, '');
   const prompt = cold.prompt ?? '# ';
   const ready = (options = {}) =>
     until((t) => t.includes('Singleuser boot') && plain(t).trimEnd().endsWith(prompt.trim()), { label: `the ${JSON.stringify(prompt)} prompt`, ...options });
@@ -226,5 +235,5 @@ export async function kido({ wasm, assets, connect = null, snapshot = null }) {
     exports.vm_snapshot_clear();
     return bytes;
   };
-  return { manifest, disk, stats, until, type, shell, ready, setup, save, console: () => text, step };
+  return { manifest, disk, stats, compiled: () => compiler?.compiled() ?? 0, until, type, shell, ready, setup, save, console: () => text, step };
 }
