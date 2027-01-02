@@ -2,7 +2,7 @@ name: py-pillow
 builder: host
 reproducible: true
 # renovate: datasource=pypi depName=pillow
-version: "13.0.0"
+version: "13.1.0"
 npm: "@ai-ecoverse/py-pillow"
 summary: "Pillow for slicc WASIX CPython 3.15"
 source:
