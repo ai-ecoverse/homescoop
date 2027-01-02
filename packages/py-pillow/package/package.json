@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/py-pillow",
-  "version": "13.0.0-6",
+  "version": "13.1.0-1",
   "description": "Pillow, the Python imaging library.",
   "license": "MIT-CMU",
   "repository": {
@@ -32,7 +32,7 @@
   },
   "homescoop": {
     "recipe": "py-pillow",
-    "upstream": "13.0.0",
+    "upstream": "13.1.0",
     "platform": "wasix_wasm32"
   },
   "slicc": {

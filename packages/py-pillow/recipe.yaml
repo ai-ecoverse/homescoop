@@ -7,7 +7,7 @@ npm: "@ai-ecoverse/py-pillow"
 summary: "Pillow for slicc WASIX CPython 3.15"
 source:
   url: "https://files.pythonhosted.org/packages/source/p/pillow/pillow-{{version}}.tar.gz"
-  sha256: "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510"
+  sha256: "ba101764ecbd9860f944a0ef1ae0641c253d657d2a6a7dec971a155dd745192f"
 sources:
   libjpeg_turbo:
     url: "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.2/libjpeg-turbo-3.2.2.tar.gz"
