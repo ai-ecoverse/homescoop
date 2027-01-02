@@ -13,6 +13,7 @@ blood test
 blood build --release -o hello.wasm && ./hello.wasm
 blood run script.blood
 blood guide            # the language, for people and agents
+blood guide list       # more topics, such as: blood guide upgrading
 ```
 
 `bin/blood.wasm` is Blood `0.0.30`, compiled by homescoop from the release
@@ -34,5 +35,7 @@ the language.
 - **Missing:** sockets (so `std.net` and what builds on it), process groups and
   signal masks, `blood toolchain` updates. `blood pkg` over the network is not
   tested.
+
+- **The guide is upstream's,** so it also describes what is missing here.
 
 MIT; see `LICENSE` and `THIRD-PARTY-NOTICES.md`.

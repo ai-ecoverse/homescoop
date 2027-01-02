@@ -53,6 +53,9 @@ about:
        result, bin/std-store, only fits this exact blood.wasm, so nothing may
        change that file afterwards. The store's proofs/ (60 MB compressed) is
        left out: Blood writes it again into its cache on first use.
+    5. The topics of blood guide, docs/guide in the source, go into
+       bin/share/guide, as they lie beside the binary in upstream's releases.
+       build.sh compares them with the release's.
     Programs are linked with clang and wasm-ld from wasm-clang, a dependency,
     whose commands the kernel puts in /usr/bin. A program that uses only standard input and
     output, arguments and the environment imports WASI preview1 alone; one

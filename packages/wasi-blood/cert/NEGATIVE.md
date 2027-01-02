@@ -34,3 +34,9 @@ GHSA-7gx4-v2c3-hjjc, GHSA-v33x-2cfc-g365 and GHSA-hh62-5ghf-rc9x.
   compilers of both build machines.
 - **The build downloads nothing more** than before. The compiler compiles itself
   to the same LLVM IR without network access.
+
+## 0.0.30-2 (2027-01-01, homescoop#3488)
+
+**NEGATIVE:** the published 0.0.30-1 fails `cert/guide.mjs` at `blood guide list`
+(rc 2, `no installed guide directory found`). Only `blood guide`, `blood guide
+overview` and `blood guide std` work there: their text is in blood.wasm.
