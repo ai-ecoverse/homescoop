@@ -3,12 +3,12 @@ builder: host
 emsdk: false
 reproducible: true
 # renovate: datasource=github-releases depName=rysana-os/ftlc
-version: "0.4.23"
+version: "0.4.24"
 npm: "@ai-ecoverse/wasi-ftlc"
-summary: "FTLC 0.4.23, a fast C and C++ compiler, for slicc WASI preview1 (command ftlc)"
+summary: "FTLC 0.4.24, a fast C and C++ compiler, for slicc WASI preview1 (command ftlc)"
 source:
   url: "https://github.com/rysana-os/ftlc/archive/refs/tags/{{version}}.tar.gz"
-  sha256: "ac4d05ac23fecc9037ccf8f9ad1ac5ec265d16f2c105f8de6c09c1322cfada3e"
+  sha256: "4564808ba153147c90734f320ecba30639c8005b55f5402f868bc73c8c68faf1"
 dependencies:
   build: []
   host: []

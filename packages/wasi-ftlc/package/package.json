@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-ftlc",
-  "version": "0.4.23-1",
+  "version": "0.4.24-1",
   "description": "FTLC, a fast C and C++ compiler whose programs run in SLICC.",
   "license": "MIT",
   "engines": {
@@ -33,7 +33,7 @@
   },
   "homescoop": {
     "recipe": "wasi-ftlc",
-    "upstream": "0.4.23"
+    "upstream": "0.4.24"
   },
   "slicc": {
     "abi": "wasi",
