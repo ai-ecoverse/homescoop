@@ -9,4 +9,4 @@ Matplotlib 3.11.2 for slicc WASIX CPython 3.15. Since the Python 3.15 flip (home
   - Agg;
   - pybind11's headers.
 - **Notices:** `THIRD-PARTY-NOTICES.md` carries their licences and the fonts'.
-- **Dependencies:** the CPython 3.15.0 line of wasix-python (a range, from 3.15.0-1), plus the cp315 py-numpy, py-contourpy, py-kiwisolver and py-pillow (as ranges) and the cp315 pure packages.
+- **Dependencies:** the CPython 3.15.0 line of wasix-python (a range, from 3.15.0-1), plus the cp315 py-numpy, py-contourpy, py-kiwisolver and py-pillow (as ranges) and the cp315 pure packages. Pillow is 13.1.0, for its security fixes.

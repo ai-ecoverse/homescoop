@@ -5,6 +5,7 @@
     "py-*": ["CPython "],
     "azure-cli": ["cffi "],
     "libheif": ["libde265 ", "dav1d "],
+    "py-pillow": ["Pillow's "],
     "tls-engine": ["OpenSSL "],
     "wasix-python": ["OpenSSL ", "`sqlite3` ("],
     "wasix-automake": ["GNU m4 "],

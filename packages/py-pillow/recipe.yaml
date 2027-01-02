@@ -2,12 +2,12 @@ name: py-pillow
 builder: host
 reproducible: true
 # renovate: datasource=pypi depName=pillow
-version: "13.0.0"
+version: "13.1.0"
 npm: "@ai-ecoverse/py-pillow"
 summary: "Pillow for slicc WASIX CPython 3.15"
 source:
   url: "https://files.pythonhosted.org/packages/source/p/pillow/pillow-{{version}}.tar.gz"
-  sha256: "cdcd1ba258178f7356d74170c9a81ba4eab6a5d55748bc402a5a2a6fe6be3510"
+  sha256: "ba101764ecbd9860f944a0ef1ae0641c253d657d2a6a7dec971a155dd745192f"
 sources:
   libjpeg_turbo:
     url: "https://github.com/libjpeg-turbo/libjpeg-turbo/releases/download/3.2.2/libjpeg-turbo-3.2.2.tar.gz"
@@ -42,5 +42,3 @@ about:
     static), _imagingmath, _imagingmorph. No _imagingtk (no Tk on WASIX; it trapped on
     import), _imagingcms, _webp or _avif. pillow-wasm-call-signatures.patch
     gives the Arrow export methods CPython's second parameter (#588).
-    pillow-imagemath-int32-min.patch is upstream's fix of CVE-2026-137940; drop it
-    with Pillow 13.1.0.

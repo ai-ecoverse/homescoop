@@ -1,5 +1,9 @@
 # py-matplotlib: negative proof
 
+## deps.mjs: 3.11.2-19 refuses Pillow 13.1.0 (3.11.2-20; homescoop#3506; 2027-01-02)
+
+npm's 3.11.2-19 takes py-pillow `>=13.0.0-5 <13.0.1`, so npm installs Pillow 13.0.0 for it, without the security fixes in 13.1.0. Beside 13.1.0-1, `cert/deps.mjs` fails on it and names the range (`negatives` in `cert/meta.json`, run by the `cert` job).
+
 ## numpy-range.mjs: 3.11.2-18 refuses numpy 2.5.5 (3.11.2-19; 2026-12-24)
 
 npm's 3.11.2-18 takes numpy `>=2.5.4-1 <2.5.5` and fails it: `refuses numpy 2.5.5-1, 2.5.29-1`. `negatives` in `cert/meta.json` runs it in the `cert` job.
