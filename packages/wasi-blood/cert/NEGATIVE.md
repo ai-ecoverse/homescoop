@@ -47,8 +47,10 @@ GHSA-7gx4-v2c3-hjjc, GHSA-v33x-2cfc-g365 and GHSA-hh62-5ghf-rc9x.
   changed the source of a project with a `toolchain` pin and then stopped at the
   same refusal, before it raised the pin.
 
-**By hand, on slicc-kernel 1.232.11:**
+**By hand, on slicc-kernel 1.232.11 in Node:**
 
+- **A package from GitHub:** `blood pkg add csv`, with wasm-git, fetched it, and
+  the program that uses it ran.
 - **The lock:** while another program held it for three more seconds,
   `blood pkg add` waited as long. Otherwise it takes 0.1 s.
 - **The rename that keeps an existing file** (`blood_host_renameatx` in
