@@ -31,7 +31,7 @@
     }
   ],
   "checklist": [
-    "as cone (users enforce): v86 --version names v86 0.5.512, the commit in homescoop.source (the one the recipe pins), the package and SeaBIOS 1.16.2; --help (checklist.mjs)",
+    "as cone (users enforce): v86 --version names v86 0.5.524, the commit in homescoop.source (the one the recipe pins), the package and SeaBIOS 1.16.2; --help (checklist.mjs)",
     "v86 start -fda boots a floppy the spec builds (pinned sha256) in one background v86 process; text --wait shows 'SeaBIOS (version rel-1.16.2-0-gea1b7a0)', 'Booting from Floppy...' and the guest's prompt; type 'hi there\\n' and key a shift-b minus enter reach the guest ('aB-'); ls --json lists the VM with its pid, memory and floppy; a second start of the same name is refused (checklist.mjs)",
     "state save, more typing, state load brings the saved screen back; v86 stop leaves no v86 process and ls empty; text then says no VM is running; start -state resumes the saved machine; stop --force and kill -TERM end a VM and its record; bad arguments (nothing to boot, -fs9p, -net e1000, -m 4096, a bad name, an unknown key, serve, an unknown command) exit 2 and a missing image exits 1 (checklist.mjs)",
     "screenshot of a mode 13h floppy is a 320x200 PNG whose pixels are VGA colour 4 (168,0,0); text in graphics mode says to use screenshot; a text-mode screenshot is a 720x400 PNG with the text rows drawn and the empty rows black (screen.mjs)",
