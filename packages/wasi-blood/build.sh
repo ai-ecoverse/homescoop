@@ -87,13 +87,27 @@ chmod 755 "$DEST/bin/blood.wasm"
 echo "== wasi-blood: blood.wasm compiles its standard library in slicc-kernel $KERNEL"
 node "$MY/seal.mjs" "$B/kernel" "$DEST" "$B/std" "$DEST/bin/std-store"
 
+echo "== wasi-blood: the release's share folder, beside blood.wasm where blood looks for it"
+cp -R "$B/seed/share" "$DEST/bin/share"
+while IFS= read -r file; do
+  case "$file" in
+    migrations/UPGRADE.md | migrations/api-diff.txt | skill/.version | skill/SKILL.md | skill/pkg.sig | skill/std.sig) continue ;;
+    guide/*) from="docs/guide/${file#guide/}" ;;
+    migrations/*) from="releases/migrations/${file#migrations/}" ;;
+    skill/*) from="skills/blood/${file#skill/}" ;;
+    *) from="" ;;
+  esac
+  cmp "$B/src/$from" "$DEST/bin/share/$file" \
+    || { echo "wasi-blood: the release's share/$file isn't in Blood $VERSION's source" >&2; exit 1; }
+done < <(cd "$DEST/bin/share" && find . -type f | sed 's|^\./||' | LC_ALL=C sort)
+
 if LC_ALL=C grep -rlaF -e "$WORK" -e "$HOME" -e "$ROOT" "$DEST/bin"; then
   echo "homescoop: a path of the build machine is in the files above" >&2
   exit 1
 fi
 
 cp "$B/src/LICENSE" "$DEST/LICENSE"
-homescoop_notices_begin "blood.wasm and the standard library in bin/std-store are Blood $VERSION (MIT; see LICENSE) with homescoop's changes (packages/wasi-blood/src). bin/program.o, which blood links into every program it builds, contains parts of wasi-libc and compiler-rt."
+homescoop_notices_begin "blood.wasm and the standard library in bin/std-store are Blood $VERSION (MIT; see LICENSE) with homescoop's changes (packages/wasi-blood/src). The guide, the migrations and the skill in bin/share are Blood's own, unchanged from its release (MIT; see LICENSE). bin/program.o, which blood links into every program it builds, contains parts of wasi-libc and compiler-rt."
 homescoop_notice "Works in Blood (its own THIRD-PARTY-NOTICES.md; MIT and other licences)" "$B/src/THIRD-PARTY-NOTICES.md" -
 homescoop_notice "Unicode data in Blood (Unicode-3.0)" "$B/src/UNICODE-LICENSE.txt" -
 WASI_LIBC="https://raw.githubusercontent.com/WebAssembly/wasi-libc/$SDK_TAG"

@@ -20,7 +20,7 @@ The programs it makes are WASI preview1 modules, and SLICC runs them by path
 like any other program. They need an engine with SIMD, tail calls (`-O3`) and,
 for `longjmp`, wasm exception handling.
 
-`bin/ftlc.wasm` is FTLC `0.4.23`, built by homescoop from the release source
+`bin/ftlc.wasm` is FTLC `0.4.24`, built by homescoop from the release source
 with FTLC's own release binary, for FTLC's target `wasm32-wasi`. The build
 checks that `ftlc.wasm` compiles its own source to the same file. Upstream
 calls this target experimental.
@@ -39,8 +39,8 @@ What FTLC leaves out for WebAssembly:
 - `long double` has `double`'s precision, and `long` and `size_t` are 8 bytes
   while pointers are 4.
 
-[FTLC's documentation](https://github.com/rysana-os/ftlc/tree/0.4.23/docs) has
-the options and [the WebAssembly target's limits](https://github.com/rysana-os/ftlc/blob/0.4.23/docs/targets/wasm.md).
+[FTLC's documentation](https://github.com/rysana-os/ftlc/tree/0.4.24/docs) has
+the options and [the WebAssembly target's limits](https://github.com/rysana-os/ftlc/blob/0.4.24/docs/targets/wasm.md).
 
 MIT; see `LICENSE` and `THIRD-PARTY-NOTICES.md`. Programs you compile carry no
 notice or other condition of FTLC's licence.

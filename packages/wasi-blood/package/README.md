@@ -13,6 +13,9 @@ blood test
 blood build --release -o hello.wasm && ./hello.wasm
 blood run script.blood
 blood guide            # the language, for people and agents
+blood guide list       # more topics, such as: blood guide upgrading
+blood pkg search csv   # Blood's own packages
+blood pkg add csv      # needs git: @ai-ecoverse/wasm-git
 ```
 
 `bin/blood.wasm` is Blood `0.0.30`, compiled by homescoop from the release
@@ -32,7 +35,13 @@ the language.
   Set `BLOOD_CC` or `BLOOD_WASM_LD` to use others.
 - **The first command is slower:** Blood then fills its cache in `~/.cache`.
 - **Missing:** sockets (so `std.net` and what builds on it), process groups and
-  signal masks, `blood toolchain` updates. `blood pkg` over the network is not
-  tested.
+  signal masks, `blood toolchain` updates, `blood profile`.
+- **Packages from GitHub** are tested by hand with slicc-kernel in Node, not in
+  a browser.
+- **Copying without overwriting:** when your program calls
+  `std.sys.Fs.copy_file_with` with `CopyOverwrite.FailIfExists`, the new file is
+  empty for a moment before it has its content, and stays empty if the program
+  is killed just then. slicc-kernel has no rename that keeps an existing file.
+- **The guide is upstream's,** so it also describes what is missing here.
 
 MIT; see `LICENSE` and `THIRD-PARTY-NOTICES.md`.

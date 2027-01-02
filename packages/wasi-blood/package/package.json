@@ -1,6 +1,6 @@
 {
   "name": "@ai-ecoverse/wasi-blood",
-  "version": "0.0.30-1",
+  "version": "0.0.30-2",
   "description": "The Blood language's compiler, to check, test, build and run Blood programs in SLICC.",
   "license": "MIT",
   "engines": {
