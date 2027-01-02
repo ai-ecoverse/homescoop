@@ -42,5 +42,3 @@ about:
     static), _imagingmath, _imagingmorph. No _imagingtk (no Tk on WASIX; it trapped on
     import), _imagingcms, _webp or _avif. pillow-wasm-call-signatures.patch
     gives the Arrow export methods CPython's second parameter (#588).
-    pillow-imagemath-int32-min.patch is upstream's fix of CVE-2026-137940; drop it
-    with Pillow 13.1.0.

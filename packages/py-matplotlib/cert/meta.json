@@ -22,12 +22,11 @@
   "needsInstall": [
     "@ai-ecoverse/wasm-bash@5.3.0-13",
     "@ai-ecoverse/wasm-coreutils@9.12.0-4",
-    "@ai-ecoverse/wasix-python@3.15.3-9",
+    "@ai-ecoverse/wasix-python@3.15.3-13",
     "@ai-ecoverse/py-numpy@2.5.4-7",
     "@ai-ecoverse/py-scipy@1.18.1-5",
     "@ai-ecoverse/py-contourpy@1.4.0-14",
     "@ai-ecoverse/py-kiwisolver@1.5.1-14",
-    "@ai-ecoverse/py-pillow@13.0.0-5",
     "@ai-ecoverse/py-cycler@0.12.1-11",
     "@ai-ecoverse/py-python-dateutil@2.9.0-post0.5",
     "@ai-ecoverse/py-six@1.17.0-5",
@@ -36,6 +35,7 @@
   "needsTarballScripts": [
     "packages/py-matplotlib/test/fonttools-tarball.mjs",
     "packages/py-matplotlib/test/packaging-tarball.mjs",
+    "packages/py-matplotlib/test/pillow-tarball.mjs",
     "packages/py-matplotlib/test/pyparsing-tarball.mjs",
     "packages/py-matplotlib/test/pytz-tarball.mjs",
     "packages/py-matplotlib/test/tzdata-tarball.mjs"
@@ -64,7 +64,8 @@
     "cert/libraries.mjs: matplotlib.ft2font reports the FreeType recipe.yaml pins, built as matplotlib's own ('local'). 3.11.2-17: 2.14.3 (negatives)",
     "cert/pip-check.mjs (homescoop#2605): `pip check` says nothing about matplotlib or pillow and finds no broken requirement: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 3.11.2-17 is tagged wasix_wasm32: 'matplotlib 3.11.2 is not supported on this platform' (negatives). The spec logs the other py-* that still have the old tag",
     "cert-only on 3.11.2-18 (homescoop#2605): the cert installs wasix-python 3.15.3-9, numpy 2.5.4-7, scipy 1.18.1-5, pandas 3.0.6-8, contourpy 1.4.0-14 and kiwisolver 1.5.1-14 from npm, all with the tag pip computes. cert/pip-check.mjs now wants exit 0 and 'No broken requirements found.' with the whole set installed. py-pandas is in needsInstall, not needsRepack, since 3.0.6-8 is built from source",
-    "3.11.2-19: packaging-only repack of 3.11.2-18 (repack.from), with @ai-ecoverse/py-numpy as pythonSeries('2.5.4-1'), 2.5.4-1 and every later 2.5.x, instead of >=2.5.4-1 <2.5.5, so a numpy fix release nests no second numpy. cert/numpy-range.mjs checks it with npm's rules; 3.11.2-18 refuses 2.5.5-1 (negatives)"
+    "3.11.2-19: packaging-only repack of 3.11.2-18 (repack.from), with @ai-ecoverse/py-numpy as pythonSeries('2.5.4-1'), 2.5.4-1 and every later 2.5.x, instead of >=2.5.4-1 <2.5.5, so a numpy fix release nests no second numpy. cert/numpy-range.mjs checks it with npm's rules; 3.11.2-18 refuses 2.5.5-1 (negatives)",
+    "3.11.2-20 (homescoop#3506): packaging-only repack of 3.11.2-19 (repack.from), with @ai-ecoverse/py-pillow >=13.1.0-1 <13.1.1 instead of >=13.0.0-5 <13.0.1, so an install gets Pillow 13.1.0's security fixes. py-pillow comes from this pull request's build, or from npm when it has none (needsTarballScripts). cert/deps.mjs: 3.11.2-19 refuses it (negatives). Every other spec runs on Pillow 13.1.0 and wasix-python 3.15.3-13"
   ],
   "patches": {
     "freetype-2.15.0-wrap.patch": "moves matplotlib's FreeType subproject from 2.14.3 to 2.15.0 (CVE-2026-50811, CVE-2026-95512); cert/libraries.mjs. matplotlib's own two FreeType patches apply unchanged"
@@ -169,6 +170,14 @@
       ],
       "expect": "refuses numpy 2.5.5-1, 2.5.29-1: an install with one of them gets a second numpy",
       "why": "3.11.2-18 takes only numpy 2.5.4, so an install with numpy 2.5.5 would get two"
+    },
+    {
+      "version": "3.11.2-19",
+      "specs": [
+        "deps.mjs"
+      ],
+      "expect": "takes @ai-ecoverse/py-pillow >=13.0.0-5 <13.0.1, not the installed",
+      "why": "3.11.2-19 holds its users on Pillow 13.0.0, before the security fixes in 13.1.0"
     }
   ]
 }

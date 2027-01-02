@@ -1,5 +1,11 @@
 # py-pillow: negative proof
 
+## changes.mjs: 13.0.0-6 is Pillow 13.0.0 (13.1.0-1; homescoop#3506; 2027-01-02)
+
+npm's 13.0.0-6 fails all six rows, and `negatives` in `cert/meta.json` runs it in the `cert` job: `quantize [false,true], text 255, bmp ["RGB",[1,2,3]], crop [4,6], blur "ValueError: image has wrong mode", putpixel []`.
+
+13.1.0-1 is for the security fixes in Pillow 13.1.0. The spec tests ordinary changes of the same release instead, since a public test of the others would show how to trigger them.
+
 ## libraries.mjs: 13.0.0-5 links libjpeg-turbo 3.2.1 (13.0.0-6; 2026-12-24)
 
 npm's 13.0.0-5 fails it: `got libjpeg_turbo 3.2.1, freetype2 2.15.0`. `negatives` in `cert/meta.json` runs it in the `cert` job.

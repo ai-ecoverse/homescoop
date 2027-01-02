@@ -4,7 +4,7 @@
     "@ai-ecoverse/wasix-python"
   ],
   "needsInstall": [
-    "@ai-ecoverse/wasix-python@3.15.3-9"
+    "@ai-ecoverse/wasix-python@3.15.3-13"
   ],
   "ci": [
     "node scripts/browser-cert/python-range.mjs py-pillow"
@@ -24,11 +24,12 @@
     "cert/libraries.mjs: features.version() gives the libjpeg-turbo and FreeType versions recipe.yaml pins, and zlib is python.wasm's (the same version as zlib.ZLIB_RUNTIME_VERSION). 13.0.0-4: libjpeg-turbo 3.1.2, FreeType 2.13.3 (negatives)",
     "cert/imagemath.mjs (CVE-2026-137940): a mode-I TIFF whose pixel is INT32_MIN, divided by -1 in ImageMath, gives INT32_MIN and modulo -1 gives 0, as upstream's fix does; division and modulo by 0 give 0 and the sign rules are C's, as before. 13.0.0-4: wasm trap, rc 134 (negatives)",
     "cert/pip-check.mjs (homescoop#2605): with py-pillow installed pip lists pillow 13.0.0 and `pip check` finds no broken requirements: WHEEL's Tag is cp315-cp315-wasi_0_0_0_wasm32, which pip and wasi-uv compute for wasix-python. 13.0.0-4 is tagged wasix_wasm32: 'pillow 13.0.0 is not supported on this platform' (negatives)",
-    "13.0.0-6: libjpeg-turbo 3.2.1 -> 3.2.2; Pillow, FreeType 2.15.0, the patches and wasix-sysroot 2025.9.30-48 as in 13.0.0-5. cert/libraries.mjs reads the version from recipe.yaml; 13.0.0-5 fails it with libjpeg-turbo 3.2.1 (negatives). The README names the wheel tag pip sees (homescoop#3013). Every earlier spec runs on this build, on wasix-python 3.15.3-9"
+    "13.0.0-6: libjpeg-turbo 3.2.1 -> 3.2.2; Pillow, FreeType 2.15.0, the patches and wasix-sysroot 2025.9.30-48 as in 13.0.0-5. cert/libraries.mjs reads the version from recipe.yaml; 13.0.0-5 fails it with libjpeg-turbo 3.2.1 (negatives). The README names the wheel tag pip sees (homescoop#3013). Every earlier spec runs on this build, on wasix-python 3.15.3-9",
+    "13.1.0-1 (homescoop#3506): Pillow 13.1.0 from the PyPI sdist (ba101764\u2026), for its security fixes; libjpeg-turbo 3.2.2, FreeType 2.15.0 and wasix-sysroot 2025.9.30-48 as in 13.0.0-6. pillow-imagemath-int32-min.patch is gone, since 13.1.0 has the fix (Pillow commit f1d7ae17), and cert/imagemath.mjs still checks it. pillow-wasm-call-signatures.patch applies unchanged. Every earlier spec runs on this build, on wasix-python 3.15.3-13",
+    "cert/changes.mjs: what the README says changes in 13.1: quantize() uses FASTOCTREE, half-transparent text on an RGB image is blended, BMP keeps the alpha channel, crop() rounds .5 up, an I;16 image can be blurred, putpixel() with a list warns. 13.0.0-6 fails every row (negatives)"
   ],
   "patches": {
-    "pillow-wasm-call-signatures.patch": "ExportArrowSchemaPyCapsule and ExportArrowArrayPyCapsule (METH_VARARGS) get CPython's second parameter; cert/arrow.mjs calls both (12.3.0-8: wasm trap, rc 134, homescoop#588), and build.sh's wasm-call-signatures.mjs run finds 0 mismatches in every side module",
-    "pillow-imagemath-int32-min.patch": "upstream's fix of CVE-2026-137940 (Pillow commit f1d7ae17, for 13.1.0): INT32_MIN / -1 and % -1 in ImageMath no longer trap; cert/imagemath.mjs"
+    "pillow-wasm-call-signatures.patch": "ExportArrowSchemaPyCapsule and ExportArrowArrayPyCapsule (METH_VARARGS) get CPython's second parameter; cert/arrow.mjs calls both (12.3.0-8: wasm trap, rc 134, homescoop#588), and build.sh's wasm-call-signatures.mjs run finds 0 mismatches in every side module"
   },
   "users": "enforce",
   "notices": [
@@ -73,6 +74,14 @@
       ],
       "expect": "got libjpeg_turbo 3.2.1, freetype2 2.15.0",
       "why": "13.0.0-5 links libjpeg-turbo 3.2.1"
+    },
+    {
+      "version": "13.0.0-6",
+      "specs": [
+        "changes.mjs"
+      ],
+      "expect": "quantize [false,true], text 255, bmp [\"RGB\",[1,2,3]], crop [4,6], blur \"ValueError: image has wrong mode\", putpixel []",
+      "why": "13.0.0-6 is Pillow 13.0.0, before the security fixes in 13.1.0"
     }
   ]
 }
