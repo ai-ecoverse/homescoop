@@ -138,7 +138,7 @@ assert.equal(tr.status, 0, tr.out)
 assert.equal(asks().length, before6 + 1, 'a setting of an existing secret opens no dialog')
 assert.equal(vault.records.get('DESCRIBED_TOKEN').value, 'typed-with-a-description')
 assert.match(await toml(), new RegExp(`DESCRIBED_TOKEN ?= \\{[^}]*value = "${describedPh}"`))
-ok('1.54.0 set -d on a terminal: a new secret opens the dialog with the description as its prompt; an existing one keeps its value and opens none')
+ok('1.55.0 set -d on a terminal: a new secret opens the dialog with the description as its prompt; an existing one keeps its value and opens none')
 
 // 6c. --ask from a pipe: stdin is never read, stdout is the placeholder alone
 vault.askAnswer = { state: 'done', value: 'typed-for-the-agent' }
