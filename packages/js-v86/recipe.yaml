@@ -3,7 +3,7 @@ builder: host
 emsdk: false
 reproducible: true
 # renovate: datasource=npm depName=v86
-version: "0.5.512"
+version: "0.5.524"
 npm: "@ai-ecoverse/js-v86"
 summary: "v86 0.5.512 as the v86 command for slicc-kernel: x86 virtual machines in WebAssembly, with SeaBIOS"
 source:
