@@ -70,6 +70,8 @@ try {
   await sh('blood test', '/home/zoe/hello');
   await sh('blood build --release -o hello.wasm', '/home/zoe/hello');
   assert.equal(await sh('./hello.wasm', '/home/zoe/hello'), ran);
+  assert.match(await sh('blood guide list'), /^ {2}upgrading +\S/m);
+  assert.match(await sh('blood guide upgrading', '/home/zoe/hello'), /^# Upgrading Blood\n/);
   console.log(`global-install: PASS ${name}@${version}`);
 } finally {
   await kernel?.terminate?.();

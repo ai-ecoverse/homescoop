@@ -207,6 +207,23 @@ int bloodc_unlinkat(int dirfd, const char *path, int flags) {
   return check(unlinkat(at_dir(dirfd), path, flags & D_AT_REMOVEDIR ? AT_REMOVEDIR : 0));
 }
 int bloodc_rename(const char *from, const char *to) { return check(rename(from, to)); }
+// renameatx_np with RENAME_EXCL, for files. The kernel has no hard links, and no
+// rename that refuses a name in use. So this takes the name first, as an empty
+// file that only O_EXCL can make, and then renames over it. Until then a reader
+// sees that empty file, and it stays if the program is killed in between.
+int blood_host_renameatx(int fd, const char *from, int fd2, const char *to, unsigned flags) {
+  struct stat st;
+  if (flags != 4) return fail(ENOTSUP);
+  if (fstatat(at_dir(fd), from, &st, AT_SYMLINK_NOFOLLOW) < 0) return fail(errno);
+  if (!S_ISREG(st.st_mode)) return fail(ENOTSUP);
+  int taken = openat(at_dir(fd2), to, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW);
+  if (taken < 0) return fail(errno);
+  close(taken);
+  if (renameat(at_dir(fd), from, at_dir(fd2), to) == 0) return 0;
+  int e = errno;
+  unlinkat(at_dir(fd2), to, 0);
+  return fail(e);
+}
 int bloodc_link(const char *from, const char *to) { return check(link(from, to)); }
 int bloodc_linkat(int fd, const char *from, int fd2, const char *to, int flags) {
   return check(linkat(at_dir(fd), from, at_dir(fd2), to, flags & D_AT_SYMLINK_FOLLOW ? AT_SYMLINK_FOLLOW : 0));

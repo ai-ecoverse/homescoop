@@ -25,8 +25,8 @@ inputs:
   - scripts/wasi-libc-paths.c
 notices:
   not_linked:
-    blood_linux_x64: "the release's native compiler, run on the build host to compile the source; nothing of it is in the package"
-    blood_macos_arm64: "the release's native compiler, run on the build host to compile the source; nothing of it is in the package"
+    blood_linux_x64: "the release's native compiler, run on the build host to compile the source; only the text files in its share folder are in the package, by Blood's authors (MIT)"
+    blood_macos_arm64: "the release's native compiler, run on the build host to compile the source; only the text files in its share folder are in the package, by Blood's authors (MIT)"
 dependencies:
   build: []
   host: []
@@ -53,6 +53,11 @@ about:
        result, bin/std-store, only fits this exact blood.wasm, so nothing may
        change that file afterwards. The store's proofs/ (60 MB compressed) is
        left out: Blood writes it again into its cache on first use.
+    5. The release's share folder goes into bin/share, where blood looks for
+       it: guide (blood guide), migrations (blood rewrite --to) and skill
+       (blood pkg search --sig). build.sh compares its files with the source,
+       except six that upstream generates or stamps for a release. A new folder
+       or file stops the build.
     Programs are linked with clang and wasm-ld from wasm-clang, a dependency,
     whose commands the kernel puts in /usr/bin. A program that uses only standard input and
     output, arguments and the environment imports WASI preview1 alone; one
