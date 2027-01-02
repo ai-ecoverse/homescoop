@@ -3,7 +3,7 @@ builder: host
 emsdk: false
 reproducible: true
 # renovate: datasource=github-releases depName=rysana-os/ftlc
-version: "0.4.23"
+version: "0.4.24"
 npm: "@ai-ecoverse/wasi-ftlc"
 summary: "FTLC 0.4.23, a fast C and C++ compiler, for slicc WASI preview1 (command ftlc)"
 source:
