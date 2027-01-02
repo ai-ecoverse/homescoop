@@ -138,6 +138,18 @@ for (const file of [
     .replaceAll("std.os.target() is .Wasm", "false"));
 }
 
+// The private directory in /tmp for the lock that blood pkg add, remove and lock
+// and blood rewrite --to take on a project.
+replace("compiler/dev/worker.blood",
+  ['if std.os.target() is .Windows | .Wasm {\n        fail Fallback { reason: "POSIX private directory required" }',
+    'if std.os.target() is .Windows {\n        fail Fallback { reason: "POSIX private directory required" }'],
+  ['if std.os.target() is .Windows | .Wasm {\n        fail Fallback { reason: "POSIX worker directory required" }',
+    'if std.os.target() is .Windows {\n        fail Fallback { reason: "POSIX worker directory required" }', 2]);
+
+// Packages that package.lock names and the cache lacks are fetched on the way.
+replace("compiler/drive/packages/graph_dispatch.blood",
+  ["    if std.os.target() is .Wasm { return .Ok(false) }\n    let clean_root", "    let clean_root"]);
+
 // Calls where wasm follows macOS, whose constants std gives it, or Linux.
 replace("std/os/fd.blood",
   ['@target(os: "macos") fn getdirentries', '@target(os: "macos", os: "wasm") fn getdirentries'],
@@ -155,6 +167,13 @@ replace("std/sys/fs/os.blood",
   ['@target(os = "macos") fn exec_path', '@target(os = "macos", os = "wasm") fn exec_path'],
   ['= "_NSGetExecutablePath"', '= "blood_host_executable_path"'],
   ["if std.os.target() is .MacOs {\n        let b: std.os.SelfBuf", "if std.os.target() is .MacOs | .Wasm {\n        let b: std.os.SelfBuf"],
+  // a rename that refuses a name in use
+  ['@target(os: "macos") fn renameatx_np_sys', '@target(os: "macos", os: "wasm") fn renameatx_np_sys'],
+  ['= "renameatx_np"', '= "blood_host_renameatx"'],
+  ["    } else if std.os.target() is .MacOs {\n        provide { std.os.ExchangeSys } {",
+    "    } else if std.os.target() is .MacOs | .Wasm {\n        provide { std.os.ExchangeSys } {"],
+  ["    if std.os.target() is .Linux | .MacOs {\n        try {\n            std.os.unix_rename_at_flags(",
+    "    if std.os.target() is .Linux | .MacOs | .Wasm {\n        try {\n            std.os.unix_rename_at_flags("],
   // getpid, which keeps temporary names of two processes apart
   ["if std.os.target() is .Wasm {\n        0u32\n", "if false {\n        0u32\n"],
   // flock

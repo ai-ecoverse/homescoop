@@ -35,8 +35,28 @@ GHSA-7gx4-v2c3-hjjc, GHSA-v33x-2cfc-g365 and GHSA-hh62-5ghf-rc9x.
 - **The build downloads nothing more** than before. The compiler compiles itself
   to the same LLVM IR without network access.
 
-## 0.0.30-2 (2027-01-01, homescoop#3488)
+## 0.0.30-2 (2027-01-02, homescoop#3488)
 
-**NEGATIVE:** the published 0.0.30-1 fails `cert/guide.mjs` at `blood guide list`
-(rc 2, `no installed guide directory found`). Only `blood guide`, `blood guide
-overview` and `blood guide std` work there: their text is in blood.wasm.
+**NEGATIVE,** the published 0.0.30-1:
+
+- **`cert/guide.mjs`** fails at `blood guide list` (rc 2, `no installed guide
+  directory found`).
+- **`cert/packages.mjs`** fails in all eight rows. `blood pkg add`, `lock` and
+  `remove` end with `POSIX worker directory required`, and `blood rewrite --to`
+  with `no bundled migrations directory found`. With the migrations in place, it
+  changed the source of a project with a `toolchain` pin and then stopped at the
+  same refusal, before it raised the pin.
+
+**By hand, on slicc-kernel 1.232.11:**
+
+- **The lock:** while another program held it for three more seconds,
+  `blood pkg add` waited as long. Otherwise it takes 0.1 s.
+- **The rename that keeps an existing file** (`blood_host_renameatx` in
+  `src/posix.c`) makes an empty file first. Blood uses it only inside folders
+  that it fills before it gives them their final name. A build that killed itself
+  between the two steps was stopped at 9 of the 183 renames of one
+  `blood pkg add csv`. Each time the next run worked, and the cache was complete.
+  While one `blood` waited there, a second one fetched and built the same package.
+- **A damaged package in the cache,** with an emptied file or as an empty folder:
+  Blood compares the content with `package.lock` and refuses to build it
+  (`package hash mismatch`).
